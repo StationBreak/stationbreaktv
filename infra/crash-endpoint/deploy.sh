@@ -59,14 +59,13 @@ url="$(output FunctionUrl)"
 echo "::add-mask::$url"
 bucket="$(output ReportBucketName)"
 prefix="reports/$(date -u +%Y/%m/%d)/"
-# An empty prefix makes the CLI print "None" (or nothing) for KeyCount, so that counts as 0.
+# Counts the keys under the prefix. KeyCount is not used: with the CLI's auto-pagination it is dropped from the merged
+# result and prints None, which read as 0 both before and after. An empty prefix has no Contents, so the text output is
+# None (or nothing), and that matches no key. The keys are read into a variable first so a failing aws call stops the script.
 count() {
-  local n
-  n="$(aws s3api list-objects-v2 --bucket "$bucket" --prefix "$prefix" --query KeyCount --output text)"
-  case "$n" in
-    '' | None | null) echo 0 ;;
-    *) echo "$n" ;;
-  esac
+  local keys
+  keys="$(aws s3api list-objects-v2 --bucket "$bucket" --prefix "$prefix" --query 'Contents[].Key' --output text)"
+  printf '%s\n' "$keys" | tr '\t' '\n' | grep -c "^${prefix}" || true
 }
 status() {
   curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$@" "$url"
@@ -85,7 +84,7 @@ before="$(count)"
 got="$(status -X POST -H 'Content-Type: application/json' --data "$sample")"
 [ "$got" = "204" ] || { echo "::error::a sample report was answered $got, not 204"; exit 1; }
 after="$(count)"
-[ "$after" -gt "$before" ] || { echo "::error::the sample report did not land in the bucket"; exit 1; }
+[ "$after" -gt "$before" ] || { echo "::error::the sample report did not land in the bucket (keys before: $before, after: $after)"; exit 1; }
 got="$(status -X GET)"
 [ "$got" = "405" ] || { echo "::error::a GET was answered $got, not 405"; exit 1; }
 big="$(head -c 40000 /dev/zero | tr '\0' x)"
