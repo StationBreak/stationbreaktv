@@ -58,6 +58,26 @@ class LiveChannelColdPressTest {
         return Cold(r, job, keys, this)
     }
 
+    // The guide opened while the first build is still running (#1215): the channel to tune is known from the saved
+    // choice, so it opens on that row and not on the first.
+    @Test
+    fun theGuideHasTheSavedChannelToOpenOnWhileTheFirstDayIsBuilding() =
+        runTest {
+            val c = cold()
+            assertTrue("nothing is tuned yet", c.r.tunes.isEmpty())
+            assertEquals(CH5, c.r.live.playingChannel)
+            advanceTimeBy(30.seconds)
+            runCurrent()
+            assertEquals(CH5, c.r.live.playingChannel)
+        }
+
+    @Test
+    fun withNoSavedChannelThereIsNothingToOpenOnUntilOneIsTuned() =
+        runTest {
+            val c = cold(saved = false)
+            assertEquals(null, c.r.live.playingChannel)
+        }
+
     @Test
     fun theBannerShowsFromTheLineupBeforeTheDayIsBuilt() =
         runTest {

@@ -167,8 +167,11 @@ class LiveChannel(
     /** What the label on the guide's picture says (#722): the channel and what is on, or coming on. */
     val pictureLabel: StateFlow<PictureLabel?> = screen.pictureLabel
 
-    /** The channel tuned last (the one playing, or being tuned); null before the first. The guide opens on it. */
-    val playingChannel: ChannelId? get() = tuned.playing?.id
+    /**
+     * The channel tuned last (the one playing, or being tuned). Before the first tune, the saved channel the run is
+     * about to tune, once it has been read (#1215); null before that. The guide opens on it.
+     */
+    val playingChannel: ChannelId? get() = tuned.playing?.id ?: tuned.expected
 
     /**
      * What the picture is playing on the channel tuned last, with the block's real start and end; null while it is
@@ -860,6 +863,7 @@ class LiveChannel(
     private suspend fun choose(account: LibraryAccount): ChannelOnAir? {
         val saved = lastChannel.load(account)
         firstVisit = saved == null
+        tuned.expect(saved)
         val locked = kidsLock?.first()?.enabled == true
         return schedule.firstOnAir(clock.now()) { visible ->
             if (locked && saved != null && visible.none { it.id == saved }) return@firstOnAir visible
