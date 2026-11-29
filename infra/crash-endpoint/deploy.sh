@@ -59,8 +59,14 @@ url="$(output FunctionUrl)"
 echo "::add-mask::$url"
 bucket="$(output ReportBucketName)"
 prefix="reports/$(date -u +%Y/%m/%d)/"
+# An empty prefix makes the CLI print "None" (or nothing) for KeyCount, so that counts as 0.
 count() {
-  aws s3api list-objects-v2 --bucket "$bucket" --prefix "$prefix" --query KeyCount --output text
+  local n
+  n="$(aws s3api list-objects-v2 --bucket "$bucket" --prefix "$prefix" --query KeyCount --output text)"
+  case "$n" in
+    '' | None | null) echo 0 ;;
+    *) echo "$n" ;;
+  esac
 }
 status() {
   curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$@" "$url"
