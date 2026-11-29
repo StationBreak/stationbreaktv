@@ -2,7 +2,9 @@ import base64
 import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
 import unittest
 import uuid
 from datetime import datetime, timezone
@@ -157,6 +159,38 @@ class InSyncWithTheAppTest(unittest.TestCase):
 
     def test_the_sample_holds_only_the_fields(self):
         self.assertEqual(set(SAMPLE), set(app.ALLOWED_FIELDS))
+
+
+class DeployCountTest(unittest.TestCase):
+    """deploy.sh's count() must give a number when the day's prefix is empty, where the AWS CLI prints None."""
+
+    def count_when_aws_prints(self, printed):
+        path = os.path.join(os.path.dirname(__file__), "..", "deploy.sh")
+        with open(path, encoding="utf-8") as handle:
+            script = handle.read()
+        function = re.search(r"^count\(\) \{\n.*?^\}\n", script, re.S | re.M).group(0)
+        with tempfile.TemporaryDirectory() as bin_dir:
+            fake = os.path.join(bin_dir, "aws")
+            with open(fake, "w", encoding="utf-8") as handle:
+                handle.write("#!/bin/sh\nprintf '%s\\n' \"$FAKE_AWS_OUTPUT\"\n")
+            os.chmod(fake, 0o755)
+            env = dict(os.environ, PATH=bin_dir + os.pathsep + os.environ["PATH"], FAKE_AWS_OUTPUT=printed)
+            run = subprocess.run(
+                ["bash", "-c", 'bucket=b prefix=p/\n' + function + "\ncount"],
+                capture_output=True, text=True, env=env, check=True,
+            )
+        return run.stdout.strip()
+
+    def test_an_empty_prefix_counts_zero(self):
+        for printed in ("None", "null", "", "0"):
+            with self.subTest(printed=printed):
+                self.assertEqual(self.count_when_aws_prints(printed), "0")
+
+    def test_a_filled_prefix_counts_its_keys(self):
+        self.assertEqual(self.count_when_aws_prints("3"), "3")
+
+    def test_zero_is_below_one_when_compared_as_deploy_does(self):
+        self.assertTrue(int(self.count_when_aws_prints("None")) < int(self.count_when_aws_prints("1")))
 
 
 if __name__ == "__main__":
