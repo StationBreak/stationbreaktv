@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -31,6 +32,8 @@ private const val PAST_TIMEOUT_MS = 61_000L
 private const val PAST_RECHECK_MS = 5_001L
 private const val BEFORE_PURCHASE_LIMIT_MS = 179_000L
 private const val PAST_PURCHASE_LIMIT_MS = 2_000L
+private const val BEFORE_GUARD_MS = 9_000L
+private const val PAST_GUARD_MS = 2_000L
 
 /** The Appstore adapter's contract (AmazonStore's KDoc), over a fake of the SDK seam: no SDK is touched. */
 @Suppress("TooManyFunctions") // One test per contract bullet and case: splitting the class would hide the contract.
@@ -38,7 +41,8 @@ private const val PAST_PURCHASE_LIMIT_MS = 2_000L
 class AmazonStoreTest {
     private val sdk = FakeAppstoreSdk()
 
-    private fun TestScope.store() = AmazonStore(sdk, backgroundScope + UnconfinedTestDispatcher(testScheduler))
+    private fun TestScope.store(foreground: MutableStateFlow<Boolean> = MutableStateFlow(true)) =
+        AmazonStore(sdk, backgroundScope + UnconfinedTestDispatcher(testScheduler), foreground)
 
     private fun pro(
         id: String = "r1",
@@ -503,15 +507,17 @@ class AmazonStoreTest {
 
     // --- the purchase waiter times out ------------------------------------------------------------------------
 
+    // #1218: Amazon's dialog takes the app to the background. A purchase the app is still in the foreground for after
+    // the guard never opened it, so it ends Failed, and a late reply still grants.
     @Test
-    fun aPurchaseTheStoreNeverAnswersEndsFailedAfterThreeMinutesAndALateReplyStillGrants() =
+    fun aPurchaseThatNeverLeavesTheForegroundEndsFailedAfterTheGuardAndALateReplyStillGrants() =
         runTest {
             val store = store()
             val outcome = async(UnconfinedTestDispatcher(testScheduler)) { store.purchase() }
             val id = sdk.last.id
-            advanceTimeBy(BEFORE_PURCHASE_LIMIT_MS)
-            assertFalse("still waiting before the limit", outcome.isCompleted)
-            advanceTimeBy(PAST_PURCHASE_LIMIT_MS)
+            advanceTimeBy(BEFORE_GUARD_MS)
+            assertFalse("still waiting before the guard", outcome.isCompleted)
+            advanceTimeBy(PAST_GUARD_MS)
             assertEquals(PurchaseOutcome.Failed, outcome.await())
             assertNull("a timeout says nothing about ownership", store.verified.value)
 
@@ -519,6 +525,68 @@ class AmazonStoreTest {
 
             assertEquals("a late reply still grants", true, store.verified.value)
             assertEquals(listOf("r1"), sdk.fulfilled)
+        }
+
+    @Test
+    fun aPurchaseTheDialogTookToTheBackgroundKeepsWaitingForTheStoreAndAReplyGrants() =
+        runTest {
+            val foreground = MutableStateFlow(true)
+            val store = store(foreground)
+            val outcome = async(UnconfinedTestDispatcher(testScheduler)) { store.purchase() }
+            val id = sdk.last.id
+            advanceTimeBy(BEFORE_GUARD_MS)
+            foreground.value = false
+            advanceTimeBy(PAST_GUARD_MS)
+            assertFalse("the dialog is up: past the guard it still waits", outcome.isCompleted)
+
+            store.onPurchase(PurchaseResult(id, PurchaseReply.Successful, pro()))
+
+            assertEquals(PurchaseOutcome.Purchased, outcome.await())
+            assertEquals(true, store.verified.value)
+        }
+
+    @Test
+    fun aPurchaseInTheBackgroundStillEndsFailedAfterThreeMinutesAndALateReplyStillGrants() =
+        runTest {
+            val foreground = MutableStateFlow(true)
+            val store = store(foreground)
+            val outcome = async(UnconfinedTestDispatcher(testScheduler)) { store.purchase() }
+            val id = sdk.last.id
+            foreground.value = false
+            advanceTimeBy(BEFORE_PURCHASE_LIMIT_MS)
+            assertFalse("still waiting before the limit", outcome.isCompleted)
+            advanceTimeBy(PAST_PURCHASE_LIMIT_MS)
+            assertEquals(PurchaseOutcome.Failed, outcome.await())
+
+            store.onPurchase(PurchaseResult(id, PurchaseReply.Successful, pro()))
+
+            assertEquals("a late reply still grants", true, store.verified.value)
+        }
+
+    // #1218: the app registers at the top of Application.onCreate, so a purchase finds the SDK ready, and the resume
+    // that follows does not register a second time.
+    @Test
+    fun bindRegistersOnceAndAForegroundAfterItDoesNotRegisterAgain() =
+        runTest {
+            val store = store()
+            store.bind()
+            assertEquals(1, sdk.registers)
+            store.bind()
+            store.onForeground()
+            store.onForeground()
+            assertEquals("still the one registration", 1, sdk.registers)
+            assertEquals("the resume still asks what is owned", true, sdk.asked("updates").isNotEmpty())
+        }
+
+    @Test
+    fun aPurchaseAfterBindDoesNotRegisterAgain() =
+        runTest {
+            val store = store()
+            store.bind()
+            val outcome = async(UnconfinedTestDispatcher(testScheduler)) { store.purchase() }
+            assertEquals("a purchase is asked at once", "purchase", sdk.last.kind)
+            assertEquals(1, sdk.registers)
+            outcome.cancel()
         }
 
     // --- restore -----------------------------------------------------------------------------------------------

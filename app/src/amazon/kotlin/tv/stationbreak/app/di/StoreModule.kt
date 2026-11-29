@@ -29,8 +29,9 @@ import javax.inject.Singleton
  * `BuildConfig.PRO_ON_SALE` (ProSalePolicy in build-logic, the owner's switch) decides what is bound. Off, the store is
  * [ClosedStore], the stand-in the store release shipped before the SDK: nothing owned, `available` false, a purchase
  * or a restore fails, no price, and no SDK call is made at all (no listener is registered and nothing is asked), so a
- * missing or wrong key cannot matter. On, it is [AmazonStore], whose contract is written on that class. It asks the
- * store at start and at each resume through the process lifecycle ([attach]).
+ * missing or wrong key cannot matter. On, it is [AmazonStore], whose contract is written on that class. It registers at
+ * the top of `Application.onCreate` ([StoreStartup]) and asks the store at each resume through the process lifecycle
+ * ([attach]).
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -42,7 +43,8 @@ internal object StoreModule {
         @AppScope scope: CoroutineScope,
     ): StoreEntitlement =
         storeFor(BuildConfig.PRO_ON_SALE) {
-            AmazonStore(PurchasingServiceSdk(context), scope).also(::attach)
+            val foreground = MutableStateFlow(false)
+            AmazonStore(PurchasingServiceSdk(context), scope, foreground).also { attach(it, foreground) }
         }
 
     /** The Amazon release sells Pro: its Settings row opens the purchase screen (once [ClosedStore] is not bound). */
@@ -57,15 +59,26 @@ internal fun storeFor(
 ): StoreEntitlement = if (onSale) open() else ClosedStore
 
 /**
- * Starts [store] now and on each foreground (the process lifecycle's start: the first activity, and each return from
- * Home). The observer is added on the main thread, which the lifecycle requires; it is told at once if the app is
- * already in the foreground.
+ * Starts [store] on each foreground (the process lifecycle's start: the first activity, and each return from Home), and
+ * tells [foreground] when the app goes to the background (Amazon's purchase dialog does that). The observer is added on
+ * the main thread, which the lifecycle requires; it is told at once if the app is already in the foreground. The SDK
+ * itself is registered earlier, by [StoreStartup] (#1218).
  */
-private fun attach(store: AmazonStore) {
+private fun attach(
+    store: AmazonStore,
+    foreground: MutableStateFlow<Boolean>,
+) {
     Handler(Looper.getMainLooper()).post {
         ProcessLifecycleOwner.get().lifecycle.addObserver(
             object : DefaultLifecycleObserver {
-                override fun onStart(owner: LifecycleOwner) = store.onForeground()
+                override fun onStart(owner: LifecycleOwner) {
+                    foreground.value = true
+                    store.onForeground()
+                }
+
+                override fun onStop(owner: LifecycleOwner) {
+                    foreground.value = false
+                }
             },
         )
     }
