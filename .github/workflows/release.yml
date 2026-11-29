@@ -114,6 +114,11 @@ jobs:
         with:
           cache-disabled: true
 
+      # The household-view lineup gate (#1035): the real planner on the frozen fixtures, with the hard-fail kids-safety and
+      # Explicit-only-on-After-Hours invariants. A failure stops the job here, so a tag cannot draft an APK past it.
+      - name: Run the lineup gate
+        run: ./gradlew :core:engine:lineupGate
+
       # Unsigned: Gradle has no release signing config and never sees a key.
       - name: Assemble the release APKs
         env:
