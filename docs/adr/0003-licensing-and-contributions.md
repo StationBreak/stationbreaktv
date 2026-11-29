@@ -125,4 +125,4 @@ AdditionRef-StationBreak-AppStore).
 The channel overhaul (retitled and new channels, #1002 and #1004) adds marks to `scripts/channelmarks/v2/` and one more
 typeface for them: Rammetto One (SIL OFL 1.1), used by the Wild Hours mark and kept with its licence text in
 `scripts/channelmarks/v2/fonts/`. As before the lettering is outlined, so no font software ships in the APK. The
-generator now draws 112 marks; the 408 files in the app are the ones whose keys are in the catalog.
+generator now draws 113 marks, and the 452 files in the app cover every catalog key.

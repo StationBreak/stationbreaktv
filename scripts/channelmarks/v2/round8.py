@@ -88,6 +88,18 @@ def _():
     b, _b = text_box("baloo-2-800", "PALS", 92, 50, 186, 98, "l")
     return [pal(36, 72, 24, teal), pal(72, 82, 15, yel), fill(a, WHITE), fill(b, teal)]
 
+@mark(63, "fireside", "Fireside", "Family Christmas up to PG: cocoa, wool socks and a movie by the fire.",
+      "A yellow flame with a hole at its heart, over the name.", "symbol")
+def _():
+    def drop(cx, by, h):
+        w, f = .36 * h, _n
+        return (f"M{f(cx+.06*h)} {f(by-h)} C{f(cx+.12*h)} {f(by-.72*h)} {f(cx+w)} {f(by-.52*h)} {f(cx+w)} {f(by-.27*h)} "
+                f"C{f(cx+w)} {f(by-.1*h)} {f(cx+.2*h)} {f(by)} {f(cx)} {f(by)} C{f(cx-.2*h)} {f(by)} {f(cx-w)} {f(by-.1*h)} {f(cx-w)} {f(by-.3*h)} "
+                f"C{f(cx-w)} {f(by-.45*h)} {f(cx-.2*h)} {f(by-.55*h)} {f(cx-.1*h)} {f(by-.76*h)} C{f(cx-.04*h)} {f(by-.64*h)} {f(cx-.02*h)} {f(by-.8*h)} {f(cx+.06*h)} {f(by-h)} Z")
+    flame = cut(drop(100, 56, 46), drop(100, 55, 19))
+    name, _b = text_box("baloo-2-800", "FIRESIDE", 16, 62, 184, 96)
+    return [fill(flame, "#FFC83D", True), fill(name, WHITE)]
+
 @mark(73, "mask-and-mantle", "Mask & Mantle", "Capes, cowls and comic-book heroes, with a little more bite.",
       "A cape with the name on it, and the mask above.", "plate")
 def _():

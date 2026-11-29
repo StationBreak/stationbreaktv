@@ -10,7 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The real loader over the bundled logos (spec 27): 102 channels (the 98 recipes and the four leftovers), colour and
+ * The real loader over the bundled logos (spec 27): 113 channels (the 109 recipes and the four leftovers), colour and
  * mono, at 48 and 64 dp.
  */
 class AssetMarkLoaderTest {
@@ -18,9 +18,9 @@ class AssetMarkLoaderTest {
     private val loader = AssetMarkLoader(assets)
 
     @Test
-    fun keysListsOneHundredAndTwo() {
+    fun keysListsOneHundredAndThirteen() {
         val keys = loader.keys()
-        assertEquals(102, keys.size)
+        assertEquals(113, keys.size)
         val shape = Regex("[a-z0-9-]+")
         assertTrue(keys.all { shape.matches(it) })
     }

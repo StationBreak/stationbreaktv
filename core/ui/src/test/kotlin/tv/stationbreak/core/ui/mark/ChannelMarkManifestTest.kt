@@ -211,9 +211,9 @@ class ChannelMarkManifestTest {
     @Test
     fun thereAreOneHundredAndTwoMarksWithFourFilesEach() {
         val matches = moduleMarks().mapNotNull { namePattern.matchEntire(it.name) }
-        assertEquals(102 * 4, matches.size)
+        assertEquals(113 * 4, matches.size)
         val byKey = matches.groupBy { it.groupValues[2] }
-        assertEquals("keys are distinct", 102, byKey.size)
+        assertEquals("keys are distinct", 113, byKey.size)
         val expected = setOf("" to 48, "" to 64, "_mono" to 48, "_mono" to 64)
         for ((key, files) in byKey) {
             val got = files.map { it.groupValues[3] to it.groupValues[4].toInt() }.toSet()

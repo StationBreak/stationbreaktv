@@ -3,7 +3,7 @@
 How StationBreak channels get a brand, and the rules their marks follow. The marks are designed in the StationBreak
 brand session under the owner's direction, and this page describes them as they are.
 
-Generator: `scripts/channelmarks/v2/` (see the README there). Contact sheet of all 112 at guide size, in Dark and in
+Generator: `scripts/channelmarks/v2/` (see the README there). Contact sheet of all 113 at guide size, in Dark and in
 Light: `docs/design/channel-marks-sheet.png`. Provenance and the app side: `core/ui/CHANNELMARKS.md`.
 
 ## Goal
