@@ -136,6 +136,22 @@ class DayBuildEquivalenceTest {
         }
     }
 
+    // #1214: the day already on air must not differ between two builds of the same day from the same library, so a
+    // second build (a new process, a refresh that changed nothing) can never swap what was shown.
+    @Test
+    fun twoBuildsOfTheSameDayFromTheSameLibraryGiveTheSameDay() {
+        val lineup = variedLineup(extraCustoms = 6)
+        val items = library(1_200)
+        for (hours in listOf(0L, 5L, 24L)) {
+            val atMs = NOON.toEpochMilliseconds() + hours * 3_600_000L
+            val (scheduled, snapshots) = snapshotsFor(lineup, atMs, items)
+            val first = describe(LineupDays(TestCatalog).days(lineup, scheduled, snapshots))
+            val second = describe(LineupDays(TestCatalog).days(lineup, scheduled, snapshots))
+            assertEquals(first, second, "the days at +${hours}h")
+            assertTrue(first.any { (it[4] as List<*>).isNotEmpty() })
+        }
+    }
+
     @Test
     fun leftoversOnDifferentCutoffsClaimPerCutoffAsTheOldBuildDid() {
         val lineup = variedLineup(extraCustoms = 3)
