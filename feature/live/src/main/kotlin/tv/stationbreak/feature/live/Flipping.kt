@@ -73,6 +73,19 @@ internal class Tuned {
     var previous: ChannelId? = null
         private set
 
+    /**
+     * The saved channel the run is about to tune, known as soon as it is read and before the schedule says what is
+     * on it. A cold start spends seconds between the two, and the guide opened in that time would otherwise find no
+     * channel to open on (#1215). Never replaces [playing].
+     */
+    @Volatile
+    var expected: ChannelId? = null
+        private set
+
+    fun expect(channel: ChannelId?) {
+        expected = channel
+    }
+
     @Synchronized
     fun moveTo(channel: ChannelAiring) {
         val was = playing
