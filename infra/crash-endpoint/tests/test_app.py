@@ -162,7 +162,8 @@ class InSyncWithTheAppTest(unittest.TestCase):
 
 
 class DeployCountTest(unittest.TestCase):
-    """deploy.sh's count() must give a number when the day's prefix is empty, where the AWS CLI prints None."""
+    """deploy.sh's count() must count the keys under the day's prefix in the shapes the AWS CLI prints them (text output of
+    Contents[].Key: tab-separated per page, None for an empty prefix)."""
 
     def count_when_aws_prints(self, printed):
         path = os.path.join(os.path.dirname(__file__), "..", "deploy.sh")
@@ -181,16 +182,26 @@ class DeployCountTest(unittest.TestCase):
             )
         return run.stdout.strip()
 
+    PREFIX = "p/"
+
     def test_an_empty_prefix_counts_zero(self):
-        for printed in ("None", "null", "", "0"):
+        for printed in ("None", "null", ""):
             with self.subTest(printed=printed):
                 self.assertEqual(self.count_when_aws_prints(printed), "0")
 
-    def test_a_filled_prefix_counts_its_keys(self):
-        self.assertEqual(self.count_when_aws_prints("3"), "3")
+    def test_one_key_counts_one(self):
+        self.assertEqual(self.count_when_aws_prints("p/a.json"), "1")
 
-    def test_zero_is_below_one_when_compared_as_deploy_does(self):
-        self.assertTrue(int(self.count_when_aws_prints("None")) < int(self.count_when_aws_prints("1")))
+    def test_keys_on_one_page_are_tab_separated(self):
+        self.assertEqual(self.count_when_aws_prints("p/a.json\tp/b.json\tp/c.json"), "3")
+
+    def test_keys_across_pages_are_on_separate_lines(self):
+        self.assertEqual(self.count_when_aws_prints("p/a.json\tp/b.json\np/c.json"), "3")
+
+    def test_the_count_rises_when_a_report_lands(self):
+        before = int(self.count_when_aws_prints("None"))
+        after = int(self.count_when_aws_prints("p/a.json"))
+        self.assertGreater(after, before)
 
 
 if __name__ == "__main__":
