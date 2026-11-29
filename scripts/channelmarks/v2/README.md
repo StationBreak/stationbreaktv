@@ -1,8 +1,7 @@
 # Channel marks, second generation
 
-The generator for all 112 channel marks. 102 are bundled in the app; the ten for catalog channels that are not in code yet
-(#1017 to #1026) are bundled with each channel's own catalog change, because `CatalogMarksDriftTest` rejects a logo whose key is
-not in the catalog. Each mark is built from the channel's name, tagline and
+The generator for all 113 channel marks, all bundled in the app (`CatalogMarksDriftTest` rejects a logo whose key is not in
+the catalog, and a catalog key with no logo). Each mark is built from the channel's name, tagline and
 theme, and was approved band by band in the StationBreak brand session. The rules the marks follow are in
 `docs/design/channel-identity.md`; provenance and the app side are in `core/ui/CHANNELMARKS.md`.
 
@@ -14,10 +13,9 @@ theme, and was approved band by band in the StationBreak brand session. The rule
 
 Without `--png` it writes `v2/out/svg/` (colour masters), `v2/out/svg-mono/` (all fills white) and
 `v2/out/contact-sheet.html`. With `--png` it also renders the PNGs the app loads: 48 dp and 64 dp at 2x
-(96x54 and 128x72 px), colour and mono, 448 files named `sl_<NNN>_<key>_<N>dp.png` and
+(96x54 and 128x72 px), colour and mono, 452 files named `sl_<NNN>_<key>_<N>dp.png` and
 `sl_<NNN>_<key>_mono_<N>dp.png`, stripped to the PNG chunks the app's manifest test allows. After a `--png` run,
-copy into the app only the files for keys that are in the catalog, then regenerate `core/ui/channelmarks.sha256`; the steps
-are in `core/ui/CHANNELMARKS.md`.
+regenerate `core/ui/channelmarks.sha256`; the steps are in `core/ui/CHANNELMARKS.md`.
 
 `out/` is not committed except for the contact sheet (the masters are ignored); run the build to regenerate it.
 
@@ -30,7 +28,7 @@ are in `core/ui/CHANNELMARKS.md`.
 | `round1.py` … `round8.py` | The marks, in the order they were made (round 1 was a cross-band sample; 2 Kids, 3 General, 4 Drama, 5 Genre, 6 World and Premium; 7 and 8 are the channel overhaul: 7 holds the replacements for renamed channels and the odds & ends marks, 8 the new channels). A later round replaces an earlier mark with the same key. |
 | `rabbit.py` | The original Rabbit Ears mark, which needed its own layout code. Round 7 replaces it with Vertical Hold. |
 | `fonts/` | The seven typefaces added for these marks, with their licences in `fonts/licenses/`. Everything else comes from `../fonts`. |
-| `out/contact-sheet.html` | All 112 large, at guide size, and in one colour. |
+| `out/contact-sheet.html` | All 113 large, at guide size, and in one colour. |
 
 ## Fonts
 
