@@ -6,8 +6,8 @@ package tv.stationbreak.core.engine
  * adult-only label of [RatingMap.EXPLICIT] is Explicit after any words and a `-`, `:`, `/` or space (`Japan R18+`,
  * `USA:NC-17`, `England:R18`), and with a trailing parenthesis dropped (`R18 (sex)`, `Japan R18+ (sex)`). Only the
  * Explicit check reads this: no level changes, and nothing that was Explicit stops being so. Fail up: a prefix is
- * anything before a separator (hyphen, digit, accent or script included), so a board this code has not heard of is still
- * caught. A rating over [MAX_LENGTH] characters is not read here (it was not Explicit before either). Pure.
+ * anything before a separator (hyphen, digit, accent or script included), so a board this code has not heard of is
+ * still caught. A rating over [MAX_LENGTH] characters is not read here (it was not Explicit before either). Pure.
  */
 internal object ExplicitLabels {
     private const val OPEN = '('
@@ -39,7 +39,8 @@ internal object ExplicitLabels {
     }
 
     // Some separator splits [key] into a prefix and an Explicit label: one of [RatingMap.EXPLICIT],
-    // or, after a country the map knows by name or by a two-letter code, a label its table reads as level 7 (`Singapore R21`).
+    // or, after a country the map knows by name or by a two-letter code, a label its table reads as level 7
+    // (`Singapore R21`).
     private fun reads(key: String): Boolean =
         key.indices.any { i ->
             val prefix = key.substring(0, i).trim(' ')
