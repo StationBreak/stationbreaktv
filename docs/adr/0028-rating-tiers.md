@@ -446,3 +446,24 @@ Owner decisions of 2026-11-23, confirmed 2026-11-27. This tightens what reaches 
   delta (`kid-hold-13.json` is now pinned by `FrozenHoldVectorsTest`); it names the rows of `kid-hold-6.json` and
   `kid-hold-10.json` that it supersedes (`17` and every `XX-17` and `XX-17+`), and the checker holds the earlier files to
   the new answer. No catalog or curation version moves.
+
+## Addendum 2026-11-30 (10): adult-only labels are Explicit after a country name and a space, any prefix, or a parenthesis, `kid-hold-15` / `grown-up-hold-15` ([#1143](https://github.com/StationBreak/stationbreaktv/issues/1143))
+
+Owner decision of 2026-11-30: fix the Explicit check with minimal interruption; the Family, Teen and Kid band tables and the
+`CeilingOracle` are not touched. Four spellings of an adult-only label read Adult (level 6 or unknown) and could air on an
+adult channel (130, 204) instead of After Hours only. All four are Explicit now. Only the Explicit check widens
+(`ExplicitLabels`, read by `RatingMap.isExplicit`): no level changes, and nothing that was Explicit stops being so.
+
+- A country name and a space, with no `-`, `:` or `/`: `Japan R18+`, `Singapore R21`, `Australia R`. Such a label is the
+  hyphen spelling's, as `SG R21` is since `kid-hold-12`.
+- A prefix outside the country list: `USA:NC-17`, `England:R18`, `England R18`, or a board this client has never heard of
+  (`Cinema Board:R-18`). An adult-only label of `RatingMap.EXPLICIT` after any run of letters, spaces and dots and one
+  separator is Explicit (fail up).
+- A trailing parenthesis, dropped first: `R18 (sex)`, `NC-17 (sexual content)`, `Japan R18+ (sex)`.
+- Calls made (reversible): any letters-only prefix counts, not only known countries. Stricter: such a title leaves every
+  Tots, Kids, Teens and starter grown-up pool and airs on After Hours only (a custom channel with no ceiling is not touched).
+- Left open in #1143, by decision: the `CeilingOracle` tightening, and the bare `R 18+` and `X18` level reading (both are
+  already Explicit, so this is cosmetic).
+- Versions: `kid-hold-15` and `grown-up-hold-15` (the Explicit check only), so every stored day is rebuilt once. Vectors:
+  `kid-hold-15.json`, a delta (`kid-hold-14.json` is now pinned by `FrozenHoldVectorsTest`). It supersedes one row: `GBR-R18` of
+  `kid-hold-8.json`'s `explicitRating` is Explicit (was not), and the checker holds the earlier file to the new answer.

@@ -27,7 +27,8 @@ import kotlin.test.assertTrue
  * The frozen files of the versions before `kid-hold-8` ([explicitIsAdult]) are read as `kid-hold-8` reads them: the
  * Explicit tier was part of their adult tier, and the one rating `kid-hold-8` moves ([MOVED_AT_8]) is held to its new
  * level. Their rows are never edited; the rows a later version supersedes ([SUPERSEDED_AT_9], [SUPERSEDED_AT_10],
- * [SUPERSEDED_AT_11], [SUPERSEDED_AT_12], [REVERSED_AT_13], [SUPERSEDED_AT_14]) are held to their new answer.
+ * [SUPERSEDED_AT_11], [SUPERSEDED_AT_12], [REVERSED_AT_13], [SUPERSEDED_AT_14], [SUPERSEDED_AT_15]) are held to
+ * their new answer.
  *
  * The name is the first file it read, kept so the history of the callers stays readable: it runs every vector file
  * named above, `kid-hold-7.json` included, not `kid-hold-6.json` only.
@@ -93,6 +94,9 @@ internal object KidHold6VectorCheck {
      * minimum age of 17, bare or after a two-letter system (`17`, `17+`, `DE-17`), is level 6, not 5.
      */
     private val SUPERSEDED_AT_14: Regex = Regex("([A-Z]{2}-)?17\\+?")
+
+    // The explicitRating row of `kid-hold-8.json` that `kid-hold-15` supersedes (#1143): `GBR-R18` is Explicit now.
+    private val SUPERSEDED_AT_15: Set<String> = setOf("GBR-R18")
 
     /**
      * The 'ratingMap' rows of earlier files that `kid-hold-13` supersedes (#987, `kid-hold-13.json` names them): a bare
@@ -188,7 +192,7 @@ internal object KidHold6VectorCheck {
             rows++
             val rating = row.stringOrNull("rating")
             val written = SUPERSEDED_AT_9[rating] ?: row.string("explicit").toBooleanStrict()
-            val adultOnly = rating in SUPERSEDED_AT_11 || rating in SUPERSEDED_AT_12
+            val adultOnly = rating in SUPERSEDED_AT_11 || rating in SUPERSEDED_AT_12 || rating in SUPERSEDED_AT_15
             val explicit = rating !in REVERSED_AT_13 && (adultOnly || written)
             assertEquals(explicit, RatingMap.isExplicit(rating), "explicit: [$rating]")
         }

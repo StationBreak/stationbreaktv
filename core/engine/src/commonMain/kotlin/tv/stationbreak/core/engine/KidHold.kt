@@ -42,10 +42,12 @@ import tv.stationbreak.core.model.studioKey2
  * other dash variant in `TV-Y`, `TV-G` and the like as the plain spelling in the animated-family signal ([NoiseTidy]).
  * A bare age stays Family at least. Some titles rank older (17), and an Animation and Family title rated with a
  * dash-variant spelling such as `TV–Y` (en dash) was Family and is Kids, as plain `TV-Y` is.
+ * `kid-hold-15` (#1143) reads an adult-only label as Explicit after a country name and a space, after any prefix of
+ * letters, or with a trailing parenthesis ([ExplicitLabels]): the Explicit check only, no level and no band changes.
  */
 object KidHold {
     /** The name of this version of the gate lists and the rating table. */
-    const val VERSION_NAME = "kid-hold-14"
+    const val VERSION_NAME = "kid-hold-15"
 
     /**
      * The genres that mean made for children, in their spellings. Family is not one of them. The starter catalog's
