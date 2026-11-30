@@ -104,13 +104,6 @@ internal class WorkManagerEnqueuer(
     }
 }
 
-/** Cancels the first-sync work when the account changes (see [SyncControl]). */
-internal class WorkManagerSyncControl(
-    private val enqueuer: WorkEnqueuer,
-) : SyncControl {
-    override fun cancelFirstSync() = enqueuer.cancelUnique(FirstSyncWork.UNIQUE_NAME)
-}
-
 /**
  * The [FirstSync] port over WorkManager. [ensureRunning] keeps work that is already queued or running, so the screen
  * may call it every time it shows; [retry] replaces the work, so a sync that is waiting out a backoff starts now.
