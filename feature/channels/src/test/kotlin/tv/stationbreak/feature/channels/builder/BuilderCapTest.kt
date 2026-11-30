@@ -33,6 +33,22 @@ class BuilderCapTest {
     }
 
     @Test
+    fun aFastDoubleRightGoesTotsToKidsToTeens() =
+        builderTest { rig ->
+            rig.toFamilyRow()
+            rig.select()
+            rig.press(Down)
+
+            // Both presses land before either free-number read has run.
+            rig.vm.move(Right)
+            rig.vm.move(Right)
+            rig.settle()
+
+            assertEquals(FamilyTier.Teens, rig.ui.draft.tier)
+            assertEquals(67, rig.ui.draft.number)
+        }
+
+    @Test
     fun theCapRowIsSkippedWhileFamilyChannelIsOff() =
         builderTest { rig ->
             rig.toFamilyRow()

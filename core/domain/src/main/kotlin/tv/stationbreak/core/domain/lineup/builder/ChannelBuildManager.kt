@@ -319,7 +319,7 @@ class ChannelBuildManager(
 
             EditRefusal.KidsBandOnly -> BuildRefusal.KidsBand
 
-            is EditRefusal.OutsideBand -> BuildRefusal.OutsideTierBand(FamilyTier.ofBand(band))
+            is EditRefusal.OutsideBand -> FamilyTier.ofBand(band)?.let(BuildRefusal::OutsideTierBand)
 
             is EditRefusal.BelowBand -> BuildRefusal.BelowBand(BandNeeded.of(needs))
 

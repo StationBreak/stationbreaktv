@@ -28,7 +28,7 @@ enum class FamilyTier(
         /** The tier whose band [number] is in, or null for a grown-up number or none. */
         fun of(number: Int?): FamilyTier? = number?.let { n -> entries.firstOrNull { n in it.numbers } }
 
-        /** The tier of the young engine [band]. */
-        internal fun ofBand(band: Band): FamilyTier = entries.first { it.band == band }
+        /** The tier of the young engine [band], or null for a band that is no tier's (a grown-up one). */
+        internal fun ofBand(band: Band): FamilyTier? = entries.firstOrNull { it.band == band }
     }
 }

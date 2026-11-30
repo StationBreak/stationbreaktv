@@ -598,7 +598,8 @@ internal class BuilderViewModel
             wrap: Boolean,
         ) {
             val tiers = FamilyTier.entries
-            val at = model.draft.tier?.ordinal ?: return
+            // A press before the last one's free-number read has landed steps from where that press is going.
+            val at = (pendingTier ?: model.draft.tier)?.ordinal ?: return
             val to = (at + by).let { if (it > tiers.lastIndex && wrap) 0 else it.coerceIn(0, tiers.lastIndex) }
             if (to != at) setTier(tiers[to])
         }
@@ -607,12 +608,21 @@ internal class BuilderViewModel
             val account = model.account ?: return
             val generation = model.generation
             val editing = (model.mode as? BuilderMode.Edit)?.id
+            pendingTier = tier
             scope.launch {
-                // One read: the cap takes the first of the new band's free numbers.
-                val free = freeNumbers(account, tier = tier, editing = editing)
-                change(generation) { it.tierDone(tier, free) }
+                try {
+                    // One read: the cap takes the first of the new band's free numbers.
+                    val free = freeNumbers(account, tier = tier, editing = editing)
+                    change(generation) { it.tierDone(tier, free) }
+                } finally {
+                    if (pendingTier == tier) pendingTier = null
+                }
             }
         }
+
+        // The tier the last Left or Right is moving the cap to, until its free-number read lands.
+        @Volatile
+        private var pendingTier: FamilyTier? = null
 
         /** Switches the draft to the builder's own order and caps, in place of any the copied channel keeps. */
         fun useBuildersSettings() {
