@@ -1,40 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.live.report
 
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.currentTime
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import tv.stationbreak.core.domain.FakeMediaServer
-import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
-import tv.stationbreak.core.model.AccessToken
-import tv.stationbreak.core.model.ChannelId
-import tv.stationbreak.core.model.ItemId
-import tv.stationbreak.core.model.MediaSourceId
-import tv.stationbreak.core.model.PlayMethod
-import tv.stationbreak.core.model.PlaySessionId
-import tv.stationbreak.core.model.PlaybackReport
-import tv.stationbreak.core.model.Scheme
-import tv.stationbreak.core.model.ServerAddress
-import tv.stationbreak.core.model.ServerId
-import tv.stationbreak.core.model.ServerInfo
-import tv.stationbreak.core.model.ServerVersion
-import tv.stationbreak.core.model.Session
-import tv.stationbreak.core.model.UserId
 import tv.stationbreak.core.model.UserItemState
-import kotlin.time.Clock
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 
 class PlaybackReporterTest {
     @Test

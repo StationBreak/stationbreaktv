@@ -26,9 +26,7 @@ import tv.stationbreak.core.model.schedule.SchedulerSettings
 import tv.stationbreak.core.model.schedule.TitleKeeps
 import tv.stationbreak.core.rules.ChannelRules
 import tv.stationbreak.core.rules.RatingLadder
-import tv.stationbreak.core.scheduler.Day
 import tv.stationbreak.core.scheduler.Epochs
-import tv.stationbreak.core.scheduler.buildDay
 
 /**
  * Works out a lineup's broadcast days at one moment (spec 12) from one library snapshot per distinct cut-off, read by

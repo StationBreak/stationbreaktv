@@ -4,7 +4,6 @@ package tv.stationbreak.core.engine
 import tv.stationbreak.core.model.RuleItem
 import tv.stationbreak.core.model.RuleSeries
 import tv.stationbreak.core.model.RuleSnapshot
-import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.rules.ChannelRules
 import tv.stationbreak.core.rules.Source
 import kotlin.test.Test

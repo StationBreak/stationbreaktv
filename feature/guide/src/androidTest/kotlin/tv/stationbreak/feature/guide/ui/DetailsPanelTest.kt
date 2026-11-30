@@ -3,7 +3,6 @@ package tv.stationbreak.feature.guide.ui
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap

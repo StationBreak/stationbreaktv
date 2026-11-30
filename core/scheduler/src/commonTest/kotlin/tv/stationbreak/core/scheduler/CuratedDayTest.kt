@@ -6,7 +6,6 @@ import tv.stationbreak.core.model.Seed
 import tv.stationbreak.core.model.schedule.Caps
 import tv.stationbreak.core.model.schedule.ScheduleContent.Program
 import tv.stationbreak.core.model.schedule.ScheduleItem
-import tv.stationbreak.core.model.schedule.SchedulerSettings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

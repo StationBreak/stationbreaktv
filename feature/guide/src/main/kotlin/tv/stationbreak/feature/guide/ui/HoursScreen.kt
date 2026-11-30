@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.guide.ui
 
-import androidx.annotation.StringRes
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import tv.stationbreak.core.domain.hours.AudienceLevel
@@ -11,8 +10,6 @@ import tv.stationbreak.core.domain.hours.HoursSchedule
 import tv.stationbreak.core.ui.RemoteKey
 import tv.stationbreak.core.ui.remoteKeyOf
 import tv.stationbreak.core.ui.remoteKeyToAct
-import tv.stationbreak.feature.guide.R
-import tv.stationbreak.core.ui.R as UiR
 
 // The Hours of operation screen over the Settings sheet (#789, ADR-0033): its state and its keys. Drawn by
 // GuideHours.kt. The state is a value and the focus on it is part of it, as everywhere in the guide: no Compose focus

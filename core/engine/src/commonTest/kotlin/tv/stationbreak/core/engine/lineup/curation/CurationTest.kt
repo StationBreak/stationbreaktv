@@ -10,7 +10,6 @@ import tv.stationbreak.core.engine.lineup.QualifyingBar
 import tv.stationbreak.core.engine.lineup.StarterCatalog
 import tv.stationbreak.core.engine.lineup.Theme
 import tv.stationbreak.core.model.CanonicalId
-import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.rules.Source
 import kotlin.random.Random

@@ -34,7 +34,6 @@ import tv.stationbreak.core.engine.lineup.curation.CuratedPool
 import tv.stationbreak.core.engine.lineup.curation.Curation
 import tv.stationbreak.core.engine.lineup.curation.CurationChannel
 import tv.stationbreak.core.engine.lineup.curation.Homes
-import tv.stationbreak.core.engine.lineup.curation.LateOnPool
 import tv.stationbreak.core.engine.lineup.householdFor
 import tv.stationbreak.core.engine.lineup.isCuratedOn
 import tv.stationbreak.core.engine.lineup.leavesBy

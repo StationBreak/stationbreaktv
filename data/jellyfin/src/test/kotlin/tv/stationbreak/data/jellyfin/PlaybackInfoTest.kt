@@ -22,7 +22,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
 /** `playbackInfo(session, item)`: the request's device profile out, media sources and a URL builder back. */

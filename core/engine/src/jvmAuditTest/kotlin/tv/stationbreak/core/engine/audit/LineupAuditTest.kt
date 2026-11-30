@@ -6,7 +6,6 @@ package tv.stationbreak.core.engine.audit
 import tv.stationbreak.core.engine.lineup.StarterCatalog
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 

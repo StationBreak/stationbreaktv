@@ -16,7 +16,6 @@ import tv.stationbreak.feature.onboarding.R
 import tv.stationbreak.feature.onboarding.SetupColumn
 import tv.stationbreak.feature.onboarding.SetupScaffold
 import tv.stationbreak.feature.onboarding.StepHeadline
-import tv.stationbreak.feature.onboarding.server.Gap
 import tv.stationbreak.feature.onboarding.server.ServerButton
 
 private const val TOP_OFFSET = 0.1f
