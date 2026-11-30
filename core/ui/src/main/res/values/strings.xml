@@ -73,7 +73,7 @@
     <string name="channel_plays_never_rating">Anything rated above %1$s</string>
 
     <!-- The opening screen: the name, which is all a screen reader says, and the tagline drawn under it. -->
-    <string name="stan_opening_announcement">Station Break</string>
+    <string name="stan_opening_announcement">StationBreak</string>
     <string name="stan_opening_tagline">Put your feet up</string>
 
     <!-- The guide family's hint rows (DESIGN.md "Key Hints"): a key cap's words, then what the key does. The arrows'

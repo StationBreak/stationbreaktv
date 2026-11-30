@@ -164,7 +164,7 @@ class DetailsPanelTest {
                 .config[SemanticsProperties.Text]
                 .joinToString(" ") { it.text }
         assertTrue("the panel announces the channel: $spoken", spoken.contains("7 · Seven"))
-        assertFalse("the bug is not announced: $spoken", spoken.contains("Station Break", ignoreCase = true))
+        assertFalse("the bug is not announced: $spoken", spoken.contains("StationBreak", ignoreCase = true))
         assertTrue(
             "the bug has no text of its own",
             SemanticsProperties.Text !in bug.fetchSemanticsNode().config,

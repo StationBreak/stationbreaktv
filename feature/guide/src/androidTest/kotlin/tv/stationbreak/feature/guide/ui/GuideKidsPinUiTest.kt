@@ -92,7 +92,7 @@ class GuideKidsPinUiTest {
         val on = SettingsValues(kidsOn = true, kidsPinSet = true, kidsCap = KidsCap.Family)
         show { GuideSettingsSheet(on, SettingsRow.KidsCap, tv.stationbreak.core.domain.SyncNowState.Idle) }
         val cap = compose.onNodeWithTag(GuideTags.settingsRow(SettingsRow.KidsCap))
-        cap.assertTextEquals("Cap", "Tots", "Kids", "Teens").assertIsSelected()
+        cap.assertTextEquals("Channels up to", "Tots", "Kids", "Teens").assertIsSelected()
         compose.onNodeWithTag(GuideTags.SETTINGS_SHEET).assertContentDescriptionEquals(
             "Cap, Kids. Channels 1 to 66: Tots and Kids. Changing the cap while Family Mode is on needs your PIN.",
         )
