@@ -122,12 +122,12 @@ object LineupPlanner {
      * not wait: a collection pass that never completes would otherwise keep the lineup empty, or on an old catalog,
      * for good. The caller decides when that is (the planner stays pure and only obeys). The choice is made with the
      * collection names it was given (none, if no pass has run), and a pass that lands later reaches the starters
-     * through the hint pass below. With fewer than [LineupDefaults.FINALISE_THRESHOLD] filling non-opt-in recipes
-     * nothing is on yet either. A kid recipe fills only with what is made for children (the kid hold, ADR-0019).
-     * Otherwise the leftovers channels are switched on, and the best [LineupDefaults.PLANNER_PICKS] recipes are chosen
-     * by identity (`Selection.select`; the leftovers and the kept channels cost no place): "filling" means qualifying
-     * once every title has its home. Every other recipe goes on the shelf at its default number, carrying its
-     * [ShelfReason] (NoNumber for one without a number).
+     * through the hint pass below. A snapshot with no items (a library not synced yet) chooses nothing either. A kid
+     * recipe fills only with what is made for children (the kid hold, ADR-0019). Otherwise the first choice
+     * finalises, however few recipes fill (#1246): the leftovers channels are switched on, and the best
+     * [LineupDefaults.PLANNER_PICKS] recipes are chosen by identity (`Selection.select`; the leftovers and the kept
+     * channels cost no place): "filling" means qualifying once every title has its home. Every other recipe goes on
+     * the shelf at its default number, carrying its [ShelfReason] (NoNumber for one without a number).
      *
      * A finalised lineup keeps its offset, its numbers and every switched-on or hidden channel's state. A shelved,
      * unedited starter is selected again ([PlannerSelection]): the candidates are the unedited, numbered starters
@@ -270,11 +270,14 @@ object LineupPlanner {
                         MovedNotice.dayOf(p.nowMs),
                     ),
             )
-        return if (p.snapshot.collectionsSynced || withoutCollections) chosen(p, unfinalised, kept) else unfinalised
+        // A snapshot with no items is a library not synced yet, not an empty one (#306): nothing is chosen from it.
+        val ready = (p.snapshot.collectionsSynced || withoutCollections) && p.snapshot.items.isNotEmpty()
+        return if (ready) chosen(p, unfinalised, kept) else unfinalised
     }
 
-    // The first choice proper, made once the collection pass is in (or not waited for): nothing is on yet below the
-    // threshold.
+    // The first choice proper, made once the collection pass is in (or not waited for) and the library has items. It
+    // finalises however few recipes qualify (#1246): the leftovers air the rest, and the selection of every later
+    // refresh switches on a recipe that fills once the library grows.
     private fun chosen(
         p: Planning,
         unfinalised: Lineup,
@@ -293,7 +296,6 @@ object LineupPlanner {
             }
         // The planner's picks are capped; the channels kept around them and the leftovers sit on top.
         val choice = PlannerSelection.firstChoice(p, recipes, numbers, rules)
-        if (choice.qualifying < LineupDefaults.FINALISE_THRESHOLD) return unfinalised
         val starters =
             recipes.map {
                 val id = LineupIds.starter(it.key)

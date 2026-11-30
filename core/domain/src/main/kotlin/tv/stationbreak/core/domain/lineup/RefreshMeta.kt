@@ -56,7 +56,7 @@ internal fun RefreshMeta.givenUpMatters(lineup: Lineup): Boolean =
 
 /**
  * Whether the planner has made [lineup]'s first choice ([FirstLineup]): it is finalised, or a plan took in a collection
- * pass (a thin library stays unfinalised after it), or a plan gave up waiting for one ([meta]).
+ * pass (a library with no items yet stays unfinalised after it), or a plan gave up waiting for one ([meta]).
  */
 internal fun firstChoiceMade(
     lineup: Lineup,

@@ -148,14 +148,20 @@ class LineupAuditTest {
     }
 
     @Test
-    fun withTooLittleForALineupNothingIsOnAndTheTitlesSayWhere() {
-        // One shelf: fewer than five channels qualify, so the lineup is not finalised.
+    fun aSmallLibraryIsFinalisedWithWhatQualifiesOn() {
+        // One shelf: fewer than five channels qualify, and the lineup is still finalised with those on (#1246).
         val b = LibraryBuilder(9)
         b.shows(8, listOf("Drama"), "TV-14", 44, firstYear = 2010)
         val report = LineupAudit.run(AuditInput(b.build(), null))
+        assertTrue(report.notes.none { it.contains("Not finalised") })
+        assertTrue(report.starters.count { it.on } in 1 until 5)
+    }
+
+    @Test
+    fun withNoItemsNothingIsOn() {
+        val report = LineupAudit.run(AuditInput(LibraryBuilder(9).build(), null))
         assertTrue(report.notes.any { it.contains("Not finalised") })
         assertTrue(report.starters.none { it.on })
-        assertEquals(report.titles.size, report.totals.noHomeByCause[Cause.OnlyOnShelvedChannels])
     }
 
     private companion object {
