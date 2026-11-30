@@ -312,16 +312,15 @@ class GuideMenuTest : GuideRig() {
         }
 
     @Test
-    fun backWhileTheGuideLoadsIsTakenAndDoesNotLeave() =
+    fun backWhileTheGuideLoadsLeavesLiveTv() =
         guideTest { vm ->
             val gate = CompletableDeferred<Unit>()
             schedule.cachedGate = gate
             vm.open(CH5)
             after(1_000)
             assertEquals(GuideState.Loading, vm.snapshot.value.state)
-            // Not false: false would dispatch onBackPressed() and exit the app (#1081). Nothing moves.
-            assertTrue(vm.back())
-            assertTrue(vm.back())
+            // False dispatches onBackPressed(): Back is never ignored on "Getting the listings…" (#1215).
+            assertFalse(vm.back())
             assertEquals(GuideState.Loading, vm.snapshot.value.state)
             assertNull(vm.menu())
 

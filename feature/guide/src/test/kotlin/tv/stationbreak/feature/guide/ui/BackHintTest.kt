@@ -3,7 +3,6 @@ package tv.stationbreak.feature.guide.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import tv.stationbreak.feature.guide.GuideState
 import tv.stationbreak.feature.guide.R
 
 /** What the hint row says Back does, in the menu sheet (#756) and out of it. */
@@ -47,12 +46,5 @@ class BackHintTest {
         assertEquals(true, showsMenuHint(sheet = false, backHint = R.string.guide_hint_playing))
         assertEquals(false, showsMenuHint(sheet = false, backHint = R.string.guide_hint_open_menu))
         assertEquals(false, showsMenuHint(sheet = true, backHint = R.string.guide_hint_close_menu))
-    }
-
-    @Test
-    fun noHintIsShownWhileTheListingsLoadBecauseBackDoesNothingThen() {
-        assertEquals(false, showsHints(GuideState.Loading))
-        assertEquals(true, showsHints(GuideState.Empty))
-        assertEquals(true, showsHints(GuideState.Closed))
     }
 }

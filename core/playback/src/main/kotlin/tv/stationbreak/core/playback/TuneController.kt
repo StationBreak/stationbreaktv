@@ -266,6 +266,9 @@ class TuneController(
     /** Set by [close]: no tune runs after it. */
     private val closed = AtomicBoolean(false)
 
+    // True until the first play of this controller (a cold process): that play waits COLD_PLAYING_TIMEOUT (#1215).
+    private val coldPlay = AtomicBoolean(true)
+
     /** The watcher of the current play's end; one at a time, cancelled by a newer tune, [stop] and [close]. */
     @Volatile private var watching: Job? = null
 
@@ -859,7 +862,9 @@ class TuneController(
     /**
      * Starts [source] and waits for its play to start or fail. Only events of this play's own generation count, so
      * a late event of an earlier play cannot answer for it. [Wait.TimedOut] when neither happens in
-     * [PLAYING_TIMEOUT]. Once playing, it waits up to [FIRST_FRAME_WAIT] more for the first frame.
+     * [PLAYING_TIMEOUT], or [COLD_PLAYING_TIMEOUT] for the first play of a cold process, whose JIT-cold index parse can
+     * take 8 to 12 s and more under load (#1215). Once playing, it waits up to [FIRST_FRAME_WAIT] more for the first
+     * frame.
      */
     @Suppress("LongMethod") // One play's listener and its measures, kept together.
     private suspend fun playAndWait(source: PlayerSource): Wait =
@@ -901,12 +906,13 @@ class TuneController(
                     }
                 }
             var landed = false
+            val limit = if (coldPlay.getAndSet(false)) COLD_PLAYING_TIMEOUT else PLAYING_TIMEOUT
             try {
                 val playCalledAt = clock()
                 val mine = player.play(source)
                 generation.complete(mine)
                 val wait =
-                    when (val event = withTimeoutOrNull(PLAYING_TIMEOUT) { outcome.await() }) {
+                    when (val event = withTimeoutOrNull(limit) { outcome.await() }) {
                         is PlayerEvent.Playing -> {
                             val frame = withTimeoutOrNull(FIRST_FRAME_WAIT) { firstFrame.await() }
                             // The tracks come before the picture, so they are known by now or not at all.
@@ -1238,6 +1244,7 @@ class TuneController(
     private companion object {
         const val NO_TIME = Long.MIN_VALUE
         val PLAYING_TIMEOUT = 20.seconds
+        val COLD_PLAYING_TIMEOUT = 45.seconds
         val FIRST_FRAME_WAIT = 2.seconds
         const val TIMEOUT = "Timeout"
         const val STALLED = "StallTimeout"

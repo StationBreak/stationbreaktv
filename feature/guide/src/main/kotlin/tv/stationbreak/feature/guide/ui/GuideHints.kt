@@ -2,7 +2,6 @@
 package tv.stationbreak.feature.guide.ui
 
 import androidx.annotation.StringRes
-import tv.stationbreak.feature.guide.GuideState
 import tv.stationbreak.feature.guide.R
 
 /**
@@ -34,6 +33,3 @@ internal fun showsMenuHint(
     sheet: Boolean,
     @StringRes backHint: Int,
 ): Boolean = !sheet && backHint != R.string.guide_hint_open_menu
-
-/** Whether the hint row says anything: not while the listings load, when Back is taken and nothing moves (#1215). */
-internal fun showsHints(state: GuideState): Boolean = state != GuideState.Loading

@@ -336,13 +336,23 @@ class TuneControllerTest {
         }
 
     @Test
-    fun noPlayingWithinTwentySecondsIsATimeout() =
+    fun noPlayingWithinTwentySecondsIsATimeoutOnceTheProcessIsWarm() =
+        runTest {
+            answer(source())
+            player.script = listOf(emptyList(), emptyList())
+            assertEquals(TuneFailure.TIMEOUT, failure(tune()).reason)
+            val first = currentTime
+            assertEquals(TuneFailure.TIMEOUT, failure(tune()).reason)
+            assertEquals(20_000L, currentTime - first)
+        }
+
+    @Test
+    fun theFirstPlayOfAColdProcessWaitsFortyFiveSeconds() =
         runTest {
             answer(source())
             player.script = listOf(emptyList())
-            val outcome = failure(tune())
-            assertEquals(TuneFailure.TIMEOUT, outcome.reason)
-            assertEquals(20_000L, currentTime)
+            assertEquals(TuneFailure.TIMEOUT, failure(tune()).reason)
+            assertEquals(45_000L, currentTime)
         }
 
     @Test
