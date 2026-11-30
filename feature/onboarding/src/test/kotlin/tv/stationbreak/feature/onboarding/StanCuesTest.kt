@@ -35,7 +35,7 @@ import tv.stationbreak.feature.onboarding.signin.SignInPhase
 import tv.stationbreak.feature.onboarding.signin.signInCue
 import tv.stationbreak.feature.onboarding.trust.TrustPrompt
 import tv.stationbreak.feature.onboarding.trust.TrustReason
-import tv.stationbreak.feature.onboarding.welcome.welcomeCue
+import tv.stationbreak.feature.onboarding.welcome.welcomeCueFor
 
 /**
  * Each setup phase's mood and line for Stan: the spec's mapping table (2026-11-18), errors as a shrug. And which phases
@@ -58,8 +58,19 @@ class StanCuesTest {
     private val launchTrust = LaunchPhase.Trust(input, prompt, error, address)
 
     @Test
-    fun welcomeGreets() {
-        assertEquals(StanCue(StanMood.Idle, R.string.stan_welcome), welcomeCue)
+    fun welcomeGreetsByTheHourOfTheDay() {
+        val expected =
+            mapOf(
+                0 to R.string.stan_welcome,
+                4 to R.string.stan_welcome,
+                5 to R.string.stan_welcome_morning,
+                11 to R.string.stan_welcome_morning,
+                12 to R.string.stan_welcome_afternoon,
+                16 to R.string.stan_welcome_afternoon,
+                17 to R.string.stan_welcome,
+                23 to R.string.stan_welcome,
+            )
+        for ((hour, string) in expected) assertEquals("hour $hour", StanCue(StanMood.Idle, string), welcomeCueFor(hour))
     }
 
     @Test

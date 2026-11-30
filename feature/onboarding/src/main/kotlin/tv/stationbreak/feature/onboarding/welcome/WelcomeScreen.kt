@@ -17,6 +17,7 @@ import tv.stationbreak.feature.onboarding.SetupColumn
 import tv.stationbreak.feature.onboarding.SetupScaffold
 import tv.stationbreak.feature.onboarding.StepHeadline
 import tv.stationbreak.feature.onboarding.server.ServerButton
+import java.util.Calendar
 
 private const val TOP_OFFSET = 0.1f
 
@@ -34,7 +35,8 @@ fun WelcomeDestination(
 ) {
     val getStarted = remember { FocusRequester() }
     LaunchedEffect(Unit) { getStarted.requestFocus() }
-    SetupScaffold(welcomeCue, modifier, covered = covered) { contentPadding ->
+    val cue = remember { welcomeCueFor(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) }
+    SetupScaffold(cue, modifier, covered = covered) { contentPadding ->
         SetupColumn(contentPadding, TOP_OFFSET, modifier = Modifier.testTag(WelcomeTags.SCREEN)) {
             StepHeadline(headline = stringResource(R.string.welcome_title), step = null)
             Text(
