@@ -460,7 +460,7 @@ class LineupPlannerMigrationTest {
     // catalog's from the boundary, as the planner and the day build read it.
     @Test
     fun kidChannelsOnlyEverSeeKidHoldFourteen() {
-        assertEquals("kid-hold-14", KidHold.VERSION_NAME)
+        assertEquals("kid-hold-15", KidHold.VERSION_NAME)
         val next = swap(before(real2, realLibrary), realLibrary, StarterCatalog)
 
         var checked = 0

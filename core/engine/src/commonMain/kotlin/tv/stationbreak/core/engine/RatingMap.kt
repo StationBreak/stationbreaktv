@@ -26,7 +26,8 @@ import tv.stationbreak.core.rules.RatingLadder
  * `ATP`, `UNIVERSAL`) at Family, reads KR `19` and JP `19` and `20` as level 6 (Adult) again, and reads one prefix
  * rule everywhere: a two-letter code, `UK`, a country name or `FSK`, then `-`, `:` or `/` ([isExplicit] too, so
  * `United Kingdom:R18` is Explicit); a `US:` or `US-` prefix reads the rest on the US ladder. `kid-hold-14` (#1006)
- * reads a minimum age of 17 as level 6, not 5.
+ * reads a minimum age of 17 as level 6, not 5. `kid-hold-15` (#1143) widens [isExplicit] only ([ExplicitLabels]): an
+ * adult-only label after a country name and a space, any prefix or a trailing parenthesis is Explicit.
  *
  * Parse order (#987): (1) null, and the unrated spellings once cleaned ([UNRATED]), are unknown. (2) Clean: trim
  * U+0020 from both ends, upper-case ASCII a-z only, turn every dash variant (U+2010 to U+2015,
@@ -123,8 +124,8 @@ object RatingMap {
     // Explicit, never unknown-adult. Stricter only: the first reading is the one before.
     private fun explicitPart(key: String): Boolean {
         val coded = key.length > CODE_AND_SPACE && key[0] in 'A'..'Z' && key[1] in 'A'..'Z' && key[2] == ' '
-        if (!coded) return explicitKey(key)
-        return explicitKey(key) || explicitKey(key.take(2) + "-" + key.substring(CODE_AND_SPACE).trim(' '))
+        val spaced = coded && explicitKey(key.take(2) + "-" + key.substring(CODE_AND_SPACE).trim(' '))
+        return explicitKey(key) || spaced || ExplicitLabels.after(key)
     }
 
     // As written, or with its spaces taken out (`R 18+`, `NC 17`), with or without a country prefix. The whole key
