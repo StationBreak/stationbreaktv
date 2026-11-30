@@ -234,10 +234,7 @@ private fun AppNavHostContent(
         composable<SignInRoute> { entry ->
             val firstRun = entry.toRoute<SignInRoute>().firstRun
             // Launch routing opens sign-in on its own, with no server screen beneath it: Back is still "up", to the
-            // server screen, where the address can be changed.
-            BackHandler(enabled = navController.previousBackStackEntry == null) {
-                navController.upToServerScreen(firstRun)
-            }
+            // server screen, where the address can be changed. The screen owns Back.
             SignInDestination(
                 // Back and Edit address are the same step: up to the server screen, whose address was kept.
                 onEditAddress = { navController.upToServerScreen(firstRun) },
@@ -246,6 +243,7 @@ private fun AppNavHostContent(
                 // stack is the same however the picker was reached, and Back from it goes to "Signed in as".
                 onSignedIn = { navController.replaceAll(LibrariesRoute(firstRun)) },
                 showStep = firstRun,
+                upOnBack = navController.previousBackStackEntry == null,
             )
         }
         composable<LibrariesRoute> { entry ->
