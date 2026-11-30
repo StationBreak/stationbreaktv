@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import tv.stationbreak.app.crash.CrashReporting
 import tv.stationbreak.app.di.AppStart
 import tv.stationbreak.app.di.ProRevocationWatch
+import tv.stationbreak.app.di.StoreStartup
 import tv.stationbreak.core.domain.kids.KidsIdleFallback
 import tv.stationbreak.core.domain.lineup.LineupRefresher
 import tv.stationbreak.core.domain.lineup.ScheduleWarmer
@@ -81,6 +82,10 @@ class StationBreakApp :
     @Suppress("InjectDispatcher") // The Application is the root: there is nothing to inject a dispatcher into.
     override fun onCreate() {
         super.onCreate()
+        // The store's SDK listener is registered here, first, on the main thread and before any Activity exists: the
+        // SDK only knows the Activities that resume after it registers, and a purchase needs one (#1218). The github
+        // flavor does nothing.
+        StoreStartup.start(this)
         // The handler is the last resort for the lineup refresher, which reports its own failures: anything that still
         // escapes is logged by name and does not crash the process.
         val failed = lineupFailureHandler { Log.w(LINEUP_TAG, it) }

@@ -3,10 +3,14 @@ package tv.stationbreak.app.di
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -142,12 +146,19 @@ internal class Ledger(
  * - `notifyFulfillment` is void and asynchronous, so "fulfilled" means the call was made and did not throw;
  * - the one SKU is [PRO_SKU], the only place it is named.
  *
- * [onForeground] asks for the purchase updates at start and at each resume. Nothing runs in this class unless
- * `BuildConfig.PRO_ON_SALE` built it ([StoreModule]).
+ * [bind] registers with the SDK, and the app calls it at the top of `Application.onCreate` ([StoreStartup], #1218): the
+ * SDK only knows the Activities that resume after it registers, and a purchase needs one. [onForeground] asks for the
+ * purchase updates at start and at each resume. Nothing runs in this class unless `BuildConfig.PRO_ON_SALE` built it
+ * ([StoreModule]).
+ *
+ * A purchase is answered from Amazon's dialog, which takes the app to the background ([foreground] false). A purchase
+ * the app is still in the foreground for after [FOREGROUND_GUARD] never opened it, so it ends Failed; one that went to
+ * the background keeps waiting up to [PURCHASE_TIMEOUT]. A reply after either still grants ([onPurchase]).
  */
 internal class AmazonStore(
     private val sdk: AppstoreSdk,
     private val scope: CoroutineScope,
+    private val foreground: StateFlow<Boolean> = MutableStateFlow(true),
 ) : StoreEntitlement,
     AppstoreEvents {
     private val verifiedState = MutableStateFlow<Boolean?>(null)
@@ -169,6 +180,11 @@ internal class AmazonStore(
     // One sync at a time: a `reset = false` request for the next page must not be taken by another sync.
     private val syncMutex = Mutex()
 
+    /** Registers with the SDK once: a second call, or a later [onForeground], does not register again. */
+    fun bind() {
+        ensureBound()
+    }
+
     /** At start and at each resume: registers with the SDK if not yet, then asks what is owned, and the price. */
     fun onForeground() {
         if (!ensureBound()) return
@@ -185,7 +201,7 @@ internal class AmazonStore(
         } else {
             try {
                 // A store that never answers must not strand the screen; a late reply still grants in [onPurchase].
-                withTimeoutOrNull(PURCHASE_TIMEOUT) { waiter.await() } ?: PurchaseOutcome.Failed
+                awaitReply(waiter, foreground)
             } finally {
                 // The screen's call may be cancelled; the purchase is not, and its answer still reaches `verified`.
                 synchronized(lock) { purchases.remove(id) }
@@ -303,9 +319,43 @@ internal class AmazonStore(
         }
     }
 
-    private companion object {
+    internal companion object {
         val SYNC_TIMEOUT = 60.seconds
         val PURCHASE_TIMEOUT = 3.minutes
+        val FOREGROUND_GUARD = 10.seconds
         val RECHECK_DELAY = 5.seconds
     }
 }
+
+// Amazon's dialog takes the app to the background. Still in the foreground after the guard: it never opened.
+private suspend fun awaitReply(
+    waiter: CompletableDeferred<PurchaseOutcome>,
+    foreground: StateFlow<Boolean>,
+): PurchaseOutcome =
+    coroutineScope {
+        val hidden = async { foreground.first { !it } }
+        try {
+            val early =
+                withTimeoutOrNull(AmazonStore.FOREGROUND_GUARD) {
+                    select<PurchaseOutcome?> {
+                        waiter.onAwait { it }
+                        hidden.onAwait { null }
+                    }
+                }
+            when {
+                early != null -> {
+                    early
+                }
+
+                hidden.isCompleted -> {
+                    withTimeoutOrNull(AmazonStore.PURCHASE_TIMEOUT) { waiter.await() } ?: PurchaseOutcome.Failed
+                }
+
+                else -> {
+                    PurchaseOutcome.Failed
+                }
+            }
+        } finally {
+            hidden.cancel()
+        }
+    }
