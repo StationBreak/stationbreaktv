@@ -793,7 +793,7 @@ class GuideScreenTest {
             // cells does: not their row, the channel column, the clock strip, the now line or the grid.
             assertEquals("$key: $roots", 2, roots.count { it == "ui.GuideCellView" })
             val others = roots.filterNot { it == "ui.GuideCellView" || it.startsWith("ui.DetailsPanel") }
-            assertTrue("$key: $roots", others.all { it.startsWith("ui.HintRow") || it.startsWith("ui.HintPairs") })
+            assertTrue("$key: $roots", others.all { it.startsWith("ui.HintRow") })
             // The menu sheet is not composed while it is closed, and a move on the grid never touches it.
             assertTrue("$key: $roots", roots.none { it.startsWith("ui.GuideMenu") || it.startsWith("ui.MenuRow") })
         }
@@ -1046,8 +1046,7 @@ class GuideScreenTest {
 
     @Test
     fun loadingAndEmptyStates() {
-        // Nothing built yet, and the build held back: the guide says it is loading, and no hint says what Back does,
-        // as Back is taken while it loads (#1215).
+        // Nothing built yet, and the build held back: the guide says it is loading, with the way out shown.
         fake.nothingCached = true
         schedule.gate = CompletableDeferred()
         lineup()
@@ -1055,13 +1054,6 @@ class GuideScreenTest {
         compose.waitUntil(TIMEOUT_MS) { vm.snapshot.value.state == GuideState.Loading }
         compose.waitForIdle()
         compose.onNodeWithTag(GuideTags.LOADING).assertExists()
-        val loadingHint =
-            compose
-                .onNodeWithTag(GuideTags.HINT, useUnmergedTree = true)
-                .fetchSemanticsNode()
-                .config
-                .getOrNull(SemanticsProperties.Text)
-        assertEquals(null, loadingHint)
         schedule.gate?.complete(Unit)
         compose.waitUntil(TIMEOUT_MS) { vm.snapshot.value.state is GuideState.Ready }
         compose.waitForIdle()

@@ -441,22 +441,6 @@ private fun HintRow(
     narrowBelowMs: Long,
     kidsOn: Boolean,
 ) {
-    // While the listings load Back is taken and does nothing (#1081), so no hint says what it does (#1215).
-    val shown by remember(snapshotOf) { derivedStateOf { showsHints(snapshotOf().state) } }
-    if (shown) {
-        HintPairs(snapshotOf, current, narrowBelowMs, kidsOn)
-    } else {
-        Spacer(Modifier.height(HintHeight).fillMaxWidth().testTag(GuideTags.HINT))
-    }
-}
-
-@Composable
-private fun HintPairs(
-    snapshotOf: () -> GuideSnapshot,
-    current: ChannelId?,
-    narrowBelowMs: Long,
-    kidsOn: Boolean,
-) {
     val kind by remember(snapshotOf, kidsOn) { derivedStateOf { hintKindOf(snapshotOf(), kidsOn) } }
     // Away from the playing channel's cell, Back goes there; on it, to the menu row; from the menu row it exits. Read
     // like the kind, so it recomposes only when the answer changes.
