@@ -64,7 +64,8 @@ fun CapRow(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = text)
+        // The label gives way (it may wrap) so an option never does: every option stays whole on one line.
+        Text(label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge, color = text)
         options.forEachIndexed { i, option ->
             val on = i == selected
             Text(
@@ -74,6 +75,8 @@ fun CapRow(
                     .padding(horizontal = 12.dp, vertical = 2.dp),
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (on) panel.ground else text,
+                maxLines = 1,
+                softWrap = false,
             )
         }
     }
