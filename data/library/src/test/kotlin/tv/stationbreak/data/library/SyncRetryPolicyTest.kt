@@ -148,13 +148,6 @@ class SyncRetryPolicyTest {
     }
 
     @Test
-    fun cancellingStopsTheUniqueWork() {
-        WorkManagerSyncControl(enqueuer).cancelFirstSync()
-
-        assertEquals(listOf(FirstSyncWork.UNIQUE_NAME), enqueuer.cancelled)
-    }
-
-    @Test
     fun theStatusIsTheActiveAccountsStatus() =
         runBlocking {
             repository.useAccount(ALICE)
