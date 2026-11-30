@@ -440,20 +440,6 @@ private fun ClockStrip(
     }
 }
 
-/**
- * Where [row] sits in the window that starts at [firstVisibleRow], or null when it is outside that window. The last
- * window can be shorter than [GUIDE_VISIBLE_ROWS], and an empty band below the last row is not a row.
- */
-internal fun focusedRowBand(
-    row: Int,
-    firstVisibleRow: Int,
-    rowCount: Int,
-): Int? {
-    val shown = minOf(GUIDE_VISIBLE_ROWS, rowCount - firstVisibleRow)
-    val band = row - firstVisibleRow
-    return band.takeIf { it in 0 until shown }
-}
-
 private fun dayOf(
     ms: Long,
     zone: ZoneId,
