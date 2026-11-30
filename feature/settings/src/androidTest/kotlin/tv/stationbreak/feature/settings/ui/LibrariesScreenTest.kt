@@ -200,7 +200,7 @@ class LibrariesScreenTest {
         show()
         val screen = compose.onNodeWithTag(SettingsTags.LIBRARIES)
         screen.assertContentDescriptionEquals("Alpha")
-        screen.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Ticked"))
+        screen.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Selected"))
         screen.assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
         press(Key.DirectionDown)
         screen.assertContentDescriptionEquals("Bravo")

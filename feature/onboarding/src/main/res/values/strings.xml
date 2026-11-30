@@ -160,7 +160,7 @@
     <string name="trust_warning_expired">This certificate expired on %1$s, or this TV’s date and time are wrong. The server signed it itself. Check the TV’s date and time first. Only trust it if you set up this server yourself.</string>
     <string name="trust_warning_not_yet_valid">This certificate isn’t valid until %1$s. If that date has passed, this TV’s date and time are wrong. The server signed it itself. Only trust it if you set up this server yourself.</string>
     <string name="trust_warning_changed">The server’s certificate is different from the one you trusted before. If you didn’t change it, someone may be intercepting the connection. Only trust the new one if you replaced it yourself. You will need to sign in again.</string>
-    <string name="trust_fingerprint_label">SPKI SHA-256 fingerprint</string>
+    <string name="trust_fingerprint_label">Certificate fingerprint (SHA-256)</string>
     <string name="trust_fingerprint_note">Compare this with your server’s public-key fingerprint. It won’t match the one a browser shows.</string>
     <string name="trust_validity">Valid from %1$s to %2$s</string>
     <string name="trust_dont_trust">Don’t trust</string>

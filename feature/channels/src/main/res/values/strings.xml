@@ -180,7 +180,7 @@
     <!-- Not in the copy table: short placeholders for the design partner to reword. -->
     <string name="builder_on">On</string>
     <string name="builder_off">Off</string>
-    <string name="builder_ticked">Ticked</string>
+    <string name="builder_ticked">Selected</string>
     <string name="builder_unticked">Not ticked</string>
     <string name="builder_any">Any</string>
     <string name="builder_field_name">Name</string>

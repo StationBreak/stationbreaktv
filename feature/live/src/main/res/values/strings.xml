@@ -25,7 +25,7 @@
     <string name="live_stan_trouble_headline">WELL, THAT\'S\nNOT RIGHT</string>
     <string name="live_stan_trouble_status">TECHNICAL DIFFICULTIES</string>
     <string name="live_stan_trouble_detail">PLAYING SOMETHING ELSE SHORTLY</string>
-    <string name="live_stan_sign_off" translatable="false">Station Break</string>
+    <string name="live_stan_sign_off" translatable="false">StationBreak</string>
     <string name="live_stan_spoken_offair">Off the air.</string>
     <string name="live_stan_spoken_offair_next">Off the air. Back with the next programme.</string>
     <string name="live_stan_spoken_offair_returns">Off the air. %1$s returns at %2$s.</string>

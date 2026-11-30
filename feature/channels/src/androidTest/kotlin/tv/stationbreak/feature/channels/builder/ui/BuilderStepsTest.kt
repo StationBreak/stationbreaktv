@@ -237,7 +237,7 @@ class BuilderStepsTest {
             .assertContentDescriptionContains("Library 1", substring = true)
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Not ticked"))
         press(Pad.Select)
-        screen.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Ticked"))
+        screen.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Selected"))
         press(Pad.Down)
         screen.assertContentDescriptionContains("Next", substring = true)
         screen.assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))

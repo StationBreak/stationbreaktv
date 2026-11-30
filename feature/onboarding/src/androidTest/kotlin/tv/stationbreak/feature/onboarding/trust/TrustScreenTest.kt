@@ -134,7 +134,7 @@ class TrustScreenTest {
     @Test
     fun theFingerprintIsTheFullSpkiInGroupsOfFourAndLabelled() {
         show()
-        compose.onNodeWithText("SPKI SHA-256 fingerprint").assertExists()
+        compose.onNodeWithText("Certificate fingerprint (SHA-256)").assertExists()
         // TalkBack reads the digits one at a time, not as numbers (A9): the description is spelled out.
         compose.onNodeWithTag(TrustTags.FINGERPRINT).assert(hasContentDescription(Fingerprint.spoken(pin)))
         // Sixteen groups of four digits, and each line of eight groups is on screen as text.

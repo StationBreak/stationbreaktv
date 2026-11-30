@@ -31,7 +31,7 @@
     <string name="settings_libraries_spoken">%1$s, %2$s</string>
     <string name="settings_libraries_unnamed">A library this TV uses</string>
     <!-- Spoken with a row: its state. -->
-    <string name="settings_libraries_ticked">Ticked</string>
+    <string name="settings_libraries_ticked">Selected</string>
     <string name="settings_libraries_unticked">Not ticked</string>
     <!-- The question the guide's Settings sheet asks before signing out of this TV (#336): who is signed in (the
          server's name, never its address; no user name is known after Quick Connect or a restart), the note, and the two
@@ -54,7 +54,7 @@
     <string name="settings_pro_adds_channels">Switching built-in channels on and off, hiding and renumbering them</string>
     <string name="settings_pro_adds_reset">Resetting your lineup to the one StationBreak builds</string>
     <string name="settings_pro_adds_custom">More than 5 channels of your own, and copying After Hours</string>
-    <!-- Hours of operation for parents is not listed here: re-add it when hours of operation ships (#1076). -->
+    <string name="settings_pro_adds_hours">Hours of operation for parents</string>
     <!-- The store's own words for the price, never built here: %1$s is whatever the store says. -->
     <string name="settings_pro_price">%1$s, one time</string>
     <string name="settings_pro_price_unknown">The store hasn\'t given a price yet.</string>

@@ -97,7 +97,7 @@ class GuideSettingsRowsTest {
                 SettingsRow.ChannelChange to (RowKind.Choice to "When changing channel"),
                 SettingsRow.VolumeLevelling to (RowKind.Choice to "Even out volume"),
                 SettingsRow.KidsMode to (RowKind.Action to "Family Mode"),
-                SettingsRow.KidsCap to (RowKind.Choice to "Cap"),
+                SettingsRow.KidsCap to (RowKind.Choice to "Channels up to"),
                 SettingsRow.ChangePin to (RowKind.Action to "Change PIN"),
                 SettingsRow.Hours to (RowKind.Link to "Hours of operation"),
                 SettingsRow.Libraries to (RowKind.Link to "Libraries"),
@@ -207,7 +207,7 @@ class GuideSettingsRowsTest {
         // The Cap row is drawn by the shared segmented row, not as a choice with dots.
         assertNull(choiceShown(SettingsRow.KidsCap, SettingsValues()))
         assertEquals(listOf("Tots", "Kids", "Teens"), KidsCap.entries.map { text(kidsCapWords(it)) })
-        assertEquals("Cap", text(R.string.guide_settings_kids_cap))
+        assertEquals("Channels up to", text(R.string.guide_settings_kids_cap))
     }
 
     @Test

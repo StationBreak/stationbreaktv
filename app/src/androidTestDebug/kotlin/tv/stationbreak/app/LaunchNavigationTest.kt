@@ -391,7 +391,7 @@ class LaunchNavigationTest {
 
     private fun openingIsUp(): Boolean =
         compose
-            .onAllNodes(hasContentDescription("Station Break"))
+            .onAllNodes(hasContentDescription("StationBreak"))
             .fetchSemanticsNodes()
             .isNotEmpty()
 
@@ -403,7 +403,7 @@ class LaunchNavigationTest {
     fun aColdLaunchShowsTheOpeningUntilAKeyThenOpensWelcomeAndBackLeavesTheApp() {
         launchApp(coldLaunch = true)
         // The opening is over everything, and says the name once. The progress screen is not drawn beneath it.
-        compose.onNode(hasContentDescription("Station Break")).assertExists()
+        compose.onNode(hasContentDescription("StationBreak")).assertExists()
         compose.onNodeWithTag(LaunchTags.SCREEN).assertDoesNotExist()
         compose.onNodeWithText("Get started").assertDoesNotExist()
         // Any key skips it (here a D-pad press); with nothing stored the app is ready, so Welcome follows at once.
@@ -418,7 +418,7 @@ class LaunchNavigationTest {
     fun aColdLaunchWithAStoredSetupOpensTheLiveScreenBeneathTheOpening() {
         setUpEarlier()
         launchApp(coldLaunch = true)
-        compose.onNode(hasContentDescription("Station Break")).assertExists()
+        compose.onNode(hasContentDescription("StationBreak")).assertExists()
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitExists(LiveTags.NO_CHANNELS)
         awaitOpeningGone()
@@ -445,7 +445,7 @@ class LaunchNavigationTest {
         val gate = CompletableDeferred<Unit>()
         Launched.server.resumeGate = gate
         launchApp(coldLaunch = true)
-        compose.onNode(hasContentDescription("Station Break")).assertExists()
+        compose.onNode(hasContentDescription("StationBreak")).assertExists()
         try {
             compose.awaitWindowFocus()
             InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
