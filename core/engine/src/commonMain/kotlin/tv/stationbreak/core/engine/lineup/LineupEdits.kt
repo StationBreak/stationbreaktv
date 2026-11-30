@@ -579,14 +579,21 @@ object LineupEdits {
     private fun removeCustom(
         lineup: Lineup,
         channel: LineupChannel,
-    ): EditOutcome {
-        val onCount = lineup.channels.count { it.state == ChannelState.On }
-        return when {
+    ): EditOutcome =
+        when {
             channel.source !is ChannelSource.Custom -> refused(EditRefusal.NotCustom)
-            channel.state == ChannelState.On && onCount == 1 -> refused(EditRefusal.LastOn)
+            isLastStaying(lineup, channel) -> refused(EditRefusal.LastOn)
             else -> EditOutcome.Applied(without(lineup, channel.id))
         }
-    }
+
+    // On the air and not set to leave at a boundary: a leaving channel does not keep the lineup from going empty.
+    private fun LineupChannel.staysOn(): Boolean = state == ChannelState.On && leavesAtMs == null
+
+    // [channel] is the only channel that stays On: taking it off would leave none On after the boundary.
+    private fun isLastStaying(
+        lineup: Lineup,
+        channel: LineupChannel,
+    ): Boolean = channel.staysOn() && lineup.channels.count { it.staysOn() } == 1
 
     // The lineup without the channel [id]; the curation basis forgets it too.
     private fun without(
@@ -680,9 +687,8 @@ object LineupEdits {
         lineup: Lineup,
         channel: LineupChannel,
         boundaryMs: Long,
-    ): EditOutcome {
-        val onCount = lineup.channels.count { it.state == ChannelState.On }
-        return when {
+    ): EditOutcome =
+        when {
             channel.state == ChannelState.UserHidden -> {
                 EditOutcome.Applied(lineup)
             }
@@ -693,7 +699,7 @@ object LineupEdits {
                 applied(lineup, channel.copy(state = ChannelState.Shelf, leavesAtMs = null, shelfReason = null))
             }
 
-            channel.state == ChannelState.On && onCount == 1 -> {
+            isLastStaying(lineup, channel) -> {
                 refused(EditRefusal.LastOn)
             }
 
@@ -701,7 +707,6 @@ object LineupEdits {
                 hidden(lineup, channel, boundaryMs)
             }
         }
-    }
 
     @Suppress("LongParameterList") // The edit's own fields, one for one.
     private fun setNumber(
