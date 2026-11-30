@@ -49,6 +49,9 @@ internal object GateTestSupport {
     ): HouseholdView = HouseholdViews.of(everythingOnPlan(case), GateMain.SCHEDULER_EPOCH, policyOverride)
 }
 
+/** One [Leaks] for every mutation test: it plans the everything-on pass once, and nothing in it changes. */
+internal val sharedLeaks: Leaks by lazy { Leaks() }
+
 /** The leaks a mutation test makes: the everything-on view of the edge cases, a title put where it must not air. */
 internal class Leaks {
     val case: GateCase = GateTestSupport.case("edge-cases-after-hours")

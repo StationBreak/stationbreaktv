@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
  * four deliberate mutations of #1035; [GateRuleMutationTest] has the other rules.
  */
 class GateMutationTest {
-    private val leaks = Leaks()
+    private val leaks = sharedLeaks
 
     @Test
     fun anXxxHentaiSeriesOnTokyoAfterSchoolFails() {

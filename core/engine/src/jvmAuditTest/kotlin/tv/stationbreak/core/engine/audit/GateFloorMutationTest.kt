@@ -20,7 +20,7 @@ import kotlin.test.assertTrue
  */
 @Suppress("MagicNumber") // The floors are the numbers under test.
 class GateFloorMutationTest {
-    private val leaks = Leaks()
+    private val leaks = sharedLeaks
     private val view = leaks.view
     private val customCase = GateTestSupport.case("edge-cases-custom")
     private val customPlan = GateTestSupport.everythingOnPlan(customCase)
