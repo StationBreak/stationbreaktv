@@ -67,12 +67,14 @@ fun SignInDestination(
     onMissingServer: () -> Unit,
     onSignedIn: (SignInResult) -> Unit,
     showStep: Boolean = false,
+    upOnBack: Boolean = false,
 ) {
     val viewModel: SignInViewModel = hiltViewModel()
-    SignInRoot(viewModel, onEditAddress, onMissingServer, onSignedIn, showStep)
+    SignInRoot(viewModel, onEditAddress, onMissingServer, onSignedIn, showStep, upOnBack)
 }
 
 /** [SignInDestination] without Hilt, so a test can bring its own ViewModel. */
+@Suppress("LongParameterList") // The destination's callbacks, passed straight through.
 @Composable
 internal fun SignInRoot(
     viewModel: SignInViewModel,
@@ -80,6 +82,7 @@ internal fun SignInRoot(
     onMissingServer: () -> Unit,
     onSignedIn: (SignInResult) -> Unit,
     showStep: Boolean = false,
+    upOnBack: Boolean = false,
 ) {
     if (viewModel.missingServer) {
         // Nothing to sign in to: show the dark background (no flash) and go back to where the address is typed.
@@ -107,6 +110,7 @@ internal fun SignInRoot(
         onCancelQuickConnect = viewModel::onCancelQuickConnect,
         onEditAddress = onEditAddress,
         showStep = showStep,
+        upOnBack = upOnBack,
     )
 }
 
@@ -114,6 +118,24 @@ private tailrec fun Context.findActivity(): Activity? =
     when (this) {
         is Activity -> this
         is ContextWrapper -> baseContext.findActivity()
+        else -> null
+    }
+
+/** What the screen's one Back does. */
+internal enum class SignInBack { CancelQuickConnect, EditAddress }
+
+/**
+ * The one Back the sign-in screen takes, or null to leave it to the platform (the stack pops). While Quick Connect
+ * shows, Back cancels it and stays on the form; otherwise it goes up to the server screen only when [upOnBack], that
+ * is, when sign-in has no screen beneath it. Never both.
+ */
+internal fun signInBack(
+    quickConnect: Boolean,
+    upOnBack: Boolean,
+): SignInBack? =
+    when {
+        quickConnect -> SignInBack.CancelQuickConnect
+        upOnBack -> SignInBack.EditAddress
         else -> null
     }
 
@@ -131,11 +153,20 @@ internal fun SignInScreen(
     onEditAddress: () -> Unit,
     modifier: Modifier = Modifier,
     showStep: Boolean = false,
+    upOnBack: Boolean = false,
 ) {
     val focus = remember { SignInFocus() }
     val phase = state.phase
     FocusFollowsPhase(phase, focus)
-    BackHandler(enabled = phase is SignInPhase.QuickConnect, onBack = onCancelQuickConnect)
+    // The screen's one Back: Quick Connect first, else up to the server screen when nothing is beneath this one.
+    val back = signInBack(phase is SignInPhase.QuickConnect, upOnBack)
+    BackHandler(enabled = back != null) {
+        when (back) {
+            SignInBack.CancelQuickConnect -> onCancelQuickConnect()
+            SignInBack.EditAddress -> onEditAddress()
+            null -> Unit
+        }
+    }
 
     SetupScaffold(signInCue(phase), modifier) { contentPadding ->
         SetupColumn(contentPadding, TOP_OFFSET) {
