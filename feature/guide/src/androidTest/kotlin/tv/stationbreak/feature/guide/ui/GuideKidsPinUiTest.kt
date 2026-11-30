@@ -157,6 +157,14 @@ class GuideKidsPinUiTest {
     }
 
     @Test
+    fun aLockoutUnderAMinuteSaysSeconds() {
+        val locked = PinEntry.start(PinPurpose.TurnOff).copy(notice = PinNotice.LockedOut(remainingMillis = 30_000))
+        show { GuideKidsPin(locked) }
+        val said = "Too many wrong PINs. Try again in 30 seconds."
+        compose.onNodeWithTag(GuideTags.KIDS_PIN_NOTICE).assertTextEquals(said)
+    }
+
+    @Test
     fun withKidsModeOnTheRowsThatCouldUndoItAreInert_withTheirReason() {
         val on = SettingsValues(kidsOn = true, kidsPinSet = true)
         show { GuideSettingsSheet(on, SettingsRow.Libraries, tv.stationbreak.core.domain.SyncNowState.Idle) }

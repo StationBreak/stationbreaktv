@@ -58,6 +58,7 @@ private val KeyGap = 4.dp
 private val SectionGap = 12.dp
 private val NoticeHeight = 40.dp
 private const val MILLIS_PER_MINUTE = 60_000.0
+private const val MILLIS_PER_SECOND = 1_000.0
 
 /**
  * The Kids Mode PIN pad (#789), over the Settings sheet in its place as the sign-out question is: a [LeftSheet] with
@@ -180,8 +181,13 @@ private fun noticeText(notice: PinNotice): String {
         }
 
         is PinNotice.LockedOut -> {
-            val minutes = ceil(notice.remainingMillis / MILLIS_PER_MINUTE).toInt().coerceAtLeast(1)
-            resources.getQuantityString(R.plurals.guide_pin_locked, minutes, minutes)
+            if (notice.remainingMillis < MILLIS_PER_MINUTE) {
+                val seconds = ceil(notice.remainingMillis / MILLIS_PER_SECOND).toInt().coerceAtLeast(1)
+                resources.getQuantityString(R.plurals.guide_pin_locked_seconds, seconds, seconds)
+            } else {
+                val minutes = ceil(notice.remainingMillis / MILLIS_PER_MINUTE).toInt()
+                resources.getQuantityString(R.plurals.guide_pin_locked, minutes, minutes)
+            }
         }
 
         PinNotice.Failed -> {
