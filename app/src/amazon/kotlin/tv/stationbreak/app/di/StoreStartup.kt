@@ -9,11 +9,12 @@ import dagger.hilt.components.SingletonComponent
 import tv.stationbreak.core.domain.store.StoreEntitlement
 
 /**
- * What the app does for the store at the top of `Application.onCreate`, before any Activity exists (#1218). The Appstore
- * SDK subscribes to Activity lifecycle events when its listener is registered, and a purchase needs an Activity it has
- * seen resume: registered later (the store used to be built lazily, from a background coroutine), a first Buy on a cold
- * start opened no dialog and never got a reply. Amazon's guide registers in the main Activity's `onCreate` on the main
- * thread; this is earlier and on the same thread. With Pro not on sale the store is [ClosedStore] and nothing happens.
+ * What the app does for the store at the top of `Application.onCreate`, before any Activity exists (#1218). The
+ * Appstore SDK subscribes to Activity lifecycle events when its listener is registered, and a purchase needs an
+ * Activity it has seen resume: registered later (the store used to be built lazily, from a background coroutine), a
+ * first Buy on a cold start opened no dialog and never got a reply. Amazon's guide registers in the main Activity's
+ * `onCreate` on the main thread; this is earlier and on the same thread. With Pro not on sale the store is
+ * [ClosedStore] and nothing happens.
  */
 internal object StoreStartup {
     @EntryPoint

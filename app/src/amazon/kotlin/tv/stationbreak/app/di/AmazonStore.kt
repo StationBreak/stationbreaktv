@@ -201,35 +201,13 @@ internal class AmazonStore(
         } else {
             try {
                 // A store that never answers must not strand the screen; a late reply still grants in [onPurchase].
-                awaitReply(waiter)
+                awaitReply(waiter, foreground)
             } finally {
                 // The screen's call may be cancelled; the purchase is not, and its answer still reaches `verified`.
                 synchronized(lock) { purchases.remove(id) }
             }
         }
     }
-
-    // Amazon's dialog takes the app to the background. Still in the foreground after the guard: it never opened.
-    private suspend fun awaitReply(waiter: CompletableDeferred<PurchaseOutcome>): PurchaseOutcome =
-        coroutineScope {
-            val hidden = async { foreground.first { !it } }
-            try {
-                val early =
-                    withTimeoutOrNull(FOREGROUND_GUARD) {
-                        select<PurchaseOutcome?> {
-                            waiter.onAwait { it }
-                            hidden.onAwait { null }
-                        }
-                    }
-                when {
-                    early != null -> early
-                    hidden.isCompleted -> withTimeoutOrNull(PURCHASE_TIMEOUT) { waiter.await() } ?: PurchaseOutcome.Failed
-                    else -> PurchaseOutcome.Failed
-                }
-            } finally {
-                hidden.cancel()
-            }
-        }
 
     override suspend fun restore(): RestoreOutcome {
         if (!ensureBound()) return RestoreOutcome.Failed
@@ -341,10 +319,43 @@ internal class AmazonStore(
         }
     }
 
-    private companion object {
+    internal companion object {
         val SYNC_TIMEOUT = 60.seconds
         val PURCHASE_TIMEOUT = 3.minutes
         val FOREGROUND_GUARD = 10.seconds
         val RECHECK_DELAY = 5.seconds
     }
 }
+
+// Amazon's dialog takes the app to the background. Still in the foreground after the guard: it never opened.
+private suspend fun awaitReply(
+    waiter: CompletableDeferred<PurchaseOutcome>,
+    foreground: StateFlow<Boolean>,
+): PurchaseOutcome =
+    coroutineScope {
+        val hidden = async { foreground.first { !it } }
+        try {
+            val early =
+                withTimeoutOrNull(AmazonStore.FOREGROUND_GUARD) {
+                    select<PurchaseOutcome?> {
+                        waiter.onAwait { it }
+                        hidden.onAwait { null }
+                    }
+                }
+            when {
+                early != null -> {
+                    early
+                }
+
+                hidden.isCompleted -> {
+                    withTimeoutOrNull(AmazonStore.PURCHASE_TIMEOUT) { waiter.await() } ?: PurchaseOutcome.Failed
+                }
+
+                else -> {
+                    PurchaseOutcome.Failed
+                }
+            }
+        } finally {
+            hidden.cancel()
+        }
+    }

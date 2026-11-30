@@ -19,8 +19,10 @@ class StoreStartupTest {
     @Test
     fun theAppStillCallsItFirstThingInOnCreate() {
         val source =
-            listOf("src/main/kotlin/tv/stationbreak/app/StationBreakApp.kt", "app/src/main/kotlin/tv/stationbreak/app/StationBreakApp.kt")
-                .map(::File)
+            listOf(
+                "src/main/kotlin/tv/stationbreak/app/StationBreakApp.kt",
+                "app/src/main/kotlin/tv/stationbreak/app/StationBreakApp.kt",
+            ).map(::File)
                 .first { it.isFile }
                 .readText()
         val body =
