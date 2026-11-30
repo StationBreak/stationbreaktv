@@ -3,6 +3,12 @@
 # excluded, also because some of it holds `{{ }}` text that Jekyll would try to run as Liquid.
 title: StationBreak
 description: Live TV channels built from your own Jellyfin library, for Fire TV.
+image: /assets/social.png
+twitter:
+  card: summary_large_image
+plugins:
+  - jekyll-seo-tag
+  - jekyll-sitemap
 defaults:
   - scope:
       path: ""
