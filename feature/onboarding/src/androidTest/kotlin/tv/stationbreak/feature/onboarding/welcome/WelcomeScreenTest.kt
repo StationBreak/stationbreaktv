@@ -55,7 +55,7 @@ class WelcomeScreenTest {
         compose.onNodeWithText("Your library, on the air.").assertExists()
         compose
             .onNodeWithText(
-                "You’ll need your Jellyfin server’s address, and a username and password for it. " +
+                "You’ll need your Jellyfin server’s address and an account on it. " +
                     "Not sure? Ask whoever runs your server.",
             ).assertExists()
     }
