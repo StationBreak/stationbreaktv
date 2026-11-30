@@ -14,7 +14,7 @@
     <string name="welcome_title">Welcome to StationBreak</string>
     <!-- DRAFT branding: pending the owner's confirmation in the separate branding session. -->
     <string name="welcome_tagline">Your library, on the air.</string>
-    <string name="welcome_body">You’ll need your %1$s server’s address, and a username and password for it. Not sure? Ask whoever runs your server.</string>
+    <string name="welcome_body">You’ll need your %1$s server’s address and an account on it. Not sure? Ask whoever runs your server.</string>
     <string name="welcome_get_started">Get started</string>
 
     <!-- "Step 1 of 3": above the headline of each first-run step, spoken with it. -->
