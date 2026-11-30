@@ -54,6 +54,8 @@ internal object GateMain {
     // The pinned leftover hours per fixture (soft warnings): a little over what the goldens hold today.
     private const val LEFTOVER_CAP_ANILIST = 10
     private const val LEFTOVER_CAP_EDGE = 20
+    private const val UPDATE_GOLDENS = "--update-goldens"
+    private val VALUE_FLAGS = setOf("--fixtures", "--golden", "--warnings")
     private const val EXIT_FAILED = 1
     private const val EXIT_USAGE = 2
 
@@ -75,15 +77,9 @@ internal object GateMain {
 
     @JvmStatic
     fun main(args: Array<String>) {
-        val values =
-            args
-                .toList()
-                .chunked(2)
-                .filter { it.size == 2 }
-                .associate { it[0] to it[1] }
+        val (values, update) = parseFlags(args)
         val fixtures = File(values["--fixtures"] ?: usage())
         val golden = File(values["--golden"] ?: usage())
-        val update = "--update-goldens" in args
         var failed = false
         val warnings = ArrayList<String>()
         for (case in casesIn(fixtures)) {
@@ -97,6 +93,23 @@ internal object GateMain {
         }
         println("${warnings.size} warnings (report only).")
         if (failed) exitProcess(EXIT_FAILED)
+    }
+
+    // `--name value` pairs and the `--update-goldens` switch in any order; an unknown flag or a missing value is a
+    // usage error.
+    private fun parseFlags(args: Array<String>): Pair<Map<String, String>, Boolean> {
+        val values = HashMap<String, String>()
+        var update = false
+        var i = 0
+        while (i < args.size) {
+            val arg = args[i++]
+            when {
+                arg == UPDATE_GOLDENS -> update = true
+                arg in VALUE_FLAGS && i < args.size -> values[arg] = args[i++]
+                else -> usage()
+            }
+        }
+        return values to update
     }
 
     // Prints one case's failures; true when it failed (a violation, or a golden that differs).

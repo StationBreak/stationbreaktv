@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 
 /** The other hard-fail rules of the gate, each broken on purpose in the real everything-on view ([Leaks]). */
 class GateRuleMutationTest {
-    private val leaks = Leaks()
+    private val leaks = sharedLeaks
     private val view = leaks.view
 
     @Test
