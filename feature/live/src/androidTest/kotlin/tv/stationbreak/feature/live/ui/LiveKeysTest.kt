@@ -27,7 +27,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -230,14 +229,13 @@ class LiveKeysTest {
 
     @Test
     fun aHeldKeyFlipsOncePerRepeatMarkedAsARepeat() {
-        // The machine steps the repeats at its held-key rate (#430).
+        // The machine steps the repeats at its held-key rate (#430). A repeat belongs to a press that came here first.
+        val held = HeldKeys()
+        val got = mutableListOf<LiveCommand>()
+        handleLiveKey(key(ACTION_DOWN, KEYCODE_DPAD_UP), held = held) { got += it }
         val repeat = KeyEvent(android.view.KeyEvent(0, 0, ACTION_DOWN, KEYCODE_DPAD_UP, 3))
-        assertEquals(LiveCommand.Flip(FlipDirection.Up, repeat = true, atMs = 0L), liveKeyCommand(repeat))
-    }
-
-    @Test
-    fun releasingAKeyDoesNothing() {
-        assertNull(liveKeyCommand(key(ACTION_UP, KEYCODE_DPAD_UP)))
+        handleLiveKey(repeat, held = held) { got += it }
+        assertEquals(LiveCommand.Flip(FlipDirection.Up, repeat = true, atMs = 0L), got.last())
     }
 
     @Test
@@ -268,12 +266,14 @@ class LiveKeysTest {
     @Test
     fun backSendsNoCommandAndTheMediaKeysSeek() {
         show()
-        assertNull("$KEYCODE_BACK", liveKeyCommand(key(ACTION_DOWN, KEYCODE_BACK)))
+        val got = mutableListOf<LiveCommand>()
+        handleLiveKey(key(ACTION_DOWN, KEYCODE_BACK)) { got += it }
+        assertEquals("$KEYCODE_BACK", emptyList<LiveCommand>(), got)
         // The media keys are the transport's (ADR-0021, 2): Next steps ahead, Previous steps back.
-        val ahead = liveKeyCommand(key(ACTION_DOWN, KEYCODE_MEDIA_NEXT))
-        assertEquals(SeekDirection.Ahead, (ahead as LiveCommand.Seek).direction)
-        val back = liveKeyCommand(key(ACTION_DOWN, KEYCODE_MEDIA_PREVIOUS))
-        assertEquals(SeekDirection.Back, (back as LiveCommand.Seek).direction)
+        handleLiveKey(key(ACTION_DOWN, KEYCODE_MEDIA_NEXT)) { got += it }
+        assertEquals(SeekDirection.Ahead, (got.last() as LiveCommand.Seek).direction)
+        handleLiveKey(key(ACTION_DOWN, KEYCODE_MEDIA_PREVIOUS)) { got += it }
+        assertEquals(SeekDirection.Back, (got.last() as LiveCommand.Seek).direction)
     }
 
     @Test

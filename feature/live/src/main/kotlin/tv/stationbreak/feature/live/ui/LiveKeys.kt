@@ -83,26 +83,6 @@ internal fun keyAction(
 }
 
 /**
- * The command a key sends the machine on the live screen (spec 15), or null when it sends none. Key-down only,
- * auto-repeat included, so holding Up or Down keeps flipping; a repeat's flip is marked as one, and the machine steps
- * those at its held-key rate (#430). Up/Down and the remote's CH+/CH- flip, Menu goes to the previous channel, Select
- * brings the actions banner (or plays, paused) and Info the program's info (spec 17). The media keys pause, play, and
- * step back and ahead (spec 20), and Left and Right do the same while paused. Back is never sent here: it acts on its
- * release ([handleLiveKey], through the shared remoteKeyToAct). With the guide open nothing is sent.
- */
-internal fun liveKeyCommand(
-    event: KeyEvent,
-    up: OverlayUp = OverlayUp.None,
-): LiveCommand? {
-    // Back acts on its release (remoteKeyToAct), not here.
-    if (event.type != KeyEventType.KeyDown || remoteKeyOf(event.key) == RemoteKey.Back) return null
-    val native = event.nativeKeyEvent
-    val command = mappedCommand(event.key, up)
-    val repeat = native.repeatCount > 0
-    return command?.timed(repeat, native.eventTime)
-}
-
-/**
  * The keys whose press [handleLiveKey] consumed and whose release has not come yet. A press changes the screen before
  * its release arrives (Back closes the overlay or opens the guide, Select brings the actions banner and moves the
  * focus to Info), so the release cannot be judged by the state then: it is remembered per press. A release that
