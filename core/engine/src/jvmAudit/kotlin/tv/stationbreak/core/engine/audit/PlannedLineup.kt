@@ -40,7 +40,7 @@ internal class PlannedLineup(
     val planning: Planning,
     val day: LineupDay,
     val notes: List<String>,
-    /** False when fewer than 5 recipes fill in the first choice: [lineup] is then every starter, on the shelf. */
+    /** False when the first choice is not made (no items yet): [lineup] is then every starter, on the shelf. */
     val finalised: Boolean,
 ) {
     val catalog: StarterCatalogView get() = planning.catalog
@@ -72,7 +72,7 @@ internal class PlannedLineup(
             val run = Run(snapshot, names, waited, notes)
             var at = Moment(now, nextBoundary(now))
             var lineup = run.firstChoice(customChannels(viewer, now), at)
-            if (!lineup.finalised) notes += "Not finalised: fewer than 5 recipes fill, so nothing is on."
+            if (!lineup.finalised) notes += "Not finalised: the snapshot has no items, so nothing is on."
             if (viewer != null && lineup.finalised) {
                 val chosen = run.viewerChoices(lineup, viewer, at)
                 lineup = chosen.first

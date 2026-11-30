@@ -43,13 +43,11 @@ internal object PlannerSelection {
      * [LineupDefaults.PLANNER_PICKS] places: the channels kept around it (a reset's custom channels) and the leftovers
      * take no place, as at the next boundary, so a reset and the boundary after it agree. [shelf] holds the reason of
      * every recipe left off: an opt-in one is off for being opt-in (N12), one with no number has no room to air
-     * (NoNumber). [qualifying] counts the candidates that would be on with room enough, for
-     * the finalise threshold.
+     * (NoNumber).
      */
     class Choice(
         val on: Set<ChannelId>,
         val shelf: Map<ChannelId, ShelfReason>,
-        val qualifying: Int,
     )
 
     fun firstChoice(
@@ -72,7 +70,6 @@ internal object PlannerSelection {
         }
         val room = LineupDefaults.PLANNER_PICKS
         val selected = Selection.select(p.snapshot, candidates, emptySet(), emptySet(), room)
-        val belowCap = selected.shelf.values.count { it == ShelfReason.BelowCap }
         val shelf = LinkedHashMap(selected.shelf)
         for (recipe in recipes) {
             val id = LineupIds.starter(recipe.key)
@@ -82,7 +79,7 @@ internal object PlannerSelection {
                 shelf[id] = ShelfReason.NoNumber
             }
         }
-        return Choice(selected.on, shelf, selected.on.size + belowCap)
+        return Choice(selected.on, shelf)
     }
 
     /**

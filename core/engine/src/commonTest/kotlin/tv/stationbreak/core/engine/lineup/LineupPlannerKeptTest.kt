@@ -150,7 +150,7 @@ class LineupPlannerKeptTest {
     }
 
     @Test
-    fun belowTheThresholdTheLineupHoldsOnlyTheKeptChannels() {
+    fun anUnsyncedLibraryLeavesOnlyTheKeptChannels() {
         val mine = kept("mine", 600)
 
         val lineup = plan(listOf(mine), fills = emptyMap())

@@ -426,7 +426,7 @@ through `X509TrustManagerExtensions`) and accepts a refused chain only on an exa
 ### The channel lineup (spec 12)
 
 - **`core:engine` `lineup` package** holds product policy as pure code: `StarterCatalog` (95 recipes and two leftovers
-  channels, versioned), `LineupDefaults` (the 12-hour fill minimum, the cap of 52 for the inference of an older file's choices, `PLANNER_PICKS` (48) and `KEEPER_COPIES` (60), the finalise threshold of 5, the 06:00 day
+  channels, versioned), `LineupDefaults` (the 12-hour fill minimum, the cap of 52 for the inference of an older file's choices, `PLANNER_PICKS` (48) and `KEEPER_COPIES` (60), the 06:00 day
   start) and `LineupPlanner`, a pure function from the current lineup, the library snapshot and the collection names to the
   next lineup. It never touches storage.
 - **`core:engine` `lineup.curation` package (spec 23, [ADR-0023](adr/0023-lineup-curation.md))** is the cross-channel step
@@ -520,7 +520,7 @@ through `X509TrustManagerExtensions`) and accepts a refused chain only on an exa
   on; this one follows the lineup's first choice. `LineupService` implements it and `di/LineupModule` binds it.
   `Building`: nobody is signed in, there is no lineup yet, or the planner still waits for its first choice. `Settled`: the
   first choice is made (`firstChoiceMade(lineup, meta)`: the lineup is finalised, a plan took in a collection pass, which a
-  thin library that stays unfinalised also does, or a plan gave up waiting for one under `GIVE_UP_AFTER`, kept as
+  library with no items yet that stays unfinalised also does, or a plan gave up waiting for one under `GIVE_UP_AFTER`, kept as
   `RefreshMeta.plannedWithoutCollections`, stored with the lineup from file version 7). Once settled it stays settled,
   restarts included, so later stay-current syncs never make it `Building` again; an account that can never have a lineup is
   `Settled`. It reads only the published lineup: the `LineupRefresher` plans it as before (start check, the first sync's

@@ -27,9 +27,6 @@ object LineupDefaults {
      */
     const val KEEPER_COPIES: Int = 60
 
-    /** Fewer qualifying recipes than this and the first choice is not finalised yet. */
-    const val FINALISE_THRESHOLD: Int = 5
-
     /** The broadcast day starts at this wall-clock time. */
     const val DAY_START: String = "06:00"
 

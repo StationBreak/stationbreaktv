@@ -29,7 +29,8 @@ import kotlin.time.Instant
 
 /**
  * [LineupService.firstLineup]: Building while the active account has no lineup or the planner still waits for its
- * first choice; Settled once the choice is made (finalised, a pass taken in by a thin library, or the wait given up),
+ * first choice; Settled once the choice is made (finalised, a pass taken in by an empty library, or the wait given
+ * up),
  * and settled for good.
  */
 class FirstLineupTest {
@@ -67,9 +68,6 @@ class FirstLineupTest {
         check(condition()) { what }
     }
 
-    // A thin library: two filling recipes of the five a first choice needs, so it is never finalised.
-    private fun seedThin() = library.seed(fillingLibrary().take(14))
-
     @Test
     fun nobodySignedInIsBuilding() =
         runBlocking<Unit> {
@@ -101,14 +99,13 @@ class FirstLineupTest {
         }
 
     @Test
-    fun aThinLibraryThatNeverFinalisesSettlesOnceAPassIsTakenIn() =
+    fun anEmptyLibraryThatNeverFinalisesSettlesOnceAPassIsTakenIn() =
         runBlocking<Unit> {
             signIn()
-            seedThin()
             library.delegate.completeCollectionPass(ACCOUNT, NOON)
             service.refresh(ACCOUNT, LIBRARIES)
 
-            assertEquals(false, service.loaded(ACCOUNT)?.lineup?.finalised, "the fixture is thin")
+            assertEquals(false, service.loaded(ACCOUNT)?.lineup?.finalised, "the library is empty")
             assertEquals(FirstLineupState.Settled, now())
         }
 
@@ -116,7 +113,6 @@ class FirstLineupTest {
     fun givingUpOnTheCollectionsSettlesItWithANewValue() =
         runBlocking<Unit> {
             signIn()
-            seedThin()
             library.delegate.setCollectionsSynced(ACCOUNT, false)
             service.refresh(ACCOUNT, LIBRARIES)
             val states = seen()
@@ -135,7 +131,6 @@ class FirstLineupTest {
     fun aLineupThatGaveUpIsStillSettledAfterARestart() =
         runBlocking<Unit> {
             signIn()
-            seedThin()
             library.delegate.setCollectionsSynced(ACCOUNT, false)
             library.delegate.setFailedCollectionPasses(ACCOUNT, GIVE_UP_AFTER)
             service.refresh(ACCOUNT, LIBRARIES)
@@ -144,7 +139,7 @@ class FirstLineupTest {
             // A new process over the same file: the choice made without the collections is stored with the lineup.
             val restarted = LineupService(store, library, clock, { 0 }, {}, TestCatalog)
 
-            assertEquals(false, restarted.loaded(ACCOUNT)?.lineup?.finalised, "the fixture is thin")
+            assertEquals(false, restarted.loaded(ACCOUNT)?.lineup?.finalised, "the library is empty")
             assertEquals(FirstLineupState.Settled, restarted.firstLineup().first())
         }
 
@@ -152,7 +147,6 @@ class FirstLineupTest {
     fun aRunWhosePassFailsOnceTooOftenSettlesItThroughTheRefresher() =
         runBlocking<Unit> {
             signIn()
-            seedThin()
             library.delegate.setCollectionsSynced(ACCOUNT, false)
             val writing = MutableStateFlow(true)
             LineupRefresher(service, library, { LIBRARIES }, SyncActivity { writing }, NO_CHANGES) {}.start(scope)
@@ -172,7 +166,6 @@ class FirstLineupTest {
     fun aSettledLineupStaysSettledThroughLaterSyncs() =
         runBlocking<Unit> {
             signIn()
-            seedThin()
             library.delegate.completeCollectionPass(ACCOUNT, NOON)
             service.refresh(ACCOUNT, LIBRARIES)
             val states = seen()
@@ -211,10 +204,9 @@ class FirstLineupTest {
         return assertIs<LineupCodec.Decoded.Loaded>(LineupCodec.decode(bytes)).fileVersion
     }
 
-    // A thin lineup whose plan gave up on its collections: stored as version 7.
+    // An empty library's lineup whose plan gave up on its collections: stored as version 7.
     private suspend fun gaveUp() {
         signIn()
-        seedThin()
         library.delegate.setCollectionsSynced(ACCOUNT, false)
         library.delegate.setFailedCollectionPasses(ACCOUNT, GIVE_UP_AFTER)
         service.refresh(ACCOUNT, LIBRARIES)
@@ -245,7 +237,7 @@ class FirstLineupTest {
             gaveUp()
 
             // The library fills: the next plan (still without the collections) finalises the lineup.
-            library.seed(fillingLibrary().drop(14))
+            library.seed(fillingLibrary())
             library.delegate.noteContentChange(ACCOUNT)
             service.refresh(ACCOUNT, LIBRARIES)
 
@@ -260,7 +252,6 @@ class FirstLineupTest {
     fun aVersion3FileReplacedByAGiveUpIsCopiedFirst() =
         runBlocking<Unit> {
             signIn()
-            seedThin()
             library.delegate.setCollectionsSynced(ACCOUNT, false)
             val waiting = Lineup(SERVER, USER, 1, 0, finalised = false, channels = emptyList())
             val v3 = LineupCodec.encode(waiting)

@@ -16,7 +16,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class LineupPlannerTest {
-    // Five grown-up recipes and one kids recipe, all filling: enough to finalise.
+    // Five grown-up recipes and one kids recipe, all filling.
     private val five = listOf("alpha" to 110, "bravo" to 120, "charlie" to 210, "delta" to 310, "echo" to 410)
     private val base = TestCatalog(five.map { (k, n) -> recipeOf(k, n) } + recipeOf("tots", 10))
 
@@ -65,15 +65,14 @@ class LineupPlannerTest {
     }
 
     @Test
-    fun aKidsRecipeThatFillsOnlyWithGrownUpItemsIsNotSwitchedOnNorCounted() {
-        // Four grown-up recipes and "tots": the fifth qualifier is needed to finalise.
+    fun aKidsRecipeThatFillsOnlyWithGrownUpItemsIsNotSwitchedOn() {
         val four = TestCatalog(five.take(4).map { (k, n) -> recipeOf(k, n) } + recipeOf("tots", 10))
-        val grownUpOnly = libraryOf(fills(catalog = four), alsoKids = emptySet())
-        val unfinalised = planOf(null, grownUpOnly, four)
-        assertFalse(unfinalised.finalised, "tots fills only with grown-up items, so it does not count")
+        val grownUpOnly = planOf(null, libraryOf(fills(catalog = four), alsoKids = emptySet()), four)
+        assertTrue(grownUpOnly.finalised)
+        assertEquals(ChannelState.Shelf, grownUpOnly.channel("tots").state, "tots fills only with grown-up items")
 
-        val kidsItems = libraryOf(fills(catalog = four))
-        assertTrue(planOf(null, kidsItems, four).finalised, "with kids' items it counts")
+        val kidsItems = planOf(null, libraryOf(fills(catalog = four)), four)
+        assertEquals(ChannelState.On, kidsItems.channel("tots").state, "with kids' items it fills")
 
         // A finalised lineup with "tots" on the shelf does not switch it on from grown-up items either.
         val shelved = firstLineup().withChannel("tots") { it.copy(state = ChannelState.Shelf) }
@@ -122,18 +121,26 @@ class LineupPlannerTest {
     }
 
     @Test
-    fun fewQualifiersLeaveLineupUnfinalised() {
+    fun fewQualifiersStillFinalise() {
+        // #1246: four qualifiers finalise with those four and the leftovers on, never an empty guide.
         val short = fills(mapOf("echo" to QUALIFYING_ITEMS - 1, "tots" to 0))
         val lineup = planOf(null, libraryOf(short), base, offset = -300)
-        assertFalse(lineup.finalised)
-        assertTrue(lineup.channels.none { it.state == ChannelState.On })
+        assertTrue(lineup.finalised)
+        assertEquals(setOf("alpha", "bravo", "charlie", "delta", "kids-odds", "odds"), lineup.onKeys())
         assertEquals(-300, lineup.utcOffsetMinutes)
 
-        // The next sync brings the fifth qualifier: now it finalises, at the standard offset of that call.
-        val next = planOf(lineup, libraryOf(fills()), base, offset = -240)
-        assertTrue(next.finalised)
-        assertEquals(-240, next.utcOffsetMinutes)
-        assertEquals(five.map { it.first }.toSet() + "tots" + "kids-odds" + "odds", next.onKeys())
+        // The next sync brings the fifth: the selection switches it on from the boundary, on the lineup's own offset.
+        val next = planOf(lineup, libraryOf(fills(mapOf("tots" to 0))), base, offset = -240)
+        assertEquals(-300, next.utcOffsetMinutes)
+        assertEquals(nextDayStart(1_000L, -300), next.channel("echo").onSinceMs)
+        assertEquals(ChannelState.On, next.channel("echo").state)
+    }
+
+    @Test
+    fun noQualifierStillFinalisesWithTheLeftoversOn() {
+        val none = planOf(null, libraryOf(mapOf("zulu" to 3)), base)
+        assertTrue(none.finalised, "the library has playable titles, so the leftovers air them")
+        assertEquals(setOf("kids-odds", "odds"), none.onKeys())
     }
 
     @Test
@@ -327,9 +334,9 @@ class LineupPlannerTest {
     fun optInNeverTurnsOnByItself() {
         val late = recipeOf("late", 510, optIn = true)
         val catalog = TestCatalog(base.recipes + late)
-        // Four ordinary qualifiers and a full opt-in recipe: the opt-in does not count towards finalising.
+        // Four ordinary qualifiers and a full opt-in recipe: the opt-in stays off.
         val four = fills(mapOf("echo" to 0, "tots" to 0, "late" to 500), catalog)
-        assertFalse(planOf(null, libraryOf(four), catalog).finalised)
+        assertEquals(ChannelState.Shelf, planOf(null, libraryOf(four), catalog).channel("late").state)
 
         val lineup = planOf(null, libraryOf(fills(mapOf("late" to 500), catalog)), catalog)
         assertTrue(lineup.finalised)
@@ -650,9 +657,10 @@ class LineupPlannerTest {
             libraryOf(fills(catalog = four)).let { lib ->
                 lib.copy(items = lib.items.map { if ("Kids" in it.genres) it else kidRated(it) })
             }
-        // Only "tots" qualifies, so the lineup does not finalise; with G ratings the same library finalises.
-        assertFalse(planOf(null, tvY, four).finalised)
-        assertTrue(planOf(null, libraryOf(fills(catalog = four)), four).finalised)
+        // Only "tots" qualifies; with G ratings the grown-up recipes fill too.
+        assertEquals(setOf("tots", "kids-odds", "odds"), planOf(null, tvY, four).onKeys())
+        val rated = planOf(null, libraryOf(fills(catalog = four)), four)
+        assertTrue(rated.onKeys().containsAll(four.recipes.map { it.key }))
     }
 
     // kid-hold-6: a TV-Y rating alone is family; a kids tag next to it makes the item kids tier.
