@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 
-import com.android.build.api.dsl.TestExtension
-
 // Generates the app's Baseline Profile (#416, F2.5, ADR-0008 decision 3) by driving the guide on a real device. It is
 // a test module: nothing in it ships, and no shipped module depends on it. The profile lands in app/src/main only when
 // `:app:generateBaselineProfile` is run on a device by hand, with the tester signed in on the target build.

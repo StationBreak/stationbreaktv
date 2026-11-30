@@ -5,3 +5,13 @@ root = true
 ktlint_code_style = ktlint_official
 # Compose functions are PascalCase by convention.
 ktlint_function_naming_ignore_when_annotated_with = Composable
+# ktlint 1.7 made no-unused-imports opt-in (#1230).
+ktlint_standard_no-unused-imports = enabled
+
+# The Channels screens and the channel mark are another session's files for now; their unused imports go in a
+# follow-up that touches them (#1230).
+[feature/channels/**/*.kt]
+ktlint_standard_no-unused-imports = disabled
+
+[core/ui/src/main/kotlin/tv/stationbreak/core/ui/mark/ChannelMark.kt]
+ktlint_standard_no-unused-imports = disabled

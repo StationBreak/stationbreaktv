@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.guide.ui
 
-import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -14,11 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -45,10 +41,6 @@ import tv.stationbreak.core.ui.panelFocus
 import tv.stationbreak.core.ui.scrollEdgeFade
 import tv.stationbreak.core.ui.scrollIntoViewWhen
 import tv.stationbreak.feature.guide.R
-import java.time.DayOfWeek
-import java.time.format.TextStyle
-import java.util.Calendar
-import java.util.Locale
 
 private val SectionGap = 8.dp
 private val RowGap = 2.dp

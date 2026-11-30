@@ -26,7 +26,6 @@ import org.testcontainers.images.builder.Transferable
 import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.errorOrNull
-import tv.stationbreak.core.domain.getOrNull
 import tv.stationbreak.core.model.CleartextAcknowledgement
 import tv.stationbreak.core.model.ClientIdentity
 import tv.stationbreak.core.model.DeviceCapabilities

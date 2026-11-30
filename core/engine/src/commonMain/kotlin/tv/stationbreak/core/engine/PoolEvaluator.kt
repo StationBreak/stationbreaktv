@@ -7,9 +7,7 @@ import tv.stationbreak.core.model.RuleSnapshot
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.ScheduleItemKind
 import tv.stationbreak.core.rules.ChannelRules
-import tv.stationbreak.core.rules.RatingEligibility
 import tv.stationbreak.core.rules.RatingLadder
-import tv.stationbreak.core.rules.SeriesState
 import tv.stationbreak.core.rules.Source
 
 /**

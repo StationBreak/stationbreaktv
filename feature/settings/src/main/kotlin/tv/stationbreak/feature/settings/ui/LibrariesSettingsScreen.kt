@@ -61,7 +61,6 @@ import tv.stationbreak.feature.settings.LibrariesSettingsState
 import tv.stationbreak.feature.settings.LibraryRow
 import tv.stationbreak.feature.settings.Notice
 import tv.stationbreak.feature.settings.R
-import tv.stationbreak.feature.settings.RowStatus
 
 private val PanelGap = 16.dp
 private val TickSize = 24.dp

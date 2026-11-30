@@ -12,7 +12,6 @@ import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.errorOrNull
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.SignInRequest
-import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test

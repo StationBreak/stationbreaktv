@@ -4,7 +4,6 @@ package tv.stationbreak.core.engine
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import tv.stationbreak.core.engine.VectorJson.array
 import tv.stationbreak.core.engine.VectorJson.intOrNull
 import tv.stationbreak.core.engine.VectorJson.objects
 import tv.stationbreak.core.engine.VectorJson.string

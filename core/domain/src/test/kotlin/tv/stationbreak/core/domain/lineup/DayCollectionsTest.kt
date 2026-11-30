@@ -28,7 +28,6 @@ import tv.stationbreak.core.rules.Filters
 import tv.stationbreak.core.rules.Ordering
 import tv.stationbreak.core.rules.OrderingCaps
 import tv.stationbreak.core.rules.Source
-import tv.stationbreak.core.scheduler.EpochPool
 import tv.stationbreak.core.scheduler.buildDay
 import java.util.zip.CRC32
 import kotlin.test.Test

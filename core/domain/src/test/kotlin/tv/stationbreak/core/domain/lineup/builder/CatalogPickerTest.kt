@@ -21,7 +21,6 @@ import tv.stationbreak.core.model.RuleSeries
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
 /** What the channel builder's pickers read (spec 22). */

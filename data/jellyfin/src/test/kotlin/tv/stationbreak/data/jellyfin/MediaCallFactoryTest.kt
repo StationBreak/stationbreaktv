@@ -11,7 +11,6 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import tv.stationbreak.core.domain.getOrNull
 import tv.stationbreak.core.model.CleartextAcknowledgement
-import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.SignInRequest

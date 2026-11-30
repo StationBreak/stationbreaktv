@@ -3,7 +3,6 @@ package tv.stationbreak.data.jellyfin
 
 import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
-import okhttp3.OkHttpClient
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.errorOrNull
 import tv.stationbreak.core.model.CleartextAcknowledgement

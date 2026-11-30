@@ -4,7 +4,6 @@ package tv.stationbreak.core.domain.lineup.builder
 import kotlinx.coroutines.runBlocking
 import tv.stationbreak.core.domain.FakeProEntitlement
 import tv.stationbreak.core.domain.lineup.ACCOUNT
-import tv.stationbreak.core.domain.lineup.BandNeeded
 import tv.stationbreak.core.domain.lineup.CountingLibrary
 import tv.stationbreak.core.domain.lineup.FamilyTier
 import tv.stationbreak.core.domain.lineup.LIBRARIES
@@ -21,7 +20,6 @@ import tv.stationbreak.core.domain.lineup.lineupOf
 import tv.stationbreak.core.domain.lineup.rules
 import tv.stationbreak.core.domain.lineup.starter
 import tv.stationbreak.core.engine.PoolPolicy
-import tv.stationbreak.core.engine.lineup.Band
 import tv.stationbreak.core.engine.lineup.ChannelSource
 import tv.stationbreak.core.engine.lineup.ChannelState
 import tv.stationbreak.core.engine.lineup.KidStatus

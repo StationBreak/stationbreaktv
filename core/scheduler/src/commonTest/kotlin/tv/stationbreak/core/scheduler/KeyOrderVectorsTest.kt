@@ -2,14 +2,11 @@
 package tv.stationbreak.core.scheduler
 
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.Seed
 import tv.stationbreak.core.model.schedule.ScheduleItem
-import tv.stationbreak.core.model.schedule.ScheduleItemKind
 import tv.stationbreak.core.scheduler.vectors.DayCases.keyOrderItem
 import tv.stationbreak.core.scheduler.vectors.KeyOrderVectorFile
 import tv.stationbreak.core.scheduler.vectors.VectorJson
