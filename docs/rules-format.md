@@ -2539,7 +2539,7 @@ Everything below is in this repository, under `docs/`:
   not 5, a bare age stays Family at most, and a dash variant in a TV rating reads as the hyphen in the animated-family
   signal. It supersedes the `17` row of `kid-hold-6.json` and the `XX-17` and `XX-17+` rows of `kid-hold-10.json`.
   `kid-hold-15.json` (#1143, `kid-hold-15` / `grown-up-hold-15`) is a delta of the Explicit check only: an adult-only label is
-  Explicit after a country name and a space (`Japan R18+`), after any prefix of letters (`USA:NC-17`, `England:R18`) and with
+  Explicit after a country name and a space (`Japan R18+`), after any prefix (`USA:NC-17`, `England:R18`) and with
   a trailing parenthesis (`R18 (sex)`). No level changes. It supersedes the `GBR-R18` row of `kid-hold-8.json`'s `explicitRating` (Explicit now).
 
 Examples in `docs/rules-format/examples/`, with what they show:

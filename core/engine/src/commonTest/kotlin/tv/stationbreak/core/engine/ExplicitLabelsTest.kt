@@ -8,7 +8,19 @@ import kotlin.test.assertTrue
 
 /** The Explicit check after a prefix and with a trailing parenthesis (`kid-hold-15`, #1143). */
 class ExplicitLabelsTest {
-    private val prefixes = listOf("Japan", "japan", "USA", "England", "Cinema Board", "Some Board.", "XY")
+    private val prefixes =
+        listOf(
+            "Japan",
+            "japan",
+            "USA",
+            "England",
+            "Cinema Board",
+            "Some Board.",
+            "XY",
+            "Hong-Kong",
+            "Japón",
+            "USA (MPAA)",
+        )
     private val separators = listOf(" ", ":", "-", "/", " : ", "  ")
 
     @Test
@@ -58,6 +70,11 @@ class ExplicitLabelsTest {
                 "17",
             )
         for (rating in controls) assertFalse(RatingMap.isExplicit(rating), rating)
+    }
+
+    @Test
+    fun aRatingOverTheLengthCapIsNotReadHere() {
+        assertFalse(RatingMap.isExplicit("Some Board ".repeat(10) + "R18"))
     }
 
     @Test

@@ -457,10 +457,11 @@ adult channel (130, 204) instead of After Hours only. All four are Explicit now.
 - A country name and a space, with no `-`, `:` or `/`: `Japan R18+`, `Singapore R21`, `Australia R`. Such a label is the
   hyphen spelling's, as `SG R21` is since `kid-hold-12`.
 - A prefix outside the country list: `USA:NC-17`, `England:R18`, `England R18`, or a board this client has never heard of
-  (`Cinema Board:R-18`). An adult-only label of `RatingMap.EXPLICIT` after any run of letters, spaces and dots and one
-  separator is Explicit (fail up).
+  (`Cinema Board:R-18`). An adult-only label of `RatingMap.EXPLICIT` after any prefix and one
+  separator is Explicit (fail up), whatever the prefix holds (`Hong-Kong R18`, `Japón R18+`, `USA (MPAA):NC-17`). A rating over
+  64 characters is not read by this rule, which bounds its cost.
 - A trailing parenthesis, dropped first: `R18 (sex)`, `NC-17 (sexual content)`, `Japan R18+ (sex)`.
-- Calls made (reversible): any letters-only prefix counts, not only known countries. Stricter: such a title leaves every
+- Calls made (reversible): any prefix counts, not only known countries. Stricter: such a title leaves every
   Tots, Kids, Teens and starter grown-up pool and airs on After Hours only (a custom channel with no ceiling is not touched).
 - Left open in #1143, by decision: the `CeilingOracle` tightening, and the bare `R 18+` and `X18` level reading (both are
   already Explicit, so this is cosmetic).
