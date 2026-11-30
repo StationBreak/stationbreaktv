@@ -200,6 +200,22 @@ class LineupEditsTest {
         assertEquals(EditRefusal.LastOn, refusal(lineup, LineupEdit.SwitchOff(western)))
     }
 
+    // #1147: a channel set to leave at the boundary does not count as On for the last-on rule, or switching off the
+    // other one would leave no channel On after the boundary.
+    @Test
+    fun switchOffRefusesTheLastChannelThatStaysWhenTheOtherOneIsLeaving() {
+        val leaving = starter("mystery", 205).copy(leavesAtMs = 99L + DAY_MS)
+        val lineup = lineupOf(starter("western", 310), leaving)
+        assertEquals(EditRefusal.LastOn, refusal(lineup, LineupEdit.SwitchOff(western)))
+    }
+
+    @Test
+    fun switchOffOfALeavingChannelIsAllowedWhileAnotherStays() {
+        val leaving = starter("mystery", 205).copy(leavesAtMs = 99L + DAY_MS)
+        val lineup = lineupOf(starter("western", 310), leaving)
+        assertEquals(ChannelState.UserHidden, applied(lineup, LineupEdit.SwitchOff(mystery)).byId(mystery).state)
+    }
+
     // PR 5 final round, item 6: a channel the planner switched on for the boundary is not on the air yet, so switching
     // it off takes nothing off the air: it goes back on the shelf even when it is the only channel switched on.
     @Test
