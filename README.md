@@ -2,7 +2,7 @@
 
 ![StationBreak: Stan, a smiling TV with rabbit ears, waving beside the words "Station Break, put your feet up"](art/brand/repo-banner.png)
 
-Turn your Jellyfin library into always-on, flip-through broadcast channels on Fire TV and Android TV.
+Turn your Jellyfin library into always-on, flip-through broadcast channels on Fire TV.
 
 > **Status:** the Phase 0 (Foundations) gate passed on 2026-10-18. Phase 1 (live channels) is built: the scheduler,
 > the starter lineup, the player, offset playback, channel flipping and playback reporting. Its gate is still open on
