@@ -78,6 +78,7 @@ main.doc table { display: block; max-width: 100%; overflow-x: auto; border-colla
 main.doc th, main.doc td { border: 1px solid var(--line); padding: 0.55rem 0.8rem; text-align: left; vertical-align: top; }
 main.doc th { background: var(--panel); color: var(--grey); }
 main.doc blockquote { margin: 1rem 0; padding: 0.1rem 1rem; border-left: 4px solid var(--orange); background: var(--panel); border-radius: 0 10px 10px 0; }
+main.doc img.lost { display: block; width: min(100%, 20rem); height: auto; margin: 1rem auto; }
 
 .foot { border-top: 1px solid var(--line); margin-top: 2rem; padding: 1.75rem 1.25rem 2.5rem; text-align: center; color: var(--grey); }
 .foot p { margin: 0.5rem auto; max-width: 42rem; }
