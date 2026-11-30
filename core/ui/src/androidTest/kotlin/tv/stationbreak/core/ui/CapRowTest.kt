@@ -2,12 +2,15 @@
 package tv.stationbreak.core.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -54,5 +57,23 @@ class CapRowTest {
         // A disabled row is never selected, whatever the screen says of focus.
         val selected = compose.onNodeWithTag("cap").fetchSemanticsNode().config[SemanticsProperties.Selected]
         assertEquals(false, selected)
+    }
+
+    @Test
+    fun everyOptionIsOneLineInANarrowRow() {
+        compose.setContent {
+            StationBreakTheme {
+                CapRow("Channels up to", options, 1, false, true, tag = "cap", modifier = Modifier.width(300.dp))
+            }
+        }
+
+        val heights =
+            options.map {
+                compose
+                    .onNodeWithText(it)
+                    .fetchSemanticsNode()
+                    .size.height
+            }
+        assertEquals("the options are one height, none wrapped: $heights", 1, heights.toSet().size)
     }
 }
