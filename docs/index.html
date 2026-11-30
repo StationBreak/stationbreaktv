@@ -7,17 +7,19 @@ description: StationBreak plays your own Jellyfin library as live TV channels on
 <section class="hero" aria-labelledby="top">
   <div class="hero-in">
     <div class="hero-copy">
-      <p class="flag">Now on the air</p>
+      <p class="flag">Now in beta</p>
       <h1 id="top"><span class="wordmark">Station Break</span></h1>
       <p class="tagline">Put your feet up</p>
       <p class="pitch">Live TV channels, built from your own Jellyfin library.</p>
       <div class="cta">
-        <span class="soon">Coming soon to Fire TV</span>
-        <!-- AMAZON APPSTORE LISTING: when the listing is live, replace the "Coming soon" span above with a link
-             of class "soon" to the listing, reading "Get it on Amazon Appstore". -->
+        <a class="soon" href="{{ '/guide/install.html#getting-the-app' | relative_url }}">Try the beta on Fire TV</a>
+        <!-- AMAZON APPSTORE LISTING: when the listing is live, point the link above at the listing and make it read
+             "Get it on Amazon Appstore", and change the flag above to "Now on the air". Do not link the listing
+             before it is live. -->
         <a class="ghost" href="{{ '/guide/' | relative_url }}">Read the guide</a>
       </div>
       <p class="fine">Free to use. Pro coming soon.</p>
+      <p class="fine">Questions? Email <a href="mailto:support@stationbreak.tv">support@stationbreak.tv</a>.</p>
     </div>
     <div class="hero-art">
       <img src="{{ '/assets/stan.svg' | relative_url }}" alt="Stan, the StationBreak mascot: a console TV with rabbit ears, awake and smiling" width="600" height="520">
