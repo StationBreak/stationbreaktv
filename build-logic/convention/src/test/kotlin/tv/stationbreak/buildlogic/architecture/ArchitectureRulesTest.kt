@@ -118,6 +118,7 @@ class ArchitectureRulesTest {
                 project("compileOnly", ":app"),
                 project("securityTargetClasses", ":app"),
                 project("implementation", ":data:jellyfin"),
+                project("implementation", ":data:net"),
                 project("implementation", ":feature:guide"),
                 DeclaredEdge("implementation", Dependency.OnProject(":core:domain", testFixtures = true)),
             ),

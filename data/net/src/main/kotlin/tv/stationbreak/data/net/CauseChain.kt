@@ -4,7 +4,7 @@ package tv.stationbreak.data.net
 import java.util.Collections
 import java.util.IdentityHashMap
 
-const val MAX_CAUSE_CHAIN = 10
+internal const val MAX_CAUSE_CHAIN = 10
 
 /**
  * This throwable, its causes and the failures suppressed beside them, outermost first, breadth first, stopping at a
