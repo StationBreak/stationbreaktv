@@ -28,8 +28,8 @@ import tv.stationbreak.data.jellyfin.AdapterLog
 import tv.stationbreak.data.jellyfin.BaseHttpClient
 import tv.stationbreak.data.jellyfin.HttpClientSource
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
-import tv.stationbreak.data.jellyfin.trust.PinRegistry
-import tv.stationbreak.data.jellyfin.trust.PinnedHttpClients
+import tv.stationbreak.data.net.trust.PinRegistry
+import tv.stationbreak.data.net.trust.PinnedHttpClients
 import tv.stationbreak.data.settings.keystore.KeystoreSecretStore
 import tv.stationbreak.data.settings.server.FileServerSettings
 import javax.inject.Singleton
@@ -69,7 +69,7 @@ internal interface MediaServerModule {
 
         @Provides
         @BaseHttpClient
-        fun baseHttpClient(clients: PinnedHttpClients): HttpClientSource = clients
+        fun baseHttpClient(clients: PinnedHttpClients): HttpClientSource = HttpClientSource { clients.current() }
 
         @Provides
         fun pinRegistry(clients: PinnedHttpClients): PinRegistry = clients

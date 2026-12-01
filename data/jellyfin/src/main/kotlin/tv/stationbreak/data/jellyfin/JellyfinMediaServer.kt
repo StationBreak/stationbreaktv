@@ -40,7 +40,7 @@ import tv.stationbreak.core.model.SignInRequest
 import tv.stationbreak.core.model.SpkiPin
 import tv.stationbreak.core.model.StoredSession
 import tv.stationbreak.core.model.UserItemState
-import tv.stationbreak.data.jellyfin.trust.PinRegistry
+import tv.stationbreak.data.net.trust.PinRegistry
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration

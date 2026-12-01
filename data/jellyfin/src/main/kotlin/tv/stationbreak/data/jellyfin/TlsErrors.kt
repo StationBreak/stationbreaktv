@@ -3,8 +3,8 @@ package tv.stationbreak.data.jellyfin
 
 import org.jellyfin.sdk.api.client.exception.SecureConnectionException
 import tv.stationbreak.core.domain.MediaServerError
-import tv.stationbreak.data.jellyfin.trust.CertificateRejectedException
-import tv.stationbreak.data.jellyfin.trust.Rejection
+import tv.stationbreak.data.net.trust.CertificateRejectedException
+import tv.stationbreak.data.net.trust.Rejection
 import java.security.cert.CertPathBuilderException
 import java.security.cert.CertPathValidatorException
 import java.security.cert.CertificateException

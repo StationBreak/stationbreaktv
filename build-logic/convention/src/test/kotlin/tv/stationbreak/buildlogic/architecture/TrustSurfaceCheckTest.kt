@@ -31,11 +31,11 @@ class TrustSurfaceCheckTest {
     }
 
     @Test
-    fun theRealTrustPackageOfDataJellyfinIsNotReportedButALookalikeIs() {
-        val result = runner(":data:jellyfin:checkTrustSurface").buildAndFail()
+    fun theRealTrustPackageOfDataNetIsNotReportedButALookalikeIs() {
+        val result = runner(":data:net:checkTrustSurface").buildAndFail()
 
         assertTrue("src/main/java/a/other/trust/Sneaky.java:4" in result.output, result.output)
-        assertTrue("data/jellyfin/trust/Ok.java" !in result.output, result.output)
+        assertTrue("data/net/trust/Ok.java" !in result.output, result.output)
     }
 
     @Test
@@ -55,7 +55,7 @@ class TrustSurfaceCheckTest {
         ) {
             assertTrue(hit in result.output, "$hit\n${result.output}")
         }
-        assertEquals(TaskOutcome.FAILED, result.task(":data:jellyfin:checkTrustSurface")?.outcome, result.output)
+        assertEquals(TaskOutcome.FAILED, result.task(":data:net:checkTrustSurface")?.outcome, result.output)
     }
 
     @Test

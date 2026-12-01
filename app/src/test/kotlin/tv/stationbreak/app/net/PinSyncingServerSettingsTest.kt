@@ -29,8 +29,8 @@ import tv.stationbreak.core.model.PinKind
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.SpkiPin
-import tv.stationbreak.data.jellyfin.trust.PinnedHttpClients
-import tv.stationbreak.data.jellyfin.trust.SystemTrust
+import tv.stationbreak.data.net.trust.PinnedHttpClients
+import tv.stationbreak.data.net.trust.SystemTrust
 import java.util.concurrent.Executors
 
 /**

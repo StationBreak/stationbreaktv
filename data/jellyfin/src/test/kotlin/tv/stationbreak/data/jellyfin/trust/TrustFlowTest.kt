@@ -27,6 +27,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -55,7 +56,7 @@ class TrustFlowTest {
 
         assertIs<MediaServerError.TlsUntrusted>(result.errorOrNull())
         val seen = evidence(result)
-        assertEquals(CertificateFacts.spki(cert.certificate), seen.spki)
+        assertEquals(spkiOf(cert.certificate), seen.spki)
         assertTrue(seen.selfSigned)
         assertEquals(cert.certificate.notAfter.time, seen.notAfterMillis)
         assertTrue(server.requests.isEmpty(), "nothing may be sent over a handshake that failed")
@@ -105,7 +106,7 @@ class TrustFlowTest {
         val trusted = blocking { adapter.trust("$NAS:${server.port}", shown) }
 
         assertIs<MediaServerError.TlsCertificateChanged>(trusted.errorOrNull())
-        assertEquals(CertificateFacts.spki(real.certificate), evidence(trusted).spki)
+        assertEquals(spkiOf(real.certificate), evidence(trusted).spki)
         assertTrue(server.requests.isEmpty())
         // The pin was taken back, so the client trusts nothing again.
         val again = blocking { adapter.discover("$NAS:${server.port}") }
@@ -130,7 +131,7 @@ class TrustFlowTest {
         val result = blocking { adapter.connect(ServerAddress(Scheme.Https, NAS, port)) }
 
         assertIs<MediaServerError.TlsCertificateChanged>(result.errorOrNull())
-        assertEquals(CertificateFacts.spki(second.certificate), evidence(result).spki)
+        assertEquals(spkiOf(second.certificate), evidence(result).spki)
     }
 
     @Test
@@ -219,7 +220,7 @@ class TrustFlowTest {
         val cert = selfSignedFor(NAS)
         val server = TlsJellyfin(cert).closing()
         val adapter = adapterOn(pinnedClients())
-        val spki = CertificateFacts.spki(cert.certificate)
+        val spki = spkiOf(cert.certificate)
 
         runBlocking {
             // Runs up to the probe's first suspension, then the caller goes away.
@@ -237,7 +238,7 @@ class TrustFlowTest {
         val server = TlsJellyfin(cert).closing()
         val clients = pinnedClients()
         val adapter = adapterOn(clients)
-        val good = CertificateFacts.spki(cert.certificate)
+        val good = spkiOf(cert.certificate)
         clients.pin(server.address(), good)
 
         val result = blocking { adapter.trust("$NAS:${server.port}", SpkiPin(ByteArray(SpkiPin.SIZE) { 0x42 })) }
@@ -266,7 +267,7 @@ class TrustFlowTest {
         assertSame(clients.current().sslSocketFactory, unpinned.sslSocketFactory)
         assertSame(clients.current().hostnameVerifier, unpinned.hostnameVerifier)
 
-        clients.pin(server.address(), CertificateFacts.spki(cert.certificate))
+        clients.pin(server.address(), spkiOf(cert.certificate))
         val pinned = adapter.clients.credentialed
         assertNotSame(unpinned.sslSocketFactory, pinned.sslSocketFactory)
         assertSame(clients.current().sslSocketFactory, pinned.sslSocketFactory)
@@ -285,7 +286,7 @@ class TrustFlowTest {
         val server = TlsJellyfin(cert).closing()
         val clients = pinnedClients()
         val kept = adapterOn(clients).mediaCallFactory { null }
-        clients.pin(server.address(), CertificateFacts.spki(cert.certificate))
+        clients.pin(server.address(), spkiOf(cert.certificate))
         val request = Request.Builder().url("https://$NAS:${server.port}/System/Info/Public").build()
         assertEquals(200, kept.newCall(request).execute().use { it.code })
 
@@ -314,5 +315,19 @@ class TrustFlowTest {
         for (needle in listOf(seen.spki.hex, seen.spki.hex.lowercase(), base64, "sha256/")) {
             assertFalse(needle in everything, "found $needle in:\n$everything")
         }
+    }
+
+    @Test
+    fun theMapperTurnsARejectionIntoTheMatchingError() {
+        val cert = selfSignedFor(NAS)
+        val server = TlsJellyfin(cert).closing()
+        val clients = pinnedClients()
+        val adapter = adapterOn(clients)
+        val result = blocking { adapter.connect(server.address()) }
+        val error = assertIs<MediaServerError.TlsUntrusted>(result.errorOrNull())
+        assertEquals(spkiOf(cert.certificate), error.certificate?.spki)
+        assertNull(result.getOrNull())
+        assertTrue(result is ServerResult.Failure)
+        assertFalse(error.toString().contains(error.certificate!!.spki.hex))
     }
 }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
-package tv.stationbreak.data.jellyfin.trust
+package tv.stationbreak.data.net.trust
 
 import okhttp3.Call
 import okhttp3.ConnectionPool
@@ -8,7 +8,6 @@ import okhttp3.OkHttpClient
 import tv.stationbreak.core.model.PinKind
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.SpkiPin
-import tv.stationbreak.data.jellyfin.HttpClientSource
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
 import javax.net.ssl.SSLContext
@@ -68,8 +67,7 @@ class PinnedHttpClients(
     private val template: OkHttpClient = OkHttpClient(),
     // The CAs the system trusts, read once: a chain that reaches one is never offered a CA pin (#223).
     systemIssuers: () -> List<X509Certificate> = { SystemTrust.defaultX509TrustManager().acceptedIssuers.toList() },
-) : HttpClientSource,
-    PinRegistry {
+) : PinRegistry {
     private class Built(
         val pins: Pins,
         val client: OkHttpClient,
@@ -86,7 +84,7 @@ class PinnedHttpClients(
     @Volatile
     private var built = build(Pins())
 
-    override fun current(): OkHttpClient = built.client
+    fun current(): OkHttpClient = built.client
 
     /**
      * For a library that keeps its [Call.Factory] (Media3's data source, Coil): every call is made on the client in

@@ -33,9 +33,10 @@ import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.SpkiPin
 import tv.stationbreak.data.jellyfin.AdapterLog
+import tv.stationbreak.data.jellyfin.HttpClientSource
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
 import tv.stationbreak.data.jellyfin.mediaCallFactory
-import tv.stationbreak.data.jellyfin.trust.PinnedHttpClients
+import tv.stationbreak.data.net.trust.PinnedHttpClients
 import java.io.IOException
 import java.net.InetAddress
 import java.net.Socket
@@ -183,7 +184,7 @@ class PinnedTrustOnApi25Test {
 
     private fun adapter(clients: PinnedHttpClients) =
         JellyfinMediaServer(
-            clients,
+            HttpClientSource { clients.current() },
             clients,
             ClientIdentity("StationBreak", "Pinned trust test", "0.0.0"),
             DeviceIdProvider { "pinned-trust-device" },

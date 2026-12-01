@@ -15,8 +15,10 @@ import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.CertificateEvidence
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
+import tv.stationbreak.core.model.SpkiPin
 import tv.stationbreak.data.jellyfin.AdapterLog
 import tv.stationbreak.data.jellyfin.AdapterTuning
+import tv.stationbreak.data.jellyfin.HttpClientSource
 import tv.stationbreak.data.jellyfin.JELLYFIN_BODY
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
 import tv.stationbreak.data.jellyfin.LOOPBACK
@@ -24,8 +26,12 @@ import tv.stationbreak.data.jellyfin.ProbeTimeouts
 import tv.stationbreak.data.jellyfin.TEST_DEVICE_ID
 import tv.stationbreak.data.jellyfin.TEST_IDENTITY
 import tv.stationbreak.data.jellyfin.loopbackDns
+import tv.stationbreak.data.net.trust.PinnedHttpClients
+import tv.stationbreak.data.net.trust.SystemTrust
 import java.net.InetAddress
 import java.net.Socket
+import java.security.MessageDigest
+import java.security.cert.X509Certificate
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLSocketFactory
@@ -166,7 +172,7 @@ internal fun adapterOn(
     log: AdapterLog = AdapterLog.NONE,
 ): JellyfinMediaServer {
     val deviceIds = DeviceIdProvider { TEST_DEVICE_ID }
-    return JellyfinMediaServer(clients, TEST_IDENTITY, deviceIds, log, QUICK, clients)
+    return JellyfinMediaServer(HttpClientSource { clients.current() }, TEST_IDENTITY, deviceIds, log, QUICK, clients)
 }
 
 internal fun <T> blocking(block: suspend () -> T): T = runBlocking { block() }
@@ -181,3 +187,7 @@ internal fun evidenceOf(result: ServerResult<*>): CertificateEvidence? =
         is MediaServerError.TlsCertificateChanged -> error.certificate
         else -> null
     }
+
+/** The SPKI pin of [certificate], computed here because the trust package's own helper is internal to its module. */
+internal fun spkiOf(certificate: X509Certificate): SpkiPin =
+    SpkiPin(MessageDigest.getInstance("SHA-256").digest(certificate.publicKey.encoded))

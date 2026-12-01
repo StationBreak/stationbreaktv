@@ -1,4 +1,4 @@
-package tv.stationbreak.data.jellyfin.trust;
+package tv.stationbreak.data.net.trust;
 
 class Ok {
     javax.net.ssl.SSLContext allowed;

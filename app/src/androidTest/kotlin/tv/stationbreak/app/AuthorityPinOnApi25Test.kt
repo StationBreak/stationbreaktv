@@ -25,9 +25,10 @@ import tv.stationbreak.core.model.PinKind
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.data.jellyfin.AdapterLog
+import tv.stationbreak.data.jellyfin.HttpClientSource
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
-import tv.stationbreak.data.jellyfin.trust.PinnedHttpClients
-import tv.stationbreak.data.jellyfin.trust.SystemTrust
+import tv.stationbreak.data.net.trust.PinnedHttpClients
+import tv.stationbreak.data.net.trust.SystemTrust
 import java.net.InetAddress
 import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
@@ -108,7 +109,7 @@ class AuthorityPinOnApi25Test {
 
     private fun adapter(clients: PinnedHttpClients) =
         JellyfinMediaServer(
-            clients,
+            HttpClientSource { clients.current() },
             clients,
             ClientIdentity("StationBreak", "Authority pin test", "0.0.0"),
             DeviceIdProvider { "authority-pin-device" },

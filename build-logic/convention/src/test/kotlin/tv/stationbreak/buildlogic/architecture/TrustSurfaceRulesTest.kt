@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class TrustSurfaceRulesTest {
-    private val trustFile = "src/main/kotlin/tv/stationbreak/data/jellyfin/trust/PinningTrustManager.kt"
+    private val trustFile = "src/main/kotlin/tv/stationbreak/data/net/trust/PinningTrustManager.kt"
     private val otherFile = "src/main/kotlin/tv/stationbreak/feature/onboarding/Thing.kt"
 
     private fun violations(
@@ -16,21 +16,43 @@ class TrustSurfaceRulesTest {
     ) = TrustSurfaceRules.violations(module, path, text)
 
     @Test
-    fun theTrustApiIsAllowedInTheTrustPackageOfDataJellyfin() {
+    fun theTrustApiIsAllowedInTheTrustPackageOfDataNet() {
         val text = "class A : X509ExtendedTrustManager()\nval c = SSLContext.getInstance(\"TLS\")\nval v: HostnameVerifier"
-        assertEquals(emptyList(), violations(text, ":data:jellyfin", trustFile))
+        assertEquals(emptyList(), violations(text, ":data:net", trustFile))
     }
 
     @Test
-    fun theTrustTestsOfDataJellyfinMayUseItToo() {
+    fun theTrustTestsOfDataNetMayUseItToo() {
+        val path = "src/test/kotlin/tv/stationbreak/data/net/trust/PinnedTlsSupport.kt"
+        assertEquals(emptyList(), violations("val c = SSLContext.getInstance(\"TLS\")", ":data:net", path))
+    }
+
+    @Test
+    fun theAdaptersTrustFlowTestSupportIsExemptByExactPath() {
         val path = "src/test/kotlin/tv/stationbreak/data/jellyfin/trust/PinnedTlsSupport.kt"
-        assertEquals(emptyList(), violations("val c = SSLContext.getInstance(\"TLS\")", ":data:jellyfin", path))
+        val text = "val c = SSLContext.getInstance(\"TLS\")"
+        assertEquals(emptyList(), violations(text, ":data:jellyfin", path))
+        assertEquals(1, violations(text, ":data:jellyfin", path.replace("PinnedTlsSupport", "Other")).size)
     }
 
     @Test
-    fun theSameCodeInAnotherPackageOfDataJellyfinIsRefused() {
-        val path = "src/main/kotlin/tv/stationbreak/data/jellyfin/ClientFactory.kt"
+    fun theTrustPackagePathInDataJellyfinIsNoLongerTheTrustPackage() {
+        val path = "src/main/kotlin/tv/stationbreak/data/jellyfin/trust/PinningTrustManager.kt"
         assertEquals(1, violations("val c = SSLContext.getInstance(\"TLS\")", ":data:jellyfin", path).size)
+    }
+
+    @Test
+    fun theSameCodeInAnotherPackageOfDataNetIsRefused() {
+        val path = "src/main/kotlin/tv/stationbreak/data/net/ClientFactory.kt"
+        assertEquals(1, violations("val c = SSLContext.getInstance(\"TLS\")", ":data:net", path).size)
+    }
+
+    @Test
+    fun aTrustAllPatternInDataNetOutsideTheTrustPackageIsRefused() {
+        val path = "src/main/kotlin/tv/stationbreak/data/net/ClientFactory.kt"
+        for (pattern in listOf("val m = TrustAllCerts()", "val p = CertificatePinner.Builder().build()")) {
+            assertTrue(violations(pattern, ":data:net", path).isNotEmpty(), pattern)
+        }
     }
 
     @Test
@@ -67,7 +89,7 @@ class TrustSurfaceRulesTest {
 
     @Test
     fun certificatePinnerIsRefusedEverywhereEvenInTheTrustPackage() {
-        assertEquals(1, violations("val p = CertificatePinner.Builder().build()", ":data:jellyfin", trustFile).size)
+        assertEquals(1, violations("val p = CertificatePinner.Builder().build()", ":data:net", trustFile).size)
         assertEquals(1, violations("val p = CertificatePinner.Builder().build()").size)
     }
 
@@ -89,7 +111,7 @@ class TrustSurfaceRulesTest {
                 "public void checkServerTrusted(X509Certificate[] c, String a) { }",
             )
         for (pattern in patterns) {
-            assertTrue(violations(pattern, ":data:jellyfin", trustFile).isNotEmpty(), "in trust: $pattern")
+            assertTrue(violations(pattern, ":data:net", trustFile).isNotEmpty(), "in trust: $pattern")
             assertTrue(violations(pattern).isNotEmpty(), "elsewhere: $pattern")
         }
     }
@@ -97,13 +119,13 @@ class TrustSurfaceRulesTest {
     @Test
     fun aVerifierThatReallyChecksIsNotATrustAllPattern() {
         val text = "val v = HostnameVerifier { host, session -> host == session.peerHost }"
-        assertEquals(emptyList(), violations(text, ":data:jellyfin", trustFile))
+        assertEquals(emptyList(), violations(text, ":data:net", trustFile))
     }
 
     @Test
     fun aCheckServerTrustedThatThrowsIsNotATrustAllPattern() {
         val text = "override fun checkServerTrusted(c: Array<X509Certificate>?, a: String?): Unit = throw CertificateException()"
-        assertEquals(emptyList(), violations(text, ":data:jellyfin", trustFile))
+        assertEquals(emptyList(), violations(text, ":data:net", trustFile))
     }
 
     @Test
@@ -120,7 +142,7 @@ class TrustSurfaceRulesTest {
             )
         for (snippet in snippets) {
             assertTrue(violations(snippet).isNotEmpty(), "elsewhere: $snippet")
-            assertEquals(emptyList(), violations(snippet, ":data:jellyfin", trustFile), "in trust: $snippet")
+            assertEquals(emptyList(), violations(snippet, ":data:net", trustFile), "in trust: $snippet")
         }
     }
 
@@ -132,7 +154,7 @@ class TrustSurfaceRulesTest {
                 "val v = HostnameVerifier { host: String, session: SSLSession -> true }",
             )
         for (pattern in patterns) {
-            assertTrue(violations(pattern, ":data:jellyfin", trustFile).isNotEmpty(), pattern)
+            assertTrue(violations(pattern, ":data:net", trustFile).isNotEmpty(), pattern)
         }
     }
 
@@ -143,16 +165,16 @@ class TrustSurfaceRulesTest {
         path in
         listOf(
             "src/main/kotlin/x/trust/Sneaky.kt",
-            "src/main/kotlin/tv/stationbreak/data/jellyfin/other/trust/Sneaky.kt",
-            "src/main/kotlin/tv/stationbreak/data/jellyfin/trust2/Sneaky.kt",
+            "src/main/kotlin/tv/stationbreak/data/net/other/trust/Sneaky.kt",
+            "src/main/kotlin/tv/stationbreak/data/net/trust2/Sneaky.kt",
             "trust/Sneaky.kt",
         )
         ) {
-            assertEquals(1, violations(text, ":data:jellyfin", path).size, path)
+            assertEquals(1, violations(text, ":data:net", path).size, path)
         }
         for (set in listOf("main", "test", "androidTest", "testFixtures")) {
-            val path = "src/$set/kotlin/tv/stationbreak/data/jellyfin/trust/Ok.kt"
-            assertEquals(emptyList(), violations(text, ":data:jellyfin", path), path)
+            val path = "src/$set/kotlin/tv/stationbreak/data/net/trust/Ok.kt"
+            assertEquals(emptyList(), violations(text, ":data:net", path), path)
         }
     }
 

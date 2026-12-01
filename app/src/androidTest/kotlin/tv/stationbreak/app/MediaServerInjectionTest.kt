@@ -15,8 +15,8 @@ import tv.stationbreak.core.domain.MediaServerRouter
 import tv.stationbreak.core.domain.ServerSettings
 import tv.stationbreak.data.jellyfin.BaseHttpClient
 import tv.stationbreak.data.jellyfin.HttpClientSource
-import tv.stationbreak.data.jellyfin.trust.PinRegistry
-import tv.stationbreak.data.jellyfin.trust.PinnedHttpClients
+import tv.stationbreak.data.net.trust.PinRegistry
+import tv.stationbreak.data.net.trust.PinnedHttpClients
 import javax.inject.Inject
 import kotlin.time.Clock
 
@@ -57,7 +57,7 @@ class MediaServerInjectionTest {
 
     @Test
     fun theBaseClientIsThePinnedClientWithNoInterceptorsOfItsOwn() {
-        assertTrue(baseClient === pinnedClients)
+        assertTrue(baseClient.current() === pinnedClients.current())
         assertNotNull(baseClient.current().sslSocketFactory)
         assertEquals(emptyList<Any>(), baseClient.current().interceptors)
     }
