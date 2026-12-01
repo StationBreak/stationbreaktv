@@ -42,7 +42,6 @@ import tv.stationbreak.core.model.VideoCodecSupport
 import tv.stationbreak.data.jellyfin.AdapterTuning
 import tv.stationbreak.data.jellyfin.DeviceProfiles
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
-import tv.stationbreak.data.jellyfin.mediaCallFactory
 import tv.stationbreak.data.net.AdapterLog
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList

@@ -33,7 +33,6 @@ import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.SpkiPin
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
-import tv.stationbreak.data.jellyfin.mediaCallFactory
 import tv.stationbreak.data.net.AdapterLog
 import tv.stationbreak.data.net.HttpClientSource
 import tv.stationbreak.data.net.trust.PinnedHttpClients

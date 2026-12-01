@@ -3,6 +3,7 @@ package tv.stationbreak.data.jellyfin
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.Call
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import tv.stationbreak.core.domain.CleartextGate
@@ -45,6 +46,7 @@ import tv.stationbreak.data.net.AddressParser
 import tv.stationbreak.data.net.BaseHttpClient
 import tv.stationbreak.data.net.ClientFactory
 import tv.stationbreak.data.net.HttpClientSource
+import tv.stationbreak.data.net.MediaClientSource
 import tv.stationbreak.data.net.ProbeTimeouts
 import tv.stationbreak.data.net.RedirectPolicy
 import tv.stationbreak.data.net.trust.PinRegistry
@@ -76,7 +78,8 @@ class JellyfinMediaServer internal constructor(
     log: AdapterLog,
     tuning: AdapterTuning,
     private val pins: PinRegistry,
-) : MediaServer {
+) : MediaServer,
+    MediaClientSource {
     @Inject
     constructor(
         @BaseHttpClient source: HttpClientSource,
@@ -113,6 +116,10 @@ class JellyfinMediaServer internal constructor(
         )
     private val transport = Transport(clients, deviceIds)
     internal val calls = AuthorizedCall(transport, probe, log)
+
+    override fun mediaCallFactory(currentSession: () -> Session?): Call.Factory =
+        MediaCallFactory(clients, calls, deviceIds, currentSession)
+
     private val authenticator = Authenticator(probe, transport, calls, log)
     private val media = MediaCalls(calls, deviceIds)
     private val quickConnectFlow = QuickConnectFlow(authenticator, transport, tuning.quickConnect, log)

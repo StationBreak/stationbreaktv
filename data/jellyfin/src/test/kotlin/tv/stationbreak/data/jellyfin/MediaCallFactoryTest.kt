@@ -12,8 +12,10 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import tv.stationbreak.core.domain.getOrNull
 import tv.stationbreak.core.model.CleartextAcknowledgement
 import tv.stationbreak.core.model.ServerAddress
+import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.SignInRequest
+import tv.stationbreak.data.net.KindRoutedMediaCalls
 import tv.stationbreak.data.net.ProbeTimeouts
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.AfterTest
@@ -209,6 +211,22 @@ class MediaCallFactoryTest {
         runBlocking { adapter.libraries(session) }
 
         assertTrue(adapter.calls.isCleared(session))
+    }
+
+    // The player's routed factory: a token this adapter issued still gets no header once the session says another kind.
+    @Test
+    fun theRoutedFactoryGivesTheHeaderOnlyToAJellyfinSession() {
+        val adapter = adapter()
+        val session = signedIn(adapter)
+        var current: Session? = session
+        val routed = KindRoutedMediaCalls(mapOf(ServerKind.Jellyfin to adapter), ServerKind.Jellyfin) { current }
+        val url = "$origin/Videos/i1/master.m3u8"
+
+        assertTrue(routed.get(url)!!.contains("Token=\"$token\""))
+        current = session.copy(server = session.server.copy(kind = ServerKind.Emby))
+        assertNull(routed.get(url), "another kind's session")
+        current = null
+        assertNull(routed.get(url), "no session")
     }
 
     @Test
