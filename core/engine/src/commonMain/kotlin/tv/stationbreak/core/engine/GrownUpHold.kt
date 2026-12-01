@@ -30,10 +30,13 @@ import tv.stationbreak.core.model.RuleSeries
  * `grown-up-hold-14` moves with `kid-hold-14` (#1006): a minimum age of 17 is level 6, and a dash variant reads as the
  * plain spelling in the animated-family signal.
  * `grown-up-hold-15` moves with `kid-hold-15` (#1143): more spellings of the adult-only labels are Explicit.
+ * `grown-up-hold-16` moves alone (kid-hold-15 stays): every app channel's ceiling, this hold's included, reads
+ * [ceilingRatingOf]. An episode of a known rated series is placed by the series rating alone (ADR-0028 addendum
+ * 2026-12-01). [PoolPolicy.Open] keeps rules-format rule 4.
  */
 object GrownUpHold {
     /** The name of this version of the grown-up gate. */
-    const val VERSION_NAME = "grown-up-hold-15"
+    const val VERSION_NAME = "grown-up-hold-16"
 
     /**
      * Whether a grown-up pool drops [entry]: it is in the kids tier ([KidHold.admits]), so some kid channel can take
