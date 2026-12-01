@@ -272,7 +272,7 @@ class ServerScreenTest {
 
     @Test
     fun aNotUsableErrorNamesTheVersionAndOffersOneAction() {
-        server.fake.discoverResult = ServerResult.Failure(MediaServerError.UnsupportedVersion(ServerVersion(10, 11, 8)))
+        server.fake.discoverResult = ServerResult.Failure(MediaServerError.UnsupportedVersion(ServerVersion(10, 11, 8), 12))
         launch()
         typeAndTest()
         compose.onNodeWithTag(ServerTags.EDIT_ADDRESS).assertIsFocused()

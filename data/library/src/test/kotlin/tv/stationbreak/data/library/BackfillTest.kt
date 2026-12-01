@@ -230,7 +230,7 @@ class BackfillTest {
                     .drop(5)
                     .map { it.id }
                     .toSet()
-            server.respond = { call -> if (call.startIndex >= 5) MediaServerError.NotJellyfin() else null }
+            server.respond = { call -> if (call.startIndex >= 5) MediaServerError.NotAMediaServer() else null }
 
             val result = StayCurrentEngine(repository, server, clock, pageSize = 50).backfill(session, ALICE, chosen)
 

@@ -129,7 +129,7 @@ class SeriesMappingTest {
     fun seriesStudiosThatAreTextFailThePage() {
         val result = series("""{"Items":[{"Id":"s1","Name":"A","Type":"Series","Studios":"A"}],"TotalRecordCount":1}""")
 
-        assertIs<MediaServerError.NotJellyfin>(result.errorOrNull())
+        assertIs<MediaServerError.NotAMediaServer>(result.errorOrNull())
     }
 
     @Test
@@ -174,7 +174,7 @@ class SeriesMappingTest {
     fun aBlankOrUnsafeIdIsNotJellyfin() {
         val result = series("""{"Items":[{"Id":"a/b","Name":"Bad","Type":"Series"}],"TotalRecordCount":1}""")
 
-        assertIs<MediaServerError.NotJellyfin>(result.errorOrNull())
+        assertIs<MediaServerError.NotAMediaServer>(result.errorOrNull())
     }
 
     @Test

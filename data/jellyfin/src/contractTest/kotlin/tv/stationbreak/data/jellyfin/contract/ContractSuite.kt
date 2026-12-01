@@ -160,7 +160,7 @@ abstract class ContractSuite {
         runBlocking {
             val result = adapter().connect(address.copy(subpath = "/not-jellyfin"), acknowledgement)
 
-            assertIs<MediaServerError.NotJellyfin>(result.errorOrNull())
+            assertIs<MediaServerError.NotAMediaServer>(result.errorOrNull())
         }
     }
 

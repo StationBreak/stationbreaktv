@@ -126,7 +126,7 @@ class PagedMediaServer(
     /** A page asking for more than this many items fails with [MediaServerError.ServerError] (the size limit). */
     var maxItemsPerResponse: Int = Int.MAX_VALUE
 
-    /** A page that includes one of these fails with [MediaServerError.NotJellyfin] (the strict decode). */
+    /** A page that includes one of these fails with [MediaServerError.NotAMediaServer] (the strict decode). */
     var malformed: Set<ItemId> = emptySet()
 
     /** Items the ID listing names but the item pages never return (a listed ID that cannot be fetched). */
@@ -203,7 +203,7 @@ class PagedMediaServer(
         if (limit > maxItemsPerResponse) return ServerResult.Failure(MediaServerError.ServerError())
         val source = sources.getValue(library.id)
         val items = selected(source, startIndex, limit, changedSince).filter { it.id !in hiddenFromItems }
-        if (items.any { it.id in malformed }) return ServerResult.Failure(MediaServerError.NotJellyfin())
+        if (items.any { it.id in malformed }) return ServerResult.Failure(MediaServerError.NotAMediaServer())
         val total = if (startIndex == 0) totalOf(source, changedSince) else null
         return ServerResult.Success(LibraryItemsPage(startIndex, total, items))
     }
@@ -238,7 +238,7 @@ class PagedMediaServer(
         val matching = source.series.filter { changedSince == null || source.savedAt(it) >= changedSince }
         val total = if (startIndex == 0) matching.size else null
         val page = matching.drop(startIndex).take(limit)
-        if (page.any { it.id in malformed }) return ServerResult.Failure(MediaServerError.NotJellyfin())
+        if (page.any { it.id in malformed }) return ServerResult.Failure(MediaServerError.NotAMediaServer())
         return ServerResult.Success(SeriesPage(startIndex, total, page))
     }
 

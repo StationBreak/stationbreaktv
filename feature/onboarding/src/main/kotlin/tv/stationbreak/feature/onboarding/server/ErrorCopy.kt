@@ -54,12 +54,6 @@ internal object ErrorCopyTable {
         primary: ErrorAction = ErrorAction.EditAddress,
     ) = ErrorCopy(message, details, ErrorGroup.Other, primary)
 
-    /**
-     * The oldest Jellyfin version StationBreak works with (ADR-0006), shown in the "server too old" message. It
-     * mirrors the adapter's `MIN_MAJOR` check in `:data:jellyfin`, which a feature module can't see.
-     */
-    const val MINIMUM_VERSION = "12.0"
-
     /** A blank field. No request was sent, so this isn't a [MediaServerError]; it has its own words. */
     val blankAddress =
         ErrorCopy(
@@ -88,7 +82,7 @@ internal object ErrorCopyTable {
                 network(R.string.error_unreachable_message, R.string.error_unreachable_details),
             MediaServerError.Timeout::class.java to
                 network(R.string.error_timeout_message, R.string.error_timeout_details),
-            MediaServerError.NotJellyfin::class.java to
+            MediaServerError.NotAMediaServer::class.java to
                 notUsable(R.string.error_not_jellyfin_message, R.string.error_not_jellyfin_details),
             MediaServerError.UnsupportedVersion::class.java to
                 notUsable(R.string.error_unsupported_version_message, R.string.error_unsupported_version_details),
@@ -153,7 +147,7 @@ internal object ErrorCopyTable {
     /** The arguments the error's message needs: only [MediaServerError.UnsupportedVersion] has any (found, minimum). */
     fun messageArgs(error: MediaServerError): List<Any> =
         when (error) {
-            is MediaServerError.UnsupportedVersion -> listOf(error.found.toString(), MINIMUM_VERSION)
+            is MediaServerError.UnsupportedVersion -> listOf(error.found.toString(), "${error.minimumMajor}.0")
             else -> emptyList()
         }
 

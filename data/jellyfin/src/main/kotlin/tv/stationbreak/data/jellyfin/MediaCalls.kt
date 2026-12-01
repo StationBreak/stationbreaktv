@@ -433,7 +433,7 @@ internal class MediaCalls(
             ServerResult.Success(build())
         } catch (_: IllegalArgumentException) {
             // A blank or unsafe ID in an otherwise well-formed answer.
-            ServerResult.Failure(MediaServerError.NotJellyfin())
+            ServerResult.Failure(MediaServerError.NotAMediaServer())
         }
 
     private fun library(view: ViewDto): Library? {

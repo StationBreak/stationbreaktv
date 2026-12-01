@@ -12,6 +12,7 @@ import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.PinKind
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
+import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.SpkiPin
 
 class ServerRecordCodecTest {
@@ -22,6 +23,33 @@ class ServerRecordCodecTest {
     fun aRecordWithAPinRoundTrips() {
         val record = ServerRecord(address, pin)
         assertEquals(record, ServerRecordCodec.decode(ServerRecordCodec.encode(record)))
+    }
+
+    @Test
+    fun everyKindRoundTripsAndOnlyANonJellyfinKindIsWritten() {
+        for (kind in ServerKind.entries) {
+            val record = ServerRecord(address, pin, PinKind.Authority, kind)
+            val text = ServerRecordCodec.encode(record)
+            assertEquals(kind != ServerKind.Jellyfin, "serverKind=" in text)
+            assertEquals(record, ServerRecordCodec.decode(text))
+        }
+    }
+
+    @Test
+    fun aRecordWithoutTheKeyIsJellyfinAndReEncodesByteIdentically() {
+        val old = ServerRecordCodec.encode(ServerRecord(address, pin))
+        assertFalse("serverKind" in old)
+        val decoded = ServerRecordCodec.decode(old)
+        assertEquals(ServerKind.Jellyfin, decoded?.kind)
+        assertEquals(old, ServerRecordCodec.encode(decoded!!))
+    }
+
+    @Test
+    fun anUnknownKindRefusesTheRecordLikeACorruptOne() {
+        val base = ServerRecordCodec.encode(ServerRecord(address, pin))
+        assertNull(ServerRecordCodec.decode("$base\nserverKind=Kodi"))
+        assertNull(ServerRecordCodec.decode("$base\nserverKind=emby"))
+        assertNull(ServerRecordCodec.decode("$base\nserverKind="))
     }
 
     // #223: a CA pin round-trips under a key of its own, so an older app reads no pin at all from it.

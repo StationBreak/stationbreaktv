@@ -141,7 +141,7 @@ internal class LibraryPass private constructor(
                 }
 
                 Fetched.Malformed -> {
-                    if (!skips.skip()) return PassEnd.Failed(MediaServerError.NotJellyfin())
+                    if (!skips.skip()) return PassEnd.Failed(MediaServerError.NotAMediaServer())
                     next += 1
                     refusal(write(emptyList(), next, null))?.let { return it }
                 }
@@ -170,7 +170,7 @@ internal class LibraryPass private constructor(
                 }
 
                 Fetched.Malformed -> {
-                    if (!skips.skip()) return PassEnd.Failed(MediaServerError.NotJellyfin())
+                    if (!skips.skip()) return PassEnd.Failed(MediaServerError.NotAMediaServer())
                     next += 1
                 }
 

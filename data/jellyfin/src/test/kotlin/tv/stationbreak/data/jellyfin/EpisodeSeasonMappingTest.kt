@@ -71,7 +71,7 @@ class EpisodeSeasonMappingTest {
     fun anUnsafeSeasonIdIsNotJellyfinLikeAnyOtherUnsafeId() {
         val result = page("""{"Id":"e1","Name":"Bad","Type":"Episode","SeasonId":"a/b"}""")
 
-        assertIs<MediaServerError.NotJellyfin>(result.errorOrNull())
+        assertIs<MediaServerError.NotAMediaServer>(result.errorOrNull())
     }
 
     @Test

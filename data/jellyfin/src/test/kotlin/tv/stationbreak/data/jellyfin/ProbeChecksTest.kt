@@ -77,11 +77,11 @@ class ProbeChecksTest {
     @Test
     fun anOlderMajorIsUnsupportedAndReportsWhatWasFound() {
         assertEquals(
-            MediaServerError.UnsupportedVersion(ServerVersion(11, 0, 3)),
+            MediaServerError.UnsupportedVersion(ServerVersion(11, 0, 3), 12),
             errorOf(probe(ok(body(version = "11.0.3")))),
         )
         assertEquals(
-            MediaServerError.UnsupportedVersion(ServerVersion(10, 11, 0)),
+            MediaServerError.UnsupportedVersion(ServerVersion(10, 11, 0), 12),
             errorOf(probe(ok(body(version = "10.11.0")))),
         )
     }
@@ -93,26 +93,26 @@ class ProbeChecksTest {
 
     @Test
     fun aBodyThatIsNotJsonIsNotJellyfin() {
-        assertIs<MediaServerError.NotJellyfin>(errorOf(probe(ok("<html><body>Welcome to nginx</body></html>"))))
-        assertIs<MediaServerError.NotJellyfin>(errorOf(probe(ok(""))))
-        assertIs<MediaServerError.NotJellyfin>(errorOf(probe(ok("not json at all"))))
+        assertIs<MediaServerError.NotAMediaServer>(errorOf(probe(ok("<html><body>Welcome to nginx</body></html>"))))
+        assertIs<MediaServerError.NotAMediaServer>(errorOf(probe(ok(""))))
+        assertIs<MediaServerError.NotAMediaServer>(errorOf(probe(ok("not json at all"))))
     }
 
     @Test
     fun aBodyWithoutTheExpectedShapeIsNotJellyfin() {
-        assertIs<MediaServerError.NotJellyfin>(errorOf(probe(ok("{}"))))
-        assertIs<MediaServerError.NotJellyfin>(errorOf(probe(ok("[]"))))
-        assertIs<MediaServerError.NotJellyfin>(errorOf(probe(ok("\"Jellyfin Server\""))))
-        assertIs<MediaServerError.NotJellyfin>(errorOf(probe(ok("{\"Version\":12}"))))
-        assertIs<MediaServerError.NotJellyfin>(errorOf(probe(ok(body(version = "twelve")))))
-        assertIs<MediaServerError.NotJellyfin>(errorOf(probe(ok(body(product = null)))))
-        assertIs<MediaServerError.NotJellyfin>(errorOf(probe(ok(body(wizard = null)))))
+        assertIs<MediaServerError.NotAMediaServer>(errorOf(probe(ok("{}"))))
+        assertIs<MediaServerError.NotAMediaServer>(errorOf(probe(ok("[]"))))
+        assertIs<MediaServerError.NotAMediaServer>(errorOf(probe(ok("\"Jellyfin Server\""))))
+        assertIs<MediaServerError.NotAMediaServer>(errorOf(probe(ok("{\"Version\":12}"))))
+        assertIs<MediaServerError.NotAMediaServer>(errorOf(probe(ok(body(version = "twelve")))))
+        assertIs<MediaServerError.NotAMediaServer>(errorOf(probe(ok(body(product = null)))))
+        assertIs<MediaServerError.NotAMediaServer>(errorOf(probe(ok(body(wizard = null)))))
     }
 
     @Test
     fun aDifferentProductNameIsNotJellyfin() {
-        assertIs<MediaServerError.NotJellyfin>(errorOf(probe(ok(body(product = "Emby Server")))))
-        assertIs<MediaServerError.NotJellyfin>(errorOf(probe(ok(body(product = "Plex Media Server")))))
+        assertIs<MediaServerError.NotAMediaServer>(errorOf(probe(ok(body(product = "Emby Server")))))
+        assertIs<MediaServerError.NotAMediaServer>(errorOf(probe(ok(body(product = "Plex Media Server")))))
     }
 
     @Test
@@ -125,7 +125,7 @@ class ProbeChecksTest {
         // A valid body padded past the limit: the limit applies before parsing, so this never reaches the parser.
         val padded = body(extra = ",\"Pad\":\"" + "x".repeat(ProbeChecks.MAX_BODY_BYTES * 2) + "\"")
         assertTrue(padded.length > ProbeChecks.MAX_BODY_BYTES)
-        assertIs<MediaServerError.NotJellyfin>(errorOf(probe(ok(padded))))
+        assertIs<MediaServerError.NotAMediaServer>(errorOf(probe(ok(padded))))
         // A body just inside the limit still passes.
         val inside = body(extra = ",\"Pad\":\"" + "x".repeat(ProbeChecks.MAX_BODY_BYTES - 1_000) + "\"")
         assertTrue(inside.length <= ProbeChecks.MAX_BODY_BYTES)
@@ -146,7 +146,7 @@ class ProbeChecksTest {
             )
         assertIs<MediaServerError.HttpUnauthorized>(status(401))
         assertIs<MediaServerError.HttpForbidden>(status(403))
-        assertIs<MediaServerError.NotJellyfin>(status(404))
+        assertIs<MediaServerError.NotAMediaServer>(status(404))
         assertIs<MediaServerError.ServerError>(status(500))
         assertIs<MediaServerError.ServerError>(status(503))
     }

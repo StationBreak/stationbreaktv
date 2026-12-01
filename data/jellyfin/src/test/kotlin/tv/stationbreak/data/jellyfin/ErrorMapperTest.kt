@@ -154,7 +154,7 @@ class ErrorMapperTest {
 
     @Test
     fun anSdkContentExceptionIsNotJellyfin() {
-        assertIs<MediaServerError.NotJellyfin>(map(InvalidContentException("bad json", null)))
+        assertIs<MediaServerError.NotAMediaServer>(map(InvalidContentException("bad json", null)))
     }
 
     @Test

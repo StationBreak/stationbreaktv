@@ -315,7 +315,7 @@ class ServerViewModelTest {
 
     @Test
     fun aNotUsableErrorExplainsWhy() {
-        server.fake.discoverResult = fails(MediaServerError.UnsupportedVersion(ServerVersion(10, 11, 8)))
+        server.fake.discoverResult = fails(MediaServerError.UnsupportedVersion(ServerVersion(10, 11, 8), 12))
         val vm = viewModel()
         vm.test("jellyfin.example.test")
         val phase = vm.phase() as ServerPhase.Failed
@@ -921,7 +921,7 @@ class ServerViewModelTest {
 internal object ErrorSamples {
     fun of(type: Class<*>): MediaServerError =
         if (type == MediaServerError.UnsupportedVersion::class.java) {
-            MediaServerError.UnsupportedVersion(ServerVersion(11, 0, 0))
+            MediaServerError.UnsupportedVersion(ServerVersion(11, 0, 0), 12)
         } else {
             type.getDeclaredConstructor().newInstance() as MediaServerError
         }
