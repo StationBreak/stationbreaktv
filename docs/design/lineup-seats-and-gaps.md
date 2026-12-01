@@ -286,10 +286,11 @@ changes nothing in the engine.
 
 `check` runs the same through `jvmAuditTest` (`LineupGateTest`, `GateFixturesTest`, `GateMutationTest`): no change to a
 workflow. The frozen fixtures are `core/engine/src/audit/gate/fixtures` (`audit-snapshot` files; invented titles, and the
-synthetic adult slice of the rating-safety tests, shared and not copied) and the pinned reports are in `.../golden`, one per
-case, byte for byte. To add a fixture, drop its snapshot file in `fixtures`: it runs with the defaults, and a case in
-`GateMain.CASES` sets After Hours, the leftover-hours cap and the kids check. Then run `lineupGateGoldens` and review the
-new golden.
+synthetic adult slice of the rating-safety tests, shared and not copied). Two more are owner fixtures from #1035:
+`household-anonymized.json` (invented names, the real metadata) and `mock-2026-11-20.json` (public titles, dated
+2026-11-30). The pinned reports are in `.../golden`, one per case, byte for byte. To add a fixture, drop its snapshot
+file in `fixtures`: it runs with the defaults, and a case in `GateMain.CASES` sets After Hours, the leftover-hours cap
+and the kids check. Then run `lineupGateGoldens` and review the new golden.
 
 - **Hard failures** (a failed run, a failed test): no title above its channel's ceiling; no horror title above the Kids tier
   on a Kids or Family channel (a kid-rated title with made-for-kids evidence is Kids whatever its genres, ADR-0029); no
@@ -301,8 +302,10 @@ new golden.
 - **Warnings** (report only, never a failure): a channel over 300 or under 12 hours, a leftovers total over the case's
   pinned cap, two channels sharing 12 hours or more and over three quarters of the smaller, a channel with no homes.
 - **Ceiling:** the gate and the day build share one function, `ChannelCeilings.of` in `core:engine`. The ceiling rule is
-  checked twice: by the pool rules (`passesCeiling`, the kid ceiling) and, apart from them, by the ladder rank of every
-  rating the item and its series carry against the ceiling's rank.
+  checked twice: by the pool rules (`passesCeiling`, the kid ceiling) and, apart from them, by the ladder. On a kid
+  channel the ladder reads the series rating when the series is known and rated, otherwise the episode's own
+  (`kid-hold-5`, ADR-0028 rule 4). A grown-up or custom channel still requires every rating the item and its series
+  carry to be on the ladder and at most the ceiling's rank.
 - **Epoch cut:** each channel's aired and claimed items are its pool cut by `EpochPool.build`, as the day build does. The
   gate runs from the test compilation for that reason: `core:engine`'s tests may use `core:scheduler` (MODULES.md), its
   main and audit code may not.

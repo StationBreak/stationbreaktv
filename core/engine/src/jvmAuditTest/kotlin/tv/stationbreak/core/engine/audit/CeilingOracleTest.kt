@@ -1,9 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.engine.audit
 
+import tv.stationbreak.core.engine.PoolPolicy
+import tv.stationbreak.core.model.ChannelId
+import tv.stationbreak.core.model.RuleItem
+import tv.stationbreak.core.model.RuleSeries
+import tv.stationbreak.core.model.schedule.ScheduleItem
+import tv.stationbreak.core.model.schedule.ScheduleItemKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** #1123: [CeilingOracle] reads a country rating on its own, and fails closed on a string it does not read. */
 class CeilingOracleTest {
@@ -120,4 +128,67 @@ class CeilingOracleTest {
         for (raw in unknown) assertNull(CeilingOracle.rankOf(raw), raw)
         assertNull(CeilingOracle.rankOf(null))
     }
+
+    // kid-hold-5: a kid channel judges a known rated series and ignores an episode rated above the ceiling. A grown-up
+    // or custom channel still reads both ratings.
+    @Test
+    fun aKidChannelFollowsTheSeriesRating() {
+        val series = show("TV-Y")
+        val kids = channel(PoolPolicy.KidsOnly, "TV-Y7")
+        assertTrue(CeilingOracle.within(kids, episode("TV-PG", series), series))
+        assertTrue(CeilingOracle.within(kids, episode("NR", series), series))
+        assertTrue(CeilingOracle.within(kids, episode("TV-14", series), show("TV-Y7")))
+        assertFalse(CeilingOracle.within(kids, episode("TV-Y", series), show("TV-PG")))
+        assertFalse(CeilingOracle.within(kids, episode("TV-PG", series), show(null)))
+        assertFalse(CeilingOracle.within(kids, episode("TV-PG", series), show("")))
+        assertTrue(CeilingOracle.within(kids, episode("G", series), show(" ")))
+        assertFalse(CeilingOracle.within(kids, episode("TV-Y", series), null))
+        val g = channel(PoolPolicy.KidsOnly, "G")
+        assertTrue(CeilingOracle.within(g, episode("TV-Y7", series), series))
+        assertFalse(CeilingOracle.within(g, episode("G", series), show("TV-Y7")))
+        val capped = episode("TV-PG", series)
+        assertFalse(CeilingOracle.within(channel(PoolPolicy.GrownUp, "TV-Y7"), capped, series))
+        assertFalse(CeilingOracle.within(channel(PoolPolicy.Custom, "TV-Y7"), capped, series))
+    }
+
+    private fun show(rating: String?) = RuleSeries(SnapshotFixture.showId, rating, emptyList(), emptyList())
+
+    private fun episode(
+        rating: String?,
+        show: RuleSeries,
+    ) = RuleItem(
+        item =
+            ScheduleItem(
+                SnapshotFixture.id(2),
+                ScheduleItemKind.Episode,
+                1L,
+                1L,
+                null,
+                null,
+                null,
+                show.id,
+                1,
+                1,
+            ),
+        libraryId = SnapshotFixture.library,
+        seasonId = null,
+        officialRating = rating,
+        genres = emptyList(),
+        tags = emptyList(),
+        studios = emptyList(),
+    )
+
+    private fun channel(
+        policy: PoolPolicy,
+        ceiling: String,
+    ) = GateChannel(
+        key = "ceiling",
+        id = ChannelId("ceiling"),
+        number = null,
+        leftovers = false,
+        ceiling = ceiling,
+        policy = policy,
+        items = emptyList(),
+        homed = emptySet(),
+    )
 }
