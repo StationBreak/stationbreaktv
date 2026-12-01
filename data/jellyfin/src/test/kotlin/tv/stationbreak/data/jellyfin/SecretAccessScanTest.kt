@@ -15,6 +15,7 @@ class SecretAccessScanTest {
         setOf(
             "core/model/src/commonMain/kotlin/tv/stationbreak/core/model/Secrets.kt",
             "core/domain/src/main/kotlin/tv/stationbreak/core/domain/SessionRepository.kt",
+            "data/emby/src/main/kotlin/tv/stationbreak/data/emby/EmbyAuth.kt",
             "data/jellyfin/src/main/kotlin/tv/stationbreak/data/jellyfin/AuthHeaderBuilder.kt",
             "data/jellyfin/src/main/kotlin/tv/stationbreak/data/jellyfin/QuickConnectRequests.kt",
         )

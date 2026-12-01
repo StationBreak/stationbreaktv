@@ -14,7 +14,6 @@ import tv.stationbreak.core.model.ItemLogo
 import tv.stationbreak.core.model.Library
 import tv.stationbreak.core.model.LibraryKind
 import tv.stationbreak.core.model.MediaSourceId
-import tv.stationbreak.core.model.PinKind
 import tv.stationbreak.core.model.PlaySessionId
 import tv.stationbreak.core.model.PlaybackReport
 import tv.stationbreak.core.model.PlaybackRequest
@@ -25,9 +24,6 @@ import tv.stationbreak.core.model.ServerInfo
 import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.ServerVersion
 import tv.stationbreak.core.model.Session
-import tv.stationbreak.core.model.SignInRequest
-import tv.stationbreak.core.model.SpkiPin
-import tv.stationbreak.core.model.StoredSession
 import tv.stationbreak.core.model.UserId
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,7 +31,7 @@ import kotlin.test.assertFalse
 import kotlin.time.Duration.Companion.seconds
 
 class EmbyMediaServerTest {
-    private val emby = EmbyMediaServer()
+    private val emby = testAdapter()
     private val address = ServerAddress(Scheme.Https, "media.example.com", 443)
     private val session =
         Session(
@@ -46,7 +42,6 @@ class EmbyMediaServerTest {
             null,
             false,
         )
-    private val stored = StoredSession(UserId("u1"), AccessToken("t"), ServerId("a"), address, null, ServerKind.Emby)
     private val library = Library(ItemId("lib"), "Films", LibraryKind.Movies)
     private val item = ItemId("i1")
     private val report = PlaybackReport(item, MediaSourceId("s1"), null, 3.seconds)
@@ -61,12 +56,6 @@ class EmbyMediaServerTest {
 
     private val calls: List<Pair<String, suspend () -> ServerResult<*>>> =
         listOf(
-            "discover" to { emby.discover("media.example.com") },
-            "connect" to { emby.connect(address, null) },
-            "trust" to { emby.trust("media.example.com", SpkiPin(ByteArray(32)), PinKind.Leaf) },
-            "signIn" to { emby.signIn(SignInRequest(address, "u", "pw".toCharArray(), null)) },
-            "resume" to { emby.resume(stored) },
-            "revoke" to { emby.revoke(session) },
             "libraries" to { emby.libraries(session) },
             "existingLibraryIds" to { emby.existingLibraryIds(session, setOf(item)) },
             "items" to { emby.items(session, library, 0, 1) },
@@ -90,8 +79,8 @@ class EmbyMediaServerTest {
         )
 
     @Test
-    fun everyPortCallFailsWithNotAMediaServerAndSendsNothing() {
-        // The adapter holds no client, so a server on the loopback is never reached; this pins that it stays so.
+    fun everyCallNotYetImplementedFailsWithNotAMediaServerAndSendsNothing() {
+        // Probe, sign-in, resume and revoke are real now (EmbyProbeTest and friends); the rest sends nothing.
         MockWebServer().use { server ->
             server.start()
             for ((name, call) in calls) {

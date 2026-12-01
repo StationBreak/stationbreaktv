@@ -79,9 +79,13 @@ stationbreaktv/
 │   ├── jellyfin/       [JVM]    Jellyfin adapter (jellyfin-sdk-kotlin sealed inside, per ADR-0005):
 │   │                            auth, the Jellyfin requests and their answers, library paging, stream URLs, playback reporting,
 │   │                            the token binding, the auth-header interceptor and the SDK-specific error cases. Built on `data:net`. Implements MediaServer.
-│   ├── emby/           [JVM]    Emby adapter, a skeleton on the long-lived `feat/emby` spike branch (#43): every `EmbyMediaServer`
-│   │                            call fails for now; `EmbyMediaClient` forwards media requests with no credentials. Built on `data:net`; no Jellyfin SDK. `app` registers it only
-│   │                            when the default-off `stationbreak.emby` flag is on (debug builds only; other build types ignore it). Implements MediaServer.
+│   ├── emby/           [JVM]    Emby adapter, growing on the long-lived `feat/emby` spike branch (#43). So far: the credential-free
+│   │                            probe of `/emby/System/Info/Public` (Emby told from Jellyfin by version, minimum 4.8 as policy), password
+│   │                            sign-in, `resume` and `revoke`, with the same credential rules as `data:jellyfin` (its probe, scheme
+│   │                            resolver, token binding and password body are copied, to dedupe into `data:net` later). Every other
+│   │                            `EmbyMediaServer` call still fails; `EmbyMediaClient` forwards media requests with no credentials. Built on
+│   │                            `data:net`; no Jellyfin SDK. `app` registers it only when the default-off `stationbreak.emby` flag is on
+│   │                            (debug builds only; other build types ignore it). Implements MediaServer.
 │   ├── library/        [Android] Room DB: library cache (with tombstones and item history). Sync worker.
 │   │                            Implements LibraryRepository.
 │   └── settings/       [Android] DataStore: servers, prefs, last channel; the channel lineup files; Keystore-backed
