@@ -13,7 +13,16 @@ class EmbyFlagPolicyTest {
 
     @Test
     fun noOtherBuildTypeIsEverOn() {
-        val others = listOf("release", "benchmark", "nonMinifiedRelease", "benchmarkRelease", "nonMinifiedBenchmark", "benchmarkBenchmark", "somethingNew")
+        val others =
+            listOf(
+                "release",
+                "benchmark",
+                "nonMinifiedRelease",
+                "benchmarkRelease",
+                "nonMinifiedBenchmark",
+                "benchmarkBenchmark",
+                "somethingNew",
+            )
         for (type in others + listOf(null, "")) {
             assertEquals(false, EmbyFlagPolicy.enabled(type, true), "$type")
             assertEquals(false, EmbyFlagPolicy.enabled(type, false), "$type")
