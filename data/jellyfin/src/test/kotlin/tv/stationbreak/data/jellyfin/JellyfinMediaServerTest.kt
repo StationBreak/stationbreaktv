@@ -30,6 +30,11 @@ class JellyfinMediaServerTest {
     private val publicHttp = ServerAddress(Scheme.Http, "media.example.com", 8096, "/jf")
 
     @Test
+    fun jellyfinOffersQuickConnect() {
+        assertEquals(true, adapter.capabilities.quickConnect)
+    }
+
+    @Test
     fun invalidInputIsAnInvalidAddressAndSendsNothing() =
         runBlocking {
             for (input in listOf("", "user:pw@host", "ftp://host", "127.1", "host:99999")) {
