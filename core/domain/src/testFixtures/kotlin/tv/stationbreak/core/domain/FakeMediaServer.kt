@@ -49,6 +49,7 @@ class FakeMediaServer : MediaServer {
     var resumeResult: ServerResult<Session> = ServerResult.Failure(MediaServerError.Unknown())
     var revokeResult: ServerResult<Unit> = ServerResult.Success(Unit)
     var quickConnectStates: List<QuickConnectState> = emptyList()
+    override var capabilities: ServerCapabilities = ServerCapabilities(quickConnect = true)
     var librariesResult: ServerResult<List<Library>> = ServerResult.Failure(MediaServerError.Unknown())
 
     /** Library IDs [existingLibraryIds] reports as existing although [librariesResult] does not list them. */
@@ -196,6 +197,8 @@ class FakeMediaServer : MediaServer {
         address: ServerAddress,
         acknowledgement: CleartextAcknowledgement?,
     ): Flow<QuickConnectState> {
+        // Without the capability this is the port's own default, which is what a server that lacks it does.
+        if (!capabilities.quickConnect) return super.quickConnect(address, acknowledgement)
         quickConnectCalls += address to acknowledgement
         return quickConnectStates.asFlow()
     }

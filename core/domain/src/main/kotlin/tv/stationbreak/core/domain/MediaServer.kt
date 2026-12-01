@@ -2,6 +2,7 @@
 package tv.stationbreak.core.domain
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import tv.stationbreak.core.model.CleartextAcknowledgement
 import tv.stationbreak.core.model.CollectionMemberPage
 import tv.stationbreak.core.model.CollectionPage
@@ -102,15 +103,19 @@ interface MediaServer {
      */
     suspend fun resume(stored: StoredSession): ServerResult<Session>
 
+    /** What this server can do beyond the common core, so a caller can offer or hide a feature before trying it. */
+    val capabilities: ServerCapabilities
+
     /**
      * A Quick Connect sign-in as a flow of [QuickConnectState]. Collecting starts it; cancelling the collector stops
      * it and sends nothing more. Ends in `SignedIn`, `Expired`, `Denied` or `Failed` (`QuickConnectDisabled` means
-     * offer a password instead).
+     * offer a password instead). A server without [ServerCapabilities.quickConnect] keeps this default, which fails
+     * at once with `QuickConnectDisabled`.
      */
     fun quickConnect(
         address: ServerAddress,
         acknowledgement: CleartextAcknowledgement? = null,
-    ): Flow<QuickConnectState>
+    ): Flow<QuickConnectState> = flowOf(QuickConnectState.Failed(MediaServerError.QuickConnectDisabled()))
 
     /**
      * Asks the server to forget [session]'s token (`POST /Sessions/Logout`) with a short timeout. A failure here means

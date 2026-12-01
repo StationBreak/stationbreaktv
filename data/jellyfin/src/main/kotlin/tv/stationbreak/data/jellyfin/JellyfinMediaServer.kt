@@ -11,6 +11,7 @@ import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.QuickConnectState
 import tv.stationbreak.core.domain.ResolvedServer
+import tv.stationbreak.core.domain.ServerCapabilities
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.flatMap
 import tv.stationbreak.core.domain.logName
@@ -157,6 +158,8 @@ class JellyfinMediaServer internal constructor(
         }
 
     override suspend fun resume(stored: StoredSession): ServerResult<Session> = authenticator.resume(stored)
+
+    override val capabilities: ServerCapabilities = ServerCapabilities(quickConnect = true)
 
     override fun quickConnect(
         address: ServerAddress,
