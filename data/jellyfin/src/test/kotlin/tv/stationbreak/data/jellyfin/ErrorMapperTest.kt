@@ -219,7 +219,7 @@ class ErrorMapperTest {
     fun aChainTooLongToReadFailsClosedInsteadOfAllowingTheFallback() {
         // The TLS failure is past the cap, so it is never read: a refusal must not be reported as one.
         val refused = ConnectException("Connection refused")
-        repeat(MAX_CAUSE_CHAIN) { refused.addSuppressed(IOException("filler $it")) }
+        repeat(CAUSE_CAP) { refused.addSuppressed(IOException("filler $it")) }
         refused.addSuppressed(SSLHandshakeException("PKIX path building failed"))
         assertIs<MediaServerError.Unknown>(map(refused))
         assertIs<MediaServerError.ConnectionRefused>(map(ConnectException("Connection refused")))
@@ -273,6 +273,9 @@ class ErrorMapperTest {
         var deep: Throwable = ConnectException("Connection refused")
         repeat(100) { deep = IOException("wrap", deep) }
         // Past the depth limit the refused cause isn't reached: an answer, never a hang or a stack overflow.
-        assertTrue(map(deep).causes.size <= MAX_CAUSE_CHAIN)
+        assertTrue(map(deep).causes.size <= CAUSE_CAP)
     }
 }
+
+// The cap on the causes read (CauseChain.kt in data:net), restated so the test fails if it moves.
+private const val CAUSE_CAP = 10

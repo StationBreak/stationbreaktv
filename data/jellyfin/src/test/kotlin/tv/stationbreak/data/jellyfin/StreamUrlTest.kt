@@ -10,6 +10,7 @@ import tv.stationbreak.core.domain.getOrNull
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.MediaSourceId
 import tv.stationbreak.core.model.PlaybackInfo
+import tv.stationbreak.data.net.AdapterLog
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

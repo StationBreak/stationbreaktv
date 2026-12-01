@@ -16,8 +16,8 @@ import tv.stationbreak.core.domain.ServerSettings
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.SpkiPin
-import tv.stationbreak.data.jellyfin.BaseHttpClient
-import tv.stationbreak.data.jellyfin.HttpClientSource
+import tv.stationbreak.data.net.BaseHttpClient
+import tv.stationbreak.data.net.HttpClientSource
 import tv.stationbreak.data.net.trust.PinRegistry
 import tv.stationbreak.data.net.trust.PinnedHttpClients
 import javax.inject.Inject

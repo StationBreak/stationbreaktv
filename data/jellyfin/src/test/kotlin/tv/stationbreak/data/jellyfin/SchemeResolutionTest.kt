@@ -14,6 +14,7 @@ import tv.stationbreak.core.domain.getOrNull
 import tv.stationbreak.core.model.CleartextAcknowledgement
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
+import tv.stationbreak.data.net.PlaintextTlsMarkers
 import java.net.ConnectException
 import java.net.InetAddress
 import java.net.SocketException

@@ -195,7 +195,7 @@ it is. Every current call site of `cleanStudioName`, and of the fold-1 keys buil
 
 | Site | What it does | Fold |
 | --- | --- | --- |
-| `ServerText.studioName` (`data/jellyfin`) | cleans a studio name at sync, for storage | fold 1 |
+| `studiosOf` (`data/jellyfin`, `MediaCalls.kt`, through `cleanStudioName`) | cleans a studio name at sync, for storage | fold 1 |
 | `foldStudioNames`, `NameFolds.ofStudios`, `RuleItem.foldedStudios`, `RuleSeries.foldedStudios` (`core/model`) | fold-1 keys per item and series in the snapshot | fold 1, unchanged; a new `foldedStudios2` (through `NameFolds.ofStudios2`) holds the fold-2 keys |
 | `SourceMatcher` (`Source.Studio` name; item and series keys), used by `PoolEvaluator` for sources and for exclusions and by `ItemFilters` for the `studios` filter | rules matching | fold 1 for `formatVersion` 3, fold 2 for `formatVersion` 4 |
 | `KidHold.isMadeForKids`, `KidHold.isSeriesMadeForKids` (the `KID_STUDIOS` set), and through them `GrownUpHold` and the kid test in curation `Titles` | the holds | fold 2 (`kid-hold-4`, `grown-up-hold-3`) |

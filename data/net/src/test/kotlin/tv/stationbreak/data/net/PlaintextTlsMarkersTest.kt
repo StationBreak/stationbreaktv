@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
-package tv.stationbreak.data.jellyfin
+package tv.stationbreak.data.net
 
 import java.io.IOException
 import java.net.SocketException

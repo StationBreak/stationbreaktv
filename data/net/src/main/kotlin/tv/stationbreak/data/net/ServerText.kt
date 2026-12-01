@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
-package tv.stationbreak.data.jellyfin
-
-import tv.stationbreak.core.model.cleanStudioName
+package tv.stationbreak.data.net
 
 /**
  * Makes free text from the server safe to draw (it is untrusted input). The input is cut to a multiple of the cap
@@ -17,7 +15,7 @@ import tv.stationbreak.core.model.cleanStudioName
  * (invisible) character, which a reader can't see in the source.
  */
 @Suppress("TooManyFunctions") // One cleaner for each kind of text the server sends, over one shared scrubber.
-internal object ServerText {
+object ServerText {
     const val OVERVIEW_MAX = 1_500
     const val GENRES_MAX = 5
     const val GENRE_MAX = 40
@@ -154,13 +152,3 @@ internal object ServerText {
     private val ISOLATES = 0x2066..0x2069
     private val SURROGATES = 0xD800..0xDFFF
 }
-
-/**
- * A studio name as stored for matching: [cleanStudioName] (core/model), the one rule the kid hold also applies when it
- * reads names, so a name cached by any version matches the same way. In short: C0 and C1 controls, bidi controls and
- * other format characters (except ZWJ and ZWNJ) and lone surrogates are removed, tab and line breaks become a space,
- * the ends are trimmed. Null when nothing is left. Nothing else is done: no markup removal, no entity decoding, no cap
- * on combining marks, no collapsing of spaces, and the caller has already dropped a name that is too long. This is not
- * the display rule: any future display of a studio name must still go through [ServerText]'s full rule.
- */
-internal fun studioName(raw: String): String? = cleanStudioName(raw).takeIf { it.isNotEmpty() }

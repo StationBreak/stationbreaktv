@@ -19,8 +19,8 @@ import org.junit.runner.RunWith
 import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.ClientIdentity
-import tv.stationbreak.data.jellyfin.AdapterLog
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
+import tv.stationbreak.data.net.AdapterLog
 import java.util.concurrent.TimeUnit
 
 /**

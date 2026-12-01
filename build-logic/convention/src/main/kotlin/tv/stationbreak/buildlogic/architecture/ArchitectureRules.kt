@@ -155,8 +155,8 @@ object ArchitectureRules {
             // through targetProjectPath, which is not a dependency edge).
             BENCHMARK to ModuleSpec(Platform.ANDROID, emptySet()),
             // A test module: its whole source is the security tests that run against the minified app (#436). Its
-            // Hilt test component is the app's graph, so it names the modules that graph needs (not data:net: nothing
-            // there is Hilt-bound, the adapter reaches it through data:jellyfin); nothing depends on it but app's R8 wiring.
+            // Hilt test component is the app's graph, so it names the modules that graph needs (data:net too: the app binds
+            // its `@BaseHttpClient` source and `AdapterLog`); nothing depends on it but app's R8 wiring.
             // The two trust tests need no Hilt runner, so they have a module without Hilt: the small end of the graph.
             SECURITY_TEST_TRUST to ModuleSpec(Platform.ANDROID, setOf(":core:model", ":core:domain", ":data:jellyfin", ":data:net")),
             SECURITY_TEST to
@@ -168,6 +168,7 @@ object ArchitectureRules {
                         ":core:playback",
                         ":core:ui",
                         ":data:jellyfin",
+                        ":data:net",
                         ":data:settings",
                         ":data:library",
                         ":feature:live",
@@ -185,7 +186,7 @@ object ArchitectureRules {
             ":core:domain" to ModuleSpec(Platform.PURE, setOf(":core:engine", ":core:scheduler", ":core:model")),
             ":core:ui" to ModuleSpec(Platform.ANDROID, emptySet()),
             ":core:playback" to ModuleSpec(Platform.ANDROID, setOf(":core:model", ":core:domain")),
-            ":data:net" to ModuleSpec(Platform.PURE, setOf(":core:model")),
+            ":data:net" to ModuleSpec(Platform.PURE, setOf(":core:domain", ":core:model")),
             ":data:jellyfin" to ModuleSpec(Platform.PURE, setOf(":core:domain", ":core:model", ":data:net")),
             ":data:library" to ModuleSpec(Platform.ANDROID, setOf(":core:domain", ":core:model")),
             ":data:settings" to ModuleSpec(Platform.ANDROID, setOf(":core:domain", ":core:model", ":core:rules")),

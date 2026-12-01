@@ -24,10 +24,10 @@ import tv.stationbreak.core.domain.SessionRepository
 import tv.stationbreak.core.domain.StoredDeviceIdProvider
 import tv.stationbreak.core.model.ClientIdentity
 import tv.stationbreak.core.model.ServerKind
-import tv.stationbreak.data.jellyfin.AdapterLog
-import tv.stationbreak.data.jellyfin.BaseHttpClient
-import tv.stationbreak.data.jellyfin.HttpClientSource
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
+import tv.stationbreak.data.net.AdapterLog
+import tv.stationbreak.data.net.BaseHttpClient
+import tv.stationbreak.data.net.HttpClientSource
 import tv.stationbreak.data.net.trust.PinRegistry
 import tv.stationbreak.data.net.trust.PinnedHttpClients
 import tv.stationbreak.data.settings.keystore.KeystoreSecretStore
@@ -69,7 +69,7 @@ internal interface MediaServerModule {
 
         @Provides
         @BaseHttpClient
-        fun baseHttpClient(clients: PinnedHttpClients): HttpClientSource = HttpClientSource { clients.current() }
+        fun baseHttpClient(clients: PinnedHttpClients): HttpClientSource = clients
 
         @Provides
         fun pinRegistry(clients: PinnedHttpClients): PinRegistry = clients

@@ -5,6 +5,9 @@ import org.jellyfin.sdk.api.client.exception.InvalidContentException
 import org.jellyfin.sdk.api.client.exception.InvalidStatusException
 import org.jellyfin.sdk.api.client.exception.TimeoutException
 import tv.stationbreak.core.domain.MediaServerError
+import tv.stationbreak.data.net.NetworkErrors
+import tv.stationbreak.data.net.causeGraph
+import tv.stationbreak.data.net.says
 import java.io.InterruptedIOException
 import java.net.UnknownHostException
 import kotlin.coroutines.cancellation.CancellationException

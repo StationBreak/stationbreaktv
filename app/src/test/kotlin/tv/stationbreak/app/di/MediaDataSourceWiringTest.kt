@@ -11,8 +11,8 @@ import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.domain.InMemorySecretStore
 import tv.stationbreak.core.domain.SessionRepository
 import tv.stationbreak.core.model.ClientIdentity
-import tv.stationbreak.data.jellyfin.AdapterLog
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
+import tv.stationbreak.data.net.AdapterLog
 
 /**
  * #214: the player's data source must be Media3's OkHttp source over the adapter's `mediaCallFactory`, the only thing

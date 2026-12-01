@@ -8,6 +8,7 @@ import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.Session
+import tv.stationbreak.data.net.AdapterLog
 import java.util.concurrent.ConcurrentHashMap
 
 /**

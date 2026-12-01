@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
-package tv.stationbreak.data.jellyfin
+package tv.stationbreak.data.net
 
 import tv.stationbreak.core.domain.MediaServerError
 import java.io.EOFException
@@ -12,7 +12,7 @@ import java.net.SocketException
  * The connection half of [ErrorMapper] (DNS and timeouts are mapped before this): unreachable, refused, or closed
  * before any answer. Android words these with errno names (`ECONNREFUSED`), the JDK in English, so both are matched.
  */
-internal object NetworkErrors {
+object NetworkErrors {
     fun map(
         chain: List<Throwable>,
         names: List<String>,

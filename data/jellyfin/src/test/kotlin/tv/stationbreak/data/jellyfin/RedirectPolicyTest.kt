@@ -4,6 +4,8 @@ package tv.stationbreak.data.jellyfin
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
+import tv.stationbreak.data.net.RedirectDecision
+import tv.stationbreak.data.net.RedirectPolicy
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

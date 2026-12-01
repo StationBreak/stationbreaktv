@@ -39,11 +39,11 @@ import tv.stationbreak.core.model.SignInRequest
 import tv.stationbreak.core.model.StreamKind
 import tv.stationbreak.core.model.SubtitleDelivery
 import tv.stationbreak.core.model.VideoCodecSupport
-import tv.stationbreak.data.jellyfin.AdapterLog
 import tv.stationbreak.data.jellyfin.AdapterTuning
 import tv.stationbreak.data.jellyfin.DeviceProfiles
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
 import tv.stationbreak.data.jellyfin.mediaCallFactory
+import tv.stationbreak.data.net.AdapterLog
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.abs

@@ -14,9 +14,9 @@ import tv.stationbreak.core.model.CertificateEvidence
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.SpkiPin
-import tv.stationbreak.data.jellyfin.AdapterLog
 import tv.stationbreak.data.jellyfin.PlaintextServer
 import tv.stationbreak.data.jellyfin.mediaCallFactory
+import tv.stationbreak.data.net.AdapterLog
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.AfterTest
