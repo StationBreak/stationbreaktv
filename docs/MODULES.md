@@ -79,8 +79,8 @@ stationbreaktv/
 │   ├── jellyfin/       [JVM]    Jellyfin adapter (jellyfin-sdk-kotlin sealed inside, per ADR-0005):
 │   │                            auth, the Jellyfin requests and their answers, library paging, stream URLs, playback reporting,
 │   │                            the token binding, the auth-header interceptor and the SDK-specific error cases. Built on `data:net`. Implements MediaServer.
-│   ├── emby/           [JVM]    Emby adapter, a skeleton on the long-lived `feat/emby` branch (spike #43): `EmbyMediaServer` and
-│   │                            `EmbyMediaClient` fail every call for now. Built on `data:net`; no Jellyfin SDK. `app` registers it only
+│   ├── emby/           [JVM]    Emby adapter, a skeleton on the long-lived `feat/emby` spike branch (#43): every `EmbyMediaServer`
+│   │                            call fails for now; `EmbyMediaClient` forwards media requests with no credentials. Built on `data:net`; no Jellyfin SDK. `app` registers it only
 │   │                            when the default-off `stationbreak.emby` flag is on (debug builds only; other build types ignore it). Implements MediaServer.
 │   ├── library/        [Android] Room DB: library cache (with tombstones and item history). Sync worker.
 │   │                            Implements LibraryRepository.

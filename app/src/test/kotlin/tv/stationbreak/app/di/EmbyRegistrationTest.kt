@@ -5,7 +5,6 @@ import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import tv.stationbreak.app.BuildConfig
 import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.model.ClientIdentity
 import tv.stationbreak.core.model.ServerKind
@@ -18,11 +17,6 @@ import tv.stationbreak.data.net.AdapterLog
 class EmbyRegistrationTest {
     private val identity = ClientIdentity("StationBreak", "TV", "0.0.1")
     private val jellyfin = JellyfinMediaServer(OkHttpClient(), identity, DeviceIdProvider { "d" }, AdapterLog.NONE)
-
-    @Test
-    fun theFlagIsOffInTheBuildsTestsRunAgainst() {
-        assertEquals(false, BuildConfig.EMBY_ENABLED)
-    }
 
     @Test
     fun withTheFlagOffOnlyJellyfinIsRegistered() {

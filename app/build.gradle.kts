@@ -16,6 +16,7 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.process.CommandLineArgumentProvider
+import tv.stationbreak.buildlogic.EmbyFlagPolicy
 import tv.stationbreak.buildlogic.ProSalePolicy
 import tv.stationbreak.buildlogic.ProUnlockPolicy
 import tv.stationbreak.buildlogic.ReleaseVersion
@@ -116,7 +117,7 @@ androidComponents {
             "EMBY_ENABLED",
             BuildConfigField(
                 "boolean",
-                embyEnabled && variant.buildType == "debug",
+                EmbyFlagPolicy.enabled(variant.buildType, embyEnabled),
                 "Emby spike (#43): -Pstationbreak.emby=true, debug builds only",
             ),
         )

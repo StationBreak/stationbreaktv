@@ -414,7 +414,7 @@ class ArchitectureRulesTest {
     }
 
     @Test
-    fun onlyDataJellyfinAndDataNetMayDeclareOkHttpOfTheJvmModules() {
+    fun onlyTheAdaptersAndDataNetMayDeclareOkHttpOfTheJvmModules() {
         for (module in listOf(":data:jellyfin", ":data:emby", ":data:net")) {
             assertEquals(
                 emptyList(),
