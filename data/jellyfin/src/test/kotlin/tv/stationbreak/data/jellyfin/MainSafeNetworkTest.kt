@@ -14,6 +14,8 @@ import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.model.ClientIdentity
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
+import tv.stationbreak.data.net.ClientFactory
+import tv.stationbreak.data.net.ProbeTimeouts
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
@@ -59,7 +61,7 @@ class MainSafeNetworkTest {
     @Test
     fun theTransportReadsABodyThatArrivesAfterTheHeadersOffTheCallersThread() {
         slowBody()
-        val header = AuthHeaderBuilder(ClientIdentity("StationBreak", "Test", "0"))
+        val header = AuthHeaderInterceptor(AuthHeaderBuilder(ClientIdentity("StationBreak", "Test", "0")))
         val transport = Transport(ClientFactory(OkHttpClient(), header, ProbeTimeouts()), DeviceIdProvider { "device" })
         assertNeverBlockedOnTheNetwork {
             transport.send(ServerAddress(Scheme.Http, "127.0.0.1", server.port), Endpoint.get("System/Info/Public"))

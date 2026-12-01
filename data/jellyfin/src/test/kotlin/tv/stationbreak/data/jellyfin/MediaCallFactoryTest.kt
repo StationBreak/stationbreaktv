@@ -14,6 +14,7 @@ import tv.stationbreak.core.model.CleartextAcknowledgement
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.SignInRequest
+import tv.stationbreak.data.net.ProbeTimeouts
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.AfterTest
 import kotlin.test.Test

@@ -1,37 +1,43 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
-package tv.stationbreak.data.jellyfin
+package tv.stationbreak.data.net
 
 import okhttp3.Authenticator
 import okhttp3.ConnectionSpec
 import okhttp3.CookieJar
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
-import tv.stationbreak.data.net.Derived
-import tv.stationbreak.data.net.HttpClientSource
 import java.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.toJavaDuration
+
+/** The connect, read and whole-call limits of a credentialed client. */
+data class ProbeTimeouts(
+    val connect: kotlin.time.Duration = 10.seconds,
+    val read: kotlin.time.Duration = 10.seconds,
+    val call: kotlin.time.Duration = 20.seconds,
+)
 
 /**
  * The clients for calls that carry credentials (R9, R10), derived from the injected base client with `newBuilder()`
  * so its trust manager and pin carry over. Everything else the base client brought (interceptors, cookie jar,
- * authenticators) is dropped: it could add a second `Authorization` or a credential of its own. The header is added
- * by [AuthHeaderInterceptor]. Modern TLS or cleartext only (no `COMPATIBLE_TLS`).
+ * authenticators) is dropped: it could add a second `Authorization` or a credential of its own. The adapter's own
+ * [auth] interceptor (it sets the credential header) goes first. Modern TLS or cleartext only (no `COMPATIBLE_TLS`).
  *
  * [credentialed] follows no redirect: every credentialed call uses it, and a 3xx is `Redirected`. No credentialed
  * client that follows redirects exists in main code (#209); the two-host test derives one from [credentialed].
  */
-internal class ClientFactory(
+class ClientFactory(
     source: HttpClientSource,
-    private val header: AuthHeaderBuilder,
+    private val auth: Interceptor,
     private val timeouts: ProbeTimeouts,
     private val testInterceptors: List<Interceptor> = emptyList(),
 ) {
     constructor(
         base: OkHttpClient,
-        header: AuthHeaderBuilder,
+        auth: Interceptor,
         timeouts: ProbeTimeouts,
         testInterceptors: List<Interceptor> = emptyList(),
-    ) : this(HttpClientSource { base }, header, timeouts, testInterceptors)
+    ) : this(HttpClientSource { base }, auth, timeouts, testInterceptors)
 
     // The base is the pinned client, replaced whenever a pin changes: both are derived again from whatever is current,
     // so a pin change reaches every client at once and none keeps the trust it had.
@@ -62,7 +68,7 @@ internal class ClientFactory(
             .apply {
                 interceptors().clear()
                 networkInterceptors().clear()
-                addInterceptor(AuthHeaderInterceptor(header))
+                addInterceptor(auth)
                 testInterceptors.forEach(::addInterceptor)
             }.cookieJar(CookieJar.NO_COOKIES)
             .authenticator(Authenticator.NONE)

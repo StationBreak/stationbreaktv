@@ -44,9 +44,9 @@ import tv.stationbreak.core.model.VideoCodecSupport
 import tv.stationbreak.data.jellyfin.AdapterTuning
 import tv.stationbreak.data.jellyfin.AuthHeaderBuilder
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
-import tv.stationbreak.data.jellyfin.ProbeTimeouts
 import tv.stationbreak.data.jellyfin.QuickConnectLimits
 import tv.stationbreak.data.net.AdapterLog
+import tv.stationbreak.data.net.ProbeTimeouts
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.UUID

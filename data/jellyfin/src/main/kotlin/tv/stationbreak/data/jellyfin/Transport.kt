@@ -16,6 +16,8 @@ import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
+import tv.stationbreak.data.net.ClientFactory
+import tv.stationbreak.data.net.TransportErrors
 import java.io.IOException
 
 /** The most of an answer the adapter reads (1 MiB): more is a server error, never an out-of-memory. */
@@ -115,7 +117,7 @@ internal class Transport(
     ): ServerResult<T> =
         when {
             response.code in REDIRECTS -> ServerResult.Failure(MediaServerError.Redirected())
-            !response.isSuccessful -> ServerResult.Failure(ErrorMapper.fromStatus(response.code, tokenBearing))
+            !response.isSuccessful -> ServerResult.Failure(TransportErrors.fromStatus(response.code, tokenBearing))
             else -> body(response)
         }
 

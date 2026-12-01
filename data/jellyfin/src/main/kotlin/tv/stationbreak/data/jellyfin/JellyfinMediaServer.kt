@@ -43,7 +43,9 @@ import tv.stationbreak.core.model.UserItemState
 import tv.stationbreak.data.net.AdapterLog
 import tv.stationbreak.data.net.AddressParser
 import tv.stationbreak.data.net.BaseHttpClient
+import tv.stationbreak.data.net.ClientFactory
 import tv.stationbreak.data.net.HttpClientSource
+import tv.stationbreak.data.net.ProbeTimeouts
 import tv.stationbreak.data.net.RedirectPolicy
 import tv.stationbreak.data.net.trust.PinRegistry
 import javax.inject.Inject
@@ -103,7 +105,12 @@ class JellyfinMediaServer internal constructor(
     private val probe = ServerProbe(source, tuning.timeouts, tuning.testInterceptors)
     private val schemes = SchemeResolver(probe)
     internal val clients =
-        ClientFactory(source, AuthHeaderBuilder(identity), tuning.timeouts, tuning.testInterceptors)
+        ClientFactory(
+            source,
+            AuthHeaderInterceptor(AuthHeaderBuilder(identity)),
+            tuning.timeouts,
+            tuning.testInterceptors,
+        )
     private val transport = Transport(clients, deviceIds)
     internal val calls = AuthorizedCall(transport, probe, log)
     private val authenticator = Authenticator(probe, transport, calls, log)
