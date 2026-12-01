@@ -7,7 +7,7 @@ name: Jellyfin contract
 #
 # Two jobs:
 #   jellyfin-contract         the two newest 12.x minors (ADR-0006), each pinned by digest. Runs on PRs that touch
-#                             the adapter, its inputs or this file, and by hand.
+#                             the adapter, its inputs (including data/net, where pinning lives) or this file, and by hand.
 #   jellyfin-contract-latest  the floating `latest` tag, weekly and by hand, to catch drift before users do.
 #
 # To add or drop a Jellyfin version, change one line of the matrix. Resolve a tag to its digest with
@@ -20,6 +20,10 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "data/jellyfin/**"
+      # Pinning lives in data/net. A pull request that only changes it must still run this suite (#1259).
+      # data/emby is not listed: this workflow does not start an Emby server, so that path would run the
+      # Jellyfin suite on an Emby-only pull request and still would not test Emby (CONTRIBUTING.md).
+      - "data/net/**"
       - "core/domain/**"
       - "core/model/**"
       - "gradle/libs.versions.toml"

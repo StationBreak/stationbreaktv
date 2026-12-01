@@ -125,7 +125,7 @@ A repository ruleset on `main` is what stops the merge. The job ids it requires,
 | ↳ dependency verification | Every file Gradle downloads matches its SHA-256 in `gradle/verification-metadata.xml` ([ADR-0013](docs/adr/0013-dependency-verification.md)). It runs inside `verify`, `assemble` and `emulator`. A failure names the artifact | New or updated dependency: rebuild the file ([Dependency verification](#dependency-verification)). A checksum that changed for a version you didn't touch is a real alarm: don't regenerate it, report it |
 | `checks`: dependency verification guard | The verification file or its settings were loosened, or a file under `.github/` turns verification off or rewrites it | Run `bash .github/scripts/verification-guard.sh .` to see which rule. Remove the setting it names. Don't work around it |
 | `checks`: device-proof guard | Any text file in the tree (workflow, script, Gradle or build-logic file, Taskfile) names the `serverAddress` argument of the on-device probe, which would hand CI the owner's server address | Run `bash .github/scripts/device-proof-guard.sh .` to see the file. Remove the argument: the owner supplies it by hand, never CI |
-| `jellyfin-contract` (own workflow) | Runs only when a PR changes `data/jellyfin/`, `core/domain/`, `core/model/`, `build-logic/`, `gradle/libs.versions.toml`, `gradle/verification-metadata.xml`, `settings.gradle.kts` or its own file, and not on drafts. The adapter against real Jellyfin servers in Docker (`:data:jellyfin:contractTest`), once per version in its matrix, directly and behind a subpath proxy. A weekly run (and a manual one) tests the floating `latest` tag too | See [Container contract tests](#container-contract-tests). Failures are in the job log, which carries only test output |
+| `jellyfin-contract` (own workflow) | Runs only when a PR changes `data/jellyfin/`, `data/net/`, `core/domain/`, `core/model/`, `build-logic/`, `gradle/libs.versions.toml`, `gradle/verification-metadata.xml`, `settings.gradle.kts` or its own file, and not on drafts. The adapter against real Jellyfin servers in Docker (`:data:jellyfin:contractTest`), once per version in its matrix, directly and behind a subpath proxy. A weekly run (and a manual one) tests the floating `latest` tag too. Not a required check ([ADR-0012](docs/adr/0012-ci-gates-advisory-until-flip.md)) | See [Container contract tests](#container-contract-tests). Failures are in the job log, which carries only test output |
 | `checks`: sign-offs (DCO) | Every commit is signed off | See [Sign off your commits](#sign-off-your-commits-dco) |
 | `sign-debug` | Re-signs the debug APK with the CI debug key. Skipped for a docs-only pull request, a fork, and Renovate, and when `assemble` did not succeed | The log names the signing step that failed. Forks and Renovate never receive the key ([ADR-0011](docs/adr/0011-debug-build-signing.md)) |
 | `publish` | Uploads the signed debug APK (and on `main` the benchmark APK and its R8 mapping) as the run's device-facing artifacts, only when `checks`, `verify`, `assemble`, `sign-debug` and `emulator` passed (`emulator` may be skipped), so an APK on a run is from a fully green run (#249). Same skips as `sign-debug`. CI debug and benchmark APKs carry the run number as `versionCode` (#146) | Nothing to fix in this job: look at the failing job it needs. The `internal-*` artifacts are hand-offs between jobs, kept a day: never install them |
@@ -169,6 +169,18 @@ in the same pull request. The Caddy image in
 `ContractEnvironment.kt` is pinned the same way. The suite fails if the server needed anything but the modern
 `Authorization: MediaBrowser ...` header, and its failures print the assertion and test output only: it never prints a
 request body or reads a container log.
+
+There is no Emby contract job. `data/emby/` is not a path on the Jellyfin workflow: that would start the Jellyfin
+suite for an Emby-only pull request and still would not test Emby. The official image is `emby/embyserver` on Docker
+Hub. On 1 Dec 2026 its `latest` tag was 4.10.2.0 (the tag digest Docker Hub reported was
+`sha256:7082c63b10a2fcb3805a7eaebba407d5723bc57c085c9f0b29b7d0a702765cc1`, last pushed 20 Oct 2026) and 4.11.0.21 was
+the `beta` tag, not stable. The image was not pulled, and `docker buildx imagetools inspect` was not run. Emby's
+terms (16 Aug 2026) grant a personal, non-commercial, non-transferable, non-sublicensable licence and forbid copying
+the software; the 2016 download terms also accept telemetry (version, operating system, and technical environment)
+sent to Emby. Whether GitHub Actions may pull and run that image is the owner's decision. An unofficial image is not
+a substitute. The same ADR-0012 reason that keeps this Jellyfin job off the required-check list would apply to an
+Emby job: a path filter makes the check absent on other pull requests, and a digest in the check name goes stale on
+every pin bump.
 
 ## Bundled Let's Encrypt roots
 
