@@ -12,15 +12,21 @@ import tv.stationbreak.data.emby.EmbyMediaClient
 import tv.stationbreak.data.emby.EmbyMediaServer
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
 import tv.stationbreak.data.net.AdapterLog
+import tv.stationbreak.data.net.trust.PinRegistry
 
-/** #43: the Emby spike skeleton is registered only with the flag on; off, the maps hold Jellyfin alone. */
+/** #43: the Emby spike adapter is registered only with the flag on; off, the maps hold Jellyfin alone. */
 class EmbyRegistrationTest {
     private val identity = ClientIdentity("StationBreak", "TV", "0.0.1")
+    private val emby = {
+        EmbyMediaServer({ OkHttpClient() }, PinRegistry.NONE, identity, DeviceIdProvider { "d" }, AdapterLog.NONE)
+    }
     private val jellyfin = JellyfinMediaServer(OkHttpClient(), identity, DeviceIdProvider { "d" }, AdapterLog.NONE)
 
     @Test
     fun withTheFlagOffOnlyJellyfinIsRegistered() {
-        assertEquals(mapOf(ServerKind.Jellyfin to jellyfin), registeredServers(jellyfin, embyEnabled = false))
+        // The Emby adapter is not even built with the flag off.
+        val notBuilt = { error("the Emby adapter was built with the flag off") }
+        assertEquals(mapOf(ServerKind.Jellyfin to jellyfin), registeredServers(jellyfin, embyEnabled = false, notBuilt))
         assertEquals(
             setOf(ServerKind.Jellyfin),
             registeredMediaClients(jellyfin, { OkHttpClient() }, embyEnabled = false).keys,
@@ -29,7 +35,7 @@ class EmbyRegistrationTest {
 
     @Test
     fun withTheFlagOnEmbyIsRegisteredBesideJellyfin() {
-        val servers = registeredServers(jellyfin, embyEnabled = true)
+        val servers = registeredServers(jellyfin, embyEnabled = true, emby)
         assertEquals(setOf(ServerKind.Jellyfin, ServerKind.Emby), servers.keys)
         assertTrue(servers.getValue(ServerKind.Emby) is EmbyMediaServer)
         val clients = registeredMediaClients(jellyfin, { OkHttpClient() }, embyEnabled = true)

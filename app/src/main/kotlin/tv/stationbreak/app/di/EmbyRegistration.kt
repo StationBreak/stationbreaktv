@@ -4,22 +4,22 @@ package tv.stationbreak.app.di
 import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.data.emby.EmbyMediaClient
-import tv.stationbreak.data.emby.EmbyMediaServer
 import tv.stationbreak.data.net.HttpClientSource
 import tv.stationbreak.data.net.MediaClientSource
 
 /**
- * The adapters the router knows (#43). Jellyfin always; the Emby spike skeleton only when [embyEnabled]
+ * The adapters the router knows (#43). Jellyfin always; the Emby spike adapter (built by [emby], only when asked) only when [embyEnabled]
  * (`BuildConfig.EMBY_ENABLED`, off unless a debug build is made with `-Pstationbreak.emby=true`). With it off the
  * map is exactly Jellyfin's, as before the spike.
  */
 internal fun registeredServers(
     jellyfin: MediaServer,
     embyEnabled: Boolean,
+    emby: () -> MediaServer,
 ): Map<ServerKind, MediaServer> =
     buildMap {
         put(ServerKind.Jellyfin, jellyfin)
-        if (embyEnabled) put(ServerKind.Emby, EmbyMediaServer())
+        if (embyEnabled) put(ServerKind.Emby, emby())
     }
 
 /** The media clients the player's call factory routes to: the same rule as [registeredServers]. */

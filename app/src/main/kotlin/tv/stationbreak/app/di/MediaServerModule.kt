@@ -55,8 +55,14 @@ internal interface MediaServerModule {
          */
         @Provides
         @Singleton
-        fun mediaServer(adapter: JellyfinMediaServer): MediaServer =
-            MediaServerRouter(registeredServers(adapter, BuildConfig.EMBY_ENABLED), ServerKindSelection())
+        fun mediaServer(
+            adapter: JellyfinMediaServer,
+            emby: EmbyServerFactory,
+        ): MediaServer =
+            MediaServerRouter(
+                registeredServers(adapter, BuildConfig.EMBY_ENABLED) { emby.create() },
+                ServerKindSelection(),
+            )
 
         /**
          * The one pinned client (S0.5.2, Angua (Security)): system trust through the Network Security Config's trust
