@@ -415,7 +415,7 @@ class ArchitectureRulesTest {
 
     @Test
     fun onlyDataJellyfinAndDataNetMayDeclareOkHttpOfTheJvmModules() {
-        for (module in listOf(":data:jellyfin", ":data:net")) {
+        for (module in listOf(":data:jellyfin", ":data:emby", ":data:net")) {
             assertEquals(
                 emptyList(),
                 rulesBroken(module, artifact("implementation", "com.squareup.okhttp3:okhttp")),
@@ -429,6 +429,32 @@ class ArchitectureRulesTest {
                 module,
             )
         }
+    }
+
+    // The Emby adapter (#43): same shape as data:jellyfin without the SDK, and no other adapter.
+    @Test
+    fun dataEmbyMayNotDeclareTheJellyfinSdk() {
+        for (configuration in listOf("implementation", "api", "testImplementation")) {
+            assertEquals(
+                listOf(Rule.SDK_CONFINED),
+                rulesBroken(":data:emby", artifact(configuration, "org.jellyfin.sdk:jellyfin-core")),
+                configuration,
+            )
+        }
+    }
+
+    @Test
+    fun dataEmbyDependsOnTheDomainModelAndNetOnlyAndNothingElseMayDependOnIt() {
+        for (target in listOf(":core:domain", ":core:model", ":data:net")) {
+            assertEquals(emptyList(), rulesBroken(":data:emby", project("implementation", target)), target)
+        }
+        assertEquals(listOf(Rule.NOT_ALLOWLISTED), rulesBroken(":data:emby", project("implementation", ":data:jellyfin")))
+        assertEquals(listOf(Rule.NOT_ALLOWLISTED), rulesBroken(":data:jellyfin", project("implementation", ":data:emby")))
+        assertEquals(listOf(Rule.NOT_ALLOWLISTED), rulesBroken(":data:net", project("implementation", ":data:emby")))
+        assertEquals(listOf(Rule.NOT_ALLOWLISTED), rulesBroken(":core:domain", project("implementation", ":data:emby")))
+        assertEquals(listOf(Rule.NOT_ALLOWLISTED), rulesBroken(":core:model", project("implementation", ":data:emby")))
+        assertEquals(listOf(Rule.FEATURE_ISOLATION), rulesBroken(":feature:live", project("implementation", ":data:emby")))
+        assertEquals(emptyList(), rulesBroken(":app", project("implementation", ":data:emby")))
     }
 
     @Test

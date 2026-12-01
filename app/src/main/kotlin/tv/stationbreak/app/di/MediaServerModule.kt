@@ -10,6 +10,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import okhttp3.OkHttpClient
+import tv.stationbreak.app.BuildConfig
 import tv.stationbreak.app.net.AndroidSystemTrust
 import tv.stationbreak.app.net.PinSyncingServerSettings
 import tv.stationbreak.core.domain.AccountCache
@@ -23,7 +24,6 @@ import tv.stationbreak.core.domain.ServerSettings
 import tv.stationbreak.core.domain.SessionRepository
 import tv.stationbreak.core.domain.StoredDeviceIdProvider
 import tv.stationbreak.core.model.ClientIdentity
-import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
 import tv.stationbreak.data.net.AdapterLog
 import tv.stationbreak.data.net.BaseHttpClient
@@ -49,13 +49,14 @@ internal interface MediaServerModule {
 
     companion object {
         /**
-         * The port: the router, with only Jellyfin registered (#43). It is one instance, so the kind selection it
-         * reads is the one place that says which server type the calls before a session go to.
+         * The port: the router, with only Jellyfin registered unless the Emby spike flag is on (#43). It is one
+         * instance, so the kind selection it reads is the one place that says which server type the calls before a
+         * session go to.
          */
         @Provides
         @Singleton
         fun mediaServer(adapter: JellyfinMediaServer): MediaServer =
-            MediaServerRouter(mapOf(ServerKind.Jellyfin to adapter), ServerKindSelection())
+            MediaServerRouter(registeredServers(adapter, BuildConfig.EMBY_ENABLED), ServerKindSelection())
 
         /**
          * The one pinned client (S0.5.2, Angua (Security)): system trust through the Network Security Config's trust
