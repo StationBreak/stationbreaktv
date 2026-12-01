@@ -12,7 +12,7 @@ dependencies {
     implementation(project(":core:domain"))
     implementation(project(":core:model"))
 
-    // The pinned client is an OkHttpClient: this module and data:jellyfin are the only ones that may declare it.
+    // The pinned client is an OkHttpClient: the adapters (data:jellyfin, data:emby) and this module are the only ones that may declare it.
     implementation(libs.okhttp)
 
     testImplementation(libs.okhttp.mockwebserver)

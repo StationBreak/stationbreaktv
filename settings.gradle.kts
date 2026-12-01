@@ -25,7 +25,7 @@ rootProject.name = "stationbreaktv"
 // The day-one set (MODULES.md). Every other module is created by the first story that needs it.
 include(":app")
 include(":core:model", ":core:rules", ":core:engine", ":core:scheduler", ":core:testing") // [KMP]
-include(":core:domain", ":data:net", ":data:jellyfin") // [JVM]
+include(":core:domain", ":data:net", ":data:jellyfin", ":data:emby") // [JVM]
 include(":core:ui", ":core:playback", ":data:settings", ":data:library") // [Android]
 include(":benchmark") // [Android test] Baseline Profile generation (#416); nothing ships from it
 include(":security-minified-test-hilt", ":security-minified-test-trust") // [Android test] security tests on minified app (#436)

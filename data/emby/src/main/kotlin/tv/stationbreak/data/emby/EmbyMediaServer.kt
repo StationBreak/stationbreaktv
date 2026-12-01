@@ -1,0 +1,177 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
+package tv.stationbreak.data.emby
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import tv.stationbreak.core.domain.MediaServer
+import tv.stationbreak.core.domain.MediaServerError
+import tv.stationbreak.core.domain.QuickConnectState
+import tv.stationbreak.core.domain.ServerCapabilities
+import tv.stationbreak.core.domain.ServerResult
+import tv.stationbreak.core.model.CleartextAcknowledgement
+import tv.stationbreak.core.model.ItemId
+import tv.stationbreak.core.model.ItemLogo
+import tv.stationbreak.core.model.Library
+import tv.stationbreak.core.model.PinKind
+import tv.stationbreak.core.model.PlaySessionId
+import tv.stationbreak.core.model.PlaybackReport
+import tv.stationbreak.core.model.PlaybackRequest
+import tv.stationbreak.core.model.ServerAddress
+import tv.stationbreak.core.model.Session
+import tv.stationbreak.core.model.SignInRequest
+import tv.stationbreak.core.model.SpkiPin
+import tv.stationbreak.core.model.StoredSession
+import kotlin.time.Instant
+
+/**
+ * The spike skeleton of the Emby adapter (#43): every call fails with [MediaServerError.NotAMediaServer] and touches no
+ * network, and later PRs fill the methods in. It is registered only when the default-off `stationbreak.emby` flag is
+ * on, so no user can reach it.
+ */
+@Suppress("TooManyFunctions") // The port's methods: one interface by decision (as MediaServerRouter).
+class EmbyMediaServer : MediaServer {
+    private val notYet = ServerResult.Failure(MediaServerError.NotAMediaServer())
+
+    override val capabilities = ServerCapabilities(quickConnect = false)
+
+    override suspend fun discover(input: String) = notYet
+
+    override suspend fun connect(
+        address: ServerAddress,
+        acknowledgement: CleartextAcknowledgement?,
+    ) = notYet
+
+    override suspend fun trust(
+        input: String,
+        pin: SpkiPin,
+        kind: PinKind,
+    ) = notYet
+
+    override suspend fun signIn(request: SignInRequest) = notYet
+
+    override suspend fun resume(stored: StoredSession) = notYet
+
+    override fun quickConnect(
+        address: ServerAddress,
+        acknowledgement: CleartextAcknowledgement?,
+    ): Flow<QuickConnectState> = flowOf(QuickConnectState.Failed(notYet.error))
+
+    override suspend fun revoke(session: Session) = notYet
+
+    override suspend fun libraries(session: Session) = notYet
+
+    override suspend fun existingLibraryIds(
+        session: Session,
+        candidates: Set<ItemId>,
+    ) = notYet
+
+    override suspend fun items(
+        session: Session,
+        library: Library,
+        startIndex: Int,
+        limit: Int,
+    ) = notYet
+
+    override suspend fun libraryItems(
+        session: Session,
+        library: Library,
+        startIndex: Int,
+        limit: Int,
+        changedSince: Instant?,
+    ) = notYet
+
+    override suspend fun libraryItemIds(
+        session: Session,
+        library: Library,
+        startIndex: Int,
+        limit: Int,
+    ) = notYet
+
+    override suspend fun librarySeries(
+        session: Session,
+        library: Library,
+        startIndex: Int,
+        limit: Int,
+        changedSince: Instant?,
+    ) = notYet
+
+    override suspend fun librarySeriesIds(
+        session: Session,
+        library: Library,
+        startIndex: Int,
+        limit: Int,
+    ) = notYet
+
+    override suspend fun seriesById(
+        session: Session,
+        id: ItemId,
+    ) = notYet
+
+    override suspend fun collections(
+        session: Session,
+        startIndex: Int,
+        limit: Int,
+        changedSince: Instant?,
+    ) = notYet
+
+    override suspend fun collectionIds(
+        session: Session,
+        startIndex: Int,
+        limit: Int,
+    ) = notYet
+
+    override suspend fun collectionMembers(
+        session: Session,
+        collection: ItemId,
+        startIndex: Int,
+        limit: Int,
+    ) = notYet
+
+    override suspend fun playbackInfo(
+        session: Session,
+        item: ItemId,
+        request: PlaybackRequest,
+    ) = notYet
+
+    override suspend fun stopEncoding(
+        session: Session,
+        playSession: PlaySessionId,
+    ) = notYet
+
+    override suspend fun reportStart(
+        session: Session,
+        report: PlaybackReport,
+    ) = notYet
+
+    override suspend fun reportProgress(
+        session: Session,
+        report: PlaybackReport,
+    ) = notYet
+
+    override suspend fun reportStopped(
+        session: Session,
+        report: PlaybackReport,
+        failed: Boolean,
+    ) = notYet
+
+    override suspend fun userData(
+        session: Session,
+        itemId: ItemId,
+    ) = notYet
+
+    override suspend fun itemDetails(
+        session: Session,
+        itemId: ItemId,
+    ) = notYet
+
+    override suspend fun logo(
+        session: Session,
+        logo: ItemLogo,
+        maxHeight: Int,
+    ) = notYet
+
+    override suspend fun markPlayed(
+        session: Session,
+        itemId: ItemId,
+    ) = notYet
+}

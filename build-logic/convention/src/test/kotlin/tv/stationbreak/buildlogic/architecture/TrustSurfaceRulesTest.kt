@@ -36,6 +36,14 @@ class TrustSurfaceRulesTest {
     }
 
     @Test
+    fun aTrustAllPatternInDataEmbyIsRefused() {
+        val path = "src/main/kotlin/tv/stationbreak/data/emby/EmbyMediaServer.kt"
+        assertEquals(1, violations("val m = TrustAllCerts()", ":data:emby", path).size)
+        // The trust API is for data:net's trust package only: the Emby adapter has no exemption.
+        assertEquals(1, violations("val c = SSLContext.getInstance(\"TLS\")", ":data:emby", path).size)
+    }
+
+    @Test
     fun theTrustPackagePathInDataJellyfinIsNoLongerTheTrustPackage() {
         val path = "src/main/kotlin/tv/stationbreak/data/jellyfin/trust/PinningTrustManager.kt"
         assertEquals(1, violations("val c = SSLContext.getInstance(\"TLS\")", ":data:jellyfin", path).size)

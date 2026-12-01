@@ -11,6 +11,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import okhttp3.Call
+import tv.stationbreak.app.BuildConfig
 import tv.stationbreak.core.domain.SessionRepository
 import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.playback.Media3VideoPlayerFactory
@@ -20,6 +21,8 @@ import tv.stationbreak.core.playback.WarmConfig
 import tv.stationbreak.core.playback.WarmSwitches
 import tv.stationbreak.core.ui.VolumeLevellings
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
+import tv.stationbreak.data.net.BaseHttpClient
+import tv.stationbreak.data.net.HttpClientSource
 import tv.stationbreak.data.net.KindRoutedMediaCalls
 import javax.inject.Singleton
 
@@ -34,19 +37,22 @@ import javax.inject.Singleton
 internal object PlayerModule {
     /**
      * The player's media client: one call factory that sends each request through the adapter for the current
-     * session's server kind ([KindRoutedMediaCalls]). Only Jellyfin is registered, so a session of any other kind, or
-     * none, is sent without credentials. [SessionRepository.current] is asked for every request. The Jellyfin client
-     * reads the device ID with `runBlocking` on its first call, which is Media3's loader thread, never the main thread.
+     * session's server kind ([KindRoutedMediaCalls]). Only Jellyfin is registered (Emby too with the spike flag, #43),
+     * so a session of any other kind,
+     * or none, is sent without credentials. [SessionRepository.current] is asked for every request. The Jellyfin
+     * client reads the device ID with `runBlocking` on its first call, which is Media3's loader thread, never the main
+     * thread.
      */
     @Provides
     @MediaDataSource
     fun mediaCalls(
         server: JellyfinMediaServer,
+        @BaseHttpClient base: HttpClientSource,
         sessions: SessionRepository,
-    ): Call.Factory {
-        val sources = mapOf(ServerKind.Jellyfin to server)
-        return KindRoutedMediaCalls(sources, ServerKind.Jellyfin) { sessions.current.value }
-    }
+    ): Call.Factory =
+        KindRoutedMediaCalls(registeredMediaClients(server, base, BuildConfig.EMBY_ENABLED), ServerKind.Jellyfin) {
+            sessions.current.value
+        }
 
     /**
      * The player's way to read media: the credentialed media client behind Media3's OkHttp data source, handed to the

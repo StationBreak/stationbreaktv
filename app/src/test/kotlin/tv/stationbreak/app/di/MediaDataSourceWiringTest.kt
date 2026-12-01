@@ -29,7 +29,7 @@ class MediaDataSourceWiringTest {
     @Test
     fun theMediaDataSourceIsAnOkHttpSourceOverTheMediaCallFactory() {
         val sessions = SessionRepository(InMemorySecretStore(), server)
-        val factory = PlayerModule.mediaDataSource(PlayerModule.mediaCalls(server, sessions))
+        val factory = PlayerModule.mediaDataSource(PlayerModule.mediaCalls(server, { OkHttpClient() }, sessions))
 
         assertEquals(OkHttpDataSource.Factory::class.java, factory.javaClass)
         val field = OkHttpDataSource.Factory::class.java.declaredFields.single { it.type == Call.Factory::class.java }

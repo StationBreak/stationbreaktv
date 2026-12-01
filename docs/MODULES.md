@@ -79,6 +79,9 @@ stationbreaktv/
 │   ├── jellyfin/       [JVM]    Jellyfin adapter (jellyfin-sdk-kotlin sealed inside, per ADR-0005):
 │   │                            auth, the Jellyfin requests and their answers, library paging, stream URLs, playback reporting,
 │   │                            the token binding, the auth-header interceptor and the SDK-specific error cases. Built on `data:net`. Implements MediaServer.
+│   ├── emby/           [JVM]    Emby adapter, a skeleton on the long-lived `feat/emby` spike branch (#43): every `EmbyMediaServer`
+│   │                            call fails for now; `EmbyMediaClient` forwards media requests with no credentials. Built on `data:net`; no Jellyfin SDK. `app` registers it only
+│   │                            when the default-off `stationbreak.emby` flag is on (debug builds only; other build types ignore it). Implements MediaServer.
 │   ├── library/        [Android] Room DB: library cache (with tombstones and item history). Sync worker.
 │   │                            Implements LibraryRepository.
 │   └── settings/       [Android] DataStore: servers, prefs, last channel; the channel lineup files; Keystore-backed
@@ -641,6 +644,8 @@ Also allowed (not drawn above):
 - `data:*` → `core:model`. `data:settings` → `core:rules` too, because it stores channels as rules JSON.
 - `data:jellyfin` → `data:net`, the shared client plumbing (TLS pinning, address and redirect rules, error wording, logging) (`data:net` → `core:model` and `core:domain` only, and OkHttp; from `core:domain` it may use only `MediaServerError`, `ServerResult` and `logName`, checked by `CoreDomainUseTest`). No `core:*` or `feature:*` module
   depends on `data:net`; `app` binds it. The Jellyfin SDK stays in `data:jellyfin`, and `data:net` never names it.
+- `data:emby` → `core:domain`, `core:model` and `data:net`, and nothing else: not the Jellyfin SDK, not `data:jellyfin`. Only `app`
+  depends on it, and wires it behind the default-off `stationbreak.emby` flag (`BuildConfig.EMBY_ENABLED`, debug builds only).
 - `core:domain` and `core:engine` → `core:model` directly.
 - `core:testing` → `core:model` and `core:rules`, to build fixtures and golden vectors.
 - `data:library`'s tests → `core:scheduler`, **test source sets only**, so the edit-cutoff property test can build real days from
@@ -670,7 +675,7 @@ Together they fail the build if
 - `core:testing` is used outside a test source set,
 - `core:domain`'s `testFixtures` is used outside a test source set,
 - the Jellyfin SDK (`org.jellyfin.sdk:*`) is declared outside `data:jellyfin`, or OkHttp (`com.squareup.okhttp3:*`) in a
-  `[KMP]` or `[JVM]` module other than `data:jellyfin` and `data:net` (ADR-0005: no SDK or OkHttp type may appear in a port
+  `[KMP]` or `[JVM]` module other than `data:jellyfin`, `data:emby` and `data:net` (ADR-0005: no SDK or OkHttp type may appear in a port
   signature; `PortSignatureTest` in `core:domain` is the second guard, over the compiled public API of `core:model` and
   `core:domain`),
 - any module declares `com.squareup.okhttp3:logging-interceptor`, in any configuration (F0.3 R18; a detekt
