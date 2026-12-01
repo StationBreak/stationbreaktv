@@ -40,6 +40,11 @@ import tv.stationbreak.core.model.SignInRequest
 import tv.stationbreak.core.model.SpkiPin
 import tv.stationbreak.core.model.StoredSession
 import tv.stationbreak.core.model.UserItemState
+import tv.stationbreak.data.net.AdapterLog
+import tv.stationbreak.data.net.AddressParser
+import tv.stationbreak.data.net.BaseHttpClient
+import tv.stationbreak.data.net.HttpClientSource
+import tv.stationbreak.data.net.RedirectPolicy
 import tv.stationbreak.data.net.trust.PinRegistry
 import javax.inject.Inject
 import javax.inject.Singleton

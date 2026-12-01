@@ -6,6 +6,7 @@ import tv.stationbreak.core.domain.ResolvedServer
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.errorOrNull
 import tv.stationbreak.core.model.Scheme
+import tv.stationbreak.data.net.AddressCandidate
 
 /**
  * Picks `https` or `http` for an address typed without a scheme (S0.3.1, Angua (Security) R5 and R6).

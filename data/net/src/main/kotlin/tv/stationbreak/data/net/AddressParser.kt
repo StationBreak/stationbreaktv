@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
-package tv.stationbreak.data.jellyfin
+package tv.stationbreak.data.net
 
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import tv.stationbreak.core.domain.MediaServerError
@@ -13,7 +13,7 @@ import tv.stationbreak.core.model.ServerAddress
  * What the user typed, normalised but not yet resolved: [scheme] and [port] are null when they weren't typed, and are
  * filled in per scheme by [at]. No port is guessed: `192.168.1.10` is port 80 or 443, never 8096.
  */
-internal data class AddressCandidate(
+data class AddressCandidate(
     val scheme: Scheme?,
     val host: String,
     val port: Int?,
@@ -31,7 +31,7 @@ internal data class AddressCandidate(
  * empty input, user-info, a scheme other than `http`/`https`, a bad port, a malformed host, and every numeric host
  * spelling that isn't strict dotted-decimal (Angua (Security) R8).
  */
-internal object AddressParser {
+object AddressParser {
     private const val SCHEME_SEPARATOR = "://"
     private const val AUTHORITY_END = "/?#\\"
     private const val ASCII_LIMIT = 128

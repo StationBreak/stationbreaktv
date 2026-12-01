@@ -69,11 +69,15 @@ stationbreaktv/
 │                                codec capability probe, one reused player (spec 13; see "Playback")
 │
 ├── data/
-│   ├── net/            [JVM]    Shared network trust for any server adapter: the per-server TLS pinning (`trust` package:
-│   │                            `PinnedHttpClients`, `PinRegistry`, `SystemTrust`). OkHttp only; no SDK, no Android, no Hilt.
+│   ├── net/            [JVM]    Server-neutral client plumbing for any server adapter: the per-server TLS pinning (`trust`
+│   │                            package: `PinnedHttpClients`, `PinRegistry`, `SystemTrust`), the `HttpClientSource` the adapter
+│   │                            derives its clients from (with the `@BaseHttpClient` qualifier), address parsing (`AddressParser`),
+│   │                            the redirect rule (`RedirectPolicy`), connection-error wording (`NetworkErrors`,
+│   │                            `PlaintextTlsMarkers`, the cause-chain helpers), the redacting `AdapterLog` and `ServerText`
+│   │                            (untrusted text made safe to draw). OkHttp, `core:model` and `core:domain`; no SDK, no Android, no Hilt.
 │   ├── jellyfin/       [JVM]    Jellyfin adapter (jellyfin-sdk-kotlin sealed inside, per ADR-0005):
-│   │                            auth, URL normalisation, library paging, stream URLs, playback reporting.
-│   │                            Implements MediaServer.
+│   │                            auth, the Jellyfin requests and their answers, library paging, stream URLs, playback reporting,
+│   │                            the token binding and the client factory. Built on `data:net`. Implements MediaServer.
 │   ├── library/        [Android] Room DB: library cache (with tombstones and item history). Sync worker.
 │   │                            Implements LibraryRepository.
 │   └── settings/       [Android] DataStore: servers, prefs, last channel; the channel lineup files; Keystore-backed
@@ -420,7 +424,7 @@ module that declares `androidx.room*` or `androidx.work*`. `app` binds the repos
   SQLite for the build machine. It is never in an APK. The instrumented test on the API 25 emulator runs the same schema on the
   platform SQLite.
 
-Per-server certificate trust (F0.5 task 3.0, S0.5.2) is in `data:net`'s `trust` package (moved out of `data:jellyfin` so a second adapter can share it): `PinnedHttpClients` builds the
+Per-server certificate trust (F0.5 task 3.0, S0.5.2) is in `data:net`'s `trust` package (moved out of `data:jellyfin` so a second adapter can share it, as is the rest of the server-neutral client plumbing in `data:net`): `PinnedHttpClients` builds the
 one base client the adapter derives every client from, and rebuilds its `SSLContext`, client and connection pool whenever a
 pin changes. Its trust manager asks the platform first (`SystemTrust`, supplied by `app` as the Network Security Config's trust
 through `X509TrustManagerExtensions`) and accepts a refused chain only on an exact scheme, host and port SPKI pin.
@@ -630,7 +634,7 @@ Also allowed (not drawn above):
   a Media3 `DataSource.Factory`, inside the `VideoPlayerFactory` it binds; a host gets the player from that factory and
   needs no Media3 dependency (ADR-0016).
 - `data:*` → `core:model`. `data:settings` → `core:rules` too, because it stores channels as rules JSON.
-- `data:jellyfin` → `data:net`, the shared TLS pinning (`data:net` → `core:model` only, and OkHttp). No `core:*` or `feature:*` module
+- `data:jellyfin` → `data:net`, the shared TLS pinning (`data:net` → `core:model` and `core:domain` only, and OkHttp). No `core:*` or `feature:*` module
   depends on `data:net`; `app` binds it. The Jellyfin SDK stays in `data:jellyfin`, and `data:net` never names it.
 - `core:domain` and `core:engine` → `core:model` directly.
 - `core:testing` → `core:model` and `core:rules`, to build fixtures and golden vectors.
@@ -703,8 +707,8 @@ generated keeps stop R8 from optimising the signatures the tests call.
 ### Hilt in pure modules
 
 `javax.inject` is JVM-only, so it is **kept out of** `core:model`, `core:rules`, `core:engine`, and
-`core:scheduler` to preserve KMP-readiness. These are wired with `@Provides` in `app`. `core:domain` and
-`data:jellyfin` may use `@Inject` constructors, through a `jvm-inject` convention plugin that adds only
+`core:scheduler` to preserve KMP-readiness. These are wired with `@Provides` in `app`. `core:domain`,
+`data:net` (the `@BaseHttpClient` qualifier) and `data:jellyfin` may use `@Inject` constructors, through a `jvm-inject` convention plugin that adds only
 `javax.inject`. Hilt `@Module`s live in `app` (or in thin `di` packages
 inside the Android `data:*` modules).
 

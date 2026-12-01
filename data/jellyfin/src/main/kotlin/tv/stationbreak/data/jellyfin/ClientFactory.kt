@@ -6,6 +6,8 @@ import okhttp3.ConnectionSpec
 import okhttp3.CookieJar
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
+import tv.stationbreak.data.net.Derived
+import tv.stationbreak.data.net.HttpClientSource
 import java.time.Duration
 import kotlin.time.toJavaDuration
 

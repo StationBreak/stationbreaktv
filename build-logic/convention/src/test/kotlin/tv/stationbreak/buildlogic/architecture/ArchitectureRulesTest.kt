@@ -440,9 +440,10 @@ class ArchitectureRulesTest {
     }
 
     @Test
-    fun dataNetDependsOnCoreModelOnlyAndNothingCoreOrFeatureMayDependOnIt() {
+    fun dataNetDependsOnCoreModelAndDomainOnlyAndNothingCoreOrFeatureMayDependOnIt() {
         assertEquals(emptyList(), rulesBroken(":data:net", project("implementation", ":core:model")))
-        assertEquals(listOf(Rule.NOT_ALLOWLISTED), rulesBroken(":data:net", project("implementation", ":core:domain")))
+        assertEquals(emptyList(), rulesBroken(":data:net", project("implementation", ":core:domain")))
+        assertEquals(listOf(Rule.NOT_ALLOWLISTED), rulesBroken(":data:net", project("implementation", ":core:engine")))
         assertEquals(listOf(Rule.NOT_ALLOWLISTED), rulesBroken(":data:net", project("implementation", ":data:jellyfin")))
         assertEquals(emptyList(), rulesBroken(":data:jellyfin", project("implementation", ":data:net")))
         assertEquals(listOf(Rule.NOT_ALLOWLISTED), rulesBroken(":core:domain", project("implementation", ":data:net")))

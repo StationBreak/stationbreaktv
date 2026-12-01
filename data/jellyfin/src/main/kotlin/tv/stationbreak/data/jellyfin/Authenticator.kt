@@ -16,6 +16,7 @@ import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.SignInRequest
 import tv.stationbreak.core.model.StoredSession
 import tv.stationbreak.core.model.UserId
+import tv.stationbreak.data.net.AdapterLog
 
 /**
  * Password sign-in and resuming a stored session. Credentials go only to the address a credential-free probe ended

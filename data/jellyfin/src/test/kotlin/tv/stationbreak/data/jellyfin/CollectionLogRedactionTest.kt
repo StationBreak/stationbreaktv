@@ -4,6 +4,7 @@ package tv.stationbreak.data.jellyfin
 import kotlinx.coroutines.runBlocking
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.ItemId
+import tv.stationbreak.data.net.AdapterLog
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.AfterTest
 import kotlin.test.Test

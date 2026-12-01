@@ -8,6 +8,7 @@ import okhttp3.OkHttpClient
 import tv.stationbreak.core.model.PinKind
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.SpkiPin
+import tv.stationbreak.data.net.HttpClientSource
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
 import javax.net.ssl.SSLContext
@@ -67,7 +68,8 @@ class PinnedHttpClients(
     private val template: OkHttpClient = OkHttpClient(),
     // The CAs the system trusts, read once: a chain that reaches one is never offered a CA pin (#223).
     systemIssuers: () -> List<X509Certificate> = { SystemTrust.defaultX509TrustManager().acceptedIssuers.toList() },
-) : PinRegistry {
+) : PinRegistry,
+    HttpClientSource {
     private class Built(
         val pins: Pins,
         val client: OkHttpClient,
@@ -84,7 +86,7 @@ class PinnedHttpClients(
     @Volatile
     private var built = build(Pins())
 
-    fun current(): OkHttpClient = built.client
+    override fun current(): OkHttpClient = built.client
 
     /**
      * For a library that keeps its [Call.Factory] (Media3's data source, Coil): every call is made on the client in

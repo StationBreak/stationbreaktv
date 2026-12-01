@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
-package tv.stationbreak.data.jellyfin
+package tv.stationbreak.data.net
 
 import tv.stationbreak.core.model.cleanStudioName
 
@@ -17,7 +17,7 @@ import tv.stationbreak.core.model.cleanStudioName
  * (invisible) character, which a reader can't see in the source.
  */
 @Suppress("TooManyFunctions") // One cleaner for each kind of text the server sends, over one shared scrubber.
-internal object ServerText {
+object ServerText {
     const val OVERVIEW_MAX = 1_500
     const val GENRES_MAX = 5
     const val GENRE_MAX = 40
@@ -163,4 +163,4 @@ internal object ServerText {
  * on combining marks, no collapsing of spaces, and the caller has already dropped a name that is too long. This is not
  * the display rule: any future display of a studio name must still go through [ServerText]'s full rule.
  */
-internal fun studioName(raw: String): String? = cleanStudioName(raw).takeIf { it.isNotEmpty() }
+fun studioName(raw: String): String? = cleanStudioName(raw).takeIf { it.isNotEmpty() }

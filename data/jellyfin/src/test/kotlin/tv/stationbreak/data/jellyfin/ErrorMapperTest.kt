@@ -7,6 +7,7 @@ import org.jellyfin.sdk.api.client.exception.InvalidStatusException
 import org.jellyfin.sdk.api.client.exception.SecureConnectionException
 import org.jellyfin.sdk.api.client.exception.TimeoutException
 import tv.stationbreak.core.domain.MediaServerError
+import tv.stationbreak.data.net.MAX_CAUSE_CHAIN
 import java.io.EOFException
 import java.io.IOException
 import java.io.InterruptedIOException

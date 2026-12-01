@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
-package tv.stationbreak.data.jellyfin
+package tv.stationbreak.data.net
 
 import okhttp3.HttpUrl
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
 
-internal sealed interface RedirectDecision {
+sealed interface RedirectDecision {
     /** Follow the redirect; the server is now at [address]. */
     data class Adopt(
         val address: ServerAddress,
@@ -22,7 +22,7 @@ internal sealed interface RedirectDecision {
  * port (the target scheme's default, or the port the original used). Never `https` to `http`. At most
  * [MAX_REDIRECTS] are followed.
  */
-internal object RedirectPolicy {
+object RedirectPolicy {
     const val MAX_REDIRECTS = 5
 
     /**

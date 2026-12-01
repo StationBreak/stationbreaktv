@@ -28,9 +28,9 @@ import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.SignInRequest
 import tv.stationbreak.core.model.UserItemState
 import tv.stationbreak.core.model.VideoCodecSupport
-import tv.stationbreak.data.jellyfin.AdapterLog
 import tv.stationbreak.data.jellyfin.AdapterTuning
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
+import tv.stationbreak.data.net.AdapterLog
 import java.time.Instant
 import java.util.UUID
 import kotlin.test.assertEquals

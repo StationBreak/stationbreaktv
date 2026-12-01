@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
-package tv.stationbreak.data.jellyfin
+package tv.stationbreak.data.net
 
 import java.util.Collections
 import java.util.IdentityHashMap
 
-internal const val MAX_CAUSE_CHAIN = 10
+const val MAX_CAUSE_CHAIN = 10
 
 /**
  * This throwable, its causes and the failures suppressed beside them, outermost first, breadth first, stopping at a
@@ -14,12 +14,12 @@ internal const val MAX_CAUSE_CHAIN = 10
 internal fun Throwable.causeChain(): List<Throwable> = causeGraph().nodes
 
 /** The read throwables, and whether the cap left some unread: an unread failure could be a TLS one. */
-internal class CauseGraph(
+class CauseGraph(
     val nodes: List<Throwable>,
     val truncated: Boolean,
 )
 
-internal fun Throwable.causeGraph(): CauseGraph {
+fun Throwable.causeGraph(): CauseGraph {
     val seen = Collections.newSetFromMap(IdentityHashMap<Throwable, Boolean>())
     val found = ArrayList<Throwable>()
     val queue = ArrayDeque(listOf(this))
@@ -34,7 +34,7 @@ internal fun Throwable.causeGraph(): CauseGraph {
 }
 
 /** True when the message holds any of [fragments]. The message is only looked at, never kept. */
-internal fun Throwable.says(vararg fragments: String): Boolean {
+fun Throwable.says(vararg fragments: String): Boolean {
     val text = message ?: return false
     return fragments.any { text.contains(it, ignoreCase = true) }
 }

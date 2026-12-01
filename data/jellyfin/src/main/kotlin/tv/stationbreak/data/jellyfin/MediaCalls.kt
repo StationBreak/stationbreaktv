@@ -45,6 +45,7 @@ import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.StreamKind
 import tv.stationbreak.core.model.SubtitleDelivery
 import tv.stationbreak.core.model.UserItemState
+import tv.stationbreak.data.net.studioName
 import java.time.DateTimeException
 import java.time.LocalDateTime
 import java.time.OffsetDateTime

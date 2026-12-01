@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
-package tv.stationbreak.data.jellyfin
+package tv.stationbreak.data.net
 
 import okhttp3.OkHttpClient
 import javax.inject.Qualifier
@@ -25,7 +25,7 @@ fun interface HttpClientSource {
  * A client derived from the source's current one, rebuilt only when the source hands out a different client. Derived
  * clients keep the base's trust, so a pin change reaches them on the next call.
  */
-internal class Derived<T>(
+class Derived<T>(
     private val source: HttpClientSource,
     private val build: (OkHttpClient) -> T,
 ) {
