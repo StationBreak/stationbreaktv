@@ -302,10 +302,10 @@ and the kids check. Then run `lineupGateGoldens` and review the new golden.
 - **Warnings** (report only, never a failure): a channel over 300 or under 12 hours, a leftovers total over the case's
   pinned cap, two channels sharing 12 hours or more and over three quarters of the smaller, a channel with no homes.
 - **Ceiling:** the gate and the day build share one function, `ChannelCeilings.of` in `core:engine`. The ceiling rule is
-  checked twice: by the pool rules (`passesCeiling`, the kid ceiling) and, apart from them, by the ladder. On a kid
-  channel the ladder reads the series rating when the series is known and rated, otherwise the episode's own
-  (`kid-hold-5`, ADR-0028 rule 4). A grown-up or custom channel still requires every rating the item and its series
-  carry to be on the ladder and at most the ceiling's rank.
+  checked twice: by the pool rules (`passesCeiling`, the kid ceiling) and, apart from them, by the ladder, on the same
+  rating (`ceilingRatingOf`). On every app channel that rating is the series rating when the series is known and rated,
+  otherwise the episode's own (`grown-up-hold-16`, ADR-0028 addendum 2026-12-01). `PoolPolicy.Open` keeps rules-format
+  rule 4 and still requires both ratings.
 - **Epoch cut:** each channel's aired and claimed items are its pool cut by `EpochPool.build`, as the day build does. The
   gate runs from the test compilation for that reason: `core:engine`'s tests may use `core:scheduler` (MODULES.md), its
   main and audit code may not.

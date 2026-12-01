@@ -223,10 +223,12 @@ object KidHold {
      * Whether [entry]'s decisive rating ([RatingTier.decisiveLevel]) is within the kid ceiling [maxRating]: its level
      * capped at 7 (null is 7 too, and a ceiling with no level is the lowest, ALL). An episode of a known series is
      * judged on the series' rating when it has one (not absent, see [EpisodeRating.isAbsent]), and the episode's own
-     * rating is ignored; when the series has no rating, the episode is judged on its own (the Farscape guard). This
-     * deliberately departs from `RatingEligibility` (rules-format rule 4) for a known rated series; that rule keeps the
-     * per-episode check for open and grown-up channels. A series ID the snapshot lacks fails; an episode with no series
-     * ID is checked on its own rating. A kid channel also needs [admits]; this narrows it to the channel's ceiling.
+     * rating is ignored; when the series has no rating, the episode is judged on its own (the Farscape guard). The
+     * same reading is [ceilingRatingOf], which every app channel's ceiling uses (`grown-up-hold-16`).
+     * `RatingEligibility` (rules-format rule 4) keeps the per-episode check for [PoolPolicy.Open] only. A series ID
+     * the snapshot lacks
+     * fails; an episode with no series ID is checked on its own rating. A kid channel also needs [admits]; this
+     * narrows it to the channel's ceiling.
      */
     fun passesKidCeiling(
         entry: RuleItem,

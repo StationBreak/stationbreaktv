@@ -1,18 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.engine.audit
 
-import tv.stationbreak.core.engine.EpisodeRating
 import tv.stationbreak.core.engine.KidHold
 import tv.stationbreak.core.engine.PoolPolicy
 import tv.stationbreak.core.engine.RatingMap
 import tv.stationbreak.core.engine.RatingTier
+import tv.stationbreak.core.engine.ceilingRatingOf
 import tv.stationbreak.core.engine.lineup.Band
 import tv.stationbreak.core.engine.passesCeiling
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.RuleItem
 import tv.stationbreak.core.model.RuleSeries
 import tv.stationbreak.core.model.RuleSnapshot
-import tv.stationbreak.core.model.schedule.ScheduleItemKind
 import tv.stationbreak.core.rules.AdultMark
 import tv.stationbreak.core.rules.RatingLadder
 
@@ -232,11 +231,10 @@ private class Context(
 
 /**
  * The ceiling rule, checked twice. By the pool rules as the evaluation applies them (the kid ceiling on a kids channel,
- * rule 4 with Approved unrated elsewhere). And, apart from the pool code, by the ladder alone. On a kid channel that
- * second check reads the rating the engine reads (`kid-hold-5`, ADR-0028 rule 4): the series rating when the series is
- * known and rated, otherwise the episode's own, with no backstop on an episode rated above it. A grown-up or custom
- * channel still requires every rating the item and its series carry to be on the ladder and at most the ceiling's rank.
- * An item with no rating fails any ceiling (a rating we cannot read fails up).
+ * [passesCeiling] on every other app channel). And, apart from the pool code, by the ladder alone, on the same rating
+ * the engine reads ([ceilingRatingOf]): the series rating when the series is known and rated, otherwise the episode's
+ * own. [PoolPolicy.Open] is the exception and keeps rules-format rule 4, both ratings. An item with no rating fails any
+ * ceiling (a rating we cannot read fails up).
  */
 internal object CeilingOracle {
     fun within(
@@ -266,33 +264,19 @@ internal object CeilingOracle {
         return channel.ceiling == null || allUnder
     }
 
-    // A kid channel reads one rating. A grown-up or custom channel reads the item and its series (rule 4).
+    // Every app policy reads [ceilingRatingOf]. Open keeps both ratings, as RatingEligibility does.
     private fun ratingsOf(
         channel: GateChannel,
         entry: RuleItem,
         series: RuleSeries?,
     ): List<String> {
         val raw =
-            if (channel.policy == PoolPolicy.KidsOnly) {
-                listOf(kidRating(entry, series))
-            } else {
+            if (channel.policy == PoolPolicy.Open) {
                 listOf(entry.officialRating, series?.officialRating)
+            } else {
+                listOf(ceilingRatingOf(entry, series))
             }
         return raw.filterNotNull().filter { it.isNotBlank() }
-    }
-
-    // The series rating when the series is known and present; otherwise the episode's own. A movie, or an episode with
-    // no series id, is its own rating. A series id the snapshot lacks has nothing to judge, so it fails closed.
-    private fun kidRating(
-        entry: RuleItem,
-        series: RuleSeries?,
-    ): String? {
-        val item = entry.item
-        return when {
-            item.kind == ScheduleItemKind.Movie || item.seriesId == null -> entry.officialRating
-            series == null -> null
-            else -> EpisodeRating.decisive(entry, series)
-        }
     }
 
     // A rating's rank on the ladder: its US name (a leading `Rated ` allowed), else (#1123) the oracle's own reading of

@@ -129,10 +129,10 @@ class CeilingOracleTest {
         assertNull(CeilingOracle.rankOf(null))
     }
 
-    // kid-hold-5: a kid channel judges a known rated series and ignores an episode rated above the ceiling. A grown-up
-    // or custom channel still reads both ratings.
+    // grown-up-hold-16: every app channel judges a known rated series and ignores an episode rated above the ceiling.
+    // Open keeps both ratings.
     @Test
-    fun aKidChannelFollowsTheSeriesRating() {
+    fun aKnownRatedSeriesDecidesOnEveryAppChannel() {
         val series = show("TV-Y")
         val kids = channel(PoolPolicy.KidsOnly, "TV-Y7")
         assertTrue(CeilingOracle.within(kids, episode("TV-PG", series), series))
@@ -147,8 +147,11 @@ class CeilingOracleTest {
         assertTrue(CeilingOracle.within(g, episode("TV-Y7", series), series))
         assertFalse(CeilingOracle.within(g, episode("G", series), show("TV-Y7")))
         val capped = episode("TV-PG", series)
-        assertFalse(CeilingOracle.within(channel(PoolPolicy.GrownUp, "TV-Y7"), capped, series))
-        assertFalse(CeilingOracle.within(channel(PoolPolicy.Custom, "TV-Y7"), capped, series))
+        assertTrue(CeilingOracle.within(channel(PoolPolicy.GrownUp, "TV-Y7"), capped, series))
+        assertTrue(CeilingOracle.within(channel(PoolPolicy.Custom, "TV-Y7"), capped, series))
+        assertTrue(CeilingOracle.within(channel(PoolPolicy.ExplicitOnly, "TV-MA"), capped, series))
+        assertFalse(CeilingOracle.within(channel(PoolPolicy.Open, "TV-Y7"), capped, series))
+        assertFalse(CeilingOracle.within(channel(PoolPolicy.GrownUp, "PG"), episode("G", series), show("R")))
     }
 
     private fun show(rating: String?) = RuleSeries(SnapshotFixture.showId, rating, emptyList(), emptyList())
