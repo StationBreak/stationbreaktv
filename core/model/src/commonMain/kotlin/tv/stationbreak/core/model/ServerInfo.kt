@@ -3,7 +3,10 @@ package tv.stationbreak.core.model
 
 import kotlinx.serialization.Serializable
 
-/** Which kind of media server an adapter talks to. Stored with the record and the session, so a token goes to its own adapter. */
+/**
+ * Which kind of media server an adapter talks to. Stored with the record and the session, so a token goes to its
+ * own adapter.
+ */
 @Serializable
 enum class ServerKind { Jellyfin, Emby, Plex }
 

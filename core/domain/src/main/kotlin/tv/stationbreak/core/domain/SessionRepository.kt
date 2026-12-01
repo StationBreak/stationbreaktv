@@ -307,6 +307,7 @@ class SessionRepository(
     // Never printed: it holds the token.
     @OptIn(ExperimentalSerializationApi::class)
     @Serializable
+    @Suppress("LongParameterList") // The wire fields, one for one; the format stays as stored.
     private class Blob(
         val version: Int,
         val userId: String,
