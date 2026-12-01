@@ -563,9 +563,13 @@ section says where each piece lives.
   - The warm standby ([ADR-0024](adr/0024-warm-next-decoder.md), off by default): `StandbySlots` holds a second, hidden
     ExoPlayer and swaps it with the front at a flip, `WarmStandby` makes the decisions (build, ready, breaker, memory trim),
     and `WarmConfig` and `WarmSwitches` hold the tunables and the debug and benchmark build switches.
-- **The media client.** `JellyfinMediaServer.mediaCallFactory` (in `data:jellyfin`) is an OkHttp `Call.Factory` for the
-  player's requests. `app` wraps it in Media3's `OkHttpDataSource` in `di/PlaybackModule`, under the `@MediaDataSource`
-  qualifier, and `core:playback` receives it as a plain `DataSource.Factory`. It shares the one `JellyfinMediaServer`
+- **The media client.** `MediaClientSource` (in `data:net`) is what an adapter offers the player: an OkHttp
+  `Call.Factory` that adds that adapter's credential itself. `JellyfinMediaServer` implements it
+  (`mediaCallFactory`). `KindRoutedMediaCalls` (`data:net`) is the one `Call.Factory` the player gets: per request it
+  uses the factory of the adapter registered for the current session's `ServerKind`, and sends a request with no
+  session, or a session of an unregistered kind, without credentials. `app` registers only Jellyfin, wraps the routed
+  factory in Media3's `OkHttpDataSource` in `di/PlayerModule`, under the `@MediaDataSource` qualifier, and
+  `core:playback` receives it as a plain `DataSource.Factory`. The Jellyfin source is the one `JellyfinMediaServer`
   instance (a singleton) that is also bound as `MediaServer`, so it sees the same token bindings as every API call.
 - **The benchmark build type** is release code with a `.benchmark` application ID suffix. It is not debuggable, it is signed
   with the per-machine debug key, and CI and the stores never build it. Only it contains `PlaybackTestActivity`
@@ -631,7 +635,7 @@ Also allowed (not drawn above):
   `StoreEntitlement` from `core:domain` (ADR-0032).
 - `feature:*` → `core:model`, because screens show domain entities.
 - `core:playback` → `core:model` and `core:domain`: it speaks the playback vocabulary (`PlaybackInfo`, `DeviceCapabilities`)
-  and the `MediaServer` port. It never reaches `data:jellyfin`; the app gives it the adapter's media client wrapped as
+  and the `MediaServer` port. It never reaches `data:jellyfin`; the app gives it the media client routed by server kind, wrapped as
   a Media3 `DataSource.Factory`, inside the `VideoPlayerFactory` it binds; a host gets the player from that factory and
   needs no Media3 dependency (ADR-0016).
 - `data:*` → `core:model`. `data:settings` → `core:rules` too, because it stores channels as rules JSON.

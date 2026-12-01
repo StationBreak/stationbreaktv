@@ -27,10 +27,8 @@ import tv.stationbreak.data.net.ClientFactory
  * Also: only `GET` and `HEAD` get the header, a path with an encoded separator (`%2f`, `%5c`) never does, and every
  * token query parameter ([TOKEN_NAMES]) is removed from every request, on the session's server or any other.
  * The requests go through the media client ([ClientFactory.media]): no call timeout, a 30 s read timeout.
+ * [JellyfinMediaServer.mediaCallFactory] builds it.
  */
-fun JellyfinMediaServer.mediaCallFactory(currentSession: () -> Session?): Call.Factory =
-    MediaCallFactory(clients, calls, deviceIds, currentSession)
-
 internal class MediaCallFactory(
     private val clients: ClientFactory,
     private val calls: AuthorizedCall,
