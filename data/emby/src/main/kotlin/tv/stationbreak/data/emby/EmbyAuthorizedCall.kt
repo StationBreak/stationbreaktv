@@ -36,16 +36,7 @@ internal class EmbyAuthorizedCall(
         bound += Binding(session.token, session.address, session.server.id)
     }
 
-    /**
-     * Whether [session] may carry its token right now, decided without sending anything: its cleartext gate passes and
-     * the token is already bound to the server at its address. For a media client whose calls can't wait on a probe
-     * (a later PR; the Emby media client carries no token yet).
-     */
-    fun isCleared(session: Session): Boolean =
-        CleartextGate.check(session.address, session.acknowledgement) == null &&
-            Binding(session.token, session.address, session.server.id) in bound
-
-    /** Drops every binding of [session]'s token, so a revoked or refused token is no longer [isCleared]. */
+    /** Drops every binding of [session]'s token, so a revoked or refused token. */
     fun forget(session: Session) {
         bound.removeAll { it.token == session.token }
     }

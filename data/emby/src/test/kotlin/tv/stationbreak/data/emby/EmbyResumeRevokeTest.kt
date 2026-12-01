@@ -152,4 +152,44 @@ class EmbyResumeRevokeTest {
         emby.close()
         assertIs<MediaServerError>(runBlocking { adapter.revoke(dead) }.errorOrNull())
     }
+
+    @Test
+    fun aStoredTokenTheHeadersCannotCarryIsNeverSentOrEchoed() {
+        val logged = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val logging = testAdapter(log = { logged += it })
+        for (bad in listOf("t\n", "tö", "t u")) {
+            val error = runBlocking { logging.resume(stored().copy(token = AccessToken(bad))) }.errorOrNull()
+            assertIs<MediaServerError.SessionExpired>(error, bad)
+            assertFalse("tö" in error.toString())
+        }
+        assertTrue(emby.requests("/emby/Users/user1").isEmpty())
+        assertTrue(logged.none { "tö" in it })
+    }
+
+    @Test
+    fun aProfileOfAnotherUserFailsTheResume() {
+        emby.on("GET", "/emby/Users/user1") { emby.json("{\"Id\":\"someone-else\"}") }
+        assertIs<MediaServerError.ServerMismatch>(resume(stored()).errorOrNull())
+    }
+
+    @Test
+    fun theInterceptorTurnsAnUnbuildableHeaderIntoAnIoErrorWithoutTheToken() {
+        val secret = "tö-" + fake("x")
+        val interceptor = EmbyAuthInterceptor(EmbyAuthHeaders(TEST_IDENTITY))
+        val request =
+            okhttp3.Request
+                .Builder()
+                .url(emby.server.url("/x"))
+                .tag(EmbyAuthTag::class.java, EmbyAuthTag("d", AccessToken(secret)))
+                .build()
+        val client =
+            okhttp3.OkHttpClient
+                .Builder()
+                .addInterceptor(interceptor)
+                .build()
+        val error = runCatching { client.newCall(request).execute() }.exceptionOrNull()
+        assertIs<java.io.IOException>(error)
+        assertFalse(secret in error.toString())
+        assertEquals(null, error.cause)
+    }
 }

@@ -7,7 +7,6 @@ import tv.stationbreak.core.domain.ResolvedServer
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.flatMap
 import tv.stationbreak.core.domain.logName
-import tv.stationbreak.core.domain.map
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.CleartextAcknowledgement
 import tv.stationbreak.core.model.ServerAddress
@@ -70,13 +69,20 @@ internal class EmbyAuthenticator(
         stored: StoredSession,
         resolved: ResolvedServer,
     ): ServerResult<Session> {
+        // A stored token the headers can't carry is as good as an expired one; it is never sent or echoed.
+        if (!EmbyTokens.isHeaderSafe(stored.token)) return ServerResult.Failure(MediaServerError.SessionExpired())
         val ack = stored.acknowledgement?.takeIf { it.matches(resolved.address) }
         val session =
             Session(stored.userId, stored.token, resolved.server, resolved.address, ack, isAdministrator = false)
         calls.remember(session)
         return calls.send(session, EmbyEndpoint.get("Users", stored.userId.value)).flatMap { text ->
-            EmbyWire.parse(text, EmbyUserDto.serializer()).map {
-                session.copy(isAdministrator = it.policy?.isAdministrator == true)
+            EmbyWire.parse(text, EmbyUserDto.serializer()).flatMap {
+                // The profile must be the stored user's own: the token is not a licence to become someone else.
+                if (it.id == stored.userId.value) {
+                    ServerResult.Success(session.copy(isAdministrator = it.policy?.isAdministrator == true))
+                } else {
+                    ServerResult.Failure(MediaServerError.ServerMismatch())
+                }
             }
         }
     }
@@ -89,6 +95,9 @@ internal class EmbyAuthenticator(
         EmbyWire.parse(text, EmbyAuthResultDto.serializer()).flatMap { dto ->
             if (ServerId(dto.serverId) != resolved.server.id) {
                 ServerResult.Failure(MediaServerError.ServerMismatch())
+            } else if (!isPathSafe(dto.user.id) || !EmbyTokens.isHeaderSafe(dto.accessToken)) {
+                // A token the headers can't carry, or an id that is not one path segment: never kept, never echoed.
+                ServerResult.Failure(MediaServerError.NotAMediaServer())
             } else {
                 val session =
                     Session(
@@ -103,6 +112,8 @@ internal class EmbyAuthenticator(
                 ServerResult.Success(session)
             }
         }
+
+    private fun isPathSafe(id: String) = id.isNotBlank() && id != "." && id != ".."
 
     private fun logOutcome(
         what: String,

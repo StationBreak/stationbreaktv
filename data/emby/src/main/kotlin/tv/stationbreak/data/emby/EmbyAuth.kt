@@ -2,10 +2,12 @@
 package tv.stationbreak.data.emby
 
 import okhttp3.Interceptor
+import okhttp3.Request
 import okhttp3.Response
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.ClientIdentity
 import tv.stationbreak.core.model.SecretAccess
+import java.io.IOException
 
 /**
  * Builds Emby's two credential headers. This is one of the few places that may read a token (R4; the file is on
@@ -30,8 +32,16 @@ internal class EmbyAuthHeaders(
             append("\", Version=\"").append(encode(identity.appVersion)).append('"')
         }
 
+    /** Sets both headers on [builder]: the one place a token is revealed. Throws IllegalArgumentException if unsafe. */
     @OptIn(SecretAccess::class)
-    fun token(token: AccessToken): String = token.reveal
+    fun apply(
+        builder: Request.Builder,
+        tag: EmbyAuthTag,
+    ): Request.Builder {
+        builder.header("X-Emby-Authorization", authorization(tag.deviceId))
+        tag.token?.let { builder.header("X-Emby-Token", it.reveal) }
+        return builder
+    }
 
     private fun encode(value: String): String =
         buildString {
@@ -71,14 +81,23 @@ internal class EmbyAuthInterceptor(
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val tag = request.tag(EmbyAuthTag::class.java) ?: return chain.proceed(request)
+        val base = request.newBuilder().removeHeader("Authorization").removeHeader("X-Emby-Token")
+        // OkHttp's message for a bad header value quotes the value; a token must never reach a message or a log.
         val signed =
-            request
-                .newBuilder()
-                .removeHeader("Authorization")
-                .removeHeader("X-Emby-Token")
-                .header("X-Emby-Authorization", headers.authorization(tag.deviceId))
-                .apply { tag.token?.let { header("X-Emby-Token", headers.token(it)) } }
-                .build()
+            try {
+                headers.apply(base, tag).build()
+            } catch (_: IllegalArgumentException) {
+                throw IOException("The credential headers could not be built")
+            }
         return chain.proceed(signed)
     }
+}
+
+/** What a token must look like to travel in a header. Lives here because it reads the token (the scan's list). */
+internal object EmbyTokens {
+    /** Visible ASCII only ('!'..'~'): no space, control or non-ASCII character can reach OkHttp's header check. */
+    fun isHeaderSafe(value: String): Boolean = value.isNotEmpty() && value.all { it in '!'..'~' }
+
+    @OptIn(SecretAccess::class)
+    fun isHeaderSafe(token: AccessToken): Boolean = isHeaderSafe(token.reveal)
 }

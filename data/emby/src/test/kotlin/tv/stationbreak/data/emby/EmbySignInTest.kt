@@ -167,4 +167,21 @@ class EmbySignInTest {
         val resume = tv.stationbreak.core.domain.MediaServer::class.java.methods.single { it.name == "resume" }
         assertEquals(tv.stationbreak.core.model.StoredSession::class.java, resume.parameterTypes.first())
     }
+
+    @Test
+    fun aTokenOrUserIdTheHeadersCannotCarryIsRefusedAndNeverEchoed() {
+        val logged = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val logging = testAdapter(log = { logged += it })
+        for (bad in listOf("t\\n", "tö", " ", "")) {
+            emby.on("POST", "/emby/Users/AuthenticateByName") { emby.json(authResult(bad)) }
+            val error = runBlocking { logging.signIn(request()) }.errorOrNull()
+            assertIs<MediaServerError.NotAMediaServer>(error, bad)
+            assertFalse("tö" in error.toString())
+        }
+        for (id in listOf("", " ", ".", "..")) {
+            emby.on("POST", "/emby/Users/AuthenticateByName") { emby.json(authResult(token, userId = id)) }
+            assertIs<MediaServerError.NotAMediaServer>(runBlocking { logging.signIn(request()) }.errorOrNull(), id)
+        }
+        assertTrue(logged.none { "tö" in it })
+    }
 }
