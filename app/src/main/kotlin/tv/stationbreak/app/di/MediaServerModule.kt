@@ -15,12 +15,15 @@ import tv.stationbreak.app.net.PinSyncingServerSettings
 import tv.stationbreak.core.domain.AccountCache
 import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.domain.MediaServer
+import tv.stationbreak.core.domain.MediaServerRouter
 import tv.stationbreak.core.domain.SecretStore
 import tv.stationbreak.core.domain.SelectionStore
+import tv.stationbreak.core.domain.ServerKindSelection
 import tv.stationbreak.core.domain.ServerSettings
 import tv.stationbreak.core.domain.SessionRepository
 import tv.stationbreak.core.domain.StoredDeviceIdProvider
 import tv.stationbreak.core.model.ClientIdentity
+import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.data.jellyfin.AdapterLog
 import tv.stationbreak.data.jellyfin.BaseHttpClient
 import tv.stationbreak.data.jellyfin.HttpClientSource
@@ -33,21 +36,27 @@ import javax.inject.Singleton
 import kotlin.time.Clock
 
 /**
- * The bindings for the media server port (ADR-0005): the Jellyfin adapter behind [MediaServer], the pinned base client
- * it derives its own from, the stored server record, the Keystore-backed secret store (ADR-0009) and the system clock
- * (ADR-0004). The `[KMP]` and `[JVM]` modules hold no Hilt; they are wired here.
+ * The bindings for the media server port (ADR-0005): the router behind [MediaServer] (Jellyfin is its only adapter),
+ * the pinned base client it derives its own from, the stored server record, the Keystore-backed secret store
+ * (ADR-0009) and the system clock (ADR-0004). The `[KMP]` and `[JVM]` modules hold no Hilt; they are wired here.
  */
 @Module
 @InstallIn(SingletonComponent::class)
 internal interface MediaServerModule {
-    @Binds
-    fun mediaServer(adapter: JellyfinMediaServer): MediaServer
-
     /** What everyone reads the settings through: no selection write (spec 26, Part 4: one writer). */
     @Binds
     fun serverSettings(store: SelectionStore): ServerSettings
 
     companion object {
+        /**
+         * The port: the router, with only Jellyfin registered (#43). It is one instance, so the kind selection it
+         * reads is the one place that says which server type the calls before a session go to.
+         */
+        @Provides
+        @Singleton
+        fun mediaServer(adapter: JellyfinMediaServer): MediaServer =
+            MediaServerRouter(mapOf(ServerKind.Jellyfin to adapter), ServerKindSelection())
+
         /**
          * The one pinned client (S0.5.2, Angua (Security)): system trust through the Network Security Config's trust
          * manager, plus an exact-host SPKI pin when the user has trusted a self-signed certificate. The adapter drops
