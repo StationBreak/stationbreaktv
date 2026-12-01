@@ -2,7 +2,7 @@
 package tv.stationbreak.app.net
 
 import android.net.http.X509TrustManagerExtensions
-import tv.stationbreak.data.jellyfin.trust.SystemTrust
+import tv.stationbreak.data.net.trust.SystemTrust
 import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 

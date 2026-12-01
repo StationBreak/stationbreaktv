@@ -41,7 +41,7 @@ abstract class TrustSurfaceCheck : DefaultTask() {
         report.writeReportOrFail(
             violations,
             "The TLS trust API is used where it is not allowed (docs/MODULES.md, spec 05 Unit 3). It lives only in " +
-                "the trust package of :data:jellyfin; trust-all patterns and CertificatePinner are banned everywhere:",
+                "the trust package of :data:net; trust-all patterns and CertificatePinner are banned everywhere:",
         )
     }
 }

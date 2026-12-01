@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
-package tv.stationbreak.data.jellyfin.trust
+package tv.stationbreak.data.net.trust
 
 import okhttp3.internal.tls.OkHostnameVerifier
 import tv.stationbreak.core.model.CertificateEvidence
@@ -8,7 +8,7 @@ import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 
 /** Why the pinning trust manager refused a leaf that system trust had already refused. */
-internal enum class Rejection { Untrusted, HostnameMismatch, Expired, NotYetValid, Changed }
+enum class Rejection { Untrusted, HostnameMismatch, Expired, NotYetValid, Changed }
 
 internal sealed interface PinVerdict {
     /** The leaf's SPKI is the pin for the exact scheme, host and port. Its dates are not checked. */
@@ -26,7 +26,7 @@ internal sealed interface PinVerdict {
  * TLS stack to the error mapper, which turns it into the matching `MediaServerError`. The message is fixed: nothing
  * about the certificate, host or address is in it, because stacks print messages.
  */
-internal class CertificateRejectedException(
+class CertificateRejectedException internal constructor(
     val kind: Rejection,
     val evidence: CertificateEvidence,
 ) : CertificateException("Certificate not accepted")

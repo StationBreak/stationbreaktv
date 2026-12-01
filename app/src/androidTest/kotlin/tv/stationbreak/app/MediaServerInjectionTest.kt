@@ -13,10 +13,13 @@ import tv.stationbreak.app.net.PinSyncingServerSettings
 import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.MediaServerRouter
 import tv.stationbreak.core.domain.ServerSettings
+import tv.stationbreak.core.model.Scheme
+import tv.stationbreak.core.model.ServerAddress
+import tv.stationbreak.core.model.SpkiPin
 import tv.stationbreak.data.jellyfin.BaseHttpClient
 import tv.stationbreak.data.jellyfin.HttpClientSource
-import tv.stationbreak.data.jellyfin.trust.PinRegistry
-import tv.stationbreak.data.jellyfin.trust.PinnedHttpClients
+import tv.stationbreak.data.net.trust.PinRegistry
+import tv.stationbreak.data.net.trust.PinnedHttpClients
 import javax.inject.Inject
 import kotlin.time.Clock
 
@@ -57,7 +60,18 @@ class MediaServerInjectionTest {
 
     @Test
     fun theBaseClientIsThePinnedClientWithNoInterceptorsOfItsOwn() {
-        assertTrue(baseClient === pinnedClients)
+        // A binding that kept the client it first saw would still match here, so change the pins through the real
+        // registry and ask again: the source must hand out the replacement.
+        val before = baseClient.current()
+        assertTrue(before === pinnedClients.current())
+        val address = ServerAddress(Scheme.Https, "injection-test.invalid", 443)
+        pinRegistry.pin(address, SpkiPin(ByteArray(SpkiPin.SIZE)))
+        try {
+            assertTrue(baseClient.current() === pinnedClients.current())
+            assertTrue(baseClient.current() !== before)
+        } finally {
+            pinRegistry.unpin(address)
+        }
         assertNotNull(baseClient.current().sslSocketFactory)
         assertEquals(emptyList<Any>(), baseClient.current().interceptors)
     }

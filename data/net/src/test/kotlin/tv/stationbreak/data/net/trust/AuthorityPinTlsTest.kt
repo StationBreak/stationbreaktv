@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
-package tv.stationbreak.data.jellyfin.trust
+package tv.stationbreak.data.net.trust
 
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -55,7 +55,7 @@ class AuthorityPinTlsTest {
     private fun serving(
         cert: HeldCertificate,
         vararg chain: HeldCertificate,
-    ) = TlsJellyfin(cert, chain.toList()).also { closeables += it }
+    ) = TlsServer(cert, chain.toList()).also { closeables += it }
 
     private fun get(
         client: OkHttpClient,

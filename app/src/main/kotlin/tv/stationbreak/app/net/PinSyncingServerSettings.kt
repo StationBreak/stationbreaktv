@@ -7,7 +7,7 @@ import tv.stationbreak.core.domain.SelectionStore
 import tv.stationbreak.core.domain.ServerRecord
 import tv.stationbreak.core.domain.StoredSelection
 import tv.stationbreak.core.model.ItemId
-import tv.stationbreak.data.jellyfin.trust.PinnedHttpClients
+import tv.stationbreak.data.net.trust.PinnedHttpClients
 
 /**
  * Keeps the pinned client in step with the stored record (spec 05, Unit 3, Angua (Security)). After every operation the

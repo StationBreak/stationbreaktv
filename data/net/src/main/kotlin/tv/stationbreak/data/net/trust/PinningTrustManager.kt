@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
-package tv.stationbreak.data.jellyfin.trust
+package tv.stationbreak.data.net.trust
 
 import java.net.Socket
 import java.security.KeyStore

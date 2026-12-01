@@ -133,6 +133,7 @@ class ArchitectureRulesTest {
                 project("testedApks", ":app"),
                 project("compileOnly", ":app"),
                 project("implementation", ":data:jellyfin"),
+                project("implementation", ":data:net"),
             ),
         )
         assertEquals(
@@ -354,7 +355,7 @@ class ArchitectureRulesTest {
         }
     }
 
-    // The Jellyfin SDK and OkHttp stay inside data:jellyfin (ADR-0005, F0.3 D10).
+    // The Jellyfin SDK stays inside data:jellyfin and OkHttp inside data:jellyfin and data:net (ADR-0005, F0.3 D10).
 
     @Test
     fun coreDomainMayNotDeclareTheJellyfinSdk() {
@@ -398,6 +399,54 @@ class ArchitectureRulesTest {
             listOf(Rule.SDK_CONFINED),
             rulesBroken(":core:domain", artifact("testImplementation", "org.jellyfin.sdk:jellyfin-core")),
         )
+    }
+
+    @Test
+    fun theSdkIsConfinedToDataJellyfinSoDataNetMayNotDeclareIt() {
+        for (configuration in listOf("implementation", "api", "testImplementation")) {
+            assertEquals(
+                listOf(Rule.SDK_CONFINED),
+                rulesBroken(":data:net", artifact(configuration, "org.jellyfin.sdk:jellyfin-core")),
+                configuration,
+            )
+        }
+    }
+
+    @Test
+    fun onlyDataJellyfinAndDataNetMayDeclareOkHttpOfTheJvmModules() {
+        for (module in listOf(":data:jellyfin", ":data:net")) {
+            assertEquals(
+                emptyList(),
+                rulesBroken(module, artifact("implementation", "com.squareup.okhttp3:okhttp")),
+                module,
+            )
+        }
+        for (module in listOf(":core:domain", ":core:model", ":core:engine")) {
+            assertEquals(
+                listOf(Rule.OKHTTP_CONFINED),
+                rulesBroken(module, artifact("implementation", "com.squareup.okhttp3:okhttp")),
+                module,
+            )
+        }
+    }
+
+    @Test
+    fun aLookalikeModuleNameIsAnUnknownModuleNotAnOkHttpException() {
+        // A [JVM] module with a name close to the allowed ones is still not allowed: the set is exact, no prefix.
+        assertEquals(
+            listOf(Rule.UNKNOWN_MODULE),
+            rulesBroken(":data:network", artifact("implementation", "com.squareup.okhttp3:okhttp")),
+        )
+    }
+
+    @Test
+    fun dataNetDependsOnCoreModelOnlyAndNothingCoreOrFeatureMayDependOnIt() {
+        assertEquals(emptyList(), rulesBroken(":data:net", project("implementation", ":core:model")))
+        assertEquals(listOf(Rule.NOT_ALLOWLISTED), rulesBroken(":data:net", project("implementation", ":core:domain")))
+        assertEquals(listOf(Rule.NOT_ALLOWLISTED), rulesBroken(":data:net", project("implementation", ":data:jellyfin")))
+        assertEquals(emptyList(), rulesBroken(":data:jellyfin", project("implementation", ":data:net")))
+        assertEquals(listOf(Rule.NOT_ALLOWLISTED), rulesBroken(":core:domain", project("implementation", ":data:net")))
+        assertEquals(listOf(Rule.FEATURE_ISOLATION), rulesBroken(":feature:live", project("implementation", ":data:net")))
     }
 
     @Test

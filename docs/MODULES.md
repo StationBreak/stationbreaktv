@@ -69,6 +69,8 @@ stationbreaktv/
 │                                codec capability probe, one reused player (spec 13; see "Playback")
 │
 ├── data/
+│   ├── net/            [JVM]    Shared network trust for any server adapter: the per-server TLS pinning (`trust` package:
+│   │                            `PinnedHttpClients`, `PinRegistry`, `SystemTrust`). OkHttp only; no SDK, no Android, no Hilt.
 │   ├── jellyfin/       [JVM]    Jellyfin adapter (jellyfin-sdk-kotlin sealed inside, per ADR-0005):
 │   │                            auth, URL normalisation, library paging, stream URLs, playback reporting.
 │   │                            Implements MediaServer.
@@ -418,7 +420,7 @@ module that declares `androidx.room*` or `androidx.work*`. `app` binds the repos
   SQLite for the build machine. It is never in an APK. The instrumented test on the API 25 emulator runs the same schema on the
   platform SQLite.
 
-Per-server certificate trust (F0.5 task 3.0, S0.5.2) is in `data:jellyfin`'s `trust` package: `PinnedHttpClients` builds the
+Per-server certificate trust (F0.5 task 3.0, S0.5.2) is in `data:net`'s `trust` package (moved out of `data:jellyfin` so a second adapter can share it): `PinnedHttpClients` builds the
 one base client the adapter derives every client from, and rebuilds its `SSLContext`, client and connection pool whenever a
 pin changes. Its trust manager asks the platform first (`SystemTrust`, supplied by `app` as the Network Security Config's trust
 through `X509TrustManagerExtensions`) and accepts a refused chain only on an exact scheme, host and port SPKI pin.
@@ -628,6 +630,8 @@ Also allowed (not drawn above):
   a Media3 `DataSource.Factory`, inside the `VideoPlayerFactory` it binds; a host gets the player from that factory and
   needs no Media3 dependency (ADR-0016).
 - `data:*` → `core:model`. `data:settings` → `core:rules` too, because it stores channels as rules JSON.
+- `data:jellyfin` → `data:net`, the shared TLS pinning (`data:net` → `core:model` only, and OkHttp). No `core:*` or `feature:*` module
+  depends on `data:net`; `app` binds it. The Jellyfin SDK stays in `data:jellyfin`, and `data:net` never names it.
 - `core:domain` and `core:engine` → `core:model` directly.
 - `core:testing` → `core:model` and `core:rules`, to build fixtures and golden vectors.
 - `data:library`'s tests → `core:scheduler`, **test source sets only**, so the edit-cutoff property test can build real days from
@@ -648,7 +652,7 @@ not listed in this file's module tree fails until it's added to both. Android mo
 `checkOverrideLibrary`. Every module also runs `checkTrustSurface` (`TrustSurfaceRules.kt`), which fails the build if the TLS trust API
 (`X509TrustManager`, `TrustManager`, `TrustManagerFactory`, `HostnameVerifier`, `SSLContext`,
 `SSLCertificateSocketFactory`, `.hostnameVerifier(`, `.sslSocketFactory(`) is named outside the `trust` package of
-`data:jellyfin` (a few files are exempt by exact path), or a trust-all pattern or `CertificatePinner` is named anywhere.
+`data:net` (a few files are exempt by exact path), or a trust-all pattern or `CertificatePinner` is named anywhere.
 Together they fail the build if
 - a `[KMP]` or `[JVM]` module gains an Android dependency,
 - a `java.*` import appears in `commonMain` (enforced by the compiler via the canary target; scaffold acceptance test),
@@ -657,7 +661,7 @@ Together they fail the build if
 - `core:testing` is used outside a test source set,
 - `core:domain`'s `testFixtures` is used outside a test source set,
 - the Jellyfin SDK (`org.jellyfin.sdk:*`) is declared outside `data:jellyfin`, or OkHttp (`com.squareup.okhttp3:*`) in a
-  `[KMP]` or `[JVM]` module other than `data:jellyfin` (ADR-0005: no SDK or OkHttp type may appear in a port
+  `[KMP]` or `[JVM]` module other than `data:jellyfin` and `data:net` (ADR-0005: no SDK or OkHttp type may appear in a port
   signature; `PortSignatureTest` in `core:domain` is the second guard, over the compiled public API of `core:model` and
   `core:domain`),
 - any module declares `com.squareup.okhttp3:logging-interceptor`, in any configuration (F0.3 R18; a detekt

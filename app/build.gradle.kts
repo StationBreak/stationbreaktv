@@ -298,6 +298,8 @@ dependencies {
     implementation(project(":core:playback"))
     // The adapter behind the MediaServer port, bound in di/MediaServerModule. Nothing else imports it.
     implementation(project(":data:jellyfin"))
+    // The TLS pinning (PinnedHttpClients, PinRegistry, SystemTrust), bound in di/MediaServerModule.
+    implementation(project(":data:net"))
     // The Keystore-backed SecretStore, bound in di/MediaServerModule. Nothing else imports it.
     implementation(project(":data:settings"))
     // The Room-backed LibraryRepository (F0.6), bound in di/LibraryModule. Nothing else imports it.
@@ -331,6 +333,7 @@ dependencies {
 
     // The API 25 plaintext-marker test (F0.3 task 1.16) runs data:jellyfin's classifier on the emulator.
     androidTestImplementation(project(":data:jellyfin"))
+    androidTestImplementation(project(":data:net"))
     // The test makes its own https call; data:jellyfin keeps OkHttp to itself.
     androidTestImplementation(libs.okhttp)
     androidTestImplementation(project(":core:domain"))

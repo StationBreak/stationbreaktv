@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
-package tv.stationbreak.data.jellyfin.trust
+package tv.stationbreak.data.net.trust
 
 import okhttp3.Call
 import okhttp3.Callback
@@ -7,13 +7,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.tls.HeldCertificate
-import tv.stationbreak.core.domain.MediaServerError
-import tv.stationbreak.core.domain.ServerResult
-import tv.stationbreak.core.domain.errorOrNull
-import tv.stationbreak.core.domain.getOrNull
 import tv.stationbreak.core.model.PinKind
 import tv.stationbreak.core.model.SpkiPin
-import tv.stationbreak.data.jellyfin.TlsFixture
 import java.io.IOException
 import java.net.Socket
 import java.security.cert.CertificateException
@@ -26,7 +21,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
@@ -46,7 +40,7 @@ class PinnedClientsTest {
 
     private fun <T : AutoCloseable> T.closing(): T = also { closeables += it }
 
-    private fun serving(cert: HeldCertificate = selfSignedFor(NAS)) = TlsJellyfin(cert).closing()
+    private fun serving(cert: HeldCertificate = selfSignedFor(NAS)) = TlsServer(cert).closing()
 
     private fun get(
         client: OkHttpClient,
@@ -222,7 +216,7 @@ class PinnedClientsTest {
                         .body("ok")
                         .build(),
                 )
-                start(java.net.InetAddress.getByName(tv.stationbreak.data.jellyfin.LOOPBACK), 0)
+                start(java.net.InetAddress.getByName(LOOPBACK), 0)
             }
         closeables += server
         val trust = fixture.clientTrust.trustManager
@@ -250,7 +244,7 @@ class PinnedClientsTest {
         val server =
             mockwebserver3.MockWebServer().apply {
                 useHttps(fixture.server.sslSocketFactory())
-                start(java.net.InetAddress.getByName(tv.stationbreak.data.jellyfin.LOOPBACK), 0)
+                start(java.net.InetAddress.getByName(LOOPBACK), 0)
             }
         closeables += server
         val trust = fixture.clientTrust.trustManager
@@ -414,20 +408,6 @@ class PinnedClientsTest {
         val failure = failureOf { get(clients.current(), NAS, server.port) }
         assertTrue(failure is SSLHandshakeException || failure.cause is SSLHandshakeException, failure.toString())
         assertNull(failure.message?.takeIf { "sha256" in it }, "the message should hold no certificate data")
-    }
-
-    @Test
-    fun theMapperTurnsARejectionIntoTheMatchingError() {
-        val cert = selfSignedFor(NAS)
-        val server = serving(cert)
-        val clients = pinnedClients()
-        val adapter = adapterOn(clients)
-        val result = blocking { adapter.connect(server.address()) }
-        val error = assertIs<MediaServerError.TlsUntrusted>(result.errorOrNull())
-        assertEquals(CertificateFacts.spki(cert.certificate), error.certificate?.spki)
-        assertNull(result.getOrNull())
-        assertTrue(result is ServerResult.Failure)
-        assertFalse(error.toString().contains(error.certificate!!.spki.hex))
     }
 }
 

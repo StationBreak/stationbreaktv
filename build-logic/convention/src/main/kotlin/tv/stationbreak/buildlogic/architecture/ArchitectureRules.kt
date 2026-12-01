@@ -77,7 +77,7 @@ enum class Rule(
     ),
     OKHTTP_CONFINED(
         "okhttp-confined",
-        "a [KMP] or [JVM] module other than data:jellyfin may not declare OkHttp (com.squareup.okhttp3:*), so no " +
+        "a [KMP] or [JVM] module other than data:jellyfin and data:net may not declare OkHttp (com.squareup.okhttp3:*), so no " +
             "OkHttp type reaches a port signature (ADR-0005)",
     ),
     NO_ROOM_OR_WORK_IN_CORE(
@@ -155,10 +155,10 @@ object ArchitectureRules {
             // through targetProjectPath, which is not a dependency edge).
             BENCHMARK to ModuleSpec(Platform.ANDROID, emptySet()),
             // A test module: its whole source is the security tests that run against the minified app (#436). Its
-            // Hilt test component is the app's whole graph, so it names every module `app` wires; nothing depends on it
-            // but app's R8 wiring.
+            // Hilt test component is the app's graph, so it names the modules that graph needs (not data:net: nothing
+            // there is Hilt-bound, the adapter reaches it through data:jellyfin); nothing depends on it but app's R8 wiring.
             // The two trust tests need no Hilt runner, so they have a module without Hilt: the small end of the graph.
-            SECURITY_TEST_TRUST to ModuleSpec(Platform.ANDROID, setOf(":core:model", ":core:domain", ":data:jellyfin")),
+            SECURITY_TEST_TRUST to ModuleSpec(Platform.ANDROID, setOf(":core:model", ":core:domain", ":data:jellyfin", ":data:net")),
             SECURITY_TEST to
                 ModuleSpec(
                     Platform.ANDROID,
@@ -185,7 +185,8 @@ object ArchitectureRules {
             ":core:domain" to ModuleSpec(Platform.PURE, setOf(":core:engine", ":core:scheduler", ":core:model")),
             ":core:ui" to ModuleSpec(Platform.ANDROID, emptySet()),
             ":core:playback" to ModuleSpec(Platform.ANDROID, setOf(":core:model", ":core:domain")),
-            ":data:jellyfin" to ModuleSpec(Platform.PURE, setOf(":core:domain", ":core:model")),
+            ":data:net" to ModuleSpec(Platform.PURE, setOf(":core:model")),
+            ":data:jellyfin" to ModuleSpec(Platform.PURE, setOf(":core:domain", ":core:model", ":data:net")),
             ":data:library" to ModuleSpec(Platform.ANDROID, setOf(":core:domain", ":core:model")),
             ":data:settings" to ModuleSpec(Platform.ANDROID, setOf(":core:domain", ":core:model", ":core:rules")),
         )
@@ -208,6 +209,9 @@ object ArchitectureRules {
     private val ROOM_OR_WORK_GROUPS = listOf("androidx.room", "androidx.room3", "androidx.work")
 
     private const val DATA_JELLYFIN = ":data:jellyfin"
+
+    // The only [KMP] or [JVM] modules that may declare OkHttp: the adapter, and the shared TLS pinning (data:net).
+    private val OKHTTP_MODULES = setOf(DATA_JELLYFIN, ":data:net")
     private const val SDK_GROUP = "org.jellyfin.sdk"
     private const val OKHTTP_GROUP = "com.squareup.okhttp3"
     private const val OKHTTP_LOGGING = "com.squareup.okhttp3:logging-interceptor"
@@ -302,7 +306,7 @@ object ArchitectureRules {
                         Rule.SDK_CONFINED
                     }
 
-                    dependency.group == OKHTTP_GROUP && spec.platform == Platform.PURE && module != DATA_JELLYFIN -> {
+                    dependency.group == OKHTTP_GROUP && spec.platform == Platform.PURE && module !in OKHTTP_MODULES -> {
                         Rule.OKHTTP_CONFINED
                     }
 
