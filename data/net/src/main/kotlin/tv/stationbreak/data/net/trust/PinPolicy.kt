@@ -26,7 +26,7 @@ internal sealed interface PinVerdict {
  * TLS stack to the error mapper, which turns it into the matching `MediaServerError`. The message is fixed: nothing
  * about the certificate, host or address is in it, because stacks print messages.
  */
-class CertificateRejectedException(
+class CertificateRejectedException internal constructor(
     val kind: Rejection,
     val evidence: CertificateEvidence,
 ) : CertificateException("Certificate not accepted")

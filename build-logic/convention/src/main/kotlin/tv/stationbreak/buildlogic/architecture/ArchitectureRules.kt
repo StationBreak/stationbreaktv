@@ -155,8 +155,8 @@ object ArchitectureRules {
             // through targetProjectPath, which is not a dependency edge).
             BENCHMARK to ModuleSpec(Platform.ANDROID, emptySet()),
             // A test module: its whole source is the security tests that run against the minified app (#436). Its
-            // Hilt test component is the app's whole graph, so it names every module `app` wires; nothing depends on it
-            // but app's R8 wiring.
+            // Hilt test component is the app's graph, so it names the modules that graph needs (not data:net: nothing
+            // there is Hilt-bound, the adapter reaches it through data:jellyfin); nothing depends on it but app's R8 wiring.
             // The two trust tests need no Hilt runner, so they have a module without Hilt: the small end of the graph.
             SECURITY_TEST_TRUST to ModuleSpec(Platform.ANDROID, setOf(":core:model", ":core:domain", ":data:jellyfin", ":data:net")),
             SECURITY_TEST to
