@@ -9,10 +9,10 @@ import java.net.PortUnreachableException
 import java.net.SocketException
 
 /**
- * The connection half of [ErrorMapper] (DNS and timeouts are mapped before this): unreachable, refused, or closed
+ * The connection half of [TransportErrors] (DNS and timeouts are mapped before this): unreachable, refused, or closed
  * before any answer. Android words these with errno names (`ECONNREFUSED`), the JDK in English, so both are matched.
  */
-object NetworkErrors {
+internal object NetworkErrors {
     fun map(
         chain: List<Throwable>,
         names: List<String>,

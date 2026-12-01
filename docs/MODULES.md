@@ -72,12 +72,13 @@ stationbreaktv/
 │   ├── net/            [JVM]    Server-neutral client plumbing for any server adapter: the per-server TLS pinning (`trust`
 │   │                            package: `PinnedHttpClients`, `PinRegistry`, `SystemTrust`), the `HttpClientSource` the adapter
 │   │                            derives its clients from (with the `@BaseHttpClient` qualifier), address parsing (`AddressParser`),
-│   │                            the redirect rule (`RedirectPolicy`), connection-error wording (`NetworkErrors`,
-│   │                            `PlaintextTlsMarkers`, the cause-chain helpers), the redacting `AdapterLog` and `ServerText`
+│   │                            the redirect rule (`RedirectPolicy`), the mapping of a thrown failure to a `MediaServerError` (`TransportErrors`,
+│   │                            with `PlaintextTlsMarkers` and the cause-chain helpers), the credentialed-client factory
+│   │                            (`ClientFactory`, which takes the adapter's header interceptor), the redacting `AdapterLog` and `ServerText`
 │   │                            (untrusted text made safe to draw). OkHttp, `core:model` and `core:domain`; no SDK, no Android, no Hilt.
 │   ├── jellyfin/       [JVM]    Jellyfin adapter (jellyfin-sdk-kotlin sealed inside, per ADR-0005):
 │   │                            auth, the Jellyfin requests and their answers, library paging, stream URLs, playback reporting,
-│   │                            the token binding and the client factory. Built on `data:net`. Implements MediaServer.
+│   │                            the token binding, the auth-header interceptor and the SDK-specific error cases. Built on `data:net`. Implements MediaServer.
 │   ├── library/        [Android] Room DB: library cache (with tombstones and item history). Sync worker.
 │   │                            Implements LibraryRepository.
 │   └── settings/       [Android] DataStore: servers, prefs, last channel; the channel lineup files; Keystore-backed

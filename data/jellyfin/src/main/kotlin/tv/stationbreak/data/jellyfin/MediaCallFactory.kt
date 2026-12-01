@@ -10,6 +10,7 @@ import okhttp3.Request
 import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.Session
+import tv.stationbreak.data.net.ClientFactory
 
 /**
  * The call factory for the player's media requests (HLS playlists and segments, subtitles): the only handle a

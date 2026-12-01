@@ -15,6 +15,7 @@ import tv.stationbreak.core.model.CleartextAcknowledgement
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.data.net.PlaintextTlsMarkers
+import tv.stationbreak.data.net.ProbeTimeouts
 import java.net.ConnectException
 import java.net.InetAddress
 import java.net.SocketException

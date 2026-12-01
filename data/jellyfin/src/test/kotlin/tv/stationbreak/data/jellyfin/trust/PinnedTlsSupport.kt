@@ -20,12 +20,12 @@ import tv.stationbreak.data.jellyfin.AdapterTuning
 import tv.stationbreak.data.jellyfin.JELLYFIN_BODY
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
 import tv.stationbreak.data.jellyfin.LOOPBACK
-import tv.stationbreak.data.jellyfin.ProbeTimeouts
 import tv.stationbreak.data.jellyfin.TEST_DEVICE_ID
 import tv.stationbreak.data.jellyfin.TEST_IDENTITY
 import tv.stationbreak.data.jellyfin.loopbackDns
 import tv.stationbreak.data.net.AdapterLog
 import tv.stationbreak.data.net.HttpClientSource
+import tv.stationbreak.data.net.ProbeTimeouts
 import tv.stationbreak.data.net.trust.PinnedHttpClients
 import tv.stationbreak.data.net.trust.SystemTrust
 import java.net.InetAddress

@@ -24,20 +24,14 @@ import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.data.net.Derived
 import tv.stationbreak.data.net.HttpClientSource
+import tv.stationbreak.data.net.ProbeTimeouts
 import tv.stationbreak.data.net.RedirectDecision
 import tv.stationbreak.data.net.RedirectPolicy
+import tv.stationbreak.data.net.TransportErrors
 import java.io.IOException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.toJavaDuration
-
-internal data class ProbeTimeouts(
-    val connect: Duration = 10.seconds,
-    val read: Duration = 10.seconds,
-    val call: Duration = 20.seconds,
-)
 
 /**
  * `GET {base}/System/Info/Public`: asks an address who it is, with no credentials of any kind.
@@ -164,7 +158,7 @@ internal class ServerProbe(
             // The probe asks for a fixed endpoint, so a 404 means "something else is here", not "no such item".
             response.code == HTTP_NOT_FOUND -> Answer.Failed(MediaServerError.NotAMediaServer())
 
-            response.code != HTTP_OK -> Answer.Failed(ErrorMapper.fromStatus(response.code))
+            response.code != HTTP_OK -> Answer.Failed(TransportErrors.fromStatus(response.code))
 
             else -> readLimited(response)
         }
