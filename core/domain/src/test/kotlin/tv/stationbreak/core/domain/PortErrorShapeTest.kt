@@ -27,7 +27,7 @@ class PortErrorShapeTest {
             "NotTls",
             "HttpUnauthorized",
             "HttpForbidden",
-            "NotJellyfin",
+            "NotAMediaServer",
             "UnsupportedVersion",
             "ServerNotSetUp",
             "Redirected",
@@ -45,7 +45,7 @@ class PortErrorShapeTest {
 
     private fun instanceOf(type: Class<*>): MediaServerError =
         if (type == MediaServerError.UnsupportedVersion::class.java) {
-            MediaServerError.UnsupportedVersion(ServerVersion(11, 0, 0))
+            MediaServerError.UnsupportedVersion(ServerVersion(11, 0, 0), 12)
         } else {
             type.getDeclaredConstructor().newInstance() as MediaServerError
         }
@@ -80,6 +80,7 @@ class PortErrorShapeTest {
                 val allowed =
                     field.type == List::class.java ||
                         field.type == ServerVersion::class.java ||
+                        field.type == Int::class.javaPrimitiveType ||
                         field.type == CertificateEvidence::class.java
                 assertTrue(allowed, "${variant.simpleName}.${field.name} is a ${field.type.name}")
             }
@@ -108,7 +109,7 @@ class PortErrorShapeTest {
 
     @Test
     fun anUnsupportedVersionReportsTheVersionFound() {
-        val error = MediaServerError.UnsupportedVersion(ServerVersion(11, 0, 3))
+        val error = MediaServerError.UnsupportedVersion(ServerVersion(11, 0, 3), 12)
         assertEquals(ServerVersion(11, 0, 3), error.found)
         assertTrue("11.0.3" in error.toString())
     }

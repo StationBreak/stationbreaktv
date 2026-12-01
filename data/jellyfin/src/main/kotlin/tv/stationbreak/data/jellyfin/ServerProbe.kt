@@ -158,7 +158,7 @@ internal class ServerProbe(
             response.isRedirect -> Answer.Redirect(response.header("Location")?.let(response.request.url::resolve))
 
             // The probe asks for a fixed endpoint, so a 404 means "something else is here", not "no such item".
-            response.code == HTTP_NOT_FOUND -> Answer.Failed(MediaServerError.NotJellyfin())
+            response.code == HTTP_NOT_FOUND -> Answer.Failed(MediaServerError.NotAMediaServer())
 
             response.code != HTTP_OK -> Answer.Failed(ErrorMapper.fromStatus(response.code))
 
@@ -169,7 +169,7 @@ internal class ServerProbe(
         val source = response.body.source()
         source.request(ProbeChecks.MAX_BODY_BYTES + 1L)
         return if (source.buffer.size > ProbeChecks.MAX_BODY_BYTES) {
-            Answer.Failed(MediaServerError.NotJellyfin())
+            Answer.Failed(MediaServerError.NotAMediaServer())
         } else {
             Answer.Body(source.buffer.readUtf8())
         }

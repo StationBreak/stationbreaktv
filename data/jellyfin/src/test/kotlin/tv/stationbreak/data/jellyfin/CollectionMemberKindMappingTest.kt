@@ -102,7 +102,7 @@ class CollectionMemberKindMappingTest {
     fun aBlankOrUnsafeMemberIdIsNotJellyfin() {
         val result = members("""{"Items":[{"Id":"a/b","Type":"Movie"}],"TotalRecordCount":1}""")
 
-        assertIs<MediaServerError.NotJellyfin>(result.errorOrNull())
+        assertIs<MediaServerError.NotAMediaServer>(result.errorOrNull())
     }
 
     @Test

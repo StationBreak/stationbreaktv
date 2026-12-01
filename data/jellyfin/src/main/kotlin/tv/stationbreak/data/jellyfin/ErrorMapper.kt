@@ -93,7 +93,7 @@ internal object ErrorMapper {
         val status = chain.filterIsInstance<InvalidStatusException>().firstOrNull()
         return when {
             status != null -> fromStatus(status.status, tokenBearing, names)
-            chain.any { it is InvalidContentException } -> MediaServerError.NotJellyfin(names)
+            chain.any { it is InvalidContentException } -> MediaServerError.NotAMediaServer(names)
             else -> null
         }
     }

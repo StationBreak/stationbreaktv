@@ -914,12 +914,12 @@ internal class StayCurrentEngine(
             skipped += 1
             run.skip()
             if (!backfilling) {
-                return if (skipped > maxSkippedItems) fail(MediaServerError.NotJellyfin()) else null
+                return if (skipped > maxSkippedItems) fail(MediaServerError.NotAMediaServer()) else null
             }
             // The total is known only once page 0 of the walk decoded; until then only the in-a-row rule applies.
             val beyondTotal = run.total?.let { run.skipped > it } ?: false
             val stuck = run.inARow > pageSize * BACKFILL_MALFORMED_PAGES_MAX
-            return if (stuck || beyondTotal) fail(MediaServerError.NotJellyfin()) else null
+            return if (stuck || beyondTotal) fail(MediaServerError.NotAMediaServer()) else null
         }
 
         private suspend fun suspect(): SyncOutcome = failed(SyncFailure.Suspect)

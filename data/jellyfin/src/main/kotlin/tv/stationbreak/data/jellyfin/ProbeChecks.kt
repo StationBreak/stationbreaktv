@@ -40,13 +40,13 @@ internal object ProbeChecks {
         return when {
             info == null || version == null || id == null || info.serverName == null -> notJellyfin()
             info.productName != PRODUCT_NAME || info.startupWizardCompleted == null -> notJellyfin()
-            version.major < MIN_MAJOR -> ServerResult.Failure(MediaServerError.UnsupportedVersion(version))
+            version.major < MIN_MAJOR -> ServerResult.Failure(MediaServerError.UnsupportedVersion(version, MIN_MAJOR))
             !info.startupWizardCompleted -> ServerResult.Failure(MediaServerError.ServerNotSetUp())
             else -> ServerResult.Success(ServerInfo(info.serverName, ServerId(id), version))
         }
     }
 
-    private fun notJellyfin() = ServerResult.Failure(MediaServerError.NotJellyfin())
+    private fun notJellyfin() = ServerResult.Failure(MediaServerError.NotAMediaServer())
 
     private fun decode(body: String): PublicInfo? =
         try {
