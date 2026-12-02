@@ -141,7 +141,9 @@ class LiveChannelReportTest {
         val line =
             "tune kind=fresh resolveMs=-1 firstFrameMs=1800 playingMs=2000 posErrMs=-1 fallback=none lagMs=40 " +
                 "from=direct route=stream tracksMs=-1 skippedFrames=-1"
-        val noLoads = " loads=-1 loadMs=-1 maxLoadMs=-1 loadKb=-1 container=unknown opensKb=-1 ioMs=-1 parseMs=-1"
+        val noLoads =
+            " loads=-1 loadMs=-1 maxLoadMs=-1 loadKb=-1 container=unknown opensKb=-1 ioMs=-1 parseMs=-1 " +
+                "toOpenMs=-1 betweenMs=-1 afterIoMs=-1"
         val noAv =
             " playCallMs=-1 videoDecInitMs=-1 videoDecInitDurMs=-1 audioDecInitMs=-1 audioDecInitDurMs=-1" +
                 " audioTrackInitMs=-1 audioAdvancingMs=-1 audioUnderruns=-1 readyMs=-1"
@@ -172,13 +174,21 @@ class LiveChannelReportTest {
             )
         val loaded = tune.copy(loads = stats)
         assertEquals(
-            line + " loads=3 loadMs=410 maxLoadMs=250 loadKb=96 container=mp4 opensKb=0,7 ioMs=300 parseMs=-1" + noAv,
+            line + " loads=3 loadMs=410 maxLoadMs=250 loadKb=96 container=mp4 opensKb=0,7 ioMs=300 parseMs=-1 " +
+                "toOpenMs=0 betweenMs=-1 afterIoMs=0" + noAv,
             loaded.line(),
         )
         val timed = loaded.copy(tracksMs = 350).line()
-        assertTrue(timed, timed.endsWith("ioMs=300 parseMs=50$noAv"))
+        assertTrue(timed, timed.endsWith("ioMs=300 parseMs=50 toOpenMs=0 betweenMs=50 afterIoMs=0$noAv"))
         val ioHeavy = loaded.copy(tracksMs = 100).line()
-        assertTrue(ioHeavy, ioHeavy.endsWith("ioMs=300 parseMs=0$noAv"))
+        assertTrue(ioHeavy, ioHeavy.endsWith("ioMs=300 parseMs=0 toOpenMs=0 betweenMs=0 afterIoMs=0$noAv"))
+        val split =
+            loaded
+                .copy(
+                    tracksMs = 1_000,
+                    loads = stats.copy(toOpenMs = 100, afterIoMs = 700),
+                ).line()
+        assertTrue(split, split.endsWith("ioMs=300 parseMs=700 toOpenMs=100 betweenMs=0 afterIoMs=700$noAv"))
         val cut = TuneReport.Cut(gapMs = 300, resolveMs = 0, toFirstFrameMs = null)
         assertEquals("cut gapMs=300 resolveMs=0 toFirstFrameMs=-1", cut.line())
     }
