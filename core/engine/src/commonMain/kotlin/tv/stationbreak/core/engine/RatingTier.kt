@@ -3,7 +3,6 @@ package tv.stationbreak.core.engine
 
 import tv.stationbreak.core.model.RuleItem
 import tv.stationbreak.core.model.RuleSeries
-import tv.stationbreak.core.model.schedule.ScheduleItemKind
 
 /**
  * The exclusive audience tiers of `kid-hold-6` (ADR-0028, #576), with the moves up of `kid-hold-7` (ADR-0029) and the
@@ -190,16 +189,7 @@ enum class RatingTier {
         fun decisiveLevel(
             entry: RuleItem,
             series: RuleSeries?,
-        ): Int? {
-            val item = entry.item
-            val rating =
-                when {
-                    item.kind == ScheduleItemKind.Movie || item.seriesId == null -> entry.officialRating
-                    series == null -> return null
-                    else -> EpisodeRating.decisive(entry, series)
-                }
-            return RatingMap.levelOf(rating)
-        }
+        ): Int? = RatingMap.levelOf(ceilingRatingOf(entry, series))
 
         /** Whether [entry]'s decisive rating is a kid one (ALL or 7). */
         internal fun isKidRated(
