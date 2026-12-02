@@ -17,11 +17,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Times the guide opening from a cold launch (#416, ADR-0008): the app starts, the last channel tunes, Back opens the
- * guide, and the time from that key press until the guide's "Open the menu" hint is on screen is logged for each
- * launch (tag [TAG], one line per launch), beside the frame timing Macrobenchmark records for the same stretch.
- * Run it once with no compiled profile and once with the build's Baseline Profile, so a profile (or a rule in it) is
- * judged by the time it saves. The wait polls about every 100 ms, so a time is good to that much.
+ * Times a cold launch through the first picture and the guide opening (#416, #1215, ADR-0008): the app starts, the
+ * last channel tunes, and the time from the start of the launch until the banner's "NOW" (the picture is up) is
+ * logged, then Back opens the guide and the time from that key press until the guide's "Open the menu" hint is on
+ * screen is logged (tag [TAG], one line per launch), beside the frame timing Macrobenchmark records for the same
+ * stretch. Run it once with no compiled profile and once with the build's Baseline Profile, so a profile (or a rule
+ * in it) is judged by the time it saves. The wait polls about every 100 ms, so a time is good to that much.
  *
  * The `launches` argument sets how many launches a run times (default [LAUNCHES]); more tame the emulator's noise.
  *
@@ -52,8 +53,13 @@ class GuideOpenBenchmark {
             iterations = launches(),
             setupBlock = { pressHome() },
         ) {
+            val started = System.nanoTime()
             startActivityAndWait()
-            // Live TV tunes the last channel; give the first picture a moment before the guide opens over it.
+            // The banner draws the label in capitals: "NOW" replaces "TUNING IN" once the picture is up.
+            check(device.wait(Until.hasObject(By.text(NOW)), FIRST_PICTURE_MS)) { "the first picture did not start" }
+            val pictureMs = (System.nanoTime() - started) / NANOS_PER_MS
+            Log.i(TAG, "mode=$label launch=$launch firstPictureMs=$pictureMs")
+            // Let the banner settle, then open the guide over the picture.
             Thread.sleep(TUNE_MS)
             val keys = Keys(device, targetPackage())
             val start = System.nanoTime()
@@ -74,6 +80,12 @@ class GuideOpenBenchmark {
         const val LAUNCHES = 10
         const val TUNE_MS = 6_000L
         const val WAIT_MS = 15_000L
+
+        /** The banner label once the picture is up (`live_label_now`, drawn in capitals). */
+        const val NOW = "NOW"
+
+        /** Same bound as the cold tune. A large library's first picture has been seen around 25 s. */
+        const val FIRST_PICTURE_MS = 45_000L
         const val NANOS_PER_MS = 1_000_000L
     }
 }
