@@ -24,6 +24,15 @@ Landroidx/tv/material3/**;
 # The player: live TV starts one on every tune.
 HSPLandroidx/media3/**;->**(**)**
 Landroidx/media3/**;
+# The cold first picture (#1215). The 2026-11-19 recording lists parseTraks and the sample-size
+# constructors, and not the sample-table loop those call (parseStbl, readNextSampleSize, moveNext):
+# that loop is what a cold process spends its time in. These name it, with the startup flag, so it
+# stays compiled ahead of time even if the broad media3 rule above is narrowed.
+HSPLandroidx/media3/extractor/mp4/BoxParser;->parseStbl(Landroidx/media3/extractor/mp4/Track;Landroidx/media3/container/Mp4Box$ContainerBox;Landroidx/media3/extractor/GaplessInfoHolder;Z)Landroidx/media3/extractor/mp4/TrackSampleTable;
+HSPLandroidx/media3/extractor/mp4/BoxParser$StszSampleSizeBox;->readNextSampleSize()I
+HSPLandroidx/media3/extractor/mp4/BoxParser$Stz2SampleSizeBox;->readNextSampleSize()I
+HSPLandroidx/media3/extractor/mp4/BoxParser$ChunkIterator;->moveNext()Z
+HSPLandroidx/media3/extractor/mp4/Mp4Extractor;->calculateAccumulatedSampleSizes([Landroidx/media3/extractor/mp4/Mp4Extractor$Mp4Track;)[[J
 # Hilt's runtime, and Room, which holds the library the schedule is built from.
 HSPLdagger/**;->**(**)**
 Ldagger/**;

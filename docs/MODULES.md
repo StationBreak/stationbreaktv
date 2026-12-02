@@ -111,7 +111,13 @@ from the machine that runs the generation (a different debug key makes the insta
 `app/src/main/generated/baselineProfiles` (merged into `src/main`) beside the hand-written `baseline-prof.txt` rules.
 `automaticGenerationDuringBuild` is off, so no normal build or CI job needs a device. The profile was recorded on 2026-11-19 on an API 34 Android TV emulator
 (x86, headless, software GPU) against a local Jellyfin with the demo media and a viewer account with no password.
-`benchmark/GuideOpenBenchmark` times the guide opening from a cold launch (`launches` argument, default 10) with no profile
+That recording lists the MP4 parser's outer methods and not the sample-table loop (`BoxParser.parseStbl` and the
+per-sample reads). Those are named by hand in `src/main/baseline-prof.txt` with the startup flag (#1215), beside the
+broad `androidx/media3` rule. `GuideBaselineProfile` waits for the banner's "NOW" (the first picture; the label is drawn in capitals) before it
+opens the guide, so the next recording includes that parse. Re-record on a signed-in target the same way as before; do not
+replace the committed file with a run that never reached the picture.
+`benchmark/GuideOpenBenchmark` times the first picture (`firstPictureMs`, until the banner says "NOW") and the guide
+opening from a cold launch (`launches` argument, default 10) with no profile
 and with the build's profile: run it with `:benchmark:connectedGithubBenchmarkReleaseAndroidTest` and the same two
 `-P` options, and read the `GuideOpen` lines in logcat. The `j$.time` rule (the #416 comment on `classes2.dex`) was measured
 that way and kept in `src/main/baseline-prof.txt`; the numbers are on #416.
