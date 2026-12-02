@@ -93,7 +93,7 @@ internal class EmbyLibrary(
         changedSince: Instant?,
     ): ServerResult<LibraryItemsPage> {
         checkPage(startIndex, limit)
-        return itemPage(session, library, startIndex, limit, CACHED_TYPES, changedSince)
+        return itemPage(session, ItemQuery(library, startIndex, limit, CACHED_TYPES, ITEM_FIELDS, changedSince))
     }
 
     suspend fun libraryItemIds(
@@ -115,7 +115,7 @@ internal class EmbyLibrary(
     ): ServerResult<SeriesPage> {
         checkPage(startIndex, limit)
         val user = userSegment(session) ?: return notAnId()
-        val query = recursiveQuery(library, startIndex, limit, SERIES_TYPE, SERIES_FIELDS, changedSince)
+        val query = recursiveQuery(ItemQuery(library, startIndex, limit, SERIES_TYPE, SERIES_FIELDS, changedSince))
         return calls.send(session, EmbyEndpoint.get("Users", user, "Items", query = query)).flatMap { text ->
             EmbyWire.parse(text, EmbyPageDto.serializer()).flatMap { page ->
                 firstPageTotal(startIndex, page.totalRecordCount).flatMap { total ->
@@ -161,18 +161,14 @@ internal class EmbyLibrary(
 
     private suspend fun itemPage(
         session: Session,
-        library: Library,
-        startIndex: Int,
-        limit: Int,
-        types: String,
-        changedSince: Instant?,
+        wanted: ItemQuery,
     ): ServerResult<LibraryItemsPage> {
         val user = userSegment(session) ?: return notAnId()
-        val query = recursiveQuery(library, startIndex, limit, types, ITEM_FIELDS, changedSince)
+        val query = recursiveQuery(wanted)
         return calls.send(session, EmbyEndpoint.get("Users", user, "Items", query = query)).flatMap { text ->
             EmbyWire.parse(text, EmbyPageDto.serializer()).flatMap { page ->
-                firstPageTotal(startIndex, page.totalRecordCount).flatMap { total ->
-                    convert { LibraryItemsPage(startIndex, total, page.items.map(::embyMediaItem)) }
+                firstPageTotal(wanted.startIndex, page.totalRecordCount).flatMap { total ->
+                    convert { LibraryItemsPage(wanted.startIndex, total, page.items.map(::embyMediaItem)) }
                 }
             }
         }
@@ -186,7 +182,7 @@ internal class EmbyLibrary(
         types: String,
     ): ServerResult<ItemIdPage> {
         val user = userSegment(session) ?: return notAnId()
-        val query = recursiveQuery(library, startIndex, limit, types, fields = null, changedSince = null) + ID_ONLY
+        val query = recursiveQuery(ItemQuery(library, startIndex, limit, types)) + ID_ONLY
         return calls.send(session, EmbyEndpoint.get("Users", user, "Items", query = query)).flatMap { text ->
             EmbyWire.parse(text, EmbyIdsPageDto.serializer()).flatMap { page ->
                 firstPageTotal(startIndex, page.totalRecordCount).flatMap { total ->
@@ -196,23 +192,27 @@ internal class EmbyLibrary(
         }
     }
 
-    private fun recursiveQuery(
-        library: Library,
-        startIndex: Int,
-        limit: Int,
-        types: String,
-        fields: String?,
-        changedSince: Instant?,
-    ): List<Pair<String, String>> =
+    private fun recursiveQuery(wanted: ItemQuery): List<Pair<String, String>> =
         listOf(
-            "ParentId" to library.id.value,
+            "ParentId" to wanted.library.id.value,
             "Recursive" to "true",
-            "IncludeItemTypes" to types,
-        ) + pagedQuery(startIndex, limit, count = startIndex == 0) +
+            "IncludeItemTypes" to wanted.types,
+        ) + pagedQuery(wanted.startIndex, wanted.limit, count = wanted.startIndex == 0) +
             listOfNotNull(
-                fields?.let { "Fields" to it },
-                changedSince?.let { "MinDateLastSaved" to utcMillis(it) },
+                wanted.fields?.let { "Fields" to it },
+                wanted.changedSince?.let { "MinDateLastSaved" to utcMillis(it) },
             )
+
+    /** The pieces of one recursive item query. One object so the helpers stay under the parameter limit. */
+    @Suppress("LongParameterList")
+    private class ItemQuery(
+        val library: Library,
+        val startIndex: Int,
+        val limit: Int,
+        val types: String,
+        val fields: String? = null,
+        val changedSince: Instant? = null,
+    )
 
     /** A bad page is the caller's bug, thrown before any request. `SortName` is a documented sort key. */
     private fun checkPage(
