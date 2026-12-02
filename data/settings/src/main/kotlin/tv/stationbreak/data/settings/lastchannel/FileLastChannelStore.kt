@@ -10,6 +10,7 @@ import kotlinx.coroutines.withContext
 import tv.stationbreak.core.domain.LastChannelStore
 import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.model.ChannelId
+import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.data.settings.server.DiskRecordFile
 import tv.stationbreak.data.settings.server.RecordFile
 import java.io.File
@@ -18,7 +19,8 @@ import java.security.MessageDigest
 
 /**
  * The [LastChannelStore] on one small file per account in `noBackupFilesDir/lastchannel`, holding only the channel
- * ID and, on a second line, its number when the save had one (#562; a file from before has the ID alone), replaced
+ * ID, on a second line its number when the save had one (#562; a file from before has the ID alone), and on a
+ * third line the item that was on (#1215; absent when the save had none), replaced
  * atomically (spec 14). The file is named by the SHA-256 of `server/user`, so no server or user ID
  * appears in a path. Sign-out leaves the file: it holds a channel ID and nothing else. A value that is blank or
  * implausibly long reads as absent. Faults come back as `null` or `false`, never as an exception, and the store logs
@@ -47,6 +49,13 @@ class FileLastChannelStore internal constructor(
 
     override suspend fun loadNumber(account: LibraryAccount): Int? = lines(account)?.getOrNull(1)?.trim()?.toIntOrNull()
 
+    override suspend fun loadItem(account: LibraryAccount): ItemId? =
+        lines(account)
+            ?.getOrNull(2)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() && it.length <= MAX_LENGTH }
+            ?.let(::ItemId)
+
     // The file's lines, null when it is absent or unreadable.
     private suspend fun lines(account: LibraryAccount): List<String>? =
         locked {
@@ -61,14 +70,27 @@ class FileLastChannelStore internal constructor(
         account: LibraryAccount,
         channel: ChannelId,
         number: Int?,
+        item: ItemId?,
     ): Boolean =
         locked {
             try {
-                open(fileName(account)).write(if (number == null) channel.value else "${channel.value}\n$number")
+                open(fileName(account)).write(textOf(channel, number, item))
                 true
             } catch (_: IOException) {
                 false
             }
+        }
+
+    /** The channel, then its number when there is one or an item follows, then the item. */
+    private fun textOf(
+        channel: ChannelId,
+        number: Int?,
+        item: ItemId?,
+    ): String =
+        when {
+            number == null && item == null -> channel.value
+            item == null -> "${channel.value}\n$number"
+            else -> "${channel.value}\n${number ?: ""}\n${item.value}"
         }
 
     // A constant: nothing about the contents may reach a log through this.

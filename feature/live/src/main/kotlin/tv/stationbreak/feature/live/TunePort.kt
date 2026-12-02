@@ -124,6 +124,15 @@ interface TunePort {
         choice: TrackChoice? = null,
     ): TuneOutcome
 
+    /**
+     * Starts loading [item] while the listings are still being read (#1215), so the first picture does not wait for
+     * both in series. A port that cannot does nothing, and the tune loads the item as usual. Never throws.
+     */
+    suspend fun prime(
+        session: Session,
+        item: ItemId,
+    ) = Unit
+
     suspend fun preResolve(
         session: Session,
         item: ItemId,
