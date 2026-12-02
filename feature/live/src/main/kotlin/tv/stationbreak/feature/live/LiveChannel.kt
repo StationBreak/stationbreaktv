@@ -863,11 +863,12 @@ class LiveChannel(
      */
     private suspend fun primeSavedItem(item: ItemId?) {
         val session = sessions.current.value
-        val parent = currentCoroutineContext()[Job]
+        val context = currentCoroutineContext()
         val busy = item == null || openingPrime?.isActive == true
-        if (busy || session == null || parent == null) return
+        if (busy || session == null || context[Job] == null) return
+        // The caller's dispatcher, not a fresh one: the listings delay and this prepare share one clock.
         openingPrime =
-            CoroutineScope(parent).launch {
+            CoroutineScope(context).launch {
                 try {
                     tuner.prime(session, item)
                 } catch (e: CancellationException) {
@@ -907,8 +908,9 @@ class LiveChannel(
         number: Int,
         item: ItemId,
     ) {
-        val parent = currentCoroutineContext()[Job] ?: return
-        CoroutineScope(parent).launch { lastChannel.save(account, channel, number, item) }
+        val context = currentCoroutineContext()
+        if (context[Job] == null) return
+        CoroutineScope(context).launch { lastChannel.save(account, channel, number, item) }
     }
 
     /**

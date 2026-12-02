@@ -86,6 +86,10 @@ internal class LivePeriod(
             if (!left.get()) inner.prime(source)
         }
 
+        override fun dropPrime() {
+            if (!left.get()) inner.dropPrime()
+        }
+
         override fun stop() {
             if (!left.get()) inner.stop()
         }
