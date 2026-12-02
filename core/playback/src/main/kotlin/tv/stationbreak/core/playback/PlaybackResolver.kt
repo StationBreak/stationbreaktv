@@ -226,6 +226,7 @@ class PlaybackResolver(
                 subtitlePick = subtitle?.takeIf { it.delivery == SubtitleDelivery.IN_STREAM }?.pick(),
                 levelKey = media.id.value,
                 fileFacts = fileFacts(media),
+                itemKey = info.itemId.value,
             )
         return ResolvedPlayback(source, route, info.playSessionId, media, audio, subtitle, start, limits = limits)
     }

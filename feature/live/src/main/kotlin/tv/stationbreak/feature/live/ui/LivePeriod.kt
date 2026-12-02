@@ -82,6 +82,10 @@ internal class LivePeriod(
         // A play after the leave is dropped: its generation is one no event ever carries.
         override fun play(source: PlayerSource): Long = if (left.get()) NO_GENERATION else inner.play(source)
 
+        override fun prime(source: PlayerSource) {
+            if (!left.get()) inner.prime(source)
+        }
+
         override fun stop() {
             if (!left.get()) inner.stop()
         }

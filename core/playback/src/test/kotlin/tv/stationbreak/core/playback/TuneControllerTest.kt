@@ -62,6 +62,13 @@ internal class FakeVideoPlayer : VideoPlayer {
     /** One list of steps per `play` call, in order. An empty list means the player says nothing. */
     var script: List<List<Step>> = emptyList()
 
+    val primed = mutableListOf<PlayerSource>()
+
+    override fun prime(source: PlayerSource) {
+        calls += "prime"
+        primed += source
+    }
+
     override fun play(source: PlayerSource): Long {
         val attempt = played.size
         calls += "play"

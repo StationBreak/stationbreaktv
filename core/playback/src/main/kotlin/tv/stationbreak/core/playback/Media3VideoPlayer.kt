@@ -183,6 +183,16 @@ class Media3VideoPlayer internal constructor(
 
     /** The generation of the play now on the player; set on its looper, so events and plays agree. */
     @Volatile private var active = 0L
+
+    /**
+     * An early prepare (#1215) that [play] may keep: its generation, the source, and the loads once the tracks were
+     * known. Set on the caller thread so [play] can return the same generation; the player thread does the load.
+     */
+    @Volatile private var primedGeneration: Long? = null
+
+    @Volatile private var primedSource: PlayerSource? = null
+
+    @Volatile private var primedLoads: LoadStats? = null
     private var current: PlayerSource? = null
     private var tracksApplied = false
     private var tracksReported = false
@@ -290,8 +300,40 @@ class Media3VideoPlayer internal constructor(
         }
     }
 
-    override fun play(source: PlayerSource): Long {
+    override fun prime(source: PlayerSource) {
+        if (source.itemKey == null) return
         val generation = nextGeneration.incrementAndGet()
+        primedGeneration = generation
+        primedSource = source
+        primedLoads = null
+        onPlayerThread {
+            // A play that was already posted owns the player. Leave it, and forget this prime.
+            if (active != 0L && active != generation) {
+                if (primedGeneration == generation) {
+                    primedGeneration = null
+                    primedSource = null
+                }
+                return@onPlayerThread
+            }
+            active = generation
+            current = source
+            tracksApplied = false
+            tracksReported = false
+            loadCounter.reset(generation)
+            playId = generation.toString()
+            exo.setMediaItem(mediaItem(source, playId), source.playerStart.inWholeMilliseconds)
+            exo.prepare()
+            exo.playWhenReady = false
+        }
+    }
+
+    override fun play(source: PlayerSource): Long {
+        val kept = primedGeneration?.takeIf { sameOpening(primedSource, source) }
+        val generation = kept ?: nextGeneration.incrementAndGet()
+        if (kept == null) {
+            primedGeneration = null
+            primedSource = null
+        }
         val calledAt = clock()
         onPlayerThread {
             // Spec 24: a ready standby for this source's key takes the surface first and becomes the front.
@@ -308,16 +350,21 @@ class Media3VideoPlayer internal constructor(
             taken?.let { flow.tryEmit(PlayerEvent.WarmDecided(generation, it.outcome)) }
             av.begin(generation, calledAt)
             current = source
-            tracksApplied = false
-            tracksReported = false
+            val reusing = kept != null && sameOpening(primedSource, source)
+            if (!reusing) {
+                tracksApplied = false
+                tracksReported = false
+                loadCounter.reset(generation)
+            }
             skips.reset()
-            loadCounter.reset(generation)
             hasPlayed = false
             seeking = false
             audio.reset()
             lastPickVerified = null
             playId = generation.toString()
-            if (swap != null) {
+            if (reusing) {
+                startPrimed(source, generation)
+            } else if (swap != null) {
                 startSwapped(source, generation, calledAt, swap)
             } else {
                 exo.trackSelectionParameters =
@@ -339,8 +386,29 @@ class Media3VideoPlayer internal constructor(
         return generation
     }
 
+    /**
+     * Plays a source the early prepare already loaded. The media item stays, so its sample table is not parsed again;
+     * the play seeks to [source]'s start and the tracks, if they are already known, are reported for this play.
+     */
+    private fun startPrimed(
+        source: PlayerSource,
+        generation: Long,
+    ) {
+        val loads = primedLoads
+        primedGeneration = null
+        primedSource = null
+        primedLoads = null
+        val startMs = source.playerStart.inWholeMilliseconds
+        if (abs(exo.currentPosition - startMs) > PRIMED_SEEK_MS) exo.seekTo(startMs)
+        exo.playWhenReady = true
+        if (tracksReported) emit(PlayerEvent.TracksReady(clock(), generation, loads))
+    }
+
     override fun stop() =
         onPlayerThread {
+            primedGeneration = null
+            primedSource = null
+            primedLoads = null
             current = null
             // The closing audio sample, taken before the stop resets the position.
             if (audio.takeClosingSample()) {
@@ -658,7 +726,9 @@ class Media3VideoPlayer internal constructor(
         private fun frontTracks(tracks: Tracks) {
             if (!tracksReported && tracks.groups.isNotEmpty()) {
                 tracksReported = true
-                emit(PlayerEvent.TracksReady(clock(), active, loadCounter.close(containerMime(tracks))))
+                val stats = loadCounter.close(containerMime(tracks))
+                if (primedGeneration != null && primedGeneration == active) primedLoads = stats
+                emit(PlayerEvent.TracksReady(clock(), active, stats))
             }
             val source = current ?: return
             if (!source.directPlayTracks || tracksApplied || tracks.groups.isEmpty()) return
@@ -790,6 +860,9 @@ class Media3VideoPlayer internal constructor(
         const val NO_POSITION = -1L
         const val US_PER_MS = 1_000L
 
+        /** A primed play seeks when the schedule's start is further than this from where the prepare began. */
+        const val PRIMED_SEEK_MS = 250L
+
         /** The prefix of the warm handles [warm] issues; the player's counter follows it. */
         const val WARM_HANDLE = "w"
 
@@ -846,6 +919,15 @@ internal class SkippedFrames(
         counters?.ensureUpdated()
         return counters?.skippedOutputBufferCount?.toLong() ?: 0L
     }
+}
+
+/** True when [next] is the item [primed] already started loading, by the same route. */
+internal fun sameOpening(
+    primed: PlayerSource?,
+    next: PlayerSource,
+): Boolean {
+    val key = primed?.itemKey
+    return key != null && key == next.itemKey && primed.isHls == next.isHls
 }
 
 /** The item of [source] under [mediaId]: the media id names the play (or the standby's start). */

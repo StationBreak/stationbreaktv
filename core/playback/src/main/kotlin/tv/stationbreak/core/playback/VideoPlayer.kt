@@ -175,6 +175,12 @@ interface VideoPlayer {
      */
     fun play(source: PlayerSource): Long
 
+    /**
+     * Starts loading [source] without playing it, so a later [play] of the same item can keep that load (#1215).
+     * A player that does not override this does nothing, and the tune prepares as usual.
+     */
+    fun prime(source: PlayerSource) = Unit
+
     /** Ends what is playing. A second call is a no-op, and implementations must keep it so: teardown calls it twice. */
     fun stop()
 
