@@ -11,8 +11,6 @@ import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.DeviceCapabilities
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.ItemLogo
-import tv.stationbreak.core.model.Library
-import tv.stationbreak.core.model.LibraryKind
 import tv.stationbreak.core.model.MediaSourceId
 import tv.stationbreak.core.model.PlaySessionId
 import tv.stationbreak.core.model.PlaybackReport
@@ -42,7 +40,6 @@ class EmbyMediaServerTest {
             null,
             false,
         )
-    private val library = Library(ItemId("lib"), "Films", LibraryKind.Movies)
     private val item = ItemId("i1")
     private val report = PlaybackReport(item, MediaSourceId("s1"), null, 3.seconds)
     private val request =
@@ -56,14 +53,6 @@ class EmbyMediaServerTest {
 
     private val calls: List<Pair<String, suspend () -> ServerResult<*>>> =
         listOf(
-            "libraries" to { emby.libraries(session) },
-            "existingLibraryIds" to { emby.existingLibraryIds(session, setOf(item)) },
-            "items" to { emby.items(session, library, 0, 1) },
-            "libraryItems" to { emby.libraryItems(session, library, 0, 1, null) },
-            "libraryItemIds" to { emby.libraryItemIds(session, library, 0, 1) },
-            "librarySeries" to { emby.librarySeries(session, library, 0, 1, null) },
-            "librarySeriesIds" to { emby.librarySeriesIds(session, library, 0, 1) },
-            "seriesById" to { emby.seriesById(session, item) },
             "collections" to { emby.collections(session, 0, 1, null) },
             "collectionIds" to { emby.collectionIds(session, 0, 1) },
             "collectionMembers" to { emby.collectionMembers(session, item, 0, 1) },
@@ -80,7 +69,8 @@ class EmbyMediaServerTest {
 
     @Test
     fun everyCallNotYetImplementedFailsWithNotAMediaServerAndSendsNothing() {
-        // Probe, sign-in, resume and revoke are real now (EmbyProbeTest and friends); the rest sends nothing.
+        // Probe, sign-in, resume, revoke and the library reads are real (EmbyLibraryTest and friends).
+        // What is left still fails closed and sends nothing.
         MockWebServer().use { server ->
             server.start()
             for ((name, call) in calls) {
