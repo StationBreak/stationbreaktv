@@ -41,9 +41,10 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /**
- * The Emby adapter, spike #43, filled in step by step. This step: the credential-free probe (`discover`, `connect`,
- * `trust`), password sign-in, `resume` and `revoke`. Every other call still fails with
- * [MediaServerError.NotAMediaServer] and touches no network. Registered only when the default-off `stationbreak.emby`
+ * The Emby adapter, spike #43, filled in step by step. Filled in: the credential-free probe (`discover`, `connect`,
+ * `trust`), password sign-in, `resume`, `revoke`, and the library reads (views, items, series). Every other call still
+ * fails with [MediaServerError.NotAMediaServer] and touches no network. Registered only when the default-off
+ * `stationbreak.emby`
  * flag is on, so no user can reach it.
  *
  * It takes the app's base client as an [HttpClientSource] and derives its own variants, so one trust configuration
@@ -79,6 +80,7 @@ class EmbyMediaServer internal constructor(
         ClientFactory(source, EmbyAuthInterceptor(EmbyAuthHeaders(identity)), tuning.timeouts, tuning.testInterceptors)
     private val transport = EmbyTransport(clients, deviceIds)
     private val calls = EmbyAuthorizedCall(transport, probe, log)
+    private val catalog = EmbyLibrary(calls)
     private val authenticator = EmbyAuthenticator(probe, transport, calls, log)
     private val revokeTimeout = tuning.revokeTimeout
 
@@ -159,19 +161,19 @@ class EmbyMediaServer internal constructor(
         return result
     }
 
-    override suspend fun libraries(session: Session) = notYet
+    override suspend fun libraries(session: Session) = catalog.libraries(session)
 
     override suspend fun existingLibraryIds(
         session: Session,
         candidates: Set<ItemId>,
-    ) = notYet
+    ) = catalog.existingLibraryIds(session, candidates)
 
     override suspend fun items(
         session: Session,
         library: Library,
         startIndex: Int,
         limit: Int,
-    ) = notYet
+    ) = catalog.items(session, library, startIndex, limit)
 
     override suspend fun libraryItems(
         session: Session,
@@ -179,14 +181,14 @@ class EmbyMediaServer internal constructor(
         startIndex: Int,
         limit: Int,
         changedSince: Instant?,
-    ) = notYet
+    ) = catalog.libraryItems(session, library, startIndex, limit, changedSince)
 
     override suspend fun libraryItemIds(
         session: Session,
         library: Library,
         startIndex: Int,
         limit: Int,
-    ) = notYet
+    ) = catalog.libraryItemIds(session, library, startIndex, limit)
 
     override suspend fun librarySeries(
         session: Session,
@@ -194,19 +196,19 @@ class EmbyMediaServer internal constructor(
         startIndex: Int,
         limit: Int,
         changedSince: Instant?,
-    ) = notYet
+    ) = catalog.librarySeries(session, library, startIndex, limit, changedSince)
 
     override suspend fun librarySeriesIds(
         session: Session,
         library: Library,
         startIndex: Int,
         limit: Int,
-    ) = notYet
+    ) = catalog.librarySeriesIds(session, library, startIndex, limit)
 
     override suspend fun seriesById(
         session: Session,
         id: ItemId,
-    ) = notYet
+    ) = catalog.seriesById(session, id)
 
     override suspend fun collections(
         session: Session,

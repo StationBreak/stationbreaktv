@@ -24,21 +24,25 @@ internal const val MAX_BODY_BYTES = 1 shl 20
 
 /**
  * One call to the server: its method, its path segments under the base address (each one encoded, so an id can't add a
- * segment) and what it carries. The `emby` API root is added here, once. No query: nothing in this step needs one,
- * and a credential never goes in a URL.
+ * segment), its query and what it carries. The `emby` API root is added here, once. A credential never goes in a URL:
+ * the query is paging and filters only.
  */
 internal class EmbyEndpoint(
     val method: String,
     val segments: List<String>,
+    val query: List<Pair<String, String>> = emptyList(),
     val body: ByteArray? = null,
 ) {
     companion object {
-        fun get(vararg segments: String) = EmbyEndpoint("GET", listOf("emby") + segments)
+        fun get(
+            vararg segments: String,
+            query: List<Pair<String, String>> = emptyList(),
+        ) = EmbyEndpoint("GET", listOf("emby") + segments, query)
 
         fun post(
             vararg segments: String,
             body: ByteArray? = null,
-        ) = EmbyEndpoint("POST", listOf("emby") + segments, body)
+        ) = EmbyEndpoint("POST", listOf("emby") + segments, body = body)
     }
 }
 
@@ -62,8 +66,10 @@ internal class EmbyTransport(
             address.baseUrl
                 .toHttpUrlOrNull()
                 ?.newBuilder()
-                ?.apply { endpoint.segments.forEach(::addPathSegment) }
-                ?.build()
+                ?.apply {
+                    endpoint.segments.forEach(::addPathSegment)
+                    endpoint.query.forEach { (name, value) -> addQueryParameter(name, value) }
+                }?.build()
                 ?: return ServerResult.Failure(MediaServerError.InvalidAddress())
         val request =
             Request
