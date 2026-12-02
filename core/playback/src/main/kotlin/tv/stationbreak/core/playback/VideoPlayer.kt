@@ -181,6 +181,12 @@ interface VideoPlayer {
      */
     fun prime(source: PlayerSource) = Unit
 
+    /**
+     * Forgets a load [prime] started, when the tune will not play it. A player that does not override this does
+     * nothing. Must not stop a play that has already taken the player.
+     */
+    fun dropPrime() = Unit
+
     /** Ends what is playing. A second call is a no-op, and implementations must keep it so: teardown calls it twice. */
     fun stop()
 

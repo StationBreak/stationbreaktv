@@ -312,22 +312,28 @@ class TuneController(
         if (ready != null && ready.serves(choice, preferences)) {
             return tune(session, ready, choice, start, preferences)
         }
+        // Taken, or still held for another item. A tune with nothing primed must not touch the player.
+        val forget = ready != null || opening.get() != null
         if (ready != null) discard(session, ready)
         dropOpening(session)
+        if (forget) player.dropPrime()
         return tuneWith(session, item, start, Ask(choice, preferences), null)
     }
 
     /**
      * Resolves [item] and, when it direct-plays, starts the player loading it without playing, so the listings read
-     * can overlap that load (#1215). Nothing when a tune is already running, a prime is already held, or the item
-     * does not direct-play. Never throws for a resolve failure.
+     * can overlap that load (#1215). [preferences] and [choice] are the ones the tune will pass: a handle resolved
+     * with others is stale and is not played. Nothing when a tune is already running, a prime is already held, or the
+     * item does not direct-play. Never throws for a resolve failure.
      */
     suspend fun prime(
         session: Session,
         item: ItemId,
+        preferences: TrackPreferences? = null,
+        choice: TrackChoice? = null,
     ) {
         if (closed.get() || opening.get() != null || inFlight.get() != null) return
-        val prepared = preResolve(session, item, Duration.ZERO)
+        val prepared = preResolve(session, item, Duration.ZERO, preferences, choice)
         if (prepared == null || !keepOpening(prepared)) discardOpening(session, prepared)
     }
 
@@ -412,17 +418,20 @@ class TuneController(
         }
 
     /**
-     * Resolves [item] at [start] with the server's default tracks (or the carried [preferences]), ahead of the [tune]
-     * that will play it, and returns a handle for it; null when it could not be resolved or the controller is closed.
-     * It does not touch the player and does not take the tune lock, so it can run while another item plays.
+     * Resolves [item] at [start] with [choice], or the server's default tracks, and the carried [preferences], ahead
+     * of the [tune] that will play it, and returns a handle for it; null when it could not be resolved or the
+     * controller is closed. It does not touch the player and does not take the tune lock, so it can run while another
+     * item plays.
      */
     suspend fun preResolve(
         session: Session,
         item: ItemId,
         start: Duration,
         preferences: TrackPreferences? = null,
+        choice: TrackChoice? = null,
     ): Prepared? {
-        val resolved = if (closed.get()) null else resolve(session, item, start, Ask(null, preferences), false).resolved
+        val resolved =
+            if (closed.get()) null else resolve(session, item, start, Ask(choice, preferences), false).resolved
         val prepared = resolved?.let { Prepared(item, start, it, preferences) }
         if (prepared != null) {
             outstanding.add(prepared)

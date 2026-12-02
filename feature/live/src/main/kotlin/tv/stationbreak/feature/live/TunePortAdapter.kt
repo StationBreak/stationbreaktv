@@ -47,7 +47,8 @@ class TunePortAdapter(
         session: Session,
         item: ItemId,
     ) {
-        controller.prime(session, item)
+        // The same preferences and remembered version [tune] will pass, or the handle is stale and unused.
+        controller.prime(session, item, preferences(session), remembered(session, item))
     }
 
     /**

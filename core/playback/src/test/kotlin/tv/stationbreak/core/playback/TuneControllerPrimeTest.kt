@@ -7,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.stationbreak.core.domain.FakeMediaServer
 import tv.stationbreak.core.domain.ServerResult
+import tv.stationbreak.core.domain.tracks.TrackPreferences
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.PlaySessionId
 import tv.stationbreak.core.model.PlaybackInfo
@@ -40,6 +41,33 @@ class TuneControllerPrimeTest {
             assertEquals(listOf("prime", "play"), player.calls.filter { it == "prime" || it == "play" })
             assertEquals(item.value, player.played.single().itemKey)
             assertEquals(Route.DIRECT_PLAY, outcome.resolved.route)
+        }
+
+    @Test
+    fun aPrimeResolvedWithTheSamePreferencesIsKept() =
+        runTest {
+            answer()
+            player.script = listOf(playing(1_400, 30.seconds))
+            val preferences = TrackPreferences(audioLanguage = "eng")
+            controller.prime(session, item, preferences)
+            val outcome = controller.tune(session, item, 30.seconds, null, preferences) as TuneResult.Played
+            assertEquals(1, server.playbackInfoCalls.size)
+            assertEquals(listOf("prime", "play"), player.calls.filter { it == "prime" || it == "play" })
+            assertEquals(Route.DIRECT_PLAY, outcome.resolved.route)
+        }
+
+    @Test
+    fun aPrimeResolvedWithOtherPreferencesIsNotReused() =
+        runTest {
+            answer()
+            player.script = listOf(playing(1_400, Duration.ZERO))
+            controller.prime(session, item, TrackPreferences(audioLanguage = "eng"))
+            val outcome =
+                controller.tune(session, item, Duration.ZERO, null, TrackPreferences(audioLanguage = "spa"))
+            assertTrue(outcome is TuneResult.Played)
+            assertEquals(2, server.playbackInfoCalls.size)
+            val opening = player.calls.filter { it == "prime" || it == "dropPrime" || it == "play" }
+            assertEquals(listOf("prime", "dropPrime", "play"), opening)
         }
 
     @Test

@@ -307,6 +307,8 @@ class Media3VideoPlayer internal constructor(
         primedSource = source
         primedLoads = null
         onPlayerThread {
+            // Dropped before this ran: the tune will load the item itself.
+            if (primedGeneration != generation) return@onPlayerThread
             // A play that was already posted owns the player. Leave it, and forget this prime.
             if (active != 0L && active != generation) {
                 if (primedGeneration == generation) {
@@ -324,6 +326,29 @@ class Media3VideoPlayer internal constructor(
             exo.setMediaItem(mediaItem(source, playId), source.playerStart.inWholeMilliseconds)
             exo.prepare()
             exo.playWhenReady = false
+        }
+    }
+
+    override fun dropPrime() {
+        val generation = primedGeneration ?: return
+        primedGeneration = null
+        primedSource = null
+        primedLoads = null
+        onPlayerThread {
+            if (primedGeneration == generation) {
+                primedGeneration = null
+                primedSource = null
+                primedLoads = null
+            }
+            // Only the prepare this call forgot. A play that already took the player has another generation.
+            if (active != generation) return@onPlayerThread
+            active = 0L
+            current = null
+            tracksApplied = false
+            tracksReported = false
+            exo.stop()
+            exo.clearMediaItems()
+            publish()
         }
     }
 
@@ -921,13 +946,18 @@ internal class SkippedFrames(
     }
 }
 
-/** True when [next] is the item [primed] already started loading, by the same route. */
+/** True when [next] is the item [primed] already started loading: the same file, route, and track picks. */
 internal fun sameOpening(
     primed: PlayerSource?,
     next: PlayerSource,
 ): Boolean {
-    val key = primed?.itemKey
-    return key != null && key == next.itemKey && primed.isHls == next.isHls
+    val key = primed?.itemKey ?: return false
+    val sameFile = key == next.itemKey && primed.isHls == next.isHls && primed.levelKey == next.levelKey
+    val samePicks =
+        primed.audioIndex == next.audioIndex &&
+            primed.subtitleIndex == next.subtitleIndex &&
+            primed.directPlayTracks == next.directPlayTracks
+    return sameFile && samePicks
 }
 
 /** The item of [source] under [mediaId]: the media id names the play (or the standby's start). */

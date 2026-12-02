@@ -69,6 +69,11 @@ internal class FakeVideoPlayer : VideoPlayer {
         primed += source
     }
 
+    override fun dropPrime() {
+        calls += "dropPrime"
+        primed.clear()
+    }
+
     override fun play(source: PlayerSource): Long {
         val attempt = played.size
         calls += "play"
