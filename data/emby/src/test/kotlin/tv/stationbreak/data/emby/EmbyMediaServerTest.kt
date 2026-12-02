@@ -11,9 +11,7 @@ import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.DeviceCapabilities
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.ItemLogo
-import tv.stationbreak.core.model.MediaSourceId
 import tv.stationbreak.core.model.PlaySessionId
-import tv.stationbreak.core.model.PlaybackReport
 import tv.stationbreak.core.model.PlaybackRequest
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
@@ -41,7 +39,6 @@ class EmbyMediaServerTest {
             false,
         )
     private val item = ItemId("i1")
-    private val report = PlaybackReport(item, MediaSourceId("s1"), null, 3.seconds)
     private val request =
         PlaybackRequest(
             DeviceCapabilities(setOf("mp4"), emptyList(), setOf("aac"), emptySet(), 2),
@@ -58,9 +55,6 @@ class EmbyMediaServerTest {
             "collectionMembers" to { emby.collectionMembers(session, item, 0, 1) },
             "playbackInfo" to { emby.playbackInfo(session, item, request) },
             "stopEncoding" to { emby.stopEncoding(session, PlaySessionId("p1")) },
-            "reportStart" to { emby.reportStart(session, report) },
-            "reportProgress" to { emby.reportProgress(session, report) },
-            "reportStopped" to { emby.reportStopped(session, report, false) },
             "userData" to { emby.userData(session, item) },
             "itemDetails" to { emby.itemDetails(session, item) },
             "logo" to { emby.logo(session, ItemLogo(item, "t"), 100) },
@@ -69,7 +63,7 @@ class EmbyMediaServerTest {
 
     @Test
     fun everyCallNotYetImplementedFailsWithNotAMediaServerAndSendsNothing() {
-        // Probe, sign-in, resume, revoke and the library reads are real (EmbyLibraryTest and friends).
+        // Probe, sign-in, resume, revoke, library reads and playback check-ins are real.
         // What is left still fails closed and sends nothing.
         MockWebServer().use { server ->
             server.start()

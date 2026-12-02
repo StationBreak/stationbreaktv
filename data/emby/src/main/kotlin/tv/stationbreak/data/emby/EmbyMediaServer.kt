@@ -81,6 +81,7 @@ class EmbyMediaServer internal constructor(
     private val transport = EmbyTransport(clients, deviceIds)
     private val calls = EmbyAuthorizedCall(transport, probe, log)
     private val catalog = EmbyLibrary(calls)
+    private val reports = EmbyReports(calls)
     private val authenticator = EmbyAuthenticator(probe, transport, calls, log)
     private val revokeTimeout = tuning.revokeTimeout
 
@@ -244,18 +245,18 @@ class EmbyMediaServer internal constructor(
     override suspend fun reportStart(
         session: Session,
         report: PlaybackReport,
-    ) = notYet
+    ) = reports.start(session, report)
 
     override suspend fun reportProgress(
         session: Session,
         report: PlaybackReport,
-    ) = notYet
+    ) = reports.progress(session, report)
 
     override suspend fun reportStopped(
         session: Session,
         report: PlaybackReport,
         failed: Boolean,
-    ) = notYet
+    ) = reports.stopped(session, report, failed)
 
     override suspend fun userData(
         session: Session,

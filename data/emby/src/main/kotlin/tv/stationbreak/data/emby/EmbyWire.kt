@@ -16,6 +16,14 @@ import java.nio.CharBuffer
 internal object EmbyWire {
     private val json = Json { ignoreUnknownKeys = true }
 
+    /** Outgoing JSON. Null fields are omitted, so a stop report does not send the progress-only ones. */
+    private val outgoing = Json { explicitNulls = false }
+
+    fun <T> encode(
+        serializer: KSerializer<T>,
+        value: T,
+    ): ByteArray = outgoing.encodeToString(serializer, value).toByteArray(Charsets.UTF_8)
+
     fun <T> parse(
         text: String,
         serializer: KSerializer<T>,
