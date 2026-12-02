@@ -2020,11 +2020,12 @@ and Australia, read from each board's published definition (`GB-12A`, `12A`, `FS
 like a bare age. A rating that table lacks (`GB-12PG`, `FSK-7`, `AU-MA16+`, a single letter without a
 country, and the like) stays unknown, which means adult ([ADR-0028](adr/0028-rating-tiers.md), vectors `kid-hold-6.json`,
 `kid-hold-10.json` and `kid-hold-13.json`). A client that matches StationBreak's tiers uses that table, not one of its own, and reports the
-hold names `kid-hold-15` and `grown-up-hold-15`. Who reads that level: the tier of a title, a kid channel's
+hold names `kid-hold-15` and `grown-up-hold-16`. Who reads that level: the tier of a title, a kid channel's
 ceiling (the app's kid channel uses the level in place of rule 4), and, since `grown-up-hold-11` (#1124), every
-ceiling of a grown-up or custom channel (a PG Kids-band or TV-14 Teens-band channel, or a channel's own `maxRating`):
-rule 4 with the level of each rating in place of its rank on this ladder, so `DE-12` (level 3) passes TV-14 and fails
-PG, and a rating with no level fails every ceiling. A US name has the same number as a level and as a rank. AU `R`, SG
+ceiling of a grown-up, custom or After Hours channel (a PG family channel, a TV-14 teen channel, or a channel's own
+`maxRating`). Since `grown-up-hold-16` that ceiling reads one rating, the series rating when the known series has one
+and otherwise the episode's own, at the mapped level, so `DE-12` (level 3) passes TV-14 and fails PG, and a rating
+with no level fails every ceiling. An episode rated above the ceiling still passes when its series rating is within it. A US name has the same number as a level and as a rank. AU `R`, SG
 `R21` and, since `kid-hold-12`, TH `19` are level 7, Explicit (`kid-hold-11.json`, `kid-hold-12.json`); KR `19` and JP
 `19` and `20` were too, and are level 6 (adult) again since `kid-hold-13`. The explicit check reads the same prefix as the level (a code, `UK`, a country name, `FSK`), so
 `United Kingdom:R18` and `Australia:X18+` are Explicit. A
@@ -2363,7 +2364,7 @@ whole path from a library to a day's blocks, and shows which versions of the cat
 
 - `description` and `fixtureFormat` (`1`: it goes up when the shape of this file changes);
 - `versions`: `generator` (the synthetic library, with its size and seed), `catalog` (the starter catalog's version, `4`: catalog 3's recipes, with every starter at `formatVersion` 5),
-  `rulesFormat` (the highest `formatVersion` the app reads), `kidHold` (`kid-hold-15`), `grownUpHold` (`grown-up-hold-15`),
+  `rulesFormat` (the highest `formatVersion` the app reads), `kidHold` (`kid-hold-15`), `grownUpHold` (`grown-up-hold-16`),
   `curation` (`curation-3`) and `extras` (`extras-1`). A version of yours that differs from one of these is not expected to
   give the same lineup or the same days;
 - `inputs`: what the planner was given. `serverId`, `userId` (made-up IDs), `libraries` (one made-up library ID),

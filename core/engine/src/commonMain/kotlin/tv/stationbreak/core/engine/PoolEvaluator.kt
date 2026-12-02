@@ -21,16 +21,17 @@ import tv.stationbreak.core.rules.Source
  * 3. The pool is every item that matches any source, once, minus every item that matches any exclusion. Exclusions fail
  *    closed: if a `collection` exclusion is not in the snapshot the pool is empty, and a `genre` or `tag` exclusion
  *    also removes an episode whose series is missing from the snapshot.
- * 4. Under `maxRating`, a movie needs its own rating to pass, and an episode needs its effective rating and its series'
- *    rating to pass: [RatingEligibility.isEpisodeEligible], with [SeriesState.NoSeries] for an episode with no series
- *    ID, [SeriesState.Unknown] when the ID is set but the snapshot has no such series, and [SeriesState.Known]
- *    otherwise.
+ * 4. Under `maxRating`, [PoolPolicy.Open] is rules-format rule 4: a movie needs its own rating, and an episode needs
+ *    its effective rating and its series' rating ([RatingEligibility.isEpisodeEligible]). Every other policy reads
+ *    [ceilingRatingOf]: the series rating when the series is known and rated, otherwise the episode's own, with no
+ *    second check of the episode rating (`grown-up-hold-16`). A series id the snapshot lacks fails closed either way.
  *
  * **Policies.** Under [PoolPolicy.KidsOnly] (a kid channel, spec 18), an item that survives the exclusions must also be
  * in the kids tier ([KidHold.admits], ADR-0028) and within the kid ceiling ([KidHold.passesKidCeiling]) in place of the
  * ladder (ADR-0019). Under [PoolPolicy.GrownUp] it must not be something a kid channel could take
  * ([GrownUpHold.dropsFromGrownUp]: the kids tier, counted in `madeForKidsOut`, or the Explicit tier, counted in
- * `blockedByCeiling`); the ladder applies as usual (ADR-0020), and under a young ceiling so does its tier limit
+ * `blockedByCeiling`); the ceiling reads [ceilingRatingOf] (ADR-0028 addendum 2026-12-01), and under a young ceiling
+ * so does its tier limit
  * ([GrownUpHold.tierLimit], #1078; a title above it is `blockedByCeiling`). Under [PoolPolicy.Custom] with a young
  * ceiling that tier limit applies too, and nothing else of the grown-up hold (#1108, `grown-up-hold-9`). Under
  * [PoolPolicy.ExplicitOnly] (After

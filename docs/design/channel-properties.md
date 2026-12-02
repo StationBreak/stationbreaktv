@@ -64,7 +64,7 @@ Implementation reads `LineupChannel.source` (`Starter.rules`, `Custom.rules`, `L
 
 - [ ] From any row, Left at the earliest cell moves to the channel; the channel cell shows the outline and the details panel changes; Right returns.
 - [ ] OK on a channel opens the sheet within 150 ms with the identity block populated; the "What it plays" block may load after (show the three-dot loading state used by `ProgramInfoOverlay`).
-- [ ] The sheet shows correct, humanised content for: a starter with a theme (ch 8), a starter without (ch 122), a custom channel, a Leftovers channel (no rules: "Plays whatever nothing else does"), an Unusable channel ("Can't be read").
+- [ ] The sheet shows correct, humanised content for: a starter with a theme (ch 8), a starter without (ch 122), a custom channel, a Leftovers channel (no rules: "Plays what has no channel of its own"), an Unusable channel ("Can't be read").
 - [ ] Status line matches channel management for the same channel at the same moment (shared strings, shared `HiddenReason`).
 - [ ] The matching code is identical on two devices signed into the same server for the same channel, and changes after Reshuffle.
 - [ ] Actions perform exactly what they do in channel management and the sheet reflects the result (e.g. Switch off → status turns grey) without closing.

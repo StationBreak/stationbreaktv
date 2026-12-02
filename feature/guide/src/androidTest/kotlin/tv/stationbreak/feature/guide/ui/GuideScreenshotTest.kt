@@ -319,7 +319,7 @@ class GuideScreenshotTest {
             assertEquals("CUSTOM", text(GuideTags.CHANNEL_PANEL_TAG + 0))
             shoot("$CHANNEL_BOX_FRAME-custom$suffix.png")
             repeat(3) { press(Key.DirectionDown) }
-            awaitTagLine("Plays whatever nothing else does")
+            awaitTagLine("Plays what has no channel of its own")
             assertEquals("EVERYTHING ELSE", text(GuideTags.CHANNEL_PANEL_TAG + 0))
             shoot("$CHANNEL_BOX_FRAME-leftovers$suffix.png")
         }

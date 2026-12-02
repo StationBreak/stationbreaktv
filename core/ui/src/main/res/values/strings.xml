@@ -56,7 +56,7 @@
     <string name="channel_tag_kids_plain">Tots</string>
     <!-- What a channel plays: the sheet's "What it plays" rows, and the box's tag line for a channel with no
          personality (its first row, as "Label: values"). -->
-    <string name="channel_plays_leftovers">Plays whatever nothing else does</string>
+    <string name="channel_plays_leftovers">Plays what has no channel of its own</string>
     <string name="channel_plays_line">%1$s: %2$s</string>
     <string name="channel_plays_join">%1$s, %2$s</string>
     <string name="channel_plays_genres">Genres</string>

@@ -4,6 +4,7 @@ package tv.stationbreak.core.engine.lineup
 import tv.stationbreak.core.engine.LIB
 import tv.stationbreak.core.engine.PoolEvaluator
 import tv.stationbreak.core.engine.RatingMap
+import tv.stationbreak.core.engine.ceilingRatingOf
 import tv.stationbreak.core.engine.episode
 import tv.stationbreak.core.engine.idOf
 import tv.stationbreak.core.engine.movie
@@ -23,8 +24,9 @@ import kotlin.test.assertTrue
 /**
  * #1046: a custom channel's family cap is its number band (Tots 1 to 33, Kids 34 to 66, Teens 67 to 99; #1152), and the
  * cap holds what it airs. The ceilings: Tots TV-Y7 (level 1), Kids PG / TV-PG (level 2), Teens PG-13 / TV-14 (level 4).
- * Every title a channel airs is within its cap on every rating it carries, and a title with no readable rating (none,
- * blank, `NR`, `Approved`, a name the map does not know) never airs under any cap. A thin pool is a thin channel: a
+ * Every title a channel airs is within its cap on the rating that decides (the series rating when the series is
+ * known and rated, otherwise its own), and a title whose decisive rating the map cannot read (none, blank, `NR`,
+ * `Approved`, a name it does not know) never airs under any cap. A thin pool is a thin channel: a
  * library of nothing but above-cap titles airs nothing. The cap is a property of the channel (its number and its own
  * ceiling), so two TVs reading the same lineup schedule the same channel (ADR-0017).
  */
@@ -141,20 +143,13 @@ class FamilyCapCeilingsTest {
 
     private fun seriesOf(entry: RuleItem): RuleSeries? = entry.item.seriesId?.let { library.series[it] }
 
-    // Every rating a title carries (its own, its known series') must be one the map reads, at or under the cap.
+    // The rating that decides (grown-up-hold-16) must be one the map reads, at or under the cap.
     private fun withinCap(
         entry: RuleItem,
         level: Int,
     ): Boolean {
-        val ratings = listOf(entry.officialRating, seriesOf(entry)?.officialRating).filter { !it.isNullOrBlank() }
-        return ratings.isNotEmpty() && ratings.all { RatingMap.levelOf(it)?.let { l -> l <= level } == true }
-    }
-
-    // A kids channel (Tots) lets a known, rated series decide for its episodes (kid-hold-5): same level, series first.
-    private fun withinTotsCap(entry: RuleItem): Boolean {
-        val seriesRating = seriesOf(entry)?.officialRating?.takeIf { it.isNotBlank() }
-        val decisive = seriesRating ?: entry.officialRating
-        return !decisive.isNullOrBlank() && RatingMap.levelOf(decisive)?.let { it <= 1 } == true
+        val decisive = ceilingRatingOf(entry, seriesOf(entry))
+        return !decisive.isNullOrBlank() && RatingMap.levelOf(decisive)?.let { it <= level } == true
     }
 
     @Test
@@ -164,7 +159,7 @@ class FamilyCapCeilingsTest {
                 val aired = airs(custom(cap.number, ceiling))
                 val label = "${cap.label} at $ceiling"
                 for (entry in aired) {
-                    val ok = if (cap.level == 1) withinTotsCap(entry) else withinCap(entry, cap.level)
+                    val ok = withinCap(entry, cap.level)
                     val shown = "${entry.officialRating}, ${seriesOf(entry)?.officialRating}"
                     assertTrue(ok, "$label aired ${entry.item.id} ($shown)")
                 }
@@ -179,13 +174,10 @@ class FamilyCapCeilingsTest {
             for (ceiling in cap.ceilings) {
                 val aired = airs(custom(cap.number, ceiling))
                 for (entry in aired) {
-                    val own = entry.officialRating
-                    val shows = seriesOf(entry)?.officialRating
-                    val readable = listOf(own, shows).filter { !it.isNullOrBlank() }
-                    assertTrue(readable.isNotEmpty(), "${cap.label} at $ceiling aired a title with no rating at all")
+                    val decisive = ceilingRatingOf(entry, seriesOf(entry))
                     assertTrue(
-                        readable.all { RatingMap.levelOf(it) != null },
-                        "${cap.label} at $ceiling aired $own / $shows: a rating the map cannot read",
+                        !decisive.isNullOrBlank() && RatingMap.levelOf(decisive) != null,
+                        "${cap.label} at $ceiling aired ${entry.officialRating} / ${seriesOf(entry)?.officialRating}",
                     )
                 }
             }
