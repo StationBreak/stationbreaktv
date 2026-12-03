@@ -1,4 +1,4 @@
-<!-- generated from StationBreak/Factory@2b0bee147bf4fed729c28872733045c13146fa83; edit it in Factory, not here -->
+<!-- generated from StationBreak/Factory@76628fbf5c0d659a91fe8aa5aa43c35efa1b0b78; edit it in Factory, not here -->
 # Factory workflow
 
 How work moves in every StationBreak repo. Local Claude, cloud Claude and Grok all follow it. The repo's own `CLAUDE.md` adds to it and wins on repo details.
