@@ -7,19 +7,20 @@
 #   3. Spotless, including the build-logic included build
 #   4. detekt and unit tests of the Gradle modules the change touches, in one Gradle invocation
 # A change that touches no module, no build-logic, gradle/, gradle.properties, config/ or *.kts skips 3 and 4.
-# Sourced (by factory-check.test.sh), it only defines factory_check_tasks.
-set -euo pipefail
+# Sourced (by factory-check.test.sh), it only defines factory_check_tasks and leaves the caller's shell options alone.
 
 # Prints the Gradle tasks for steps 3 and 4 on one line, or nothing for a change that needs no Gradle.
 factory_check_tasks() { # <base> <tip>
-  local base="$1" tip="$2" files path dir module plugins build_wide=false
-  files="$(git diff --name-only "$base" "$tip")"
+  local base="$1" tip="$2" files path dir module plugins build_wide=false amazon=false
+  # Three dots: the branch's own changes. --no-renames lists a moved file's old path too, so its old module is checked.
+  files="$(git -c core.quotePath=false diff --name-only --no-renames "$base...$tip")"
   local modules=()
   while IFS= read -r path; do
     [ -n "$path" ] || continue
     case "$path" in
       build-logic/* | gradle/* | config/* | gradle.properties | *.kts) build_wide=true ;;
     esac
+    case "$path" in app/src/amazon*/* | app/src/testAmazon*/*) amazon=true ;; esac
     # Dot-directories (.github fixtures carry their own build files) are not modules.
     case "$path" in .*) continue ;; esac
     dir="$(dirname "$path")"
@@ -40,8 +41,13 @@ factory_check_tasks() { # <base> <tip>
     plugins="$(git show "$tip:$dir/build.gradle.kts")"
     case "$plugins" in
       *stationbreak.android-lib*) tasks+=("$module:detektDebug" "$module:detektDebugUnitTest" "$module:testDebugUnitTest") ;;
-      # The app has the amazon and github flavors; the github one is the debug build CI's device tests use.
-      *stationbreak.android-app*) tasks+=("$module:detektGithubDebug" "$module:detektGithubDebugUnitTest" "$module:testGithubDebugUnitTest") ;;
+      # The app has the amazon and github flavors; github (the debug build CI's device tests use) always runs, amazon when its sources change.
+      *stationbreak.android-app*)
+        tasks+=("$module:detektGithubDebug" "$module:detektGithubDebugUnitTest" "$module:testGithubDebugUnitTest")
+        if [ "$amazon" = true ]; then
+          tasks+=("$module:detektAmazonDebug" "$module:detektAmazonDebugUnitTest" "$module:testAmazonDebugUnitTest")
+        fi
+        ;;
       *stationbreak.kmp-lib*) tasks+=("$module:jvmTest" "$module:detekt" "$module:detektMainJvm" "$module:detektTestJvm") ;;
       *stationbreak.jvm-lib*) tasks+=("$module:detekt" "$module:test") ;;
     esac
@@ -59,8 +65,19 @@ factory_check_main() { # <base> <tip>
     echo "factory-check: no module or build change, Gradle skipped"
     return 0
   fi
+  case "$tasks" in
+    *Debug*)
+      if [ -z "${ANDROID_HOME:-}${ANDROID_SDK_ROOT:-}" ]; then
+        echo "factory-check: ANDROID_HOME is not set to an Android SDK, and Android modules changed. Install the SDK and set ANDROID_HOME." >&2
+        return 1
+      fi
+      ;;
+  esac
   # shellcheck disable=SC2086 # the task list is words
   nice ./gradlew --max-workers=4 $tasks
 }
 
-if [ "${BASH_SOURCE[0]}" = "$0" ]; then factory_check_main "$@"; fi
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+  set -euo pipefail
+  factory_check_main "$@"
+fi

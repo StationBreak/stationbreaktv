@@ -22,14 +22,14 @@ cd "$repo"
 git init -q .
 git config user.email t@example.test
 git config user.name t
-mkdir -p core/ui/src core/model/src core/domain/src app/src build-logic/convention docs gradle
+mkdir -p app/src/amazon core/ui/src core/model/src core/domain/src app/src build-logic/convention docs gradle
 echo 'plugins { id("stationbreak.android-lib") }' >core/ui/build.gradle.kts
 echo 'plugins { id("stationbreak.kmp-lib") }' >core/model/build.gradle.kts
 echo 'plugins { id("stationbreak.jvm-lib") }' >core/domain/build.gradle.kts
 echo 'plugins { id("stationbreak.android-app") }' >app/build.gradle.kts
 echo 'plugins {}' >build.gradle.kts
 echo 'plugins {}' >build-logic/convention/build.gradle.kts
-for f in core/ui/src/A.kt core/model/src/B.kt core/domain/src/C.kt app/src/D.kt build-logic/convention/E.kt docs/F.md; do echo x >"$f"; done
+for f in core/ui/src/A.kt core/model/src/B.kt core/domain/src/C.kt app/src/D.kt app/src/amazon/G.kt build-logic/convention/E.kt docs/F.md; do echo x >"$f"; done
 git add -A
 git commit -q -m base
 git tag base
@@ -45,28 +45,35 @@ tasks_after() {
 }
 
 spotless=":build-logic:convention:spotlessCheck"
+app_github=":app:detektGithubDebug :app:detektGithubDebugUnitTest :app:testGithubDebugUnitTest"
+app_amazon=":app:detektAmazonDebug :app:detektAmazonDebugUnitTest :app:testAmazonDebugUnitTest"
 
-out="$(tasks_after core/ui/src/A.kt)"
-[ "$out" = "spotlessCheck $spotless :core:ui:detektDebug :core:ui:detektDebugUnitTest :core:ui:testDebugUnitTest" ]
-check "tasks_for_android_lib_change" $?
+# <description> <expected output> <paths...>: the printed task list must equal the expected one.
+expect_tasks() {
+  local desc="$1" want="$2" rc=1 out
+  shift 2
+  out="$(tasks_after "$@")"
+  if [ "$out" = "$want" ]; then rc=0; else echo "  got: $out"; fi
+  check "$desc" "$rc"
+}
 
-out="$(tasks_after core/model/src/B.kt)"
-[ "$out" = "spotlessCheck $spotless :core:model:jvmTest :core:model:detekt :core:model:detektMainJvm :core:model:detektTestJvm" ]
-check "tasks_for_kmp_change" $?
+expect_tasks tasks_for_android_lib_change \
+  "spotlessCheck $spotless :core:ui:detektDebug :core:ui:detektDebugUnitTest :core:ui:testDebugUnitTest" core/ui/src/A.kt
+expect_tasks tasks_for_kmp_change \
+  "spotlessCheck $spotless :core:model:jvmTest :core:model:detekt :core:model:detektMainJvm :core:model:detektTestJvm" core/model/src/B.kt
+expect_tasks tasks_for_app_change_is_github_only "spotlessCheck $spotless $app_github" app/src/D.kt
+expect_tasks tasks_for_amazon_flavor_change "spotlessCheck $spotless $app_github $app_amazon" app/src/amazon/G.kt
+expect_tasks tasks_for_non_ascii_path_maps_to_its_module \
+  "spotlessCheck $spotless :core:ui:detektDebug :core:ui:detektDebugUnitTest :core:ui:testDebugUnitTest" "$(printf 'core/ui/src/caf\303\251.kt')"
+expect_tasks docs_only_has_no_gradle_tasks "" docs/F.md
+expect_tasks build_logic_change_runs_spotless_only "spotlessCheck $spotless" build-logic/convention/E.kt
 
 out="$(tasks_after core/domain/src/C.kt app/src/D.kt core/model/src/B.kt)"
-[ "$(wc -l <<<"$out")" -eq 1 ] \
+rc=1
+if [ "$(wc -l <<<"$out")" -eq 1 ] \
   && [[ "$out" == *":core:domain:detekt :core:domain:test"* ]] \
-  && [[ "$out" == *":app:detektGithubDebug :app:detektGithubDebugUnitTest :app:testGithubDebugUnitTest"* ]] \
-  && [[ "$out" == *":core:model:jvmTest"* ]]
-check "tasks_for_two_modules_one_invocation" $?
+  && [[ "$out" == *"$app_github"* ]] \
+  && [[ "$out" == *":core:model:jvmTest :core:model:detekt"* ]]; then rc=0; else echo "  got: $out"; fi
+check "tasks_for_two_modules_one_invocation" "$rc"
 
-out="$(tasks_after docs/F.md)"
-[ -z "$out" ]
-check "docs_only_has_no_gradle_tasks" $?
-
-out="$(tasks_after build-logic/convention/E.kt)"
-[ "$out" = "spotlessCheck $spotless" ]
-check "build_logic_change_runs_spotless_only" $?
-
-[ "$failures" -eq 0 ] || { echo "$failures check(s) failed"; exit 1; }
+if [ "$failures" -ne 0 ]; then echo "$failures check(s) failed"; exit 1; fi
