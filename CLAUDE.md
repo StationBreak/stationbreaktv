@@ -101,7 +101,7 @@ on each other or on `data:*`. `checkArchitecture` fails the build when an edge b
 - Work comes from issues labelled `ready`.
 - Before you push, follow `.claude/factory/workflow.md`. The pre-push hook (`.githooks/pre-push`) runs
   `scripts/factory-check`. Never bypass it with `--no-verify`.
-- If a `memoryhole/` checkout is present, read `memoryhole/shared/rules.md` and `memoryhole/tv/` first.
+- If a `Memoryhole` checkout sits next to this repo's main checkout (the cloud clones it to `/home/user/Memoryhole`), read its `shared/rules.md` and `tv/` first.
 - The persona for agent replies is in `.claude/factory/persona.md` (prose only).
 - The files under `.claude/factory/`, `.claude/agents/`, `.claude/skills/` and `.githooks/` are vendored from
   the Factory repo. Refresh them with `.claude/factory/bin/factory-sync`; do not edit them here.
