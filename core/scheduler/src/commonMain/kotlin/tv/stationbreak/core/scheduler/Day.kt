@@ -122,7 +122,28 @@ internal fun buildDay(
     keeps: TitleKeeps,
 ): Day = buildDayCounting(settings, items, n, films, weights, keeps, null)
 
-/** [buildDay] with a comparison counter injected into the day. A test seam, used by WhatsOnStepsTest. */
+/**
+ * Builds day [n] from [pool], which is already the day's pool **with the trim window applied** (`EpochPool.dayPool`):
+ * the day a lineup keeps. [keeps] are the keeps that window was made with. They are not applied again (the window is
+ * not idempotent: it keeps a prefix of the episodes in a rotated order, and a second pass would trim more), and are
+ * read only by the period of a rules format 6 curated day (see `CuratedPasses`), which counts a capped series at its
+ * cap. The same keeps go to [layoutTail], so a built day and its tail agree on the period. With no keeps this is
+ * [buildDay].
+ */
+@Suppress("LongParameterList") // The day's inputs, one for one.
+fun buildWindowedDay(
+    settings: SchedulerSettings,
+    pool: List<ScheduleItem>,
+    n: Long,
+    films: FilmCollections,
+    weights: TitleWeights,
+    keeps: TitleKeeps,
+): Day = buildDayCounting(settings, pool, n, films, weights, TitleKeeps.NONE, null, keeps)
+
+/**
+ * [buildDay] with a comparison counter injected into the day. A test seam, used by WhatsOnStepsTest. [keeps] window the
+ * pool; [periodKeeps] (the same by default) are the keeps the period of a version 6 day reads.
+ */
 @Suppress("LongParameterList") // buildDay's inputs plus the seam.
 internal fun buildDayCounting(
     settings: SchedulerSettings,
@@ -132,6 +153,7 @@ internal fun buildDayCounting(
     weights: TitleWeights,
     keeps: TitleKeeps,
     onCompare: (() -> Unit)?,
+    periodKeeps: TitleKeeps = keeps,
 ): Day {
     require(items.size < MAX_ITEMS) { "At most ${MAX_ITEMS - 1} items may be given, got ${items.size}" }
     require(settings.curatedPolicy != CuratedPolicy.Passes || items.size < CuratedPasses.ITEM_LIMIT) {
@@ -151,7 +173,7 @@ internal fun buildDayCounting(
     }
     val pool = EpochPool.dayPool(EpochPool.build(settings, items, n), n, keeps)
     val groups = GroupRules(films, weights)
-    val passes = CuratedPasses.of(settings, pool, n, groups, keeps)
+    val passes = CuratedPasses.of(settings, pool, n, groups, periodKeeps)
     // A version 6 day is the tail from its own start with nothing aired: one code path, and the fill indexes the cycle
     // rotated to the start run (index 0), as a tail does.
     val cycle =

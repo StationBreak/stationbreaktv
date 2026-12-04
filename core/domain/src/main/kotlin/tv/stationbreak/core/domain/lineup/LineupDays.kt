@@ -57,7 +57,7 @@ import tv.stationbreak.core.rules.Source
 import tv.stationbreak.core.scheduler.Day
 import tv.stationbreak.core.scheduler.EpochPool
 import tv.stationbreak.core.scheduler.Epochs
-import tv.stationbreak.core.scheduler.buildDay
+import tv.stationbreak.core.scheduler.buildWindowedDay
 import tv.stationbreak.core.scheduler.composedDay
 import kotlin.time.TimeSource
 
@@ -84,6 +84,12 @@ internal class ChannelDay private constructor(
     val pool: List<ScheduleItem>,
     val films: FilmCollections,
     val weights: TitleWeights,
+    /**
+     * The keeps the day's pool was windowed with (not applied again: [pool] is windowed already). Only the period of a
+     * rules format 6 curated day reads them, in the layout and in a repair's tail, so both agree (`buildWindowedDay`).
+     * Not kept on disk: a day restored from a file has none ([ChannelDay.of] with [TitleKeeps.NONE]).
+     */
+    val keeps: TitleKeeps,
     val hidden: HiddenReason?,
     val ceilingRank: Int?,
     // The built schedule of the day, worked out on first use and kept (the days are cached, so it is built once).
@@ -130,7 +136,7 @@ internal class ChannelDay private constructor(
             // And the home set of the titles the day holds only, null staying null: a file never names a title the day
             // does not air.
             val dayHomed = homed?.let { homedIn(it, dayPool) }
-            val layout = layoutOf(settings, dayPool, n, films, dayWeights, laidOut)
+            val layout = layoutOf(settings, dayPool, n, films, dayWeights, keeps, laidOut)
             return ChannelDay(
                 channel,
                 name,
@@ -139,6 +145,7 @@ internal class ChannelDay private constructor(
                 dayPool,
                 films,
                 dayWeights,
+                keeps,
                 hidden,
                 ceilingRank,
                 layout,
@@ -218,6 +225,7 @@ internal class ChannelDay private constructor(
         pool,
         films,
         weights,
+        keeps,
         hidden,
         ceilingRank,
         layout,
@@ -251,6 +259,7 @@ internal class ChannelDay private constructor(
             none,
             NO_FILMS,
             NO_WEIGHTS,
+            TitleKeeps.NONE,
             null,
             ceilingRank,
             layout,
@@ -267,12 +276,14 @@ private fun layoutOf(
     n: Long,
     films: FilmCollections,
     weights: TitleWeights,
+    keeps: TitleKeeps,
     laidOut: (n: Long, ms: Long) -> Unit,
 ): Lazy<Day> =
     lazy {
         val began = TimeSource.Monotonic.markNow()
-        // The pool is already the day's pool (windowed when the day was made), so the layout builds it with no keeps.
-        buildDay(settings, pool, n, films, weights).also {
+        // The pool is already the day's pool (windowed when the day was made), so the layout does not window it again;
+        // the keeps are for the period of a version 6 curated day only.
+        buildWindowedDay(settings, pool, n, films, weights, keeps).also {
             laidOut(n, began.elapsedNow().inWholeMilliseconds)
         }
     }

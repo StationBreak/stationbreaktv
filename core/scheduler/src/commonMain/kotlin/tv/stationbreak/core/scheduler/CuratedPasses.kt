@@ -30,16 +30,19 @@ internal object CuratedPasses {
     private const val LADDER_PARTS = 4L
 
     /**
-     * The cycle of the pass the day is in, and the run the day starts at. [length] (`L`), [periodEpochs] (`P`), [pass]
-     * (`p`) and [pos] are read by the tests only.
+     * The cycle of the pass the day is in, and the run the day starts at. [length] (`L`), [rung] (`Lr`),
+     * [periodEpochs] (`P`), [pass] (`p`), [pos] and the walk's [groups] are read by the tests only.
      */
+    @Suppress("LongParameterList") // The plan's facts, one for one.
     class Plan(
         val cycle: List<Run>,
         val startRun: Int,
         val length: Long,
+        val rung: Long,
         val periodEpochs: Long,
         val pass: Long,
         val pos: Long,
+        val groups: List<WalkGroup>,
     )
 
     /**
@@ -58,14 +61,16 @@ internal object CuratedPasses {
     /**
      * The plan of day [n], or null when the day is laid out the version 5 way: the policy is not
      * [CuratedPolicy.Passes], or the pass is 1.5 epochs or shorter. [pool] is the pool of the day after the trim
-     * window; [keeps] are the same keeps, which only the period reads.
+     * window; [keeps] are the same keeps, which only the period reads. [onStep] is a test seam (see [walkGroups]).
      */
+    @Suppress("LongParameterList") // The day's inputs, one for one, and the test seam.
     fun of(
         settings: SchedulerSettings,
         pool: List<ScheduleItem>,
         n: Long,
         groups: GroupRules,
         keeps: TitleKeeps,
+        onStep: ((WalkStep) -> Unit)? = null,
     ): Plan? {
         if (settings.curatedPolicy != CuratedPolicy.Passes) return null
         val pairUpToMs = checkNotNull(settings.curated) { "The curated order needs its tuning" }.pairUpToMs
@@ -78,15 +83,21 @@ internal object CuratedPasses {
             val cap = if (group.series) keeps[group.id] else null
             rung += group.weight * (if (cap == null) group.length else maxOf(cap, group.length))
         }
-        return if (length * 2 <= THRESHOLD_TWICE * epochMs) null else planOf(settings, passGroups, n, length, rung)
+        return if (length * 2 <= THRESHOLD_TWICE * epochMs) {
+            null
+        } else {
+            planOf(settings, passGroups, n, length, rung, onStep)
+        }
     }
 
+    @Suppress("LongParameterList") // The pass's inputs, one for one, and the test seam.
     private fun planOf(
         settings: SchedulerSettings,
         passGroups: List<PassGroup>,
         n: Long,
         length: Long,
         rung: Long,
+        onStep: ((WalkStep) -> Unit)?,
     ): Plan {
         val epochMs = settings.epochMs
         val periods = period(rung, epochMs)
@@ -96,8 +107,8 @@ internal object CuratedPasses {
         val passSeed = Epochs.seedN(Seed(settings.seed.value xor TAG), pass)
         val walk = ArrayList<WalkGroup>(passGroups.size)
         for (group in passGroups) walk.add(walkGroupOf(group, passSeed))
-        val cycle = walkGroups(walk, settings).filter { Timeline.slotMs(settings, it) <= epochMs }
-        return Plan(cycle, Timeline.startRunAt(settings, cycle, pos), length, periods, pass, pos)
+        val cycle = walkGroups(walk, settings, onStep).filter { Timeline.slotMs(settings, it) <= epochMs }
+        return Plan(cycle, Timeline.startRunAt(settings, cycle, pos), length, rung, periods, pass, pos, walk)
     }
 
     /** The period `P` in epochs: `m = ceil(Lr / E)` rounded up to a multiple of a quarter of its top power of two. */

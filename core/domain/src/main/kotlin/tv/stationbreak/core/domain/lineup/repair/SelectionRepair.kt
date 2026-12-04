@@ -28,7 +28,6 @@ import tv.stationbreak.core.model.schedule.LeftoverPolicy
 import tv.stationbreak.core.model.schedule.ScheduleBlock
 import tv.stationbreak.core.model.schedule.ScheduleContent
 import tv.stationbreak.core.model.schedule.ScheduleItem
-import tv.stationbreak.core.model.schedule.TitleKeeps
 import tv.stationbreak.core.model.schedule.TitleWeights
 import tv.stationbreak.core.scheduler.PastAiring
 import tv.stationbreak.core.scheduler.layoutTail
@@ -437,8 +436,8 @@ internal class SelectionRepair(
         val repaired = day.record?.repair != null
         return clock.time(RepairPhase.Layout) {
             val (films, weights) = sidesOf(day, pool, repaired, addedIn(s, snapshot), after)
-            // The day is built with no keeps here (its pool is already windowed, see LineupDays), so the tail has none.
-            layoutTail(day.settings, pool, day.n, films, weights, fromMs, aired, pastAirings, TitleKeeps.NONE)
+            // The pool is already windowed (see LineupDays); the day's keeps are for the period of a version 6 day.
+            layoutTail(day.settings, pool, day.n, films, weights, fromMs, aired, pastAirings, day.keeps)
         }
     }
 
