@@ -18,6 +18,7 @@ Usage:
 from __future__ import annotations
 
 import json
+import random
 import pathlib
 import sys
 from dataclasses import dataclass, field
@@ -379,14 +380,14 @@ def plan_of(st: Settings, pool, n: int, franchises: dict, weights: dict, keeps: 
 # "x is not in Best" (Grid channels): the generator runs every case under each reading and stops if they disagree.
 READINGS = {
     "unitSort": ["list index", "firstItem + list index", "firstItem + visit index"],
-    "extraEligible": ["by position", "by ID"],
+    "extraEligible": ["by ID", "by position"],
 }
 
 
 @dataclass
 class Choice:
     unit_sort: str = "list index"
-    extra_eligible: str = "by position"
+    extra_eligible: str = "by ID"
 
 
 def knapsack(cands, budget_ms, weight):
@@ -619,7 +620,7 @@ def all_choices(half: bool):
     return [Choice(u, e) for u in READINGS["unitSort"] for e in READINGS["extraEligible"]]
 
 
-def build_day(st, items, n, franchises, weights, keeps, name="?"):
+def build_day(st, items, n, franchises, weights, keeps, name="?", pin=None):
     pool = trim(epoch_pool(st, items, n), n, keeps)
     plan = plan_of(st, pool, n, franchises, weights, keeps)
     S = st.epoch_start(n)
@@ -628,23 +629,33 @@ def build_day(st, items, n, franchises, weights, keeps, name="?"):
         return pool, plan, [(S, E, "slate", None)]
     gk = lambda it: group_of(it, franchises)  # noqa: E731
     results = []
-    for ch in all_choices(plan.passes):
+    choices = all_choices(plan.passes)
+    for ch in choices:
         if plan.passes:
             rotated = plan.cycle[plan.start_run:] + plan.cycle[:plan.start_run]
             results.append(layout(st, rotated, 0, S, E, gk, [], True, ch))
         else:
             results.append(layout(st, plan.cycle, 0, S, E, gk, [], False, ch))
-    check_readings(name, results)
+    check_readings(name, choices, results, pin)
     return pool, plan, results[0]
 
 
-def check_readings(name, results):
-    for r in results[1:]:
-        if r != results[0]:
-            raise SystemExit(f"case {name!r} depends on a reading the spec leaves open: pick a fixture that does not")
+def check_readings(name, choices, results, pin=None):
+    """The first choice is the format's reading. A case either agrees under every reading, or pins one question:
+    pin "unit" (the sort of a unit's members) or "extra" (eligibility of the extra item) must make every other reading
+    of that question give other blocks."""
+    base = results[0]
+    for ch, r in zip(choices[1:], results[1:]):
+        other_unit = ch.unit_sort != choices[0].unit_sort
+        other_extra = ch.extra_eligible != choices[0].extra_eligible
+        pinned = (pin == "unit" and other_unit and not other_extra) or (pin == "extra" and other_extra and not other_unit)
+        if pinned and r == base:
+            raise SystemExit(f"case {name!r} is meant to pin {pin} but {ch} gives the same day")
+        if not pin and r != base:
+            raise SystemExit(f"case {name!r} depends on a reading: pin it or pick another fixture")
 
 
-def build_tail(st, pool, n, franchises, weights, keeps, from_ms, aired_ids, past, name="?"):
+def build_tail(st, pool, n, franchises, weights, keeps, from_ms, aired_ids, past, name="?", pin=None):
     plan = plan_of(st, pool, n, franchises, weights, keeps)
     S = st.epoch_start(n)
     E = S + st.epoch_ms
@@ -670,8 +681,9 @@ def build_tail(st, pool, n, franchises, weights, keeps, from_ms, aired_ids, past
         cycle = [r for r in plan.cycle if not all(i.id in aired_ids for i in r)] or plan.cycle
     if not cycle:
         return [(from_ms, E, "slate", None)]
-    results = [layout(st, cycle, 0, from_ms, E, gk, past, plan.passes, ch) for ch in all_choices(plan.passes)]
-    check_readings(name, results)
+    choices = all_choices(plan.passes)
+    results = [layout(st, cycle, 0, from_ms, E, gk, past, plan.passes, ch) for ch in choices]
+    check_readings(name, choices, results, pin)
     return results[0]
 
 
@@ -813,8 +825,8 @@ def plan_json(plan: Plan):
     }
 
 
-def day_case(name, note, st, items, n, franchises, weights, keeps):
-    pool, plan, blocks = build_day(st, items, n, franchises, weights, keeps, name)
+def day_case(name, note, st, items, n, franchises, weights, keeps, pin=None):
+    pool, plan, blocks = build_day(st, items, n, franchises, weights, keeps, name, pin)
     S = st.epoch_start(n)
     E = S + st.epoch_ms
     assert blocks[0][0] == S and blocks[-1][1] == E
@@ -840,6 +852,36 @@ def summary(plan: Plan) -> str:
         f"L = {plan.length // MS_MIN} min, Lr = {plan.rung // MS_MIN} min, P = {plan.P}, k = {plan.k}, p = {plan.p}, "
         f"d = {plan.d}, startRun = {plan.start_run}/{len(plan.cycle)}"
     )
+
+
+def pin_unit_fixture():
+    """A pool found by search (seed 55): the off-grid fill takes several episodes of one series, and the members of that
+    unit lie on both sides of the wrap of the rotated list, so reading (a) of The end of the day differs from (b), (c)."""
+    r = random.Random(55)
+    its, w = [], {}
+    for t in range(r.randint(2, 4)):
+        eps, sid = series_items(10 + t, r.randint(3, 6), r.choice([6, 7, 8, 9]) * MS_MIN, 0x100 * (t + 1))
+        its += eps
+        if r.random() < 0.5:
+            w[sid] = r.choice([2, 3])
+    k = 0
+    while sum(i.rt for i in its) * max(w.values() or [1]) < 40 * MS_HOUR:
+        k += 1
+        its.append(Item(hid(0x900, k), "movie", r.randint(80, 130) * MS_MIN))
+    st = Settings(seed=r.randint(1, 10**6), aligned=False)
+    return st, its, w, r.randint(20760, 20900)
+
+
+def pin_extra_fixture():
+    """A pool found by search (seed 2849): a grid day whose best fit leaves 30 minutes, and the extra pass finds a
+    second weight copy of an ID that is already in Best. By ID it is not eligible; by position it would be."""
+    r = random.Random(2849)
+    its = [Item(hid(0x900, k), "movie", r.randint(155, 175) * MS_MIN) for k in range(1, r.randint(3, 9))]
+    its += [Item(hid(0x700, k), "movie", r.randint(61, 90) * MS_MIN) for k in range(1, r.randint(110, 150))]
+    xs = [Item(hid(0x800, k), "movie", r.randint(18, 29) * MS_MIN) for k in range(1, r.randint(2, 4))]
+    its += xs
+    st = Settings(seed=r.randint(1, 10**6), aligned=True)
+    return st, its, {x.id: 2 for x in xs}, r.randint(20760, 20900)
 
 
 def lineup_file():
@@ -900,6 +942,10 @@ def lineup_file():
     add("one-hour epoch, aligned: a pair with a slot over the epoch is left out", "Two 31-minute episodes pair (62 min) and take a 90-minute slot on a 30-minute grid, longer than the 60-minute epoch: left out of the cycle and of L, but the walk's clock still counts it.", one, pair_eps + short_films, 20791, {}, {}, keep_none)
     two = Settings(seed=3, aligned=False, epoch_hours=1, start="06:00")
     add("one-hour epoch, off the grid: spread end with breaks", "Short epoch, no grid: the end of the hour is filled and spread.", two, pair_eps + short_films, 20791, {}, {}, keep_none)
+    st, its, w, n = pin_unit_fixture()
+    add("off the grid, a unit straddles the wrap of the fill list (pins the unit order)", "The fill places several episodes of one series as one unit; they lie on both sides of the wrap of the rotated list, and the unit's order is the order of their indexes in that list (0 = the start run), not the order from the fill's start.", st, its, n, {}, w, keep_none, "unit")
+    st, its, w, n = pin_extra_fixture()
+    add("aligned, a weight copy of an ID in Best is not the extra item (pins by ID)", "Best holds one copy of a weight-2 short and 30 minutes are left; the second copy would fit, but it is in Best by ID, so it is not eligible and no extra item is added.", st, its, n, {}, w, keep_none, "extra")
     return cases
 
 

@@ -321,6 +321,8 @@ class RulesFormatDocTest {
             "key-order-v6.json",
             "repair-tail-v6.json",
             "frozen from the first build that reads it",
+            "the member's 0-based position in the rotated list the day lays out (index 0 = the start run)",
+            "a weight copy of an ID that is in Best counts as in Best",
         )) {
             assertTrue(needle in flat, "missing: $needle")
         }

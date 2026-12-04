@@ -1073,8 +1073,11 @@ indexed over one list, the same for a day and a tail:
   tail. `items` is the number of items in that list.
 - `firstItem` is the number of items in the runs before the first run that did not fit.
 - The fill starts at `(firstItem + floorDiv(items, 2)) mod items`: half a list away.
-- A group's fill members are sorted **ascending by `(firstItem + v) mod items`**, with `v` the member's index in the rotated
-  list. "Cycle order" in the fill means this rotated order.
+- A group's fill members (the items of one unit) are sorted **ascending by `v`**, where `v` is the member's 0-based position
+  in the rotated list the day lays out (index 0 = the start run). It is the position in the list, not the position in the
+  visit, and `firstItem` plays no part. "Cycle order" in the fill means this rotated order. Example: with `items` = 10 and
+  `firstItem` = 3, the fill starts at list position 8 and visits 8, 9, 0, 1, ...; a unit whose members are at list positions
+  9 and 1 is placed as position 1, then position 9, although the fill reaches 9 first.
 
 A built day is therefore equal to a tail from its start with nothing aired, by construction. Breaks and the rest of the
 planned end are as in version 5.
@@ -1800,7 +1803,8 @@ Extra pass: lay Best out from c (each item at nextMark of the end before it) and
   Scan V in order and take the first eligible item x with from + runtime(x) <= E. Add it after Best (it always comes
   after every position of Best in the visit, so the selection stays ascending). At most one item
   is added, and none when no eligible item fits.
-  Eligible: shuffle, curated: x is not in Best. Other modes: the number of visit items of x's group before x equals the
+  Eligible: shuffle, curated: x is not in Best, **by item ID** (a weight copy of an ID that is in Best counts as in Best,
+  whatever its position). Other modes: the number of visit items of x's group before x equals the
   number of Best items of that group (x is the next item of its group, so nothing of a group is skipped before it).
 First fit: steps 1 and 2 of The planned end of the day over the whole visit (no cap; the group rule in the ordered modes).
 Keep first fit if, laid out the same way, it ends strictly later than Best with the extra item; otherwise keep Best with
