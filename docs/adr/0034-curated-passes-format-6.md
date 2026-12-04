@@ -249,14 +249,32 @@ that cannot read it. The release tag is assigned at release time (`release:fire-
 
 **How PR 4 does it.** `ChannelRules.newRulesWriteVersion` has the floor of 6 in every mode; `StarterCatalog.VERSION` is 33
 (starters resolve at 6 through the catalog-4 path: a keeper holds today's rules in `previousRules`, any other starter
-switches at once). The move test is `FormatSixMove.passes` in `core:rules`, a pure function. The marker is a small file
-next to the lineup file (`<server>/<user>.json.move`, written with the staged writer, the first start's instant), read
-through `LineupStore.moveMarker` and set in memory on `Lineup.moveMarkerMs` (never encoded). A custom channel, and an
+switches at once). The move test is `FormatSixMove.passes` in `core:rules`, a pure function, worked out once per rules
+instance (`ChannelRules.atFormat6`). The marker is **per device and per account**: this TV's first start of the release
+that writes 6, a small file next to the lineup file (`<server>/<user>.json.move`, written with the staged writer), read
+through `LineupStore.moveMarker`. It is **not a field of `Lineup`**: the service entry asks for it once per session and
+keeps the answer, a failure included, so a session never changes its mind, and passes it as a parameter (`rulesAt`,
+`Lineup.rolled`, the day build, the play key, the day input; `Revisioned.moveMarkerMs`). A custom channel, and an
 **edited starter** (the catalog never re-resolves it and it holds no previous rules, so it follows the custom rule), reads
-as 6 for a day that starts after the marker (`Lineup.rulesAt`, used by every day build, the play key and the day input),
-and `Lineup.rolled` stores the move once the channel's own day has started after the marker. An unedited starter is
-never moved by the marker. A keeper's `previousRules` is never touched. The seq 0 fixes of a starter whose rules for
-today changed at once are dropped in the same save (`TodayRepairs.withoutBuiltFixes`, which clears `lostCheck`).
+as 6 for a day that starts after the marker, and `rolled` stores the move once the channel's own day has started after the
+marker. An unedited starter is never moved by the marker. A keeper's `previousRules` is never touched. The seq 0 fixes of
+a starter whose rules for today changed at once are dropped in the same save (`TodayRepairs.withoutBuiltFixes`, which
+clears `lostCheck`), and so are those of the coming days of a custom channel or edited starter that moves at the marker
+(`withoutMovedDays`, as the lineup is read), because an older build recorded them over days now laid out as 6.
+
+**A clock that was wrong.** A stored marker later than now plus the longest epoch (24 hours), or earlier than the build
+date, or that does not read, was written under a wrong clock and is replaced; nothing is recorded while the clock reads
+before the build date (`MoveMarkerClock`). A marker that cannot be read or written is no marker, and nothing moves.
+
+**Per device, not per account.** Two TVs on one account have two markers, so their custom channels can switch to 6 on
+different days: the lineup file is per device. This is accepted, Android-first. After a
+downgrade to a build that does not know the marker, the `.move` file stays where it is and a later upgrade reads it
+again, so a channel the downgraded build still held at 5 moves at the first boundary after that upgrade, not a day later.
+
+**Downgrade safety.** Before the first save that holds rules at 6 the lineup file as it stands is kept as
+`<name>.v<N>-rules6.bak` (N its lineup version; the first copy is never replaced; `forget` removes it). The file a moved
+channel is saved in has exactly the key set an older reader knows, so it is shown as "update required" and kept, never
+set aside.
 
 **What moves (decisions 7 to 10).** With the gate open:
 
@@ -300,9 +318,9 @@ once, because its input changes.
   **The one-time move must not touch a keeper's `previousRules`.** "Never cut a playing show" holds for starters only up to
   `KEEPER_COPIES`: a starter beyond that cap switches at once, as in ADR-0027.
 - **Custom channels move at a stored move boundary, not on read.** There is no lineup schema change and no `previousRules`
-  on a custom source. The **move marker** is one boundary per account, written durably on the first start of the release
-  that writes 6. It equals the first broadcast-day boundary after that start (per channel's own day start). It is stored
-  **outside the lineup file**, in an app-side per-account store (for example DataStore keyed by account), so an old build
+  on a custom source. The **move marker** is one boundary per device and account, written durably on the first start of the
+  release that writes 6. It equals the first broadcast-day boundary after that start (per channel's own day start). It is stored
+  **outside the lineup file**, in an app-side per-account store (a small file beside the lineup file), so an old build
   ignores it. A custom channel at 1 to 5 that passes the move test is **read as 6 for days that start at or after the
   marker**: a pure function of (stored lineup, marker, day), deterministic across restarts, with no running roll needed. A
   custom channel on air at the first start keeps its file until the marker. From the marker on, the read, import and save

@@ -23,7 +23,8 @@ class MoveMarkerTest {
             .starter.rules
             .copy(formatVersion = version)
 
-    private fun custom(version: Int): Lineup = planned.withChannel("alpha") { it.copy(source = ChannelSource.Custom(atVersion(version))) }
+    private fun custom(version: Int): Lineup =
+        planned.withChannel("alpha") { alpha -> alpha.copy(source = ChannelSource.Custom(atVersion(version))) }
 
     private fun Lineup.version() = (channel("alpha").source as ChannelSource.Custom).rules.formatVersion
 
@@ -33,7 +34,8 @@ class MoveMarkerTest {
         assertSame(lineup, lineup.rolled(firstStart, firstStart), "first start mid-day: still v5")
         assertSame(lineup, lineup.rolled(nextDayStart - 1, firstStart), "a restart before the boundary: still v5")
         assertEquals(6, lineup.rolled(nextDayStart, firstStart).version(), "at the boundary")
-        assertEquals(6, lineup.rolled(nextDayStart + 20 * hour, firstStart).version(), "off across it, first start next afternoon")
+        val nextAfternoon = nextDayStart + 20 * hour
+        assertEquals(6, lineup.rolled(nextAfternoon, firstStart).version(), "off across it, first start next afternoon")
     }
 
     @Test

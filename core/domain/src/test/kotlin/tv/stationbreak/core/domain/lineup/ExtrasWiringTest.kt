@@ -377,6 +377,9 @@ class ExtrasWiringTest {
         val calls = mutableListOf<String>()
         var failCopy = false
 
+        // The calls but for the copy before the first rules at 6 (ADR-0034), which these tests are not about.
+        fun upgradeCalls() = calls.filterNot { it.endsWith("-rules6") }
+
         override suspend fun save(
             account: tv.stationbreak.core.domain.LibraryAccount,
             bytes: ByteArray,
@@ -412,7 +415,7 @@ class ExtrasWiringTest {
             tv.refresh(ACCOUNT, LIBRARIES)
             tv.refresh(ACCOUNT, LIBRARIES)
 
-            assertEquals(listOf("keepCopy:v1", "save", "save"), files.calls)
+            assertEquals(listOf("keepCopy:v1", "save", "save"), files.upgradeCalls())
             assertContentEquals(old, files.inner.keptCopy(ACCOUNT, "v1"))
         }
 
@@ -432,7 +435,7 @@ class ExtrasWiringTest {
             tv.refresh(ACCOUNT, LIBRARIES)
             tv.refresh(ACCOUNT, LIBRARIES)
 
-            assertEquals(listOf("keepCopy:v2", "save", "save"), files.calls)
+            assertEquals(listOf("keepCopy:v2", "save", "save"), files.upgradeCalls())
             assertContentEquals(old, files.inner.keptCopy(ACCOUNT, "v2"))
             assertEquals(null, files.inner.keptCopy(ACCOUNT, "v1"))
         }
@@ -446,7 +449,9 @@ class ExtrasWiringTest {
 
             tv.refresh(ACCOUNT, LIBRARIES)
 
-            assertEquals(listOf("save"), files.calls)
+            assertEquals(listOf("save"), files.upgradeCalls())
+            // The rules in it are re-resolved at 6 by this save, so the file is kept as it stands first (ADR-0034).
+            assertEquals(listOf("keepCopy:v3-rules6", "save"), files.calls)
         }
 
     @Test
@@ -459,7 +464,7 @@ class ExtrasWiringTest {
             tv.refresh(ACCOUNT, LIBRARIES)
 
             assertTrue(LineupEvent.BackupFailed in events)
-            assertEquals(listOf("keepCopy:v1", "save"), files.calls)
+            assertEquals(listOf("keepCopy:v1", "save"), files.upgradeCalls())
         }
 
     @Test

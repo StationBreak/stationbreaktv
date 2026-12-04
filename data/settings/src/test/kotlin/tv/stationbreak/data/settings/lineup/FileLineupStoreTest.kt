@@ -138,7 +138,10 @@ class FileLineupStoreTest {
     private val day = 86_400_000L
     private val start = MoveMarkerClock.FLOOR_MS + 10 * day
 
-    private fun markerPath(account: LibraryAccount) = files.held.keys.single { it.endsWith(".move") && it.contains(account.user.value) }
+    private fun markerPath(account: LibraryAccount): String {
+        val user = account.user.value
+        return files.held.keys.single { it.endsWith(".move") && it.contains(user) }
+    }
 
     @Test
     fun theMoveMarkerIsTheFirstInstantAndNeverMoves() =
@@ -174,7 +177,8 @@ class FileLineupStoreTest {
             // Junk, a time before this build existed, and one far ahead of now are all replaced.
             assertEquals(start, store.moveMarker(one, start)!!)
             val path = markerPath(one)
-            for (wrong in listOf("junk", "0", (start + 3 * day).toString(), (MoveMarkerClock.FLOOR_MS - 1).toString())) {
+            val beforeTheBuild = (MoveMarkerClock.FLOOR_MS - 1).toString()
+            for (wrong in listOf("junk", "0", (start + 3 * day).toString(), beforeTheBuild)) {
                 files.held[path] = wrong.encodeToByteArray()
                 assertEquals(wrong, start + 1, store.moveMarker(one, start + 1)!!)
             }

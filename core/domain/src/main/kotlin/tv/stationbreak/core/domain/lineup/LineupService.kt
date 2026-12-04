@@ -215,8 +215,11 @@ class LineupService internal constructor(
          */
         @Volatile var moveMarkerMs: Long? = null
 
-        /** True once the copy of the file before its first rules at format 6 was kept (or was already there). */
-        @Volatile var rules6Copied = false
+        /**
+         * Whether the file on disk holds rules at format 6, as the last read of it found; null when this entry has only
+         * written it. The copy before the first rules at 6 ([keepRules6Copy]) is kept only while this is false.
+         */
+        @Volatile var rules6OnDisk: Boolean? = null
 
         /** True once the store was asked for [moveMarkerMs], whatever it answered. Written under [mutex]. */
         @Volatile var markerAsked = false
@@ -354,8 +357,9 @@ class LineupService internal constructor(
             val start = startOf(owner, entry)
             entry.writable = start.save
             val (planned, meta) = planned(owner, account, libraries, start, sinceDayStart = rebuildDays)
+            val record = switchedNow(start.current, planned, start.repairs, entry.moveMarkerMs)
             val saving =
-                recordSaved(owner, entry, planned, meta, switchedNow(start.current, planned, start.repairs, entry.moveMarkerMs), savedSeq)
+                recordSaved(owner, entry, planned, meta, record, savedSeq)
             // A refresh whose save failed does not publish what it planned (Phil's decision on #648): the lineup
             // still on disk stays the one in use, so the screen matches what is saved, and the next refresh plans
             // again (the planned meta was never published, so it still looks out of date). With no lineup to keep
@@ -1171,7 +1175,7 @@ class LineupService internal constructor(
                     val stored = store.load(owner.key)
                     val decoded = (stored as? StoredBytes.Present)?.let { LineupCodec.decode(it.bytes) }
                     if (decoded is LineupCodec.Decoded.Loaded && owner.owns(decoded.lineup)) {
-                        entry.disk = Disk.Version(decoded.fileVersion)
+                        noteDisk(entry, decoded)
                         droppedUnreadableRecord(owner, entry, decoded)
                         entry.writable = true
                         publish(entry, decoded.lineup, decoded.meta, comingFixesDropped(entry, decoded))
@@ -1251,7 +1255,7 @@ class LineupService internal constructor(
     ): RecordReset =
         when {
             decoded is LineupCodec.Decoded.Loaded && owner.owns(decoded.lineup) -> {
-                entry.disk = Disk.Version(decoded.fileVersion)
+                noteDisk(entry, decoded)
                 noteFormats(entry, decoded)
                 if (empty) {
                     emptied(owner, entry, decoded)
@@ -1454,7 +1458,7 @@ class LineupService internal constructor(
                 val decoded = stored?.let { LineupCodec.decode(it.bytes) } as? LineupCodec.Decoded.Loaded
                 val due = decoded?.takeIf { it.upgradedRules > 0 && owner.owns(it.lineup) }
                 val held = entry.state.value?.takeIf { it.writable && entry.writable }
-                if (decoded != null && owner.owns(decoded.lineup)) entry.disk = Disk.Version(decoded.fileVersion)
+                if (decoded != null && owner.owns(decoded.lineup)) noteDisk(entry, decoded)
                 if (due != null && held != null) {
                     val repairs = savedWithRecord(owner, entry, held.lineup, held.meta, held.repairs, savedSeq)
                     if (repairs !== held.repairs) entry.set(held.copy(repairs = repairs))
@@ -1498,7 +1502,8 @@ class LineupService internal constructor(
         }.map { held ->
             val nowMs = clock.now().toEpochMilliseconds()
             val day = held?.let { nextBoundary(it.lineup, nowMs) } ?: 0L
-            val found = held?.let { playKeys.keysOf(it.revision, day) { days.playKeysOf(it.lineup, nowMs, it.moveMarkerMs) } }
+            val found =
+                held?.let { playKeys.keysOf(it.revision, day) { days.playKeysOf(it.lineup, nowMs, it.moveMarkerMs) } }
             val keys = found.orEmpty()
             held
                 ?.lineup
@@ -1701,7 +1706,7 @@ class LineupService internal constructor(
                 val lineup = decoded.lineup
                 if (owner.owns(lineup)) {
                     // Before anything saves (the unreadable record's rewrite below does): this is the version on disk.
-                    entry.disk = Disk.Version(decoded.fileVersion)
+                    noteDisk(entry, decoded)
                     noteFormats(entry, decoded)
                     droppedUnreadableRecord(owner, entry, decoded)
                     Start(lineup, decoded.meta, true, repairs = comingFixesDropped(entry, decoded))
@@ -1880,7 +1885,7 @@ class LineupService internal constructor(
                     is LineupCodec.Decoded.Loaded -> {
                         val ours = owner.owns(decoded.lineup)
                         if (ours) {
-                            entry.disk = Disk.Version(decoded.fileVersion)
+                            noteDisk(entry, decoded)
                         } else {
                             // Another account's lineup stands there: not written over, and said so, as `startOf` does.
                             report(LineupEvent.UnreadableLeftAlone)
@@ -1920,17 +1925,28 @@ class LineupService internal constructor(
         }
     }
 
+    // What the entry knows of the file a read just decoded: its version, and whether it already holds rules at 6.
+    private fun noteDisk(
+        entry: Entry,
+        decoded: LineupCodec.Decoded.Loaded,
+    ) {
+        entry.disk = Disk.Version(decoded.fileVersion)
+        entry.rules6OnDisk = RulesFormats.of(decoded.lineup, 0).v6 > 0
+    }
+
     // ADR-0034, downgrade safety: every channel that moves to format 6 shows "update required" on a build that stops at
     // 5, so before the first save that holds rules at 6 the file as it stands is kept under `v<N>-rules6` (N the
-    // lineup file version on disk; the store keeps the first copy and never replaces it). Once per entry.
+    // lineup file version on disk; the store keeps the first copy and never replaces it). Only while the file read last
+    // holds none.
     private suspend fun keepRules6Copy(
         owner: Owner,
         entry: Entry,
         lineup: Lineup,
     ) {
         val disk = entry.disk
-        if (entry.rules6Copied || disk !is Disk.Version || RulesFormats.of(lineup, 0).v6 == 0) return
-        if (store.keepCopy(owner.key, "v${disk.value}$RULES6_COPY")) entry.rules6Copied = true else report(LineupEvent.BackupFailed)
+        if (entry.rules6OnDisk != false || disk !is Disk.Version || RulesFormats.of(lineup, 0).v6 == 0) return
+        val kept = store.keepCopy(owner.key, "v${disk.value}$RULES6_COPY")
+        if (kept) entry.rules6OnDisk = true else report(LineupEvent.BackupFailed)
     }
 
     // The write, after which the entry knows the file is [version]: a save that fails, or is cut off after the bytes

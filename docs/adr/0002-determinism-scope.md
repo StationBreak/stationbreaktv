@@ -71,6 +71,12 @@ Rules format 5 (the spread day end) adds no stored state. A day is still a funct
 app version. See `docs/superpowers/specs/2026-11-13-spread-day-end-design.md` and
 [ADR-0027](0027-v5-release-rule.md).
 
+## Note (2026-12-04): a format move is a recorded per-TV input
+
+Rules format 6 (ADR-0034) moves a custom channel at a marker, the instant of that TV's first start of the release that
+writes 6, kept outside the lineup file. Two TVs on one account can therefore lay out a custom channel under different
+formats for more than a day. Starters move through the catalog, which every TV on the account reads alike.
+
 ## Addendum (2026-11-23): product names ([#1101](https://github.com/StationBreak/stationbreaktv/issues/1101))
 
 This record keeps the names of its date. Since [#1100](https://github.com/StationBreak/stationbreaktv/issues/1100) the

@@ -440,7 +440,8 @@ internal class LineupDays(
             val reads = !starting && (channel.source is ChannelSource.Leftovers || isCurated(channel, start))
             val curation =
                 if (reads) curations.getOrPut(start) { curationOf(lineup, start, curatedOn[start].orEmpty()) } else null
-            Scheduled(channel, settings, n, extrasFromMs != null && start >= extrasFromMs, curation, starting, moveMarkerMs)
+            val extras = extrasFromMs != null && start >= extrasFromMs
+            Scheduled(channel, settings, n, extras, curation, starting, moveMarkerMs)
         }
     }
 
@@ -658,12 +659,14 @@ internal class LineupDays(
             val forDay =
                 when {
                     day != null && source is ChannelSource.Starter -> {
-                        channel.copy(source = source.withRulesNow(checkNotNull(dayRulesAt(moveMarkerMs, source, day.first))))
+                        val rules = checkNotNull(dayRulesAt(moveMarkerMs, source, day.first))
+                        channel.copy(source = source.withRulesNow(rules))
                     }
 
                     // A custom channel moved by the marker changes its key at the boundary (ADR-0034).
                     day != null && source is ChannelSource.Custom -> {
-                        channel.copy(source = ChannelSource.Custom(checkNotNull(dayRulesAt(moveMarkerMs, source, day.first))))
+                        val rules = checkNotNull(dayRulesAt(moveMarkerMs, source, day.first))
+                        channel.copy(source = ChannelSource.Custom(rules))
                     }
 
                     else -> {
@@ -1445,7 +1448,8 @@ internal class LineupDays(
 
         private fun ruledDay(s: Scheduled): ChannelDay {
             val snapshot = snapshotOf(s.cut)
-            val rules = rulesAt(s.channel, s.dayStartMs, snapshot, s.moveMarkerMs) ?: return householdOffDay(s, snapshot)
+            val rules =
+                rulesAt(s.channel, s.dayStartMs, snapshot, s.moveMarkerMs) ?: return householdOffDay(s, snapshot)
             val curation = s.curation
             return if (curation != null && s.isCuratedDay()) {
                 curatedDay(s, curation, rules, snapshot)

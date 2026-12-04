@@ -91,6 +91,12 @@ internal class SelectionRepairEqualityTest {
         // The SHA-256 of the lineup file stored after each step of each scenario, as the reference records it.
         // grown-up-hold-16 moved the catalog scenarios: the reference builds days through the live ceiling, which now
         // places an episode by its series rating. The hand scenarios did not move.
+        // Catalog 33 and rules format 6 (#1278, PR 4) moved the nine catalog scenarios again, and only for three
+        // reasons, checked by decoding the stored files of each step under three builds: with the format 6 gate shut
+        // at catalog 32 the digests are the ones above to the byte; shut at catalog 33 only `catalogVersion` differs;
+        // with the gate open only every starter's `formatVersion` (5 to 6) and the kept blocks of the repaired days of
+        // curated starters (a pool over 1.5 epochs plays in passes) differ. A custom channel, a leftovers channel and
+        // the hand scenarios (no catalog starters) are as they were.
         val GOLDEN: Map<String, List<String>> =
             mapOf(
                 "catalog: untick the 250-item library, days laid out" to
