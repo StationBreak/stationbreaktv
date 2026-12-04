@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
+package tv.stationbreak.core.rules
+
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+/** The move test and the one-time move to format 6 (docs/adr/0034-curated-passes-format-6.md, "What moves"). */
+class FormatSixMoveTest {
+    private fun at(
+        version: Int,
+        mode: String,
+    ) = minimalRules()
+        .with("formatVersion", JsonPrimitive(version))
+        .with("ordering", obj("mode" to JsonPrimitive(mode)))
+
+    private fun rules(file: JsonObject) = readOk(file.text())
+
+    // The ordering modes each version knows.
+    private val modes =
+        mapOf(
+            "shuffle" to 1,
+            "chronological" to 1,
+            "rotation" to 2,
+            "inOrder" to 2,
+            "curated" to 3,
+        )
+
+    @Test
+    fun everyModeAtEveryVersionMovesToSixOnce() {
+        for ((mode, from) in modes) {
+            for (version in from..5) {
+                val before = rules(at(version, mode))
+                assertTrue(FormatSixMove.passes(before), "$mode at $version")
+                val moved = before.movedToFormat6()
+                assertEquals(6, moved.formatVersion, "$mode at $version")
+                assertEquals(before.copy(formatVersion = 6), moved, "nothing but the version changes")
+                assertSame(moved, moved.movedToFormat6(), "a second move changes nothing")
+                assertFalse(FormatSixMove.passes(moved), "a 6 file is not a candidate")
+            }
+        }
+    }
+
+    @Test
+    fun aFileWithNoOrderingMovesToo() {
+        assertEquals(6, rules(minimalRules()).movedToFormat6().formatVersion)
+    }
+
+    @Test
+    fun aVersion6FileIsLeftAlone() {
+        val six = rules(at(6, "curated"))
+        assertSame(six, six.movedToFormat6())
+    }
+
+    @Test
+    fun aV1FileWithDormantFiltersStaysAt1() = staysPut(minimalRules().with("filters", obj("genres" to array(JsonPrimitive("Drama")))), 1)
+
+    @Test
+    fun aV1FileWithADormantCapsAndATwelveHourEpochStaysAt1() =
+        staysPut(
+            minimalRules()
+                .with("ordering", obj("mode" to JsonPrimitive("shuffle"), "caps" to obj("series" to JsonPrimitive(2))))
+                .with(
+                    "timing",
+                    obj(
+                        "epochHours" to JsonPrimitive(12),
+                        "broadcastDay" to obj("utcOffsetMinutes" to JsonPrimitive(0)),
+                    ),
+                ),
+            1,
+        )
+
+    @Test
+    fun aV2FileWithADormantInvalidPairUpStaysAt2() =
+        staysPut(
+            minimalRules()
+                .with("formatVersion", JsonPrimitive(2))
+                .with(
+                    "ordering",
+                    obj("mode" to JsonPrimitive("rotation"), "pairUpToMinutes" to JsonPrimitive(-5)),
+                ),
+            2,
+        )
+
+    @Test
+    fun aV2FileWithARepeatGapExtraStaysAt2() =
+        staysPut(
+            minimalRules()
+                .with("formatVersion", JsonPrimitive(2))
+                .with(
+                    "ordering",
+                    obj("mode" to JsonPrimitive("inOrder"), "repeatGapMinutes" to JsonPrimitive(90)),
+                ),
+            2,
+        )
+
+    @Test
+    fun aV1FileWithATopLevelFiltersExtraStaysAt1() =
+        staysPut(minimalRules().with("filters", obj("tags" to array(JsonPrimitive("Tag A")))), 1)
+
+    @Test
+    fun anUnknownFieldNobodyKnowsDoesNotStopTheMove() {
+        val before = rules(at(5, "shuffle").with("futureField", JsonPrimitive(1)))
+        assertEquals(6, before.movedToFormat6().formatVersion)
+        assertEquals(setOf("futureField"), before.movedToFormat6().extras.keys)
+    }
+
+    // A file that fails the test keeps its version, and the test is a plain function: no exception, no decode.
+    private fun staysPut(
+        file: JsonObject,
+        version: Int,
+    ) {
+        val before = rules(file)
+        assertEquals(version, before.formatVersion)
+        assertFalse(FormatSixMove.passes(before))
+        assertSame(before, before.movedToFormat6())
+        assertEquals(RulesWriter.write(before), RulesWriter.write(before.movedToFormat6()), "byte for byte")
+    }
+
+    @Test
+    fun aMoveGivesTheBehavioursOfFormats4And5() {
+        val studio = source("studio", "name" to JsonPrimitive("Studio A"))
+        val three = rules(minimalRules().with("formatVersion", JsonPrimitive(3)).with("exclusions", array(studio)))
+        assertFalse(three.matchesStudiosByFold2)
+        assertFalse(three.spreadsDayEnd)
+        val moved = three.movedToFormat6()
+        assertTrue(moved.matchesStudiosByFold2, "a file at 3 picks up studio fold 2")
+        assertTrue(moved.spreadsDayEnd)
+        val four = rules(at(4, "shuffle"))
+        assertFalse(four.spreadsDayEnd)
+        assertTrue(four.movedToFormat6().spreadsDayEnd, "a file at 4 picks up the spread end")
+        val two = rules(at(2, "rotation"))
+        assertTrue(two.movedToFormat6().spreadsDayEnd && two.movedToFormat6().matchesStudiosByFold2, "a file at 2: both")
+    }
+}

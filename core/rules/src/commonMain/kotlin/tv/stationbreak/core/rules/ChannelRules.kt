@@ -106,8 +106,9 @@ data class ChannelRules(
     /**
      * The version new rules are written at (ADR-0027, ADR-0022's addendum): a channel made in the app (from scratch or
      * copied from another channel's rules, said at [previousVersion]) and a resolved starter. It is [writeVersion]
-     * with one floor, [SpreadDayEnd.FORMAT_VERSION], so new rules are always written at 5 and spread the end of the
-     * day. This and [writeVersion] are the one version policy: an edit of stored rules uses [writeVersion] alone.
+     * with one floor: [CuratedAcrossDays.FORMAT_VERSION] (6, ADR-0034) once the writer gate [format6Gate] has passed,
+     * else [SpreadDayEnd.FORMAT_VERSION] (5, ADR-0027). So new rules are written at the floor in every ordering mode.
+     * This and [writeVersion] are the one version policy: an edit of stored rules uses [writeVersion] alone.
      *
      * [gatePassed] (the format 4 gate) is passed through to [writeVersion] but cannot change the result: everything
      * the gate decides is below the floor. The gate only ever matters for an edit.
@@ -115,7 +116,11 @@ data class ChannelRules(
     fun newRulesWriteVersion(
         previousVersion: Int?,
         gatePassed: Boolean = StudioFold2Gate.WRITES_FORMAT_4,
-    ): Int = maxOf(SpreadDayEnd.FORMAT_VERSION, writeVersion(previousVersion, gatePassed))
+        format6Gate: Boolean = CuratedAcrossDays.WRITES_FORMAT_6,
+    ): Int {
+        val floor = if (format6Gate) CuratedAcrossDays.FORMAT_VERSION else SpreadDayEnd.FORMAT_VERSION
+        return maxOf(floor, writeVersion(previousVersion, gatePassed))
+    }
 
     /** The ordering mode to use: `shuffle` when the file has no `ordering`. */
     val orderingMode: OrderingMode get() = ordering?.mode ?: OrderingMode.Shuffle
@@ -219,6 +224,13 @@ fun ChannelRules.upgradedToStudioFold2(gatePassed: Boolean = StudioFold2Gate.WRI
     } else {
         this
     }
+
+/**
+ * These rules at format 6 (ADR-0034, the one-time move) when they pass the move test ([FormatSixMove.passes]), else as
+ * they are. Nothing else changes. Pure and idempotent: rules that say 6 come back as they are.
+ */
+fun ChannelRules.movedToFormat6(): ChannelRules =
+    if (FormatSixMove.passes(this)) copy(formatVersion = CuratedAcrossDays.FORMAT_VERSION) else this
 
 /**
  * The `ordering` object. [caps] is a version 2 field, and [repeatGapMinutes] and [pairUpToMinutes] are version 3

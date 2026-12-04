@@ -7,10 +7,19 @@ package tv.stationbreak.core.rules
  * out as in version 5.
  *
  * Version 6 is a behaviour version, like 5: it knows the fields of version 5, and `ChannelRules.requiredVersion`
- * never reports it. `ChannelRules.writeVersion` keeps a file that says 6 at 6, and nothing in this build writes 6
- * from a lower version.
+ * never reports it. `ChannelRules.writeVersion` keeps a file that says 6 at 6. Once [WRITES_FORMAT_6] is true, every
+ * new rules (a new channel, a copy, a resolved starter) is written at 6, and a channel that passes the move test
+ * ([FormatSixMove]) is moved to 6 once.
  */
 object CuratedAcrossDays {
     /** The first format version that plays `curated` in passes. */
     const val FORMAT_VERSION: Int = RulesVocabulary.VERSION_6
+
+    /**
+     * True once the writer gate has passed (ADR-0034, Versioning): the app writes every new rules at [FORMAT_VERSION],
+     * whatever the ordering mode. By the owner's decision 7 (Android-first, the ADR-0027 exception) this build writes
+     * 6 in the same release that reads and lays out 6; the Roku and Vega OS ports must read 6 before their first
+     * release.
+     */
+    const val WRITES_FORMAT_6: Boolean = true
 }
