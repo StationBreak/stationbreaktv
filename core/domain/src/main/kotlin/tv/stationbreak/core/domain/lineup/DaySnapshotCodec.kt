@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
+@file:Suppress("TooManyFunctions") // One small reader and writer for each thing a day keeps.
+
 package tv.stationbreak.core.domain.lineup
 
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -13,6 +15,7 @@ import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.schedule.FilmCollections
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.ScheduleItemKind
+import tv.stationbreak.core.model.schedule.TitleKeeps
 import tv.stationbreak.core.model.schedule.TitleWeights
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -82,8 +85,11 @@ internal data class DayKey(
  * from the lineup, which the key pins. A day that has a film-to-collection map also lists it, as pairs of an item row
  * and a row of the body's one table of collection IDs; a reader checks that each film is a movie of that day's pool.
  * A curated day that has weights lists them, as pairs of a row of the body's one table of title IDs and the weight
- * (1 to 3); a reader checks each title is listed once. The keeps are never written: the day pool is already windowed,
- * and a restore applies no window ([LineupDays.restore]).
+ * (1 to 3); a reader checks each title is listed once. A day that has keeps lists them, as pairs of a row of the
+ * same table and the cap in milliseconds (1 or more); a reader checks each row is in the table and each
+ * series is listed once. The
+ * day pool is already windowed, so a restore applies no window ([LineupDays.restore]): the keeps are kept for the
+ * period of a rules format 6 day, which must be the one the day was built with.
  *
  * **Any** change to what is written still bumps [VERSION]. A file of another format than [VERSION] or [OLDEST_READ]
  * (older or newer, so one a newer build wrote) is never decoded: its header says so, and it is a miss reported as
@@ -97,9 +103,10 @@ internal data class DayKey(
 @OptIn(ExperimentalSerializationApi::class)
 internal object DaySnapshotCodec {
     /**
-     * 8 (#757): a day may hold its home set (`homes`: rows of the body's table of title IDs, the titles whose home is
-     * the channel; absent when it is not known, an empty list when the channel is home to none). A file of 7 is still
-     * read: it has no home sets, so its days come back with an unknown one ([ChannelDay.homed]). 7 (spec 26): a day
+     * 9 (#1289): a day may hold its keeps (`keeps`), which a rules format 6 curated day needs for its period; a
+     * file of 8 or older is never read, since it would give a capped series no cap. 8 (#757): a day may hold its
+     * home set (`homes`: rows of the body's table of title IDs, the titles whose home is the channel; absent when it
+     * is not known, an empty list when the channel is home to none; a file of 7 had none). 7 (spec 26): a day
      * may be empty for a new reason, `LibraryNotChosen`. 6 (spec 23): a curated day may hold its
      * weights (`weights`, with one table of title IDs in the body), the key holds the digest of the days' curations
      * (`curation`), and the curated pools, keeps and weights are live, so a file of 5 is never read. 5: a day may
@@ -107,19 +114,20 @@ internal object DaySnapshotCodec {
      * digest of the day inputs (`inputs`), its channels and the body's days are in ID order, and each day names its
      * channel.
      */
-    const val VERSION = 8
+    const val VERSION = 9
 
     /**
-     * The oldest format still read: its days are the same but for the home sets they do not hold. It is [VERSION] - 1
-     * while that format's body schema is a strict subset of the current one (a reader of the current schema reads it
-     * unchanged). A change that breaks that sets it to [VERSION], so that no older format is read. A test pins the two
-     * values it may have; there is no check at run time, where a wrong value would fail every days-file read.
+     * The oldest format still read. It is [VERSION] - 1 while that format's body schema is a strict subset of the
+     * current one and gives the same days (a reader of the current schema reads it unchanged). A change that breaks
+     * that sets it to [VERSION], so that no older format is read: a day of a file of 8 would restore with no keeps. A
+     * test pins the two values it may have; there is no check at run time, where a wrong value would fail every
+     * days-file read.
      *
      * Note that the key's `app` part changes with every install or upgrade (see [PersistedDays]), so no file of another
-     * build is ever read, and this read matters only when the same install wrote a file of 7 (tests, or an upgrade
-     * that keeps the install time). It must not be relied on in the field.
+     * build is ever read, and this read could matter only when the same install wrote an older file (tests, or an
+     * upgrade that keeps the install time). It must not be relied on in the field.
      */
-    const val OLDEST_READ = 7
+    const val OLDEST_READ = 9
 
     /** The longest header line read: a key is a few kilobytes even for a few hundred channels. */
     private const val MAX_HEADER = 256 * 1024
@@ -184,8 +192,9 @@ internal object DaySnapshotCodec {
 
     /**
      * One day of a file: the ID of the channel it is for, its day pool, its film-to-collection map, why it is empty, if
-     * it is, its curated weights and its home set (null when the file's format did not keep one).
+     * it is, its curated weights, its home set (null when the file's format did not keep one) and its keeps.
      */
+    @Suppress("LongParameterList") // One field for each thing a day keeps.
     class StoredDay(
         val channel: String,
         val pool: List<ScheduleItem>,
@@ -193,6 +202,7 @@ internal object DaySnapshotCodec {
         val hidden: HiddenReason?,
         val weights: TitleWeights,
         val homed: Set<CanonicalId>?,
+        val keeps: TitleKeeps,
     )
 
     /**
@@ -215,7 +225,15 @@ internal object DaySnapshotCodec {
         return body.days.map { day ->
             val pool = poolOf(day, items)
             val films = filmsOf(day, items, pool, collections)
-            StoredDay(day.channel, pool, films, day.hidden, weightsOf(day, titles, pool), homesOf(day, titles, pool))
+            StoredDay(
+                day.channel,
+                pool,
+                films,
+                day.hidden,
+                weightsOf(day, titles, pool),
+                homesOf(day, titles, pool),
+                keepsOf(day, titles),
+            )
         }
     }
 
@@ -298,7 +316,7 @@ internal object DaySnapshotCodec {
                 val films = filmRows(day, rowOf, collections)
                 val weights = weightRows(day, titles)
                 val homes = homeRows(day, titles)
-                val parts = DayParts(films, weights, homes)
+                val parts = DayParts(films, weights, homes, keepRows(day, titles))
                 dayOfRows(day, rows, table.size, parts)
             }
         val series = LinkedHashMap<CanonicalId, Int>()
@@ -397,17 +415,47 @@ private fun homeRows(
     titles: MutableMap<CanonicalId, Int>,
 ): List<Int>? = day.homed?.sortedBy { it.value }?.map { titles.getOrPut(it) { titles.size } }
 
-// What a day keeps besides its pool and its reason: the film map, the weights and the home set, as written.
+// The day's keeps: each a series of the table, once, at a cap of 1 ms or more. Not tied to the day pool: a repaired
+// tail pool can bring a series back that the windowed pool lacks. Anything else is a fault.
+private fun keepsOf(
+    day: DayV2,
+    titles: List<CanonicalId>,
+): TitleKeeps {
+    val pairs = day.keeps ?: return TitleKeeps.NONE
+    val map = HashMap<CanonicalId, Long>(pairs.size * 2)
+    for (pair in pairs) {
+        if (pair.size != 2) throw IOException("A keep is a pair")
+        // A row past Int range is -1, which [rowIn] refuses: never a truncated row.
+        val row = if (pair[0] in 0L..Int.MAX_VALUE.toLong()) pair[0].toInt() else -1
+        val title = titles[rowIn(row, titles.size)]
+        if (pair[1] < 1L || map.put(title, pair[1]) != null) {
+            throw IOException("A series' cap, once")
+        }
+    }
+    return TitleKeeps.of(map)
+}
+
+// The day's keeps as [title row, cap] pairs, ascending by title ID; null when the day has none.
+private fun keepRows(
+    day: ChannelDay,
+    titles: MutableMap<CanonicalId, Int>,
+): List<List<Long>>? {
+    if (day.keeps.isEmpty) return null
+    return day.keeps.entries.map { (title, cap) -> listOf(titles.getOrPut(title) { titles.size }.toLong(), cap) }
+}
+
+// What a day keeps besides its pool and its reason: the film map, the weights, the home set and the keeps, as written.
 private class DayParts(
     val films: List<List<Int>>?,
     val weights: List<List<Int>>?,
     val homes: List<Int>?,
+    val keeps: List<List<Long>>?,
 ) {
     fun day(
         day: ChannelDay,
         bits: String? = null,
         rows: IntArray? = null,
-    ) = DayV2(day.channel.id.value, bits, rows, day.hidden, films, weights, homes)
+    ) = DayV2(day.channel.id.value, bits, rows, day.hidden, films, weights, homes, keeps)
 }
 
 // A day pool in canonical-ID order: the set of table rows it holds, as a bitset. Any other order: its row numbers.
@@ -489,6 +537,7 @@ private class DayV2(
     val films: List<List<Int>>? = null,
     val weights: List<List<Int>>? = null,
     val homes: List<Int>? = null,
+    val keeps: List<List<Long>>? = null,
 )
 
 private const val MOVIE = 0

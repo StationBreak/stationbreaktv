@@ -27,7 +27,6 @@ import tv.stationbreak.core.domain.lineup.repair.TodayRepairs
 import tv.stationbreak.core.domain.lineup.repair.programId
 import tv.stationbreak.core.engine.ExtrasFilter
 import tv.stationbreak.core.engine.lineup.ChannelFloors
-import tv.stationbreak.core.engine.lineup.ChannelSource
 import tv.stationbreak.core.engine.lineup.Lineup
 import tv.stationbreak.core.engine.lineup.StarterCatalogView
 import tv.stationbreak.core.model.CanonicalId
@@ -1029,31 +1028,6 @@ class BuiltInScheduleSource(
         built: List<ChannelDay>,
         records: Map<ChannelId, DayRecord>,
     ): List<ChannelDay> = built.map { it.withRecord(records[it.channel.id]) }
-
-    /**
-     * The cuts a build reads ([cutsToRead]) and the repaired days it makes from their record alone, with no build: a
-     * repaired day not taken over whose cut no other day of the build needs (for a leftovers channel: unless every cut
-     * is read anyway). A repaired day whose cut is read anyway is built too, from the snapshot in hand (pool work, no
-     * read), so the leftovers claim from it as ever and the set written to disk is the unrepaired build, byte for byte.
-     */
-    private fun cutsAndUnbuilt(
-        scheduled: List<Scheduled>,
-        reused: Set<ChannelId>,
-        records: Map<ChannelId, DayRecord>,
-    ): Pair<List<Cut>, Set<ChannelId>> {
-        val repaired = records.filterValues { it.repair != null }.keys - reused
-        if (repaired.isEmpty()) return cutsToRead(scheduled, reused) to emptySet()
-        val cuts = cutsToRead(scheduled, reused + repaired)
-        // A leftovers day claims from every cut, so it is built only when every cut is read anyway.
-        val every = scheduled.mapTo(HashSet()) { it.cut }
-        val unbuilt =
-            scheduled
-                .filter { s ->
-                    val needs = if (s.channel.source is ChannelSource.Leftovers) every else setOf(s.cut)
-                    s.channel.id in repaired && !cuts.containsAll(needs)
-                }.mapTo(HashSet()) { it.channel.id }
-        return cuts to unbuilt
-    }
 
     /** The revision of [account]'s current lineup if its days at [atMs] are still [key]'s; null when they are not. */
     private fun stillWanted(

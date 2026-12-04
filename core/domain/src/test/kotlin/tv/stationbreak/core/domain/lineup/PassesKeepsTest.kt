@@ -2,6 +2,7 @@
 package tv.stationbreak.core.domain.lineup
 
 import kotlinx.coroutines.runBlocking
+import tv.stationbreak.core.domain.lineup.repair.repairOf
 import tv.stationbreak.core.engine.lineup.ChannelState
 import tv.stationbreak.core.engine.toSchedulerSettings
 import tv.stationbreak.core.model.OrderingMode
@@ -20,7 +21,6 @@ import tv.stationbreak.core.scheduler.layoutTail
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -102,37 +102,82 @@ class PassesKeepsTest {
         assertEquals(day.pool.map(ScheduleItem::id), again.pool.map(ScheduleItem::id))
     }
 
-    // The days file keeps no keeps, so a day that plays passes is never restored from it: it would work out its period
-    // without the caps (the control below: the restored day differs), so it is a miss and the day is built again.
+    // The days file keeps the keeps (#1289), so a day that plays passes restores from it with the period it was built
+    // with. The control: restored with no keeps, the same day is not the built one.
     @Test
-    fun aDayThatPlaysPassesIsNotRestoredFromDiskButAVersion5DayIs() {
+    fun aDayThatPlaysPassesRestoresFromDiskWithItsKeeps() {
         val lineupDays = LineupDays(TestCatalog)
         val n = 20_800L
         val events = mutableListOf<DaySnapshotEvent>()
         val days = PersistedDays(MemoryDayStore(), "app", { events += it }, PersistedDays.HOLDS)
 
-        fun roundTrip(
-            rules: ChannelRules,
-            capped: TitleKeeps,
-        ): Pair<ChannelDay, List<ChannelDay>?> {
+        fun roundTrip(rules: ChannelRules): Pair<ChannelDay, List<ChannelDay>?> {
             val settings = rules.toSchedulerSettings()
-            val built = ChannelDay.of(channel, "Day", settings, n, epochPool, NO_FILMS, null, null, capped, emptySet())
+            val built = ChannelDay.of(channel, "Day", settings, n, epochPool, NO_FILMS, null, null, keeps, emptySet())
             val scheduled = listOf(Scheduled(channel, settings, n))
             val key = days.keyOf(ACCOUNT, LIBRARIES, 1L, 0, "inputs", 1, scheduled)
             assertTrue(runBlocking { days.save(ACCOUNT, key, listOf(built)) })
             return built to runBlocking { days.load(ACCOUNT, key, scheduled, lineupDays::restore) }
         }
 
-        val (built6, restored6) = roundTrip(rules, keeps)
-        assertNull(restored6, "a day that plays passes is a miss")
-        assertEquals(DaySnapshotEvent.Miss(DaySnapshotMiss.Keeps), events.last())
-        // The control: restored with no keeps, the same day is not the built one (so the guard is needed).
+        val (built6, restored6) = roundTrip(rules)
+        assertTrue(events.last() is DaySnapshotEvent.Hit, "a day that plays passes is a hit")
+        val restored = checkNotNull(restored6).single()
+        assertEquals(keeps.entries, restored.keeps.entries)
+        assertEquals(built6.pool, restored.pool, "the window is not applied again")
+        assertEquals(built6.day.blocks, restored.day.blocks)
         val again = Scheduled(channel, built6.settings, n)
-        val bare = lineupDays.restore(again, built6.pool, NO_FILMS, null, built6.weights, null)
+        val bare = lineupDays.restore(again, built6.pool, NO_FILMS, null, built6.weights, null, TitleKeeps.NONE)
         assertNotEquals(built6.day.blocks, bare.day.blocks, "no keeps, another period")
 
-        val (built5, restored5) = roundTrip(rules.copy(formatVersion = 5), keeps)
+        val (built5, restored5) = roundTrip(rules.copy(formatVersion = 5))
         assertEquals(built5.day.blocks, restored5?.single()?.day?.blocks, "a version 5 day restores from disk")
-        assertTrue(events.last() is DaySnapshotEvent.Hit)
     }
+
+    @Test
+    fun theRepairTailOfARestoredDayEqualsTheBuiltDaysTail() {
+        val lineupDays = LineupDays(TestCatalog)
+        var differs = 0
+        for (n in 20_800L..20_839L) {
+            val built = dayOf(n, keeps)
+            val restored =
+                lineupDays.restore(
+                    Scheduled(channel, settings, n),
+                    built.pool,
+                    NO_FILMS,
+                    null,
+                    built.weights,
+                    emptySet(),
+                    built.keeps,
+                )
+            val from = Epochs.epochStart(settings, n) + 6 * 60 * minute
+            val tail = { d: ChannelDay, k: TitleKeeps -> tailFrom(d.pool, n, from, k) }
+            assertEquals(tail(built, built.keeps), tail(restored, restored.keeps), "day $n: the tails are the same")
+            if (tail(built, TitleKeeps.NONE) != tail(built, built.keeps)) differs++
+        }
+        assertNotEquals(0, differs, "the control: the keeps change some tails")
+    }
+
+    // A day that plays passes is never made from its record alone (no keeps to give it), so its cut is read as a built
+    // day's is; any other repaired day whose cut nothing else reads still is.
+    @Test
+    fun aRepairedDayThatPlaysPassesIsBuiltNotMadeFromItsRecord() {
+        val otherRules = rules("Other", Source.Genre("Drama"))
+        val other = starter("other", 120, ChannelState.On, otherRules)
+        val passes = Scheduled(channel, settings, 20_800L)
+        val plain = Scheduled(other, otherRules.toSchedulerSettings(), 20_801L)
+        val records = listOf(passes, plain).associate { it.channel.id to record(it) }
+        val (cuts, unbuilt) = cutsAndUnbuilt(listOf(passes, plain), emptySet(), records)
+        assertTrue(passes.cut in cuts, "the passes day's cut is read")
+        assertEquals(setOf(other.id), unbuilt)
+    }
+
+    private fun tailFrom(
+        pool: List<ScheduleItem>,
+        n: Long,
+        from: Long,
+        keeps: TitleKeeps,
+    ) = layoutTail(settings, pool, n, NO_FILMS, TitleWeights.NONE, from, emptySet(), emptyList(), keeps)
+
+    private fun record(s: Scheduled) = DayRecord(repairOf(s.channel.id.value, s.n), emptyList(), "d", 1L)
 }
