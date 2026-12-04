@@ -159,7 +159,7 @@ class SchedulerSettingsTest {
 
     @Test
     fun theTypeHasNoDefaults() {
-        // Every constructor parameter is required: the only way to build one is to name all fourteen fields.
+        // Every constructor parameter is required: the only way to build one is to name all fifteen fields.
         val s = settings()
         assertEquals(
             SchedulerSettings(
@@ -177,6 +177,7 @@ class SchedulerSettingsTest {
                 null,
                 null,
                 LeftoverPolicy.Gather,
+                CuratedPolicy.PerDay,
             ),
             s,
         )

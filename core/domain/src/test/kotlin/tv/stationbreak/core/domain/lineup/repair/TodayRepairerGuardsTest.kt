@@ -29,6 +29,7 @@ import tv.stationbreak.core.model.RuleSnapshot
 import tv.stationbreak.core.model.schedule.FilmCollections
 import tv.stationbreak.core.model.schedule.ScheduleContent
 import tv.stationbreak.core.model.schedule.ScheduleItem
+import tv.stationbreak.core.model.schedule.TitleKeeps
 import tv.stationbreak.core.model.schedule.TitleWeights
 import tv.stationbreak.core.rules.Source
 import tv.stationbreak.core.scheduler.layoutTail
@@ -363,7 +364,18 @@ internal class TodayRepairerGuardsTest : RepairTestBase() {
         val aired = programmesBefore(day, fromMs)
         val sides = FilmCollections.of(films) to TitleWeights.of(weights)
         val before = pastAirings(day, fromMs)
-        val tail = layoutTail(day.settings, pool, day.n, sides.first, sides.second, fromMs, aired, before)
+        val tail =
+            layoutTail(
+                day.settings,
+                pool,
+                day.n,
+                sides.first,
+                sides.second,
+                fromMs,
+                aired,
+                before,
+                TitleKeeps.NONE,
+            )
         return tail.map { kept(it) }
     }
 

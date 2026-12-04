@@ -23,31 +23,33 @@ internal object CuratedPasses {
     const val ITEM_LIMIT = 1 shl 24
 
     // `fnv1a64` of "stationbreak.curated.pass.v6" keeps a pass seed apart from a version 5 day seed.
-    private val TAG: ULong = fnv1a64("stationbreak.curated.pass.v6".encodeToByteArray())
+    internal val TAG: ULong = fnv1a64("stationbreak.curated.pass.v6".encodeToByteArray())
 
     // Passes apply when L > 1.5 epochs, that is 2 * L > 3 * epochMs.
     private const val THRESHOLD_TWICE = 3L
     private const val LADDER_PARTS = 4L
 
     /**
-     * The cycle of the pass the day is in, and the run the day starts at. [length] (`L`) and [periodEpochs] (`P`) are
-     * read by the tests only.
+     * The cycle of the pass the day is in, and the run the day starts at. [length] (`L`), [periodEpochs] (`P`), [pass]
+     * (`p`) and [pos] are read by the tests only.
      */
     class Plan(
         val cycle: List<Run>,
         val startRun: Int,
         val length: Long,
         val periodEpochs: Long,
+        val pass: Long,
+        val pos: Long,
     )
 
     /**
      * One group's runs, formed without the seed. [length] is the slots of the runs that fit an epoch, weight not
-     * applied; [pairing] is true for a series group.
+     * applied; [series] is true for a series group (its episodes pair).
      */
     private class PassGroup(
         val id: CanonicalId,
         val items: List<ScheduleItem>,
-        val pairing: Boolean,
+        val series: Boolean,
         val weight: Int,
         val runs: List<Run>,
         val length: Long,
@@ -73,7 +75,7 @@ internal object CuratedPasses {
         var rung = 0L
         for (group in passGroups) {
             length += group.weight * group.length
-            val cap = if (group.pairing) keeps[group.id] else null
+            val cap = if (group.series) keeps[group.id] else null
             rung += group.weight * (if (cap == null) group.length else maxOf(cap, group.length))
         }
         return if (length * 2 <= THRESHOLD_TWICE * epochMs) null else planOf(settings, passGroups, n, length, rung)
@@ -95,7 +97,7 @@ internal object CuratedPasses {
         val walk = ArrayList<WalkGroup>(passGroups.size)
         for (group in passGroups) walk.add(walkGroupOf(group, passSeed))
         val cycle = walkGroups(walk, settings).filter { Timeline.slotMs(settings, it) <= epochMs }
-        return Plan(cycle, Timeline.startRunAt(settings, cycle, pos), length, periods)
+        return Plan(cycle, Timeline.startRunAt(settings, cycle, pos), length, periods, pass, pos)
     }
 
     /** The period `P` in epochs: `m = ceil(Lr / E)` rounded up to a multiple of a quarter of its top power of two. */
@@ -136,6 +138,6 @@ internal object CuratedPasses {
         val first = mulHigh(key, count.toULong()).toInt()
         val rotated = ArrayList<Run>(count * group.weight)
         repeat(group.weight) { for (offset in 0 until count) rotated.add(group.runs[(first + offset) % count]) }
-        return WalkGroup(group.id, key, group.items, group.weight, group.pairing, rotated)
+        return WalkGroup(group.id, key, group.items, group.weight, group.series, rotated)
     }
 }

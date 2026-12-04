@@ -152,12 +152,16 @@ internal fun buildDayCounting(
     val pool = EpochPool.dayPool(EpochPool.build(settings, items, n), n, keeps)
     val groups = GroupRules(films, weights)
     val passes = CuratedPasses.of(settings, pool, n, groups, keeps)
-    val cycle = passes?.cycle ?: Timeline.cycle(settings, pool, Epochs.seedN(settings.seed, n), groups)
+    // A version 6 day is the tail from its own start with nothing aired: one code path, and the fill indexes the cycle
+    // rotated to the start run (index 0), as a tail does.
+    val cycle =
+        passes?.let { passTail(it, emptySet(), emptyList()) }
+            ?: Timeline.cycle(settings, pool, Epochs.seedN(settings.seed, n), groups)
     if (cycle.isEmpty()) {
         val slate = listOf(ScheduleBlock(start, end, ScheduleContent.Slate))
         return Day(n, start, end, slate, pool, RunPlan(0, 0, 0), onCompare)
     }
-    val startRun = passes?.startRun ?: Timeline.startRun(settings, cycle, start)
+    val startRun = if (passes != null) 0 else Timeline.startRun(settings, cycle, start)
     val layout = Timeline.layout(settings, cycle, startRun, start, end, groups, halfFill = passes != null)
     return Day(n, start, end, layout.blocks, pool, RunPlan(startRun, layout.runsStarted, cycle.size), onCompare)
 }

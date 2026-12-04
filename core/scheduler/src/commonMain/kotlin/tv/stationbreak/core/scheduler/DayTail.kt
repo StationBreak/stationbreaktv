@@ -42,7 +42,7 @@ fun layoutTail(
     fromMs: Long,
     aired: Set<CanonicalId>,
     pastAirings: List<PastAiring>,
-    keeps: TitleKeeps = TitleKeeps.NONE,
+    keeps: TitleKeeps,
 ): List<ScheduleBlock> {
     val start = Epochs.epochStart(settings, n)
     val end = start + settings.epochMs

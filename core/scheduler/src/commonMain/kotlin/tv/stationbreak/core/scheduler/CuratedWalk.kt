@@ -16,7 +16,8 @@ private const val NEVER = Long.MIN_VALUE
 
 /**
  * One group of the curated walk: its [id], its [key] (`splitmix64(seed_n + fnv1a64(id))`), its [queue] already in
- * the order it airs (rotated to start at `key mod size`), its [weight] (1 to 3) and whether its episodes [pairs].
+ * the order it airs (rotated to start at `key mod size`; unused when [fixed] is set, where it only lists the members),
+ * its [weight] (1 to 3) and whether its episodes [pairs].
  */
 internal class WalkGroup(
     val id: CanonicalId,

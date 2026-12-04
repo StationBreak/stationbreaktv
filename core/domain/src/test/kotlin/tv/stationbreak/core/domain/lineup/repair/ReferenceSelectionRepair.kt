@@ -20,6 +20,7 @@ import tv.stationbreak.core.model.schedule.FilmCollections
 import tv.stationbreak.core.model.schedule.ScheduleBlock
 import tv.stationbreak.core.model.schedule.ScheduleContent
 import tv.stationbreak.core.model.schedule.ScheduleItem
+import tv.stationbreak.core.model.schedule.TitleKeeps
 import tv.stationbreak.core.model.schedule.TitleWeights
 import tv.stationbreak.core.scheduler.PastAiring
 import tv.stationbreak.core.scheduler.layoutTail
@@ -204,7 +205,7 @@ internal class ReferenceSelectionRepair(
         if (pool == null) return emptyList()
         val repaired = day.record?.repair != null
         val (films, weights) = sidesOf(day, pool, repaired, addedIn(s, snapshot))
-        return layoutTail(day.settings, pool, day.n, films, weights, fromMs, aired, pastAirings)
+        return layoutTail(day.settings, pool, day.n, films, weights, fromMs, aired, pastAirings, TitleKeeps.NONE)
     }
 
     // The tail pool of [day]: its base (the day pool as built; on a repaired day the record's tail pool and what the

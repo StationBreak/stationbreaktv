@@ -12,6 +12,7 @@ import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.OrderingMode
 import tv.stationbreak.core.model.Seed
 import tv.stationbreak.core.model.schedule.Caps
+import tv.stationbreak.core.model.schedule.CuratedPolicy
 import tv.stationbreak.core.model.schedule.CuratedTuning
 import tv.stationbreak.core.model.schedule.FilmCollections
 import tv.stationbreak.core.model.schedule.LeftoverPolicy
@@ -77,6 +78,7 @@ internal object DayCases {
                 ).takeIf { mode == OrderingMode.Curated },
             // lineup.json to lineup-v3.json are rules of format 1 to 3 (they gather the day end); lineup-v5.json is 5.
             leftover = if (v5) LeftoverPolicy.Spread else LeftoverPolicy.Gather,
+            curatedPolicy = CuratedPolicy.PerDay,
         )
     }
 

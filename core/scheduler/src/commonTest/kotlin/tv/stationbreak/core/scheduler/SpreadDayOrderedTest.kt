@@ -7,6 +7,7 @@ import tv.stationbreak.core.model.schedule.LeftoverPolicy
 import tv.stationbreak.core.model.schedule.ScheduleBlock
 import tv.stationbreak.core.model.schedule.ScheduleContent
 import tv.stationbreak.core.model.schedule.ScheduleItem
+import tv.stationbreak.core.model.schedule.TitleKeeps
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -171,8 +172,19 @@ class SpreadDayOrderedTest {
                             .filter { it.endMs <= from && it.content is ScheduleContent.Program }
                             .map { PastAiring(itemOf(items, it), it.endMs) }
                     val ids = before.mapTo(HashSet()) { it.item.id }
-                    val tail = layoutTail(s, day.pool, n, noFilms(), noWeights(), from, ids, before)
-                    val plain = layoutTail(s, day.pool, n, noFilms(), noWeights(), from, ids, emptyList())
+                    val tail = layoutTail(s, day.pool, n, noFilms(), noWeights(), from, ids, before, TitleKeeps.NONE)
+                    val plain =
+                        layoutTail(
+                            s,
+                            day.pool,
+                            n,
+                            noFilms(),
+                            noWeights(),
+                            from,
+                            ids,
+                            emptyList(),
+                            TitleKeeps.NONE,
+                        )
                     assertEquals(plain, tail)
                 }
             }
@@ -238,13 +250,24 @@ class SpreadDayOrderedTest {
         for (mode in listOf(OrderingMode.Shuffle, OrderingMode.Chronological, OrderingMode.Curated)) {
             val s = testSettings(orderingMode = mode, alignToGrid = false, leftover = LeftoverPolicy.Spread)
             val built = buildDay(s, items, n, noFilms(), noWeights())
-            val whole = layoutTail(s, built.pool, n, noFilms(), noWeights(), built.startMs, emptySet(), emptyList())
+            val whole =
+                layoutTail(
+                    s,
+                    built.pool,
+                    n,
+                    noFilms(),
+                    noWeights(),
+                    built.startMs,
+                    emptySet(),
+                    emptyList(),
+                    TitleKeeps.NONE,
+                )
             assertEquals(built.blocks, whole, "$mode")
             val from = built.startMs + 9 * MS_HOUR
             val before = built.blocks.filter { it.startMs < from && it.content is ScheduleContent.Program }
             val aired = before.mapTo(HashSet()) { (it.content as ScheduleContent.Program).itemId }
             val pastAirings = before.map { PastAiring(itemOf(items, it), minOf(it.endMs, from)) }
-            val tail = layoutTail(s, built.pool, n, noFilms(), noWeights(), from, aired, pastAirings)
+            val tail = layoutTail(s, built.pool, n, noFilms(), noWeights(), from, aired, pastAirings, TitleKeeps.NONE)
             assertTiles(tail, from, built.endMs, grid = false)
         }
     }

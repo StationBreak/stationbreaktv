@@ -25,9 +25,9 @@ import tv.stationbreak.core.model.Seed
  * @property runtimeFilter the `filters.runtime` window, or null: an item outside it does not air
  * @property curated the tunables of the `curated` order: set exactly when [orderingMode] is `Curated`, so no other
  *   mode carries numbers it never reads
- * @property curatedPolicy how a `curated` day is laid out ([CuratedPolicy]). The one field with a default: nothing in
- *   production sets it to [CuratedPolicy.Passes] yet (rules format 6 is not read), so only tests do. It is a
- *   property of this class, so it is part of equality and of the stored day's input.
+ * @property curatedPolicy how a `curated` day is laid out ([CuratedPolicy]). Nothing in production sets
+ *   [CuratedPolicy.Passes] yet (rules format 6 is not read), so only tests do. It is a property of this class, so it
+ *   is part of equality and of the stored day's input.
  * @property startMinuteOfDay when the broadcast day starts: minutes after midnight on the channel's clock, 0..1439.
  * @property leftover where the time left at the end of a broadcast day goes ([LeftoverPolicy]): `Spread` for rules
  *   that say `formatVersion` 5 or more, `Gather` otherwise.
@@ -47,7 +47,7 @@ data class SchedulerSettings(
     val runtimeFilter: RuntimeFilter?,
     val curated: CuratedTuning?,
     val leftover: LeftoverPolicy,
-    val curatedPolicy: CuratedPolicy = CuratedPolicy.PerDay,
+    val curatedPolicy: CuratedPolicy,
 ) {
     init {
         require(blockLength in MIN_BLOCK_LENGTH..MAX_BLOCK_LENGTH) { "A run is 1 to 100 items" }

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.scheduler
 
+import tv.stationbreak.core.model.CanonicalId
+import tv.stationbreak.core.model.Seed
 import tv.stationbreak.core.model.schedule.LeftoverPolicy
 import tv.stationbreak.core.model.schedule.ScheduleBlock
 import tv.stationbreak.core.model.schedule.ScheduleContent
@@ -33,7 +35,17 @@ class CuratedPassesTailTest {
         day: Day,
         from: Long,
         past: List<PastAiring> = emptyList(),
-    ) = layoutTail(settings, day.pool, day.n, noFilms(), weights, from, past.map { it.item.id }.toSet(), past)
+    ) = layoutTail(
+        settings,
+        day.pool,
+        day.n,
+        noFilms(),
+        weights,
+        from,
+        past.map { it.item.id }.toSet(),
+        past,
+        TitleKeeps.NONE,
+    )
 
     // What aired in [day] before [from], as the viewer saw it.
     private fun airedBefore(
@@ -70,6 +82,44 @@ class CuratedPassesTailTest {
                 }
             }
         }
+    }
+
+    // Every title weight 3: a series has copies, and fill members, on both sides of the start run.
+    private val everyWeight3 =
+        TitleWeights.of((1..6).associate { seriesIdOf(it) to 3 } + (1..8).associate { filmIdOf(it) to 3 })
+
+    private fun straddlePool(): List<ScheduleItem> =
+        (1..6).flatMap { s -> (1..20).map { episodeOf(s, it, 20 + (s * 3 + it) % 24) } } +
+            (1..8).map { filmOf(it, 85 + it) }
+
+    private fun assertTailFromStartIsTheDay(
+        seed: ULong,
+        n: Long,
+    ) {
+        val settings = passSettings(aligned = false, seed = Seed(seed), leftover = LeftoverPolicy.Spread)
+        val day = passDay(settings, straddlePool(), n, everyWeight3)
+        val none = emptySet<CanonicalId>()
+        val tail =
+            layoutTail(
+                settings,
+                day.pool,
+                n,
+                noFilms(),
+                everyWeight3,
+                day.startMs,
+                none,
+                emptyList(),
+                TitleKeeps.NONE,
+            )
+        assertEquals(day.blocks, tail, "seed $seed day $n")
+    }
+
+    @Test
+    fun aTailFromTheStartMatchesTheDayWhenAGroupsFillMembersStraddleTheStartRun() {
+        // Found by search: before the day laid out over the cycle rotated to its start run, the fill ordered the
+        // members of this series by their place in the unrotated cycle and the tail by their place in the rotated one.
+        assertTailFromStartIsTheDay(18uL, 20_904L)
+        for (seed in 1uL..25uL) for (n in SIM_START..SIM_START + 40) assertTailFromStartIsTheDay(seed, n)
     }
 
     @Test
@@ -147,7 +197,18 @@ class CuratedPassesTailTest {
                 layoutTail(settings, day.pool, n, noFilms(), noWeights(), day.startMs, emptySet(), emptyList(), keeps),
                 "day $n",
             )
-            val bare = layoutTail(settings, day.pool, n, noFilms(), noWeights(), day.startMs, emptySet(), emptyList())
+            val bare =
+                layoutTail(
+                    settings,
+                    day.pool,
+                    n,
+                    noFilms(),
+                    noWeights(),
+                    day.startMs,
+                    emptySet(),
+                    emptyList(),
+                    TitleKeeps.NONE,
+                )
             if (bare != day.blocks) differsWithoutKeeps++
         }
         assertTrue(differsWithoutKeeps > 0, "the keeps never mattered: the shape does not exercise them")

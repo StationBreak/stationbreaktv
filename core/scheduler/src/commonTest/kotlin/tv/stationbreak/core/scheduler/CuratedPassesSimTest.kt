@@ -37,6 +37,8 @@ class CuratedPassesSimTest {
         return CuratedPasses.of(settings, dayPool, n, GroupRules(noFilms(), weights), keeps)
     }
 
+    // A day is a function of the settings, the side inputs and its index: built alone, after other days, and from the
+    // same items in another order, it is the same day.
     private fun assertOutOfOrderEqualsInSequence(
         settings: tv.stationbreak.core.model.schedule.SchedulerSettings,
         pool: List<ScheduleItem>,
@@ -44,8 +46,9 @@ class CuratedPassesSimTest {
         weights: TitleWeights = TitleWeights.NONE,
     ) {
         val inSequence = passDays(settings, pool, 30, weights = weights, keeps = keeps)
+        val reversed = pool.reversed()
         for (index in listOf(29, 3, 17, 0, 11)) {
-            val alone = passDay(settings, pool, SIM_START + index, weights, keeps)
+            val alone = passDay(settings, reversed, SIM_START + index, weights, keeps)
             assertEquals(inSequence[index].blocks, alone.blocks, "day ${SIM_START + index} out of order")
         }
     }
@@ -257,5 +260,20 @@ class CuratedPassesSimTest {
         val failure = runCatching { buildDay(settings, tooMany, SIM_START, noFilms(), noWeights()) }.exceptionOrNull()
         assertTrue(failure is IllegalArgumentException, "$failure")
         assertTrue(failure.message.orEmpty().contains("16777215"))
+    }
+
+    @Test
+    fun aCuratedDayAcceptsTheLargestInputBelowTheLimit() {
+        val settings = passSettings(aligned = false)
+        val atTheLimit =
+            object : AbstractList<ScheduleItem>() {
+                override val size = (1 shl 24) - 1
+
+                override fun get(index: Int): ScheduleItem = error("read")
+            }
+        // Past the limit check the build reads the items, which is where this list stops it.
+        val build = { buildDay(settings, atTheLimit, SIM_START, noFilms(), noWeights()) }
+        val failure = runCatching(build).exceptionOrNull()
+        assertTrue(failure is IllegalStateException && failure.message == "read", "$failure")
     }
 }
