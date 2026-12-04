@@ -10,6 +10,7 @@ import org.junit.Test
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.OrderingMode
 import tv.stationbreak.core.model.Seed
+import tv.stationbreak.core.model.schedule.CuratedPolicy
 import tv.stationbreak.core.model.schedule.FilmCollections
 import tv.stationbreak.core.model.schedule.LeftoverPolicy
 import tv.stationbreak.core.model.schedule.ScheduleContent
@@ -142,6 +143,7 @@ class TombstoneHeldRuntimeTest {
                     null,
                     null,
                     LeftoverPolicy.Gather,
+                    CuratedPolicy.PerDay,
                 )
             val cutoff = 0L
             repository.applySelection(ALICE, setOf(MOVIES), nowMs = 0)

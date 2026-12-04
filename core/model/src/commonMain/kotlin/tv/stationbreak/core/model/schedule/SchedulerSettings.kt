@@ -25,6 +25,9 @@ import tv.stationbreak.core.model.Seed
  * @property runtimeFilter the `filters.runtime` window, or null: an item outside it does not air
  * @property curated the tunables of the `curated` order: set exactly when [orderingMode] is `Curated`, so no other
  *   mode carries numbers it never reads
+ * @property curatedPolicy how a `curated` day is laid out ([CuratedPolicy]). Nothing in production sets
+ *   [CuratedPolicy.Passes] yet (rules format 6 is not read), so only tests do. It is a property of this class, so it
+ *   is part of equality and of the stored day's input.
  * @property startMinuteOfDay when the broadcast day starts: minutes after midnight on the channel's clock, 0..1439.
  * @property leftover where the time left at the end of a broadcast day goes ([LeftoverPolicy]): `Spread` for rules
  *   that say `formatVersion` 5 or more, `Gather` otherwise.
@@ -44,6 +47,7 @@ data class SchedulerSettings(
     val runtimeFilter: RuntimeFilter?,
     val curated: CuratedTuning?,
     val leftover: LeftoverPolicy,
+    val curatedPolicy: CuratedPolicy,
 ) {
     init {
         require(blockLength in MIN_BLOCK_LENGTH..MAX_BLOCK_LENGTH) { "A run is 1 to 100 items" }
@@ -57,6 +61,9 @@ data class SchedulerSettings(
         require(minRuntimeMs in MIN_RUNTIME_MS..MAX_RUNTIME_MS) { "The minimum runtime is 1 second to 1 hour" }
         require((orderingMode == OrderingMode.Curated) == (curated != null)) {
             "The curated tuning is given exactly with the curated order"
+        }
+        require(curatedPolicy == CuratedPolicy.PerDay || orderingMode == OrderingMode.Curated) {
+            "Passes are for the curated order"
         }
         require(orderingMode != OrderingMode.Rotation || caps != null) { "Rotation needs caps" }
         require(caps == null || epochHours == MAX_EPOCH_HOURS) { "Caps need a 24-hour epoch" }
@@ -125,6 +132,17 @@ data class SchedulerSettings(
 enum class LeftoverPolicy {
     Gather,
     Spread,
+}
+
+/**
+ * How a `curated` channel's days are made (docs/adr/0034-curated-passes-format-6.md).
+ * - [PerDay]: each day is its own walk from the day's seed (rules `formatVersion` 3 to 5).
+ * - [Passes]: the channel plays passes of its pool, a pure function of the epoch index (rules `formatVersion` 6), when
+ *   the pass is longer than 1.5 epochs; a shorter pool keeps the per-day walk.
+ */
+enum class CuratedPolicy {
+    PerDay,
+    Passes,
 }
 
 /**

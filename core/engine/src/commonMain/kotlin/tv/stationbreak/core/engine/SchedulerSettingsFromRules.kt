@@ -4,6 +4,7 @@ package tv.stationbreak.core.engine
 import tv.stationbreak.core.model.OrderingMode
 import tv.stationbreak.core.model.Seed
 import tv.stationbreak.core.model.schedule.Caps
+import tv.stationbreak.core.model.schedule.CuratedPolicy
 import tv.stationbreak.core.model.schedule.CuratedTuning
 import tv.stationbreak.core.model.schedule.LeftoverPolicy
 import tv.stationbreak.core.model.schedule.RuntimeFilter
@@ -82,6 +83,7 @@ internal fun settingsOf(
         runtimeFilter = runtimeFilter,
         curated = curated,
         leftover = leftover,
+        curatedPolicy = CuratedPolicy.PerDay,
     )
 
 // The start is "HH:MM", already checked by BroadcastDay.
