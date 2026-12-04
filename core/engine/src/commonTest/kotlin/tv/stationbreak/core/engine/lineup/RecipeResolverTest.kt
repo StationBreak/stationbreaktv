@@ -45,23 +45,23 @@ class RecipeResolverTest {
     )
 
     @Test
-    fun everyCatalogTwoStarterResolvesAgainstAnEmptyLibraryAtFormat5() {
+    fun everyCatalogTwoStarterResolvesAgainstAnEmptyLibraryAtFormat6() {
         // Catalog 2's recipes, which lineups from before the swap hold, are plain (they need only 1), and are
-        // written at 5 all the same: a resolved starter has the floor of a new channel (the spread day end).
+        // written at 6 all the same: a resolved starter has the floor of a new channel (curated passes, ADR-0034).
         for (r in CATALOG_V2_RECIPES) {
             val rules = RecipeResolver.resolve(r, server, 0, noCollections, NO_LIBRARY)
             assertEquals(1, rules.requiredVersion, r.key)
-            assertEquals(5, rules.formatVersion, r.key)
+            assertEquals(6, rules.formatVersion, r.key)
             assertEquals(r.sources, rules.sources, r.key)
         }
     }
 
     @Test
-    fun everyCatalogStarterResolvesAgainstAnEmptyLibraryAtFormat5() {
+    fun everyCatalogStarterResolvesAgainstAnEmptyLibraryAtFormat6() {
         // With no names in the library no anchor or theme studio adds a source.
         for (r in StarterCatalog.recipes) {
             val rules = RecipeResolver.resolve(r, server, 0, noCollections, NO_LIBRARY)
-            assertEquals(5, rules.formatVersion, r.key)
+            assertEquals(6, rules.formatVersion, r.key)
             assertEquals(OrderingMode.Curated, rules.orderingMode, r.key)
             assertEquals(r.sources, rules.sources, r.key)
         }
@@ -161,17 +161,21 @@ class RecipeResolverTest {
         }
     }
 
-    // Task 6 (the spread day end): every starter is written at 5, a floor over ADR-0026's write version, so a studio
-    // starter is at 5 (and matched under studio fold 2) whatever the format 4 gate says.
+    // ADR-0034: every starter is written at 6, in every ordering mode, a floor over ADR-0026's write version, so a studio
+    // starter is at 6 (and matched under studio fold 2) whatever the format 4 gate says.
     @Test
-    fun everyStarterResolvesAtVersion5() {
+    fun everyStarterResolvesAtVersion6InEveryMode() {
+        for (mode in OrderingMode.entries) {
+            val rules = RecipeResolver.resolve(recipe(ordering = mode), server, 0, noCollections, NO_LIBRARY)
+            assertEquals(6, rules.formatVersion, "$mode")
+        }
         val plain = RecipeResolver.resolve(recipe(), server, 0, noCollections, NO_LIBRARY)
-        assertEquals(5, plain.formatVersion)
+        assertEquals(6, plain.formatVersion)
         assertTrue(plain.spreadsDayEnd)
         val studio = recipe().copy(sources = listOf(Source.Studio("Studio A")))
         for (gate in listOf(false, true)) {
             val rules = RecipeResolver.resolve(studio, server, 0, noCollections, NO_LIBRARY, gatePassed = gate)
-            assertEquals(5, rules.formatVersion, "gate $gate")
+            assertEquals(6, rules.formatVersion, "gate $gate")
             assertTrue(rules.matchesStudiosByFold2, "gate $gate")
         }
         // Every catalog starter, as the app resolves it, and a studio one among them.
@@ -180,7 +184,7 @@ class RecipeResolverTest {
         var studios = 0
         for (r in StarterCatalog.recipes) {
             val rules = RecipeResolver.resolve(r, server, 0, noCollections, names)
-            assertEquals(5, rules.formatVersion, r.key)
+            assertEquals(6, rules.formatVersion, r.key)
             assertTrue(rules.spreadsDayEnd, r.key)
             if (rules.usesStudios) studios++
         }
