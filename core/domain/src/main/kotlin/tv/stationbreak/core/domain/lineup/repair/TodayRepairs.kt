@@ -248,8 +248,11 @@ internal data class TodayRepairs(
      * [lostCheck] goes when a fix does, so the lost-block check runs again on the new day. This very instance when
      * nothing goes.
      */
-    fun withoutBuiltFixes(channels: Set<ChannelId>): TodayRepairs {
-        val kept = fixes.filterNot { it.seq == 0L && it.channel in channels }
+    fun withoutBuiltFixes(channels: Set<ChannelId>): TodayRepairs = withoutBuiltFixesWhere { it.channel in channels }
+
+    /** [withoutBuiltFixes] for the seq 0 fixes [drop] says go (a channel's days at or after a move marker). */
+    fun withoutBuiltFixesWhere(drop: (LostFix) -> Boolean): TodayRepairs {
+        val kept = fixes.filterNot { it.seq == 0L && drop(it) }
         return if (kept.size == fixes.size) this else copy(fixes = kept, lostCheck = null)
     }
 

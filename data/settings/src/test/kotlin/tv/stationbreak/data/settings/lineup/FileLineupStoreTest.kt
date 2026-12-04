@@ -10,6 +10,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.stationbreak.core.domain.LibraryAccount
+import tv.stationbreak.core.domain.MoveMarkerClock
 import tv.stationbreak.core.domain.StoredBytes
 import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.UserId
@@ -134,40 +135,73 @@ class FileLineupStoreTest {
             assertArrayEquals(byteArrayOf(7), store.load(otherServer).bytesOrNull())
         }
 
+    private val day = 86_400_000L
+    private val start = MoveMarkerClock.FLOOR_MS + 10 * day
+
+    private fun markerPath(account: LibraryAccount) = files.held.keys.single { it.endsWith(".move") && it.contains(account.user.value) }
+
     @Test
     fun theMoveMarkerIsTheFirstInstantAndNeverMoves() =
         runBlocking {
-            assertEquals(5_000L, store.moveMarker(one, 5_000L)!!)
-            assertEquals("a later start keeps the first", 5_000L, store.moveMarker(one, 9_000L)!!)
-            assertEquals("one per account", 7_000L, store.moveMarker(two, 7_000L)!!)
-            assertTrue(
-                files.held.keys
-                    .single { it.endsWith("move") && it.contains(one.user.value) }
-                    .startsWith(one.server.value),
-            )
+            assertEquals(start, store.moveMarker(one, start)!!)
+            assertEquals("a later start keeps the first", start, store.moveMarker(one, start + day)!!)
+            assertEquals("one per account", start + 5, store.moveMarker(two, start + 5)!!)
+            assertTrue(markerPath(one).startsWith(one.server.value))
             // Next to the lineup, not in it.
             assertTrue(store.save(one, byteArrayOf(1)))
             assertArrayEquals(byteArrayOf(1), (store.load(one) as StoredBytes.Present).bytes)
         }
 
     @Test
-    fun aMoveMarkerThatCannotBeReadOrWrittenIsNoMarkerAndIsNotReplaced() =
+    fun aMoveMarkerThatCannotBeReadOrWrittenIsNoMarker() =
         runBlocking {
             files.failWrites = true
-            assertNull("a failed write gives no marker", store.moveMarker(one, 5_000L))
+            assertNull("a failed write gives no marker", store.moveMarker(one, start))
             files.failWrites = false
-            assertEquals(5_000L, store.moveMarker(one, 5_000L)!!)
+            assertEquals(start, store.moveMarker(one, start)!!)
             files.failReads = true
-            assertNull(store.moveMarker(one, 9_000L))
+            assertNull(store.moveMarker(one, start + day))
             files.failReads = false
-            val marker = files.held.keys.single { it.endsWith("move") && it.contains(one.user.value) }
-            files.held[marker] = "junk".encodeToByteArray()
-            assertNull("an unreadable marker is not replaced", store.moveMarker(one, 9_000L))
+            // Any exception is a failure, never a throw.
+            files.failWith = IllegalStateException("odd")
+            assertNull(store.moveMarker(two, start))
+            files.failWith = null
+        }
+
+    @Test
+    fun aMarkerWrittenUnderAWrongClockIsReplacedAndNeverRecordedBeforeTheBuild() =
+        runBlocking {
+            // Junk, a time before this build existed, and one far ahead of now are all replaced.
+            assertEquals(start, store.moveMarker(one, start)!!)
+            val path = markerPath(one)
+            for (wrong in listOf("junk", "0", (start + 3 * day).toString(), (MoveMarkerClock.FLOOR_MS - 1).toString())) {
+                files.held[path] = wrong.encodeToByteArray()
+                assertEquals(wrong, start + 1, store.moveMarker(one, start + 1)!!)
+            }
+            // A marker up to the longest epoch ahead is a clock that ran a little fast, and stays.
+            files.held[path] = (start + day).toString().encodeToByteArray()
+            assertEquals(start + day, store.moveMarker(one, start)!!)
+            // A clock that reads before the build is never recorded.
+            assertNull(store.moveMarker(two, MoveMarkerClock.FLOOR_MS - 1))
+            assertTrue(files.held.keys.none { it.contains(two.user.value) })
         }
 
     @Test
     fun anAccountWithNoCanonicalIdsHasNoMarker() =
-        runBlocking { assertNull(store.moveMarker(LibraryAccount(ServerId("x"), UserId("y")), 1L)) }
+        runBlocking {
+            assertNull(store.moveMarker(LibraryAccount(ServerId("x"), UserId("y")), start))
+        }
+
+    @Test
+    fun forgetRemovesTheMarkerAndTheRules6Copy() =
+        runBlocking {
+            assertTrue(store.save(one, byteArrayOf(1)))
+            store.moveMarker(one, start)
+            assertTrue(store.keepCopy(one, "v8-rules6"))
+            assertTrue(files.held.keys.any { it.endsWith("v8-rules6.bak") })
+            assertTrue(store.forget(one))
+            assertTrue(files.held.keys.none { it.contains(one.user.value) })
+        }
 
     @Test
     fun forgetWithNothingStoredSucceeds() = runBlocking { assertTrue(store.forget(one)) }

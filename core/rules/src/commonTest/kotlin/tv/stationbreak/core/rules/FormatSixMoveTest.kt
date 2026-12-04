@@ -36,24 +36,32 @@ class FormatSixMoveTest {
             for (version in from..5) {
                 val before = rules(at(version, mode))
                 assertTrue(FormatSixMove.passes(before), "$mode at $version")
-                val moved = before.movedToFormat6()
+                val moved = before.atFormat6
                 assertEquals(6, moved.formatVersion, "$mode at $version")
                 assertEquals(before.copy(formatVersion = 6), moved, "nothing but the version changes")
-                assertSame(moved, moved.movedToFormat6(), "a second move changes nothing")
+                assertSame(moved, moved.atFormat6, "a second move changes nothing")
                 assertFalse(FormatSixMove.passes(moved), "a 6 file is not a candidate")
             }
         }
     }
 
     @Test
+    fun theMoveIsWorkedOutOncePerInstance() {
+        val rules = rules(at(5, "curated"))
+        assertSame(rules.atFormat6, rules.atFormat6, "no second write and read of the rules")
+        val stays = rules(minimalRules().with("filters", obj("genres" to array(JsonPrimitive("Drama")))))
+        assertSame(stays, stays.atFormat6)
+    }
+
+    @Test
     fun aFileWithNoOrderingMovesToo() {
-        assertEquals(6, rules(minimalRules()).movedToFormat6().formatVersion)
+        assertEquals(6, rules(minimalRules()).atFormat6.formatVersion)
     }
 
     @Test
     fun aVersion6FileIsLeftAlone() {
         val six = rules(at(6, "curated"))
-        assertSame(six, six.movedToFormat6())
+        assertSame(six, six.atFormat6)
     }
 
     @Test
@@ -108,8 +116,8 @@ class FormatSixMoveTest {
     @Test
     fun anUnknownFieldNobodyKnowsDoesNotStopTheMove() {
         val before = rules(at(5, "shuffle").with("futureField", JsonPrimitive(1)))
-        assertEquals(6, before.movedToFormat6().formatVersion)
-        assertEquals(setOf("futureField"), before.movedToFormat6().extras.keys)
+        assertEquals(6, before.atFormat6.formatVersion)
+        assertEquals(setOf("futureField"), before.atFormat6.extras.keys)
     }
 
     // A file that fails the test keeps its version, and the test is a plain function: no exception, no decode.
@@ -120,8 +128,8 @@ class FormatSixMoveTest {
         val before = rules(file)
         assertEquals(version, before.formatVersion)
         assertFalse(FormatSixMove.passes(before))
-        assertSame(before, before.movedToFormat6())
-        assertEquals(RulesWriter.write(before), RulesWriter.write(before.movedToFormat6()), "byte for byte")
+        assertSame(before, before.atFormat6)
+        assertEquals(RulesWriter.write(before), RulesWriter.write(before.atFormat6), "byte for byte")
     }
 
     @Test
@@ -130,14 +138,14 @@ class FormatSixMoveTest {
         val three = rules(minimalRules().with("formatVersion", JsonPrimitive(3)).with("exclusions", array(studio)))
         assertFalse(three.matchesStudiosByFold2)
         assertFalse(three.spreadsDayEnd)
-        val moved = three.movedToFormat6()
+        val moved = three.atFormat6
         assertTrue(moved.matchesStudiosByFold2, "a file at 3 picks up studio fold 2")
         assertTrue(moved.spreadsDayEnd)
         val four = rules(at(4, "shuffle"))
         assertFalse(four.spreadsDayEnd)
-        assertTrue(four.movedToFormat6().spreadsDayEnd, "a file at 4 picks up the spread end")
+        assertTrue(four.atFormat6.spreadsDayEnd, "a file at 4 picks up the spread end")
         val two = rules(at(2, "rotation"))
-        val moved2 = two.movedToFormat6()
+        val moved2 = two.atFormat6
         assertTrue(moved2.spreadsDayEnd && moved2.matchesStudiosByFold2, "a file at 2: both")
     }
 }

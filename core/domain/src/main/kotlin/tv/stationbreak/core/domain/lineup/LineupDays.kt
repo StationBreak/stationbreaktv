@@ -37,7 +37,6 @@ import tv.stationbreak.core.engine.lineup.curation.Homes
 import tv.stationbreak.core.engine.lineup.householdFor
 import tv.stationbreak.core.engine.lineup.isCuratedOn
 import tv.stationbreak.core.engine.lineup.leavesBy
-import tv.stationbreak.core.engine.lineup.rulesAt
 import tv.stationbreak.core.engine.lineup.rulesFor
 import tv.stationbreak.core.engine.lineup.startsAfter
 import tv.stationbreak.core.engine.toSchedulerSettings
@@ -62,6 +61,7 @@ import tv.stationbreak.core.scheduler.Epochs
 import tv.stationbreak.core.scheduler.buildWindowedDay
 import tv.stationbreak.core.scheduler.composedDay
 import kotlin.time.TimeSource
+import tv.stationbreak.core.engine.lineup.rulesAt as dayRulesAt
 
 /**
  * A switched-on channel's broadcast day: its [settings], the epoch [n] and that day's [pool] (`EpochPool.build` and
@@ -344,6 +344,8 @@ internal class Scheduled(
     val extras: Boolean = false,
     val curation: DayCuration? = null,
     val starting: Boolean = false,
+    /** The account's move marker the day was worked out under (ADR-0034); null: none known. */
+    val moveMarkerMs: Long? = null,
 ) {
     /** The day's cut-off (`S - G`): the library snapshot the day is built from is read at it. */
     val cutoffMs: Long get() = Epochs.cutoff(settings, n)
@@ -416,8 +418,9 @@ internal class LineupDays(
         lineup: Lineup,
         atMs: Long,
         extrasFromMs: Long?,
+        moveMarkerMs: Long? = null,
     ): List<Scheduled> {
-        val ruled = ruledAt(lineup, atMs)
+        val ruled = ruledAt(lineup, atMs, moveMarkerMs)
         // The curated starters on the air on each day start: the on-set of that day, unless the basis holds it.
         // A starter the planner switched on for a later boundary is not on the air on this day: it has a day with
         // nothing in it, and takes no part in that day's curation.
@@ -437,7 +440,7 @@ internal class LineupDays(
             val reads = !starting && (channel.source is ChannelSource.Leftovers || isCurated(channel, start))
             val curation =
                 if (reads) curations.getOrPut(start) { curationOf(lineup, start, curatedOn[start].orEmpty()) } else null
-            Scheduled(channel, settings, n, extrasFromMs != null && start >= extrasFromMs, curation, starting)
+            Scheduled(channel, settings, n, extrasFromMs != null && start >= extrasFromMs, curation, starting, moveMarkerMs)
         }
     }
 
@@ -446,11 +449,12 @@ internal class LineupDays(
     private fun ruledAt(
         lineup: Lineup,
         atMs: Long,
+        moveMarkerMs: Long?,
     ): List<Pair<LineupChannel, SchedulerSettings>> {
         val ruled = ArrayList<Pair<LineupChannel, SchedulerSettings>>()
         for (channel in lineup.channels.sortedWith(CHANNEL_ORDER)) {
             val numberedOn = channel.state == ChannelState.On && channel.number != null
-            val settings = if (numberedOn) settingsOf(channel, lineup, atMs) else null
+            val settings = if (numberedOn) settingsOf(channel, lineup, moveMarkerMs, atMs) else null
             if (settings != null && !channel.leavesBy(lineupDayOf(settings, atMs))) ruled += channel to settings
         }
         return ruled
@@ -504,12 +508,14 @@ internal class LineupDays(
     fun inputsOf(
         lineup: Lineup,
         extrasFromMs: Long?,
-    ): String = sha256Hex(inputsJsonOf(lineup, extrasFromMs).toString().encodeToByteArray())
+        moveMarkerMs: Long? = null,
+    ): String = sha256Hex(inputsJsonOf(lineup, extrasFromMs, moveMarkerMs).toString().encodeToByteArray())
 
     /** What [inputsOf] hashes. */
     fun inputsJsonOf(
         lineup: Lineup,
         extrasFromMs: Long?,
+        moveMarkerMs: Long? = null,
     ): JsonObject {
         val channels =
             lineup.channels.sortedBy { it.id.value }.map {
@@ -528,7 +534,7 @@ internal class LineupDays(
                 "catalog" to JsonPrimitive(catalog.version),
                 "curation" to JsonPrimitive(Curation.VERSION_NAME),
                 // The move marker (ADR-0034): custom channels read as format 6 for the days after it.
-                "moveMarker" to JsonPrimitive(lineup.moveMarkerMs),
+                "moveMarker" to JsonPrimitive(moveMarkerMs),
             ),
         )
     }
@@ -615,7 +621,8 @@ internal class LineupDays(
         channel: LineupChannel,
         lineup: Lineup,
         atMs: Long,
-    ): PlayKey = PlayKeys(lineup, atMs).of(channel)
+        moveMarkerMs: Long? = null,
+    ): PlayKey = PlayKeys(lineup, atMs, moveMarkerMs).of(channel)
 
     /**
      * [playKeyOf] of every channel of [lineup] at [atMs], with what they share worked out once. At a boundary the keys
@@ -625,8 +632,9 @@ internal class LineupDays(
     fun playKeysOf(
         lineup: Lineup,
         atMs: Long,
+        moveMarkerMs: Long? = null,
     ): Map<ChannelId, PlayKey> {
-        val keys = PlayKeys(lineup, atMs)
+        val keys = PlayKeys(lineup, atMs, moveMarkerMs)
         return lineup.channels.associate { it.id to keys.of(it) }
     }
 
@@ -634,8 +642,9 @@ internal class LineupDays(
     private inner class PlayKeys(
         private val lineup: Lineup,
         private val atMs: Long,
+        private val moveMarkerMs: Long?,
     ) {
-        private val scheduled by lazy { scheduled(lineup, atMs, null) }
+        private val scheduled by lazy { scheduled(lineup, atMs, null, moveMarkerMs) }
         private val curations = HashMap<Long, String>()
 
         fun of(channel: LineupChannel): PlayKey {
@@ -649,12 +658,12 @@ internal class LineupDays(
             val forDay =
                 when {
                     day != null && source is ChannelSource.Starter -> {
-                        channel.copy(source = source.withRulesNow(checkNotNull(lineup.rulesAt(source, day.first))))
+                        channel.copy(source = source.withRulesNow(checkNotNull(dayRulesAt(moveMarkerMs, source, day.first))))
                     }
 
                     // A custom channel moved by the marker changes its key at the boundary (ADR-0034).
                     day != null && source is ChannelSource.Custom -> {
-                        channel.copy(source = ChannelSource.Custom(checkNotNull(lineup.rulesAt(source, day.first))))
+                        channel.copy(source = ChannelSource.Custom(checkNotNull(dayRulesAt(moveMarkerMs, source, day.first))))
                     }
 
                     else -> {
@@ -680,7 +689,7 @@ internal class LineupDays(
 
         // The broadcast day of [channel]'s own settings that holds [atMs]; null when its settings are refused.
         private fun lineupDayFor(channel: LineupChannel): LineupDay? {
-            val settings = settingsOf(channel, lineup, atMs) ?: return null
+            val settings = settingsOf(channel, lineup, moveMarkerMs, atMs) ?: return null
             return lineupDayOf(settings, atMs)
         }
 
@@ -793,8 +802,9 @@ internal class LineupDays(
         scheduled: List<Scheduled>,
         atMs: Long,
         records: Map<ChannelId, String> = emptyMap(),
+        moveMarkerMs: Long? = null,
     ): Map<ChannelId, DayInput> {
-        val keys = PlayKeys(lineup, atMs)
+        val keys = PlayKeys(lineup, atMs, moveMarkerMs)
         val keyOf = HashMap<ChannelId, PlayKey>()
         val key = { channel: LineupChannel -> keyOf.getOrPut(channel.id) { keys.of(channel) } }
         val byId = lineup.channels.associateBy { it.id }
@@ -854,7 +864,7 @@ internal class LineupDays(
         val channels =
             relevant.map {
                 val on = onAir[it.id]
-                val rules = lineup.rulesAt(it.source, s.dayStartMs)?.copy(name = null)
+                val rules = dayRulesAt(s.moveMarkerMs, it.source, s.dayStartMs)?.copy(name = null)
                 ClaimedChannel(
                     it.id,
                     key(it),
@@ -1130,12 +1140,13 @@ internal class LineupDays(
     private fun settingsOf(
         channel: LineupChannel,
         lineup: Lineup,
+        moveMarkerMs: Long?,
         atMs: Long,
     ): SchedulerSettings? =
         try {
             when (val source = channel.source) {
-                is ChannelSource.Starter -> starterSettings(lineup, source, atMs)
-                is ChannelSource.Custom -> customSettings(lineup, source, atMs)
+                is ChannelSource.Starter -> starterSettings(moveMarkerMs, source, atMs)
+                is ChannelSource.Custom -> customSettings(moveMarkerMs, source, atMs)
                 is ChannelSource.Leftovers -> leftoversSettings(source, lineup)
                 is ChannelSource.Unusable -> null
             }
@@ -1154,25 +1165,25 @@ internal class LineupDays(
     }
 
     private fun starterSettings(
-        lineup: Lineup,
+        moveMarkerMs: Long?,
         source: ChannelSource.Starter,
         atMs: Long,
     ): SchedulerSettings {
         val current = source.rules.toSchedulerSettings()
         val start = Epochs.epochStart(current, Epochs.epochNumber(current, atMs))
-        return checkNotNull(lineup.rulesAt(source, start)).toSchedulerSettings()
+        return checkNotNull(dayRulesAt(moveMarkerMs, source, start)).toSchedulerSettings()
     }
 
     // A custom channel's own rules, at format 6 for a day after the move marker (ADR-0034). The move changes no timing,
     // so the day is that of the stored rules.
     private fun customSettings(
-        lineup: Lineup,
+        moveMarkerMs: Long?,
         source: ChannelSource.Custom,
         atMs: Long,
     ): SchedulerSettings {
         val current = source.rules.toSchedulerSettings()
         val start = Epochs.epochStart(current, Epochs.epochNumber(current, atMs))
-        return checkNotNull(lineup.rulesAt(source, start)).toSchedulerSettings()
+        return checkNotNull(dayRulesAt(moveMarkerMs, source, start)).toSchedulerSettings()
     }
 
     // The catalog's recipe while the key is in it. A retired key keeps the same settings: they depend only on the
@@ -1411,10 +1422,11 @@ internal class LineupDays(
             channel: LineupChannel,
             dayStartMs: Long,
             snapshot: RuleSnapshot,
+            moveMarkerMs: Long? = null,
         ): ChannelRules? =
             when (val source = channel.source) {
                 is ChannelSource.Starter -> {
-                    val rules = checkNotNull(lineup.rulesAt(source, dayStartMs))
+                    val rules = checkNotNull(dayRulesAt(moveMarkerMs, source, dayStartMs))
                     if (source.edited || lineup.householdFor(dayStartMs)) {
                         rules
                     } else {
@@ -1423,7 +1435,7 @@ internal class LineupDays(
                 }
 
                 is ChannelSource.Custom -> {
-                    lineup.rulesAt(source, dayStartMs)
+                    dayRulesAt(moveMarkerMs, source, dayStartMs)
                 }
 
                 is ChannelSource.Leftovers, is ChannelSource.Unusable -> {
@@ -1433,7 +1445,7 @@ internal class LineupDays(
 
         private fun ruledDay(s: Scheduled): ChannelDay {
             val snapshot = snapshotOf(s.cut)
-            val rules = rulesAt(s.channel, s.dayStartMs, snapshot) ?: return householdOffDay(s, snapshot)
+            val rules = rulesAt(s.channel, s.dayStartMs, snapshot, s.moveMarkerMs) ?: return householdOffDay(s, snapshot)
             val curation = s.curation
             return if (curation != null && s.isCuratedDay()) {
                 curatedDay(s, curation, rules, snapshot)

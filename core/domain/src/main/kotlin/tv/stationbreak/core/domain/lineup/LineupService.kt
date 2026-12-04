@@ -86,6 +86,8 @@ internal data class Revisioned(
     val meta: RefreshMeta = RefreshMeta(),
     val repairs: TodayRepairs = TodayRepairs.NONE,
     val writable: Boolean = false,
+    /** The account's move marker the lineup was published under (ADR-0034): from the entry, null when none is known. */
+    val moveMarkerMs: Long? = null,
 ) {
     val firstChoiceMade: Boolean get() = firstChoiceMade(lineup, meta)
 }
@@ -206,8 +208,18 @@ class LineupService internal constructor(
         /** True once the store was read (successfully) for this account. Written under [mutex]. */
         @Volatile var loaded = false
 
-        /** The account's move marker (ADR-0034), once the store gave it: set on every lineup this entry publishes. */
+        /**
+         * The account's move marker (ADR-0034): the instant of this TV's first start of the release that writes format
+         * 6, asked of the store once ([markerAsked]) and kept for the session, a failure (null) included, so a session
+         * never changes its mind. Published with every revision ([Revisioned.moveMarkerMs]).
+         */
         @Volatile var moveMarkerMs: Long? = null
+
+        /** True once the copy of the file before its first rules at format 6 was kept (or was already there). */
+        @Volatile var rules6Copied = false
+
+        /** True once the store was asked for [moveMarkerMs], whatever it answered. Written under [mutex]. */
+        @Volatile var markerAsked = false
 
         /**
          * Whether this session may write the account's file. False when the session started from a file that was
@@ -343,7 +355,7 @@ class LineupService internal constructor(
             entry.writable = start.save
             val (planned, meta) = planned(owner, account, libraries, start, sinceDayStart = rebuildDays)
             val saving =
-                recordSaved(owner, entry, planned, meta, switchedNow(start.current, planned, start.repairs), savedSeq)
+                recordSaved(owner, entry, planned, meta, switchedNow(start.current, planned, start.repairs, entry.moveMarkerMs), savedSeq)
             // A refresh whose save failed does not publish what it planned (Phil's decision on #648): the lineup
             // still on disk stays the one in use, so the screen matches what is saved, and the next refresh plans
             // again (the planned meta was never published, so it still looks out of date). With no lineup to keep
@@ -397,9 +409,10 @@ class LineupService internal constructor(
         before: Lineup?,
         after: Lineup,
         repairs: TodayRepairs,
+        moveMarkerMs: Long?,
     ): TodayRepairs {
         if (before == null || repairs.fixes.none { it.seq == 0L }) return repairs
-        return repairs.withoutBuiltFixes(switchedToday(before, after, nowMs()))
+        return repairs.withoutBuiltFixes(switchedToday(before, after, nowMs(), moveMarkerMs))
     }
 
     /** What the library says at the moment of a plan. */
@@ -455,7 +468,8 @@ class LineupService internal constructor(
         // [sinceDayStart] (the debug rebuild, #812) plans as the boundary that began today would have: it works as of
         // the moment before today's day start and starts its changes there, so they apply now, not tomorrow. Every
         // other plan works as of now and starts its changes at the next boundary.
-        val rolledNow = current?.rolled(nowMs)
+        val marker = entryOf(owner).moveMarkerMs
+        val rolledNow = current?.rolled(nowMs, marker)
         val boundaryMs = nextBoundary(offsetFrom ?: rolledNow, nowMs)
         val dayStartMs = dayStart(offsetFrom ?: rolledNow, nowMs)
         val planNowMs = if (sinceDayStart) dayStartMs - 1 else nowMs
@@ -464,7 +478,7 @@ class LineupService internal constructor(
         // start too, or the engine would keep it pending as it does for every plan.
         val rolled =
             if (sinceDayStart) {
-                current?.withPendingBroughtForward(boundaryMs, dayStartMs)?.rolled(planNowMs)
+                current?.withPendingBroughtForward(boundaryMs, dayStartMs)?.rolled(planNowMs, marker)
             } else {
                 rolledNow
             }
@@ -494,7 +508,7 @@ class LineupService internal constructor(
                 snapshotGeneration = read.generation,
                 keptReasons = entryOf(owner).keptReasons,
             )
-        val planned = if (sinceDayStart) plan.rolled(dayStartMs) else plan
+        val planned = if (sinceDayStart) plan.rolled(dayStartMs, marker) else plan
         val taken = read.pass?.takeIf { read.snapshot.collectionsSynced }?.toEpochMilliseconds()
         val meta =
             RefreshMeta(
@@ -659,7 +673,7 @@ class LineupService internal constructor(
             return null
         }
         val denied = !allowed(lineup)
-        val outcome = if (denied) null else applied(lineup, edit)
+        val outcome = if (denied) null else applied(lineup, edit, entry.moveMarkerMs)
         return when {
             denied -> {
                 noteWritable(entry)
@@ -687,7 +701,7 @@ class LineupService internal constructor(
                 val kept = edited.lineup.replanFromMs() ?: before.replanFromMs
                 val meta = if (replan.planned) replan.meta else before.copy(replanFromMs = kept)
                 // Published only once saved: a lineup that is not on disk would be undone by the next refresh.
-                val record = switchedNow(lineup, edited.lineup, held?.repairs ?: start.repairs)
+                val record = switchedNow(lineup, edited.lineup, held?.repairs ?: start.repairs, entry.moveMarkerMs)
                 val trimmed = trimmed(edited.lineup, meta, record, nowMs(), savedSeq)
                 val repairs = trimmed.record
                 if (saveVerified(owner, edited.lineup, meta, repairs)) {
@@ -731,11 +745,12 @@ class LineupService internal constructor(
     private fun applied(
         lineup: Lineup,
         edit: LineupEdit,
+        moveMarkerMs: Long?,
     ): EditOutcome? =
         try {
             // On the lineup as it is now (`rolled`): a change of the curated on-set starts at the next day boundary.
             val nowMs = clock.now().toEpochMilliseconds()
-            val rolled = lineup.rolled(nowMs)
+            val rolled = lineup.rolled(nowMs, moveMarkerMs)
             LineupEdits.apply(rolled, edit, nowMs, nextBoundary(rolled, nowMs), catalog)
         } catch (_: IllegalArgumentException) {
             report(LineupEvent.EditInvalid)
@@ -856,7 +871,7 @@ class LineupService internal constructor(
         at: Instant,
     ): Int {
         val held = loaded(account) ?: return 0
-        val scheduled = days.scheduled(held.lineup, at.toEpochMilliseconds(), held.meta.extrasFromMs)
+        val scheduled = days.scheduled(held.lineup, at.toEpochMilliseconds(), held.meta.extrasFromMs, held.moveMarkerMs)
         val read = snapshotsOf(library, account, libraries, scheduled.map { it.cut }.distinct().sorted())
         return days.airingNowhere(held.lineup, scheduled, read.first, read.second)
     }
@@ -873,7 +888,7 @@ class LineupService internal constructor(
         at: Instant,
     ): Int {
         val held = loaded(account) ?: return 0
-        val scheduled = days.scheduled(held.lineup, at.toEpochMilliseconds(), held.meta.extrasFromMs)
+        val scheduled = days.scheduled(held.lineup, at.toEpochMilliseconds(), held.meta.extrasFromMs, held.moveMarkerMs)
         val read = snapshotsOf(library, account, libraries, scheduled.map { it.cut }.distinct().sorted())
         return days.turnedAwayByBothHolds(held.lineup, scheduled, read.first, read.second)
     }
@@ -1152,13 +1167,14 @@ class LineupService internal constructor(
         if (!entry.loaded) {
             entry.mutex.withLock {
                 if (!entry.loaded) {
+                    ensureMarker(owner, entry)
                     val stored = store.load(owner.key)
-                    val decoded = (stored as? StoredBytes.Present)?.let { decodeStored(owner, entry, it.bytes) }
+                    val decoded = (stored as? StoredBytes.Present)?.let { LineupCodec.decode(it.bytes) }
                     if (decoded is LineupCodec.Decoded.Loaded && owner.owns(decoded.lineup)) {
                         entry.disk = Disk.Version(decoded.fileVersion)
                         droppedUnreadableRecord(owner, entry, decoded)
                         entry.writable = true
-                        publish(entry, decoded.lineup, decoded.meta, decoded.repairs)
+                        publish(entry, decoded.lineup, decoded.meta, comingFixesDropped(entry, decoded))
                         noteFormats(entry, decoded)
                         if (decoded.upgradedRules > 0) rewriteSoon(owner, entry)
                     }
@@ -1206,6 +1222,7 @@ class LineupService internal constructor(
         val owner = ownerOf(account) ?: return RecordReset.Floor(0L, record = false, newer = false)
         val entry = entryOf(owner)
         return entry.mutex.withLock {
+            ensureMarker(owner, entry)
             when (val stored = store.load(owner.key)) {
                 StoredBytes.Absent -> {
                     entry.disk = Disk.NoFile
@@ -1343,7 +1360,7 @@ class LineupService internal constructor(
             val due =
                 untried &&
                     (
-                        seams.rolledLineup(held.lineup, nowMs) !== held.lineup ||
+                        seams.rolledLineup(held.lineup, nowMs, held.moveMarkerMs) !== held.lineup ||
                             held.repairs.rolled(nowMs) !== held.repairs
                     )
             // One attempt per boundary: the first lookup to see it starts it.
@@ -1379,7 +1396,7 @@ class LineupService internal constructor(
         }
         try {
             val held = entry.state.value
-            val rolled = held?.lineup?.rolled(nowMs)
+            val rolled = held?.lineup?.rolled(nowMs, entry.moveMarkerMs)
             val rolledRepairs = held?.repairs?.rolled(nowMs)?.prunedAt(applied)
             // The roll never does the first version-3 write: a lineup decoded from a version 1 or 2 file has none of
             // the fields `rolled` clears (no leavesAtMs, previous rules or basis), so it comes back unchanged and is
@@ -1432,6 +1449,7 @@ class LineupService internal constructor(
         val savedSeq = savedSeqNow()
         try {
             entry.mutex.withLock {
+                ensureMarker(owner, entry)
                 val stored = store.load(owner.key) as? StoredBytes.Present
                 val decoded = stored?.let { LineupCodec.decode(it.bytes) } as? LineupCodec.Decoded.Loaded
                 val due = decoded?.takeIf { it.upgradedRules > 0 && owner.owns(it.lineup) }
@@ -1480,7 +1498,7 @@ class LineupService internal constructor(
         }.map { held ->
             val nowMs = clock.now().toEpochMilliseconds()
             val day = held?.let { nextBoundary(it.lineup, nowMs) } ?: 0L
-            val found = held?.let { playKeys.keysOf(it.revision, day) { days.playKeysOf(it.lineup, nowMs) } }
+            val found = held?.let { playKeys.keysOf(it.revision, day) { days.playKeysOf(it.lineup, nowMs, it.moveMarkerMs) } }
             val keys = found.orEmpty()
             held
                 ?.lineup
@@ -1654,6 +1672,7 @@ class LineupService internal constructor(
         val session = held?.lineup
         val sessionMeta = held?.meta ?: RefreshMeta()
         val sessionRepairs = held?.repairs ?: TodayRepairs.NONE
+        ensureMarker(owner, entry)
         return when (val stored = store.load(owner.key)) {
             StoredBytes.Absent -> {
                 entry.disk = Disk.NoFile
@@ -1666,8 +1685,7 @@ class LineupService internal constructor(
             }
 
             is StoredBytes.Present -> {
-                val decoded = decodeStored(owner, entry, stored.bytes)
-                startOf(owner, entry, decoded, Held(session, sessionMeta, sessionRepairs))
+                startOf(owner, entry, LineupCodec.decode(stored.bytes), Held(session, sessionMeta, sessionRepairs))
             }
         }
     }
@@ -1686,7 +1704,7 @@ class LineupService internal constructor(
                     entry.disk = Disk.Version(decoded.fileVersion)
                     noteFormats(entry, decoded)
                     droppedUnreadableRecord(owner, entry, decoded)
-                    Start(lineup, decoded.meta, true, repairs = decoded.repairs)
+                    Start(lineup, decoded.meta, true, repairs = comingFixesDropped(entry, decoded))
                 } else {
                     setAside(owner, entry, session)
                 }
@@ -1709,16 +1727,28 @@ class LineupService internal constructor(
             }
         }
 
-    // The stored bytes read with the account's move marker (ADR-0034): recorded by the store at the first start of the
-    // release that writes format 6, then the same instant every time. A store that cannot give it gives none, and
-    // then nothing moves.
-    private suspend fun decodeStored(
+    // ADR-0034: a custom channel or an edited starter that moves at the marker has its days after it built as format 6,
+    // so the fixes of the day as built (seq 0) an older build recorded for them lie over a day that is no longer
+    // there. They go as the lineup is read (a pure function of the record, the lineup and the marker); a fix recorded
+    // since, over the new day, is found again by the lost-block check, which a drop clears. A selection repair and a
+    // channel's own fixes (seq above 0) stay.
+    private fun comingFixesDropped(
+        entry: Entry,
+        decoded: LineupCodec.Decoded.Loaded,
+    ): TodayRepairs {
+        val marker = entry.moveMarkerMs
+        return if (marker == null) decoded.repairs else decoded.repairs.withoutMovedDays(decoded.lineup, marker)
+    }
+
+    // Asks the store for the account's move marker once per entry and keeps the answer, a failure included (ADR-0034).
+    // Called under the entry's lock before anything reads or publishes the stored lineup.
+    private suspend fun ensureMarker(
         owner: Owner,
         entry: Entry,
-        bytes: ByteArray,
-    ): LineupCodec.Decoded {
-        val marker = entry.moveMarkerMs ?: store.moveMarker(owner.key, nowMs()).also { entry.moveMarkerMs = it }
-        return LineupCodec.decode(bytes, moveMarkerMs = marker)
+    ) {
+        if (entry.markerAsked) return
+        entry.moveMarkerMs = store.moveMarker(owner.key, nowMs())
+        entry.markerAsked = true
     }
 
     // The rules formats of the first lineup of this account the entry decodes from the store, on whatever path reads it
@@ -1809,6 +1839,7 @@ class LineupService internal constructor(
 
             else -> {
                 keepUpgradeCopy(owner, entry, stored.fileVersion)
+                keepRules6Copy(owner, entry, stored.lineup)
                 written(owner, entry, bytes, stored.fileVersion)
             }
         }
@@ -1889,6 +1920,19 @@ class LineupService internal constructor(
         }
     }
 
+    // ADR-0034, downgrade safety: every channel that moves to format 6 shows "update required" on a build that stops at
+    // 5, so before the first save that holds rules at 6 the file as it stands is kept under `v<N>-rules6` (N the
+    // lineup file version on disk; the store keeps the first copy and never replaces it). Once per entry.
+    private suspend fun keepRules6Copy(
+        owner: Owner,
+        entry: Entry,
+        lineup: Lineup,
+    ) {
+        val disk = entry.disk
+        if (entry.rules6Copied || disk !is Disk.Version || RulesFormats.of(lineup, 0).v6 == 0) return
+        if (store.keepCopy(owner.key, "v${disk.value}$RULES6_COPY")) entry.rules6Copied = true else report(LineupEvent.BackupFailed)
+    }
+
     // The write, after which the entry knows the file is [version]: a save that fails, or is cut off after the bytes
     // may have landed, leaves the version unknown.
     private suspend fun written(
@@ -1914,9 +1958,7 @@ class LineupService internal constructor(
         repairs: TodayRepairs,
     ) {
         val revision = synchronized(lock) { ++revisions }
-        val marker = entry.moveMarkerMs
-        val marked = if (lineup.moveMarkerMs == marker) lineup else lineup.copy(moveMarkerMs = marker)
-        entry.set(Revisioned(revision, marked, meta, repairs, entry.writable))
+        entry.set(Revisioned(revision, lineup, meta, repairs, entry.writable, entry.moveMarkerMs))
     }
 
     private fun entryOf(owner: Owner): Entry = synchronized(lock) { entries.getOrPut(owner.key) { Entry() } }
@@ -2063,7 +2105,7 @@ internal class LineupSeams(
     /** Told what a lineup save trimmed from the record to fit: fixes, fixes covering now, selection repairs. */
     val trimmed: (Int, Int, Int) -> Unit = { _, _, _ -> },
     /** The lineup as rolled at a moment; here so a test can count the lookups that pay for it. */
-    val rolledLineup: (Lineup, Long) -> Lineup = { lineup, nowMs -> lineup.rolled(nowMs) },
+    val rolledLineup: (Lineup, Long, Long?) -> Lineup = { lineup, nowMs, marker -> lineup.rolled(nowMs, marker) },
     /** Told the rules formats of a stored lineup once, when it is first read (counts only, ADR-0026). */
     val rulesFormats: (RulesFormats) -> Unit = {},
 )
@@ -2115,6 +2157,9 @@ private const val MS_PER_DAY = 86_400_000L
 /** The tag of the copy kept of a lineup file whose repair record did not read, before it is written without it. */
 internal const val UNREADABLE_RECORD_COPY = "repairs-unreadable"
 
+/** The ending of the tag of the copy kept before the first save that holds rules at format 6 (ADR-0034). */
+private const val RULES6_COPY = "-rules6"
+
 private const val STAND_IN_KEY = "boundary"
 
 /**
@@ -2128,24 +2173,63 @@ internal fun switchedToday(
     before: Lineup,
     after: Lineup,
     nowMs: Long,
+    moveMarkerMs: Long? = null,
 ): Set<ChannelId> {
     val was = before.channels.associateBy { it.id }
     return after.channels
         .filter { c ->
             val old = was[c.id]?.source as? ChannelSource.Starter
             val new = c.source as? ChannelSource.Starter
-            old != null && new != null && todaysRules(before, old, nowMs) != todaysRules(after, new, nowMs)
+            old != null && new != null && todaysRules(moveMarkerMs, old, nowMs) != todaysRules(moveMarkerMs, new, nowMs)
         }.mapTo(HashSet()) { it.id }
 }
 
 private fun todaysRules(
-    lineup: Lineup,
+    moveMarkerMs: Long?,
     source: ChannelSource.Starter,
     nowMs: Long,
 ): ChannelRules? =
     try {
         val settings = source.rules.toSchedulerSettings()
-        lineup.rulesAt(source, Epochs.epochStart(settings, Epochs.epochNumber(settings, nowMs)))
+        rulesAt(moveMarkerMs, source, Epochs.epochStart(settings, Epochs.epochNumber(settings, nowMs)))
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+
+/**
+ * This record without the fixes of the day as built (seq 0) of the days that start after [marker] of every custom
+ * channel and edited starter of [lineup] that moves to format 6 (ADR-0034): [LineupChannel] days at or after the
+ * marker's boundary are laid out as 6, not as the build that recorded the fix laid them out. This very instance when
+ * nothing goes.
+ */
+internal fun TodayRepairs.withoutMovedDays(
+    lineup: Lineup,
+    marker: Long,
+): TodayRepairs {
+    if (fixes.none { it.seq == 0L }) return this
+    val moving =
+        lineup.channels
+            .mapNotNull { c ->
+                val rules =
+                    when (val source = c.source) {
+                        is ChannelSource.Custom -> source.rules
+                        is ChannelSource.Starter -> source.rules.takeIf { source.edited }
+                        else -> null
+                    }
+                rules?.takeIf { it.atFormat6 !== it }?.let { c.id to it }
+            }.toMap()
+    return withoutBuiltFixesWhere { fix ->
+        val rules = moving[fix.channel]
+        rules != null && dayStartOf(rules, fix.n)?.let { it > marker } == true
+    }
+}
+
+private fun dayStartOf(
+    rules: ChannelRules,
+    n: Long,
+): Long? =
+    try {
+        Epochs.epochStart(rules.toSchedulerSettings(), n)
     } catch (_: IllegalArgumentException) {
         null
     }

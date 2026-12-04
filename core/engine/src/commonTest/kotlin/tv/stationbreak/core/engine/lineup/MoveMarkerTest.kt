@@ -23,46 +23,44 @@ class MoveMarkerTest {
             .starter.rules
             .copy(formatVersion = version)
 
-    private fun custom(version: Int): Lineup =
-        planned
-            .withChannel("alpha") { it.copy(source = ChannelSource.Custom(atVersion(version))) }
-            .copy(moveMarkerMs = firstStart)
+    private fun custom(version: Int): Lineup = planned.withChannel("alpha") { it.copy(source = ChannelSource.Custom(atVersion(version))) }
 
     private fun Lineup.version() = (channel("alpha").source as ChannelSource.Custom).rules.formatVersion
 
     @Test
     fun aCustomChannelHoldsItsFileUntilTheNextDayStart() {
         val lineup = custom(5)
-        assertSame(lineup, lineup.rolled(firstStart), "first start mid-day: still v5")
-        assertSame(lineup, lineup.rolled(nextDayStart - 1), "a restart before the boundary: still v5")
-        assertEquals(6, lineup.rolled(nextDayStart).version(), "at the boundary")
-        assertEquals(6, lineup.rolled(nextDayStart + 20 * hour).version(), "off across it, first start next afternoon")
+        assertSame(lineup, lineup.rolled(firstStart, firstStart), "first start mid-day: still v5")
+        assertSame(lineup, lineup.rolled(nextDayStart - 1, firstStart), "a restart before the boundary: still v5")
+        assertEquals(6, lineup.rolled(nextDayStart, firstStart).version(), "at the boundary")
+        assertEquals(6, lineup.rolled(nextDayStart + 20 * hour, firstStart).version(), "off across it, first start next afternoon")
     }
 
     @Test
     fun theDayThatStartsAtTheMarkerKeepsItsVersion() {
-        val lineup = custom(5).copy(moveMarkerMs = 6 * hour + 24 * hour)
-        assertSame(lineup, lineup.rolled(30 * hour))
+        val lineup = custom(5)
+        assertSame(lineup, lineup.rolled(30 * hour, 30 * hour))
     }
 
     @Test
     fun theDayFunctionIsPureInTheMarkerAndTheDay() {
         val lineup = custom(5)
         val rules = atVersion(5)
-        assertEquals(5, lineup.movedFor(rules, 6 * hour).formatVersion)
-        assertEquals(5, lineup.movedFor(rules, firstStart).formatVersion)
-        assertEquals(6, lineup.movedFor(rules, nextDayStart).formatVersion)
-        assertEquals(5, lineup.copy(moveMarkerMs = null).movedFor(rules, nextDayStart).formatVersion, "no marker")
-        assertEquals(6, lineup.rulesAt(lineup.channel("alpha").source, nextDayStart)!!.formatVersion)
-        assertEquals(5, lineup.rulesAt(lineup.channel("alpha").source, 6 * hour)!!.formatVersion)
+        val source = lineup.channel("alpha").source
+        assertEquals(5, movedFor(firstStart, rules, 6 * hour).formatVersion)
+        assertEquals(5, movedFor(firstStart, rules, firstStart).formatVersion)
+        assertEquals(6, movedFor(firstStart, rules, nextDayStart).formatVersion)
+        assertEquals(5, movedFor(null, rules, nextDayStart).formatVersion, "no marker")
+        assertEquals(6, rulesAt(firstStart, source, nextDayStart)!!.formatVersion)
+        assertEquals(5, rulesAt(firstStart, source, 6 * hour)!!.formatVersion)
     }
 
     @Test
     fun everyVersionFrom1To5MovesOnceAndSecondRollChangesNothing() {
         for (version in 1..5) {
-            val rolled = custom(version).rolled(nextDayStart)
+            val rolled = custom(version).rolled(nextDayStart, firstStart)
             assertEquals(6, rolled.version(), "from $version")
-            assertSame(rolled, rolled.rolled(nextDayStart))
+            assertSame(rolled, rolled.rolled(nextDayStart, firstStart))
         }
     }
 
@@ -75,12 +73,9 @@ class MoveMarkerTest {
                         mapOf("filters" to kotlinx.serialization.json.JsonNull),
                     ),
             )
-        val lineup =
-            planned
-                .withChannel("alpha") { it.copy(source = ChannelSource.Custom(dormant)) }
-                .copy(moveMarkerMs = firstStart)
-        assertSame(lineup, lineup.rolled(nextDayStart))
-        assertEquals(1, lineup.movedFor(dormant, nextDayStart).formatVersion)
+        val lineup = planned.withChannel("alpha") { it.copy(source = ChannelSource.Custom(dormant)) }
+        assertSame(lineup, lineup.rolled(nextDayStart, firstStart))
+        assertEquals(1, movedFor(firstStart, dormant, nextDayStart).formatVersion)
     }
 
     @Test
@@ -94,21 +89,16 @@ class MoveMarkerTest {
                 old,
                 nextDayStart + 24 * hour,
             )
-        val lineup = planned.withChannel("alpha") { it.copy(source = starter) }.copy(moveMarkerMs = firstStart)
-        val moved = lineup.rolled(nextDayStart).channel("alpha").starter
+        val lineup = planned.withChannel("alpha") { it.copy(source = starter) }
+        val moved = lineup.rolled(nextDayStart, firstStart).channel("alpha").starter
         assertEquals(6, moved.rules.formatVersion)
         assertSame(old, moved.previousRules)
     }
 
     @Test
     fun anUneditedStarterIsNeverMovedByTheMarker() {
-        val lineup =
-            planned
-                .withChannel(
-                    "alpha",
-                ) { it.copy(source = it.starter.copy(rules = atVersion(5))) }
-                .copy(moveMarkerMs = firstStart)
-        assertSame(lineup, lineup.rolled(nextDayStart))
+        val lineup = planned.withChannel("alpha") { it.copy(source = it.starter.copy(rules = atVersion(5))) }
+        assertSame(lineup, lineup.rolled(nextDayStart, firstStart))
         assertNull(lineup.channel("alpha").starter.previousRules)
     }
 

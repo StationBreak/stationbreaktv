@@ -45,7 +45,10 @@ fun Lineup.householdFor(dayStartMs: Long): Boolean {
  * boundary. That is accepted: it is deterministic (the same lineup and time give the same result on every TV) and
  * recoverable (nothing is lost; the next plan works from what the lineup holds then).
  */
-fun Lineup.rolled(nowMs: Long): Lineup {
+fun Lineup.rolled(
+    nowMs: Long,
+    moveMarkerMs: Long? = null,
+): Lineup {
     val basis = curationBasis
     val basisPast = basis != null && basis.fromMs <= nowMs
     // Checked first, so a lineup with nothing past (nearly always) allocates nothing.

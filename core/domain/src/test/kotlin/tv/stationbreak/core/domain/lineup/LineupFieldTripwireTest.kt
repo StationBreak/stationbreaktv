@@ -45,8 +45,7 @@ class LineupFieldTripwireTest {
     fun lineup() =
         pinned(
             Lineup::class.java,
-            // Read by a day: serverId, utcOffsetMinutes, channels, useMyCollections, curationBasis, moveMarkerMs
-            // (a custom channel's rules for a day after the marker; in `inputsOf`).
+            // Read by a day: serverId, utcOffsetMinutes, channels, useMyCollections, curationBasis.
             // No day reads: userId, catalogVersion (inputsOf has the catalog's own), finalised, viewerChoicesKnown,
             // movedNotices (a note for the viewer; the numbers it tells of are in `channels`).
             setOf(
@@ -60,7 +59,6 @@ class LineupFieldTripwireTest {
                 "curationBasis",
                 "viewerChoicesKnown",
                 "movedNotices",
-                "moveMarkerMs",
             ),
         )
 

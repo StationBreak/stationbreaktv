@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.domain.LineupStore
+import tv.stationbreak.core.domain.MoveMarkerClock
 import tv.stationbreak.core.domain.StoredBytes
 import tv.stationbreak.core.model.CanonicalId
 import java.io.File
@@ -98,8 +99,10 @@ class FileLineupStore internal constructor(
 
     /**
      * The marker is one small file, `<name>.move`, written with the same atomic writer, holding the instant as decimal
-     * text. It is read before it is written, so the first start's instant is the one kept; a file that is there but
-     * will not read as a whole number is never replaced (null: no marker, nothing moves).
+     * text. It is read before it is written, so the first start's instant is the one kept. A file that is not a sane
+     * instant ([MoveMarkerClock.sane]: junk, a time before this build existed, or one far ahead of now) was written
+     * under a wrong clock and is replaced by [nowMs]; while [nowMs] is not itself sane nothing is recorded. Any
+     * failure, an unexpected exception included, is no marker (null), never a throw.
      */
     override suspend fun moveMarker(
         account: LibraryAccount,
@@ -109,14 +112,29 @@ class FileLineupStore internal constructor(
         val path = name + MOVE
         return locked {
             try {
-                val held = files.read(path)
-                if (held != null) {
-                    held.decodeToString().trim().toLongOrNull()
-                } else {
-                    files.write(path, nowMs.toString().encodeToByteArray())
-                    nowMs
+                val held =
+                    files
+                        .read(path)
+                        ?.decodeToString()
+                        ?.trim()
+                        ?.toLongOrNull()
+                when {
+                    held != null && MoveMarkerClock.sane(held, nowMs) -> {
+                        held
+                    }
+
+                    MoveMarkerClock.canRecord(nowMs) -> {
+                        files.write(path, nowMs.toString().encodeToByteArray())
+                        nowMs
+                    }
+
+                    else -> {
+                        null
+                    }
                 }
-            } catch (_: IOException) {
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
                 null
             }
         }
@@ -203,7 +221,7 @@ class FileLineupStore internal constructor(
 
         // `v` and digits for an upgrade, with `-to` and digits when the file's version is not the one below the new one
         // (`v3-to5`); `repairs-unreadable` before a file's unreadable repair record is dropped.
-        const val TAGS = "v[0-9]+(-to[0-9]+)?|repairs-unreadable"
+        const val TAGS = "v[0-9]+(-to[0-9]+|-rules6)?|repairs-unreadable"
         val TAG = Regex(TAGS)
 
         // Copies kept per account; the oldest goes when a further one is made.

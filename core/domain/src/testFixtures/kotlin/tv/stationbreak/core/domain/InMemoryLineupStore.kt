@@ -25,7 +25,14 @@ class InMemoryLineupStore : LineupStore {
     override suspend fun moveMarker(
         account: LibraryAccount,
         nowMs: Long,
-    ): Long? = markers[account] ?: if (failWrites) null else nowMs.also { markers[account] = it }
+    ): Long? {
+        val held = markers[account]
+        return when {
+            held != null && MoveMarkerClock.sane(held, nowMs) -> held
+            failWrites || !MoveMarkerClock.canRecord(nowMs) -> null
+            else -> nowMs.also { markers[account] = it }
+        }
+    }
 
     /** Makes a load of an existing lineup come back [StoredBytes.Failed]. */
     var failReads = false
@@ -82,6 +89,6 @@ class InMemoryLineupStore : LineupStore {
     }
 
     private companion object {
-        val TAG = Regex("v[0-9]+(-to[0-9]+)?|repairs-unreadable")
+        val TAG = Regex("v[0-9]+(-to[0-9]+|-rules6)?|repairs-unreadable")
     }
 }

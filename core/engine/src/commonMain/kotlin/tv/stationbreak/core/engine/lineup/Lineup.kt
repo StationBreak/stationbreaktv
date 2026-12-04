@@ -194,11 +194,7 @@ fun ChannelSource.canHoldAddedMark(): Boolean = this is ChannelSource.Starter &&
  * [useMyCollections] is the "Use my collections" flag. [curationBasis] keeps the old on-set and flag for days before
  * its boundary. [viewerChoicesKnown] is false for a lineup read from a file before version 3, whose
  * [LineupChannel.chosenByViewer] is only inferred. [movedNotices] are the channels the band-floor migration moved
- * (#1097) that the viewer has not been told about yet. [moveMarkerMs] is the account's move marker (ADR-0034): the
- * instant of the first start of the release that writes format 6, kept outside the lineup file and set when the file
- * is read, never written. A custom channel (and an edited starter) that passes the move test reads as format 6 for
- * the days that start after it ([movedFor]); null means no marker, so nothing moves.
- *
+ * (#1097) that the viewer has not been told about yet. *
  * Invariants: channel IDs are unique, numbers that are set are unique, and every switched-on channel has a number.
  */
 data class Lineup(
@@ -212,7 +208,6 @@ data class Lineup(
     val curationBasis: CurationBasis? = null,
     val viewerChoicesKnown: Boolean = true,
     val movedNotices: List<MovedNotice> = emptyList(),
-    val moveMarkerMs: Long? = null,
 ) {
     init {
         require(uniqueIds(channels)) { "Channel IDs are unique" }
@@ -237,7 +232,6 @@ data class Lineup(
             curationBasis: CurationBasis? = null,
             viewerChoicesKnown: Boolean = true,
             movedNotices: List<MovedNotice> = emptyList(),
-            moveMarkerMs: Long? = null,
         ): Lineup? {
             val valid = uniqueIds(channels) && uniqueNumbers(channels) && onAreNumbered(channels)
             return if (valid) {
@@ -252,7 +246,6 @@ data class Lineup(
                     curationBasis,
                     viewerChoicesKnown,
                     movedNotices,
-                    moveMarkerMs,
                 )
             } else {
                 null

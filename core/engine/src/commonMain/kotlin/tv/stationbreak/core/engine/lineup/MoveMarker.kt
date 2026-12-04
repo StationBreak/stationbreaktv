@@ -3,35 +3,38 @@ package tv.stationbreak.core.engine.lineup
 
 import tv.stationbreak.core.engine.toSchedulerSettings
 import tv.stationbreak.core.rules.ChannelRules
-import tv.stationbreak.core.rules.movedToFormat6
 
-// The move marker (ADR-0034): when a channel the planner never re-resolves reads as rules format 6.
+// The move marker (ADR-0034): when a channel the planner never re-resolves reads as rules format 6. The marker is the
+// instant of the first start of the release that writes 6 on this TV: kept outside the lineup (the service entry holds
+// it), so it is a parameter here, never a field of the lineup. Null: no marker known, so nothing moves.
 
 /**
  * [rules] of a channel the planner never re-resolves (a custom channel, an edited starter) as it airs on the day that
- * starts at [dayStartMs] (ADR-0034, the move marker): at format 6 for a day that starts after [Lineup.moveMarkerMs]
+ * starts at [dayStartMs] (ADR-0034, the move marker): at format 6 for a day that starts after [moveMarkerMs]
  * when they pass the move test, else as they are. A pure function of the stored rules, the marker and the day; no
  * marker moves nothing.
  */
-fun Lineup.movedFor(
+fun movedFor(
+    moveMarkerMs: Long?,
     rules: ChannelRules,
     dayStartMs: Long,
 ): ChannelRules {
     val marker = moveMarkerMs
-    return if (marker != null && dayStartMs > marker) rules.movedToFormat6() else rules
+    return if (marker != null && dayStartMs > marker) rules.atFormat6 else rules
 }
 
 /**
  * The rules [source] airs on the day that starts at [dayStartMs]: a starter's for that day (`rulesFor`; an edited one
  * is also moved, [movedFor]), a custom channel's own (moved), none for a leftovers or unusable channel.
  */
-fun Lineup.rulesAt(
+fun rulesAt(
+    moveMarkerMs: Long?,
     source: ChannelSource,
     dayStartMs: Long,
 ): ChannelRules? =
     when (source) {
-        is ChannelSource.Starter -> edited(source, dayStartMs)
-        is ChannelSource.Custom -> movedFor(source.rules, dayStartMs)
+        is ChannelSource.Starter -> edited(moveMarkerMs, source, dayStartMs)
+        is ChannelSource.Custom -> movedFor(moveMarkerMs, source.rules, dayStartMs)
         is ChannelSource.Leftovers, is ChannelSource.Unusable -> null
     }
 
@@ -50,7 +53,7 @@ internal fun LineupChannel.movedSource(
         }
     val started = rules?.let { dayStartOrNull(it, nowMs) }
     if (rules == null || started == null || started <= marker) return source
-    val moved = rules.movedToFormat6()
+    val moved = rules.atFormat6
     return when {
         moved === rules -> source
         source is ChannelSource.Starter -> source.copy(rules = moved)
@@ -65,13 +68,16 @@ private fun dayStartOrNull(
 ): Long? =
     try {
         val settings = rules.toSchedulerSettings()
+        // `Epochs.epochStart(epochNumber(t))` written out: the engine does not depend on the scheduler (a domain test
+        // checks the two agree).
         nowMs - (nowMs + settings.offsetMs - settings.startMs).mod(settings.epochMs)
     } catch (_: IllegalArgumentException) {
         null
     }
 
 // An edited starter follows the custom rule: its rules for the day, moved by the marker.
-private fun Lineup.edited(
+private fun edited(
+    moveMarkerMs: Long?,
     source: ChannelSource.Starter,
     dayStartMs: Long,
-): ChannelRules = source.rulesFor(dayStartMs).let { if (source.edited) movedFor(it, dayStartMs) else it }
+): ChannelRules = source.rulesFor(dayStartMs).let { if (source.edited) movedFor(moveMarkerMs, it, dayStartMs) else it }

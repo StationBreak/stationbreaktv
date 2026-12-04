@@ -36,7 +36,7 @@ interface LineupStore {
      * Keeps a copy of the account's file as it stands, for the upgrade to a newer lineup version (or, with the tag
      * `repairs-unreadable`, before a file whose repair record did not read is written without it): the bytes go to a
      * second file named for [tag]: `v1` and `v2` for the upgrade of a version 1 or 2 file to 3, `v3` for the upgrade of
-     * 3 to 4, and `v{from}-to{to}` (`v3-to5`, `v4-to5`) for every other pair. It is written like any save and never
+     * 3 to 4, and `v{from}-to{to}` (`v3-to5`, `v4-to5`) for every other pair, and `v<N>-rules6` (N the version of the file as it stands) before the first save that holds rules at format 6 (ADR-0034). It is written like any save and never
      * moved, so the lineup stays readable whatever happens. A copy already there is left as it is (first write wins),
      * so a `-to` copy kept at a first 3 to 5 save can be months old after a reset back to 3 and a later 3 to 5 save.
      * It is not a set-aside copy: nothing prunes it, and only
@@ -50,16 +50,18 @@ interface LineupStore {
     ): Boolean
 
     /**
-     * The account's move marker (ADR-0034): the instant of the first start of the release that writes rules format 6,
-     * kept durably next to, but outside, the lineup file (so an older build ignores it). The first call records
-     * [nowMs] and returns it; every later call returns that same instant, so it is deterministic across restarts. Null
-     * when it cannot be read or written (no marker: nothing moves, which fails closed), and for an account that can
-     * have no file. A store with no place for it keeps the default, null.
+     * The account's move marker (ADR-0034): the instant of this TV's first start of the release that writes rules
+     * format 6, kept durably next to, but outside, the lineup file (so an older build ignores it). The first call
+     * records [nowMs] and returns it; every later call returns that same instant, so it is deterministic across
+     * restarts. A stored instant that fails [MoveMarkerClock.sane] (written under a wrong clock) is replaced. Null when
+     * it cannot be read or written, for an account that can have no file, and while [nowMs] is not sane itself (the
+     * clock is wrong: nothing is recorded, the next start asks again). Null means no marker: nothing moves, which
+     * fails closed. Never throws.
      */
     suspend fun moveMarker(
         account: LibraryAccount,
         nowMs: Long,
-    ): Long? = null
+    ): Long?
 
     /**
      * Deletes the account's lineup and its upgrade copies (and nothing of any other account). True when none remains.
@@ -67,4 +69,27 @@ interface LineupStore {
      * cannot save the old one back.
      */
     suspend fun forget(account: LibraryAccount): Boolean
+}
+
+/**
+ * What a sane move marker is (ADR-0034): not before the build that first writes format 6 existed ([FLOOR_MS], so a
+ * clock that read 1970 at the first start is never recorded), and not later than the longest broadcast day past now
+ * ([LONGEST_EPOCH_MS]; a marker further ahead was written under a clock that was set too far forward). A store keeps a
+ * sane marker as it is and replaces one that is not.
+ */
+object MoveMarkerClock {
+    /** 2026-12-04T00:00:00Z: the day this release was built; no first start is earlier. */
+    const val FLOOR_MS: Long = 1_796_342_400_000L
+
+    /** The longest epoch a rules file can hold: 24 hours. */
+    const val LONGEST_EPOCH_MS: Long = 86_400_000L
+
+    /** Whether [markerMs] can be an instant of a first start, seen at [nowMs]. */
+    fun sane(
+        markerMs: Long,
+        nowMs: Long,
+    ): Boolean = markerMs >= FLOOR_MS && markerMs <= nowMs + LONGEST_EPOCH_MS
+
+    /** Whether a clock reading of [nowMs] can be recorded as a first start. */
+    fun canRecord(nowMs: Long): Boolean = nowMs >= FLOOR_MS
 }

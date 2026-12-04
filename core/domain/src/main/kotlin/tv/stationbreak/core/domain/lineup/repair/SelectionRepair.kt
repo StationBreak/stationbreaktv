@@ -198,7 +198,7 @@ internal class SelectionRepair(
      */
     suspend fun plan(today: List<ChannelDay>): PlannedRepair {
         val atMs = change.atMs
-        val scheduled = days.scheduled(held.lineup, atMs, held.meta.extrasFromMs)
+        val scheduled = days.scheduled(held.lineup, atMs, held.meta.extrasFromMs, held.moveMarkerMs)
         val byId = scheduled.associateBy { it.channel.id }
         val pairs = today.mapNotNull { day -> byId[day.channel.id]?.let { day to it } }
         // With no day to repair nothing reads what the lanes read.

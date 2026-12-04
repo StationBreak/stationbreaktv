@@ -122,6 +122,15 @@ data class ChannelRules(
         return maxOf(floor, writeVersion(previousVersion, gatePassed))
     }
 
+    /**
+     * These rules at format 6 (ADR-0034, the one-time move) when they pass the move test ([FormatSixMove.passes]),
+     * else as they are; nothing else changes. Worked out once per instance (the test writes and reads the rules again),
+     * so a hot path that asks every day pays for it once. Idempotent: rules that say 6 are returned as they are.
+     */
+    val atFormat6: ChannelRules by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        if (FormatSixMove.passes(this)) copy(formatVersion = CuratedAcrossDays.FORMAT_VERSION) else this
+    }
+
     /** The ordering mode to use: `shuffle` when the file has no `ordering`. */
     val orderingMode: OrderingMode get() = ordering?.mode ?: OrderingMode.Shuffle
 
@@ -224,13 +233,6 @@ fun ChannelRules.upgradedToStudioFold2(gatePassed: Boolean = StudioFold2Gate.WRI
     } else {
         this
     }
-
-/**
- * These rules at format 6 (ADR-0034, the one-time move) when they pass the move test ([FormatSixMove.passes]), else as
- * they are. Nothing else changes. Pure and idempotent: rules that say 6 come back as they are.
- */
-fun ChannelRules.movedToFormat6(): ChannelRules =
-    if (FormatSixMove.passes(this)) copy(formatVersion = CuratedAcrossDays.FORMAT_VERSION) else this
 
 /**
  * The `ordering` object. [caps] is a version 2 field, and [repeatGapMinutes] and [pairUpToMinutes] are version 3
