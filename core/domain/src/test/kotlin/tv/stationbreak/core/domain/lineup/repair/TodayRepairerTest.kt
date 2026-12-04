@@ -235,7 +235,7 @@ internal class TodayRepairerTest : RepairTestBase() {
 
         // Tomorrow's build over the new selection: what the leftovers' day takes of the added library.
         val lineupDays = LineupDays(TestCatalog)
-        val scheduled = lineupDays.scheduled(lineup, atMs, null)
+        val scheduled = lineupDays.scheduled(lineup, atMs, null, null)
         val snapshots =
             scheduled.map { it.cutoffMs }.distinct().associateWith {
                 val cutoff = Instant.fromEpochMilliseconds(it)

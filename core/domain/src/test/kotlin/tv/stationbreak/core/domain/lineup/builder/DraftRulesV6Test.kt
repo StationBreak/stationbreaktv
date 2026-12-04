@@ -13,8 +13,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Rules format 6, curated passes (#1278, part 3): this build reads 6 and writes it back as 6 (a writer never
- * lowers it), and writes 6 for nothing else: a new channel, a copy of a lower file and an edit of one stay below 6.
+ * Rules format 6, curated passes (#1278): a writer never lowers a 6 file, every new channel and every copy is written
+ * at 6 in every ordering mode, and an edit of a lower file stays below 6 (the move is the marker's, not the editor's).
  */
 class DraftRulesV6Test {
     private val offset = 60
@@ -57,16 +57,19 @@ class DraftRulesV6Test {
     }
 
     @Test
-    fun nothingIsWrittenAtV6FromALowerVersion() {
-        for (version in 1..5) {
-            val stored = rules(maxOf(version, 3))
-            val draft = fromRules(stored.copy(formatVersion = maxOf(version, 3)))
+    fun anEditOfALowerFileStaysBelowV6ButEveryNewChannelAndCopyIsV6() {
+        for (version in 3..5) {
+            val stored = rules(version)
+            val draft = fromRules(stored)
             val edited = DraftRules.toRules(draft.copy(name = "Renamed"), offset, RulesTarget.Edit(stored))
-            assertTrue(edited.formatVersion < 6, "an edit of a $version file")
+            assertTrue(edited.formatVersion <= version, "an edit of a $version file")
             val copy = DraftRules.toRules(draft.copy(name = "Copy"), offset, RulesTarget.NewChannel(stored))
-            assertTrue(copy.formatVersion < 6, "a copy of a $version file")
+            assertEquals(6, copy.formatVersion, "a copy of a $version file")
         }
-        val fresh = ChannelDraft("New", listOf(comedy), emptyList(), DraftFilters(), tier = null, seed = Seed(9uL))
-        assertEquals(5, DraftRules.toRules(fresh, offset, RulesTarget.NewChannel(null)).formatVersion, "a new channel")
+        for (order in PlayOrder.entries) {
+            val fresh =
+                ChannelDraft("New", listOf(comedy), emptyList(), DraftFilters(), order, tier = null, seed = Seed(9uL))
+            assertEquals(6, DraftRules.toRules(fresh, offset, RulesTarget.NewChannel(null)).formatVersion, "$order")
+        }
     }
 }

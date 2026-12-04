@@ -114,7 +114,7 @@ class PassesKeepsTest {
         fun roundTrip(rules: ChannelRules): Pair<ChannelDay, List<ChannelDay>?> {
             val settings = rules.toSchedulerSettings()
             val built = ChannelDay.of(channel, "Day", settings, n, epochPool, NO_FILMS, null, null, keeps, emptySet())
-            val scheduled = listOf(Scheduled(channel, settings, n))
+            val scheduled = listOf(Scheduled(channel, settings, n, moveMarkerMs = null))
             val key = days.keyOf(ACCOUNT, LIBRARIES, 1L, 0, "inputs", 1, scheduled)
             assertTrue(runBlocking { days.save(ACCOUNT, key, listOf(built)) })
             return built to runBlocking { days.load(ACCOUNT, key, scheduled, lineupDays::restore) }
@@ -126,7 +126,7 @@ class PassesKeepsTest {
         assertEquals(keeps.entries, restored.keeps.entries)
         assertEquals(built6.pool, restored.pool, "the window is not applied again")
         assertEquals(built6.day.blocks, restored.day.blocks)
-        val again = Scheduled(channel, built6.settings, n)
+        val again = Scheduled(channel, built6.settings, n, moveMarkerMs = null)
         val bare = lineupDays.restore(again, built6.pool, NO_FILMS, null, built6.weights, null, TitleKeeps.NONE)
         assertNotEquals(built6.day.blocks, bare.day.blocks, "no keeps, another period")
 
@@ -142,7 +142,7 @@ class PassesKeepsTest {
             val built = dayOf(n, keeps)
             val restored =
                 lineupDays.restore(
-                    Scheduled(channel, settings, n),
+                    Scheduled(channel, settings, n, moveMarkerMs = null),
                     built.pool,
                     NO_FILMS,
                     null,
@@ -164,8 +164,8 @@ class PassesKeepsTest {
     fun aRepairedDayThatPlaysPassesIsBuiltNotMadeFromItsRecord() {
         val otherRules = rules("Other", Source.Genre("Drama"))
         val other = starter("other", 120, ChannelState.On, otherRules)
-        val passes = Scheduled(channel, settings, 20_800L)
-        val plain = Scheduled(other, otherRules.toSchedulerSettings(), 20_801L)
+        val passes = Scheduled(channel, settings, 20_800L, moveMarkerMs = null)
+        val plain = Scheduled(other, otherRules.toSchedulerSettings(), 20_801L, moveMarkerMs = null)
         val records = listOf(passes, plain).associate { it.channel.id to record(it) }
         val (cuts, unbuilt) = cutsAndUnbuilt(listOf(passes, plain), emptySet(), records)
         assertTrue(passes.cut in cuts, "the passes day's cut is read")

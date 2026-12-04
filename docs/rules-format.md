@@ -155,7 +155,8 @@ as 6: a writer never lowers it, because its days are not those of version 5.
 to what a file that says 6 means is a new format version. A build that reads up to version 5 rejects a file that says 6 as
 "update required" (see Verify your client, item 9). The vector files `lineup-v6.json`, `key-order-v6.json` and
 `repair-tail-v6.json` and the schema file `channel-rules.v6.schema.json` belong to this version. Which build writes 6, and
-when, is the release rule of ADR-0034.
+when, is the release rule of ADR-0034: the Fire app writes 6 for every new channel, every starter and, once, every
+channel that passes the move test, in the release that reads it.
 
 A later change that alters a lineup needs `formatVersion` 7.
 

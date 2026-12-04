@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.domain.LineupStore
+import tv.stationbreak.core.domain.MoveMarkerClock
 import tv.stationbreak.core.domain.StoredBytes
 import tv.stationbreak.core.model.CanonicalId
 import java.io.File
@@ -96,12 +97,57 @@ class FileLineupStore internal constructor(
         }
     }
 
+    /**
+     * The marker is one small file, `<name>.move`, written with the same atomic writer, holding the instant as decimal
+     * text. It is read before it is written, so the first start's instant is the one kept. A file that is not a
+     * number, or is a time before this build existed ([MoveMarkerClock.kept]), was written under a wrong clock and is
+     * replaced by [nowMs]; one in the future is kept (nothing moves until the clock reaches it). While [nowMs] is
+     * before the build date nothing is recorded. Any
+     * failure, an unexpected exception included, is no marker (null), never a throw.
+     */
+    override suspend fun moveMarker(
+        account: LibraryAccount,
+        nowMs: Long,
+    ): Long? {
+        val name = nameOf(account) ?: return null
+        val path = name + MOVE
+        return locked {
+            try {
+                val held =
+                    files
+                        .read(path)
+                        ?.decodeToString()
+                        ?.trim()
+                        ?.toLongOrNull()
+                when {
+                    held != null && MoveMarkerClock.kept(held) -> {
+                        held
+                    }
+
+                    MoveMarkerClock.canRecord(nowMs) -> {
+                        files.write(path, nowMs.toString().encodeToByteArray())
+                        nowMs
+                    }
+
+                    else -> {
+                        null
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+
     override suspend fun forget(account: LibraryAccount): Boolean {
         val name = nameOf(account) ?: return false
         // The account's set-aside and upgrade copies go with it: forgetting is the one explicit way to remove them.
         return locked {
             attempt {
                 files.delete(name)
+                files.delete(name + MOVE)
                 asideCopies(name).forEach { files.delete(it.first) }
                 upgradeCopies(name).forEach { files.delete(it) }
             }
@@ -172,10 +218,11 @@ class FileLineupStore internal constructor(
         const val SUFFIX = ".json"
         const val ASIDE = ".unreadable"
         const val BACKUP = ".bak"
+        const val MOVE = ".move"
 
         // `v` and digits for an upgrade, with `-to` and digits when the file's version is not the one below the new one
         // (`v3-to5`); `repairs-unreadable` before a file's unreadable repair record is dropped.
-        const val TAGS = "v[0-9]+(-to[0-9]+)?|repairs-unreadable"
+        const val TAGS = "v[0-9]+(-to[0-9]+|-rules6)?|repairs-unreadable"
         val TAG = Regex(TAGS)
 
         // Copies kept per account; the oldest goes when a further one is made.

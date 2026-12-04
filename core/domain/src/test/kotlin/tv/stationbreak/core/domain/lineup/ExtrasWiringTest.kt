@@ -302,8 +302,8 @@ class ExtrasWiringTest {
         // One day filtered and one not, as a boundary between their starts would make them.
         val scheduled =
             listOf(
-                Scheduled(plain[0].channel, plain[0].settings, plain[0].n, extras = true),
-                Scheduled(plain[1].channel, plain[1].settings, plain[1].n, extras = false),
+                Scheduled(plain[0].channel, plain[0].settings, plain[0].n, extras = true, moveMarkerMs = null),
+                Scheduled(plain[1].channel, plain[1].settings, plain[1].n, extras = false, moveMarkerMs = null),
             )
         assertEquals(scheduled[0].cutoffMs, scheduled[1].cutoffMs)
         val raw = snapshotOf(scheduled[0].cutoffMs, listOf(movie(1, "Comedy"), extra(900, 90_000L, "NCOP1")))
@@ -377,6 +377,9 @@ class ExtrasWiringTest {
         val calls = mutableListOf<String>()
         var failCopy = false
 
+        // The calls but for the copy before the first rules at 6 (ADR-0034), which these tests are not about.
+        fun upgradeCalls() = calls.filterNot { it.endsWith("-rules6") }
+
         override suspend fun save(
             account: tv.stationbreak.core.domain.LibraryAccount,
             bytes: ByteArray,
@@ -412,7 +415,7 @@ class ExtrasWiringTest {
             tv.refresh(ACCOUNT, LIBRARIES)
             tv.refresh(ACCOUNT, LIBRARIES)
 
-            assertEquals(listOf("keepCopy:v1", "save", "save"), files.calls)
+            assertEquals(listOf("keepCopy:v1", "save", "save"), files.upgradeCalls())
             assertContentEquals(old, files.inner.keptCopy(ACCOUNT, "v1"))
         }
 
@@ -432,7 +435,7 @@ class ExtrasWiringTest {
             tv.refresh(ACCOUNT, LIBRARIES)
             tv.refresh(ACCOUNT, LIBRARIES)
 
-            assertEquals(listOf("keepCopy:v2", "save", "save"), files.calls)
+            assertEquals(listOf("keepCopy:v2", "save", "save"), files.upgradeCalls())
             assertContentEquals(old, files.inner.keptCopy(ACCOUNT, "v2"))
             assertEquals(null, files.inner.keptCopy(ACCOUNT, "v1"))
         }
@@ -446,7 +449,9 @@ class ExtrasWiringTest {
 
             tv.refresh(ACCOUNT, LIBRARIES)
 
-            assertEquals(listOf("save"), files.calls)
+            assertEquals(listOf("save"), files.upgradeCalls())
+            // The rules in it are re-resolved at 6 by this save, so the file is kept as it stands first (ADR-0034).
+            assertEquals(listOf("keepCopy:v3-rules6", "save"), files.calls)
         }
 
     @Test
@@ -459,7 +464,22 @@ class ExtrasWiringTest {
             tv.refresh(ACCOUNT, LIBRARIES)
 
             assertTrue(LineupEvent.BackupFailed in events)
-            assertEquals(listOf("keepCopy:v1", "save"), files.calls)
+            assertEquals(listOf("keepCopy:v1", "save"), files.upgradeCalls())
+        }
+
+    // A copy that failed is not tried again once a save has put rules at 6 on disk: a later copy would hold them.
+    @Test
+    fun aFailedRules6CopyIsNotRetriedOverAFileThatHoldsRules6() =
+        runBlocking<Unit> {
+            val files = CopyStore().apply { failCopy = true }
+            files.inner.save(ACCOUNT, versionOneBytes())
+            val tv = LineupService(files, library, clock, { 0 }, { events += it }, TestCatalog)
+
+            tv.refresh(ACCOUNT, LIBRARIES)
+            tv.refresh(ACCOUNT, LIBRARIES)
+
+            assertEquals(1, files.calls.count { it.endsWith("-rules6") }, "tried once, before the save that wrote 6")
+            assertEquals(null, files.inner.keptCopy(ACCOUNT, "v1-rules6"))
         }
 
     @Test

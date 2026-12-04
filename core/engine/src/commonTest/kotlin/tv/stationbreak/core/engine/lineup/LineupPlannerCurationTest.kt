@@ -94,7 +94,7 @@ class LineupPlannerCurationTest {
     // ADR-0026 and Task 6: a themed refresh that picks a shelved studio starter writes it at 5 (the resolver's
     // floor), whether it was stored at 4 or at 3: never lower than the 4 it said.
     @Test
-    fun aPickedStudioStarterThatSays4IsWrittenAt5() {
+    fun aPickedStudioStarterThatSays4IsWrittenAt6() {
         val foxtrot = recipeOf("foxtrot", 130, sources = genre("foxtrot") + Source.Studio("Studio A"))
         val withFoxtrot = selecting(catalog.recipes + themed(foxtrot))
         for (stored in listOf(3, 4)) {
@@ -106,7 +106,7 @@ class LineupPlannerCurationTest {
             val next = replan(lineup, libraryOf(fills("foxtrot" to QUALIFYING_ITEMS)), withFoxtrot)
             val picked = next.channel("foxtrot")
             assertTrue(picked.startsAtTheBoundary())
-            assertEquals(5, picked.starter.rules.formatVersion, "stored at $stored")
+            assertEquals(6, picked.starter.rules.formatVersion, "stored at $stored")
         }
     }
 

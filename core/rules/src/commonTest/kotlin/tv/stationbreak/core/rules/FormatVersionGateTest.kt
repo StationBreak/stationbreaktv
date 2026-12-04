@@ -153,18 +153,21 @@ class FormatVersionGateTest {
         assertEquals(RulesVocabulary.filterRuntime(5), RulesVocabulary.filterRuntime(6))
     }
 
-    // Nothing in this build writes 6 from a lower file: a write at 6 needs a file that already said 6.
+    // ADR-0034: an edit never writes 6 from a lower file (the move does, once, through the move test); new rules are
+    // written at 6.
     @Test
-    fun nothingWritesSixFromALowerVersion() {
+    fun anEditNeverWritesSixFromALowerVersionButNewRulesAreAt6() {
         for (version in 1..5) {
             val rules = readOk(minimalRules().with("formatVersion", JsonPrimitive(version)).text())
             assertTrue(rules.writeVersion <= version, "a $version file is not written higher than $version")
             assertTrue(rules.writeVersion(previousVersion = version) < 6)
-            assertTrue(rules.newRulesWriteVersion(previousVersion = version) < 6, "a copy of a $version file")
+            assertEquals(6, rules.newRulesWriteVersion(previousVersion = version), "a copy of a $version file")
+            assertEquals(5, rules.newRulesWriteVersion(previousVersion = version, format6Gate = false), "gate shut")
         }
-        assertEquals(5, readOk(minimalRules().text()).newRulesWriteVersion(previousVersion = null), "new rules")
+        assertEquals(6, readOk(minimalRules().text()).newRulesWriteVersion(previousVersion = null), "new rules")
         val six = readOk(minimalRules().with("formatVersion", JsonPrimitive(6)).text())
         assertEquals(6, six.newRulesWriteVersion(previousVersion = 6), "a copy of a 6 file keeps 6")
+        assertEquals(6, six.newRulesWriteVersion(previousVersion = 6, format6Gate = false), "a 6 file is never lowered")
         assertEquals(6, six.copy(formatVersion = 6).writeVersion(previousVersion = 6))
     }
 
