@@ -1,6 +1,6 @@
 # Channel rules format
 
-> Version 1 — final (2026-10-16), amended once on 2026-10-19 (see Changes to version 1). Version 2 — final (2026-11-02): it adds features to version 1 and leaves version 1 unchanged (see Format version). Version 3 (2026-11-03): it adds features to version 2 and leaves versions 1 and 2 unchanged. Version 4 (2026-11-13): it adds no field and changes only how a studio name matches (studio fold 2, see Studio names). Version 5 (2026-11-13): it adds no field, keeps studio fold 2, and spreads the end of the day as breaks (see The spread end of the day). Any later change that alters a lineup needs `formatVersion` 6.
+> Version 1 — final (2026-10-16), amended once on 2026-10-19 (see Changes to version 1). Version 2 — final (2026-11-02): it adds features to version 1 and leaves version 1 unchanged (see Format version). Version 3 (2026-11-03): it adds features to version 2 and leaves versions 1 and 2 unchanged. Version 4 (2026-11-13): it adds no field and changes only how a studio name matches (studio fold 2, see Studio names). Version 5 (2026-11-13): it adds no field, keeps studio fold 2, and spreads the end of the day as breaks (see The spread end of the day). Version 6 (2026-12-04, ADR-0034): it adds no field, keeps everything version 5 does, and changes how a `curated` channel with a pool of more than 1.5 epochs plays (see Curated passes, version 6); no released build reads it yet. Any later change that alters a lineup needs `formatVersion` 7.
 
 This document defines the file that describes one StationBreak channel. It is written for a developer who has never seen
 this repository and who wants to build another client (Roku, Apple TV, a web tool) that shows the same lineup as the
@@ -50,7 +50,7 @@ The top-level fields:
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `formatVersion` | yes, no default | Whole number, 1 or more. The version of this format: `1` to `5` (see Format version). |
+| `formatVersion` | yes, no default | Whole number, 1 or more. The version of this format: `1` to `6` (see Format version). |
 | `name` | no | The channel's display name. |
 | `seed` | yes, no default | The channel's random seed, as a decimal string. |
 | `sources` | yes, no default | List of sources: what can air. At least 1. |
@@ -106,7 +106,7 @@ holds a secret and never causes a client to fetch a URL.
 
 ## Format version
 
-`formatVersion` is a whole number of 1 or more. This document defines versions `1`, `2`, `3`, `4` and `5`.
+`formatVersion` is a whole number of 1 or more. This document defines versions `1`, `2`, `3`, `4`, `5` and `6`.
 
 **Version 2 is final** (2026-11-02), with its independently computed vectors. The owner accepted the one known cost of its
 layout, that the planned end of a day may be played again at the start of the next (issue #546), rather than change the layout
@@ -132,7 +132,31 @@ each day. In a file that says 5, the time the regular layout leaves before the e
 and spread through the day as breaks at run boundaries, and a day can hold a third kind of block, the **break** (see The
 spread end of the day). A file that says `1` to `4` keeps The planned end of the day exactly. A file that says 5 is
 written back as 5: a writer never lowers it, because its days are not those of version 4.
-A later change that alters a lineup needs `formatVersion` 6.
+
+**Version 6** (2026-12-04, `docs/adr/0034-curated-passes-format-6.md`) has exactly the fields of version 5 and adds none.
+Everything this document says of a file that says 5 holds for a file that says 6 (studio fold 2, the spread end of the day).
+It changes how a `curated` channel plays, when the pass length `L` is more than **1.5 epochs** (`L > 1.5 * epochMs`, where
+`L` is the weighted pass length with weight copies, left-out runs excluded, not the raw airtime of the pool; see Curated
+passes, version 6):
+
+- the channel plays **passes** of its pool, forever, in place of a fresh order each day: the pass period is pinned by a
+  ladder (`ORIGIN` and the ladder step are constants of this version), and a day starts where its place in the period says;
+- **weights are a frequency**: a weight-`w` group's runs are in the pass `w` times, evenly spread;
+- runs are formed **without the seed** (pairs in in-group order), and the seed only **rotates** a group's run list, by a
+  **multiply-high** start (`mulHigh`, see Primitives);
+- the pass seed carries a domain **tag**;
+- the end of the day starts its fill **half a list away** from the run that did not fit;
+- a curated day takes **fewer than 2^24 items** as input (see Limits).
+
+A `curated` pool of 1.5 epochs or less, and every other mode, lay out as in version 5. A file that says 6 is written back
+as 6: a writer never lowers it, because its days are not those of version 5.
+
+**Status of version 6.** This document defines version 6. No released build reads it yet (the reader ships in a later
+change of ADR-0034); until it does, a build that reads up to version 5 rejects a file that says 6 as "update required"
+(see Verify your client, item 9). The vector files and the schema file for version 6 land with that reader. Which build
+writes 6, and when, is the release rule of ADR-0034.
+
+A later change that alters a lineup needs `formatVersion` 7.
 
 **A writer that creates or edits rules writes the lowest version whose features the rules use.** A file that uses nothing
 from version 2 or 3 says `1`. A file that is read and written back unchanged keeps the version it had. The presence of `filters`
@@ -860,7 +884,8 @@ has episodes X1, X2, and X1 premiered on 2001-01-01. The groups sort by their fi
 
 (Version 3.) `curated` plays every title in turn, in a day-by-day order that spreads titles and franchises apart, gives
 short episodes in pairs, and lets a heavier title come round a little more often. Like `shuffle`, it works from the seed of
-the day, so each day has its own order, and a day starts at its first run. Its inputs are the pool of the day (after the
+the day, so each day has its own order, and a day starts at its first run. (This is the layout of versions 3 to 5, and of version 6
+for a pool of 1.5 epochs or less. Version 6 above that plays passes: see Curated passes, version 6, after this section.) Its inputs are the pool of the day (after the
 trim window of The pool of an epoch), `seed_n`, the two tunables, the grid (`alignToGrid` and `gridMinutes`) and two side
 inputs. Everything below is in whole numbers; there is no random stream.
 
@@ -959,6 +984,98 @@ At step 2 `A` is not ready (`3600000 < 10800000`); at step 4 `B` is ready at exa
 `>=`) and `A` is ready, but `D` has never aired and has the smallest pass, `1800`, so `D` goes first. The cycle is
 `[a1 a2] [b1] [c1] [d] [a3 a4] [b2] [c2]`. `docs/rules-format/examples/v3/curated.json` selects it with the defaults and
 `docs/rules-format/examples/v3/curated-tuned.json` sets both tunables.
+
+### Curated passes, version 6
+
+(Version 6, `docs/adr/0034-curated-passes-format-6.md`.) A `curated` channel in a file that says `6` plays **passes** of its
+pool when the pass length `L` (defined below: weighted, weight copies included, left-out runs excluded; not the raw
+airtime of the pool) is more than **1.5 epochs**. Otherwise (a file that says 3 to 5, any other mode, and a version 6 curated
+channel with `L <= 1.5 * epochMs`) the section above and the layout of version 5 apply, unchanged. Nothing here uses a stored
+state: a day is a pure function of the settings, the pool, the side inputs and the epoch index `n`. Day `n + 1` never needs
+day `n`.
+
+Below, `E` is `epochMs` (the length of an epoch in ms) and every number is a whole number. `floorDiv` and `floorMod` round
+towards negative infinity.
+
+**Input limit.** A curated day in a file that says 6 takes **fewer than 2^24 items** as input, whatever the pool size
+after filtering. The reader counts the list as given, before it reads any item, and rejects a list of 2^24 items or more
+as an input error. There is no fallback to version 5. The limit keeps every sum below 2^53 (weights are at most 3, a slot
+at most 2^27 ms), so a language with only exact numbers up to 2^53 is safe.
+
+**Runs, without the seed.** The runs of a group are formed in the group's queue order, left to right, with the pairing rule
+of the walk (a series group pairs two episodes when both are at most `pairUpToMs` long). The seed never changes the pairing.
+The order is the order of step 2 **before** the rotation: a series group by the in-group key, a franchise group by release
+order; a single item (a film in no collection, an episode with no series ID) is its own run. The group's **run list** is the
+runs in that order.
+
+**The rotation.** A group's run list is rotated to start at run number `mulHigh(key(g), runCount)` (counting from 0), where
+`runCount` is the number of runs in the list and `mulHigh` is defined in Primitives. `key(g)` is the **group key under the
+pass seed**: `splitmix64(passSeed + fnv1a64(groupIdBytes))`, with `groupIdBytes` the 32 ASCII bytes of the group ID, and
+`passSeed` as below. It is not a bare `fnv1a64`. `mulHigh(key, runCount)` is always less than `runCount`.
+
+**Weight copies.** With `w(g)` the weight of the group (the largest weight of the titles of its members, as in step 3 of
+the walk), the group's rotated run list is repeated `w(g)` times in the pass. The walk below advances a group's `pass` by
+`runtime / w(g)`, so the `w(g)` copies come out about `L / w(g)` apart.
+
+**The pass walk.** The walk is the walk of `curated` above (steps 4 and 5, with the repeat gap, the 90-minute jitter
+from `key(g) mod 5400000`, the `pass` values and the pairing already done), run over the rotated, repeated run lists, with
+`key(g)` the group key under the pass seed. It emits every run of every list once, so the **cycle** of the pass has
+exactly `L` of airtime (below). Runs that can never fit a day are left out as for every mode (see Left-out runs).
+
+**Pass length `L`.** `L` is the sum, over the groups, of `w(g)` times the sum of `slot(run)` over the runs of the group
+whose slot is at most `E`. It depends on the pool and the weights, never on the seed.
+
+**The period.**
+
+```text
+Lr = like L, but per group, a series that has an entry in keeps counts as
+       w(g) * max(cap(its entry, in ms), the sum of the slots of the group's runs)       (never below the group's real length)
+m  = ceil(Lr / E)                          Lr >= L by this rule, so m = ceil(max(Lr, L) / E)
+s  = max(1, highestOneBit(m) div 4)        highestOneBit(m) is the largest power of two that is at most m
+P  = ceil(m / s) * s                       the period, in epochs
+```
+
+`ORIGIN = 20760`. It is an **epoch index** (a count of epochs, not a date; its calendar date depends on `epochHours` and
+`dayStart`). It is a constant of this format; a client must not change it, "correct" it to a date or re-derive it. With
+the epoch index `n` of the day:
+
+```text
+k   = n - ORIGIN                           may be negative
+p   = floorDiv(k, P)                       the pass number
+d   = floorMod(k, P)                       the day inside the pass
+pos = (d * E) mod L                        the position of the day's start in the cycle of the pass
+```
+
+**The pass seed.**
+
+```text
+TAG      = fnv1a64 of the ASCII bytes of the string  stationbreak.curated.pass.v6
+passSeed = splitmix64(seed_tagged + (p mod 2^64) * 0x9E3779B97F4A7C15)      with seed_tagged = seed XOR TAG
+```
+
+That is the per-epoch seed of Primitives with the channel `seed` replaced by `seed XOR TAG` and `n` by `p`. The tag keeps a
+version 6 pass seed apart from a version 5 day seed.
+
+**Where the day starts.** The pass walk gives the cycle of pass `p`; `Q[0] = 0` and `Q[i + 1] = Q[i] + slot(run i)` as in
+Where the day starts. The start run is the largest `j` with `Q[j] <= pos` (a binary search). The day is laid out from run `j`
+**at `S` exactly**, as in the continuous playout, and the layout wraps from the last run of the cycle to run `0` of the same
+cycle (it does not read the next pass). The cycle has length `L`, and the period has `P * E >= L` of days: the last days of a
+period replay the head of the same pass, in order. The replayed part is `P * E - L`, and `P * E - L < (s + 1) * E + (Lr - L)`
+(because `Lr >= L`); it is less than `(s + 1) * E` when no window is capped (`Lr = L`).
+
+**The end of the day (the fill).** The planned end of the day, both the gather fill and the spread end's visit, starts at the
+item half a list away: if the layout would start the fill at list index `f`, it starts at `(f + floorDiv(items, 2)) mod items`
+instead. For a built day, `items` is the number of items of the **unfiltered** cycle (weight copies included); for a tail
+(below), it is the number of items of the **filtered** list the tail lays out. Breaks and the rest of the planned end are as
+in version 5.
+
+**Tails (repair).** A tail from `fromMs` of a version 6 day is: find the start run for the day's own start as above on the
+unfiltered cycle (with the same `keeps`, so `P` is the same); rotate the cycle to that run; remove the runs that aired, **by
+count**; and lay out the rest from `fromMs`. For an item ID `x`, `count(x) = max(the number of airings of x in the list of
+past airings, 1 if x is in the set of aired IDs)`, computed once per ID. A run is removed when every one of its items has a
+count above 0, and removing it takes one from each count. A later copy of an aired title (a weight copy) stays. The fill of
+the tail uses the filtered list as its `items`. If every run was removed as aired, the tail keeps the **whole unfiltered
+rotated cycle** (as version 5 does). With nothing aired, the tail from the start of the day is the day.
 
 ## Timing
 
@@ -1411,7 +1528,8 @@ closing slate (see The planned end of the day; in version 5, of the closing brea
 
 ### Where the day starts
 
-**`shuffle`, with or without caps, and `curated`:** the start run is run `0` of the day's own order. Each day has its own
+**`shuffle`, with or without caps, and `curated`** (`curated` in version 6 with a pool of more than 1.5 epochs excepted:
+see Curated passes, version 6): the start run is run `0` of the day's own order. Each day has its own
 seed, so each day has its own order, and nothing carries over: `j = 0`. The capped shuffle starts at run `0` each day too,
 and so does `curated`, whose walk begins afresh at the start of the day, with its own clock at `0`: no repeat gap is carried
 from the day before.
@@ -2112,6 +2230,24 @@ of a group in `randomInOrder` is the same function of the group's ID and the **c
 that only shows for keys with the high bit set, so the key-order vectors include one. Ties are broken by the canonical ID
 bytes, unsigned, ascending.
 
+**`mulHigh(a, b)`** (version 6) is the **high 64 bits of the exact 128-bit product** of two unsigned 64-bit numbers `a` and
+`b`: `floor(a * b / 2^64)`. It does not wrap. A proportional start `mulHigh(key, n)` for a key below 2^64 and a count `n` is
+always below `n`. The 32-bit-limb steps, with every number unsigned 64-bit and every `>>>` a logical shift:
+
+```text
+aL = a & 0xFFFFFFFF      aH = a >>> 32
+bL = b & 0xFFFFFFFF      bH = b >>> 32
+p0 = aL * bL             p1 = aH * bL       p2 = aL * bH       p3 = aH * bH     (each below 2^64: no wrap)
+mid = (p0 >>> 32) + (p1 & 0xFFFFFFFF) + (p2 & 0xFFFFFFFF)                      (below 3 * 2^32: no wrap)
+return p3 + (p1 >>> 32) + (p2 >>> 32) + (mid >>> 32)
+```
+
+Check values: `mulHigh(0xFFFFFFFFFFFFFFFF, 0xFFFFFFFFFFFFFFFF)` is `0xFFFFFFFFFFFFFFFE`; `mulHigh(0x8000000000000000, 2)` is `1`;
+`mulHigh(0xFFFFFFFFFFFFFFFF, 1)` is `0`. In a language without native 64-bit integers (BrightScript, JavaScript), the four
+products `p0` to `p3` are of two 32-bit numbers and can be up to 64 bits: compute each from four 16-bit limbs of each
+operand (sixteen 16 x 16-bit products, each exact in a 32-bit number, with the carries added by hand), or keep every
+64-bit value as two 32-bit halves as for `splitmix64`. The vector files of version 6 will list the halves.
+
 Vectors: `docs/rules-format/vectors/splitmix64.json` and `fnv1a64.json` (the primitives, with the published anchor
 values). The per-epoch seed and the key order have vectors of their own: `epoch-seed.json` and `key-order.json`. No step of
 the schedule needs a random-number stream or a bounded integer (see Building the schedule).
@@ -2256,7 +2392,9 @@ version 2, and it also rejects a version 2 mode or source in a file that says `f
 describes version 3, and it also rejects a version 3 mode or source in a file that says `formatVersion` 1 or 2 and a
 version 2 mode or source in a file that says `formatVersion` 1. The version 4 schema is the version 3 schema with
 `formatVersion` 4 allowed, and the version 3 parts allowed in it. The version 5 schema is the version 4 schema with
-`formatVersion` 5 allowed, and the version 3 parts allowed in it. Readers rely on the rules above, not on the schemas.
+`formatVersion` 5 allowed, and the version 3 parts allowed in it. The version 6 schema is the version 5 schema with
+`formatVersion` 6 allowed; it lands with the reader of version 6, not with this text. Readers rely on the rules above, not on
+the schemas.
 
 ## Limits
 
@@ -2271,6 +2409,7 @@ A rules file can come from an export or from another app, so a reader must treat
 | Length of a source `name` | 256 code points |
 | Names in each of `filters.genres`, `filters.notGenres`, `filters.tags` and `filters.studios` | 256 each, each name 256 code points at most |
 | Length of the channel `name` | 100 code points |
+| Items given to one curated day, in a file that says 6 | fewer than 2^24 (an input error from 2^24; see Curated passes, version 6) |
 
 A reader that is given a stream or a file must not read more than 256 KiB plus one byte into memory before it checks the
 size; the extra byte is how it knows the file is too big. An endless source must never be read to its end.
@@ -2297,7 +2436,9 @@ same kinds, each written in decimal, in hex and as 32-bit halves.
    allowed.
 8. **Names.** A `name` of 100 emoji is accepted, and one of 101 is rejected (`name-100-code-points.json` and
    `invalid/name-101-code-points.json`).
-9. **Version gate.** A file with `formatVersion` 6 is not scheduled, even when the rest of it is unreadable.
+9. **Version gate.** A file with `formatVersion` 6 is not scheduled, even when the rest of it is unreadable. (This is the
+   gate of a client that reads up to version 5, which is every released build today. A client that reads version 6, from
+   the change of ADR-0034 that adds the reader, applies this item to `formatVersion` 7.)
 10. **JSON profile.** A repeated member name (also in an unknown field), a byte-order mark, `01`, `1.0` or `1e2` where a whole
     number is expected, and `NaN` are all rejected.
 11. **Automatic seed.** For server ID `11111111111111111111111111111111` and the library

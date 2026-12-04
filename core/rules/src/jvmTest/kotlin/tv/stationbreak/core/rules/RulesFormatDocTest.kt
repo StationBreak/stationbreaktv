@@ -110,16 +110,18 @@ class RulesFormatDocTest {
                 "(see Format version). Version 3 (2026-11-03): it adds features to version 2 and leaves versions 1 " +
                 "and 2 unchanged. Version 4 (2026-11-13): it adds no field and changes only how a studio name " +
                 "matches (studio fold 2, see Studio names). Version 5 (2026-11-13): it adds no field, keeps studio " +
-                "fold 2, and spreads the end of the day as breaks (see The spread end of the day). Any later change " +
-                "that alters a lineup needs `formatVersion` 6."
+                "fold 2, and spreads the end of the day as breaks (see The spread end of the day). Version 6 " +
+                "(2026-12-04, ADR-0034): it adds no field, keeps everything version 5 does, and changes how a " +
+                "`curated` channel with a pool of more than 1.5 epochs plays (see Curated passes, version 6); no " +
+                "released build reads it yet. Any later change that alters a lineup needs `formatVersion` 7."
         assertTrue(banner in doc.lines(), "the final banner is missing")
         assertTrue("### Changes to version 1 (2026-10-19)" in doc.lines(), "the amendment section is missing")
         assertTrue(doc.lines().none { it.startsWith("> Draft") }, "a Draft banner remains")
         assertTrue("**Version 2 is final**" in doc, "the Format version text does not say version 2 is final")
         assertTrue("**Version 2 is a Draft**" !in doc, "the Format version text still calls version 2 a Draft")
         assertTrue(
-            "A later change that alters a lineup needs `formatVersion` 6." in doc,
-            "the version 6 rule must apply now that version 5 is defined",
+            "A later change that alters a lineup needs `formatVersion` 7." in doc,
+            "the version 7 rule must apply now that version 6 is defined",
         )
         assertTrue(
             "A later change that alters a lineup needs `formatVersion` 5." !in doc,
@@ -245,7 +247,7 @@ class RulesFormatDocTest {
     fun theDocNamesFormatVersionThree() {
         val needles =
             listOf(
-                "This document defines versions `1`, `2`, `3`, `4` and `5`",
+                "This document defines versions `1`, `2`, `3`, `4`, `5` and `6`",
                 "\"type\": \"studio\"",
                 "`curated`",
                 "`repeatGapMinutes`",
