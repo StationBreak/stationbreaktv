@@ -337,7 +337,7 @@ internal data class DayCuration(
  * (`LineupChannel.onSinceMs` after the moment asked about): its day is empty, and a leftovers channel that starts
  * later claims nothing either, as `leavesAtMs` in reverse.
  */
-@Suppress("LongParameterList") // One scheduled day: the channel, its settings and day, and what the day was worked out under.
+@Suppress("LongParameterList") // One scheduled day: the channel, its settings, its day and what it was built under.
 internal class Scheduled(
     val channel: LineupChannel,
     val settings: SchedulerSettings,
