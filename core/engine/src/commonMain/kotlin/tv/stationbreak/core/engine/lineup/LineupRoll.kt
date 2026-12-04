@@ -47,7 +47,7 @@ fun Lineup.householdFor(dayStartMs: Long): Boolean {
  */
 fun Lineup.rolled(
     nowMs: Long,
-    moveMarkerMs: Long? = null,
+    moveMarkerMs: Long?,
 ): Lineup {
     val basis = curationBasis
     val basisPast = basis != null && basis.fromMs <= nowMs

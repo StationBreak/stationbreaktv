@@ -42,7 +42,8 @@ interface LineupStore {
      * write wins), so a `-to` copy kept at a first 3 to 5 save can be months old after a reset back to 3 and a later
      * 3 to 5 save. It is not a set-aside copy: nothing prunes it, and only
      * [forget] removes it. True when the copy exists afterwards or there was no file to copy; false for a tag that is
-     * neither `v` and digits (optionally `-to` and digits) nor `repairs-unreadable`, an account that can have no file,
+     * neither `v` and digits (optionally `-to` and digits, or `-rules6`) nor `repairs-unreadable`, an account that can
+     * have no file,
      * or a write that failed.
      */
     suspend fun keepCopy(
@@ -54,9 +55,10 @@ interface LineupStore {
      * The account's move marker (ADR-0034): the instant of this TV's first start of the release that writes rules
      * format 6, kept durably next to, but outside, the lineup file (so an older build ignores it). The first call
      * records [nowMs] and returns it; every later call returns that same instant, so it is deterministic across
-     * restarts. A stored instant that fails [MoveMarkerClock.sane] (written under a wrong clock) is replaced. Null when
-     * it cannot be read or written, for an account that can have no file, and while [nowMs] is not sane itself (the
-     * clock is wrong: nothing is recorded, the next start asks again). Null means no marker: nothing moves, which
+     * restarts. A stored instant that is not [MoveMarkerClock.kept] (junk, or before the build date) is replaced;
+     * one in the future is kept, so nothing moves until the clock reaches it. Null when it cannot be read or written,
+     * for an account that can have no file, and while [nowMs] is before the build date (the clock is wrong: nothing
+     * is recorded, the next start asks again). Null means no marker: nothing moves, which
      * fails closed. Never throws.
      */
     suspend fun moveMarker(
@@ -73,23 +75,18 @@ interface LineupStore {
 }
 
 /**
- * What a sane move marker is (ADR-0034): not before the build that first writes format 6 existed ([FLOOR_MS], so a
- * clock that read 1970 at the first start is never recorded), and not later than the longest broadcast day past now
- * ([LONGEST_EPOCH_MS]; a marker further ahead was written under a clock that was set too far forward). A store keeps a
- * sane marker as it is and replaces one that is not.
+ * What a move marker may be (ADR-0034): not before the build that first writes format 6 existed ([FLOOR_MS], so a
+ * clock that read 1970 at the first start is never recorded). A store keeps a marker at or above the floor as it is,
+ * one in the future included: a clock that ran ahead at the first start only delays the move (nothing moves while
+ * the clock is behind it, which fails closed), and replacing it could move a day that has aired. It replaces a value
+ * that is not a number or is below the floor.
  */
 object MoveMarkerClock {
     /** 2026-12-04T00:00:00Z: the day this release was built; no first start is earlier. */
     const val FLOOR_MS: Long = 1_796_342_400_000L
 
-    /** The longest epoch a rules file can hold: 24 hours. */
-    const val LONGEST_EPOCH_MS: Long = 86_400_000L
-
-    /** Whether [markerMs] can be an instant of a first start, seen at [nowMs]. */
-    fun sane(
-        markerMs: Long,
-        nowMs: Long,
-    ): Boolean = markerMs >= FLOOR_MS && markerMs <= nowMs + LONGEST_EPOCH_MS
+    /** Whether a stored [markerMs] stays as it is. */
+    fun kept(markerMs: Long): Boolean = markerMs >= FLOOR_MS
 
     /** Whether a clock reading of [nowMs] can be recorded as a first start. */
     fun canRecord(nowMs: Long): Boolean = nowMs >= FLOOR_MS

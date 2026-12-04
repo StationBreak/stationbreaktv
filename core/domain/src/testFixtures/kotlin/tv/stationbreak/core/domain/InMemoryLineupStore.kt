@@ -28,7 +28,7 @@ class InMemoryLineupStore : LineupStore {
     ): Long? {
         val held = markers[account]
         return when {
-            held != null && MoveMarkerClock.sane(held, nowMs) -> held
+            held != null && MoveMarkerClock.kept(held) -> held
             failWrites || !MoveMarkerClock.canRecord(nowMs) -> null
             else -> nowMs.also { markers[account] = it }
         }

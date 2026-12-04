@@ -147,7 +147,7 @@ internal class PlannedLineup(
                 if (viewer.needsSecondDay) {
                     val first = dayOne(current, viewer, moment)
                     val next = moment.boundary + NEXT_DAY_OFFSET_MS
-                    current = first.first.rolled(next)
+                    current = first.first.rolled(next, null)
                     moment = Moment(next, nextBoundary(next))
                     ons += viewer.hiddenThenOn.map { LineupIds.starter(it) }
                     ons += first.second

@@ -161,7 +161,8 @@ class StartingDayTest {
         val wrong =
             scheduled.map {
                 if (it.channel.source is ChannelSource.Leftovers) {
-                    Scheduled(it.channel, it.settings, it.n, it.extras, DayCuration(emptyList(), true, basis = false))
+                    val curation = DayCuration(emptyList(), true, basis = false)
+                    Scheduled(it.channel, it.settings, it.n, it.extras, curation, moveMarkerMs = null)
                 } else {
                     it
                 }

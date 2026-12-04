@@ -346,7 +346,7 @@ internal class Scheduled(
     val curation: DayCuration? = null,
     val starting: Boolean = false,
     /** The account's move marker the day was worked out under (ADR-0034); null: none known. */
-    val moveMarkerMs: Long? = null,
+    val moveMarkerMs: Long?,
 ) {
     /** The day's cut-off (`S - G`): the library snapshot the day is built from is read at it. */
     val cutoffMs: Long get() = Epochs.cutoff(settings, n)
@@ -419,7 +419,7 @@ internal class LineupDays(
         lineup: Lineup,
         atMs: Long,
         extrasFromMs: Long?,
-        moveMarkerMs: Long? = null,
+        moveMarkerMs: Long?,
     ): List<Scheduled> {
         val ruled = ruledAt(lineup, atMs, moveMarkerMs)
         // The curated starters on the air on each day start: the on-set of that day, unless the basis holds it.
@@ -461,6 +461,9 @@ internal class LineupDays(
         }
         return ruled
     }
+
+    // The move marker the days of [scheduled] were worked out under (one `scheduled` call has one); none for no days.
+    private fun markerOf(scheduled: List<Scheduled>): Long? = scheduled.firstOrNull()?.moveMarkerMs
 
     // [channel] curated on the day that starts at [dayStartMs]: the engine's shared rule with this catalog's recipes.
     private fun isCurated(
@@ -510,14 +513,14 @@ internal class LineupDays(
     fun inputsOf(
         lineup: Lineup,
         extrasFromMs: Long?,
-        moveMarkerMs: Long? = null,
+        moveMarkerMs: Long?,
     ): String = sha256Hex(inputsJsonOf(lineup, extrasFromMs, moveMarkerMs).toString().encodeToByteArray())
 
     /** What [inputsOf] hashes. */
     fun inputsJsonOf(
         lineup: Lineup,
         extrasFromMs: Long?,
-        moveMarkerMs: Long? = null,
+        moveMarkerMs: Long?,
     ): JsonObject {
         val channels =
             lineup.channels.sortedBy { it.id.value }.map {
@@ -623,7 +626,7 @@ internal class LineupDays(
         channel: LineupChannel,
         lineup: Lineup,
         atMs: Long,
-        moveMarkerMs: Long? = null,
+        moveMarkerMs: Long?,
     ): PlayKey = PlayKeys(lineup, atMs, moveMarkerMs).of(channel)
 
     /**
@@ -634,7 +637,7 @@ internal class LineupDays(
     fun playKeysOf(
         lineup: Lineup,
         atMs: Long,
-        moveMarkerMs: Long? = null,
+        moveMarkerMs: Long?,
     ): Map<ChannelId, PlayKey> {
         val keys = PlayKeys(lineup, atMs, moveMarkerMs)
         return lineup.channels.associate { it.id to keys.of(it) }
@@ -805,8 +808,8 @@ internal class LineupDays(
         lineup: Lineup,
         scheduled: List<Scheduled>,
         atMs: Long,
+        moveMarkerMs: Long?,
         records: Map<ChannelId, String> = emptyMap(),
-        moveMarkerMs: Long? = null,
     ): Map<ChannelId, DayInput> {
         val keys = PlayKeys(lineup, atMs, moveMarkerMs)
         val keyOf = HashMap<ChannelId, PlayKey>()
@@ -937,7 +940,7 @@ internal class LineupDays(
         libraries: Set<ItemId>? = null,
         evaluated: () -> Unit = {},
     ): List<ChannelDay> {
-        val build = Build(lineup, snapshots, filteredSnapshots, evaluated, libraries)
+        val build = Build(lineup, markerOf(scheduled), snapshots, filteredSnapshots, evaluated, libraries)
         return build.days(scheduled, beforeChannel, reused, finished, unbuilt)
     }
 
@@ -954,7 +957,7 @@ internal class LineupDays(
     ): Homes? {
         val curation = day.curation ?: return null
         val snapshots = mapOf(day.cutoffMs to snapshot)
-        return Build(lineup, snapshots, snapshots).curated(day.cut, curation).homes
+        return Build(lineup, day.moveMarkerMs, snapshots, snapshots).curated(day.cut, curation).homes
     }
 
     /**
@@ -970,7 +973,7 @@ internal class LineupDays(
         filteredSnapshots: Map<Long, RuleSnapshot>,
         libraries: Set<ItemId>,
     ): Admitted {
-        val build = Build(lineup, snapshots, filteredSnapshots, libraries = libraries)
+        val build = Build(lineup, markerOf(scheduled), snapshots, filteredSnapshots, libraries = libraries)
         val days = build.days(scheduled)
         val pools = scheduled.associate { it.channel.id to build.epochPoolOf(it) }
         return Admitted(days.associateBy { it.channel.id }, pools)
@@ -1112,7 +1115,7 @@ internal class LineupDays(
         snapshots: Map<Long, RuleSnapshot>,
         filteredSnapshots: Map<Long, RuleSnapshot>,
     ): Pair<Int, Int> {
-        val build = Build(lineup, snapshots, filteredSnapshots)
+        val build = Build(lineup, markerOf(scheduled), snapshots, filteredSnapshots)
         // Trimmed items stay claimed (plan Resolution 24): the count reads the epoch pools, not the windowed day pools.
         build.days(scheduled)
         val aired = scheduled.flatMapTo(HashSet()) { s -> build.epochPoolOf(s).map { it.id } }
@@ -1213,6 +1216,7 @@ internal class LineupDays(
      */
     private inner class Build(
         private val lineup: Lineup,
+        private val moveMarkerMs: Long?,
         private val snapshots: Map<Long, RuleSnapshot>,
         private val filteredSnapshots: Map<Long, RuleSnapshot>,
         private val evaluated: () -> Unit = {},
@@ -1426,7 +1430,6 @@ internal class LineupDays(
             channel: LineupChannel,
             dayStartMs: Long,
             snapshot: RuleSnapshot,
-            moveMarkerMs: Long? = null,
         ): ChannelRules? =
             when (val source = channel.source) {
                 is ChannelSource.Starter -> {
@@ -1450,7 +1453,7 @@ internal class LineupDays(
         private fun ruledDay(s: Scheduled): ChannelDay {
             val snapshot = snapshotOf(s.cut)
             val rules =
-                rulesAt(s.channel, s.dayStartMs, snapshot, s.moveMarkerMs) ?: return householdOffDay(s, snapshot)
+                rulesAt(s.channel, s.dayStartMs, snapshot) ?: return householdOffDay(s, snapshot)
             val curation = s.curation
             return if (curation != null && s.isCuratedDay()) {
                 curatedDay(s, curation, rules, snapshot)

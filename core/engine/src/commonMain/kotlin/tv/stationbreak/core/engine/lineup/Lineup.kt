@@ -194,7 +194,7 @@ fun ChannelSource.canHoldAddedMark(): Boolean = this is ChannelSource.Starter &&
  * [useMyCollections] is the "Use my collections" flag. [curationBasis] keeps the old on-set and flag for days before
  * its boundary. [viewerChoicesKnown] is false for a lineup read from a file before version 3, whose
  * [LineupChannel.chosenByViewer] is only inferred. [movedNotices] are the channels the band-floor migration moved
- * (#1097) that the viewer has not been told about yet. *
+ * (#1097) that the viewer has not been told about yet.
  * Invariants: channel IDs are unique, numbers that are set are unique, and every switched-on channel has a number.
  */
 data class Lineup(

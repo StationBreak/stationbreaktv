@@ -79,7 +79,7 @@ internal class ReferenceSelectionRepair(
     /** The repairs of [today] (the days on air at the change, under the selection before it). */
     suspend fun plan(today: List<ChannelDay>): PlannedRepair {
         val atMs = change.atMs
-        val scheduled = days.scheduled(held.lineup, atMs, held.meta.extrasFromMs)
+        val scheduled = days.scheduled(held.lineup, atMs, held.meta.extrasFromMs, held.moveMarkerMs)
         val byId = scheduled.associateBy { it.channel.id }
         val pairs = today.mapNotNull { day -> byId[day.channel.id]?.let { day to it } }
         val (p, f) = referenceSnapshotsOf(library, account, change.after, scheduled.map { it.cut }.distinct())

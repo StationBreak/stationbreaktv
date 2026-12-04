@@ -99,9 +99,10 @@ class FileLineupStore internal constructor(
 
     /**
      * The marker is one small file, `<name>.move`, written with the same atomic writer, holding the instant as decimal
-     * text. It is read before it is written, so the first start's instant is the one kept. A file that is not a sane
-     * instant ([MoveMarkerClock.sane]: junk, a time before this build existed, or one far ahead of now) was written
-     * under a wrong clock and is replaced by [nowMs]; while [nowMs] is not itself sane nothing is recorded. Any
+     * text. It is read before it is written, so the first start's instant is the one kept. A file that is not a
+     * number, or is a time before this build existed ([MoveMarkerClock.kept]), was written under a wrong clock and is
+     * replaced by [nowMs]; one in the future is kept (nothing moves until the clock reaches it). While [nowMs] is
+     * before the build date nothing is recorded. Any
      * failure, an unexpected exception included, is no marker (null), never a throw.
      */
     override suspend fun moveMarker(
@@ -119,7 +120,7 @@ class FileLineupStore internal constructor(
                         ?.trim()
                         ?.toLongOrNull()
                 when {
-                    held != null && MoveMarkerClock.sane(held, nowMs) -> {
+                    held != null && MoveMarkerClock.kept(held) -> {
                         held
                     }
 

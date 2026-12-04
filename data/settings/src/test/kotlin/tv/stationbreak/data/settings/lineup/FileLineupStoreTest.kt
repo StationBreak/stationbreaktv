@@ -172,19 +172,22 @@ class FileLineupStoreTest {
         }
 
     @Test
-    fun aMarkerWrittenUnderAWrongClockIsReplacedAndNeverRecordedBeforeTheBuild() =
+    fun aMarkerThatIsJunkOrBeforeTheBuildIsReplacedAndAFutureOneIsKept() =
         runBlocking {
-            // Junk, a time before this build existed, and one far ahead of now are all replaced.
+            // Junk and a time before this build existed are replaced.
             assertEquals(start, store.moveMarker(one, start)!!)
             val path = markerPath(one)
             val beforeTheBuild = (MoveMarkerClock.FLOOR_MS - 1).toString()
-            for (wrong in listOf("junk", "0", (start + 3 * day).toString(), beforeTheBuild)) {
+            for (wrong in listOf("junk", "0", beforeTheBuild)) {
                 files.held[path] = wrong.encodeToByteArray()
                 assertEquals(wrong, start + 1, store.moveMarker(one, start + 1)!!)
             }
-            // A marker up to the longest epoch ahead is a clock that ran a little fast, and stays.
-            files.held[path] = (start + day).toString().encodeToByteArray()
-            assertEquals(start + day, store.moveMarker(one, start)!!)
+            // A marker in the future (a clock that ran ahead) is kept, however far: nothing moves until the clock
+            // reaches it. A backward clock (now before it) neither replaces it nor records one.
+            for (ahead in listOf(day, 3 * day, 400 * day)) {
+                files.held[path] = (start + ahead).toString().encodeToByteArray()
+                assertEquals(start + ahead, store.moveMarker(one, start)!!)
+            }
             // A clock that reads before the build is never recorded.
             assertNull(store.moveMarker(two, MoveMarkerClock.FLOOR_MS - 1))
             assertTrue(files.held.keys.none { it.contains(two.user.value) })

@@ -182,6 +182,26 @@ class MoveToFormat6Test {
             assertTrue(old.contentEquals(checkNotNull(store.keptCopy(ACCOUNT, "v$version-rules6"))), "the old bytes")
         }
 
+    // A clock that ran ahead at the first start left a marker in the future: it is kept, and nothing moves while the
+    // clock is behind it; once the clock passes it, the days after it move.
+    @Test
+    fun aMarkerInTheFutureIsKeptAndNothingMovesUntilTheClockPassesIt() =
+        runBlocking<Unit> {
+            storeCustomAt(5)
+            val day = 24 * hour
+            val marker = firstStart + 5 * day
+            store.setMarker(ACCOUNT, marker)
+            val held = checkNotNull(newService().loaded(ACCOUNT))
+            assertEquals(marker, held.moveMarkerMs, "kept, not replaced by the earlier now")
+            assertEquals(marker, store.markerOf(ACCOUNT))
+            for (days in 0..4) {
+                val later = firstStart + days * day + 6 * hour
+                assertSame(held.lineup, held.lineup.rolled(later, marker), "the clock is behind the marker")
+            }
+            val past = held.lineup.rolled(marker + 30 * hour, marker)
+            assertEquals(6, past.customVersion(), "past it, the days after move")
+        }
+
     @Test
     fun aStoreWithNoMarkerMovesNothing() {
         storeCustomAt(5)

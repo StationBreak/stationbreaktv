@@ -938,7 +938,7 @@ class BuiltInScheduleSource(
             val restored = if (look) fromDisk(account, disk, scheduled, checkpoint, records) else null
             val diskMs = if (look) began.elapsedNow().inWholeMilliseconds else -1L
             val reuseBegan = TimeSource.Monotonic.markNow()
-            val dayInputs = days.dayInputsOf(lineup, scheduled, atMs, key.records, wanted.held.moveMarkerMs)
+            val dayInputs = days.dayInputsOf(lineup, scheduled, atMs, wanted.held.moveMarkerMs, key.records)
             if (restored != null) {
                 keep(key, restored, epoch, generation, dayInputs)
                 reportDisk(wanted, diskMs, restored.size, before, allocBefore)

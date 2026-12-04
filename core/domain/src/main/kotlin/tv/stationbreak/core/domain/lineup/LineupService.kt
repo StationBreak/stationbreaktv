@@ -1845,7 +1845,10 @@ class LineupService internal constructor(
             else -> {
                 keepUpgradeCopy(owner, entry, stored.fileVersion)
                 keepRules6Copy(owner, entry, stored.lineup)
-                written(owner, entry, bytes, stored.fileVersion)
+                val saved = written(owner, entry, bytes, stored.fileVersion)
+                // What the file holds now: a failed copy then two saves must not leave a copy that holds rules at 6.
+                if (saved) entry.rules6OnDisk = RulesFormats.of(stored.lineup, 0).v6 > 0
+                saved
             }
         }
     }
@@ -2189,7 +2192,7 @@ internal fun switchedToday(
     before: Lineup,
     after: Lineup,
     nowMs: Long,
-    moveMarkerMs: Long? = null,
+    moveMarkerMs: Long?,
 ): Set<ChannelId> {
     val was = before.channels.associateBy { it.id }
     return after.channels
