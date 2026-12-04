@@ -24,8 +24,9 @@ import tv.stationbreak.core.model.schedule.TitleWeights
  * that have not aired. Breaks are planned over `[fromMs, epochEnd(n))` only. Version 1 to 4 days ignore it, and a
  * caller may pass an empty list for them.
  *
- * [keeps] are the trim window's keeps of the day: a version 6 curated tail (see `CuratedPolicy.Passes`) works out the
- * period from them as the built day does, so a caller that repairs a day built with keeps must pass the same ones.
+ * [periodKeeps] are the trim window's keeps of the day: a version 6 curated tail (see `CuratedPolicy.Passes`) works
+ * out the period from them as the built day does, so a caller that repairs a day built with keeps must pass the same
+ * ones. They do not window [pool].
  *
  * The two describe the same airings: [aired] is the IDs the leave-out rule reads, and [pastAirings] the ones the
  * caller could resolve to items, with their ends. So every ID of [pastAirings] must be in [aired]
@@ -42,14 +43,14 @@ fun layoutTail(
     fromMs: Long,
     aired: Set<CanonicalId>,
     pastAirings: List<PastAiring>,
-    keeps: TitleKeeps,
+    periodKeeps: TitleKeeps,
 ): List<ScheduleBlock> {
     val start = Epochs.epochStart(settings, n)
     val end = start + settings.epochMs
     require(fromMs in start..end) { "Time $fromMs is outside day $n [$start, $end]" }
     require(pastAirings.all { it.item.id in aired }) { "Every past airing must be in aired" }
     val groups = GroupRules(films, weights)
-    val passes = CuratedPasses.of(settings, pool, n, groups, keeps)
+    val passes = CuratedPasses.of(settings, pool, n, groups, periodKeeps)
     val cycle =
         if (passes != null) {
             passTail(passes, aired, pastAirings)

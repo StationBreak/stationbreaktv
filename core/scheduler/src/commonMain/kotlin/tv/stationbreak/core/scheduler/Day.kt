@@ -124,11 +124,11 @@ internal fun buildDay(
 
 /**
  * Builds day [n] from [pool], which is already the day's pool **with the trim window applied** (`EpochPool.dayPool`):
- * the day a lineup keeps. [keeps] are the keeps that window was made with. They are not applied again (the window is
- * not idempotent: it keeps a prefix of the episodes in a rotated order, and a second pass would trim more), and are
- * read only by the period of a rules format 6 curated day (see `CuratedPasses`), which counts a capped series at its
- * cap. The same keeps go to [layoutTail], so a built day and its tail agree on the period. With no keeps this is
- * [buildDay].
+ * the day a lineup keeps. [periodKeeps] are the keeps that window was made with. They are not applied again
+ * (the window is not idempotent: it keeps a prefix of the episodes in a rotated order, and a second pass would trim
+ * more), and are read only by the period of a rules format 6 curated day (see `CuratedPasses`), which counts a capped
+ * series at its cap. The same keeps go to [layoutTail], so a built day and its tail agree on the period. With no keeps
+ * this is [buildDay].
  */
 @Suppress("LongParameterList") // The day's inputs, one for one.
 fun buildWindowedDay(
@@ -137,8 +137,8 @@ fun buildWindowedDay(
     n: Long,
     films: FilmCollections,
     weights: TitleWeights,
-    keeps: TitleKeeps,
-): Day = buildDayCounting(settings, pool, n, films, weights, TitleKeeps.NONE, null, keeps)
+    periodKeeps: TitleKeeps,
+): Day = buildDayCounting(settings, pool, n, films, weights, TitleKeeps.NONE, null, periodKeeps)
 
 /**
  * [buildDay] with a comparison counter injected into the day. A test seam, used by WhatsOnStepsTest. [keeps] window the

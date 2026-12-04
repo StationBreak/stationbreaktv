@@ -65,9 +65,11 @@ import kotlin.time.TimeSource
  * A switched-on channel's broadcast day: its [settings], the epoch [n] and that day's [pool] (`EpochPool.build` and
  * then the trim window, `EpochPool.dayPool`), in canonical-ID order, its [films] (empty unless the channel's ordering
  * reads collections) and its [weights] (a curated day's, spec 23; else none). With
- * `buildDay(settings, pool, n, films, weights)` it is the input of the day's schedule; [pool], [films] and
- * [weights] are what is kept on disk (the keeps never are: [pool] is already windowed). [hidden] is why the day is
- * empty, or null. [ceilingRank] is the tier of the ceiling the channel is scheduled under, or null for none.
+ * `buildWindowedDay(settings, pool, n, films, weights, keeps)` it is the input of the day's schedule (the pool is
+ * windowed already, so [keeps] only feed the period of a rules format 6 curated day); [pool], [films] and [weights] are
+ * what is kept on disk (the keeps never are, so [PersistedDays] never restores a day that plays passes). [hidden] is
+ * why the day is empty, or null. [ceilingRank] is the tier of the ceiling the channel is scheduled under, or null for
+ * none.
  *
  * Those are the day as built from the library: the **unrepaired build**, the one thing ever written to disk. The
  * per-TV repair record of the day ([record], spec 26) is laid over it when the day is read: [day] is the record's

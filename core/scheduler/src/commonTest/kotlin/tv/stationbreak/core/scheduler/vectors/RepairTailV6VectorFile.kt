@@ -22,8 +22,6 @@ internal object RepairTailV6VectorFile {
                 "ordering": {
                   "mode": "curated"
                 },
-                "repeatGapMs": "10800000",
-                "pairUpToMs": "2100000",
                 "timing": {
                   "blockLength": 1,
                   "alignToGrid": false,
@@ -36,6 +34,8 @@ internal object RepairTailV6VectorFile {
                     "start": "06:00"
                   }
                 },
+                "repeatGapMs": "10800000",
+                "pairUpToMs": "2100000",
                 "weights": {
                   "000000000000005e0000000000000001": 2,
                   "000000000000005e0000000000000002": 3,
@@ -788,8 +788,6 @@ internal object RepairTailV6VectorFile {
                 "ordering": {
                   "mode": "curated"
                 },
-                "repeatGapMs": "10800000",
-                "pairUpToMs": "2100000",
                 "timing": {
                   "blockLength": 1,
                   "alignToGrid": true,
@@ -802,6 +800,8 @@ internal object RepairTailV6VectorFile {
                     "start": "06:00"
                   }
                 },
+                "repeatGapMs": "10800000",
+                "pairUpToMs": "2100000",
                 "weights": {
                   "000000000000005e0000000000000001": 2,
                   "000000000000005e0000000000000002": 3,
@@ -1659,8 +1659,6 @@ internal object RepairTailV6VectorFile {
                 "ordering": {
                   "mode": "curated"
                 },
-                "repeatGapMs": "10800000",
-                "pairUpToMs": "2100000",
                 "timing": {
                   "blockLength": 1,
                   "alignToGrid": false,
@@ -1673,6 +1671,8 @@ internal object RepairTailV6VectorFile {
                     "start": "06:00"
                   }
                 },
+                "repeatGapMs": "10800000",
+                "pairUpToMs": "2100000",
                 "weights": {
                   "000000000000005e0000000000000001": 2,
                   "000000000000005e0000000000000002": 3,
@@ -2412,8 +2412,6 @@ internal object RepairTailV6VectorFile {
                 "ordering": {
                   "mode": "curated"
                 },
-                "repeatGapMs": "10800000",
-                "pairUpToMs": "2100000",
                 "timing": {
                   "blockLength": 1,
                   "alignToGrid": false,
@@ -2426,6 +2424,8 @@ internal object RepairTailV6VectorFile {
                     "start": "06:00"
                   }
                 },
+                "repeatGapMs": "10800000",
+                "pairUpToMs": "2100000",
                 "weights": {
                   "000000000000005e0000000000000001": 2,
                   "000000000000005e0000000000000002": 3,
@@ -3180,8 +3180,6 @@ internal object RepairTailV6VectorFile {
                 "ordering": {
                   "mode": "curated"
                 },
-                "repeatGapMs": "10800000",
-                "pairUpToMs": "2100000",
                 "timing": {
                   "blockLength": 1,
                   "alignToGrid": true,
@@ -3194,6 +3192,8 @@ internal object RepairTailV6VectorFile {
                     "start": "06:00"
                   }
                 },
+                "repeatGapMs": "10800000",
+                "pairUpToMs": "2100000",
                 "weights": {
                   "000000000000005e0000000000000001": 2,
                   "000000000000005e0000000000000002": 3,
@@ -4028,8 +4028,6 @@ internal object RepairTailV6VectorFile {
                 "ordering": {
                   "mode": "curated"
                 },
-                "repeatGapMs": "10800000",
-                "pairUpToMs": "2100000",
                 "timing": {
                   "blockLength": 1,
                   "alignToGrid": true,
@@ -4042,6 +4040,8 @@ internal object RepairTailV6VectorFile {
                     "start": "06:00"
                   }
                 },
+                "repeatGapMs": "10800000",
+                "pairUpToMs": "2100000",
                 "weights": {
                   "000000000000005e0000000000000001": 2,
                   "000000000000005e0000000000000002": 3,
@@ -4846,8 +4846,6 @@ internal object RepairTailV6VectorFile {
                 "ordering": {
                   "mode": "curated"
                 },
-                "repeatGapMs": "10800000",
-                "pairUpToMs": "2100000",
                 "timing": {
                   "blockLength": 1,
                   "alignToGrid": false,
@@ -4860,6 +4858,8 @@ internal object RepairTailV6VectorFile {
                     "start": "06:00"
                   }
                 },
+                "repeatGapMs": "10800000",
+                "pairUpToMs": "2100000",
                 "weights": {
                   "000000000000005e0000000000000001": 2,
                   "000000000000005e0000000000000002": 3,

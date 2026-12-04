@@ -1,6 +1,6 @@
 {
   "description": "Version 6 whole days: curated passes (docs/rules-format.md, Curated passes, version 6; docs/adr/0034-curated-passes-format-6.md). The case shape is lineup-v5.json's, with a plan object and settings.formatVersion 6 (every case is a rules file that says 6, so it spreads the end of the day as version 5 does). settings may hold weights, keeps (the trim window's caps, ms; they also give the capped series their cap in the period) and franchises (film ID to collection ID). A block is {startMs, endMs, itemId} for a program, {startMs, endMs, slate: true} for a slate or {startMs, endMs, break: true} for a break. Times in blocks are milliseconds since the Unix epoch. plan is the pass geometry the case was worked out with: passes false means the format 5 layout (the pool is 1.5 epochs or less); otherwise length (L), rung (Lr), m, step, periodEpochs (P), k = n - 20760, pass (p = floorDiv(k, P)), day (d = floorMod(k, P)), pos = (d * epochMs) mod L and startRun, the index in the pass cycle of the run the day starts at. ladder: the period P for a rung Lr and an epoch length, with m = ceil(Lr / epochMs) and step = max(1, highestOneBit(m) / 4). tag: the pass-seed tag, its string and fnv1a64. inputErrors: a curated day in a file that says 6 given this many items (a list of that length) is rejected before any item is read. Every case has errorTimes S - 1 and E.",
-  "source": "scripts/rules-format/curated_passes_vectors.py: written from the text of docs/rules-format.md, not from the code that is tested. The author had read the PR 2 scheduler first, so the independence is partial; the script stops when a case depends on a reading the text leaves open.",
+  "source": "scripts/rules-format/curated_passes_vectors.py: written from the text of docs/rules-format.md, not from the code that is tested. The author had read the PR 2 scheduler first, so the independence is partial; the format's readings are asserted, and each pinned case differs under the alternatives.",
   "tag": {
     "string": "stationbreak.curated.pass.v6",
     "fnv1a64": {
@@ -1367,8 +1367,6 @@
         "ordering": {
           "mode": "curated"
         },
-        "repeatGapMs": "10800000",
-        "pairUpToMs": "2100000",
         "timing": {
           "blockLength": 1,
           "alignToGrid": true,
@@ -1381,6 +1379,8 @@
             "start": "06:00"
           }
         },
+        "repeatGapMs": "10800000",
+        "pairUpToMs": "2100000",
         "weights": {
           "000000000000005e0000000000000001": 2,
           "000000000000005e0000000000000002": 3,
@@ -2362,8 +2362,6 @@
         "ordering": {
           "mode": "curated"
         },
-        "repeatGapMs": "10800000",
-        "pairUpToMs": "2100000",
         "timing": {
           "blockLength": 1,
           "alignToGrid": true,
@@ -2376,6 +2374,8 @@
             "start": "06:00"
           }
         },
+        "repeatGapMs": "10800000",
+        "pairUpToMs": "2100000",
         "weights": {
           "000000000000005e0000000000000001": 2,
           "000000000000005e0000000000000002": 3,
@@ -3364,8 +3364,6 @@
         "ordering": {
           "mode": "curated"
         },
-        "repeatGapMs": "10800000",
-        "pairUpToMs": "2100000",
         "timing": {
           "blockLength": 1,
           "alignToGrid": true,
@@ -3378,6 +3376,8 @@
             "start": "06:00"
           }
         },
+        "repeatGapMs": "10800000",
+        "pairUpToMs": "2100000",
         "weights": {
           "000000000000005e0000000000000001": 2,
           "000000000000005e0000000000000002": 3,
@@ -4405,8 +4405,6 @@
         "ordering": {
           "mode": "curated"
         },
-        "repeatGapMs": "10800000",
-        "pairUpToMs": "2100000",
         "timing": {
           "blockLength": 1,
           "alignToGrid": true,
@@ -4419,6 +4417,8 @@
             "start": "06:00"
           }
         },
+        "repeatGapMs": "10800000",
+        "pairUpToMs": "2100000",
         "weights": {
           "000000000000005e0000000000000001": 2,
           "000000000000005e0000000000000002": 3,
@@ -5465,8 +5465,6 @@
         "ordering": {
           "mode": "curated"
         },
-        "repeatGapMs": "10800000",
-        "pairUpToMs": "2100000",
         "timing": {
           "blockLength": 1,
           "alignToGrid": false,
@@ -5479,6 +5477,8 @@
             "start": "06:00"
           }
         },
+        "repeatGapMs": "10800000",
+        "pairUpToMs": "2100000",
         "weights": {
           "000000000000005e0000000000000001": 2,
           "000000000000005e0000000000000002": 3,
@@ -6423,8 +6423,6 @@
         "ordering": {
           "mode": "curated"
         },
-        "repeatGapMs": "10800000",
-        "pairUpToMs": "2100000",
         "timing": {
           "blockLength": 1,
           "alignToGrid": false,
@@ -6437,6 +6435,8 @@
             "start": "06:00"
           }
         },
+        "repeatGapMs": "10800000",
+        "pairUpToMs": "2100000",
         "weights": {
           "000000000000005e0000000000000001": 2,
           "000000000000005e0000000000000002": 3,
@@ -7381,8 +7381,6 @@
         "ordering": {
           "mode": "curated"
         },
-        "repeatGapMs": "10800000",
-        "pairUpToMs": "2100000",
         "timing": {
           "blockLength": 1,
           "alignToGrid": false,
@@ -7395,6 +7393,8 @@
             "start": "06:00"
           }
         },
+        "repeatGapMs": "10800000",
+        "pairUpToMs": "2100000",
         "weights": {
           "000000000000005e0000000000000001": 2,
           "000000000000005e0000000000000002": 3,
@@ -8311,8 +8311,6 @@
         "ordering": {
           "mode": "curated"
         },
-        "repeatGapMs": "10800000",
-        "pairUpToMs": "2100000",
         "timing": {
           "blockLength": 1,
           "alignToGrid": false,
@@ -8325,6 +8323,8 @@
             "start": "06:00"
           }
         },
+        "repeatGapMs": "10800000",
+        "pairUpToMs": "2100000",
         "weights": {
           "000000000000005e0000000000000001": 2,
           "000000000000005e0000000000000002": 3,
@@ -9263,8 +9263,6 @@
         "ordering": {
           "mode": "curated"
         },
-        "repeatGapMs": "10800000",
-        "pairUpToMs": "2100000",
         "timing": {
           "blockLength": 1,
           "alignToGrid": true,
@@ -9277,6 +9275,8 @@
             "start": "06:00"
           }
         },
+        "repeatGapMs": "10800000",
+        "pairUpToMs": "2100000",
         "weights": {
           "000000000000005e0000000000000001": 2,
           "000000000000005e0000000000000002": 3,
@@ -10312,8 +10312,6 @@
         "ordering": {
           "mode": "curated"
         },
-        "repeatGapMs": "10800000",
-        "pairUpToMs": "2100000",
         "timing": {
           "blockLength": 1,
           "alignToGrid": true,
@@ -10326,6 +10324,8 @@
             "start": "06:00"
           }
         },
+        "repeatGapMs": "10800000",
+        "pairUpToMs": "2100000",
         "weights": {
           "000000000000005e0000000000000001": 2,
           "000000000000005e0000000000000002": 3,
@@ -11286,8 +11286,6 @@
         "ordering": {
           "mode": "curated"
         },
-        "repeatGapMs": "10800000",
-        "pairUpToMs": "2100000",
         "timing": {
           "blockLength": 1,
           "alignToGrid": false,
@@ -11300,6 +11298,8 @@
             "start": "06:00"
           }
         },
+        "repeatGapMs": "10800000",
+        "pairUpToMs": "2100000",
         "weights": {
           "000000000000005e0000000000000001": 2,
           "000000000000005e0000000000000002": 3,
@@ -12126,8 +12126,6 @@
         "ordering": {
           "mode": "curated"
         },
-        "repeatGapMs": "10800000",
-        "pairUpToMs": "2100000",
         "timing": {
           "blockLength": 1,
           "alignToGrid": false,
@@ -12140,6 +12138,8 @@
             "start": "06:00"
           }
         },
+        "repeatGapMs": "10800000",
+        "pairUpToMs": "2100000",
         "weights": {
           "000000000000005e0000000000000001": 2,
           "000000000000005e0000000000000002": 3,
@@ -13111,8 +13111,6 @@
         "ordering": {
           "mode": "curated"
         },
-        "repeatGapMs": "10800000",
-        "pairUpToMs": "2100000",
         "timing": {
           "blockLength": 1,
           "alignToGrid": false,
@@ -13125,6 +13123,8 @@
             "start": "06:00"
           }
         },
+        "repeatGapMs": "10800000",
+        "pairUpToMs": "2100000",
         "weights": {
           "000000000000005e0000000000000007": 2
         }
@@ -13696,8 +13696,6 @@
         "ordering": {
           "mode": "curated"
         },
-        "repeatGapMs": "10800000",
-        "pairUpToMs": "2100000",
         "timing": {
           "blockLength": 1,
           "alignToGrid": false,
@@ -13709,7 +13707,9 @@
             "utcOffsetMinutes": 0,
             "start": "06:00"
           }
-        }
+        },
+        "repeatGapMs": "10800000",
+        "pairUpToMs": "2100000"
       },
       "items": [
         {
@@ -14093,8 +14093,6 @@
         "ordering": {
           "mode": "curated"
         },
-        "repeatGapMs": "10800000",
-        "pairUpToMs": "2100000",
         "timing": {
           "blockLength": 1,
           "alignToGrid": false,
@@ -14106,7 +14104,9 @@
             "utcOffsetMinutes": 0,
             "start": "06:00"
           }
-        }
+        },
+        "repeatGapMs": "10800000",
+        "pairUpToMs": "2100000"
       },
       "items": [
         {
@@ -14505,8 +14505,6 @@
         "ordering": {
           "mode": "curated"
         },
-        "repeatGapMs": "10800000",
-        "pairUpToMs": "2100000",
         "timing": {
           "blockLength": 1,
           "alignToGrid": true,
@@ -14518,7 +14516,9 @@
             "utcOffsetMinutes": 0,
             "start": "06:00"
           }
-        }
+        },
+        "repeatGapMs": "10800000",
+        "pairUpToMs": "2100000"
       },
       "items": [
         {
@@ -14902,8 +14902,6 @@
         "ordering": {
           "mode": "curated"
         },
-        "repeatGapMs": "10800000",
-        "pairUpToMs": "2100000",
         "timing": {
           "blockLength": 1,
           "alignToGrid": true,
@@ -14915,7 +14913,9 @@
             "utcOffsetMinutes": 0,
             "start": "06:00"
           }
-        }
+        },
+        "repeatGapMs": "10800000",
+        "pairUpToMs": "2100000"
       },
       "items": [
         {
@@ -15320,8 +15320,6 @@
         "ordering": {
           "mode": "curated"
         },
-        "repeatGapMs": "10800000",
-        "pairUpToMs": "2100000",
         "timing": {
           "blockLength": 1,
           "alignToGrid": false,
@@ -15334,6 +15332,8 @@
             "start": "06:00"
           }
         },
+        "repeatGapMs": "10800000",
+        "pairUpToMs": "2100000",
         "keeps": {
           "000000000000005e0000000000000005": "72000000"
         }
@@ -16307,8 +16307,6 @@
         "ordering": {
           "mode": "curated"
         },
-        "repeatGapMs": "10800000",
-        "pairUpToMs": "2100000",
         "timing": {
           "blockLength": 1,
           "alignToGrid": false,
@@ -16321,6 +16319,8 @@
             "start": "06:00"
           }
         },
+        "repeatGapMs": "10800000",
+        "pairUpToMs": "2100000",
         "keeps": {
           "000000000000005e0000000000000005": "72000000"
         }
@@ -17264,8 +17264,6 @@
         "ordering": {
           "mode": "curated"
         },
-        "repeatGapMs": "10800000",
-        "pairUpToMs": "2100000",
         "timing": {
           "blockLength": 1,
           "alignToGrid": false,
@@ -17277,7 +17275,9 @@
             "utcOffsetMinutes": 0,
             "start": "06:00"
           }
-        }
+        },
+        "repeatGapMs": "10800000",
+        "pairUpToMs": "2100000"
       },
       "items": [
         {
@@ -18248,8 +18248,6 @@
         "ordering": {
           "mode": "curated"
         },
-        "repeatGapMs": "10800000",
-        "pairUpToMs": "2100000",
         "timing": {
           "blockLength": 1,
           "alignToGrid": true,
@@ -18262,6 +18260,8 @@
             "start": "06:00"
           }
         },
+        "repeatGapMs": "10800000",
+        "pairUpToMs": "2100000",
         "keeps": {
           "000000000000005e0000000000000006": "36000000"
         }
@@ -19112,8 +19112,6 @@
         "ordering": {
           "mode": "curated"
         },
-        "repeatGapMs": "10800000",
-        "pairUpToMs": "2100000",
         "timing": {
           "blockLength": 1,
           "alignToGrid": true,
@@ -19125,7 +19123,9 @@
             "utcOffsetMinutes": 0,
             "start": "06:00"
           }
-        }
+        },
+        "repeatGapMs": "10800000",
+        "pairUpToMs": "2100000"
       },
       "items": [
         {
@@ -19439,8 +19439,6 @@
         "ordering": {
           "mode": "curated"
         },
-        "repeatGapMs": "10800000",
-        "pairUpToMs": "2100000",
         "timing": {
           "blockLength": 1,
           "alignToGrid": false,
@@ -19452,7 +19450,9 @@
             "utcOffsetMinutes": 0,
             "start": "06:00"
           }
-        }
+        },
+        "repeatGapMs": "10800000",
+        "pairUpToMs": "2100000"
       },
       "items": [
         {
@@ -19726,16 +19726,14 @@
       ]
     },
     {
-      "name": "off the grid, a unit straddles the wrap of the fill list (pins the unit order)",
-      "note": "The fill places several episodes of one series as one unit; they lie on both sides of the wrap of the rotated list, and the unit's order is the order of their indexes in that list (0 = the start run), not the order from the fill's start. [L = 2411 min, Lr = 2411 min, P = 2, k = 3, p = 1, d = 1, startRun = 13/27]",
+      "name": "shuffle at 6, off the grid: the layout of version 5",
+      "note": "A file that says 6 lays shuffle out as version 5 does, with a pool above 1.5 epochs: no passes, and the end of the day is spread. [format 5 layout, L = 2943 min]",
       "settings": {
-        "seed": "537877",
+        "seed": "11",
         "formatVersion": 6,
         "ordering": {
-          "mode": "curated"
+          "mode": "shuffle"
         },
-        "repeatGapMs": "10800000",
-        "pairUpToMs": "2100000",
         "timing": {
           "blockLength": 1,
           "alignToGrid": false,
@@ -19748,6 +19746,2954 @@
             "start": "06:00"
           }
         }
+      },
+      "items": [
+        {
+          "id": "00000000000000a10000000000000001",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-01",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 1
+        },
+        {
+          "id": "00000000000000a10000000000000002",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-02",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 2
+        },
+        {
+          "id": "00000000000000a10000000000000003",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-03",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 3
+        },
+        {
+          "id": "00000000000000a10000000000000004",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-04",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 4
+        },
+        {
+          "id": "00000000000000a10000000000000005",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-05",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 5
+        },
+        {
+          "id": "00000000000000a10000000000000006",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-06",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 6
+        },
+        {
+          "id": "00000000000000a10000000000000007",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-07",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 7
+        },
+        {
+          "id": "00000000000000a10000000000000008",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-08",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 8
+        },
+        {
+          "id": "00000000000000a10000000000000009",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-09",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 9
+        },
+        {
+          "id": "00000000000000a1000000000000000a",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-10",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 10
+        },
+        {
+          "id": "00000000000000a1000000000000000b",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-11",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 11
+        },
+        {
+          "id": "00000000000000a1000000000000000c",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-12",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 12
+        },
+        {
+          "id": "00000000000000a1000000000000000d",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-13",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 13
+        },
+        {
+          "id": "00000000000000a1000000000000000e",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-14",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 14
+        },
+        {
+          "id": "00000000000000b10000000000000001",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-01",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 1
+        },
+        {
+          "id": "00000000000000b10000000000000002",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-02",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 2
+        },
+        {
+          "id": "00000000000000b10000000000000003",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-03",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 3
+        },
+        {
+          "id": "00000000000000b10000000000000004",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-04",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 4
+        },
+        {
+          "id": "00000000000000b10000000000000005",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-05",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 5
+        },
+        {
+          "id": "00000000000000b10000000000000006",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-06",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 6
+        },
+        {
+          "id": "00000000000000b10000000000000007",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-07",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 7
+        },
+        {
+          "id": "00000000000000b10000000000000008",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-08",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 8
+        },
+        {
+          "id": "00000000000000b10000000000000009",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-09",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 9
+        },
+        {
+          "id": "00000000000000b1000000000000000a",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-10",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 10
+        },
+        {
+          "id": "00000000000000c10000000000000001",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-01",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 1
+        },
+        {
+          "id": "00000000000000c10000000000000002",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-02",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 2
+        },
+        {
+          "id": "00000000000000c10000000000000003",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-03",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 3
+        },
+        {
+          "id": "00000000000000c10000000000000004",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-04",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 4
+        },
+        {
+          "id": "00000000000000c10000000000000005",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-05",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 5
+        },
+        {
+          "id": "00000000000000c10000000000000006",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-06",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 6
+        },
+        {
+          "id": "00000000000000c10000000000000007",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-07",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 7
+        },
+        {
+          "id": "00000000000000c10000000000000008",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-08",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 8
+        },
+        {
+          "id": "00000000000000c10000000000000009",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-09",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 9
+        },
+        {
+          "id": "00000000000000d10000000000000001",
+          "kind": "episode",
+          "runtimeMs": "1860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2004-01-01",
+          "seriesId": "000000000000005e0000000000000004",
+          "season": 1,
+          "episode": 1
+        },
+        {
+          "id": "00000000000000d10000000000000002",
+          "kind": "episode",
+          "runtimeMs": "1860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2004-01-02",
+          "seriesId": "000000000000005e0000000000000004",
+          "season": 1,
+          "episode": 2
+        },
+        {
+          "id": "00000000000000d10000000000000003",
+          "kind": "episode",
+          "runtimeMs": "1860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2004-01-03",
+          "seriesId": "000000000000005e0000000000000004",
+          "season": 1,
+          "episode": 3
+        },
+        {
+          "id": "00000000000000d10000000000000004",
+          "kind": "episode",
+          "runtimeMs": "1860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2004-01-04",
+          "seriesId": "000000000000005e0000000000000004",
+          "season": 1,
+          "episode": 4
+        },
+        {
+          "id": "00000000000000d10000000000000005",
+          "kind": "episode",
+          "runtimeMs": "1860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2004-01-05",
+          "seriesId": "000000000000005e0000000000000004",
+          "season": 1,
+          "episode": 5
+        },
+        {
+          "id": "00000000000000d10000000000000006",
+          "kind": "episode",
+          "runtimeMs": "1860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2004-01-06",
+          "seriesId": "000000000000005e0000000000000004",
+          "season": 1,
+          "episode": 6
+        },
+        {
+          "id": "00000000000000d10000000000000007",
+          "kind": "episode",
+          "runtimeMs": "1860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2004-01-07",
+          "seriesId": "000000000000005e0000000000000004",
+          "season": 1,
+          "episode": 7
+        },
+        {
+          "id": "00000000000000d10000000000000008",
+          "kind": "episode",
+          "runtimeMs": "1860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2004-01-08",
+          "seriesId": "000000000000005e0000000000000004",
+          "season": 1,
+          "episode": 8
+        },
+        {
+          "id": "00000000000000f10000000000000001",
+          "kind": "movie",
+          "runtimeMs": "6120000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2005-03-01"
+        },
+        {
+          "id": "00000000000000f10000000000000002",
+          "kind": "movie",
+          "runtimeMs": "7080000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2006-03-02"
+        },
+        {
+          "id": "00000000000000f10000000000000003",
+          "kind": "movie",
+          "runtimeMs": "5820000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2007-03-03"
+        },
+        {
+          "id": "00000000000000f10000000000000004",
+          "kind": "movie",
+          "runtimeMs": "7500000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2008-03-04"
+        },
+        {
+          "id": "00000000000000f20000000000000001",
+          "kind": "movie",
+          "runtimeMs": "5280000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2005-03-01"
+        },
+        {
+          "id": "00000000000000f20000000000000002",
+          "kind": "movie",
+          "runtimeMs": "5580000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2006-03-02"
+        },
+        {
+          "id": "00000000000000f20000000000000003",
+          "kind": "movie",
+          "runtimeMs": "6420000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2007-03-03"
+        },
+        {
+          "id": "00000000000000f20000000000000004",
+          "kind": "movie",
+          "runtimeMs": "6660000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2008-03-04"
+        },
+        {
+          "id": "00000000000000f20000000000000005",
+          "kind": "movie",
+          "runtimeMs": "5760000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2009-03-05"
+        },
+        {
+          "id": "00000000000000f20000000000000006",
+          "kind": "movie",
+          "runtimeMs": "7260000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2010-03-06"
+        },
+        {
+          "id": "00000000000000f20000000000000007",
+          "kind": "movie",
+          "runtimeMs": "7680000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2011-03-07"
+        },
+        {
+          "id": "00000000000000f20000000000000008",
+          "kind": "movie",
+          "runtimeMs": "5040000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2012-03-08"
+        },
+        {
+          "id": "00000000000000f20000000000000009",
+          "kind": "movie",
+          "runtimeMs": "5940000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2013-03-09"
+        },
+        {
+          "id": "00000000000000f2000000000000000a",
+          "kind": "movie",
+          "runtimeMs": "6900000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2005-03-01"
+        },
+        {
+          "id": "00000000000000f2000000000000000b",
+          "kind": "movie",
+          "runtimeMs": "6240000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2006-03-02"
+        },
+        {
+          "id": "00000000000000f2000000000000000c",
+          "kind": "movie",
+          "runtimeMs": "5400000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2007-03-03"
+        },
+        {
+          "id": "00000000000000f30000000000000001",
+          "kind": "movie",
+          "runtimeMs": "420000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2005-03-01"
+        },
+        {
+          "id": "00000000000000f30000000000000002",
+          "kind": "movie",
+          "runtimeMs": "680000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2006-03-02"
+        },
+        {
+          "id": "00000000000000f30000000000000003",
+          "kind": "movie",
+          "runtimeMs": "820000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2007-03-03"
+        },
+        {
+          "id": "00000000000000f30000000000000004",
+          "kind": "movie",
+          "runtimeMs": "540000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2008-03-04"
+        },
+        {
+          "id": "00000000000000f30000000000000005",
+          "kind": "movie",
+          "runtimeMs": "860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2009-03-05"
+        },
+        {
+          "id": "00000000000000f30000000000000006",
+          "kind": "movie",
+          "runtimeMs": "400000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2010-03-06"
+        }
+      ],
+      "n": "20791",
+      "plan": {
+        "passes": false,
+        "length": "176580000"
+      },
+      "blocks": [
+        {
+          "startMs": "1796364000000",
+          "endMs": "1796369040000",
+          "itemId": "00000000000000f20000000000000008"
+        },
+        {
+          "startMs": "1796369040000",
+          "endMs": "1796376720000",
+          "itemId": "00000000000000f20000000000000007"
+        },
+        {
+          "startMs": "1796376720000",
+          "endMs": "1796378040000",
+          "itemId": "00000000000000a10000000000000008"
+        },
+        {
+          "startMs": "1796378040000",
+          "endMs": "1796378720000",
+          "itemId": "00000000000000f30000000000000002"
+        },
+        {
+          "startMs": "1796378720000",
+          "endMs": "1796380100000",
+          "itemId": "00000000000000c10000000000000005"
+        },
+        {
+          "startMs": "1796380100000",
+          "endMs": "1796382740000",
+          "itemId": "00000000000000b10000000000000002"
+        },
+        {
+          "startMs": "1796382740000",
+          "endMs": "1796384600000",
+          "itemId": "00000000000000d10000000000000008"
+        },
+        {
+          "startMs": "1796384600000",
+          "endMs": "1796385920000",
+          "itemId": "00000000000000a1000000000000000d"
+        },
+        {
+          "startMs": "1796385920000",
+          "endMs": "1796392340000",
+          "itemId": "00000000000000f20000000000000003"
+        },
+        {
+          "startMs": "1796392340000",
+          "endMs": "1796392880000",
+          "itemId": "00000000000000f30000000000000004"
+        },
+        {
+          "startMs": "1796392880000",
+          "endMs": "1796394260000",
+          "itemId": "00000000000000c10000000000000004"
+        },
+        {
+          "startMs": "1796394260000",
+          "endMs": "1796396120000",
+          "itemId": "00000000000000d10000000000000005"
+        },
+        {
+          "startMs": "1796396120000",
+          "endMs": "1796398760000",
+          "itemId": "00000000000000b1000000000000000a"
+        },
+        {
+          "startMs": "1796398760000",
+          "endMs": "1796400620000",
+          "itemId": "00000000000000d10000000000000002"
+        },
+        {
+          "startMs": "1796400620000",
+          "endMs": "1796401940000",
+          "itemId": "00000000000000a10000000000000005"
+        },
+        {
+          "startMs": "1796401940000",
+          "endMs": "1796407880000",
+          "itemId": "00000000000000f20000000000000009"
+        },
+        {
+          "startMs": "1796407880000",
+          "endMs": "1796410520000",
+          "itemId": "00000000000000b10000000000000003"
+        },
+        {
+          "startMs": "1796410520000",
+          "endMs": "1796417180000",
+          "itemId": "00000000000000f20000000000000004"
+        },
+        {
+          "startMs": "1796417180000",
+          "endMs": "1796418500000",
+          "itemId": "00000000000000a1000000000000000a"
+        },
+        {
+          "startMs": "1796418500000",
+          "endMs": "1796421140000",
+          "itemId": "00000000000000b10000000000000001"
+        },
+        {
+          "startMs": "1796421140000",
+          "endMs": "1796421560000",
+          "itemId": "00000000000000f30000000000000001"
+        },
+        {
+          "startMs": "1796421560000",
+          "endMs": "1796422880000",
+          "itemId": "00000000000000a10000000000000006"
+        },
+        {
+          "startMs": "1796422880000",
+          "endMs": "1796424200000",
+          "itemId": "00000000000000a1000000000000000b"
+        },
+        {
+          "startMs": "1796424200000",
+          "endMs": "1796425520000",
+          "itemId": "00000000000000a10000000000000004"
+        },
+        {
+          "startMs": "1796425520000",
+          "endMs": "1796431340000",
+          "itemId": "00000000000000f10000000000000003"
+        },
+        {
+          "startMs": "1796431340000",
+          "endMs": "1796432660000",
+          "itemId": "00000000000000a10000000000000009"
+        },
+        {
+          "startMs": "1796432660000",
+          "endMs": "1796438240000",
+          "itemId": "00000000000000f20000000000000002"
+        },
+        {
+          "startMs": "1796438240000",
+          "endMs": "1796443640000",
+          "itemId": "00000000000000f2000000000000000c"
+        },
+        {
+          "startMs": "1796443640000",
+          "endMs": "1796445020000",
+          "itemId": "00000000000000c10000000000000006"
+        },
+        {
+          "startMs": "1796445020000",
+          "endMs": "1796450300000",
+          "itemId": "00000000000000f20000000000000001"
+        },
+        {
+          "startMs": "1796450300000",
+          "endMs": "1796450400000",
+          "break": true
+        }
+      ],
+      "queries": [
+        {
+          "t": "1796364000000",
+          "k": 2,
+          "blockIndex": 0,
+          "nextIndexes": [
+            1,
+            2
+          ],
+          "offsetMs": "0"
+        },
+        {
+          "t": "1796366520000",
+          "k": 2,
+          "blockIndex": 0,
+          "nextIndexes": [
+            1,
+            2
+          ],
+          "offsetMs": "2520000"
+        },
+        {
+          "t": "1796369039999",
+          "k": 2,
+          "blockIndex": 0,
+          "nextIndexes": [
+            1,
+            2
+          ],
+          "offsetMs": "5039999"
+        },
+        {
+          "t": "1796369040000",
+          "k": 2,
+          "blockIndex": 1,
+          "nextIndexes": [
+            2,
+            3
+          ],
+          "offsetMs": "0"
+        },
+        {
+          "t": "1796372880000",
+          "k": 2,
+          "blockIndex": 1,
+          "nextIndexes": [
+            2,
+            3
+          ],
+          "offsetMs": "3840000"
+        },
+        {
+          "t": "1796376719999",
+          "k": 2,
+          "blockIndex": 1,
+          "nextIndexes": [
+            2,
+            3
+          ],
+          "offsetMs": "7679999"
+        },
+        {
+          "t": "1796392880000",
+          "k": 2,
+          "blockIndex": 10,
+          "nextIndexes": [
+            11,
+            12
+          ],
+          "offsetMs": "0"
+        },
+        {
+          "t": "1796393570000",
+          "k": 2,
+          "blockIndex": 10,
+          "nextIndexes": [
+            11,
+            12
+          ],
+          "offsetMs": "690000"
+        },
+        {
+          "t": "1796394259999",
+          "k": 2,
+          "blockIndex": 10,
+          "nextIndexes": [
+            11,
+            12
+          ],
+          "offsetMs": "1379999"
+        },
+        {
+          "t": "1796401940000",
+          "k": 2,
+          "blockIndex": 15,
+          "nextIndexes": [
+            16,
+            17
+          ],
+          "offsetMs": "0"
+        },
+        {
+          "t": "1796404910000",
+          "k": 2,
+          "blockIndex": 15,
+          "nextIndexes": [
+            16,
+            17
+          ],
+          "offsetMs": "2970000"
+        },
+        {
+          "t": "1796407879999",
+          "k": 2,
+          "blockIndex": 15,
+          "nextIndexes": [
+            16,
+            17
+          ],
+          "offsetMs": "5939999"
+        },
+        {
+          "t": "1796421140000",
+          "k": 2,
+          "blockIndex": 20,
+          "nextIndexes": [
+            21,
+            22
+          ],
+          "offsetMs": "0"
+        },
+        {
+          "t": "1796421350000",
+          "k": 2,
+          "blockIndex": 20,
+          "nextIndexes": [
+            21,
+            22
+          ],
+          "offsetMs": "210000"
+        },
+        {
+          "t": "1796421559999",
+          "k": 2,
+          "blockIndex": 20,
+          "nextIndexes": [
+            21,
+            22
+          ],
+          "offsetMs": "419999"
+        },
+        {
+          "t": "1796450300000",
+          "k": 2,
+          "blockIndex": 30,
+          "nextIndexes": []
+        },
+        {
+          "t": "1796450350000",
+          "k": 2,
+          "blockIndex": 30,
+          "nextIndexes": []
+        },
+        {
+          "t": "1796450399999",
+          "k": 2,
+          "blockIndex": 30,
+          "nextIndexes": []
+        }
+      ],
+      "errorTimes": [
+        "1796363999999",
+        "1796450400000"
+      ]
+    },
+    {
+      "name": "chronological at 6, off the grid: the layout of version 5",
+      "note": "A file that says 6 lays chronological out as version 5 does, with a pool above 1.5 epochs: no passes, and the end of the day is spread. [format 5 layout, L = 2943 min]",
+      "settings": {
+        "seed": "11",
+        "formatVersion": 6,
+        "ordering": {
+          "mode": "chronological"
+        },
+        "timing": {
+          "blockLength": 1,
+          "alignToGrid": false,
+          "epochHours": 24,
+          "graceHours": 6,
+          "gridMinutes": 30,
+          "minRuntimeSeconds": 60,
+          "broadcastDay": {
+            "utcOffsetMinutes": 0,
+            "start": "06:00"
+          }
+        }
+      },
+      "items": [
+        {
+          "id": "00000000000000a10000000000000001",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-01",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 1
+        },
+        {
+          "id": "00000000000000a10000000000000002",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-02",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 2
+        },
+        {
+          "id": "00000000000000a10000000000000003",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-03",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 3
+        },
+        {
+          "id": "00000000000000a10000000000000004",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-04",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 4
+        },
+        {
+          "id": "00000000000000a10000000000000005",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-05",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 5
+        },
+        {
+          "id": "00000000000000a10000000000000006",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-06",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 6
+        },
+        {
+          "id": "00000000000000a10000000000000007",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-07",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 7
+        },
+        {
+          "id": "00000000000000a10000000000000008",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-08",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 8
+        },
+        {
+          "id": "00000000000000a10000000000000009",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-09",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 9
+        },
+        {
+          "id": "00000000000000a1000000000000000a",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-10",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 10
+        },
+        {
+          "id": "00000000000000a1000000000000000b",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-11",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 11
+        },
+        {
+          "id": "00000000000000a1000000000000000c",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-12",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 12
+        },
+        {
+          "id": "00000000000000a1000000000000000d",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-13",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 13
+        },
+        {
+          "id": "00000000000000a1000000000000000e",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-14",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 14
+        },
+        {
+          "id": "00000000000000b10000000000000001",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-01",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 1
+        },
+        {
+          "id": "00000000000000b10000000000000002",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-02",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 2
+        },
+        {
+          "id": "00000000000000b10000000000000003",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-03",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 3
+        },
+        {
+          "id": "00000000000000b10000000000000004",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-04",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 4
+        },
+        {
+          "id": "00000000000000b10000000000000005",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-05",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 5
+        },
+        {
+          "id": "00000000000000b10000000000000006",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-06",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 6
+        },
+        {
+          "id": "00000000000000b10000000000000007",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-07",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 7
+        },
+        {
+          "id": "00000000000000b10000000000000008",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-08",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 8
+        },
+        {
+          "id": "00000000000000b10000000000000009",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-09",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 9
+        },
+        {
+          "id": "00000000000000b1000000000000000a",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-10",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 10
+        },
+        {
+          "id": "00000000000000c10000000000000001",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-01",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 1
+        },
+        {
+          "id": "00000000000000c10000000000000002",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-02",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 2
+        },
+        {
+          "id": "00000000000000c10000000000000003",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-03",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 3
+        },
+        {
+          "id": "00000000000000c10000000000000004",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-04",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 4
+        },
+        {
+          "id": "00000000000000c10000000000000005",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-05",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 5
+        },
+        {
+          "id": "00000000000000c10000000000000006",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-06",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 6
+        },
+        {
+          "id": "00000000000000c10000000000000007",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-07",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 7
+        },
+        {
+          "id": "00000000000000c10000000000000008",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-08",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 8
+        },
+        {
+          "id": "00000000000000c10000000000000009",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-09",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 9
+        },
+        {
+          "id": "00000000000000d10000000000000001",
+          "kind": "episode",
+          "runtimeMs": "1860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2004-01-01",
+          "seriesId": "000000000000005e0000000000000004",
+          "season": 1,
+          "episode": 1
+        },
+        {
+          "id": "00000000000000d10000000000000002",
+          "kind": "episode",
+          "runtimeMs": "1860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2004-01-02",
+          "seriesId": "000000000000005e0000000000000004",
+          "season": 1,
+          "episode": 2
+        },
+        {
+          "id": "00000000000000d10000000000000003",
+          "kind": "episode",
+          "runtimeMs": "1860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2004-01-03",
+          "seriesId": "000000000000005e0000000000000004",
+          "season": 1,
+          "episode": 3
+        },
+        {
+          "id": "00000000000000d10000000000000004",
+          "kind": "episode",
+          "runtimeMs": "1860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2004-01-04",
+          "seriesId": "000000000000005e0000000000000004",
+          "season": 1,
+          "episode": 4
+        },
+        {
+          "id": "00000000000000d10000000000000005",
+          "kind": "episode",
+          "runtimeMs": "1860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2004-01-05",
+          "seriesId": "000000000000005e0000000000000004",
+          "season": 1,
+          "episode": 5
+        },
+        {
+          "id": "00000000000000d10000000000000006",
+          "kind": "episode",
+          "runtimeMs": "1860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2004-01-06",
+          "seriesId": "000000000000005e0000000000000004",
+          "season": 1,
+          "episode": 6
+        },
+        {
+          "id": "00000000000000d10000000000000007",
+          "kind": "episode",
+          "runtimeMs": "1860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2004-01-07",
+          "seriesId": "000000000000005e0000000000000004",
+          "season": 1,
+          "episode": 7
+        },
+        {
+          "id": "00000000000000d10000000000000008",
+          "kind": "episode",
+          "runtimeMs": "1860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2004-01-08",
+          "seriesId": "000000000000005e0000000000000004",
+          "season": 1,
+          "episode": 8
+        },
+        {
+          "id": "00000000000000f10000000000000001",
+          "kind": "movie",
+          "runtimeMs": "6120000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2005-03-01"
+        },
+        {
+          "id": "00000000000000f10000000000000002",
+          "kind": "movie",
+          "runtimeMs": "7080000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2006-03-02"
+        },
+        {
+          "id": "00000000000000f10000000000000003",
+          "kind": "movie",
+          "runtimeMs": "5820000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2007-03-03"
+        },
+        {
+          "id": "00000000000000f10000000000000004",
+          "kind": "movie",
+          "runtimeMs": "7500000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2008-03-04"
+        },
+        {
+          "id": "00000000000000f20000000000000001",
+          "kind": "movie",
+          "runtimeMs": "5280000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2005-03-01"
+        },
+        {
+          "id": "00000000000000f20000000000000002",
+          "kind": "movie",
+          "runtimeMs": "5580000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2006-03-02"
+        },
+        {
+          "id": "00000000000000f20000000000000003",
+          "kind": "movie",
+          "runtimeMs": "6420000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2007-03-03"
+        },
+        {
+          "id": "00000000000000f20000000000000004",
+          "kind": "movie",
+          "runtimeMs": "6660000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2008-03-04"
+        },
+        {
+          "id": "00000000000000f20000000000000005",
+          "kind": "movie",
+          "runtimeMs": "5760000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2009-03-05"
+        },
+        {
+          "id": "00000000000000f20000000000000006",
+          "kind": "movie",
+          "runtimeMs": "7260000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2010-03-06"
+        },
+        {
+          "id": "00000000000000f20000000000000007",
+          "kind": "movie",
+          "runtimeMs": "7680000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2011-03-07"
+        },
+        {
+          "id": "00000000000000f20000000000000008",
+          "kind": "movie",
+          "runtimeMs": "5040000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2012-03-08"
+        },
+        {
+          "id": "00000000000000f20000000000000009",
+          "kind": "movie",
+          "runtimeMs": "5940000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2013-03-09"
+        },
+        {
+          "id": "00000000000000f2000000000000000a",
+          "kind": "movie",
+          "runtimeMs": "6900000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2005-03-01"
+        },
+        {
+          "id": "00000000000000f2000000000000000b",
+          "kind": "movie",
+          "runtimeMs": "6240000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2006-03-02"
+        },
+        {
+          "id": "00000000000000f2000000000000000c",
+          "kind": "movie",
+          "runtimeMs": "5400000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2007-03-03"
+        },
+        {
+          "id": "00000000000000f30000000000000001",
+          "kind": "movie",
+          "runtimeMs": "420000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2005-03-01"
+        },
+        {
+          "id": "00000000000000f30000000000000002",
+          "kind": "movie",
+          "runtimeMs": "680000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2006-03-02"
+        },
+        {
+          "id": "00000000000000f30000000000000003",
+          "kind": "movie",
+          "runtimeMs": "820000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2007-03-03"
+        },
+        {
+          "id": "00000000000000f30000000000000004",
+          "kind": "movie",
+          "runtimeMs": "540000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2008-03-04"
+        },
+        {
+          "id": "00000000000000f30000000000000005",
+          "kind": "movie",
+          "runtimeMs": "860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2009-03-05"
+        },
+        {
+          "id": "00000000000000f30000000000000006",
+          "kind": "movie",
+          "runtimeMs": "400000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2010-03-06"
+        }
+      ],
+      "n": "20791",
+      "plan": {
+        "passes": false,
+        "length": "176580000"
+      },
+      "blocks": [
+        {
+          "startMs": "1796364000000",
+          "endMs": "1796365320000",
+          "itemId": "00000000000000a1000000000000000c"
+        },
+        {
+          "startMs": "1796365320000",
+          "endMs": "1796366640000",
+          "itemId": "00000000000000a1000000000000000d"
+        },
+        {
+          "startMs": "1796366640000",
+          "endMs": "1796367960000",
+          "itemId": "00000000000000a1000000000000000e"
+        },
+        {
+          "startMs": "1796367960000",
+          "endMs": "1796370600000",
+          "itemId": "00000000000000b10000000000000001"
+        },
+        {
+          "startMs": "1796370600000",
+          "endMs": "1796373240000",
+          "itemId": "00000000000000b10000000000000002"
+        },
+        {
+          "startMs": "1796373240000",
+          "endMs": "1796375880000",
+          "itemId": "00000000000000b10000000000000003"
+        },
+        {
+          "startMs": "1796375880000",
+          "endMs": "1796378520000",
+          "itemId": "00000000000000b10000000000000004"
+        },
+        {
+          "startMs": "1796378520000",
+          "endMs": "1796381160000",
+          "itemId": "00000000000000b10000000000000005"
+        },
+        {
+          "startMs": "1796381160000",
+          "endMs": "1796383800000",
+          "itemId": "00000000000000b10000000000000006"
+        },
+        {
+          "startMs": "1796383800000",
+          "endMs": "1796386440000",
+          "itemId": "00000000000000b10000000000000007"
+        },
+        {
+          "startMs": "1796386440000",
+          "endMs": "1796389080000",
+          "itemId": "00000000000000b10000000000000008"
+        },
+        {
+          "startMs": "1796389080000",
+          "endMs": "1796391720000",
+          "itemId": "00000000000000b10000000000000009"
+        },
+        {
+          "startMs": "1796391720000",
+          "endMs": "1796394360000",
+          "itemId": "00000000000000b1000000000000000a"
+        },
+        {
+          "startMs": "1796394360000",
+          "endMs": "1796395740000",
+          "itemId": "00000000000000c10000000000000001"
+        },
+        {
+          "startMs": "1796395740000",
+          "endMs": "1796397120000",
+          "itemId": "00000000000000c10000000000000002"
+        },
+        {
+          "startMs": "1796397120000",
+          "endMs": "1796398500000",
+          "itemId": "00000000000000c10000000000000003"
+        },
+        {
+          "startMs": "1796398500000",
+          "endMs": "1796399880000",
+          "itemId": "00000000000000c10000000000000004"
+        },
+        {
+          "startMs": "1796399880000",
+          "endMs": "1796401260000",
+          "itemId": "00000000000000c10000000000000005"
+        },
+        {
+          "startMs": "1796401260000",
+          "endMs": "1796402640000",
+          "itemId": "00000000000000c10000000000000006"
+        },
+        {
+          "startMs": "1796402640000",
+          "endMs": "1796404020000",
+          "itemId": "00000000000000c10000000000000007"
+        },
+        {
+          "startMs": "1796404020000",
+          "endMs": "1796405400000",
+          "itemId": "00000000000000c10000000000000008"
+        },
+        {
+          "startMs": "1796405400000",
+          "endMs": "1796406780000",
+          "itemId": "00000000000000c10000000000000009"
+        },
+        {
+          "startMs": "1796406780000",
+          "endMs": "1796408640000",
+          "itemId": "00000000000000d10000000000000001"
+        },
+        {
+          "startMs": "1796408640000",
+          "endMs": "1796410500000",
+          "itemId": "00000000000000d10000000000000002"
+        },
+        {
+          "startMs": "1796410500000",
+          "endMs": "1796412360000",
+          "itemId": "00000000000000d10000000000000003"
+        },
+        {
+          "startMs": "1796412360000",
+          "endMs": "1796414220000",
+          "itemId": "00000000000000d10000000000000004"
+        },
+        {
+          "startMs": "1796414220000",
+          "endMs": "1796416080000",
+          "itemId": "00000000000000d10000000000000005"
+        },
+        {
+          "startMs": "1796416080000",
+          "endMs": "1796417940000",
+          "itemId": "00000000000000d10000000000000006"
+        },
+        {
+          "startMs": "1796417940000",
+          "endMs": "1796419800000",
+          "itemId": "00000000000000d10000000000000007"
+        },
+        {
+          "startMs": "1796419800000",
+          "endMs": "1796421660000",
+          "itemId": "00000000000000d10000000000000008"
+        },
+        {
+          "startMs": "1796421660000",
+          "endMs": "1796427780000",
+          "itemId": "00000000000000f10000000000000001"
+        },
+        {
+          "startMs": "1796427780000",
+          "endMs": "1796433060000",
+          "itemId": "00000000000000f20000000000000001"
+        },
+        {
+          "startMs": "1796433060000",
+          "endMs": "1796439960000",
+          "itemId": "00000000000000f2000000000000000a"
+        },
+        {
+          "startMs": "1796439960000",
+          "endMs": "1796440380000",
+          "itemId": "00000000000000f30000000000000001"
+        },
+        {
+          "startMs": "1796440380000",
+          "endMs": "1796447460000",
+          "itemId": "00000000000000f10000000000000002"
+        },
+        {
+          "startMs": "1796447460000",
+          "endMs": "1796448140000",
+          "itemId": "00000000000000f30000000000000002"
+        },
+        {
+          "startMs": "1796448140000",
+          "endMs": "1796448960000",
+          "itemId": "00000000000000f30000000000000003"
+        },
+        {
+          "startMs": "1796448960000",
+          "endMs": "1796449500000",
+          "itemId": "00000000000000f30000000000000004"
+        },
+        {
+          "startMs": "1796449500000",
+          "endMs": "1796450360000",
+          "itemId": "00000000000000f30000000000000005"
+        },
+        {
+          "startMs": "1796450360000",
+          "endMs": "1796450400000",
+          "break": true
+        }
+      ],
+      "queries": [
+        {
+          "t": "1796364000000",
+          "k": 2,
+          "blockIndex": 0,
+          "nextIndexes": [
+            1,
+            2
+          ],
+          "offsetMs": "0"
+        },
+        {
+          "t": "1796364660000",
+          "k": 2,
+          "blockIndex": 0,
+          "nextIndexes": [
+            1,
+            2
+          ],
+          "offsetMs": "660000"
+        },
+        {
+          "t": "1796365319999",
+          "k": 2,
+          "blockIndex": 0,
+          "nextIndexes": [
+            1,
+            2
+          ],
+          "offsetMs": "1319999"
+        },
+        {
+          "t": "1796365320000",
+          "k": 2,
+          "blockIndex": 1,
+          "nextIndexes": [
+            2,
+            3
+          ],
+          "offsetMs": "0"
+        },
+        {
+          "t": "1796365980000",
+          "k": 2,
+          "blockIndex": 1,
+          "nextIndexes": [
+            2,
+            3
+          ],
+          "offsetMs": "660000"
+        },
+        {
+          "t": "1796366639999",
+          "k": 2,
+          "blockIndex": 1,
+          "nextIndexes": [
+            2,
+            3
+          ],
+          "offsetMs": "1319999"
+        },
+        {
+          "t": "1796394360000",
+          "k": 2,
+          "blockIndex": 13,
+          "nextIndexes": [
+            14,
+            15
+          ],
+          "offsetMs": "0"
+        },
+        {
+          "t": "1796395050000",
+          "k": 2,
+          "blockIndex": 13,
+          "nextIndexes": [
+            14,
+            15
+          ],
+          "offsetMs": "690000"
+        },
+        {
+          "t": "1796395739999",
+          "k": 2,
+          "blockIndex": 13,
+          "nextIndexes": [
+            14,
+            15
+          ],
+          "offsetMs": "1379999"
+        },
+        {
+          "t": "1796404020000",
+          "k": 2,
+          "blockIndex": 20,
+          "nextIndexes": [
+            21,
+            22
+          ],
+          "offsetMs": "0"
+        },
+        {
+          "t": "1796404710000",
+          "k": 2,
+          "blockIndex": 20,
+          "nextIndexes": [
+            21,
+            22
+          ],
+          "offsetMs": "690000"
+        },
+        {
+          "t": "1796405399999",
+          "k": 2,
+          "blockIndex": 20,
+          "nextIndexes": [
+            21,
+            22
+          ],
+          "offsetMs": "1379999"
+        },
+        {
+          "t": "1796414220000",
+          "k": 2,
+          "blockIndex": 26,
+          "nextIndexes": [
+            27,
+            28
+          ],
+          "offsetMs": "0"
+        },
+        {
+          "t": "1796415150000",
+          "k": 2,
+          "blockIndex": 26,
+          "nextIndexes": [
+            27,
+            28
+          ],
+          "offsetMs": "930000"
+        },
+        {
+          "t": "1796416079999",
+          "k": 2,
+          "blockIndex": 26,
+          "nextIndexes": [
+            27,
+            28
+          ],
+          "offsetMs": "1859999"
+        },
+        {
+          "t": "1796450360000",
+          "k": 2,
+          "blockIndex": 39,
+          "nextIndexes": []
+        },
+        {
+          "t": "1796450380000",
+          "k": 2,
+          "blockIndex": 39,
+          "nextIndexes": []
+        },
+        {
+          "t": "1796450399999",
+          "k": 2,
+          "blockIndex": 39,
+          "nextIndexes": []
+        }
+      ],
+      "errorTimes": [
+        "1796363999999",
+        "1796450400000"
+      ]
+    },
+    {
+      "name": "shuffle at 6, aligned: the layout of version 5",
+      "note": "Shuffle on a grid at 6: the version 5 layout and the best fit at the end. [format 5 layout, L = 3870 min]",
+      "settings": {
+        "seed": "11",
+        "formatVersion": 6,
+        "ordering": {
+          "mode": "shuffle"
+        },
+        "timing": {
+          "blockLength": 1,
+          "alignToGrid": true,
+          "epochHours": 24,
+          "graceHours": 6,
+          "gridMinutes": 30,
+          "minRuntimeSeconds": 60,
+          "broadcastDay": {
+            "utcOffsetMinutes": 0,
+            "start": "06:00"
+          }
+        }
+      },
+      "items": [
+        {
+          "id": "00000000000000a10000000000000001",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-01",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 1
+        },
+        {
+          "id": "00000000000000a10000000000000002",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-02",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 2
+        },
+        {
+          "id": "00000000000000a10000000000000003",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-03",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 3
+        },
+        {
+          "id": "00000000000000a10000000000000004",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-04",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 4
+        },
+        {
+          "id": "00000000000000a10000000000000005",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-05",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 5
+        },
+        {
+          "id": "00000000000000a10000000000000006",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-06",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 6
+        },
+        {
+          "id": "00000000000000a10000000000000007",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-07",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 7
+        },
+        {
+          "id": "00000000000000a10000000000000008",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-08",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 8
+        },
+        {
+          "id": "00000000000000a10000000000000009",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-09",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 9
+        },
+        {
+          "id": "00000000000000a1000000000000000a",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-10",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 10
+        },
+        {
+          "id": "00000000000000a1000000000000000b",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-11",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 11
+        },
+        {
+          "id": "00000000000000a1000000000000000c",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-12",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 12
+        },
+        {
+          "id": "00000000000000a1000000000000000d",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-13",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 13
+        },
+        {
+          "id": "00000000000000a1000000000000000e",
+          "kind": "episode",
+          "runtimeMs": "1320000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2001-01-14",
+          "seriesId": "000000000000005e0000000000000001",
+          "season": 1,
+          "episode": 14
+        },
+        {
+          "id": "00000000000000b10000000000000001",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-01",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 1
+        },
+        {
+          "id": "00000000000000b10000000000000002",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-02",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 2
+        },
+        {
+          "id": "00000000000000b10000000000000003",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-03",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 3
+        },
+        {
+          "id": "00000000000000b10000000000000004",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-04",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 4
+        },
+        {
+          "id": "00000000000000b10000000000000005",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-05",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 5
+        },
+        {
+          "id": "00000000000000b10000000000000006",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-06",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 6
+        },
+        {
+          "id": "00000000000000b10000000000000007",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-07",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 7
+        },
+        {
+          "id": "00000000000000b10000000000000008",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-08",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 8
+        },
+        {
+          "id": "00000000000000b10000000000000009",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-09",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 9
+        },
+        {
+          "id": "00000000000000b1000000000000000a",
+          "kind": "episode",
+          "runtimeMs": "2640000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2002-01-10",
+          "seriesId": "000000000000005e0000000000000002",
+          "season": 1,
+          "episode": 10
+        },
+        {
+          "id": "00000000000000c10000000000000001",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-01",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 1
+        },
+        {
+          "id": "00000000000000c10000000000000002",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-02",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 2
+        },
+        {
+          "id": "00000000000000c10000000000000003",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-03",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 3
+        },
+        {
+          "id": "00000000000000c10000000000000004",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-04",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 4
+        },
+        {
+          "id": "00000000000000c10000000000000005",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-05",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 5
+        },
+        {
+          "id": "00000000000000c10000000000000006",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-06",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 6
+        },
+        {
+          "id": "00000000000000c10000000000000007",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-07",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 7
+        },
+        {
+          "id": "00000000000000c10000000000000008",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-08",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 8
+        },
+        {
+          "id": "00000000000000c10000000000000009",
+          "kind": "episode",
+          "runtimeMs": "1380000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2003-01-09",
+          "seriesId": "000000000000005e0000000000000003",
+          "season": 1,
+          "episode": 9
+        },
+        {
+          "id": "00000000000000d10000000000000001",
+          "kind": "episode",
+          "runtimeMs": "1860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2004-01-01",
+          "seriesId": "000000000000005e0000000000000004",
+          "season": 1,
+          "episode": 1
+        },
+        {
+          "id": "00000000000000d10000000000000002",
+          "kind": "episode",
+          "runtimeMs": "1860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2004-01-02",
+          "seriesId": "000000000000005e0000000000000004",
+          "season": 1,
+          "episode": 2
+        },
+        {
+          "id": "00000000000000d10000000000000003",
+          "kind": "episode",
+          "runtimeMs": "1860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2004-01-03",
+          "seriesId": "000000000000005e0000000000000004",
+          "season": 1,
+          "episode": 3
+        },
+        {
+          "id": "00000000000000d10000000000000004",
+          "kind": "episode",
+          "runtimeMs": "1860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2004-01-04",
+          "seriesId": "000000000000005e0000000000000004",
+          "season": 1,
+          "episode": 4
+        },
+        {
+          "id": "00000000000000d10000000000000005",
+          "kind": "episode",
+          "runtimeMs": "1860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2004-01-05",
+          "seriesId": "000000000000005e0000000000000004",
+          "season": 1,
+          "episode": 5
+        },
+        {
+          "id": "00000000000000d10000000000000006",
+          "kind": "episode",
+          "runtimeMs": "1860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2004-01-06",
+          "seriesId": "000000000000005e0000000000000004",
+          "season": 1,
+          "episode": 6
+        },
+        {
+          "id": "00000000000000d10000000000000007",
+          "kind": "episode",
+          "runtimeMs": "1860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2004-01-07",
+          "seriesId": "000000000000005e0000000000000004",
+          "season": 1,
+          "episode": 7
+        },
+        {
+          "id": "00000000000000d10000000000000008",
+          "kind": "episode",
+          "runtimeMs": "1860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2004-01-08",
+          "seriesId": "000000000000005e0000000000000004",
+          "season": 1,
+          "episode": 8
+        },
+        {
+          "id": "00000000000000f10000000000000001",
+          "kind": "movie",
+          "runtimeMs": "6120000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2005-03-01"
+        },
+        {
+          "id": "00000000000000f10000000000000002",
+          "kind": "movie",
+          "runtimeMs": "7080000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2006-03-02"
+        },
+        {
+          "id": "00000000000000f10000000000000003",
+          "kind": "movie",
+          "runtimeMs": "5820000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2007-03-03"
+        },
+        {
+          "id": "00000000000000f10000000000000004",
+          "kind": "movie",
+          "runtimeMs": "7500000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2008-03-04"
+        },
+        {
+          "id": "00000000000000f20000000000000001",
+          "kind": "movie",
+          "runtimeMs": "5280000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2005-03-01"
+        },
+        {
+          "id": "00000000000000f20000000000000002",
+          "kind": "movie",
+          "runtimeMs": "5580000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2006-03-02"
+        },
+        {
+          "id": "00000000000000f20000000000000003",
+          "kind": "movie",
+          "runtimeMs": "6420000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2007-03-03"
+        },
+        {
+          "id": "00000000000000f20000000000000004",
+          "kind": "movie",
+          "runtimeMs": "6660000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2008-03-04"
+        },
+        {
+          "id": "00000000000000f20000000000000005",
+          "kind": "movie",
+          "runtimeMs": "5760000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2009-03-05"
+        },
+        {
+          "id": "00000000000000f20000000000000006",
+          "kind": "movie",
+          "runtimeMs": "7260000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2010-03-06"
+        },
+        {
+          "id": "00000000000000f20000000000000007",
+          "kind": "movie",
+          "runtimeMs": "7680000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2011-03-07"
+        },
+        {
+          "id": "00000000000000f20000000000000008",
+          "kind": "movie",
+          "runtimeMs": "5040000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2012-03-08"
+        },
+        {
+          "id": "00000000000000f20000000000000009",
+          "kind": "movie",
+          "runtimeMs": "5940000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2013-03-09"
+        },
+        {
+          "id": "00000000000000f2000000000000000a",
+          "kind": "movie",
+          "runtimeMs": "6900000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2005-03-01"
+        },
+        {
+          "id": "00000000000000f2000000000000000b",
+          "kind": "movie",
+          "runtimeMs": "6240000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2006-03-02"
+        },
+        {
+          "id": "00000000000000f2000000000000000c",
+          "kind": "movie",
+          "runtimeMs": "5400000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2007-03-03"
+        },
+        {
+          "id": "00000000000000f30000000000000001",
+          "kind": "movie",
+          "runtimeMs": "420000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2005-03-01"
+        },
+        {
+          "id": "00000000000000f30000000000000002",
+          "kind": "movie",
+          "runtimeMs": "680000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2006-03-02"
+        },
+        {
+          "id": "00000000000000f30000000000000003",
+          "kind": "movie",
+          "runtimeMs": "820000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2007-03-03"
+        },
+        {
+          "id": "00000000000000f30000000000000004",
+          "kind": "movie",
+          "runtimeMs": "540000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2008-03-04"
+        },
+        {
+          "id": "00000000000000f30000000000000005",
+          "kind": "movie",
+          "runtimeMs": "860000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2009-03-05"
+        },
+        {
+          "id": "00000000000000f30000000000000006",
+          "kind": "movie",
+          "runtimeMs": "400000",
+          "createdAtMs": "-1000000000000",
+          "premiereDate": "2010-03-06"
+        }
+      ],
+      "n": "20792",
+      "plan": {
+        "passes": false,
+        "length": "232200000"
+      },
+      "blocks": [
+        {
+          "startMs": "1796450400000",
+          "endMs": "1796451720000",
+          "itemId": "00000000000000a1000000000000000d"
+        },
+        {
+          "startMs": "1796451720000",
+          "endMs": "1796452200000",
+          "slate": true
+        },
+        {
+          "startMs": "1796452200000",
+          "endMs": "1796452880000",
+          "itemId": "00000000000000f30000000000000002"
+        },
+        {
+          "startMs": "1796452880000",
+          "endMs": "1796454000000",
+          "slate": true
+        },
+        {
+          "startMs": "1796454000000",
+          "endMs": "1796455380000",
+          "itemId": "00000000000000c10000000000000003"
+        },
+        {
+          "startMs": "1796455380000",
+          "endMs": "1796455800000",
+          "slate": true
+        },
+        {
+          "startMs": "1796455800000",
+          "endMs": "1796461620000",
+          "itemId": "00000000000000f10000000000000003"
+        },
+        {
+          "startMs": "1796461620000",
+          "endMs": "1796463000000",
+          "slate": true
+        },
+        {
+          "startMs": "1796463000000",
+          "endMs": "1796464320000",
+          "itemId": "00000000000000a10000000000000003"
+        },
+        {
+          "startMs": "1796464320000",
+          "endMs": "1796464800000",
+          "slate": true
+        },
+        {
+          "startMs": "1796464800000",
+          "endMs": "1796465220000",
+          "itemId": "00000000000000f30000000000000001"
+        },
+        {
+          "startMs": "1796465220000",
+          "endMs": "1796466600000",
+          "slate": true
+        },
+        {
+          "startMs": "1796466600000",
+          "endMs": "1796467920000",
+          "itemId": "00000000000000a10000000000000007"
+        },
+        {
+          "startMs": "1796467920000",
+          "endMs": "1796468400000",
+          "slate": true
+        },
+        {
+          "startMs": "1796468400000",
+          "endMs": "1796473440000",
+          "itemId": "00000000000000f20000000000000008"
+        },
+        {
+          "startMs": "1796473440000",
+          "endMs": "1796473800000",
+          "slate": true
+        },
+        {
+          "startMs": "1796473800000",
+          "endMs": "1796475660000",
+          "itemId": "00000000000000d10000000000000008"
+        },
+        {
+          "startMs": "1796475660000",
+          "endMs": "1796477400000",
+          "slate": true
+        },
+        {
+          "startMs": "1796477400000",
+          "endMs": "1796478780000",
+          "itemId": "00000000000000c10000000000000009"
+        },
+        {
+          "startMs": "1796478780000",
+          "endMs": "1796479200000",
+          "slate": true
+        },
+        {
+          "startMs": "1796479200000",
+          "endMs": "1796480580000",
+          "itemId": "00000000000000c10000000000000001"
+        },
+        {
+          "startMs": "1796480580000",
+          "endMs": "1796481000000",
+          "slate": true
+        },
+        {
+          "startMs": "1796481000000",
+          "endMs": "1796482860000",
+          "itemId": "00000000000000d10000000000000007"
+        },
+        {
+          "startMs": "1796482860000",
+          "endMs": "1796484600000",
+          "slate": true
+        },
+        {
+          "startMs": "1796484600000",
+          "endMs": "1796487240000",
+          "itemId": "00000000000000b10000000000000005"
+        },
+        {
+          "startMs": "1796487240000",
+          "endMs": "1796488200000",
+          "slate": true
+        },
+        {
+          "startMs": "1796488200000",
+          "endMs": "1796489060000",
+          "itemId": "00000000000000f30000000000000005"
+        },
+        {
+          "startMs": "1796489060000",
+          "endMs": "1796490000000",
+          "slate": true
+        },
+        {
+          "startMs": "1796490000000",
+          "endMs": "1796491380000",
+          "itemId": "00000000000000c10000000000000006"
+        },
+        {
+          "startMs": "1796491380000",
+          "endMs": "1796491800000",
+          "slate": true
+        },
+        {
+          "startMs": "1796491800000",
+          "endMs": "1796498880000",
+          "itemId": "00000000000000f10000000000000002"
+        },
+        {
+          "startMs": "1796498880000",
+          "endMs": "1796499000000",
+          "slate": true
+        },
+        {
+          "startMs": "1796499000000",
+          "endMs": "1796500320000",
+          "itemId": "00000000000000a10000000000000002"
+        },
+        {
+          "startMs": "1796500320000",
+          "endMs": "1796500800000",
+          "slate": true
+        },
+        {
+          "startMs": "1796500800000",
+          "endMs": "1796502180000",
+          "itemId": "00000000000000c10000000000000002"
+        },
+        {
+          "startMs": "1796502180000",
+          "endMs": "1796502600000",
+          "slate": true
+        },
+        {
+          "startMs": "1796502600000",
+          "endMs": "1796503140000",
+          "itemId": "00000000000000f30000000000000004"
+        },
+        {
+          "startMs": "1796503140000",
+          "endMs": "1796504400000",
+          "slate": true
+        },
+        {
+          "startMs": "1796504400000",
+          "endMs": "1796505220000",
+          "itemId": "00000000000000f30000000000000003"
+        },
+        {
+          "startMs": "1796505220000",
+          "endMs": "1796506200000",
+          "slate": true
+        },
+        {
+          "startMs": "1796506200000",
+          "endMs": "1796508060000",
+          "itemId": "00000000000000d10000000000000006"
+        },
+        {
+          "startMs": "1796508060000",
+          "endMs": "1796509800000",
+          "slate": true
+        },
+        {
+          "startMs": "1796509800000",
+          "endMs": "1796511180000",
+          "itemId": "00000000000000c10000000000000008"
+        },
+        {
+          "startMs": "1796511180000",
+          "endMs": "1796511600000",
+          "slate": true
+        },
+        {
+          "startMs": "1796511600000",
+          "endMs": "1796518260000",
+          "itemId": "00000000000000f20000000000000004"
+        },
+        {
+          "startMs": "1796518260000",
+          "endMs": "1796518800000",
+          "slate": true
+        },
+        {
+          "startMs": "1796518800000",
+          "endMs": "1796520660000",
+          "itemId": "00000000000000d10000000000000001"
+        },
+        {
+          "startMs": "1796520660000",
+          "endMs": "1796522400000",
+          "slate": true
+        },
+        {
+          "startMs": "1796522400000",
+          "endMs": "1796523780000",
+          "itemId": "00000000000000c10000000000000007"
+        },
+        {
+          "startMs": "1796523780000",
+          "endMs": "1796524200000",
+          "slate": true
+        },
+        {
+          "startMs": "1796524200000",
+          "endMs": "1796526840000",
+          "itemId": "00000000000000b10000000000000001"
+        },
+        {
+          "startMs": "1796526840000",
+          "endMs": "1796527800000",
+          "slate": true
+        },
+        {
+          "startMs": "1796527800000",
+          "endMs": "1796529660000",
+          "itemId": "00000000000000d10000000000000005"
+        },
+        {
+          "startMs": "1796529660000",
+          "endMs": "1796531400000",
+          "slate": true
+        },
+        {
+          "startMs": "1796531400000",
+          "endMs": "1796532720000",
+          "itemId": "00000000000000a10000000000000001"
+        },
+        {
+          "startMs": "1796532720000",
+          "endMs": "1796533200000",
+          "slate": true
+        },
+        {
+          "startMs": "1796533200000",
+          "endMs": "1796535840000",
+          "itemId": "00000000000000b10000000000000002"
+        },
+        {
+          "startMs": "1796535840000",
+          "endMs": "1796536800000",
+          "break": true
+        }
+      ],
+      "queries": [
+        {
+          "t": "1796450400000",
+          "k": 2,
+          "blockIndex": 0,
+          "nextIndexes": [
+            1,
+            2
+          ],
+          "offsetMs": "0"
+        },
+        {
+          "t": "1796451060000",
+          "k": 2,
+          "blockIndex": 0,
+          "nextIndexes": [
+            1,
+            2
+          ],
+          "offsetMs": "660000"
+        },
+        {
+          "t": "1796451719999",
+          "k": 2,
+          "blockIndex": 0,
+          "nextIndexes": [
+            1,
+            2
+          ],
+          "offsetMs": "1319999"
+        },
+        {
+          "t": "1796451720000",
+          "k": 2,
+          "blockIndex": 1,
+          "nextIndexes": [
+            2,
+            3
+          ]
+        },
+        {
+          "t": "1796451960000",
+          "k": 2,
+          "blockIndex": 1,
+          "nextIndexes": [
+            2,
+            3
+          ]
+        },
+        {
+          "t": "1796452199999",
+          "k": 2,
+          "blockIndex": 1,
+          "nextIndexes": [
+            2,
+            3
+          ]
+        },
+        {
+          "t": "1796478780000",
+          "k": 2,
+          "blockIndex": 19,
+          "nextIndexes": [
+            20,
+            21
+          ]
+        },
+        {
+          "t": "1796478990000",
+          "k": 2,
+          "blockIndex": 19,
+          "nextIndexes": [
+            20,
+            21
+          ]
+        },
+        {
+          "t": "1796479199999",
+          "k": 2,
+          "blockIndex": 19,
+          "nextIndexes": [
+            20,
+            21
+          ]
+        },
+        {
+          "t": "1796491380000",
+          "k": 2,
+          "blockIndex": 29,
+          "nextIndexes": [
+            30,
+            31
+          ]
+        },
+        {
+          "t": "1796491590000",
+          "k": 2,
+          "blockIndex": 29,
+          "nextIndexes": [
+            30,
+            31
+          ]
+        },
+        {
+          "t": "1796491799999",
+          "k": 2,
+          "blockIndex": 29,
+          "nextIndexes": [
+            30,
+            31
+          ]
+        },
+        {
+          "t": "1796504400000",
+          "k": 2,
+          "blockIndex": 38,
+          "nextIndexes": [
+            39,
+            40
+          ],
+          "offsetMs": "0"
+        },
+        {
+          "t": "1796504810000",
+          "k": 2,
+          "blockIndex": 38,
+          "nextIndexes": [
+            39,
+            40
+          ],
+          "offsetMs": "410000"
+        },
+        {
+          "t": "1796505219999",
+          "k": 2,
+          "blockIndex": 38,
+          "nextIndexes": [
+            39,
+            40
+          ],
+          "offsetMs": "819999"
+        },
+        {
+          "t": "1796535840000",
+          "k": 2,
+          "blockIndex": 57,
+          "nextIndexes": []
+        },
+        {
+          "t": "1796536320000",
+          "k": 2,
+          "blockIndex": 57,
+          "nextIndexes": []
+        },
+        {
+          "t": "1796536799999",
+          "k": 2,
+          "blockIndex": 57,
+          "nextIndexes": []
+        }
+      ],
+      "errorTimes": [
+        "1796450399999",
+        "1796536800000"
+      ]
+    },
+    {
+      "name": "off the grid, a unit straddles the wrap of the fill list (pins the unit order)",
+      "note": "The fill places several episodes of one series as one unit; they lie on both sides of the wrap of the rotated list, and the unit's order is the order of their indexes in that list (0 = the start run), not the order from the fill's start. [L = 2411 min, Lr = 2411 min, P = 2, k = 3, p = 1, d = 1, startRun = 13/27]",
+      "settings": {
+        "seed": "537877",
+        "formatVersion": 6,
+        "ordering": {
+          "mode": "curated"
+        },
+        "timing": {
+          "blockLength": 1,
+          "alignToGrid": false,
+          "epochHours": 24,
+          "graceHours": 6,
+          "gridMinutes": 30,
+          "minRuntimeSeconds": 60,
+          "broadcastDay": {
+            "utcOffsetMinutes": 0,
+            "start": "06:00"
+          }
+        },
+        "repeatGapMs": "10800000",
+        "pairUpToMs": "2100000"
       },
       "items": [
         {
@@ -20363,8 +23309,6 @@
         "ordering": {
           "mode": "curated"
         },
-        "repeatGapMs": "10800000",
-        "pairUpToMs": "2100000",
         "timing": {
           "blockLength": 1,
           "alignToGrid": true,
@@ -20377,6 +23321,8 @@
             "start": "06:00"
           }
         },
+        "repeatGapMs": "10800000",
+        "pairUpToMs": "2100000",
         "weights": {
           "00000000000008000000000000000001": 2,
           "00000000000008000000000000000002": 2,

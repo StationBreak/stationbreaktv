@@ -2661,11 +2661,11 @@ Everything below is in this repository, under `docs/`:
   and for each case the pass seed and geometry, every group's key, its runs formed without the seed, its rotation start and
   repeated run list, the cycle and every step of the walk), `lineup-v6.json` (whole days of curated passes: the origin, a
   negative `k`, the last day of a period and the first of the next pass, a pool change that moves the period, a capped
-  series counted at its cap, both sides of the 1.5-epoch threshold, a run left out for a slot over the epoch, the end of the
-  day on and off the grid, a ladder table, the tag and the 2^24 input error) and `repair-tail-v6.json` (tails from the day
+  series counted at its cap, both sides of the 1.5-epoch threshold, a run left out for a slot over the epoch, `shuffle` and
+  `chronological` at 6 (the version 5 layout), the end of the day on and off the grid, a ladder table, the tag and the 2^24 input error) and `repair-tail-v6.json` (tails from the day
   start and mid-day, with what aired left out by count). They are computed by `scripts/rules-format/curated_passes_vectors.py`,
-  written from this document; its author had read the scheduler first, so the independence is partial. The script stops when
-  a case depends on a reading this document leaves open. The version 1 to 5 vectors are unchanged.
+  written from this document; its author had read the scheduler first, so the independence is partial. It asserts this
+  document's readings, and each case that pins one differs under the alternatives. The version 1 to 5 vectors are unchanged.
 - `docs/rules-format/vectors/` (kid hold): `kid-hold-5.json` (the series-rating rule of `kid-hold-5` /
   `grown-up-hold-4`: an episode of a known series follows the series rating when it is present, with the cases for the
   kid ceiling, the animated-family signal, the grown-up drop and the shapes that do not change). Exception to the

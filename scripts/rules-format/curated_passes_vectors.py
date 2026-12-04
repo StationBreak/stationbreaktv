@@ -7,9 +7,10 @@ scheduler tests read (core/scheduler/src/commonTest/.../vectors/*VectorFile.kt).
 
 The model is written from docs/rules-format.md ("Curated passes, version 6", "curated", "The regular layout", "The
 spread end of the day", Primitives, "The pool of an epoch"), not translated from the Kotlin scheduler. The author had
-read the PR 2 scheduler before writing it, so the independence is partial: where the spec text has two readings, this
-script computes each reading and stops if a vector depends on the choice (see READINGS), so a frozen vector never
-settles a question the text leaves open.
+read the PR 2 scheduler before writing it, so the independence is partial. The text had two sentences with more than one
+reading; the format's readings are fixed (see READINGS: the first of each list) and every case is laid out under the
+alternatives too. A case either agrees under all of them or is marked as pinning one question, and must then differ
+under every alternative to it.
 
 Usage:
     curated_passes_vectors.py [REPO_ROOT]     (default: the repository this script is in)
@@ -110,6 +111,7 @@ class Settings:
     pair_ms: int = 2_100_000
     block_length: int = 1
     version: int = 6
+    mode: str = "curated"
 
     @property
     def epoch_ms(self) -> int:
@@ -327,7 +329,49 @@ class Plan:
     trace: list = field(default_factory=list)
 
 
+def chrono_key(it: Item):
+    date = date_of(it)
+    return (
+        0 if date else 1,
+        date or "",
+        it.series if it.kind == "episode" and it.series else it.id,
+        (1, 0) if it.season is None else (0, it.season),
+        (1, 0) if it.episode is None else (0, it.episode),
+        it.id,
+    )
+
+
+def plain_plan(st: Settings, pool, n: int) -> Plan:
+    """`shuffle` (no caps) and `chronological` with blockLength 1: a run is an item; a file that says 6 lays them out
+    as version 5 does, whatever the size of the pool."""
+    E = st.epoch_ms
+    if st.mode == "shuffle":
+        sn = seed_n(st.seed, n)
+        order = sorted(pool, key=lambda i: (splitmix64((sn + fnv1a64(i.id.encode("ascii"))) & M64), i.id))
+    else:
+        order = sorted(pool, key=chrono_key)
+    cycle = [[i] for i in order if st.slot(i.rt) <= E]
+    plan = Plan(passes=False, cycle=cycle, length=sum(st.slot(r[0].rt) for r in cycle))
+    if st.mode == "chronological" and cycle:
+        q = [0]
+        for r in cycle:
+            q.append(q[-1] + st.slot(r[0].rt))
+        pos = (st.epoch_start(n) + st.offset_ms) % q[-1]
+        plan.start_run = max(j for j in range(len(cycle)) if q[j] <= pos)
+    return plan
+
+
+def group_key_fn(st: Settings, franchises: dict):
+    if st.mode == "curated":
+        return lambda it: group_of(it, franchises)
+    if st.mode == "shuffle":
+        return lambda it: it.id
+    return lambda it: it.series if it.kind == "episode" and it.series else it.id
+
+
 def plan_of(st: Settings, pool, n: int, franchises: dict, weights: dict, keeps: dict) -> Plan:
+    if st.mode != "curated":
+        return plain_plan(st, pool, n)
     E = st.epoch_ms
     gl = groups_of(pool, franchises, weights)
     passes = False
@@ -376,8 +420,8 @@ def plan_of(st: Settings, pool, n: int, franchises: dict, weights: dict, keeps: 
 
 # --- the layout and the end of the day --------------------------------------------------------------------------------
 
-# Readings of the sentence "sorted ascending by (firstItem + v) mod items" (The end of the day, version 6) and of
-# "x is not in Best" (Grid channels): the generator runs every case under each reading and stops if they disagree.
+# The readings of "A group's fill members are sorted ascending by v" (The end of the day, version 6) and of "x is not in
+# Best" (Grid channels). The first of each list is the format's; the others are the alternatives a pinned case must beat.
 READINGS = {
     "unitSort": ["list index", "firstItem + list index", "firstItem + visit index"],
     "extraEligible": ["by ID", "by position"],
@@ -415,7 +459,8 @@ def knapsack(cands, budget_ms, weight):
 
 def layout(st: Settings, cycle, start_run, day_start, day_end, groups_of_item, past, half_fill, choice: Choice):
     """The blocks of [day_start, day_end): the regular layout, then the spread end (a file that says 5 or 6)."""
-    blocks, run_ends, aired = [], [], list(past)
+    blocks, run_ends = [], []
+    aired = [(it, end, end) for it, end in past]  # (item, end, end of its run)
     c, i, unstarted = day_start, start_run, None
     B = len(cycle)
     while c < day_end:
@@ -427,10 +472,13 @@ def layout(st: Settings, cycle, start_run, day_start, day_end, groups_of_item, p
         if r > c:
             blocks.append((c, r, "slate", None))
         t = r
+        first_aired = len(aired)
         for it in run:
             blocks.append((t, t + it.rt, "program", it.id))
             t += it.rt
-            aired.append((it, t))
+            aired.append((it, t, t))
+        for k in range(first_aired, len(aired)):
+            aired[k] = (aired[k][0], aired[k][1], t)
         run_ends.append(t)
         c = t
         i = (i + 1) % B
@@ -440,7 +488,8 @@ def layout(st: Settings, cycle, start_run, day_start, day_end, groups_of_item, p
     N = len(items)
     f = sum(len(cycle[j]) for j in range(unstarted))
     first = (f + N // 2) % N if half_fill else f
-    visit = [items[(first + v) % N] for v in range(N)]
+    wraps = st.mode in ("curated", "shuffle")
+    visit = [items[(first + v) % N] for v in range(N)] if wraps else items[f:]
     return spread_end(st, blocks, run_ends, visit, first, f, aired, groups_of_item, day_start, day_end, c, choice)
 
 
@@ -457,20 +506,29 @@ def spread_end(st, regular, run_ends, visit, first, f, aired, gk, S, E, c, choic
     N = len(visit)
     half = first != f
     left = E - c
-    airing_ids = {it.id for it, _ in aired}
+    airing_ids = {it.id for it, _, _ in aired}
+    wraps = st.mode in ("curated", "shuffle")
     unaired = [v for v in range(N) if visit[v].id not in airing_ids]
     if st.aligned:
+        assert wraps, "the ordered modes on a grid are not in these vectors"
         return grid_end(st, regular, visit, unaired, c, E, choice)
-    # off the grid: three candidate fills
-    U = [unaired[p] for p in knapsack([visit[v] for v in unaired], left, lambda x: x.rt)]
-    A = knapsack(visit, left, lambda x: x.rt)
-    FF, s = [], 0
+    # off the grid: three candidate fills (two for the ordered modes)
+    FF, s, passed = [], 0, set()
     for v in range(N):
+        if not wraps and gk(visit[v]) in passed:
+            continue
         if s + visit[v].rt <= left:
             FF.append(v)
             s += visit[v].rt
+        elif not wraps:
+            passed.add(gk(visit[v]))
+    if wraps:
+        U = [unaired[p] for p in knapsack([visit[v] for v in unaired], left, lambda x: x.rt)]
+        candidates = (U, knapsack(visit, left, lambda x: x.rt), FF)
+    else:
+        candidates = (grouped_fit(visit, gk, left, lambda x: x.rt), FF)
     best = None
-    for fill in (U, A, FF):
+    for fill in candidates:
         plan = plan_break(st, fill, run_ends, visit, first, f, aired, gk, S, E, c, choice, half)
         if best is None or plan["placed"] > best["placed"]:
             best = plan
@@ -481,7 +539,8 @@ def plan_break(st, fill, run_ends, visit, first, f, aired, gk, S, E, c, choice, 
     N = len(visit)
     left = E - c
     R0 = left - sum(visit[v].rt for v in fill)
-    n0 = len(fill)
+    wraps = st.mode in ("curated", "shuffle")
+    n0 = len(fill) if wraps else 0
     k = max(1, min((E - S) // BREAK_SPACING_MS, n0 + R0 // MIN_CARD_MS))
     # S2: the points
     q = len(run_ends)
@@ -510,28 +569,31 @@ def plan_break(st, fill, run_ends, visit, first, f, aired, gk, S, E, c, choice, 
                 chosen.add(best_j)
         points = sorted(run_ends[j] for j in chosen)
     kk = len(points)
-    # S3: units (curated)
+    # S3: units (curated: the items of a group; shuffle: each item; the ordered modes keep the fill at the end)
     order, by_group = [], {}
-    for v in fill:
-        g = gk(visit[v])
-        if g not in by_group:
-            by_group[g] = []
+    for v in fill if wraps else []:
+        g = gk(visit[v]) if st.mode == "curated" else v
+        by_group.setdefault(g, [])
+        if g not in order:
             order.append(g)
         by_group[g].append(v)
     earliest = {}
-    for it, end in aired:
+    for it, end, rend in aired:
         g = gk(it)
-        earliest[g] = max(earliest.get(g, -(1 << 62)), end + st.gap_ms)
+        when = end + st.gap_ms if st.mode == "curated" else rend + 1
+        earliest[g] = max(earliest.get(g, -(1 << 62)), when)
     units = [[] for _ in range(kk)]
     placed = 0
     for j, g in enumerate(order):
         members = sorted(by_group[g], key=lambda v: unit_key(choice, half, first, f, v, N))
-        from_ms = earliest.get(g, -(1 << 62))
+        from_ms = earliest.get(gk(visit[members[0]]), -(1 << 62))
         at = next((b for b in range(j % kk, kk) if points[b] >= from_ms), None)
         if at is None:
             continue
         units[at].append([visit[v] for v in members])
         placed += sum(visit[v].rt for v in members)
+    if not wraps:
+        placed = sum(visit[v].rt for v in fill)
     R = left - placed
     cards = [0] * kk
     if R:
@@ -540,7 +602,7 @@ def plan_break(st, fill, run_ends, visit, first, f, aired, gk, S, E, c, choice, 
         for j in range(m):
             cards[((j + 1) * kk) // m - 1] += each
         cards[kk - 1] += R - m * each
-    return {"points": points, "units": units, "cards": cards, "placed": placed}
+    return {"points": points, "units": units, "cards": cards, "placed": placed, "fill": [visit[v] for v in fill], "wraps": wraps}
 
 
 def emit_breaks(regular, plan, S, run_ends):
@@ -549,13 +611,28 @@ def emit_breaks(regular, plan, S, run_ends):
 
     def brk(index, at):
         t = at
+        card = plan["cards"][index]
+        if not plan["wraps"]:
+            # the ordered modes: a break is its card; the last one is its card, then the fill (the fill, then the card
+            # when the card is under MIN_CARD_MS)
+            fill = plan["fill"] if index == len(points) - 1 else []
+            if card >= MIN_CARD_MS and card:
+                out.append((t, t + card, "break", None))
+                t += card
+            for it in fill:
+                out.append((t, t + it.rt, "program", it.id))
+                t += it.rt
+            if 0 < card < MIN_CARD_MS:
+                out.append((t, t + card, "break", None))
+                t += card
+            return t - at
         for unit in plan["units"][index]:
             for it in unit:
                 out.append((t, t + it.rt, "program", it.id))
                 t += it.rt
-        if plan["cards"][index]:
-            out.append((t, t + plan["cards"][index], "break", None))
-            t += plan["cards"][index]
+        if card:
+            out.append((t, t + card, "break", None))
+            t += card
         return t - at
 
     if points[0] == S:
@@ -567,6 +644,51 @@ def emit_breaks(regular, plan, S, run_ends):
             shift += brk(nxt, e + shift)
             nxt += 1
     return out
+
+
+def grouped_fit(cands, gk, budget_ms, weight):
+    """bestGroupedFit: inside a group only a prefix may be taken."""
+    B = min(budget_ms // 1000, 86400)
+    if B <= 0:
+        return []
+    w = lambda x: min(ceil_div(weight(x), 1000), 86401)  # noqa: E731
+    passed, pool = set(), []
+    for p, c in enumerate(cands):
+        g = gk(c)
+        if w(c) > B:
+            passed.add(g)
+        elif g not in passed:
+            pool.append(p)
+    pool = pool[:MAX_FIT]
+    groups, order = {}, []
+    for p in pool:
+        g = gk(cands[p])
+        if g not in groups:
+            groups[g] = []
+            order.append(g)
+        groups[g].append(p)
+    reach = [None] * (B + 1)
+    reach[0] = -1
+    for g in order:
+        m = groups[g]
+        W, acc = [], 0
+        for p in m:
+            acc += w(cands[p])
+            W.append(acc)
+        snap = list(reach)
+        for s in range(B, 0, -1):
+            for j in range(len(m)):
+                if reach[s] is None and s >= W[j] and snap[s - W[j]] is not None:
+                    reach[s] = m[j]
+    s = max(i for i in range(B + 1) if reach[i] is not None)
+    taken = []
+    while s > 0:
+        p = reach[s]
+        g = gk(cands[p])
+        j = groups[g].index(p)
+        taken += groups[g][: j + 1]
+        s -= sum(w(cands[q]) for q in groups[g][: j + 1])
+    return sorted(taken)
 
 
 def grid_end(st, regular, visit, unaired, c, E, choice):
@@ -627,7 +749,7 @@ def build_day(st, items, n, franchises, weights, keeps, name="?", pin=None):
     E = S + st.epoch_ms
     if not plan.cycle:
         return pool, plan, [(S, E, "slate", None)]
-    gk = lambda it: group_of(it, franchises)  # noqa: E731
+    gk = group_key_fn(st, franchises)
     results = []
     choices = all_choices(plan.passes)
     for ch in choices:
@@ -635,7 +757,7 @@ def build_day(st, items, n, franchises, weights, keeps, name="?", pin=None):
             rotated = plan.cycle[plan.start_run:] + plan.cycle[:plan.start_run]
             results.append(layout(st, rotated, 0, S, E, gk, [], True, ch))
         else:
-            results.append(layout(st, plan.cycle, 0, S, E, gk, [], False, ch))
+            results.append(layout(st, plan.cycle, plan.start_run, S, E, gk, [], False, ch))
     check_readings(name, choices, results, pin)
     return pool, plan, results[0]
 
@@ -723,9 +845,7 @@ def settings_json(st: Settings, weights, keeps, franchises):
     d = {
         "seed": str(st.seed),
         "formatVersion": st.version,
-        "ordering": {"mode": "curated"},
-        "repeatGapMs": str(st.gap_ms),
-        "pairUpToMs": str(st.pair_ms),
+        "ordering": {"mode": st.mode},
         "timing": {
             "blockLength": 1,
             "alignToGrid": st.aligned,
@@ -736,6 +856,9 @@ def settings_json(st: Settings, weights, keeps, franchises):
             "broadcastDay": {"utcOffsetMinutes": st.offset_min, "start": st.start},
         },
     }
+    if st.mode == "curated":
+        d["repeatGapMs"] = str(st.gap_ms)
+        d["pairUpToMs"] = str(st.pair_ms)
     if weights:
         d["weights"] = dict(sorted(weights.items()))
     if keeps:
@@ -942,6 +1065,11 @@ def lineup_file():
     add("one-hour epoch, aligned: a pair with a slot over the epoch is left out", "Two 31-minute episodes pair (62 min) and take a 90-minute slot on a 30-minute grid, longer than the 60-minute epoch: left out of the cycle and of L, but the walk's clock still counts it.", one, pair_eps + short_films, 20791, {}, {}, keep_none)
     two = Settings(seed=3, aligned=False, epoch_hours=1, start="06:00")
     add("one-hour epoch, off the grid: spread end with breaks", "Short epoch, no grid: the end of the hour is filled and spread.", two, pair_eps + short_films, 20791, {}, {}, keep_none)
+    base, _, _, _ = base_pool()
+    for mode in ("shuffle", "chronological"):
+        plain = Settings(seed=11, aligned=False, mode=mode)
+        add(f"{mode} at 6, off the grid: the layout of version 5", f"A file that says 6 lays {mode} out as version 5 does, with a pool above 1.5 epochs: no passes, and the end of the day is spread.", plain, base, 20791, {}, {}, keep_none)
+    add("shuffle at 6, aligned: the layout of version 5", "Shuffle on a grid at 6: the version 5 layout and the best fit at the end.", Settings(seed=11, aligned=True, mode="shuffle"), base, 20792, {}, {}, keep_none)
     st, its, w, n = pin_unit_fixture()
     add("off the grid, a unit straddles the wrap of the fill list (pins the unit order)", "The fill places several episodes of one series as one unit; they lie on both sides of the wrap of the rotated list, and the unit's order is the order of their indexes in that list (0 = the start run), not the order from the fill's start.", st, its, n, {}, w, keep_none, "unit")
     st, its, w, n = pin_extra_fixture()
@@ -989,7 +1117,7 @@ def lineup_json():
         "source": (
             "scripts/rules-format/curated_passes_vectors.py: written from the text of docs/rules-format.md, not "
             "from the code that is tested. The author had read the PR 2 scheduler first, so the independence is "
-            "partial; the script stops when a case depends on a reading the text leaves open."
+            "partial; the format's readings are asserted, and each pinned case differs under the alternatives."
         ),
         "tag": {"string": TAG_TEXT, "fnv1a64": u64(TAG)},
         "origin": ORIGIN,
