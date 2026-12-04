@@ -1020,7 +1020,7 @@ internal class LineupDays(
         hidden: HiddenReason?,
         weights: TitleWeights,
         homed: Set<CanonicalId>?,
-        keeps: TitleKeeps = TitleKeeps.NONE,
+        keeps: TitleKeeps,
     ): ChannelDay = dayOf(s, pool, films, hidden, keeps, weights, homed, windowed = true)
 
     // The day of [s] from the pool of its epoch: the day pool is that with the window of [keeps] applied, once.

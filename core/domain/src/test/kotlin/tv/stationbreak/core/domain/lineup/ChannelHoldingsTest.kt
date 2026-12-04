@@ -13,6 +13,7 @@ import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.ScheduleItemKind
+import tv.stationbreak.core.model.schedule.TitleKeeps
 import tv.stationbreak.core.model.schedule.TitleWeights
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -379,7 +380,7 @@ class ChannelHoldingsTest {
         val restored =
             days.curatedDays(lineup, noon).map { day ->
                 val s = scheduled.first { it.channel.id == day.channel.id }
-                days.restore(s, day.pool, day.films, day.hidden, day.weights, null)
+                days.restore(s, day.pool, day.films, day.hidden, day.weights, null, TitleKeeps.NONE)
             }
 
         assertTrue(restored.all { it.homed == null })

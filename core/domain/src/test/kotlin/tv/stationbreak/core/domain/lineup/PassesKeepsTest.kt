@@ -127,7 +127,7 @@ class PassesKeepsTest {
         assertEquals(built6.pool, restored.pool, "the window is not applied again")
         assertEquals(built6.day.blocks, restored.day.blocks)
         val again = Scheduled(channel, built6.settings, n)
-        val bare = lineupDays.restore(again, built6.pool, NO_FILMS, null, built6.weights, null)
+        val bare = lineupDays.restore(again, built6.pool, NO_FILMS, null, built6.weights, null, TitleKeeps.NONE)
         assertNotEquals(built6.day.blocks, bare.day.blocks, "no keeps, another period")
 
         val (built5, restored5) = roundTrip(rules.copy(formatVersion = 5))

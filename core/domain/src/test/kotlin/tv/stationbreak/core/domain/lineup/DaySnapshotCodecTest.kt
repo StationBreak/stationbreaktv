@@ -157,6 +157,7 @@ class DaySnapshotCodecTest {
             hidden = hidden,
             weights = weights,
             homed = null,
+            keeps = tv.stationbreak.core.model.schedule.TitleKeeps.NONE,
         )
 
     @Test
@@ -257,17 +258,20 @@ class DaySnapshotCodecTest {
         assertEquals(setOf(aired), loaded.first { it.channel.id == base.channel.id }.homed)
     }
 
-    // The keeps of a day come back as written; a cap below 1, a series the day does not air and a series twice are
-    // faults, even under a good checksum.
+    // The keeps of a day come back as written, one for a series the pool lacks too; a cap below 1, a row outside the
+    // table (4294967297 is 2^32 + 1, not row 1) and a series twice are faults, even under a good checksum.
     @Test
     fun theKeepsRoundTripAndABadKeepIsAFault() {
         val built = inKeyOrder(days.curatedDays(lineup, noon))
         val base = built.first { d -> d.pool.any { it.seriesId != null } }
         val series = checkNotNull(base.pool.first { it.seriesId != null }.seriesId)
+        // A series the day's pool does not air is kept too (a repaired tail pool can bring one back).
+        val strange = id(0x7777)
+        assertTrue(base.pool.none { it.seriesId == strange })
         // A cap far above any series, so the window keeps the whole pool and the day pool is as it was.
         val keeps =
             tv.stationbreak.core.model.schedule.TitleKeeps
-                .of(mapOf(series to 1_000_000_000_000L))
+                .of(mapOf(series to 1_000_000_000_000L, strange to 5L))
         val withKeeps =
             ChannelDay.of(
                 base.channel,
@@ -293,8 +297,8 @@ class DaySnapshotCodecTest {
         assertTrue(at > 0, "the keeps are written as [title row, cap] pairs")
         val pair = text.substring(at + "\"keeps\":[".length, text.indexOf("]", at) + 1)
         val row = pair.substring(1).substringBefore(',')
-        for (bad in listOf("[$row,0]", "[$row,1],[$row,2]", "[99999,5]")) {
-            val file = withChecksum(text.replaceFirst("\"keeps\":[$pair]", "\"keeps\":[$bad]"))
+        for (bad in listOf("[$row,0]", "[$row,1],[$row,2]", "[99999,5]", "[4294967297,5]")) {
+            val file = withChecksum(text.replaceFirst("\"keeps\":[$pair", "\"keeps\":[$bad"))
             val header = DaySnapshotCodec.header(file) as DaySnapshotCodec.Header.Read
             assertFailsWith<Exception>(bad) { DaySnapshotCodec.body(file, header, built.size) }
         }
@@ -323,6 +327,7 @@ class DaySnapshotCodecTest {
                 hidden = null,
                 weights = TitleWeights.NONE,
                 homed = null,
+                keeps = tv.stationbreak.core.model.schedule.TitleKeeps.NONE,
             )
         assertEquals(TitleWeights.NONE, restored.weights)
     }

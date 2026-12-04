@@ -206,7 +206,7 @@ class PersistedDaysTest {
             )
 
         val day = fresh()
-        val restored = lineupDays.restore(scheduled, day.pool, day.films, null, day.weights, day.homed)
+        val restored = lineupDays.restore(scheduled, day.pool, day.films, null, day.weights, day.homed, day.keeps)
 
         assertEquals(2, day.pool.size, "the window keeps two of six")
         assertEquals(day.pool, restored.pool)

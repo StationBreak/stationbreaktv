@@ -86,7 +86,8 @@ internal data class DayKey(
  * and a row of the body's one table of collection IDs; a reader checks that each film is a movie of that day's pool.
  * A curated day that has weights lists them, as pairs of a row of the body's one table of title IDs and the weight
  * (1 to 3); a reader checks each title is listed once. A day that has keeps lists them, as pairs of a row of the
- * same table and the cap in milliseconds (1 or more); a reader checks each is a series the day's pool airs, once. The
+ * same table and the cap in milliseconds (1 or more); a reader checks each row is in the table and each
+ * series is listed once. The
  * day pool is already windowed, so a restore applies no window ([LineupDays.restore]): the keeps are kept for the
  * period of a rules format 6 day, which must be the one the day was built with.
  *
@@ -231,7 +232,7 @@ internal object DaySnapshotCodec {
                 day.hidden,
                 weightsOf(day, titles, pool),
                 homesOf(day, titles, pool),
-                keepsOf(day, titles, pool),
+                keepsOf(day, titles),
             )
         }
     }
@@ -414,20 +415,20 @@ private fun homeRows(
     titles: MutableMap<CanonicalId, Int>,
 ): List<Int>? = day.homed?.sortedBy { it.value }?.map { titles.getOrPut(it) { titles.size } }
 
-// The day's keeps: each a series of the day's own pool, once, at a cap of 1 ms or more. Anything else is a fault.
+// The day's keeps: each a series of the table, once, at a cap of 1 ms or more. Not tied to the day pool: a repaired
+// tail pool can bring a series back that the windowed pool lacks. Anything else is a fault.
 private fun keepsOf(
     day: DayV2,
     titles: List<CanonicalId>,
-    pool: List<ScheduleItem>,
 ): TitleKeeps {
     val pairs = day.keeps ?: return TitleKeeps.NONE
-    val aired = HashSet<CanonicalId>(pool.size * 2)
-    for (item in pool) item.seriesId?.let(aired::add)
     val map = HashMap<CanonicalId, Long>(pairs.size * 2)
     for (pair in pairs) {
         if (pair.size != 2) throw IOException("A keep is a pair")
-        val title = titles[rowIn(pair[0].toInt(), titles.size)]
-        if (pair[1] < 1L || title !in aired || map.put(title, pair[1]) != null) {
+        // A row past Int range is -1, which [rowIn] refuses: never a truncated row.
+        val row = if (pair[0] in 0L..Int.MAX_VALUE.toLong()) pair[0].toInt() else -1
+        val title = titles[rowIn(row, titles.size)]
+        if (pair[1] < 1L || map.put(title, pair[1]) != null) {
             throw IOException("A series' cap, once")
         }
     }
