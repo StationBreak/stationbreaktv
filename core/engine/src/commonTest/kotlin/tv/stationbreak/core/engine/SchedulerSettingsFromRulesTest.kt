@@ -4,6 +4,7 @@ package tv.stationbreak.core.engine
 import tv.stationbreak.core.model.OrderingMode
 import tv.stationbreak.core.model.Seed
 import tv.stationbreak.core.model.schedule.Caps
+import tv.stationbreak.core.model.schedule.CuratedPolicy
 import tv.stationbreak.core.model.schedule.LeftoverPolicy
 import tv.stationbreak.core.model.schedule.RuntimeFilter
 import tv.stationbreak.core.rules.BroadcastDay
@@ -14,6 +15,7 @@ import tv.stationbreak.core.rules.Source
 import tv.stationbreak.core.rules.Timing
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 
 class SchedulerSettingsFromRulesTest {
@@ -48,6 +50,27 @@ class SchedulerSettingsFromRulesTest {
         assertEquals(1080, s.startMinuteOfDay)
         assertEquals(2, s.graceHours)
         assertEquals(90_000L, s.minRuntimeMs)
+    }
+
+    // Version 6 (curated passes): only a `curated` channel in a file that says 6 plays passes; all else is per day.
+    @Test
+    fun version6CuratedMapsToPassesAndEverythingElseToPerDay() {
+        val curated = Ordering(OrderingMode.Curated)
+        val six = base.copy(formatVersion = 6, ordering = curated).toSchedulerSettings()
+        assertEquals(CuratedPolicy.Passes, six.curatedPolicy)
+        for (version in 3..5) {
+            val s = base.copy(formatVersion = version, ordering = curated).toSchedulerSettings()
+            assertEquals(CuratedPolicy.PerDay, s.curatedPolicy, "curated at $version")
+        }
+        for (mode in OrderingMode.entries - OrderingMode.Curated) {
+            val s = base.copy(formatVersion = 6, ordering = Ordering(mode)).toSchedulerSettings()
+            assertEquals(CuratedPolicy.PerDay, s.curatedPolicy, "$mode at 6")
+        }
+        val unordered = base.copy(formatVersion = 6, ordering = null).toSchedulerSettings()
+        assertEquals(CuratedPolicy.PerDay, unordered.curatedPolicy)
+        // A file that says 6 spreads the end of the day as 5 does, and the policy is part of the settings' equality.
+        assertEquals(LeftoverPolicy.Spread, six.leftover)
+        assertNotEquals(six, base.copy(formatVersion = 5, ordering = curated).toSchedulerSettings())
     }
 
     // Version 5 (the spread day end) is the boundary switch: 5 spreads the day's leftover time, 1 to 4 gather it.

@@ -11,6 +11,7 @@ import tv.stationbreak.core.engine.KidHold
 import tv.stationbreak.core.engine.lineup.curation.Curation
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ItemId
+import tv.stationbreak.core.model.schedule.CuratedPolicy
 import tv.stationbreak.core.model.schedule.FilmCollections
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.SchedulerSettings
@@ -56,6 +57,9 @@ enum class DaySnapshotMiss {
     Lineup,
     Cutoffs,
     Channels,
+
+    /** A day plays curated passes (rules format 6): the file keeps no keeps, so the day is built again. */
+    Keeps,
 }
 
 /**
@@ -249,7 +253,12 @@ class PersistedDays internal constructor(
         // same, and the header has already accepted its format.
         val readKey = header?.key?.copy(format = key.format)
         val moved = if (readKey == null) DaySnapshotMiss.Format else readKey.firstDifference(key)
-        if (header == null || moved != null) return Read.Missed(moved ?: DaySnapshotMiss.Format)
+        // A day that plays passes (rules format 6) works out its period from the keeps its pool was windowed with, and
+        // the file never keeps them: restored, a capped series would give another period than the day built before
+        // the restart. So such a day is rebuilt live with its curation keeps. Open until part 4 of #1278 persists the
+        // keeps (or derives them again): a repaired day with no build ([ChannelDay.unbuilt]) has none either.
+        val passes = scheduled.any { it.settings.curatedPolicy == CuratedPolicy.Passes }
+        if (header == null || moved != null || passes) return Read.Missed(moved ?: DaySnapshotMiss.Keeps)
         val body = DaySnapshotCodec.body(file, header, scheduled.size)
         // Each day is the one its channel expects, by ID: a file whose days are in another order is a miss.
         val matched = body.map { it.channel } == scheduled.map { it.channel.id.value }

@@ -25,9 +25,9 @@ import tv.stationbreak.core.model.Seed
  * @property runtimeFilter the `filters.runtime` window, or null: an item outside it does not air
  * @property curated the tunables of the `curated` order: set exactly when [orderingMode] is `Curated`, so no other
  *   mode carries numbers it never reads
- * @property curatedPolicy how a `curated` day is laid out ([CuratedPolicy]). Nothing in production sets
- *   [CuratedPolicy.Passes] yet (rules format 6 is not read), so only tests do. It is a property of this class, so it
- *   is part of equality and of the stored day's input.
+ * @property curatedPolicy how a `curated` day is laid out ([CuratedPolicy]). Rules that say `formatVersion` 6
+ *   and order `curated` set [CuratedPolicy.Passes]; nothing in this build writes 6 yet. It is a property of this class,
+ *   so it is part of equality and of the stored day's input.
  * @property startMinuteOfDay when the broadcast day starts: minutes after midnight on the channel's clock, 0..1439.
  * @property leftover where the time left at the end of a broadcast day goes ([LeftoverPolicy]): `Spread` for rules
  *   that say `formatVersion` 5 or more, `Gather` otherwise.

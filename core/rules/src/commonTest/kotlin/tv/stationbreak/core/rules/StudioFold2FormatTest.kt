@@ -38,8 +38,8 @@ class StudioFold2FormatTest {
     }
 
     @Test
-    fun aFormat6FileNeedsAnUpdate() {
-        assertEquals(RulesResult.UpdateRequired(6), RulesReader.read(studioFile(6).text()))
+    fun aFormat7FileNeedsAnUpdate() {
+        assertEquals(RulesResult.UpdateRequired(7), RulesReader.read(studioFile(7).text()))
     }
 
     // Version 5 (the spread day end) keeps studio fold 2: fold 2 is "4 or more", not "exactly 4".

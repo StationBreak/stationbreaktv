@@ -6,7 +6,7 @@ import tv.stationbreak.core.model.OrderingMode
 import tv.stationbreak.core.model.Seed
 
 /**
- * The channel rules of format versions 1 to 5 (docs/rules-format.md). A reader builds this from a file and a writer
+ * The channel rules of format versions 1 to 6 (docs/rules-format.md). A reader builds this from a file and a writer
  * turns it back into the same file. A file holds only what its [formatVersion] allows: [requiredVersion] is the lowest
  * version that has every feature the rules use, and the version must not be below it. Version 4 has the fields of
  * version 3; it matches studios under studio fold 2 ([matchesStudiosByFold2], ADR-0026). Version 5 has the fields of
@@ -31,7 +31,7 @@ data class ChannelRules(
 ) {
     init {
         require(formatVersion in 1..RulesLimits.SUPPORTED_FORMAT_VERSION.toInt()) {
-            "Only format versions 1 to 5 can be held"
+            "Only format versions 1 to 6 can be held"
         }
         require(formatVersion >= requiredVersion) { "The file version is below the lowest that has these features" }
         name?.let { RulesVocabulary.requireText(it, RulesLimits.MAX_NAME_CODE_POINTS, "The name") }

@@ -57,7 +57,7 @@ import tv.stationbreak.core.rules.Source
 import tv.stationbreak.core.scheduler.Day
 import tv.stationbreak.core.scheduler.EpochPool
 import tv.stationbreak.core.scheduler.Epochs
-import tv.stationbreak.core.scheduler.buildDay
+import tv.stationbreak.core.scheduler.buildWindowedDay
 import tv.stationbreak.core.scheduler.composedDay
 import kotlin.time.TimeSource
 
@@ -65,9 +65,11 @@ import kotlin.time.TimeSource
  * A switched-on channel's broadcast day: its [settings], the epoch [n] and that day's [pool] (`EpochPool.build` and
  * then the trim window, `EpochPool.dayPool`), in canonical-ID order, its [films] (empty unless the channel's ordering
  * reads collections) and its [weights] (a curated day's, spec 23; else none). With
- * `buildDay(settings, pool, n, films, weights)` it is the input of the day's schedule; [pool], [films] and
- * [weights] are what is kept on disk (the keeps never are: [pool] is already windowed). [hidden] is why the day is
- * empty, or null. [ceilingRank] is the tier of the ceiling the channel is scheduled under, or null for none.
+ * `buildWindowedDay(settings, pool, n, films, weights, keeps)` it is the input of the day's schedule (the pool is
+ * windowed already, so [keeps] only feed the period of a rules format 6 curated day); [pool], [films] and [weights] are
+ * what is kept on disk (the keeps never are, so [PersistedDays] never restores a day that plays passes). [hidden] is
+ * why the day is empty, or null. [ceilingRank] is the tier of the ceiling the channel is scheduled under, or null for
+ * none.
  *
  * Those are the day as built from the library: the **unrepaired build**, the one thing ever written to disk. The
  * per-TV repair record of the day ([record], spec 26) is laid over it when the day is read: [day] is the record's
@@ -84,6 +86,12 @@ internal class ChannelDay private constructor(
     val pool: List<ScheduleItem>,
     val films: FilmCollections,
     val weights: TitleWeights,
+    /**
+     * The keeps the day's pool was windowed with (not applied again: [pool] is windowed already). Only the period of a
+     * rules format 6 curated day reads them, in the layout and in a repair's tail, so both agree (`buildWindowedDay`).
+     * Not kept on disk: a day restored from a file has none ([ChannelDay.of] with [TitleKeeps.NONE]).
+     */
+    val keeps: TitleKeeps,
     val hidden: HiddenReason?,
     val ceilingRank: Int?,
     // The built schedule of the day, worked out on first use and kept (the days are cached, so it is built once).
@@ -130,7 +138,7 @@ internal class ChannelDay private constructor(
             // And the home set of the titles the day holds only, null staying null: a file never names a title the day
             // does not air.
             val dayHomed = homed?.let { homedIn(it, dayPool) }
-            val layout = layoutOf(settings, dayPool, n, films, dayWeights, laidOut)
+            val layout = layoutOf(settings, dayPool, n, films, dayWeights, keeps, laidOut)
             return ChannelDay(
                 channel,
                 name,
@@ -139,6 +147,7 @@ internal class ChannelDay private constructor(
                 dayPool,
                 films,
                 dayWeights,
+                keeps,
                 hidden,
                 ceilingRank,
                 layout,
@@ -218,6 +227,7 @@ internal class ChannelDay private constructor(
         pool,
         films,
         weights,
+        keeps,
         hidden,
         ceilingRank,
         layout,
@@ -251,6 +261,7 @@ internal class ChannelDay private constructor(
             none,
             NO_FILMS,
             NO_WEIGHTS,
+            TitleKeeps.NONE,
             null,
             ceilingRank,
             layout,
@@ -267,12 +278,14 @@ private fun layoutOf(
     n: Long,
     films: FilmCollections,
     weights: TitleWeights,
+    keeps: TitleKeeps,
     laidOut: (n: Long, ms: Long) -> Unit,
 ): Lazy<Day> =
     lazy {
         val began = TimeSource.Monotonic.markNow()
-        // The pool is already the day's pool (windowed when the day was made), so the layout builds it with no keeps.
-        buildDay(settings, pool, n, films, weights).also {
+        // The pool is already the day's pool (windowed when the day was made), so the layout does not window it again;
+        // the keeps are for the period of a version 6 curated day only.
+        buildWindowedDay(settings, pool, n, films, weights, keeps).also {
             laidOut(n, began.elapsedNow().inWholeMilliseconds)
         }
     }

@@ -336,7 +336,7 @@ PR 2. Until then the doc says that no build reads 6 yet.
 - `docs/rules-format/vectors/lineup-v6.json`: whole days at a realistic epoch index (near 20791) with weights 1, 2 and 3; a
   pool above and below one day and **just above and just below the 1.5-epoch threshold** (below keeps the format 5 layout);
   a ladder table (`P` for several `Lr`, including `m` just below, at and above a power of two and at a rung); a rung picked
-  with a capped series at its cap; **a rung on an aligned grid with a capped series where `L > Lr`, so `m` uses `max(Lr, L)`**;
+  with a capped series at its cap; **a cap below the aligned slots (`Lr >= L` always, so the rung uses the slots)**;
   a day in the replayed head; a day crossing the pass wrap; a pool change that moves
   `P`; the pass-seed vector with the tag (string and value); a pair at a run boundary; a day with the fill rule under
   aligned (`fillEnd`) and unaligned (spread); a negative `k`; a day for a moved shuffle and chronological channel at 6.
