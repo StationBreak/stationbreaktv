@@ -96,12 +96,39 @@ class FileLineupStore internal constructor(
         }
     }
 
+    /**
+     * The marker is one small file, `<name>.move`, written with the same atomic writer, holding the instant as decimal
+     * text. It is read before it is written, so the first start's instant is the one kept; a file that is there but
+     * will not read as a whole number is never replaced (null: no marker, nothing moves).
+     */
+    override suspend fun moveMarker(
+        account: LibraryAccount,
+        nowMs: Long,
+    ): Long? {
+        val name = nameOf(account) ?: return null
+        val path = name + MOVE
+        return locked {
+            try {
+                val held = files.read(path)
+                if (held != null) {
+                    held.decodeToString().trim().toLongOrNull()
+                } else {
+                    files.write(path, nowMs.toString().encodeToByteArray())
+                    nowMs
+                }
+            } catch (_: IOException) {
+                null
+            }
+        }
+    }
+
     override suspend fun forget(account: LibraryAccount): Boolean {
         val name = nameOf(account) ?: return false
         // The account's set-aside and upgrade copies go with it: forgetting is the one explicit way to remove them.
         return locked {
             attempt {
                 files.delete(name)
+                files.delete(name + MOVE)
                 asideCopies(name).forEach { files.delete(it.first) }
                 upgradeCopies(name).forEach { files.delete(it) }
             }
@@ -172,6 +199,7 @@ class FileLineupStore internal constructor(
         const val SUFFIX = ".json"
         const val ASIDE = ".unreadable"
         const val BACKUP = ".bak"
+        const val MOVE = ".move"
 
         // `v` and digits for an upgrade, with `-to` and digits when the file's version is not the one below the new one
         // (`v3-to5`); `repairs-unreadable` before a file's unreadable repair record is dropped.

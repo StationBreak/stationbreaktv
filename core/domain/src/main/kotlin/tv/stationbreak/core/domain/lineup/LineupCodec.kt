@@ -227,11 +227,15 @@ internal object LineupCodec {
      * rules, that say `formatVersion` 3 and hold a `studio` source, a `studio` exclusion or a `studios` filter come out
      * saying 4 with nothing else changed (ADR-0026, the upgrade), so the next save writes them as 4. Before it, the
      * rules come out as they were written.
+     *
+     * [moveMarkerMs] is the account's move marker (ADR-0034), kept outside the file: it is set on the lineup, never
+     * written, and a custom channel reads as format 6 for the days after it (`Lineup.movedFor`).
      */
     @Suppress("TooGenericExceptionCaught")
     fun decode(
         bytes: ByteArray,
         gatePassed: Boolean = StudioFold2Gate.WRITES_FORMAT_4,
+        moveMarkerMs: Long? = null,
     ): Decoded =
         try {
             val root = json.parseToJsonElement(bytes.decodeToString(throwOnInvalidSequence = true))
@@ -246,7 +250,7 @@ internal object LineupCodec {
                     if (strayGaveUp(root, version)) {
                         Decoded.Unreadable
                     } else {
-                        lineupOf(file, version, hasRepairs, gatePassed, AddedMark.raw(root))
+                        lineupOf(file, version, hasRepairs, gatePassed, AddedMark.raw(root), moveMarkerMs)
                     }
                 }
 
@@ -282,6 +286,7 @@ internal object LineupCodec {
         hasRepairs: Boolean,
         gatePassed: Boolean,
         rawAdded: List<JsonElement?>,
+        moveMarkerMs: Long?,
     ): Decoded {
         val server = CanonicalId.parseCanonicalOrNull(file.serverId)
         val user = CanonicalId.parseCanonicalOrNull(file.userId)
@@ -303,6 +308,7 @@ internal object LineupCodec {
                 curationBasis = file.curationBasis?.basis(ids),
                 viewerChoicesKnown = !inferred && file.viewerChoicesKnown != false,
                 movedNotices = MovedCodec.decode(file.moved, ids),
+                moveMarkerMs = moveMarkerMs,
             )
         val meta = file.meta?.refreshMeta ?: RefreshMeta()
         return if (lineup != null && !hasStrayField(file, meta, fileVersion, hasRepairs, rawAdded)) {

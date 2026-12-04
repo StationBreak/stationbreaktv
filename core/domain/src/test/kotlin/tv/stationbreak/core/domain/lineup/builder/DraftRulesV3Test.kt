@@ -186,7 +186,7 @@ class DraftRulesV3Test {
     }
 
     @Test
-    fun aPlainNewBuilderChannelNeedsV2AndIsWrittenAt5() {
+    fun aPlainNewBuilderChannelNeedsV2AndIsWrittenAt6() {
         val draft =
             ChannelDraft(
                 "Funny",
@@ -199,7 +199,7 @@ class DraftRulesV3Test {
             )
 
         assertEquals(2, toRules(draft).requiredVersion)
-        assertEquals(5, toRules(draft).formatVersion, "a new channel has the floor of 5 (Task 6)")
+        assertEquals(6, toRules(draft).formatVersion, "a new channel has the floor of 6 (ADR-0034)")
     }
 
     @Test

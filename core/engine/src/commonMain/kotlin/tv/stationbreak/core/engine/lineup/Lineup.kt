@@ -237,6 +237,7 @@ data class Lineup(
             curationBasis: CurationBasis? = null,
             viewerChoicesKnown: Boolean = true,
             movedNotices: List<MovedNotice> = emptyList(),
+            moveMarkerMs: Long? = null,
         ): Lineup? {
             val valid = uniqueIds(channels) && uniqueNumbers(channels) && onAreNumbered(channels)
             return if (valid) {
@@ -251,6 +252,7 @@ data class Lineup(
                     curationBasis,
                     viewerChoicesKnown,
                     movedNotices,
+                    moveMarkerMs,
                 )
             } else {
                 null

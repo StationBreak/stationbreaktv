@@ -50,6 +50,18 @@ interface LineupStore {
     ): Boolean
 
     /**
+     * The account's move marker (ADR-0034): the instant of the first start of the release that writes rules format 6,
+     * kept durably next to, but outside, the lineup file (so an older build ignores it). The first call records
+     * [nowMs] and returns it; every later call returns that same instant, so it is deterministic across restarts. Null
+     * when it cannot be read or written (no marker: nothing moves, which fails closed), and for an account that can
+     * have no file. A store with no place for it keeps the default, null.
+     */
+    suspend fun moveMarker(
+        account: LibraryAccount,
+        nowMs: Long,
+    ): Long? = null
+
+    /**
      * Deletes the account's lineup and its upgrade copies (and nothing of any other account). True when none remains.
      * Only `LineupService.forget` may call this: the service clears its in-memory lineup first, so a later refresh
      * cannot save the old one back.

@@ -37,6 +37,7 @@ import tv.stationbreak.core.engine.lineup.curation.Homes
 import tv.stationbreak.core.engine.lineup.householdFor
 import tv.stationbreak.core.engine.lineup.isCuratedOn
 import tv.stationbreak.core.engine.lineup.leavesBy
+import tv.stationbreak.core.engine.lineup.rulesAt
 import tv.stationbreak.core.engine.lineup.rulesFor
 import tv.stationbreak.core.engine.lineup.startsAfter
 import tv.stationbreak.core.engine.toSchedulerSettings
@@ -526,6 +527,8 @@ internal class LineupDays(
                 "basis" to basisInputs(lineup),
                 "catalog" to JsonPrimitive(catalog.version),
                 "curation" to JsonPrimitive(Curation.VERSION_NAME),
+                // The move marker (ADR-0034): custom channels read as format 6 for the days after it.
+                "moveMarker" to JsonPrimitive(lineup.moveMarkerMs),
             ),
         )
     }
@@ -644,10 +647,19 @@ internal class LineupDays(
             // A starter's rules as in force on the day played: a change waiting for the boundary moves no key today.
             val source = channel.source
             val forDay =
-                if (day != null && source is ChannelSource.Starter) {
-                    channel.copy(source = source.withRulesNow(source.rulesFor(day.first)))
-                } else {
-                    channel
+                when {
+                    day != null && source is ChannelSource.Starter -> {
+                        channel.copy(source = source.withRulesNow(checkNotNull(lineup.rulesAt(source, day.first))))
+                    }
+
+                    // A custom channel moved by the marker changes its key at the boundary (ADR-0034).
+                    day != null && source is ChannelSource.Custom -> {
+                        channel.copy(source = ChannelSource.Custom(checkNotNull(lineup.rulesAt(source, day.first))))
+                    }
+
+                    else -> {
+                        channel
+                    }
                 }
             // The policy of the day played: a kids leftovers channel that starts later or has left is off for it
             // (#623). The day-less fallback is only for a refused channel and is the stricter (kid-safe) direction.
@@ -842,12 +854,7 @@ internal class LineupDays(
         val channels =
             relevant.map {
                 val on = onAir[it.id]
-                val rules =
-                    when (val source = it.source) {
-                        is ChannelSource.Starter -> source.rulesFor(s.dayStartMs)
-                        is ChannelSource.Custom -> source.rules
-                        is ChannelSource.Leftovers, is ChannelSource.Unusable -> null
-                    }?.copy(name = null)
+                val rules = lineup.rulesAt(it.source, s.dayStartMs)?.copy(name = null)
                 ClaimedChannel(
                     it.id,
                     key(it),
@@ -1127,8 +1134,8 @@ internal class LineupDays(
     ): SchedulerSettings? =
         try {
             when (val source = channel.source) {
-                is ChannelSource.Starter -> starterSettings(source, atMs)
-                is ChannelSource.Custom -> source.rules.toSchedulerSettings()
+                is ChannelSource.Starter -> starterSettings(lineup, source, atMs)
+                is ChannelSource.Custom -> customSettings(lineup, source, atMs)
                 is ChannelSource.Leftovers -> leftoversSettings(source, lineup)
                 is ChannelSource.Unusable -> null
             }
@@ -1147,12 +1154,25 @@ internal class LineupDays(
     }
 
     private fun starterSettings(
+        lineup: Lineup,
         source: ChannelSource.Starter,
         atMs: Long,
     ): SchedulerSettings {
         val current = source.rules.toSchedulerSettings()
         val start = Epochs.epochStart(current, Epochs.epochNumber(current, atMs))
-        return source.rulesFor(start).toSchedulerSettings()
+        return checkNotNull(lineup.rulesAt(source, start)).toSchedulerSettings()
+    }
+
+    // A custom channel's own rules, at format 6 for a day after the move marker (ADR-0034). The move changes no timing,
+    // so the day is that of the stored rules.
+    private fun customSettings(
+        lineup: Lineup,
+        source: ChannelSource.Custom,
+        atMs: Long,
+    ): SchedulerSettings {
+        val current = source.rules.toSchedulerSettings()
+        val start = Epochs.epochStart(current, Epochs.epochNumber(current, atMs))
+        return checkNotNull(lineup.rulesAt(source, start)).toSchedulerSettings()
     }
 
     // The catalog's recipe while the key is in it. A retired key keeps the same settings: they depend only on the
@@ -1394,7 +1414,7 @@ internal class LineupDays(
         ): ChannelRules? =
             when (val source = channel.source) {
                 is ChannelSource.Starter -> {
-                    val rules = source.rulesFor(dayStartMs)
+                    val rules = checkNotNull(lineup.rulesAt(source, dayStartMs))
                     if (source.edited || lineup.householdFor(dayStartMs)) {
                         rules
                     } else {
@@ -1403,7 +1423,7 @@ internal class LineupDays(
                 }
 
                 is ChannelSource.Custom -> {
-                    source.rules
+                    lineup.rulesAt(source, dayStartMs)
                 }
 
                 is ChannelSource.Leftovers, is ChannelSource.Unusable -> {

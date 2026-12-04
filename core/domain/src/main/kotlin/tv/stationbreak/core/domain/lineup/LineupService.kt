@@ -53,7 +53,9 @@ import tv.stationbreak.core.engine.lineup.StarterCatalog
 import tv.stationbreak.core.engine.lineup.StarterCatalogView
 import tv.stationbreak.core.engine.lineup.ViewerChoice
 import tv.stationbreak.core.engine.lineup.rolled
+import tv.stationbreak.core.engine.lineup.rulesAt
 import tv.stationbreak.core.engine.lineup.withPendingBroughtForward
+import tv.stationbreak.core.engine.toSchedulerSettings
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.CollectionNames
@@ -63,6 +65,7 @@ import tv.stationbreak.core.model.RuleSnapshot
 import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.UserId
 import tv.stationbreak.core.model.schedule.ScheduleItemKind
+import tv.stationbreak.core.rules.ChannelRules
 import tv.stationbreak.core.scheduler.Epochs
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
@@ -203,6 +206,9 @@ class LineupService internal constructor(
         /** True once the store was read (successfully) for this account. Written under [mutex]. */
         @Volatile var loaded = false
 
+        /** The account's move marker (ADR-0034), once the store gave it: set on every lineup this entry publishes. */
+        @Volatile var moveMarkerMs: Long? = null
+
         /**
          * Whether this session may write the account's file. False when the session started from a file that was
          * unreadable just now, from a newer app, or unreadable and could not be set aside. Set under [mutex] at the
@@ -336,7 +342,8 @@ class LineupService internal constructor(
             val start = startOf(owner, entry)
             entry.writable = start.save
             val (planned, meta) = planned(owner, account, libraries, start, sinceDayStart = rebuildDays)
-            val saving = recordSaved(owner, entry, planned, meta, start.repairs, savedSeq)
+            val saving =
+                recordSaved(owner, entry, planned, meta, switchedNow(start.current, planned, start.repairs), savedSeq)
             // A refresh whose save failed does not publish what it planned (Phil's decision on #648): the lineup
             // still on disk stays the one in use, so the screen matches what is saved, and the next refresh plans
             // again (the planned meta was never published, so it still looks out of date). With no lineup to keep
@@ -383,6 +390,17 @@ class LineupService internal constructor(
                 sinceDayStart = sinceDayStart,
             )
         }
+
+    // ADR-0034, the repair record under a mid-day change: the fixes of the day as built (seq 0) of every channel whose
+    // rules for today changed at once go in the same step as the change (see [switchedToday]).
+    private fun switchedNow(
+        before: Lineup?,
+        after: Lineup,
+        repairs: TodayRepairs,
+    ): TodayRepairs {
+        if (before == null || repairs.fixes.none { it.seq == 0L }) return repairs
+        return repairs.withoutBuiltFixes(switchedToday(before, after, nowMs()))
+    }
 
     /** What the library says at the moment of a plan. */
     private class PlanRead(
@@ -669,7 +687,8 @@ class LineupService internal constructor(
                 val kept = edited.lineup.replanFromMs() ?: before.replanFromMs
                 val meta = if (replan.planned) replan.meta else before.copy(replanFromMs = kept)
                 // Published only once saved: a lineup that is not on disk would be undone by the next refresh.
-                val trimmed = trimmed(edited.lineup, meta, held?.repairs ?: start.repairs, nowMs(), savedSeq)
+                val record = switchedNow(lineup, edited.lineup, held?.repairs ?: start.repairs)
+                val trimmed = trimmed(edited.lineup, meta, record, nowMs(), savedSeq)
                 val repairs = trimmed.record
                 if (saveVerified(owner, edited.lineup, meta, repairs)) {
                     told(trimmed)
@@ -1134,7 +1153,7 @@ class LineupService internal constructor(
             entry.mutex.withLock {
                 if (!entry.loaded) {
                     val stored = store.load(owner.key)
-                    val decoded = (stored as? StoredBytes.Present)?.let { LineupCodec.decode(it.bytes) }
+                    val decoded = (stored as? StoredBytes.Present)?.let { decodeStored(owner, entry, it.bytes) }
                     if (decoded is LineupCodec.Decoded.Loaded && owner.owns(decoded.lineup)) {
                         entry.disk = Disk.Version(decoded.fileVersion)
                         droppedUnreadableRecord(owner, entry, decoded)
@@ -1647,7 +1666,7 @@ class LineupService internal constructor(
             }
 
             is StoredBytes.Present -> {
-                startOf(owner, entry, LineupCodec.decode(stored.bytes), Held(session, sessionMeta, sessionRepairs))
+                startOf(owner, entry, decodeStored(owner, entry, stored.bytes), Held(session, sessionMeta, sessionRepairs))
             }
         }
     }
@@ -1688,6 +1707,18 @@ class LineupService internal constructor(
                 setAside(owner, entry, session)
             }
         }
+
+    // The stored bytes read with the account's move marker (ADR-0034): recorded by the store at the first start of the
+    // release that writes format 6, then the same instant every time. A store that cannot give it gives none, and
+    // then nothing moves.
+    private suspend fun decodeStored(
+        owner: Owner,
+        entry: Entry,
+        bytes: ByteArray,
+    ): LineupCodec.Decoded {
+        val marker = entry.moveMarkerMs ?: store.moveMarker(owner.key, nowMs()).also { entry.moveMarkerMs = it }
+        return LineupCodec.decode(bytes, moveMarkerMs = marker)
+    }
 
     // The rules formats of the first lineup of this account the entry decodes from the store, on whatever path reads it
     // first ([loaded], a refresh, an edit, a reset, a record), told once (counts only, ADR-0026): the session that
@@ -1882,7 +1913,8 @@ class LineupService internal constructor(
         repairs: TodayRepairs,
     ) {
         val revision = synchronized(lock) { ++revisions }
-        entry.set(Revisioned(revision, lineup, meta, repairs, entry.writable))
+        val marked = entry.moveMarkerMs.let { if (lineup.moveMarkerMs == it) lineup else lineup.copy(moveMarkerMs = it) }
+        entry.set(Revisioned(revision, marked, meta, repairs, entry.writable))
     }
 
     private fun entryOf(owner: Owner): Entry = synchronized(lock) { entries.getOrPut(owner.key) { Entry() } }
@@ -2082,3 +2114,36 @@ private const val MS_PER_DAY = 86_400_000L
 internal const val UNREADABLE_RECORD_COPY = "repairs-unreadable"
 
 private const val STAND_IN_KEY = "boundary"
+
+/**
+ * The starters whose rules for the day that holds [nowMs] differ between [before] and [after] (ADR-0034, the repair
+ * record): a non-keeper starter that switched at once, a re-resolve (the rehinted path) that changed its rules. The day
+ * they air is rebuilt, so the fixes of the day as built (seq 0) lie over a day that is no longer there, and go with the
+ * change; a selection repair and a channel's own fixes (seq above 0) stay. A keeper (rules waiting for the boundary)
+ * and a custom channel (which moves at the stored marker, a day boundary) change nothing for today, so are never here.
+ */
+internal fun switchedToday(
+    before: Lineup,
+    after: Lineup,
+    nowMs: Long,
+): Set<ChannelId> {
+    val was = before.channels.associateBy { it.id }
+    return after.channels
+        .filter { c ->
+            val old = was[c.id]?.source as? ChannelSource.Starter
+            val new = c.source as? ChannelSource.Starter
+            old != null && new != null && todaysRules(before, old, nowMs) != todaysRules(after, new, nowMs)
+        }.mapTo(HashSet()) { it.id }
+}
+
+private fun todaysRules(
+    lineup: Lineup,
+    source: ChannelSource.Starter,
+    nowMs: Long,
+): ChannelRules? =
+    try {
+        val settings = source.rules.toSchedulerSettings()
+        lineup.rulesAt(source, Epochs.epochStart(settings, Epochs.epochNumber(settings, nowMs)))
+    } catch (_: IllegalArgumentException) {
+        null
+    }

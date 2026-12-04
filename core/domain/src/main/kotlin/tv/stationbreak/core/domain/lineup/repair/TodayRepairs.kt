@@ -242,6 +242,17 @@ internal data class TodayRepairs(
         }
 
     /**
+     * Without the fixes of the day as built (seq 0) of [channels], for a day that was rebuilt under them (ADR-0034: a
+     * channel whose rules changed at once). A selection repair and a fix of a repair's own day (seq above 0) stay. The
+     * [lostCheck] goes when a fix does, so the lost-block check runs again on the new day. This very instance when
+     * nothing goes.
+     */
+    fun withoutBuiltFixes(channels: Set<ChannelId>): TodayRepairs {
+        val kept = fixes.filterNot { it.seq == 0L && it.channel in channels }
+        return if (kept.size == fixes.size) this else copy(fixes = kept, lostCheck = null)
+    }
+
+    /**
      * A digest of what is recorded for [channel]'s day [n] (its repair and its fixes), for the day's input key: equal
      * records give equal digests in every process. The empty string when nothing is recorded for the day. Worked out
      * once per record (this instance) for every recorded day together, on first use: a lookup hashes nothing again.

@@ -135,6 +135,40 @@ class FileLineupStoreTest {
         }
 
     @Test
+    fun theMoveMarkerIsTheFirstInstantAndNeverMoves() =
+        runBlocking {
+            assertEquals(5_000L, store.moveMarker(one, 5_000L)!!)
+            assertEquals("a later start keeps the first", 5_000L, store.moveMarker(one, 9_000L)!!)
+            assertEquals("one per account", 7_000L, store.moveMarker(two, 7_000L)!!)
+            assertTrue(
+                files.held.keys
+                    .single { it.endsWith("move") && it.contains(one.user.value) }
+                    .startsWith(one.server.value),
+            )
+            // Next to the lineup, not in it.
+            assertTrue(store.save(one, byteArrayOf(1)))
+            assertArrayEquals(byteArrayOf(1), (store.load(one) as StoredBytes.Present).bytes)
+        }
+
+    @Test
+    fun aMoveMarkerThatCannotBeReadOrWrittenIsNoMarkerAndIsNotReplaced() =
+        runBlocking {
+            files.failWrites = true
+            assertNull("a failed write gives no marker", store.moveMarker(one, 5_000L))
+            files.failWrites = false
+            assertEquals(5_000L, store.moveMarker(one, 5_000L)!!)
+            files.failReads = true
+            assertNull(store.moveMarker(one, 9_000L))
+            files.failReads = false
+            files.held[files.held.keys.single { it.endsWith("move") && it.contains(one.user.value) }] = "junk".encodeToByteArray()
+            assertNull("an unreadable marker is not replaced", store.moveMarker(one, 9_000L))
+        }
+
+    @Test
+    fun anAccountWithNoCanonicalIdsHasNoMarker() =
+        runBlocking { assertNull(store.moveMarker(LibraryAccount(ServerId("x"), UserId("y")), 1L)) }
+
+    @Test
     fun forgetWithNothingStoredSucceeds() = runBlocking { assertTrue(store.forget(one)) }
 
     @Test
