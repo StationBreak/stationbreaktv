@@ -3,6 +3,7 @@ package tv.stationbreak.core.scheduler
 
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.OrderingMode
+import tv.stationbreak.core.model.schedule.CuratedPolicy
 import tv.stationbreak.core.model.schedule.FilmCollections
 import tv.stationbreak.core.model.schedule.LeftoverPolicy
 import tv.stationbreak.core.model.schedule.ScheduleBlock
@@ -133,6 +134,9 @@ internal fun buildDayCounting(
     onCompare: (() -> Unit)?,
 ): Day {
     require(items.size < MAX_ITEMS) { "At most ${MAX_ITEMS - 1} items may be given, got ${items.size}" }
+    require(settings.curatedPolicy != CuratedPolicy.Passes || items.size < CuratedPasses.ITEM_LIMIT) {
+        "At most ${CuratedPasses.ITEM_LIMIT - 1} items may be given to a curated day, got ${items.size}"
+    }
     val start = Epochs.epochStart(settings, n)
     val end = start + settings.epochMs
     require(start in -MAX_TIME_MS..MAX_TIME_MS && end in -MAX_TIME_MS..MAX_TIME_MS) {
@@ -147,13 +151,14 @@ internal fun buildDayCounting(
     }
     val pool = EpochPool.dayPool(EpochPool.build(settings, items, n), n, keeps)
     val groups = GroupRules(films, weights)
-    val cycle = Timeline.cycle(settings, pool, Epochs.seedN(settings.seed, n), groups)
+    val passes = CuratedPasses.of(settings, pool, n, groups, keeps)
+    val cycle = passes?.cycle ?: Timeline.cycle(settings, pool, Epochs.seedN(settings.seed, n), groups)
     if (cycle.isEmpty()) {
         val slate = listOf(ScheduleBlock(start, end, ScheduleContent.Slate))
         return Day(n, start, end, slate, pool, RunPlan(0, 0, 0), onCompare)
     }
-    val startRun = Timeline.startRun(settings, cycle, start)
-    val layout = Timeline.layout(settings, cycle, startRun, start, end, groups)
+    val startRun = passes?.startRun ?: Timeline.startRun(settings, cycle, start)
+    val layout = Timeline.layout(settings, cycle, startRun, start, end, groups, halfFill = passes != null)
     return Day(n, start, end, layout.blocks, pool, RunPlan(startRun, layout.runsStarted, cycle.size), onCompare)
 }
 
@@ -198,9 +203,18 @@ internal object Timeline {
         dayStart: Long,
     ): Int {
         if (settings.orderingMode == OrderingMode.Shuffle || settings.orderingMode == OrderingMode.Curated) return 0
+        val total = cycle.sumOf { slotMs(settings, it) }
+        return startRunAt(settings, cycle, (dayStart + settings.offsetMs).mod(total))
+    }
+
+    /** The largest run `j` of [cycle] whose start `Q[j]` (the slots before it added up) is at most [pos]. */
+    fun startRunAt(
+        settings: SchedulerSettings,
+        cycle: List<Run>,
+        pos: Long,
+    ): Int {
         val prefix = LongArray(cycle.size + 1)
         for (i in cycle.indices) prefix[i + 1] = prefix[i] + slotMs(settings, cycle[i])
-        val pos = (dayStart + settings.offsetMs).mod(prefix[cycle.size])
         // The largest j in [0, B - 1] with prefix[j] <= pos. prefix[0] = 0 <= pos always holds.
         var low = 0
         var high = cycle.size - 1
@@ -232,6 +246,7 @@ internal object Timeline {
         dayEnd: Long,
         groups: GroupRules,
         pastAirings: List<PastAiring> = emptyList(),
+        halfFill: Boolean = false,
     ): Layout {
         val blocks = ArrayList<ScheduleBlock>()
         val runEnds = ArrayList<Long>()
@@ -261,17 +276,26 @@ internal object Timeline {
             index = (index + 1) % cycle.size
         }
         if (spreads) {
-            val spread = spreadEnd(settings, cycle, unstarted, blocks, runEnds, aired, groups, dayStart, dayEnd)
+            val spread =
+                spreadEnd(settings, cycle, unstarted, blocks, runEnds, aired, groups, dayStart, dayEnd, halfFill)
             return Layout(spread, started, runEnds)
         }
         if (unstarted >= 0) {
-            val filled = fillEnd(settings, cycle, unstarted, cursor, dayEnd, groups)
+            val filled = fillEnd(settings, cycle, unstarted, cursor, dayEnd, groups, halfFill)
             blocks.addAll(filled)
             cursor = filled.lastOrNull()?.endMs ?: cursor
         }
         if (cursor < dayEnd) blocks.add(ScheduleBlock(cursor, dayEnd, ScheduleContent.Slate))
         return Layout(blocks, started, runEnds)
     }
+
+    // Version 6: the fill starts half a list away from the run that did not fit, so what it places is far from where
+    // the walk reaches it.
+    private fun fillStart(
+        first: Int,
+        items: Int,
+        halfFill: Boolean,
+    ): Int = if (halfFill) (first + items / 2) % items else first
 
     /**
      * [spread] over the visit of the planned end: from the first item of the run that did not fit ([unstarted]), the
@@ -289,9 +313,11 @@ internal object Timeline {
         groups: GroupRules,
         dayStart: Long,
         dayEnd: Long,
+        halfFill: Boolean,
     ): List<ScheduleBlock> {
         val items = cycle.flatMap { it.items }
-        val firstItem = if (unstarted < 0) 0 else (0 until unstarted).sumOf { cycle[it].items.size }
+        val itemsBefore = if (unstarted < 0) 0 else (0 until unstarted).sumOf { cycle[it].items.size }
+        val firstItem = if (unstarted < 0) 0 else fillStart(itemsBefore, items.size, halfFill)
         val wraps = settings.orderingMode == OrderingMode.Shuffle || settings.orderingMode == OrderingMode.Curated
         val visit =
             when {
@@ -320,9 +346,10 @@ internal object Timeline {
         from: Long,
         dayEnd: Long,
         groups: GroupRules,
+        halfFill: Boolean,
     ): List<ScheduleBlock> {
         val items = cycle.flatMap { it.items }
-        val firstItem = (0 until unstarted).sumOf { cycle[it].items.size }
+        val firstItem = fillStart((0 until unstarted).sumOf { cycle[it].items.size }, items.size, halfFill)
         val wraps = settings.orderingMode == OrderingMode.Shuffle || settings.orderingMode == OrderingMode.Curated
         val visits = if (wraps) items.size else items.size - firstItem
         val rotation = settings.orderingMode == OrderingMode.Rotation
