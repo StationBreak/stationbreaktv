@@ -126,7 +126,8 @@ class MoveToFormat6Test {
         val lineup = storeCustomAt(5)
         val decoded = LineupCodec.decode(peek()) as LineupCodec.Decoded.Loaded
         assertNull(decoded.lineup.moveMarkerMs)
-        assertEquals(lineup.customVersion(), decoded.lineup.rolled(NOON.toEpochMilliseconds() + 100 * hour).customVersion())
+        val later = NOON.toEpochMilliseconds() + 100 * hour
+        assertEquals(lineup.customVersion(), decoded.lineup.rolled(later).customVersion())
     }
 
     // The repair record: a switch at once drops the seq 0 fixes only, and the lost-block check runs again.
@@ -160,8 +161,12 @@ class MoveToFormat6Test {
         val starter = lineup.channels.first { it.id == CuratedLibrary.laughsId }.source as ChannelSource.Starter
         val changed = starter.rules.copy(sources = listOf(Source.Genre("Western")))
 
+        val laughsId = CuratedLibrary.laughsId
+
         fun with(source: ChannelSource.Starter) =
-            lineup.copy(channels = lineup.channels.map { if (it.id == CuratedLibrary.laughsId) it.copy(source = source) else it })
+            lineup.copy(
+                channels = lineup.channels.map { if (it.id == laughsId) it.copy(source = source) else it },
+            )
         // At once (a non-keeper, or the rehinted path): today's rules change.
         assertEquals(setOf(CuratedLibrary.laughsId), switchedToday(lineup, with(starter.withRulesNow(changed)), noon))
         // A keeper holds today's rules until the boundary: nothing changes today.

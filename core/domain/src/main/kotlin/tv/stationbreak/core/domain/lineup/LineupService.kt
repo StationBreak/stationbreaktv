@@ -1666,7 +1666,8 @@ class LineupService internal constructor(
             }
 
             is StoredBytes.Present -> {
-                startOf(owner, entry, decodeStored(owner, entry, stored.bytes), Held(session, sessionMeta, sessionRepairs))
+                val decoded = decodeStored(owner, entry, stored.bytes)
+                startOf(owner, entry, decoded, Held(session, sessionMeta, sessionRepairs))
             }
         }
     }
@@ -1913,7 +1914,8 @@ class LineupService internal constructor(
         repairs: TodayRepairs,
     ) {
         val revision = synchronized(lock) { ++revisions }
-        val marked = entry.moveMarkerMs.let { if (lineup.moveMarkerMs == it) lineup else lineup.copy(moveMarkerMs = it) }
+        val marker = entry.moveMarkerMs
+        val marked = if (lineup.moveMarkerMs == marker) lineup else lineup.copy(moveMarkerMs = marker)
         entry.set(Revisioned(revision, marked, meta, repairs, entry.writable))
     }
 

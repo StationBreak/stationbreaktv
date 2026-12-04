@@ -68,7 +68,7 @@ class DraftRulesV6Test {
         }
         for (order in PlayOrder.entries) {
             val fresh =
-                ChannelDraft("New", listOf(comedy), emptyList(), DraftFilters(), order = order, tier = null, seed = Seed(9uL))
+                ChannelDraft("New", listOf(comedy), emptyList(), DraftFilters(), order, tier = null, seed = Seed(9uL))
             assertEquals(6, DraftRules.toRules(fresh, offset, RulesTarget.NewChannel(null)).formatVersion, "$order")
         }
     }

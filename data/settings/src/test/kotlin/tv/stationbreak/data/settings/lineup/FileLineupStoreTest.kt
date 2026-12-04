@@ -160,7 +160,8 @@ class FileLineupStoreTest {
             files.failReads = true
             assertNull(store.moveMarker(one, 9_000L))
             files.failReads = false
-            files.held[files.held.keys.single { it.endsWith("move") && it.contains(one.user.value) }] = "junk".encodeToByteArray()
+            val marker = files.held.keys.single { it.endsWith("move") && it.contains(one.user.value) }
+            files.held[marker] = "junk".encodeToByteArray()
             assertNull("an unreadable marker is not replaced", store.moveMarker(one, 9_000L))
         }
 

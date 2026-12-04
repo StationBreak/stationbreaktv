@@ -120,6 +120,7 @@ internal data class LostCheck(
  *   rolling and trimming as long as one is, and stored with it. With none held it is 0 and not stored; the next seq
  *   is [nextSeq], which the saved selection's seq keeps above every seq a shown repair has used.
  */
+@Suppress("TooManyFunctions") // The record's own views of itself, each a few lines.
 internal data class TodayRepairs(
     val selection: List<ChannelRepair> = emptyList(),
     val fixes: List<LostFix> = emptyList(),

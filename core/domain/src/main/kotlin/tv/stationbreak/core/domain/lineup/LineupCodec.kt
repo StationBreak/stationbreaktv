@@ -280,6 +280,7 @@ internal object LineupCodec {
         return value.takeIf { it >= 1 }
     }
 
+    @Suppress("LongParameterList") // What one read carries, one for one.
     private fun lineupOf(
         file: FileV1,
         fileVersion: Int,

@@ -239,9 +239,24 @@ spread day end).
 The reader never accepts 6 before the definition is settled. "Frozen" starts when PR 3 ships in a build.
 
 **The writer gate and the exception.** In the Fire app the writer is behind `WRITES_FORMAT_6`, like `StudioFold2Gate`,
-`false` until PR 4. By decision 7 the ADR-0027 exception applies: the build that writes 6 ships in the same release as
+`false` until PR 4, `true` from it (`CuratedAcrossDays.WRITES_FORMAT_6`). By decision 7 the ADR-0027 exception applies: the build that writes 6 ships in the same release as
 the code that reads and lays out 6, or after it, never before, and after the read-4 and read-5 code. The Vega OS and Roku
 ports must read 6 before their first release.
+
+**Minimum Fire build that reads 6.** The first release that contains PR 3 (#1290, merge `1ba33f40e`, "the reader accepts
+6"); a build before it shows a 6 file as "update required". PR 4 ships in that release or after it, so no build writes 6
+that cannot read it. The release tag is assigned at release time (`release:fire-v1`).
+
+**How PR 4 does it.** `ChannelRules.newRulesWriteVersion` has the floor of 6 in every mode; `StarterCatalog.VERSION` is 33
+(starters resolve at 6 through the catalog-4 path: a keeper holds today's rules in `previousRules`, any other starter
+switches at once). The move test is `FormatSixMove.passes` in `core:rules`, a pure function. The marker is a small file
+next to the lineup file (`<server>/<user>.json.move`, written with the staged writer, the first start's instant), read
+through `LineupStore.moveMarker` and set in memory on `Lineup.moveMarkerMs` (never encoded). A custom channel, and an
+**edited starter** (the catalog never re-resolves it and it holds no previous rules, so it follows the custom rule), reads
+as 6 for a day that starts after the marker (`Lineup.rulesAt`, used by every day build, the play key and the day input),
+and `Lineup.rolled` stores the move once the channel's own day has started after the marker. An unedited starter is
+never moved by the marker. A keeper's `previousRules` is never touched. The seq 0 fixes of a starter whose rules for
+today changed at once are dropped in the same save (`TodayRepairs.withoutBuiltFixes`, which clears `lostCheck`).
 
 **What moves (decisions 7 to 10).** With the gate open:
 
