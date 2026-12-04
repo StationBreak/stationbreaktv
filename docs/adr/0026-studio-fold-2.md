@@ -12,6 +12,9 @@ no release yet and must read 4 before their first.
 **Format 5:** writing rules format 5 (the spread day end, which also matches under fold 2) is an Android-only exception
 to this ADR's release gate; see [ADR-0027](0027-v5-release-rule.md).
 
+**Format 6:** writing rules format 6 (curated passes, and every channel moved once) takes the same Android-only exception;
+see [ADR-0034](0034-curated-passes-format-6.md).
+
 > **Note (2026-11-13): hold names superseded.** The hold names this ADR introduced, `kid-hold-4` and `grown-up-hold-3`,
 > are superseded by `kid-hold-5` and `grown-up-hold-4` (ADR-0019 addendum 2026-11-13, which adds the series-rating
 > rule on top of this ADR). Studio fold 2 is unchanged in them, so `kid-hold-4` is no longer the current hold name:
