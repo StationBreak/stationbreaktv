@@ -22,18 +22,29 @@ object FormatSixMove {
     /** True when [rules] say 1 to 5 and move to 6 with nothing dropped and nothing made live. */
     fun passes(rules: ChannelRules): Boolean {
         val target = CuratedAcrossDays.FORMAT_VERSION
-        if (rules.formatVersion >= target) return false
-        val at6 =
-            try {
-                rules.copy(formatVersion = target)
-            } catch (_: IllegalArgumentException) {
-                return false
-            }
+        val at6 = if (rules.formatVersion >= target) null else builtAt(rules, target)
         // (b): the same file text, read as a version 6 file.
-        val text = RulesWriter.write(rules)
-        val root = (Json.parseToJsonElement(text) as JsonObject)
-        val saying6 = JsonObject(root + ("formatVersion" to JsonPrimitive(target))).toString()
-        val read = RulesReader.read(saying6) as? RulesResult.Ok ?: return false
-        return read.rules == at6
+        return at6 != null && readAt(rules, target) == at6
+    }
+
+    // (a): the rules at [version] with nothing dropped, or null when an extra would be lost to its vocabulary.
+    private fun builtAt(
+        rules: ChannelRules,
+        version: Int,
+    ): ChannelRules? =
+        try {
+            rules.copy(formatVersion = version)
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+
+    // The rules' own text with `formatVersion` changed to [version], read again: null when it does not read in full.
+    private fun readAt(
+        rules: ChannelRules,
+        version: Int,
+    ): ChannelRules? {
+        val root = Json.parseToJsonElement(RulesWriter.write(rules)) as JsonObject
+        val text = JsonObject(root + ("formatVersion" to JsonPrimitive(version))).toString()
+        return (RulesReader.read(text) as? RulesResult.Ok)?.rules
     }
 }

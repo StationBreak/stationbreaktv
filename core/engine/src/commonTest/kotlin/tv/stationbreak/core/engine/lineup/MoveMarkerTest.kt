@@ -87,7 +87,13 @@ class MoveMarkerTest {
     fun anEditedStarterMovesItsRulesAndLeavesPreviousRulesAlone() {
         val old = atVersion(4)
         val starter =
-            ChannelSource.Starter("alpha", true, atVersion(5).copy(sources = listOf(Source.Genre("x"))), old, nextDayStart + 24 * hour)
+            ChannelSource.Starter(
+                "alpha",
+                true,
+                atVersion(5).copy(sources = listOf(Source.Genre("x"))),
+                old,
+                nextDayStart + 24 * hour,
+            )
         val lineup = planned.withChannel("alpha") { it.copy(source = starter) }.copy(moveMarkerMs = firstStart)
         val moved = lineup.rolled(nextDayStart).channel("alpha").starter
         assertEquals(6, moved.rules.formatVersion)
@@ -110,9 +116,10 @@ class MoveMarkerTest {
     fun aKeeperAt5KeepsItsV5DayAfterTheCatalogBump() {
         val v5 = planned.withChannel("alpha") { it.copy(source = it.starter.copy(rules = atVersion(5))) }
         val noon = 12 * hour
+        val library = libraryOf(base.recipes.associate { it.key to QUALIFYING_ITEMS })
         val bumped = TestCatalog(base.recipes, version = 2)
         val next =
-            planOf(v5, libraryOf(base.recipes.associate { it.key to QUALIFYING_ITEMS }), bumped, nowMs = noon, boundaryMs = nextDayStart)
+            planOf(v5, library, bumped, nowMs = noon, boundaryMs = nextDayStart)
         val starter = next.channel("alpha").starter
         assertEquals(5, starter.rulesFor(noon).formatVersion, "today is as it was")
         assertEquals(6, starter.rulesFor(nextDayStart).formatVersion, "from the boundary")

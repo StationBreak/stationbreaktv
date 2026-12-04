@@ -85,9 +85,9 @@ class StudioFold2FormatTest {
         assertEquals(5, plain.writeVersion)
     }
 
-    // ADR-0027, ADR-0034: new rules (a new channel, a copy, a resolved starter) are written at writeVersion with a floor
-    // of 6 (5 while the format 6 gate is shut), whatever they need, whatever the format 4 gate says and whatever the
-    // rules they were copied from said.
+    // ADR-0027, ADR-0034: new rules (a new channel, a copy, a resolved starter) are written at writeVersion with a
+    // floor of 6 (5 while the format 6 gate is shut), whatever they need, whatever the format 4 gate says and
+    // whatever the rules they were copied from said.
     @Test
     fun newRulesAreWrittenAt6() {
         val plain = readOk(at(1).text())

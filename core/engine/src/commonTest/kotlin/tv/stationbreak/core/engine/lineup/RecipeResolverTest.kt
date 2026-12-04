@@ -161,8 +161,8 @@ class RecipeResolverTest {
         }
     }
 
-    // ADR-0034: every starter is written at 6, in every ordering mode, a floor over ADR-0026's write version, so a studio
-    // starter is at 6 (and matched under studio fold 2) whatever the format 4 gate says.
+    // ADR-0034: every starter is written at 6, in every ordering mode, a floor over ADR-0026's write version, so a
+    // studio starter is at 6 (and matched under studio fold 2) whatever the format 4 gate says.
     @Test
     fun everyStarterResolvesAtVersion6InEveryMode() {
         for (mode in OrderingMode.entries) {

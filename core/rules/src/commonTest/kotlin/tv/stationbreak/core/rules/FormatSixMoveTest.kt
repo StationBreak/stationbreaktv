@@ -57,7 +57,10 @@ class FormatSixMoveTest {
     }
 
     @Test
-    fun aV1FileWithDormantFiltersStaysAt1() = staysPut(minimalRules().with("filters", obj("genres" to array(JsonPrimitive("Drama")))), 1)
+    fun aV1FileWithDormantFiltersStaysAt1() {
+        val genres = obj("genres" to array(JsonPrimitive("Drama")))
+        staysPut(minimalRules().with("filters", genres), 1)
+    }
 
     @Test
     fun aV1FileWithADormantCapsAndATwelveHourEpochStaysAt1() =
@@ -134,6 +137,7 @@ class FormatSixMoveTest {
         assertFalse(four.spreadsDayEnd)
         assertTrue(four.movedToFormat6().spreadsDayEnd, "a file at 4 picks up the spread end")
         val two = rules(at(2, "rotation"))
-        assertTrue(two.movedToFormat6().spreadsDayEnd && two.movedToFormat6().matchesStudiosByFold2, "a file at 2: both")
+        val moved2 = two.movedToFormat6()
+        assertTrue(moved2.spreadsDayEnd && moved2.matchesStudiosByFold2, "a file at 2: both")
     }
 }
