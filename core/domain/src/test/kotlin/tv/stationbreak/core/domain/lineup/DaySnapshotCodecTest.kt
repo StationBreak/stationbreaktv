@@ -13,8 +13,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The days file (spec 23, #757): a curated day's weights and its home set go to disk and come back; the keeps never
- * do. A file of format 7, which had no home sets, is still read; any other format is a miss.
+ * The days file (spec 23, #757, #1289): a curated day's weights, its home set and its keeps go to disk and come back.
+ * Only a file of the current format is read; any other, format 7 and 8 included, is a miss.
  */
 class DaySnapshotCodecTest {
     private val days = LineupDays(TestCatalog)
@@ -109,7 +109,7 @@ class DaySnapshotCodecTest {
 
     @Test
     fun aVersionFiveFileMissesWithFormat() {
-        assertEquals(8, DaySnapshotCodec.VERSION)
+        assertEquals(9, DaySnapshotCodec.VERSION)
         val built = days.curatedDays(lineup, noon)
         assertTrue(runBlocking { persisted.save(ACCOUNT, key, built) })
         val (where, bytes) = store.only()
@@ -176,10 +176,10 @@ class DaySnapshotCodecTest {
         }
     }
 
-    // A file the version-7 code wrote (checked in): its days have weights but no home sets. It is read, under its own
-    // key, and its days come back with homes unknown; a file of any other format is not read.
+    // A file the version-7 code wrote (checked in): its days have weights but no home sets and no keeps. It is not
+    // read (a capped day of it would restore with no cap), whatever else of its key matches: a clean miss.
     @Test
-    fun aRealVersionSevenFileIsStillReadWithHomesUnknown() {
+    fun aRealVersionSevenFileIsAFormatMiss() {
         val file = DaysV7Fixture.bytes
         val text = file.decodeToString()
         assertTrue(text.startsWith("{\"format\":7,"))
@@ -187,20 +187,28 @@ class DaySnapshotCodecTest {
 
         val keyOfFile = DaysV7Fixture.keyFor(key)
         store.files[ACCOUNT to PersistedDays.nameOf(keyOfFile)] = file
-        val loaded =
-            checkNotNull(runBlocking { persisted.load(ACCOUNT, keyOfFile, scheduled, days::restore) }) {
-                "no hit: ${events.lastOrNull()}"
-            }
+        val loaded = runBlocking { persisted.load(ACCOUNT, keyOfFile, scheduled, days::restore) }
 
-        assertTrue(loaded.all { it.homed == null })
-        assertTrue(loaded.any { !it.weights.isEmpty })
-        assertEquals(DaySnapshotEvent.Hit::class, events.last()::class)
+        assertNull(loaded)
+        assertEquals(DaySnapshotEvent.Miss(DaySnapshotMiss.Format), events.last())
     }
 
-    // The upgrade as it happens in the field: the old build's file, under another build's key, is an App miss before
-    // anything of its body is read.
+    // A file of the previous format (8, with no keeps) is not read either: the same text with the format number moved.
     @Test
-    fun aFormatSevenFileOfAnotherAppBuildMissesOnTheAppAndIsNeverDecoded() {
+    fun aVersionEightFileMissesWithFormat() {
+        val built = days.curatedDays(lineup, noon)
+        assertTrue(runBlocking { persisted.save(ACCOUNT, key, built) })
+        val (where, bytes) = store.only()
+        store.files[where] = bytes.decodeToString().replaceFirst("\"format\":9", "\"format\":8").encodeToByteArray()
+
+        assertNull(runBlocking { persisted.load(ACCOUNT, key, scheduled, days::restore) })
+        assertEquals(DaySnapshotEvent.Miss(DaySnapshotMiss.Format), events.last())
+    }
+
+    // The upgrade as it happens in the field: the old build's file, under another build's key, is a Format miss (its
+    // header says so before its key is compared) and nothing of its body is read.
+    @Test
+    fun aFormatSevenFileOfAnotherAppBuildMissesAndIsNeverDecoded() {
         val file = checkNotNull(javaClass.getResourceAsStream("/days/days-v7.bin")).readBytes()
         val other = PersistedDays(store, "app-2", { events += it }, PersistedDays.HOLDS)
         val keyOther =
@@ -208,13 +216,14 @@ class DaySnapshotCodecTest {
         store.files[ACCOUNT to PersistedDays.nameOf(keyOther)] = file
 
         assertNull(runBlocking { other.load(ACCOUNT, keyOther, scheduled, days::restore) })
-        assertEquals(DaySnapshotEvent.Miss(DaySnapshotMiss.App), events.last())
+        assertEquals(DaySnapshotEvent.Miss(DaySnapshotMiss.Format), events.last())
     }
 
     @Test
-    fun onlyThePreviousFormatIsRead() {
-        // VERSION - 1 while its body is a strict subset of the current one, VERSION once a change breaks that.
-        assertTrue(DaySnapshotCodec.OLDEST_READ in (DaySnapshotCodec.VERSION - 1)..DaySnapshotCodec.VERSION)
+    fun onlyTheCurrentFormatIsRead() {
+        // VERSION - 1 while its body is a strict subset of the current one, VERSION once a change breaks that; format 9
+        // broke it (a day of 8 has no keeps).
+        assertEquals(DaySnapshotCodec.VERSION, DaySnapshotCodec.OLDEST_READ)
     }
 
     // A home set that names a title the windowed day does not air is cut to the titles it does, so the day saves and
@@ -248,12 +257,55 @@ class DaySnapshotCodecTest {
         assertEquals(setOf(aired), loaded.first { it.channel.id == base.channel.id }.homed)
     }
 
+    // The keeps of a day come back as written; a cap below 1, a series the day does not air and a series twice are
+    // faults, even under a good checksum.
+    @Test
+    fun theKeepsRoundTripAndABadKeepIsAFault() {
+        val built = inKeyOrder(days.curatedDays(lineup, noon))
+        val base = built.first { d -> d.pool.any { it.seriesId != null } }
+        val series = checkNotNull(base.pool.first { it.seriesId != null }.seriesId)
+        // A cap far above any series, so the window keeps the whole pool and the day pool is as it was.
+        val keeps =
+            tv.stationbreak.core.model.schedule.TitleKeeps
+                .of(mapOf(series to 1_000_000_000_000L))
+        val withKeeps =
+            ChannelDay.of(
+                base.channel,
+                base.name,
+                base.settings,
+                base.n,
+                base.pool,
+                base.films,
+                base.hidden,
+                base.ceilingRank,
+                keeps,
+                base.homed,
+                base.weights,
+            )
+        assertEquals(base.pool, withKeeps.pool)
+        val all = built.map { if (it.channel.id == base.channel.id) withKeeps else it }
+        assertTrue(runBlocking { persisted.save(ACCOUNT, key, all) })
+        val loaded = checkNotNull(runBlocking { persisted.load(ACCOUNT, key, scheduled, days::restore) })
+        assertEquals(keeps.entries, loaded.first { it.channel.id == base.channel.id }.keeps.entries)
+
+        val text = store.only().second.decodeToString()
+        val at = text.indexOf("\"keeps\":[[")
+        assertTrue(at > 0, "the keeps are written as [title row, cap] pairs")
+        val pair = text.substring(at + "\"keeps\":[".length, text.indexOf("]", at) + 1)
+        val row = pair.substring(1).substringBefore(',')
+        for (bad in listOf("[$row,0]", "[$row,1],[$row,2]", "[99999,5]")) {
+            val file = withChecksum(text.replaceFirst("\"keeps\":[$pair]", "\"keeps\":[$bad]"))
+            val header = DaySnapshotCodec.header(file) as DaySnapshotCodec.Header.Read
+            assertFailsWith<Exception>(bad) { DaySnapshotCodec.body(file, header, built.size) }
+        }
+    }
+
     @Test
     fun aNewerFormatFileMissesWithFormatAndIsNeverDecoded() {
         val built = days.curatedDays(lineup, noon)
         assertTrue(runBlocking { persisted.save(ACCOUNT, key, built) })
         val (where, bytes) = store.only()
-        val newer = bytes.decodeToString().replaceFirst("\"format\":8", "\"format\":9")
+        val newer = bytes.decodeToString().replaceFirst("\"format\":9", "\"format\":10")
         store.files[where] = newer.encodeToByteArray()
 
         assertNull(runBlocking { persisted.load(ACCOUNT, key, scheduled, days::restore) })

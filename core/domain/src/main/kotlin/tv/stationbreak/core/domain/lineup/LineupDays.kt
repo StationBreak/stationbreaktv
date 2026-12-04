@@ -45,6 +45,7 @@ import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.CollectionNames
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.RuleSnapshot
+import tv.stationbreak.core.model.schedule.CuratedPolicy
 import tv.stationbreak.core.model.schedule.FilmCollections
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.SchedulerSettings
@@ -66,8 +67,8 @@ import kotlin.time.TimeSource
  * then the trim window, `EpochPool.dayPool`), in canonical-ID order, its [films] (empty unless the channel's ordering
  * reads collections) and its [weights] (a curated day's, spec 23; else none). With
  * `buildWindowedDay(settings, pool, n, films, weights, keeps)` it is the input of the day's schedule (the pool is
- * windowed already, so [keeps] only feed the period of a rules format 6 curated day); [pool], [films] and [weights] are
- * what is kept on disk (the keeps never are, so [PersistedDays] never restores a day that plays passes). [hidden] is
+ * windowed already, so [keeps] only feed the period of a rules format 6 curated day); [pool], [films], [weights] and
+ * [keeps] are what is kept on disk. [hidden] is
  * why the day is empty, or null. [ceilingRank] is the tier of the ceiling the channel is scheduled under, or null for
  * none.
  *
@@ -89,7 +90,8 @@ internal class ChannelDay private constructor(
     /**
      * The keeps the day's pool was windowed with (not applied again: [pool] is windowed already). Only the period of a
      * rules format 6 curated day reads them, in the layout and in a repair's tail, so both agree (`buildWindowedDay`).
-     * Not kept on disk: a day restored from a file has none ([ChannelDay.of] with [TitleKeeps.NONE]).
+     * Kept on disk with the day, so a restored day has them ([DaySnapshotCodec]). An [unbuilt] day has none, and a
+     * day that plays passes is never unbuilt ([cutsAndUnbuilt]).
      */
     val keeps: TitleKeeps,
     val hidden: HiddenReason?,
@@ -114,8 +116,9 @@ internal class ChannelDay private constructor(
         /**
          * A day made now: [pool] is the pool of the epoch ([EpochPool.build]) and must not be windowed already, and the
          * day's pool is that with the trim window of [keeps] applied, worked out here once (no layout is built): the
-         * one place the window is applied to a day of a lineup. A day restored from disk is made with
-         * [TitleKeeps.NONE]: what was kept is the windowed pool already, and NONE leaves it as it is.
+         * one place the window is applied to a day of a lineup. A day restored from disk is made with [windowed]: what
+         * was kept is the windowed pool already, so it is not windowed again, and its [keeps] are the ones it was
+         * windowed with.
          */
         @Suppress("LongParameterList") // The day's fixed facts, one for one.
         fun of(
@@ -131,8 +134,9 @@ internal class ChannelDay private constructor(
             homed: Set<CanonicalId>?,
             weights: TitleWeights = TitleWeights.NONE,
             laidOut: (n: Long, ms: Long) -> Unit = { _, _ -> },
+            windowed: Boolean = false,
         ): ChannelDay {
-            val dayPool = EpochPool.dayPool(pool, n, keeps)
+            val dayPool = if (windowed) pool else EpochPool.dayPool(pool, n, keeps)
             // The weights of the titles the windowed day holds only: what the days file is checked against on read.
             val dayWeights = weightsIn(weights, dayPool)
             // And the home set of the titles the day holds only, null staying null: a file never names a title the day
@@ -1003,8 +1007,8 @@ internal class LineupDays(
 
     /**
      * The day of [s] as a day kept on disk ([PersistedDays]) is made back into: [pool] is the day pool as it was kept
-     * (already windowed, so it is made with [TitleKeeps.NONE]: the window is never applied twice), [films] is its
-     * film-to-collection map, [hidden] its empty reason and [weights] its curated weights. Everything else of the day
+     * (already windowed: the window is never applied twice), [films] is its film-to-collection map, [hidden] its empty
+     * reason, [weights] its curated weights and [keeps] the keeps it was windowed with. Everything else of the day
      * comes from [s] and the catalog. [homed] is the day's home set as the file kept it: null from a file of an older
      * format, which did not keep it ([ChannelDay.homed]).
      */
@@ -1016,7 +1020,8 @@ internal class LineupDays(
         hidden: HiddenReason?,
         weights: TitleWeights,
         homed: Set<CanonicalId>?,
-    ): ChannelDay = dayOf(s, pool, films, hidden, TitleKeeps.NONE, weights, homed)
+        keeps: TitleKeeps = TitleKeeps.NONE,
+    ): ChannelDay = dayOf(s, pool, films, hidden, keeps, weights, homed, windowed = true)
 
     // The day of [s] from the pool of its epoch: the day pool is that with the window of [keeps] applied, once.
     @Suppress("LongParameterList") // The day's facts, one for one.
@@ -1028,6 +1033,7 @@ internal class LineupDays(
         keeps: TitleKeeps,
         weights: TitleWeights,
         homed: Set<CanonicalId>?,
+        windowed: Boolean = false,
     ): ChannelDay {
         val ceilingRank = RatingLadder.rankOf(ceilings.of(s.channel))
         val name = s.channel.displayName(catalog)
@@ -1044,6 +1050,7 @@ internal class LineupDays(
             homed,
             weights,
             laidOut,
+            windowed,
         )
     }
 
@@ -1255,6 +1262,8 @@ internal class LineupDays(
 
         // A repaired day whose cut-off is not read: no build, and it claims nothing (no leftovers day is built then).
         private fun unbuiltDay(s: Scheduled): ChannelDay {
+            // A day that plays passes needs its keeps for its period, which only a build gives ([cutsAndUnbuilt]).
+            require(s.settings.curatedPolicy != CuratedPolicy.Passes) { "A day that plays passes is built" }
             epochPools[s] = emptyList()
             return dayOf(s, emptyList(), NO_FILMS, null, TitleKeeps.NONE, NO_WEIGHTS, null).unbuilt()
         }

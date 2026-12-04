@@ -5,6 +5,7 @@ import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.engine.lineup.ChannelSource
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.ItemId
+import tv.stationbreak.core.model.schedule.CuratedPolicy
 
 /**
  * The days an earlier build made, for the build of a changed lineup to take over (#589): a refresh that changes the
@@ -107,4 +108,36 @@ internal fun cutsToRead(
     val built = scheduled.filter { it.channel.id !in reused }
     val all = built.any { it.channel.source is ChannelSource.Leftovers }
     return (if (all) scheduled else built).map { it.cut }.distinct().sorted()
+}
+
+/**
+ * The cuts a build reads ([cutsToRead]) and the repaired days it makes from their record alone, with no build: a
+ * repaired day not taken over whose cut no other day of the build needs (for a leftovers channel: unless every cut
+ * is read anyway). A repaired day whose cut is read anyway is built too, from the snapshot in hand (pool work, no
+ * read), so the leftovers claim from it as ever and the set written to disk is the unrepaired build, byte for byte.
+ * A day that plays curated passes (rules format 6) is never made from its record alone: its period needs the day's
+ * keeps, which only a build gives (a later repair of it lays its tail with them), so its cut is read as any built
+ * day's is.
+ */
+internal fun cutsAndUnbuilt(
+    scheduled: List<Scheduled>,
+    reused: Set<ChannelId>,
+    records: Map<ChannelId, DayRecord>,
+): Pair<List<Cut>, Set<ChannelId>> {
+    val passes =
+        scheduled
+            .filter { it.settings.curatedPolicy == CuratedPolicy.Passes }
+            .mapTo(HashSet()) { it.channel.id }
+    val repaired = records.filterValues { it.repair != null }.keys - reused - passes
+    if (repaired.isEmpty()) return cutsToRead(scheduled, reused) to emptySet()
+    val cuts = cutsToRead(scheduled, reused + repaired)
+    // A leftovers day claims from every cut, so it is built only when every cut is read anyway.
+    val every = scheduled.mapTo(HashSet()) { it.cut }
+    val unbuilt =
+        scheduled
+            .filter { s ->
+                val needs = if (s.channel.source is ChannelSource.Leftovers) every else setOf(s.cut)
+                s.channel.id in repaired && !cuts.containsAll(needs)
+            }.mapTo(HashSet()) { it.channel.id }
+    return cuts to unbuilt
 }
