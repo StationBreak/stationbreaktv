@@ -1030,6 +1030,7 @@ whose slot is at most `E`. It depends on the pool and the weights, never on the 
 ```text
 Lr = like L, but per group, a series that has an entry in keeps counts as
        w(g) * max(cap(its entry, in ms), the sum of the slots of the group's runs)       (never below the group's real length)
+       where the group's run slots count only runs whose slot is at most E, as in L
 m  = ceil(Lr / E)                          Lr >= L by this rule, so m = ceil(max(Lr, L) / E)
 s  = max(1, highestOneBit(m) div 4)        highestOneBit(m) is the largest power of two that is at most m
 P  = ceil(m / s) * s                       the period, in epochs
@@ -1063,18 +1064,26 @@ cycle (it does not read the next pass). The cycle has length `L`, and the period
 period replay the head of the same pass, in order. The replayed part is `P * E - L`, and `P * E - L < (s + 1) * E + (Lr - L)`
 (because `Lr >= L`); it is less than `(s + 1) * E` when no window is capped (`Lr = L`).
 
-**The end of the day (the fill).** The planned end of the day, both the gather fill and the spread end's visit, starts at the
-item half a list away: if the layout would start the fill at list index `f`, it starts at `(f + floorDiv(items, 2)) mod items`
-instead. For a built day, `items` is the number of items of the **unfiltered** cycle (weight copies included); for a tail
-(below), it is the number of items of the **filtered** list the tail lays out. Breaks and the rest of the planned end are as
-in version 5.
+**The end of the day (the fill).** The planned end of the day, both the gather fill and the spread end's visit, is
+indexed over one list, the same for a day and a tail:
+
+- **The list the fill indexes** is the cycle **rotated to the day's start run** (index 0 = the start run): the
+  **unfiltered** cycle for a built day (weight copies included), the **filtered** cycle (aired runs removed, below) for a
+  tail. `items` is the number of items in that list.
+- `firstItem` is the number of items in the runs before the first run that did not fit.
+- The fill starts at `(firstItem + floorDiv(items, 2)) mod items`: half a list away.
+- A group's fill members are sorted **ascending by `(firstItem + v) mod items`**, with `v` the member's index in the rotated
+  list. "Cycle order" in the fill means this rotated order.
+
+A built day is therefore equal to a tail from its start with nothing aired, by construction. Breaks and the rest of the
+planned end are as in version 5.
 
 **Tails (repair).** A tail from `fromMs` of a version 6 day is: find the start run for the day's own start as above on the
 unfiltered cycle (with the same `keeps`, so `P` is the same); rotate the cycle to that run; remove the runs that aired, **by
 count**; and lay out the rest from `fromMs`. For an item ID `x`, `count(x) = max(the number of airings of x in the list of
 past airings, 1 if x is in the set of aired IDs)`, computed once per ID. A run is removed when every one of its items has a
 count above 0, and removing it takes one from each count. A later copy of an aired title (a weight copy) stays. The fill of
-the tail uses the filtered list as its `items`. If every run was removed as aired, the tail keeps the **whole unfiltered
+the tail indexes the filtered, rotated list (see The end of the day). If every run was removed as aired, the tail keeps the **whole unfiltered
 rotated cycle** (as version 5 does). With nothing aired, the tail from the start of the day is the day.
 
 ## Timing

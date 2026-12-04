@@ -153,7 +153,7 @@ and the `TrimWindow` have been applied, so `L` here is the real length of today'
 **Pinned passes with a ladder.**
 
 - **Rung length.** `Lr` is `L` where, per group, a series that has a keeps entry counts as
-  `w(g) x max(cap, the sum of the slots of the group's runs)`: never below the group's real length, so `Lr >= L` and
+  `w(g) x max(cap, the sum of the slots of the group's runs)` (only runs whose slot is at most the epoch, as in `L`): never below the group's real length, so `Lr >= L` and
   `m = ceil(Lr / epochMs)` equals `ceil(max(Lr, L) / epochMs)`. (On an aligned grid a capped series' slots can round up past
   its cap; the `max` keeps `m` at what the walk needs.) The period in days is `P = ladder(m)`, with
   `ladder(m) = ceil(m / s) x s` and `s = max(1, highestOneBit(m) / 4)`. **Frozen:** the step is a quarter of the largest
@@ -180,10 +180,12 @@ and the `TrimWindow` have been applied, so `L` here is the real length of today'
 `fnv1a64` of the ASCII bytes `stationbreak.curated.pass.v6`. This keeps a v6 pass seed apart from a v5 day seed
 (`seedN(seed, n)`). The tag string and its value go in the vectors.
 
-**Fill rule (frozen).** The planned end of a day, in both the gather fill (`fillEnd`) and the spread visit, starts from
-the item half a list away from the run that did not fit: `firstItem' = (firstItem + items/2) mod items`. `items` is the
-list the layout indexes: for a built day the items of the **unfiltered** cycle (weight copies included), for a tail **the
-filtered list** it lays out. An item the fill
+**Fill rule (frozen).** The planned end of a day, in both the gather fill (`fillEnd`) and the spread visit, starts half a list
+away. The list the fill indexes is the cycle **rotated to the day's start run** (index 0 = the start run): unfiltered for
+a built day (weight copies included), filtered for a tail. `firstItem` is the number of items in the runs before the first
+run that did not fit; the fill starts at `(firstItem + floorDiv(items, 2)) mod items`, and a group's fill members are sorted
+ascending by `(firstItem + v) mod items` in that rotated list ("cycle order" means this rotated order). A built day equals
+a tail from its start with nothing aired, by construction. An item the fill
 places is then at least half a pass from where the walk reaches it, which removes the replay of #546 on days without a pool
 change. Breaks and the planned end are otherwise unchanged. The vectors cover the aligned case (`fillEnd`) and the
 unaligned case (spread).
