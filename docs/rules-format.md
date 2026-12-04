@@ -1,6 +1,6 @@
 # Channel rules format
 
-> Version 1 — final (2026-10-16), amended once on 2026-10-19 (see Changes to version 1). Version 2 — final (2026-11-02): it adds features to version 1 and leaves version 1 unchanged (see Format version). Version 3 (2026-11-03): it adds features to version 2 and leaves versions 1 and 2 unchanged. Version 4 (2026-11-13): it adds no field and changes only how a studio name matches (studio fold 2, see Studio names). Version 5 (2026-11-13): it adds no field, keeps studio fold 2, and spreads the end of the day as breaks (see The spread end of the day). Version 6 (2026-12-04, ADR-0034): it adds no field, keeps everything version 5 does, and changes how a `curated` channel with a pool of more than 1.5 epochs plays (see Curated passes, version 6); no released build reads it yet. Any later change that alters a lineup needs `formatVersion` 7.
+> Version 1 — final (2026-10-16), amended once on 2026-10-19 (see Changes to version 1). Version 2 — final (2026-11-02): it adds features to version 1 and leaves version 1 unchanged (see Format version). Version 3 (2026-11-03): it adds features to version 2 and leaves versions 1 and 2 unchanged. Version 4 (2026-11-13): it adds no field and changes only how a studio name matches (studio fold 2, see Studio names). Version 5 (2026-11-13): it adds no field, keeps studio fold 2, and spreads the end of the day as breaks (see The spread end of the day). Version 6 (2026-12-04, ADR-0034): it adds no field, keeps everything version 5 does, and changes how a `curated` channel with a pool of more than 1.5 epochs plays (see Curated passes, version 6). Any later change that alters a lineup needs `formatVersion` 7.
 
 This document defines the file that describes one StationBreak channel. It is written for a developer who has never seen
 this repository and who wants to build another client (Roku, Apple TV, a web tool) that shows the same lineup as the
@@ -151,10 +151,11 @@ passes, version 6):
 A `curated` pool of 1.5 epochs or less, and every other mode, lay out as in version 5. A file that says 6 is written back
 as 6: a writer never lowers it, because its days are not those of version 5.
 
-**Status of version 6.** This document defines version 6. No released build reads it yet (the reader ships in a later
-change of ADR-0034); until it does, a build that reads up to version 5 rejects a file that says 6 as "update required"
-(see Verify your client, item 9). The vector files and the schema file for version 6 land with that reader. Which build
-writes 6, and when, is the release rule of ADR-0034.
+**Status of version 6.** This document defines version 6, and it is frozen from the first build that reads it: a change
+to what a file that says 6 means is a new format version. A build that reads up to version 5 rejects a file that says 6 as
+"update required" (see Verify your client, item 9). The vector files `lineup-v6.json`, `key-order-v6.json` and
+`repair-tail-v6.json` and the schema file `channel-rules.v6.schema.json` belong to this version. Which build writes 6, and
+when, is the release rule of ADR-0034.
 
 A later change that alters a lineup needs `formatVersion` 7.
 
@@ -197,7 +198,7 @@ coexist, and no file is migrated.
 rest of the file is unreadable. The only things checked before it are the input limits (see Limits) and the JSON profile
 (see JSON profile): a file over a limit, or one that breaks the profile, is invalid even when its `formatVersion` is newer.
 
-- If `formatVersion` is higher than the highest version the reader supports (6 or more, for a reader of this document),
+- If `formatVersion` is higher than the highest version the reader supports (7 or more, for a reader of this document),
   the reader must **not** schedule the
   channel, must not try to read the rest, and should tell the user that an update is required. It must never play a
   best-effort lineup from a newer file.
@@ -1058,7 +1059,7 @@ That is the per-epoch seed of Primitives with the channel `seed` replaced by `se
 version 6 pass seed apart from a version 5 day seed.
 
 **Where the day starts.** The pass walk gives the cycle of pass `p`; `Q[0] = 0` and `Q[i + 1] = Q[i] + slot(run i)` as in
-Where the day starts. The start run is the largest `j` with `Q[j] <= pos` (a binary search). The day is laid out from run `j`
+Where the day starts, above. The start run is the largest `j` with `Q[j] <= pos` (a binary search). The day is laid out from run `j`
 **at `S` exactly**, as in the continuous playout, and the layout wraps from the last run of the cycle to run `0` of the same
 cycle (it does not read the next pass). The cycle has length `L`, and the period has `P * E >= L` of days: the last days of a
 period replay the head of the same pass, in order. The replayed part is `P * E - L`, and `P * E - L < (s + 1) * E + (Lr - L)`
@@ -2255,7 +2256,7 @@ Check values: `mulHigh(0xFFFFFFFFFFFFFFFF, 0xFFFFFFFFFFFFFFFF)` is `0xFFFFFFFFFF
 `mulHigh(0xFFFFFFFFFFFFFFFF, 1)` is `0`. In a language without native 64-bit integers (BrightScript, JavaScript), the four
 products `p0` to `p3` are of two 32-bit numbers and can be up to 64 bits: compute each from four 16-bit limbs of each
 operand (sixteen 16 x 16-bit products, each exact in a 32-bit number, with the carries added by hand), or keep every
-64-bit value as two 32-bit halves as for `splitmix64`. The vector files of version 6 will list the halves.
+64-bit value as two 32-bit halves as for `splitmix64`. The vector files of version 6 (`key-order-v6.json`) list the halves.
 
 Vectors: `docs/rules-format/vectors/splitmix64.json` and `fnv1a64.json` (the primitives, with the published anchor
 values). The per-epoch seed and the key order have vectors of their own: `epoch-seed.json` and `key-order.json`. No step of
@@ -2402,7 +2403,7 @@ describes version 3, and it also rejects a version 3 mode or source in a file th
 version 2 mode or source in a file that says `formatVersion` 1. The version 4 schema is the version 3 schema with
 `formatVersion` 4 allowed, and the version 3 parts allowed in it. The version 5 schema is the version 4 schema with
 `formatVersion` 5 allowed, and the version 3 parts allowed in it. The version 6 schema is the version 5 schema with
-`formatVersion` 6 allowed; it lands with the reader of version 6, not with this text. Readers rely on the rules above, not on
+`formatVersion` 6 allowed (`channel-rules.v6.schema.json`). Readers rely on the rules above, not on
 the schemas.
 
 ## Limits
@@ -2445,9 +2446,8 @@ same kinds, each written in decimal, in hex and as 32-bit halves.
    allowed.
 8. **Names.** A `name` of 100 emoji is accepted, and one of 101 is rejected (`name-100-code-points.json` and
    `invalid/name-101-code-points.json`).
-9. **Version gate.** A file with `formatVersion` 6 is not scheduled, even when the rest of it is unreadable. (This is the
-   gate of a client that reads up to version 5, which is every released build today. A client that reads version 6, from
-   the change of ADR-0034 that adds the reader, applies this item to `formatVersion` 7.)
+9. **Version gate.** A file with `formatVersion` 7 is not scheduled, even when the rest of it is unreadable. (A client that
+   reads up to version 5 applies this item to `formatVersion` 6.)
 10. **JSON profile.** A repeated member name (also in an unknown field), a byte-order mark, `01`, `1.0` or `1e2` where a whole
     number is expected, and `NaN` are all rejected.
 11. **Automatic seed.** For server ID `11111111111111111111111111111111` and the library
@@ -2571,6 +2571,9 @@ and review the diff. Run the same command without the property to check it.
 Everything below is in this repository, under `docs/`:
 
 - `docs/rules-format.md`: this document.
+- `docs/rules-format/channel-rules.v6.schema.json`: a JSON Schema (draft 2020-12) for version 6: the version 5 schema
+  with `formatVersion` 6 allowed and the version 3 parts allowed in a file that says 6. Version 6 changes only how a
+  `curated` pool of more than 1.5 epochs is laid out, which a schema does not check.
 - `docs/rules-format/channel-rules.v5.schema.json`: a JSON Schema (draft 2020-12) for version 5: the version 4 schema
   with `formatVersion` 5 allowed and the version 3 parts allowed in a file that says 5. Version 5 changes only how a day
   ends (and keeps studio fold 2), which a schema does not check.
@@ -2650,6 +2653,15 @@ Everything below is in this repository, under `docs/`:
   break points with a skipped target and a tie, units that wait for a repeat gap, are dropped or wrap inside a group, the
   ordered modes, the grid, a one-hour epoch and a pool of more than 64 candidates), worked out by hand from this
   document. The version 1 to 4 vectors are unchanged.
+- `docs/rules-format/vectors/` (version 6): `key-order-v6.json` (`mulHigh` pairs with the high word of the exact product,
+  and for each case the pass seed and geometry, every group's key, its runs formed without the seed, its rotation start and
+  repeated run list, the cycle and every step of the walk), `lineup-v6.json` (whole days of curated passes: the origin, a
+  negative `k`, the last day of a period and the first of the next pass, a pool change that moves the period, a capped
+  series counted at its cap, both sides of the 1.5-epoch threshold, a run left out for a slot over the epoch, the end of the
+  day on and off the grid, a ladder table, the tag and the 2^24 input error) and `repair-tail-v6.json` (tails from the day
+  start and mid-day, with what aired left out by count). They are computed by `scripts/rules-format/curated_passes_vectors.py`,
+  written from this document; its author had read the scheduler first, so the independence is partial. The script stops when
+  a case depends on a reading this document leaves open. The version 1 to 5 vectors are unchanged.
 - `docs/rules-format/vectors/` (kid hold): `kid-hold-5.json` (the series-rating rule of `kid-hold-5` /
   `grown-up-hold-4`: an episode of a known series follows the series rating when it is present, with the cases for the
   kid ceiling, the animated-family signal, the grown-up drop and the shapes that do not change). Exception to the

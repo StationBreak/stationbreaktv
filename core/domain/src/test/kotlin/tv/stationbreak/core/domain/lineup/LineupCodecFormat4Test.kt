@@ -153,7 +153,7 @@ class LineupCodecFormat4Test {
         val upgraded = assertIs<LineupCodec.Decoded.Loaded>(LineupCodec.decode(bytes, gatePassed = true))
         val formats = RulesFormats.of(upgraded.lineup, upgraded.upgradedRules)
         assertEquals(RulesFormats(v1 = 1, v2 = 1, v3 = 1, v4 = 6, upgraded = 5), formats)
-        assertEquals("rules formats v1=1 v2=1 v3=1 v4=6 v5=0 upgraded=5", formats.line())
+        assertEquals("rules formats v1=1 v2=1 v3=1 v4=6 v5=0 v6=0 upgraded=5", formats.line())
         assertEquals(RulesFormats(v1 = 1, v2 = 1, v3 = 6, v4 = 1, upgraded = 0), RulesFormats.of(lineup, 0))
     }
 
@@ -172,6 +172,31 @@ class LineupCodecFormat4Test {
         assertEquals(1, decoded.upgradedRules, "only the file that said 3")
         val formats = RulesFormats.of(decoded.lineup, decoded.upgradedRules)
         assertEquals(RulesFormats(v4 = 1, v5 = 1, upgraded = 1), formats)
-        assertEquals("rules formats v1=0 v2=0 v3=0 v4=1 v5=1 upgraded=1", formats.line())
+        assertEquals("rules formats v1=0 v2=0 v3=0 v4=1 v5=1 v6=0 upgraded=1", formats.line())
+    }
+
+    // Rules format 6 (curated passes): a build that reads 6 keeps the file as 6 on every save, counts it, and never
+    // raises a lower file to 6 (the one-time move is a later change).
+    @Test
+    fun aV6FileIsReadCountedAndWrittenBackAsV6() {
+        val six = studioSource.copy(formatVersion = 6, name = "Six", ordering = Ordering(OrderingMode.Curated))
+        val five = studioSource.copy(formatVersion = 5, name = "Five", ordering = Ordering(OrderingMode.Curated))
+        val lineup =
+            lineupOf(
+                channel("custom-1", 600, ChannelState.On, ChannelSource.Custom(six)),
+                channel("custom-2", 601, ChannelState.On, ChannelSource.Custom(five)),
+            )
+        val bytes = LineupCodec.encode(lineup)
+        val decoded = assertIs<LineupCodec.Decoded.Loaded>(LineupCodec.decode(bytes, gatePassed = true))
+        assertEquals(listOf(six, five), rulesOf(decoded.lineup), "a 6 stays 6 and a 5 stays 5")
+        assertEquals(0, decoded.upgradedRules)
+        val formats = RulesFormats.of(decoded.lineup, decoded.upgradedRules)
+        assertEquals(RulesFormats(v5 = 1, v6 = 1), formats)
+        assertEquals("rules formats v1=0 v2=0 v3=0 v4=0 v5=1 v6=1 upgraded=0", formats.line())
+        assertContentEquals(bytes, LineupCodec.encode(decoded.lineup), "byte for byte")
+        for (gate in listOf(false, true)) {
+            val again = assertIs<LineupCodec.Decoded.Loaded>(LineupCodec.decode(bytes, gatePassed = gate))
+            assertEquals(listOf(6, 5), rulesOf(again.lineup).map { it.formatVersion }, "gate $gate")
+        }
     }
 }

@@ -112,8 +112,8 @@ class RulesFormatDocTest {
                 "matches (studio fold 2, see Studio names). Version 5 (2026-11-13): it adds no field, keeps studio " +
                 "fold 2, and spreads the end of the day as breaks (see The spread end of the day). Version 6 " +
                 "(2026-12-04, ADR-0034): it adds no field, keeps everything version 5 does, and changes how a " +
-                "`curated` channel with a pool of more than 1.5 epochs plays (see Curated passes, version 6); no " +
-                "released build reads it yet. Any later change that alters a lineup needs `formatVersion` 7."
+                "`curated` channel with a pool of more than 1.5 epochs plays (see Curated passes, version 6). " +
+                "Any later change that alters a lineup needs `formatVersion` 7."
         assertTrue(banner in doc.lines(), "the final banner is missing")
         assertTrue("### Changes to version 1 (2026-10-19)" in doc.lines(), "the amendment section is missing")
         assertTrue(doc.lines().none { it.startsWith("> Draft") }, "a Draft banner remains")
@@ -230,7 +230,7 @@ class RulesFormatDocTest {
     }
 
     @Test
-    fun theVerifyListRejectsVersionSix() {
+    fun theVerifyListRejectsVersionSeven() {
         val start = doc.lines().indexOfFirst { it.startsWith("## Verify your client") }
         assertTrue(start >= 0, "no Verify your client section")
         val section =
@@ -239,7 +239,8 @@ class RulesFormatDocTest {
                 .drop(start + 1)
                 .takeWhile { !it.startsWith("## ") }
                 .joinToString("\n")
-        assertTrue("`formatVersion` 6 is not scheduled" in section, "item 9 must reject version 6")
+        assertTrue("`formatVersion` 7 is not scheduled" in section, "item 9 must reject version 7")
+        assertTrue("`formatVersion` 6 is not scheduled" !in section, "item 9 still rejects version 6")
         assertTrue("`formatVersion` 5 is not scheduled" !in section, "item 9 still rejects version 5")
     }
 
@@ -303,6 +304,27 @@ class RulesFormatDocTest {
         )) {
             assertTrue(needle in flat, "missing: $needle")
         }
+    }
+
+    // Curated passes: the section, the constants, the status, the schema and the vector files of version 6.
+    @Test
+    fun theDocDescribesFormatVersionSix() {
+        val flat = doc.replace(Regex("\\s+"), " ")
+        assertTrue(doc.lines().any { it == "### Curated passes, version 6" }, "no curated passes section")
+        for (needle in listOf(
+            "**Version 6**",
+            "`ORIGIN = 20760`",
+            "stationbreak.curated.pass.v6",
+            "`mulHigh(a, b)`",
+            "channel-rules.v6.schema.json",
+            "lineup-v6.json",
+            "key-order-v6.json",
+            "repair-tail-v6.json",
+            "frozen from the first build that reads it",
+        )) {
+            assertTrue(needle in flat, "missing: $needle")
+        }
+        assertTrue("No released build reads it yet" !in flat, "version 6 is read by this build")
     }
 
     @Test
