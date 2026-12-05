@@ -129,6 +129,8 @@ internal class GuideViewModel
         private val peekMoved: suspend () -> List<MovedChannel> = { emptyList() },
         /** The viewer has dismissed the moved-channel note (#1107): true once it is saved, false and still pending. */
         private val acknowledgeMoved: suspend () -> Boolean = { true },
+        /** Deletes the stored hours ([HoursOfOperation.clear]), for Turn off Family Mode with the settings cleared. */
+        private val clearHours: suspend () -> Boolean = { true },
     ) : ViewModel() {
         @Inject
         constructor(
@@ -178,6 +180,7 @@ internal class GuideViewModel
                     .orEmpty()
             },
             { library.activeAccount().first()?.let { editor.acknowledgeMoved(it) } ?: true },
+            hours::clear,
         )
 
         private val shownSnapshot = MutableStateFlow(GuideSnapshot.Closed)
@@ -269,7 +272,15 @@ internal class GuideViewModel
                 is PinSubmit.CheckOld -> kids.verify(step.pin)
                 is PinSubmit.ChangeTo -> kids.changePin(step.old, step.new)
                 is PinSubmit.SetCap -> kids.setCap(step.cap, step.pin)
+                is PinSubmit.RemovePin -> kids.removePin(step.pin)
+                is PinSubmit.TurnOffFamily -> turnOffFamily(step)
             }
+
+        // Family Mode is off for good first; the hours are deleted after it, so a failed delete leaves them inert.
+        private suspend fun turnOffFamily(step: PinSubmit.TurnOffFamily): PinResult {
+            val done = kids.exitFamilyMode(step.pin, step.clearSettings)
+            return if (done == PinResult.Ok && step.clearSettings && !clearHours()) PinResult.Unavailable else done
+        }
 
         /**
          * The PIN's reset (#789): collecting the flow starts a Quick Connect request for a server administrator to

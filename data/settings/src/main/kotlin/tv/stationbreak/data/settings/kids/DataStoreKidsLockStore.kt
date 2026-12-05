@@ -76,8 +76,14 @@ class DataStoreKidsLockStore internal constructor(
         }
     }
 
-    override suspend fun forgetPin(): KidsLockRecord {
-        val written = data.edit { encode(KidsLockRecord(cap = decode(it).cap), it) }
+    override suspend fun forgetPin(
+        exited: Boolean,
+        resetCap: Boolean,
+    ): KidsLockRecord {
+        val written =
+            data.edit {
+                encode(KidsLockRecord(cap = if (resetCap) KidsCap.DEFAULT else decode(it).cap, exited = exited), it)
+            }
         // The record first, then the mark: stopped in between, the lock reads as damaged (on, with no PIN), and a
         // second reset finishes it. A mark that cannot be removed is a failure, for the same reason.
         if (armed.exists() && !armed.delete()) throw IOException("kids lock marker could not be removed")
@@ -136,6 +142,7 @@ class DataStoreKidsLockStore internal constructor(
         private val LOCKED_AT = longPreferencesKey("locked_at_ms")
         private val LOCKED_UNTIL = longPreferencesKey("locked_until_ms")
         private val LOCKED_AT_ELAPSED = longPreferencesKey("locked_at_elapsed_ms")
+        private val EXITED = booleanPreferencesKey("exited")
 
         /**
          * The record [prefs] hold. An unknown cap reads as the narrowest; a PIN with any part missing reads as none,
@@ -154,6 +161,7 @@ class DataStoreKidsLockStore internal constructor(
                 lockedAtMs = prefs[LOCKED_AT] ?: 0,
                 lockedUntilMs = prefs[LOCKED_UNTIL] ?: 0,
                 lockedAtElapsedMs = prefs[LOCKED_AT_ELAPSED] ?: 0,
+                exited = prefs[EXITED] ?: false,
             )
         }
 
@@ -177,6 +185,7 @@ class DataStoreKidsLockStore internal constructor(
             prefs[LOCKED_AT] = record.lockedAtMs
             prefs[LOCKED_UNTIL] = record.lockedUntilMs
             prefs[LOCKED_AT_ELAPSED] = record.lockedAtElapsedMs
+            prefs[EXITED] = record.exited
         }
     }
 }

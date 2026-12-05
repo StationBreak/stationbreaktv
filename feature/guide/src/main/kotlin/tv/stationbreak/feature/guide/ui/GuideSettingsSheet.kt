@@ -381,6 +381,8 @@ private fun actionVerb(
     when {
         row == SettingsRow.SignOut -> R.string.guide_settings_sign_out
         row == SettingsRow.ChangePin -> R.string.guide_hint_change
+        row == SettingsRow.RemovePin -> R.string.guide_hint_remove_pin
+        row == SettingsRow.TurnOffFamily -> R.string.guide_hint_kids_turn_off
         row != SettingsRow.KidsMode -> R.string.guide_hint_update
         values.kidsOn -> R.string.guide_hint_kids_turn_off
         values.kidsPinSet -> R.string.guide_hint_kids_turn_on

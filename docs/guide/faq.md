@@ -25,6 +25,12 @@ In the guide, open the menu and choose **Settings → Family Mode**. The first t
 after that it turns on at once, and turning it off needs the PIN. While it is on, Channels, Libraries, Update library and
 Sign out stay shut until you turn it off. See [Mature content and Family Mode](mature-content.md#turning-it-on-and-off).
 
+**How do I get rid of the PIN, or turn Family Mode off completely?**
+In **Settings**, choose **Remove PIN** to forget the PIN, or **Turn off Family Mode** to leave it off for good (the
+**Family Mode** row set to Off is only a temporary unlock, and Family Mode comes back after 2 hours without a key press).
+Both ask for the PIN. **Turn off Family Mode** can also clear your hours and PIN. Lineup corrections are separate and stay
+in effect. See [Mature content and Family Mode](mature-content.md#turning-it-on-and-off).
+
 **I forgot my Family Mode PIN.**
 On the PIN pad, choose **Forgot PIN?**. The TV shows a code: a server administrator approves it with Quick Connect in
 Jellyfin, and the PIN is cleared and Family Mode turned off. See

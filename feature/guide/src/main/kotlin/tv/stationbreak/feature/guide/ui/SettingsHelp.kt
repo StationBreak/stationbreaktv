@@ -91,7 +91,7 @@ private fun explainerOf(row: SettingsRow): Int =
         SettingsRow.ChannelChange -> R.string.guide_help_channel_change
         SettingsRow.VolumeLevelling -> R.string.guide_help_levelling
         SettingsRow.KidsMode, SettingsRow.KidsCap -> R.string.guide_help_family_off
-        SettingsRow.ChangePin -> R.string.guide_help_change_pin
+        SettingsRow.ChangePin, SettingsRow.RemovePin, SettingsRow.TurnOffFamily -> pinExplainerOf(row)
         SettingsRow.Hours -> R.string.guide_help_hours
         SettingsRow.Libraries -> R.string.guide_help_libraries
         SettingsRow.SyncNow -> R.string.guide_help_sync_now
@@ -99,6 +99,15 @@ private fun explainerOf(row: SettingsRow): Int =
         SettingsRow.SignOut -> R.string.guide_help_sign_out
         SettingsRow.CrashReports -> R.string.guide_help_crash_reports
         SettingsRow.UserGuide -> R.string.guide_help_guide
+    }
+
+// The PIN rows' explainers, apart so that explainerOf stays under the complexity limit.
+@StringRes
+private fun pinExplainerOf(row: SettingsRow): Int =
+    when (row) {
+        SettingsRow.RemovePin -> R.string.guide_help_remove_pin
+        SettingsRow.TurnOffFamily -> R.string.guide_help_turn_off_family
+        else -> R.string.guide_help_change_pin
     }
 
 /** The line saying which channels a Family Mode [cap] keeps (the caps are cumulative). */

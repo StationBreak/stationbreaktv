@@ -30,6 +30,8 @@ enum class KidsLockEvent {
     WrongPin,
     LockedOut,
     PinReset,
+    FamilyModeExited,
+    PinRemoved,
     StoreFailed,
 }
 
@@ -205,7 +207,7 @@ class PinKidsLock(
 
                 else -> {
                     saving(false) {
-                        store.update { it.copy(enabled = it.pin != null) }.enabled.also {
+                        store.update { it.copy(enabled = it.pin != null, exited = false) }.enabled.also {
                             report(KidsLockEvent.Enabled)
                         }
                     }
@@ -219,6 +221,38 @@ class PinKidsLock(
             whenRight(pin) {
                 store.update { it.copy(enabled = false) }
                 report(KidsLockEvent.Disabled)
+            }
+        }
+
+    override suspend fun exitFamilyMode(
+        pin: String?,
+        clearSettings: Boolean,
+    ): PinCheck =
+        turns.withLock<PinCheck> {
+            val record = current()
+            // A lock that is on with no PIN it can read (a damaged file) fails closed: nothing turns it off.
+            if (record.pin == null && record.enabled) return@withLock PinResult.Unavailable
+            val checked = if (record.pin != null) check(pin.orEmpty()) else PinResult.Ok
+            if (checked != PinResult.Ok) return@withLock checked
+            saving(PinResult.Unavailable) {
+                if (clearSettings) {
+                    store.forgetPin(exited = true, resetCap = true)
+                } else {
+                    store.update { it.copy(enabled = false, exited = true) }
+                }
+                report(KidsLockEvent.FamilyModeExited)
+                PinResult.Ok
+            }
+        }
+
+    override suspend fun removePin(pin: String): PinCheck =
+        turns.withLock<PinCheck> {
+            val checked = check(pin)
+            if (checked != PinResult.Ok) return@withLock checked
+            saving(PinResult.Unavailable) {
+                store.forgetPin(exited = true)
+                report(KidsLockEvent.PinRemoved)
+                PinResult.Ok
             }
         }
 

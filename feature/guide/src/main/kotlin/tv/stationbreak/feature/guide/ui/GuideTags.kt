@@ -106,6 +106,14 @@ object GuideTags {
     /** The Cap row of the Settings sheet (#1151): Tots, Kids or Teens under Family Mode. */
     const val SETTINGS_KIDS_CAP = "guide:settings:kidsCap"
     const val SETTINGS_CHANGE_PIN = "guide:settings:changePin"
+    const val SETTINGS_REMOVE_PIN = "guide:settings:removePin"
+    const val SETTINGS_TURN_OFF_FAMILY = "guide:settings:turnOffFamily"
+
+    /** The question before Remove PIN or Turn off Family Mode (#1296): its sheet, title, text, hint and a choice. */
+    const val FAMILY_QUESTION = "guide:familyQuestion"
+    const val FAMILY_QUESTION_TITLE = "guide:familyQuestion:title"
+    const val FAMILY_QUESTION_TEXT = "guide:familyQuestion:text"
+    const val FAMILY_QUESTION_HINT = "guide:familyQuestion:hint"
 
     /** The Hours of operation row (#789, Pro) of the Settings sheet. */
     const val SETTINGS_HOURS = "guide:settings:hours"
@@ -166,16 +174,29 @@ object GuideTags {
     internal fun settingsRow(row: SettingsRow): String =
         when (row) {
             SettingsRow.Appearance -> SETTINGS_APPEARANCE
+
             SettingsRow.ScreenFit -> SETTINGS_SCREEN_FIT
+
             SettingsRow.ChannelChange -> SETTINGS_CHANNEL_CHANGE
+
             SettingsRow.VolumeLevelling -> SETTINGS_LEVELLING
-            SettingsRow.KidsMode, SettingsRow.KidsCap, SettingsRow.ChangePin -> familyRowTag(row)
+
+            SettingsRow.KidsMode, SettingsRow.KidsCap, SettingsRow.ChangePin, SettingsRow.RemovePin,
+            SettingsRow.TurnOffFamily,
+            -> familyRowTag(row)
+
             SettingsRow.Hours -> SETTINGS_HOURS
+
             SettingsRow.Pro -> SETTINGS_PRO
+
             SettingsRow.Libraries -> SETTINGS_LIBRARIES
+
             SettingsRow.SyncNow -> SETTINGS_SYNC_NOW
+
             SettingsRow.SignOut -> SETTINGS_SIGN_OUT
+
             SettingsRow.CrashReports -> SETTINGS_CRASH_REPORTS
+
             SettingsRow.UserGuide -> SETTINGS_USER_GUIDE
         }
 
@@ -233,5 +254,7 @@ private fun familyRowTag(row: SettingsRow): String =
     when (row) {
         SettingsRow.KidsMode -> GuideTags.SETTINGS_KIDS_MODE
         SettingsRow.KidsCap -> GuideTags.SETTINGS_KIDS_CAP
+        SettingsRow.RemovePin -> GuideTags.SETTINGS_REMOVE_PIN
+        SettingsRow.TurnOffFamily -> GuideTags.SETTINGS_TURN_OFF_FAMILY
         else -> GuideTags.SETTINGS_CHANGE_PIN
     }

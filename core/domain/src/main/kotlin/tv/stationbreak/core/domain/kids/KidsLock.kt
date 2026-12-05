@@ -34,13 +34,16 @@ const val NO_FLOOR = 1
 /**
  * What the Kids Mode lock is now: whether it is [enabled], its [cap], and whether a PIN is set ([pinSet]). It never
  * carries the PIN or anything derived from it. [offAir] is only ever set by the hours of operation (#789, ADR-0033):
- * the TV is off the air, so the lock is on and allows no channel at all; the stored lock never has it.
+ * the TV is off the air, so the lock is on and allows no channel at all; the stored lock never has it. [exited] is set
+ * by a durable exit (#1296, [KidsLock.exitFamilyMode], [KidsLock.removePin]): the lock is off for good, not just
+ * unlocked for a while, so the hours stay inert until it is turned on again.
  */
 data class KidsLockState(
     val enabled: Boolean,
     val cap: KidsCap,
     val pinSet: Boolean,
     val offAir: Boolean = false,
+    val exited: Boolean = false,
 ) {
     /**
      * Whether a channel numbered [number] can be seen and tuned: every channel while the lock is off; while it is on,
@@ -137,6 +140,24 @@ interface KidsLock : KidsLockView {
 
     /** Turns the lock off when [pin] is right. [PinResult.Ok] at once, with nothing checked, when it is already off. */
     suspend fun disable(pin: String): PinCheck
+
+    /**
+     * Turns Family Mode off for good (#1296): the lock is off, the idle fallback does not turn it on again (not after a
+     * restart either), and the hours are inert, though stored; the cap is kept. [clearSettings] also forgets the PIN
+     * and puts the cap back to the default. With a PIN set, [pin] must be right (null counts as a wrong one); with
+     * none it is not looked at, but a lock that is on with no PIN it can read stays on ([PinResult.Unavailable]).
+     * Turning the lock on ([enable]) ends the exit.
+     */
+    suspend fun exitFamilyMode(
+        pin: String?,
+        clearSettings: Boolean,
+    ): PinCheck
+
+    /**
+     * Forgets the PIN when [pin] is right (#1296), and turns Family Mode off for good as [exitFamilyMode] does, so the
+     * lock can never be left on with no PIN to turn it off. The cap is kept. [PinResult.NoPin] when none is set.
+     */
+    suspend fun removePin(pin: String): PinCheck
 
     /** Checks [pin] (for a screen gated by the PIN, such as Channels or Settings), counting a wrong one. */
     suspend fun verify(pin: String): PinCheck

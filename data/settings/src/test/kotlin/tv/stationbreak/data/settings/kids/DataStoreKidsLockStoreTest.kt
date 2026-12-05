@@ -91,6 +91,50 @@ class DataStoreKidsLockStoreTest {
         }
 
     @Test
+    fun aDurableExitSurvivesARelaunch_andTurningTheLockOnEndsIt() =
+        runBlocking {
+            lockOver(open()).apply {
+                setPin("1234")
+                enable()
+                setCap(KidsCap.Teen, "1234")
+                assertEquals(PinResult.Ok, exitFamilyMode("1234", clearSettings = false))
+            }
+            val relaunched = open().record.first()
+            assertTrue(relaunched.exited)
+            assertFalse(relaunched.enabled)
+            assertEquals(KidsCap.Teen, relaunched.cap)
+            assertTrue(lockOver(open()).enable())
+            assertFalse(open().record.first().exited)
+        }
+
+    @Test
+    fun removePin_forgetsThePinAndItsMark_keepsTheCap_andTheExitSurvivesARelaunch() =
+        runBlocking {
+            lockOver(open()).apply {
+                setPin("1234")
+                enable()
+                setCap(KidsCap.Family, "1234")
+                assertEquals(PinResult.Ok, removePin("1234"))
+            }
+            assertFalse(armedFile.exists())
+            val record = open().record.first()
+            assertEquals(KidsLockRecord(cap = KidsCap.Family, exited = true), record)
+        }
+
+    @Test
+    fun exitWithTheSettingsCleared_resetsTheCapAndForgetsThePin() =
+        runBlocking {
+            lockOver(open()).apply {
+                setPin("1234")
+                enable()
+                setCap(KidsCap.Teen, "1234")
+                assertEquals(PinResult.Ok, exitFamilyMode("1234", clearSettings = true))
+            }
+            assertFalse(armedFile.exists())
+            assertEquals(KidsLockRecord(cap = KidsCap.DEFAULT, exited = true), open().record.first())
+        }
+
+    @Test
     fun theWrongPinCountAndLockoutSurviveARelaunch() =
         runBlocking {
             lockOver(open()).apply {
