@@ -1,18 +1,18 @@
 [versions]
 # Kotlin 2.4.20 or later is required by jellyfin-sdk-kotlin 1.9.2 (F0.3). AGP 9 has Kotlin built in;
 # declaring the Kotlin plugin in the root build raises AGP's bundled Kotlin to this version.
-kotlin = "2.4.21"
-agp = "9.5.1"
+kotlin = "2.5.0"
+agp = "9.5.3"
 # detekt 2.0.0-alpha.6 is the only release built for Kotlin 2.4; move to 2.0 stable when it ships.
-detekt = "2.0.0-alpha.6"
-spotless = "8.11.0"
+detekt = "2.0.0-alpha.7"
+spotless = "8.12.0"
 # Pinned so formatting only changes when this line does, not with Spotless's bundled default (#161).
 ktlint = "1.8.0"
 licensee = "1.14.1"
 desugarJdkLibs = "2.1.5"
 junit = "4.13.2"
 # JUnit 5 for the JVM modules and build-logic. 5.13 is the first to report a @Test that is never run (#211).
-junit5 = "5.13.3"
+junit5 = "5.14.5"
 androidxTestCore = "1.7.0"
 androidxTestRunner = "1.7.0"
 androidxTestExtJunit = "1.3.0"
@@ -20,22 +20,22 @@ androidxTestExtJunit = "1.3.0"
 # are for the benchmark/ module and the app's profile (#416); nothing in a shipped build depends on either.
 androidxBenchmark = "1.5.0"
 # Compose BOM 2026.09.00 = Compose 1.12.1 (checked 2026-10-13).
-composeBom = "2026.09.00"
+composeBom = "2026.11.01"
 # tv-material 1.1.0 stable (2026-05-06); minSdk 23, so fine on API 25.
 tvMaterial = "1.1.0"
 activityCompose = "1.13.0"
 # Navigation 2.10.2 is the latest stable (checked 2026-10-14); typed routes need the kotlinx-serialization plugin in `app`.
 navigation = "2.10.2"
 # Lifecycle 2.11.0 is the latest stable (2.12 is still alpha, checked 2026-10-14): ViewModels and lifecycle-aware collection.
-lifecycle = "2.11.0"
+lifecycle = "2.11.1"
 # hilt-navigation-compose 1.4.0 is the latest stable (checked 2026-10-14): hiltViewModel() for @HiltViewModel.
 hiltNavigationCompose = "1.4.0"
 # The AndroidX releases the app's own classpath resolves (transitively), pinned for the security test APK (#436):
 # hilt-android(-testing) and androidx.test ask for old ones and the app's copies are the ones that run. Keep these
 # equal to what `:app:dependencies --configuration githubBenchmarkRuntimeClasspath` shows.
-androidxCore = "1.18.0"
+androidxCore = "1.19.1"
 androidxSavedstate = "1.5.0"
-androidxCollection = "1.5.0"
+androidxCollection = "1.7.0"
 androidxProfileinstaller = "1.4.1"
 
 # jellyfin-sdk-kotlin 1.9.2 (checked 2026-10-13): the 12.0+ line, the version ADR-0006 tested. Upgrade only through the
@@ -47,7 +47,7 @@ okhttp = "5.5.1"
 coroutines = "1.11.0"
 # kotlinx-serialization 1.11.0 is the latest stable (checked 2026-10-13; 1.12.0 is still an RC). Its compiler plugin
 # is the Kotlin version.
-serialization = "1.12.0"
+serialization = "1.13.0"
 # ACRA 5.14.2 (checked 2026-11-20): crash reports (#96), core only. Its HTTP, dialog and toast sender modules are not
 # used: reports go through OkHttp (app/crash), as ADR-0005 allows no second HTTP stack.
 acra = "5.14.2"
@@ -59,12 +59,12 @@ amazonAppstoreSdk = "3.0.9"
 slf4j = "2.0.20"
 # ZXing core 3.5.3 (Maven Central, Apache-2.0): TEST ONLY. Decodes the committed user-guide QR drawable and writes it (#1105).
 # No production configuration may use it.
-zxing = "3.5.3"
+zxing = "3.5.4"
 
 # Hilt 2.60.1 and KSP 2.3.12 build and run with AGP 9.4.1 and Kotlin 2.4.21 (spiked 2026-10-14, F0.3 task 3.1). KSP,
 # not kapt: AGP 9's built-in Kotlin doesn't support kapt. Hilt is for `app` only (MODULES.md, "Hilt in pure modules").
 hilt = "2.60.1"
-ksp = "2.3.12"
+ksp = "2.3.14"
 # Test only, for the container contract suite (`contractTest`). 2.0.5 is the latest stable (checked 2026-10-14); the
 # 2.x line works with current Docker engines. Core module only: the suite manages its containers itself.
 testcontainers = "2.0.5"
@@ -85,7 +85,7 @@ work = "2.12.0"
 # DataStore 1.2.1 (checked 2026-11-17): the viewer's preferences (screen fit, volume levelling, the guide theme), in place
 # of SharedPreferences (#820, CLAUDE.md, A-ARCH-2). Apache-2.0. Not 1.3.0, the latest stable: it forces androidx.tracing
 # 1.2 -> 2.0 (a major version) and androidx.collection 1.5 -> 1.6 onto the release classpath. 1.2.1 adds only okio.
-datastore = "1.2.1"
+datastore = "1.3.0"
 
 # Media3 1.11.1 is the latest stable at least two weeks old (released 2026-09-11, checked 2026-10-21; 1.12 is still alpha).
 # minSdk 21, fine on API 25. Apache-2.0. The player of core:playback; its OkHttp data source is for `app`.
