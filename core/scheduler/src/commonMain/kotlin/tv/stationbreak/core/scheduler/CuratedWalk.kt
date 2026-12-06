@@ -16,7 +16,8 @@ private const val NEVER = Long.MIN_VALUE
 
 /**
  * One group of the curated walk: its [id], its [key] (`splitmix64(seed_n + fnv1a64(id))`), its [queue] already in
- * the order it airs (rotated to start at `key mod size`), its [weight] (1 to 3) and whether its episodes [pairs].
+ * the order it airs (rotated to start at `key mod size`; unused when [fixed] is set, where it only lists the members),
+ * its [weight] (1 to 3) and whether its episodes [pairs].
  */
 internal class WalkGroup(
     val id: CanonicalId,
@@ -24,7 +25,12 @@ internal class WalkGroup(
     val queue: List<ScheduleItem>,
     val weight: Int,
     val pairs: Boolean,
-)
+    /** Version 6: the group's runs, already formed, rotated and repeated by weight; null in a per-day walk. */
+    val fixed: List<Run>? = null,
+) {
+    /** The turns the group has: its runs when they are fixed, else its items. */
+    val units: Int get() = fixed?.size ?: queue.size
+}
 
 /**
  * One step of the walk as a test sees it (docs/rules-format/vectors/key-order-v3.json, `walk`): the [clock] before the
@@ -56,8 +62,7 @@ internal fun curatedRuns(
     settings: SchedulerSettings,
     onStep: ((WalkStep) -> Unit)? = null,
 ): List<Run> {
-    val members = HashMap<CanonicalId, ArrayList<ScheduleItem>>()
-    for (item in pool) members.getOrPut(groups.groupId(item)) { ArrayList() }.add(item)
+    val members = membersOf(pool, groups)
     val walkGroups = ArrayList<WalkGroup>(members.size)
     for ((id, items) in members) walkGroups.add(walkGroupOf(id, items, seedN, groups))
     return walkGroups(walkGroups, settings, onStep)
@@ -70,22 +75,74 @@ private fun walkGroupOf(
     groups: GroupRules,
 ): WalkGroup {
     val kind = groups.kind(items.first())
-    when (kind) {
-        GroupKind.Series -> items.sortWith(Orderings.inGroupKey)
-        GroupKind.Collection -> items.sortWith(Orderings.releaseKey)
-        GroupKind.Single -> Unit
-    }
+    sortGroup(items, kind)
     val key = Orderings.shuffleKey(seedN, id)
     val size = items.size
     val start = (key % size.toULong()).toInt()
     val queue = ArrayList<ScheduleItem>(size)
     for (offset in 0 until size) queue.add(items[(start + offset) % size])
+    return WalkGroup(id, key, queue, groupWeight(items, groups), kind == GroupKind.Series)
+}
+
+/** The pool's groups: group ID to members, in no order. */
+internal fun membersOf(
+    pool: List<ScheduleItem>,
+    groups: GroupRules,
+): HashMap<CanonicalId, ArrayList<ScheduleItem>> {
+    val members = HashMap<CanonicalId, ArrayList<ScheduleItem>>()
+    for (item in pool) members.getOrPut(groups.groupId(item)) { ArrayList() }.add(item)
+    return members
+}
+
+/** Puts a group's members in the order of its queue before the rotation: step 2 of the walk. */
+internal fun sortGroup(
+    items: ArrayList<ScheduleItem>,
+    kind: GroupKind,
+) {
+    when (kind) {
+        GroupKind.Series -> items.sortWith(Orderings.inGroupKey)
+        GroupKind.Collection -> items.sortWith(Orderings.releaseKey)
+        GroupKind.Single -> Unit
+    }
+}
+
+/** The weight of a group: the largest weight of a member's title (step 3 of the walk). */
+internal fun groupWeight(
+    items: List<ScheduleItem>,
+    groups: GroupRules,
+): Int {
     var weight = 1
     for (item in items) {
         val w = groups.weights[item.seriesId ?: item.id]
         if (w > weight) weight = w
     }
-    return WalkGroup(id, key, queue, weight, kind == GroupKind.Series)
+    return weight
+}
+
+/** The pairing rule: two episodes of a series pair when both are at most [pairUpToMs] long. */
+private fun pairs(
+    first: ScheduleItem,
+    second: ScheduleItem,
+    pairUpToMs: Long,
+): Boolean = first.runtimeMs <= pairUpToMs && second.runtimeMs <= pairUpToMs
+
+/**
+ * The runs of a group in its queue order [items], left to right, with the pairing rule of the walk. The seed has no
+ * part in it: a per-day walk pairs from a rotated queue instead (see [WalkState.take]).
+ */
+internal fun formRuns(
+    items: List<ScheduleItem>,
+    pairing: Boolean,
+    pairUpToMs: Long,
+): List<Run> {
+    val runs = ArrayList<Run>(items.size)
+    var at = 0
+    while (at < items.size) {
+        val paired = pairing && at + 1 < items.size && pairs(items[at], items[at + 1], pairUpToMs)
+        runs.add(Run(if (paired) listOf(items[at], items[at + 1]) else listOf(items[at])))
+        at += if (paired) 2 else 1
+    }
+    return runs
 }
 
 /**
@@ -102,8 +159,8 @@ internal fun walkGroups(
     val waiting = GroupHeap(state, byLast = true)
     var remaining = 0
     for (index in groups.indices) {
-        remaining += groups[index].queue.size
-        if (groups[index].queue.isNotEmpty()) ready.push(index)
+        remaining += groups[index].units
+        if (groups[index].units > 0) ready.push(index)
     }
     val runs = ArrayList<Run>()
     val tuning = checkNotNull(settings.curated) { "The curated order needs its tuning" }
@@ -114,9 +171,9 @@ internal fun walkGroups(
         val readyNow = if (onStep != null) ready.members().map { groups[it].id } else emptyList()
         val relaxed = ready.size == 0
         val chosen = if (relaxed) waiting.pop() else ready.pop()
-        val run = state.take(chosen, tuning.pairUpToMs)
+        val run = groups[chosen].fixed?.let { it[state.next[chosen]++] } ?: state.take(chosen, tuning.pairUpToMs)
         runs.add(run)
-        remaining -= run.items.size
+        remaining -= if (groups[chosen].fixed != null) 1 else run.items.size
         state.last[chosen] = clock
         val slot = Timeline.slotMs(settings, run)
         val passBefore = state.pass[chosen]
@@ -126,7 +183,7 @@ internal fun walkGroups(
             onStep(WalkStep(clock, readyNow, relaxed, groups[chosen].id, ids, slot, passBefore, state.pass[chosen]))
         }
         clock += slot
-        if (state.next[chosen] < state.groups[chosen].queue.size) waiting.push(chosen)
+        if (state.next[chosen] < state.groups[chosen].units) waiting.push(chosen)
     }
     return runs
 }
@@ -155,7 +212,7 @@ private class WalkState(
         val canPair = group.pairs && next[index] + 1 < group.queue.size
         if (canPair) {
             val second = group.queue[next[index] + 1]
-            if (first.runtimeMs <= pairUpToMs && second.runtimeMs <= pairUpToMs) {
+            if (pairs(first, second, pairUpToMs)) {
                 next[index] += 2
                 return Run(listOf(first, second))
             }

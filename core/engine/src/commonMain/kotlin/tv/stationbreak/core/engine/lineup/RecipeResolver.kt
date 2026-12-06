@@ -21,7 +21,7 @@ import tv.stationbreak.core.rules.Source
 import tv.stationbreak.core.rules.StudioFold2Gate
 import tv.stationbreak.core.rules.Timing
 
-// The newest version this app reads (5, the spread day end): the rules are built at it and then written at the version
+// The newest version this app reads (6, curated passes): the rules are built at it and then written at the version
 // of new rules (`ChannelRules.newRulesWriteVersion`).
 private const val LATEST_FORMAT = RulesLimits.SUPPORTED_FORMAT_VERSION.toInt()
 
@@ -71,8 +71,9 @@ object RecipeResolver {
      * studio matches. Anchors come before theme studios so the cap never cuts an anchor first. A source already present
      * is dropped (studio sources by folded name), and the first ones that fit [MAX_STARTER_SOURCES] and [STARTER_RULES_BUDGET_BYTES]
      * are kept (so theme studios are cut first). Its ordering is curated. The format version is the version of new
-     * rules (`ChannelRules.newRulesWriteVersion`, ADR-0027): 5, the spread day end, the same as a new channel's, so
-     * every resolved starter is matched under studio fold 2 and spreads the end of its day. [gatePassed] (the format 4
+     * rules (`ChannelRules.newRulesWriteVersion`, ADR-0027, ADR-0034): 6, curated passes, the same as a new channel's,
+     * in every ordering mode, so every resolved starter is matched under studio fold 2, spreads the end of its day and
+     * plays a long curated pool in passes. [gatePassed] (the format 4
      * gate, kept for ADR-0026's tests) is passed through but cannot change it: the gate only matters for an edit.
      */
     @Suppress("LongParameterList") // The recipe's context, and the format 4 gate, which tests set.

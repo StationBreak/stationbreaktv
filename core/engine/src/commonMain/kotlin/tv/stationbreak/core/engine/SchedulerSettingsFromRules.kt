@@ -4,12 +4,14 @@ package tv.stationbreak.core.engine
 import tv.stationbreak.core.model.OrderingMode
 import tv.stationbreak.core.model.Seed
 import tv.stationbreak.core.model.schedule.Caps
+import tv.stationbreak.core.model.schedule.CuratedPolicy
 import tv.stationbreak.core.model.schedule.CuratedTuning
 import tv.stationbreak.core.model.schedule.LeftoverPolicy
 import tv.stationbreak.core.model.schedule.RuntimeFilter
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.SchedulerSettings
 import tv.stationbreak.core.rules.ChannelRules
+import tv.stationbreak.core.rules.CuratedAcrossDays
 import tv.stationbreak.core.rules.Filters
 import tv.stationbreak.core.rules.Ordering
 import tv.stationbreak.core.rules.Timing
@@ -22,7 +24,8 @@ private const val MINUTES_PER_HOUR = 60
  * The scheduler's numbers for a channel: its ordering, seed and timing with the rules-format defaults applied
  * (`effective…`), so the defaults are written once, in `core:rules`. The caps are the caps in force
  * ([ChannelRules.effectiveCaps]: `rotation`, or a `shuffle` that has them), and the runtime filter is in milliseconds.
- * The day end is `Spread` for rules that spread it ([ChannelRules.spreadsDayEnd]) and `Gather` otherwise.
+ * The day end is `Spread` for rules that spread it ([ChannelRules.spreadsDayEnd]) and `Gather` otherwise. A file that
+ * says 6 and orders `curated` plays passes ([CuratedPolicy.Passes]); everything else keeps each day its own walk.
  */
 fun ChannelRules.toSchedulerSettings(): SchedulerSettings {
     // Rules with no `ordering` object take the tunables' defaults from core:rules too (only `curated` reads them).
@@ -40,6 +43,12 @@ fun ChannelRules.toSchedulerSettings(): SchedulerSettings {
         runtimeFilter = filters?.let { runtimeFilterOf(it) },
         curated = curated,
         leftover = if (spreadsDayEnd) LeftoverPolicy.Spread else LeftoverPolicy.Gather,
+        curatedPolicy =
+            if (curated != null && formatVersion >= CuratedAcrossDays.FORMAT_VERSION) {
+                CuratedPolicy.Passes
+            } else {
+                CuratedPolicy.PerDay
+            },
     )
 }
 
@@ -66,6 +75,7 @@ internal fun settingsOf(
     runtimeFilter: RuntimeFilter?,
     curated: CuratedTuning?,
     leftover: LeftoverPolicy,
+    curatedPolicy: CuratedPolicy = CuratedPolicy.PerDay,
 ): SchedulerSettings =
     SchedulerSettings(
         orderingMode = orderingMode,
@@ -82,6 +92,7 @@ internal fun settingsOf(
         runtimeFilter = runtimeFilter,
         curated = curated,
         leftover = leftover,
+        curatedPolicy = curatedPolicy,
     )
 
 // The start is "HH:MM", already checked by BroadcastDay.

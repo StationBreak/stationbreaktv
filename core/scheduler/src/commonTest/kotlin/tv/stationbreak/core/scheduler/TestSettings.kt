@@ -4,6 +4,7 @@ package tv.stationbreak.core.scheduler
 import tv.stationbreak.core.model.OrderingMode
 import tv.stationbreak.core.model.Seed
 import tv.stationbreak.core.model.schedule.Caps
+import tv.stationbreak.core.model.schedule.CuratedPolicy
 import tv.stationbreak.core.model.schedule.CuratedTuning
 import tv.stationbreak.core.model.schedule.FilmCollections
 import tv.stationbreak.core.model.schedule.LeftoverPolicy
@@ -39,6 +40,7 @@ internal fun testSettings(
     repeatGapMs: Long = 10_800_000L,
     pairUpToMs: Long = 2_100_000L,
     leftover: LeftoverPolicy = LeftoverPolicy.Gather,
+    curatedPolicy: CuratedPolicy = CuratedPolicy.PerDay,
 ) = SchedulerSettings(
     orderingMode = orderingMode,
     seed = seed,
@@ -54,6 +56,7 @@ internal fun testSettings(
     runtimeFilter = runtimeFilter,
     curated = CuratedTuning(repeatGapMs, pairUpToMs).takeIf { orderingMode == OrderingMode.Curated },
     leftover = leftover,
+    curatedPolicy = curatedPolicy,
 )
 
 /** No film belongs to a collection: the v1 tests' side input. */

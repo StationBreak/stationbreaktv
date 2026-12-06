@@ -159,7 +159,8 @@ class BuiltInChannelPreviews(
         at: Instant,
         editing: ChannelId?,
     ): ChannelPreview? {
-        val lineup = service.loaded(account)?.lineup
+        val held = service.loaded(account)
+        val lineup = held?.lineup
         val chosen = libraries()?.takeIf { it.isNotEmpty() }
         if (lineup == null) return null
         // A preview of a copy of an adult built-in channel is not made without Pro, as create refuses it.
@@ -170,7 +171,7 @@ class BuiltInChannelPreviews(
         return if (chosen == null || target == null || !keptReadable) {
             null
         } else {
-            previewFor(account, draft, at, Inputs(lineup, chosen, target))
+            previewFor(account, draft, at, Inputs(lineup, chosen, target, held.moveMarkerMs))
         }
     }
 
@@ -180,6 +181,7 @@ class BuiltInChannelPreviews(
         val lineup: Lineup,
         val chosen: Set<ItemId>,
         val target: RulesTarget,
+        val moveMarkerMs: Long?,
     )
 
     private suspend fun previewFor(
@@ -188,12 +190,15 @@ class BuiltInChannelPreviews(
         at: Instant,
         inputs: Inputs,
     ): ChannelPreview {
-        val (lineup, chosen, target) = inputs
+        val lineup = inputs.lineup
+        val chosen = inputs.chosen
+        val target = inputs.target
+        val marker = inputs.moveMarkerMs
         val rules = DraftRules.toRules(draft, lineup.utcOffsetMinutes, target)
         val channel = syntheticChannel(lineup, draft, rules, at)
         val settings = rules.toSchedulerSettings()
         val n = Epochs.epochNumber(settings, at.toEpochMilliseconds())
-        val reading = Reading(account, chosen, channel, rules, settings, sharedCutoffs(lineup, at))
+        val reading = Reading(account, chosen, channel, rules, settings, sharedCutoffs(lineup, at, marker))
         val days = ArrayList<Today>()
         val aired = ArrayList<Aired>()
         var epoch = n
@@ -228,10 +233,13 @@ class BuiltInChannelPreviews(
     private fun sharedCutoffs(
         lineup: Lineup,
         at: Instant,
+        moveMarkerMs: Long?,
     ): Set<Long> {
         val days = LineupDays(service.catalog)
         val atMs = at.toEpochMilliseconds()
-        val cuts = days.scheduled(lineup, atMs, null) + days.scheduled(lineup, atMs + DAY_MS, null)
+        val cuts =
+            days.scheduled(lineup, atMs, null, moveMarkerMs) +
+                days.scheduled(lineup, atMs + DAY_MS, null, moveMarkerMs)
         return cuts.mapTo(HashSet()) { it.cutoffMs }
     }
 

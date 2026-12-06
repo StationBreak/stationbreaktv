@@ -45,6 +45,7 @@ import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.CollectionNames
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.RuleSnapshot
+import tv.stationbreak.core.model.schedule.CuratedPolicy
 import tv.stationbreak.core.model.schedule.FilmCollections
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.SchedulerSettings
@@ -57,17 +58,20 @@ import tv.stationbreak.core.rules.Source
 import tv.stationbreak.core.scheduler.Day
 import tv.stationbreak.core.scheduler.EpochPool
 import tv.stationbreak.core.scheduler.Epochs
-import tv.stationbreak.core.scheduler.buildDay
+import tv.stationbreak.core.scheduler.buildWindowedDay
 import tv.stationbreak.core.scheduler.composedDay
 import kotlin.time.TimeSource
+import tv.stationbreak.core.engine.lineup.rulesAt as dayRulesAt
 
 /**
  * A switched-on channel's broadcast day: its [settings], the epoch [n] and that day's [pool] (`EpochPool.build` and
  * then the trim window, `EpochPool.dayPool`), in canonical-ID order, its [films] (empty unless the channel's ordering
  * reads collections) and its [weights] (a curated day's, spec 23; else none). With
- * `buildDay(settings, pool, n, films, weights)` it is the input of the day's schedule; [pool], [films] and
- * [weights] are what is kept on disk (the keeps never are: [pool] is already windowed). [hidden] is why the day is
- * empty, or null. [ceilingRank] is the tier of the ceiling the channel is scheduled under, or null for none.
+ * `buildWindowedDay(settings, pool, n, films, weights, keeps)` it is the input of the day's schedule (the pool is
+ * windowed already, so [keeps] only feed the period of a rules format 6 curated day); [pool], [films], [weights] and
+ * [keeps] are what is kept on disk. [hidden] is
+ * why the day is empty, or null. [ceilingRank] is the tier of the ceiling the channel is scheduled under, or null for
+ * none.
  *
  * Those are the day as built from the library: the **unrepaired build**, the one thing ever written to disk. The
  * per-TV repair record of the day ([record], spec 26) is laid over it when the day is read: [day] is the record's
@@ -84,6 +88,13 @@ internal class ChannelDay private constructor(
     val pool: List<ScheduleItem>,
     val films: FilmCollections,
     val weights: TitleWeights,
+    /**
+     * The keeps the day's pool was windowed with (not applied again: [pool] is windowed already). Only the period of a
+     * rules format 6 curated day reads them, in the layout and in a repair's tail, so both agree (`buildWindowedDay`).
+     * Kept on disk with the day, so a restored day has them ([DaySnapshotCodec]). An [unbuilt] day has none, and a
+     * day that plays passes is never unbuilt ([cutsAndUnbuilt]).
+     */
+    val keeps: TitleKeeps,
     val hidden: HiddenReason?,
     val ceilingRank: Int?,
     // The built schedule of the day, worked out on first use and kept (the days are cached, so it is built once).
@@ -106,8 +117,9 @@ internal class ChannelDay private constructor(
         /**
          * A day made now: [pool] is the pool of the epoch ([EpochPool.build]) and must not be windowed already, and the
          * day's pool is that with the trim window of [keeps] applied, worked out here once (no layout is built): the
-         * one place the window is applied to a day of a lineup. A day restored from disk is made with
-         * [TitleKeeps.NONE]: what was kept is the windowed pool already, and NONE leaves it as it is.
+         * one place the window is applied to a day of a lineup. A day restored from disk is made with [windowed]: what
+         * was kept is the windowed pool already, so it is not windowed again, and its [keeps] are the ones it was
+         * windowed with.
          */
         @Suppress("LongParameterList") // The day's fixed facts, one for one.
         fun of(
@@ -123,14 +135,15 @@ internal class ChannelDay private constructor(
             homed: Set<CanonicalId>?,
             weights: TitleWeights = TitleWeights.NONE,
             laidOut: (n: Long, ms: Long) -> Unit = { _, _ -> },
+            windowed: Boolean = false,
         ): ChannelDay {
-            val dayPool = EpochPool.dayPool(pool, n, keeps)
+            val dayPool = if (windowed) pool else EpochPool.dayPool(pool, n, keeps)
             // The weights of the titles the windowed day holds only: what the days file is checked against on read.
             val dayWeights = weightsIn(weights, dayPool)
             // And the home set of the titles the day holds only, null staying null: a file never names a title the day
             // does not air.
             val dayHomed = homed?.let { homedIn(it, dayPool) }
-            val layout = layoutOf(settings, dayPool, n, films, dayWeights, laidOut)
+            val layout = layoutOf(settings, dayPool, n, films, dayWeights, keeps, laidOut)
             return ChannelDay(
                 channel,
                 name,
@@ -139,6 +152,7 @@ internal class ChannelDay private constructor(
                 dayPool,
                 films,
                 dayWeights,
+                keeps,
                 hidden,
                 ceilingRank,
                 layout,
@@ -218,6 +232,7 @@ internal class ChannelDay private constructor(
         pool,
         films,
         weights,
+        keeps,
         hidden,
         ceilingRank,
         layout,
@@ -251,6 +266,7 @@ internal class ChannelDay private constructor(
             none,
             NO_FILMS,
             NO_WEIGHTS,
+            TitleKeeps.NONE,
             null,
             ceilingRank,
             layout,
@@ -267,12 +283,14 @@ private fun layoutOf(
     n: Long,
     films: FilmCollections,
     weights: TitleWeights,
+    keeps: TitleKeeps,
     laidOut: (n: Long, ms: Long) -> Unit,
 ): Lazy<Day> =
     lazy {
         val began = TimeSource.Monotonic.markNow()
-        // The pool is already the day's pool (windowed when the day was made), so the layout builds it with no keeps.
-        buildDay(settings, pool, n, films, weights).also {
+        // The pool is already the day's pool (windowed when the day was made), so the layout does not window it again;
+        // the keeps are for the period of a version 6 curated day only.
+        buildWindowedDay(settings, pool, n, films, weights, keeps).also {
             laidOut(n, began.elapsedNow().inWholeMilliseconds)
         }
     }
@@ -319,6 +337,7 @@ internal data class DayCuration(
  * (`LineupChannel.onSinceMs` after the moment asked about): its day is empty, and a leftovers channel that starts
  * later claims nothing either, as `leavesAtMs` in reverse.
  */
+@Suppress("LongParameterList") // One scheduled day: the channel, its settings, its day and what it was built under.
 internal class Scheduled(
     val channel: LineupChannel,
     val settings: SchedulerSettings,
@@ -326,6 +345,8 @@ internal class Scheduled(
     val extras: Boolean = false,
     val curation: DayCuration? = null,
     val starting: Boolean = false,
+    /** The account's move marker the day was worked out under (ADR-0034); null: none known. */
+    val moveMarkerMs: Long?,
 ) {
     /** The day's cut-off (`S - G`): the library snapshot the day is built from is read at it. */
     val cutoffMs: Long get() = Epochs.cutoff(settings, n)
@@ -398,8 +419,9 @@ internal class LineupDays(
         lineup: Lineup,
         atMs: Long,
         extrasFromMs: Long?,
+        moveMarkerMs: Long?,
     ): List<Scheduled> {
-        val ruled = ruledAt(lineup, atMs)
+        val ruled = ruledAt(lineup, atMs, moveMarkerMs)
         // The curated starters on the air on each day start: the on-set of that day, unless the basis holds it.
         // A starter the planner switched on for a later boundary is not on the air on this day: it has a day with
         // nothing in it, and takes no part in that day's curation.
@@ -419,7 +441,8 @@ internal class LineupDays(
             val reads = !starting && (channel.source is ChannelSource.Leftovers || isCurated(channel, start))
             val curation =
                 if (reads) curations.getOrPut(start) { curationOf(lineup, start, curatedOn[start].orEmpty()) } else null
-            Scheduled(channel, settings, n, extrasFromMs != null && start >= extrasFromMs, curation, starting)
+            val extras = extrasFromMs != null && start >= extrasFromMs
+            Scheduled(channel, settings, n, extras, curation, starting, moveMarkerMs)
         }
     }
 
@@ -428,15 +451,19 @@ internal class LineupDays(
     private fun ruledAt(
         lineup: Lineup,
         atMs: Long,
+        moveMarkerMs: Long?,
     ): List<Pair<LineupChannel, SchedulerSettings>> {
         val ruled = ArrayList<Pair<LineupChannel, SchedulerSettings>>()
         for (channel in lineup.channels.sortedWith(CHANNEL_ORDER)) {
             val numberedOn = channel.state == ChannelState.On && channel.number != null
-            val settings = if (numberedOn) settingsOf(channel, lineup, atMs) else null
+            val settings = if (numberedOn) settingsOf(channel, lineup, moveMarkerMs, atMs) else null
             if (settings != null && !channel.leavesBy(lineupDayOf(settings, atMs))) ruled += channel to settings
         }
         return ruled
     }
+
+    // The move marker the days of [scheduled] were worked out under (one `scheduled` call has one); none for no days.
+    private fun markerOf(scheduled: List<Scheduled>): Long? = scheduled.firstOrNull()?.moveMarkerMs
 
     // [channel] curated on the day that starts at [dayStartMs]: the engine's shared rule with this catalog's recipes.
     private fun isCurated(
@@ -486,12 +513,14 @@ internal class LineupDays(
     fun inputsOf(
         lineup: Lineup,
         extrasFromMs: Long?,
-    ): String = sha256Hex(inputsJsonOf(lineup, extrasFromMs).toString().encodeToByteArray())
+        moveMarkerMs: Long?,
+    ): String = sha256Hex(inputsJsonOf(lineup, extrasFromMs, moveMarkerMs).toString().encodeToByteArray())
 
     /** What [inputsOf] hashes. */
     fun inputsJsonOf(
         lineup: Lineup,
         extrasFromMs: Long?,
+        moveMarkerMs: Long?,
     ): JsonObject {
         val channels =
             lineup.channels.sortedBy { it.id.value }.map {
@@ -509,6 +538,8 @@ internal class LineupDays(
                 "basis" to basisInputs(lineup),
                 "catalog" to JsonPrimitive(catalog.version),
                 "curation" to JsonPrimitive(Curation.VERSION_NAME),
+                // The move marker (ADR-0034): custom channels read as format 6 for the days after it.
+                "moveMarker" to JsonPrimitive(moveMarkerMs),
             ),
         )
     }
@@ -595,7 +626,8 @@ internal class LineupDays(
         channel: LineupChannel,
         lineup: Lineup,
         atMs: Long,
-    ): PlayKey = PlayKeys(lineup, atMs).of(channel)
+        moveMarkerMs: Long?,
+    ): PlayKey = PlayKeys(lineup, atMs, moveMarkerMs).of(channel)
 
     /**
      * [playKeyOf] of every channel of [lineup] at [atMs], with what they share worked out once. At a boundary the keys
@@ -605,8 +637,9 @@ internal class LineupDays(
     fun playKeysOf(
         lineup: Lineup,
         atMs: Long,
+        moveMarkerMs: Long?,
     ): Map<ChannelId, PlayKey> {
-        val keys = PlayKeys(lineup, atMs)
+        val keys = PlayKeys(lineup, atMs, moveMarkerMs)
         return lineup.channels.associate { it.id to keys.of(it) }
     }
 
@@ -614,8 +647,9 @@ internal class LineupDays(
     private inner class PlayKeys(
         private val lineup: Lineup,
         private val atMs: Long,
+        private val moveMarkerMs: Long?,
     ) {
-        private val scheduled by lazy { scheduled(lineup, atMs, null) }
+        private val scheduled by lazy { scheduled(lineup, atMs, null, moveMarkerMs) }
         private val curations = HashMap<Long, String>()
 
         fun of(channel: LineupChannel): PlayKey {
@@ -627,10 +661,21 @@ internal class LineupDays(
             // A starter's rules as in force on the day played: a change waiting for the boundary moves no key today.
             val source = channel.source
             val forDay =
-                if (day != null && source is ChannelSource.Starter) {
-                    channel.copy(source = source.withRulesNow(source.rulesFor(day.first)))
-                } else {
-                    channel
+                when {
+                    day != null && source is ChannelSource.Starter -> {
+                        val rules = checkNotNull(dayRulesAt(moveMarkerMs, source, day.first))
+                        channel.copy(source = source.withRulesNow(rules))
+                    }
+
+                    // A custom channel moved by the marker changes its key at the boundary (ADR-0034).
+                    day != null && source is ChannelSource.Custom -> {
+                        val rules = checkNotNull(dayRulesAt(moveMarkerMs, source, day.first))
+                        channel.copy(source = ChannelSource.Custom(rules))
+                    }
+
+                    else -> {
+                        channel
+                    }
                 }
             // The policy of the day played: a kids leftovers channel that starts later or has left is off for it
             // (#623). The day-less fallback is only for a refused channel and is the stricter (kid-safe) direction.
@@ -651,7 +696,7 @@ internal class LineupDays(
 
         // The broadcast day of [channel]'s own settings that holds [atMs]; null when its settings are refused.
         private fun lineupDayFor(channel: LineupChannel): LineupDay? {
-            val settings = settingsOf(channel, lineup, atMs) ?: return null
+            val settings = settingsOf(channel, lineup, moveMarkerMs, atMs) ?: return null
             return lineupDayOf(settings, atMs)
         }
 
@@ -763,9 +808,10 @@ internal class LineupDays(
         lineup: Lineup,
         scheduled: List<Scheduled>,
         atMs: Long,
+        moveMarkerMs: Long?,
         records: Map<ChannelId, String> = emptyMap(),
     ): Map<ChannelId, DayInput> {
-        val keys = PlayKeys(lineup, atMs)
+        val keys = PlayKeys(lineup, atMs, moveMarkerMs)
         val keyOf = HashMap<ChannelId, PlayKey>()
         val key = { channel: LineupChannel -> keyOf.getOrPut(channel.id) { keys.of(channel) } }
         val byId = lineup.channels.associateBy { it.id }
@@ -825,12 +871,7 @@ internal class LineupDays(
         val channels =
             relevant.map {
                 val on = onAir[it.id]
-                val rules =
-                    when (val source = it.source) {
-                        is ChannelSource.Starter -> source.rulesFor(s.dayStartMs)
-                        is ChannelSource.Custom -> source.rules
-                        is ChannelSource.Leftovers, is ChannelSource.Unusable -> null
-                    }?.copy(name = null)
+                val rules = dayRulesAt(s.moveMarkerMs, it.source, s.dayStartMs)?.copy(name = null)
                 ClaimedChannel(
                     it.id,
                     key(it),
@@ -899,7 +940,7 @@ internal class LineupDays(
         libraries: Set<ItemId>? = null,
         evaluated: () -> Unit = {},
     ): List<ChannelDay> {
-        val build = Build(lineup, snapshots, filteredSnapshots, evaluated, libraries)
+        val build = Build(lineup, markerOf(scheduled), snapshots, filteredSnapshots, evaluated, libraries)
         return build.days(scheduled, beforeChannel, reused, finished, unbuilt)
     }
 
@@ -916,7 +957,7 @@ internal class LineupDays(
     ): Homes? {
         val curation = day.curation ?: return null
         val snapshots = mapOf(day.cutoffMs to snapshot)
-        return Build(lineup, snapshots, snapshots).curated(day.cut, curation).homes
+        return Build(lineup, day.moveMarkerMs, snapshots, snapshots).curated(day.cut, curation).homes
     }
 
     /**
@@ -932,7 +973,7 @@ internal class LineupDays(
         filteredSnapshots: Map<Long, RuleSnapshot>,
         libraries: Set<ItemId>,
     ): Admitted {
-        val build = Build(lineup, snapshots, filteredSnapshots, libraries = libraries)
+        val build = Build(lineup, markerOf(scheduled), snapshots, filteredSnapshots, libraries = libraries)
         val days = build.days(scheduled)
         val pools = scheduled.associate { it.channel.id to build.epochPoolOf(it) }
         return Admitted(days.associateBy { it.channel.id }, pools)
@@ -990,8 +1031,8 @@ internal class LineupDays(
 
     /**
      * The day of [s] as a day kept on disk ([PersistedDays]) is made back into: [pool] is the day pool as it was kept
-     * (already windowed, so it is made with [TitleKeeps.NONE]: the window is never applied twice), [films] is its
-     * film-to-collection map, [hidden] its empty reason and [weights] its curated weights. Everything else of the day
+     * (already windowed: the window is never applied twice), [films] is its film-to-collection map, [hidden] its empty
+     * reason, [weights] its curated weights and [keeps] the keeps it was windowed with. Everything else of the day
      * comes from [s] and the catalog. [homed] is the day's home set as the file kept it: null from a file of an older
      * format, which did not keep it ([ChannelDay.homed]).
      */
@@ -1003,7 +1044,8 @@ internal class LineupDays(
         hidden: HiddenReason?,
         weights: TitleWeights,
         homed: Set<CanonicalId>?,
-    ): ChannelDay = dayOf(s, pool, films, hidden, TitleKeeps.NONE, weights, homed)
+        keeps: TitleKeeps,
+    ): ChannelDay = dayOf(s, pool, films, hidden, keeps, weights, homed, windowed = true)
 
     // The day of [s] from the pool of its epoch: the day pool is that with the window of [keeps] applied, once.
     @Suppress("LongParameterList") // The day's facts, one for one.
@@ -1015,6 +1057,7 @@ internal class LineupDays(
         keeps: TitleKeeps,
         weights: TitleWeights,
         homed: Set<CanonicalId>?,
+        windowed: Boolean = false,
     ): ChannelDay {
         val ceilingRank = RatingLadder.rankOf(ceilings.of(s.channel))
         val name = s.channel.displayName(catalog)
@@ -1031,6 +1074,7 @@ internal class LineupDays(
             homed,
             weights,
             laidOut,
+            windowed,
         )
     }
 
@@ -1071,7 +1115,7 @@ internal class LineupDays(
         snapshots: Map<Long, RuleSnapshot>,
         filteredSnapshots: Map<Long, RuleSnapshot>,
     ): Pair<Int, Int> {
-        val build = Build(lineup, snapshots, filteredSnapshots)
+        val build = Build(lineup, markerOf(scheduled), snapshots, filteredSnapshots)
         // Trimmed items stay claimed (plan Resolution 24): the count reads the epoch pools, not the windowed day pools.
         build.days(scheduled)
         val aired = scheduled.flatMapTo(HashSet()) { s -> build.epochPoolOf(s).map { it.id } }
@@ -1103,12 +1147,13 @@ internal class LineupDays(
     private fun settingsOf(
         channel: LineupChannel,
         lineup: Lineup,
+        moveMarkerMs: Long?,
         atMs: Long,
     ): SchedulerSettings? =
         try {
             when (val source = channel.source) {
-                is ChannelSource.Starter -> starterSettings(source, atMs)
-                is ChannelSource.Custom -> source.rules.toSchedulerSettings()
+                is ChannelSource.Starter -> starterSettings(moveMarkerMs, source, atMs)
+                is ChannelSource.Custom -> customSettings(moveMarkerMs, source, atMs)
                 is ChannelSource.Leftovers -> leftoversSettings(source, lineup)
                 is ChannelSource.Unusable -> null
             }
@@ -1127,12 +1172,25 @@ internal class LineupDays(
     }
 
     private fun starterSettings(
+        moveMarkerMs: Long?,
         source: ChannelSource.Starter,
         atMs: Long,
     ): SchedulerSettings {
         val current = source.rules.toSchedulerSettings()
         val start = Epochs.epochStart(current, Epochs.epochNumber(current, atMs))
-        return source.rulesFor(start).toSchedulerSettings()
+        return checkNotNull(dayRulesAt(moveMarkerMs, source, start)).toSchedulerSettings()
+    }
+
+    // A custom channel's own rules, at format 6 for a day after the move marker (ADR-0034). The move changes no timing,
+    // so the day is that of the stored rules.
+    private fun customSettings(
+        moveMarkerMs: Long?,
+        source: ChannelSource.Custom,
+        atMs: Long,
+    ): SchedulerSettings {
+        val current = source.rules.toSchedulerSettings()
+        val start = Epochs.epochStart(current, Epochs.epochNumber(current, atMs))
+        return checkNotNull(dayRulesAt(moveMarkerMs, source, start)).toSchedulerSettings()
     }
 
     // The catalog's recipe while the key is in it. A retired key keeps the same settings: they depend only on the
@@ -1158,6 +1216,7 @@ internal class LineupDays(
      */
     private inner class Build(
         private val lineup: Lineup,
+        private val moveMarkerMs: Long?,
         private val snapshots: Map<Long, RuleSnapshot>,
         private val filteredSnapshots: Map<Long, RuleSnapshot>,
         private val evaluated: () -> Unit = {},
@@ -1242,6 +1301,8 @@ internal class LineupDays(
 
         // A repaired day whose cut-off is not read: no build, and it claims nothing (no leftovers day is built then).
         private fun unbuiltDay(s: Scheduled): ChannelDay {
+            // A day that plays passes needs its keeps for its period, which only a build gives ([cutsAndUnbuilt]).
+            require(s.settings.curatedPolicy != CuratedPolicy.Passes) { "A day that plays passes is built" }
             epochPools[s] = emptyList()
             return dayOf(s, emptyList(), NO_FILMS, null, TitleKeeps.NONE, NO_WEIGHTS, null).unbuilt()
         }
@@ -1372,7 +1433,7 @@ internal class LineupDays(
         ): ChannelRules? =
             when (val source = channel.source) {
                 is ChannelSource.Starter -> {
-                    val rules = source.rulesFor(dayStartMs)
+                    val rules = checkNotNull(dayRulesAt(moveMarkerMs, source, dayStartMs))
                     if (source.edited || lineup.householdFor(dayStartMs)) {
                         rules
                     } else {
@@ -1381,7 +1442,7 @@ internal class LineupDays(
                 }
 
                 is ChannelSource.Custom -> {
-                    source.rules
+                    dayRulesAt(moveMarkerMs, source, dayStartMs)
                 }
 
                 is ChannelSource.Leftovers, is ChannelSource.Unusable -> {
@@ -1391,7 +1452,8 @@ internal class LineupDays(
 
         private fun ruledDay(s: Scheduled): ChannelDay {
             val snapshot = snapshotOf(s.cut)
-            val rules = rulesAt(s.channel, s.dayStartMs, snapshot) ?: return householdOffDay(s, snapshot)
+            val rules =
+                rulesAt(s.channel, s.dayStartMs, snapshot) ?: return householdOffDay(s, snapshot)
             val curation = s.curation
             return if (curation != null && s.isCuratedDay()) {
                 curatedDay(s, curation, rules, snapshot)
