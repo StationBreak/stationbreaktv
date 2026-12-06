@@ -202,6 +202,24 @@ class MoveToFormat6Test {
             assertEquals(6, past.customVersion(), "past it, the days after move")
         }
 
+    // The case shows in logs: a marker more than a day ahead is reported once; one within a day, or none, is not.
+    @Test
+    fun aMarkerMoreThanADayAheadIsReportedAndOneWithinADayIsNot() =
+        runBlocking<Unit> {
+            storeCustomAt(5)
+            val day = 24 * hour
+            val events = mutableListOf<LineupEvent>()
+            val reporting = { LineupService(store, library, clock, { 0 }, { events += it }, TestCatalog) }
+            store.setMarker(ACCOUNT, firstStart + day)
+            checkNotNull(reporting().loaded(ACCOUNT))
+            assertEquals(emptyList(), events, "exactly a day ahead")
+            store.setMarker(ACCOUNT, firstStart + day + 1)
+            val service = reporting()
+            checkNotNull(service.loaded(ACCOUNT))
+            checkNotNull(service.loaded(ACCOUNT))
+            assertEquals(listOf(LineupEvent.MoveMarkerInFuture), events, "once per session")
+        }
+
     @Test
     fun aStoreWithNoMarkerMovesNothing() {
         storeCustomAt(5)
