@@ -94,7 +94,7 @@ internal class LostRepair(
     }
 
     private suspend fun admittedOf(libraries: Set<ItemId>): Admitted {
-        val scheduled = days.scheduled(held.lineup, atMs, held.meta.extrasFromMs)
+        val scheduled = days.scheduled(held.lineup, atMs, held.meta.extrasFromMs, held.moveMarkerMs)
         val (plain, filtered) = snapshotsOf(library, account, libraries, scheduled.map { it.cut }.distinct())
         return days.admitted(held.lineup, scheduled, plain, filtered, libraries)
     }

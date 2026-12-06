@@ -80,8 +80,9 @@ private val QUOTES = charArrayOf('"', '\u201C', '\u201D', '\'', '\u2018', '\u201
 
 /**
  * The line under the channel's name: a starter's personality, without quotation marks; for a channel with none, one
- * line in the properties sheet's words: a leftovers channel's "Plays whatever nothing else does", else the first row
- * of the sheet's "What it plays" ([ChannelIdentity.plays]) as "Label: values". Null when there is nothing to say.
+ * line in the properties sheet's words: a leftovers channel's "Plays what has no channel of its own", else the
+ * first row of the sheet's "What it plays" ([ChannelIdentity.plays]) as "Label: values". Null when there is nothing
+ * to say.
  */
 internal fun tagLineOf(
     identity: ChannelIdentity,

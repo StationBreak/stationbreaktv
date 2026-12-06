@@ -20,6 +20,7 @@ import tv.stationbreak.core.model.schedule.FilmCollections
 import tv.stationbreak.core.model.schedule.ScheduleBlock
 import tv.stationbreak.core.model.schedule.ScheduleContent
 import tv.stationbreak.core.model.schedule.ScheduleItem
+import tv.stationbreak.core.model.schedule.TitleKeeps
 import tv.stationbreak.core.model.schedule.TitleWeights
 import tv.stationbreak.core.scheduler.PastAiring
 import tv.stationbreak.core.scheduler.layoutTail
@@ -78,7 +79,7 @@ internal class ReferenceSelectionRepair(
     /** The repairs of [today] (the days on air at the change, under the selection before it). */
     suspend fun plan(today: List<ChannelDay>): PlannedRepair {
         val atMs = change.atMs
-        val scheduled = days.scheduled(held.lineup, atMs, held.meta.extrasFromMs)
+        val scheduled = days.scheduled(held.lineup, atMs, held.meta.extrasFromMs, held.moveMarkerMs)
         val byId = scheduled.associateBy { it.channel.id }
         val pairs = today.mapNotNull { day -> byId[day.channel.id]?.let { day to it } }
         val (p, f) = referenceSnapshotsOf(library, account, change.after, scheduled.map { it.cut }.distinct())
@@ -204,7 +205,7 @@ internal class ReferenceSelectionRepair(
         if (pool == null) return emptyList()
         val repaired = day.record?.repair != null
         val (films, weights) = sidesOf(day, pool, repaired, addedIn(s, snapshot))
-        return layoutTail(day.settings, pool, day.n, films, weights, fromMs, aired, pastAirings)
+        return layoutTail(day.settings, pool, day.n, films, weights, fromMs, aired, pastAirings, TitleKeeps.NONE)
     }
 
     // The tail pool of [day]: its base (the day pool as built; on a repaired day the record's tail pool and what the

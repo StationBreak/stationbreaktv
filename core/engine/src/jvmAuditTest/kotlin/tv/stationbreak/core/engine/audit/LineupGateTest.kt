@@ -69,13 +69,30 @@ class LineupGateTest {
     fun noFixtureHoldsAPathAnAddressOrAKey() {
         for (file in GateTestSupport.fixtures.listFiles().orEmpty()) {
             val text = file.readText()
-            for (bad in listOf("http", "/", "\\", "@", "apikey", "token")) {
+            for (bad in listOf("http", "@", "apikey", "token")) {
                 assertFalse(bad in text, "${file.name}: $bad")
             }
+            // A slash inside a kept studio, tag or title ("Rankin/Bass", "sinbad / sindbad") is not a path, and a
+            // JSON `\u` escape or `\"` is not one either. A path, URL, host or key still fails this.
+            assertFalse(PATH_OR_HOST.containsMatchIn(text), "${file.name}: path")
+            assertFalse("\\" in JSON_STRING_ESCAPES.replace(text, ""), "${file.name}: \\")
         }
     }
 
     private companion object {
         const val MIN_ROWS = 5
+
+        val PATH_OR_HOST =
+            Regex(
+                """"/(?:[A-Za-z0-9._-]+/)+|\.\./|://|\.(?:mkv|mp4|avi|m4v|mov|wmv|m2ts|webm|mpg|mpeg|iso|nfo)\b""" +
+                    """|/(?:home|usr|var|tmp|opt|etc|Users|workspace|private|agent)/""" +
+                    """|\b(?:localhost|duckdns)\b""" +
+                    """|\b(?:10|127)(?:\.\d{1,3}){3}\b|\b192\.168(?:\.\d{1,3}){2}\b""" +
+                    """|\b172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}\b|\b169\.254(?:\.\d{1,3}){2}\b""",
+                RegexOption.IGNORE_CASE,
+            )
+
+        /** `\uXXXX` and `\"`, the only backslashes a snapshot of kept names needs. */
+        val JSON_STRING_ESCAPES = Regex("""\\u[0-9a-fA-F]{4}|\\"""")
     }
 }

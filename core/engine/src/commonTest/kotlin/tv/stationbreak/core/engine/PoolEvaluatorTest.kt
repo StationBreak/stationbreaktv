@@ -193,9 +193,23 @@ class PoolEvaluatorTest {
 
     @Test
     fun theReverseStaleCaseIsAlsoBlocked() {
-        // Series re-rated down to G, the episode keeps a higher copy: (a) uses the own rating and blocks it.
+        // Open keeps rule 4: the series is G and the episode keeps R, so both must pass and the episode is blocked.
         val snap = one(episode(idOf(1), show, rating = "R"), series(show, rating = "G"))
         assertEquals(emptyList(), poolIds(libraryRules(maxRating = "PG"), snap))
+    }
+
+    @Test
+    fun anAppChannelPlacesAnEpisodeByItsSeriesRatingAlone() {
+        val snap = one(episode(idOf(1), show, rating = "R"), series(show, rating = "G"))
+        val rules = libraryRules(maxRating = "PG")
+        for (policy in listOf(PoolPolicy.GrownUp, PoolPolicy.Custom, PoolPolicy.ExplicitOnly)) {
+            val pool = PoolEvaluator.evaluate(rules, snap, policy)
+            assertEquals(listOf(idOf(1)), pool.items.map { it.id }, policy.toString())
+        }
+        val over = one(episode(idOf(1), show, rating = "G"), series(show, rating = "R"))
+        val blocked = PoolEvaluator.evaluate(rules, over, PoolPolicy.GrownUp)
+        assertEquals(emptyList(), blocked.items)
+        assertEquals(1, blocked.counts.blockedByCeiling)
     }
 
     @Test

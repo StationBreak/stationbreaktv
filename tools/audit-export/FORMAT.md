@@ -4,7 +4,9 @@ A library snapshot for the lineup audit (`./gradlew :core:engine:lineupAudit`, s
 what the rule engine reads of a library, as `RuleSnapshot` holds it, and nothing else: **no media, no server address,
 no account.** It does hold titles: the name of an item, a series and a collection is a field, because a recipe's
 anchors match by name. A snapshot of a real library is private. Write it outside the repository, never commit it and
-never paste one into an issue (`.gitignore` also keeps a stray copy out).
+never paste one into an issue (`.gitignore` also keeps a stray copy out). The #1035 gate fixtures are the exception
+the owner allowed on 2026-11-21: `household-anonymized.json` (invented names) and `mock-2026-11-20.json` (public
+titles) live in `core/engine/src/audit/gate/fixtures`. A raw household export still stays out.
 
 The audit reads it with `AuditSnapshotCodec` in `core:engine` (the `jvmAudit` compilation), which is strict: a file
 over 256 Mi characters is refused before it is parsed, every field is typed, an unknown key is refused, and a reason

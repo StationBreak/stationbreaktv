@@ -14,6 +14,7 @@ import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.schedule.FilmCollections
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.SchedulerSettings
+import tv.stationbreak.core.model.schedule.TitleKeeps
 import tv.stationbreak.core.model.schedule.TitleWeights
 import java.util.Collections
 import kotlin.time.TimeSource
@@ -40,6 +41,11 @@ sealed interface DaySnapshotEvent {
     /** The days could not be written; the next process builds them cold. */
     data object SaveFailed : DaySnapshotEvent
 }
+
+/** Makes a day of a scheduled channel from what its file kept: [LineupDays.restore]. */
+internal typealias DayRestore =
+    (Scheduled, List<ScheduleItem>, FilmCollections, HiddenReason?, TitleWeights, Set<CanonicalId>?, TitleKeeps) ->
+    ChannelDay
 
 /** Why the days on disk were not used: no file, a file that won't read, or the first part of the key that moved. */
 enum class DaySnapshotMiss {
@@ -156,8 +162,7 @@ class PersistedDays internal constructor(
         account: LibraryAccount,
         key: DayKey,
         scheduled: List<Scheduled>,
-        restore: (Scheduled, List<ScheduleItem>, FilmCollections, HiddenReason?, TitleWeights, Set<CanonicalId>?) ->
-        ChannelDay,
+        restore: DayRestore,
     ): List<ChannelDay>? {
         if (!enabled) return null
         val began = TimeSource.Monotonic.markNow()
@@ -240,8 +245,7 @@ class PersistedDays internal constructor(
         file: ByteArray,
         key: DayKey,
         scheduled: List<Scheduled>,
-        restore: (Scheduled, List<ScheduleItem>, FilmCollections, HiddenReason?, TitleWeights, Set<CanonicalId>?) ->
-        ChannelDay,
+        restore: DayRestore,
     ): Read {
         // The body is read only for a header that matches: a file for other inputs costs one short line.
         val header = DaySnapshotCodec.header(file) as? DaySnapshotCodec.Header.Read
@@ -257,7 +261,7 @@ class PersistedDays internal constructor(
             Read.Loaded(
                 scheduled.mapIndexed { i, s ->
                     val day = body[i]
-                    restore(s, day.pool, day.films, day.hidden, day.weights, day.homed)
+                    restore(s, day.pool, day.films, day.hidden, day.weights, day.homed, day.keeps)
                 },
             )
         } else {

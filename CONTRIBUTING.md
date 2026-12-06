@@ -17,7 +17,16 @@ checks CI runs on every pull request.
 5. Open a pull request against `main` and say what the change does and why.
 
 Every check in [CI checks](#ci-checks) must pass before a pull request can merge. Pull requests are squash-merged,
-so the pull request's title and description become the commit on `main`.
+so the pull request's title and description become the commit message on `main` and the changelog entry. Write them
+for someone reading the history, not for the reviewer.
+
+Write `Closes #N` only when the pull request finishes the whole issue, because GitHub closes the whole issue on merge.
+For partial work write `Addresses #N (item X)` and tick the item in the issue.
+
+## Tunables
+
+A tunable is a safe default in configuration, not a hard-coded value. A tunable that changes the schedule is an
+optional field in the [channel rules format](docs/rules-format.md), so every TV computes the same schedule.
 
 ## Before you push
 
@@ -32,6 +41,11 @@ CI is metered, so iterate locally and let CI run once.
 - When preflight passes, mark the pull request ready for review. That runs CI once.
 - Batch review fixes into one push. Every push to a ready pull request runs CI again.
 - CI on the final head must be green before merge.
+- To bring a branch up to date, rebase it locally and push with `--force-with-lease`. Don't use GitHub's "Update
+  branch" button or `gh pr update-branch`: the merge commit has no `Signed-off-by` line and fails the required
+  [DCO check](#sign-off-your-commits-dco).
+- To see what a branch changes, diff with three dots: `git diff origin/main...HEAD`. Two dots also show the changes
+  `main` has gained since you branched, reversed.
 - `osv-scanner` runs on a pull request only when it changes `gradle/`, a `*.gradle.kts` file, `gradle.properties` or
   `build-logic/`. It also runs weekly on `main`. The check a ruleset can require is `osv-scanner-result`: the
   reusable workflow reports a different name when it skips than when it runs ([ADR-0012](docs/adr/0012-ci-gates-advisory-until-flip.md)).

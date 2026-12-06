@@ -43,6 +43,14 @@ class TunePortAdapter(
         return controller.tune(session, item, start, asked, preferences(session)).toOutcome()
     }
 
+    override suspend fun prime(
+        session: Session,
+        item: ItemId,
+    ) {
+        // The same preferences and remembered version [tune] will pass, or the handle is stale and unused.
+        controller.prime(session, item, preferences(session), remembered(session, item))
+    }
+
     /**
      * The viewer's remembered version of [item] as a choice of version alone, for a tune that has no choice of its own
      * (a choice made on this programme names its version already). The resolver plays it only while the item still

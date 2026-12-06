@@ -348,7 +348,7 @@ class LineupPlannerTest {
     // ADR-0026 and Task 6: a shelved studio starter is switched on at 5 (the resolver's floor), whether it was stored
     // at 4 or at 3: never lower than the 4 it said.
     @Test
-    fun aShelvedStudioStarterThatSays4IsSwitchedOnAt5() {
+    fun aShelvedStudioStarterThatSays4IsSwitchedOnAt6() {
         val sources = listOf(Source.Genre("scifi"), Source.Studio("Studio A"))
         val catalog = TestCatalog(base.recipes + recipeOf("scifi", 330, sources = sources))
         for (stored in listOf(3, 4)) {
@@ -359,7 +359,7 @@ class LineupPlannerTest {
             assertEquals(ChannelState.Shelf, lineup.channel("scifi").state)
             val scifi = planOf(lineup, libraryOf(fills(catalog = catalog)), catalog, nowMs = 5_000L).channel("scifi")
             assertEquals(ChannelState.On, scifi.state)
-            assertEquals(5, scifi.starter.rules.formatVersion, "stored at $stored")
+            assertEquals(6, scifi.starter.rules.formatVersion, "stored at $stored")
             assertEquals(sources, scifi.starter.rules.sources)
         }
     }

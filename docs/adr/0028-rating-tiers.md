@@ -6,7 +6,8 @@
   and teen PG-13 / TV-14, 2026-11-20; a StationBreak-owned rating map, 2026-11-19) and Rincewind (the mechanism, the
   lists, the US-first scope after the licence check)
 - **Amended by:** [ADR-0029](0029-tier-moves-up.md) (`kid-hold-7`: moves up only, lists); the addendum of 2026-11-22
-  (`kid-hold-8`: the Explicit tier, tiers on the young bands, #1078; `kid-hold-9`: input-noise tidy, #1088)
+  (`kid-hold-8`: the Explicit tier, tiers on the young bands, #1078; `kid-hold-9`: input-noise tidy, #1088); the
+  addendum of 2026-12-01 (`grown-up-hold-16`: every app ceiling reads the series rating)
 - **Amends:** [ADR-0019](0019-kid-hold.md) (the kid hold: `kid-hold-6`), [ADR-0020](0020-grown-up-hold.md) (the grown-up
   hold: `grown-up-hold-5`)
 - **Builds on:** [ADR-0002](0002-determinism-scope.md) §2 as amended by ADR-0019 §8 (app-version limits only narrow)
@@ -468,3 +469,28 @@ adult channel (130, 204) instead of After Hours only. All four are Explicit now.
 - Versions: `kid-hold-15` and `grown-up-hold-15` (the Explicit check only), so every stored day is rebuilt once. Vectors:
   `kid-hold-15.json`, a delta (`kid-hold-14.json` is now pinned by `FrozenHoldVectorsTest`). It supersedes one row: `GBR-R18` of
   `kid-hold-8.json`'s `explicitRating` is Explicit (was not), and the checker holds the earlier file to the new answer.
+
+## Addendum 2026-12-01 (11): every app ceiling places an episode by its series rating, `grown-up-hold-16`
+
+Owner decision of 2026-12-01, correcting the scope of `kid-hold-5`: "Shows use their series rating and not an episode
+rating when determining placement. Otherwise episodes get locked out or straight up lost to O&E." The 2026-11-13
+exception was written for kid channels only because that was the conversation. It was meant for every channel.
+
+- **What changes.** On every app policy (`KidsOnly`, `GrownUp`, `Custom`, `ExplicitOnly`), leftovers included, the
+  ceiling reads one rating ([`ceilingRatingOf`](../../core/engine/src/commonMain/kotlin/tv/stationbreak/core/engine/CeilingCheck.kt),
+  the same value as `RatingTier.decisiveLevel`): the series rating when the series is known and present, otherwise the
+  episode's own. A movie uses its own rating. An episode with no series id uses its own. A series id the snapshot lacks
+  fails closed. There is no second check that the episode's own rating is also under the ceiling, and `Approved` fails
+  the ceiling only when that one rating is `Approved`.
+- **What stays.** Unrated and unknown still fail closed. Explicit tags and adult genres still veto, and they still read
+  the episode as well as the series, so an Explicit episode of a milder series does not air on a regular channel.
+  `GrownUpHold` still drops the kids tier. A custom or grown-up channel under a young ceiling still keeps only that
+  band's tiers. `KidHold.admits` is unchanged. `kid-hold-15` stays: the kid ceiling already used this reading.
+- **Open is unchanged.** `PoolPolicy.Open`, `RatingEligibility`, rules-format rule 4, `rating.json` and the Open pool
+  vectors still require an episode's own rating and its series' rating. That is the reference for older apps and ports.
+  The app never schedules a channel under `Open`.
+- **Accepted risk.** A TV-MA episode of a series whose rating is under the ceiling now airs on Family, Teen, Adult and
+  custom channels, the same way a TV-MA episode of a TV-Y series already can on a kid channel. An episode is not sent
+  to Odds & Ends because its own rating is over a ceiling its series passes.
+- **Version.** `GrownUpHold.VERSION_NAME` is `grown-up-hold-16`, so every stored day is rebuilt once. No rating-map
+  vector: the map did not change. `StarterCatalog.VERSION` is not bumped.

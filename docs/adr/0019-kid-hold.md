@@ -284,6 +284,10 @@ safety. Mixed app versions can disagree on a kid channel during an update (A-VER
 Kids' Odds & Ends. Kid channels get fuller. The trade is that a kid channel can air an episode whose own rating is
 higher than the series': the owner accepts that the series rating speaks for its episodes.
 
+This addendum left the per-episode check in place for grown-up channels. The owner widened the series-rating rule to
+every app ceiling on 2026-12-01. See the ADR-0028 addendum of that date (`grown-up-hold-16`). `PoolPolicy.Open` still
+keeps rule 4.
+
 ## Addendum (2026-11-23): product names ([#1101](https://github.com/StationBreak/stationbreaktv/issues/1101))
 
 This record keeps the names of its date. Since [#1100](https://github.com/StationBreak/stationbreaktv/issues/1100) the

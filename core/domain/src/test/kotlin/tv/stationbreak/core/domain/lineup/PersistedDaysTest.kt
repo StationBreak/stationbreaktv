@@ -206,7 +206,7 @@ class PersistedDaysTest {
             )
 
         val day = fresh()
-        val restored = lineupDays.restore(scheduled, day.pool, day.films, null, day.weights, day.homed)
+        val restored = lineupDays.restore(scheduled, day.pool, day.films, null, day.weights, day.homed, day.keeps)
 
         assertEquals(2, day.pool.size, "the window keeps two of six")
         assertEquals(day.pool, restored.pool)
@@ -273,12 +273,13 @@ class PersistedDaysTest {
     // Eirin, Australian and Singapore ratings map, bare all-ages words cap at Family (kid-hold-13, grown-up-hold-13);
     // #1006 a minimum age of 17 is level 6 and a dash variant reads plain in the animated-family signal (kid-hold-14,
     // grown-up-hold-14); #1143 an adult-only label is Explicit after a country name and a space, any prefix, or a
-    // trailing parenthesis (kid-hold-15, grown-up-hold-15).
+    // trailing parenthesis (kid-hold-15, grown-up-hold-15); the 2026-12-01 ceiling reads the series rating on every
+    // app channel (grown-up-hold-16, kid-hold-15 stays).
     // Each rename rebuilds every held day once.
     @Test
-    fun theHoldNamesAreKidHoldFifteenAndGrownUpHoldFifteen() {
+    fun theHoldNamesAreKidHoldFifteenAndGrownUpHoldSixteen() {
         assertTrue("kid-hold-15" in PersistedDays.HOLDS, PersistedDays.HOLDS.toString())
-        assertTrue("grown-up-hold-15" in PersistedDays.HOLDS, PersistedDays.HOLDS.toString())
+        assertTrue("grown-up-hold-16" in PersistedDays.HOLDS, PersistedDays.HOLDS.toString())
     }
 
     @Test

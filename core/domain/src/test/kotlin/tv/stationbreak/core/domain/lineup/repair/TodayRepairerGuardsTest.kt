@@ -29,6 +29,7 @@ import tv.stationbreak.core.model.RuleSnapshot
 import tv.stationbreak.core.model.schedule.FilmCollections
 import tv.stationbreak.core.model.schedule.ScheduleContent
 import tv.stationbreak.core.model.schedule.ScheduleItem
+import tv.stationbreak.core.model.schedule.TitleKeeps
 import tv.stationbreak.core.model.schedule.TitleWeights
 import tv.stationbreak.core.rules.Source
 import tv.stationbreak.core.scheduler.layoutTail
@@ -144,7 +145,7 @@ internal class TodayRepairerGuardsTest : RepairTestBase() {
         val crime = film(1100, "Crime")
         val items = comedies.take(2) + crime
         val lineupDays = LineupDays(TestCatalog)
-        val s = lineupDays.scheduled(lineup, atMs, null).single { it.channel.id == whodunit.id }
+        val s = lineupDays.scheduled(lineup, atMs, null, null).single { it.channel.id == whodunit.id }
         val snapshot =
             runBlocking {
                 val lib = CountingLibrary()
@@ -305,7 +306,7 @@ internal class TodayRepairerGuardsTest : RepairTestBase() {
         libraries: Set<ItemId>,
     ): ChannelDay {
         val lineupDays = LineupDays(TestCatalog)
-        val scheduled = lineupDays.scheduled(lineup, atMs, null)
+        val scheduled = lineupDays.scheduled(lineup, atMs, null, null)
         val cutoff = scheduled.single().cutoffMs
         val snapshot =
             runBlocking { rig.library.delegate.ruleSnapshot(ACCOUNT, libraries, Instant.fromEpochMilliseconds(cutoff)) }
@@ -343,7 +344,7 @@ internal class TodayRepairerGuardsTest : RepairTestBase() {
         }
 
         fun snapshotOf(libraries: Set<ItemId>): RuleSnapshot {
-            val cutoff = LineupDays(TestCatalog).scheduled(lineup, atMs, null).single().cutoffMs
+            val cutoff = LineupDays(TestCatalog).scheduled(lineup, atMs, null, null).single().cutoffMs
             return runBlocking {
                 rig.library.delegate.ruleSnapshot(ACCOUNT, libraries, Instant.fromEpochMilliseconds(cutoff))
             }
@@ -363,7 +364,18 @@ internal class TodayRepairerGuardsTest : RepairTestBase() {
         val aired = programmesBefore(day, fromMs)
         val sides = FilmCollections.of(films) to TitleWeights.of(weights)
         val before = pastAirings(day, fromMs)
-        val tail = layoutTail(day.settings, pool, day.n, sides.first, sides.second, fromMs, aired, before)
+        val tail =
+            layoutTail(
+                day.settings,
+                pool,
+                day.n,
+                sides.first,
+                sides.second,
+                fromMs,
+                aired,
+                before,
+                TitleKeeps.NONE,
+            )
         return tail.map { kept(it) }
     }
 

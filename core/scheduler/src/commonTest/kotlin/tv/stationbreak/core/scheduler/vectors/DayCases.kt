@@ -12,6 +12,7 @@ import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.OrderingMode
 import tv.stationbreak.core.model.Seed
 import tv.stationbreak.core.model.schedule.Caps
+import tv.stationbreak.core.model.schedule.CuratedPolicy
 import tv.stationbreak.core.model.schedule.CuratedTuning
 import tv.stationbreak.core.model.schedule.FilmCollections
 import tv.stationbreak.core.model.schedule.LeftoverPolicy
@@ -48,13 +49,15 @@ internal object DayCases {
 
     /**
      * The settings of a case. The v2 fields (`caps`, `runtimeFilter`) are absent from a version 1 case. [v5]: the case
-     * is a rules file of format 5, which spreads the end of the day; the earlier files gather it.
+     * is a rules file of format 5, which spreads the end of the day; the earlier files gather it. A case that gives
+     * `formatVersion` (lineup-v6.json) says so itself: 5 or more spreads, 6 plays a curated pool in passes.
      */
     fun JsonObject.settings(v5: Boolean = false): SchedulerSettings {
         val timing = obj("timing")
         val day = timing.obj("broadcastDay")
         val (hours, minutes) = day.string("start").split(":").map { it.toInt() }
         val mode = orderingModeOf(obj("ordering").string("mode"))
+        val version = this["formatVersion"]?.jsonPrimitive?.int
         return SchedulerSettings(
             orderingMode = mode,
             seed = Seed(string("seed").toULong()),
@@ -76,7 +79,9 @@ internal object DayCases {
                     optional("pairUpToMs")?.toLong() ?: DEFAULT_PAIR_UP_MS,
                 ).takeIf { mode == OrderingMode.Curated },
             // lineup.json to lineup-v3.json are rules of format 1 to 3 (they gather the day end); lineup-v5.json is 5.
-            leftover = if (v5) LeftoverPolicy.Spread else LeftoverPolicy.Gather,
+            leftover = if (v5 || (version ?: 0) >= 5) LeftoverPolicy.Spread else LeftoverPolicy.Gather,
+            curatedPolicy =
+                if (version == 6 && mode == OrderingMode.Curated) CuratedPolicy.Passes else CuratedPolicy.PerDay,
         )
     }
 

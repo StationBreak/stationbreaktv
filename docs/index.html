@@ -2,6 +2,7 @@
 layout: default
 body_class: landing
 title: Live TV channels built from your own Jellyfin library
+image: /assets/social.png
 description: StationBreak plays your own Jellyfin library as live TV channels on Fire TV, with a program guide and channel flipping. Free, with no ads and no tracking.
 ---
 <section class="hero" aria-labelledby="top">
@@ -22,10 +23,58 @@ description: StationBreak plays your own Jellyfin library as live TV channels on
       <p class="fine">Questions? Email <a href="mailto:support@stationbreak.tv">support@stationbreak.tv</a>.</p>
     </div>
     <div class="hero-art">
-      <img src="{{ '/assets/stan.svg' | relative_url }}" alt="Stan, the StationBreak mascot: a console TV with rabbit ears, awake and smiling" width="600" height="520">
+      <div class="tv-frame">
+        <img src="{{ '/assets/screenshots/03-guide.jpg' | relative_url }}" alt="The StationBreak guide on a TV: Front Lines 240 is on The General, with a picture of the channel still playing in the corner and a grid of what's on now and next." width="1280" height="720">
+      </div>
     </div>
   </div>
 </section>
+
+<section class="band" aria-labelledby="looks">
+  <p class="flag">How it looks</p>
+  <h2 id="looks">On the TV</h2>
+  <ul class="shots">
+    <li>
+      <figure>
+        <img src="{{ '/assets/screenshots/01-welcome.jpg' | relative_url }}" alt="The welcome screen on a TV, with a Get started button and Stan saying Evening, let's tune in." width="1280" height="720" loading="lazy">
+        <figcaption>The welcome screen</figcaption>
+      </figure>
+    </li>
+    <li>
+      <figure>
+        <img src="{{ '/assets/screenshots/02-live-channel.jpg' | relative_url }}" alt="A film playing full screen, the way a channel does when you tune in." width="1280" height="720" loading="lazy">
+        <figcaption>Tune in and it is already playing</figcaption>
+      </figure>
+    </li>
+    <li>
+      <figure>
+        <img src="{{ '/assets/screenshots/03-guide.jpg' | relative_url }}" alt="The guide: a grid of channels with what is on now and next." width="1280" height="720" loading="lazy">
+        <figcaption>The guide, now and next</figcaption>
+      </figure>
+    </li>
+    <li>
+      <figure>
+        <img src="{{ '/assets/screenshots/04-channel-banner.jpg' | relative_url }}" alt="A film playing full screen with a banner showing the channel mark, number, title, times and what is on next." width="1280" height="720" loading="lazy">
+        <figcaption>The banner when you change channel</figcaption>
+      </figure>
+    </li>
+    <li>
+      <figure>
+        <img src="{{ '/assets/screenshots/05-on-the-air.jpg' | relative_url }}" alt="The guide showing a row of channel marks and numbers, with the current channel playing in the corner." width="1280" height="720" loading="lazy">
+        <figcaption>Pick a channel, or keep watching</figcaption>
+      </figure>
+    </li>
+    <li>
+      <figure>
+        <img src="{{ '/assets/screenshots/06-settings.jpg' | relative_url }}" alt="The settings menu open over the guide, with appearance, screen fit, volume and channel-change options." width="1280" height="720" loading="lazy">
+        <figcaption>Settings, over the guide</figcaption>
+      </figure>
+    </li>
+  </ul>
+  <p class="credit">Films in these pictures: <cite>Big Buck Bunny</cite> &copy; Blender Foundation, shared under the <a href="https://creativecommons.org/licenses/by/3.0/">Creative Commons Attribution 3.0 licence (CC BY 3.0)</a>; <cite>The General</cite> (1926) is in the public domain.</p>
+</section>
+
+<hr class="rule">
 
 <section class="band" aria-labelledby="what">
   <p class="flag">What it is</p>
@@ -51,6 +100,128 @@ description: StationBreak plays your own Jellyfin library as live TV channels on
 
 <hr class="rule">
 
+<section class="band" aria-labelledby="lineup">
+  <p class="flag">The lineup</p>
+  <h2 id="lineup">Every channel has its own mark</h2>
+  <div class="marks-wall" role="img" aria-label="The marks of the built-in StationBreak channels, arranged in channel-number order.">
+    <img src="{{ '/assets/channelmarks/sl_002_little-farm_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_004_sing-along-station_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_006_saturday-morning_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_008_backyard-fort_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_010_critter-channel_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_012_robot-factory_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_014_hey-science_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_016_pocket-heroes_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_018_flipbook_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_020_snowglobe_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_022_giggle-garage_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_024_wheels-and-whistles_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_026_small-sleuths_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_033_kids-odds-and-ends_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_036_once-upon_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_039_rainy-day-matinee_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_042_little-spirits_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_045_spooky-sleepover_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_048_popcorn-matinee_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_051_big-screen-toons_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_054_ink-and-paint_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_057_starship-sunday_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_060_prime-time-pals_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_063_fireside_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_066_family-odds-and-ends_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_070_homeroom_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_073_mask-and-mantle_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_076_level-up_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_079_popcorn-epic_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_082_nervous-laughter_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_099_teen-odds-and-ends_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_102_laugh-track_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_106_punchline_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_110_rabbit-ears_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_114_shag-carpet_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_118_neon-decade_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_122_dial-up_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_126_flip-phone_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_130_binge-row_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_134_fresh-cut_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_138_glass-house_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_142_game-night_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_146_couch-talk_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_150_matinee-tears_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_154_sideline_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_158_spoof-central_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_162_date-night_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_166_open-road_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_170_simmer_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_174_fixer-hour_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_178_backstage-pass_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_186_curtain-call_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_190_satire-desk_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_192_wild-hours_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_194_couch-premiere_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_198_short-stack_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_199_odds-and-ends_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_204_prestige_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_208_cold-case-cable_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_210_wrong-side_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_212_order-in-the-court_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_216_code-blue_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_220_silver-screen_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_224_dead-drop_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_228_big-rumble_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_232_kung-fu-theater_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_236_docs-and-dusters_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_240_front-lines_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_244_dusty-trails_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_248_noir-nights_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_252_corsets-and-candlelight_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_256_case-files_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_260_life-stories_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_264_disaster-zone_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_272_smoke-filled-room_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_276_banners-and-battlements_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_284_out-and-about_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_304_starport_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_308_dragons-and-doorways_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_312_rubber-suit-theatre_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_316_midnight-projector_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_320_the-cheap-seats_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_324_drive-in-double_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_328_cape-and-cowl_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_332_cult-following_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_336_shuffle-and-groan_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_344_campfire-tales_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_348_paradox_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_352_neon-rain_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_356_deep-space-drift_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_360_creature-feature_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_364_end-times_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_372_twist-ending_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_376_gallows-humor_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_380_festival-circuit_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_404_tokyo-after-school_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_408_giant-robot-hour_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_412_power-level_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_416_tea-time_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_420_whodunit-isles_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_424_continental-drift_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_428_seoul-sundays_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_432_masala-hour_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_436_telenovela-tonight_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_440_cherry-blossom-hour_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_444_fjord-and-fog_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_504_after-hours_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_512_one-season-only_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_516_cartoons-after-dark_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_520_family-business_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_524_anthology-hour_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_900_always-december_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+    <img src="{{ '/assets/channelmarks/sl_910_jack-o-lantern-lounge_64dp.png' | relative_url }}" alt="" width="128" height="72" loading="lazy">
+  </div>
+</section>
+
+<hr class="rule">
+
 <section class="band" aria-labelledby="need">
   <div class="two">
     <div>
@@ -65,6 +236,7 @@ description: StationBreak plays your own Jellyfin library as live TV channels on
       <p><a href="{{ '/guide/faq.html' | relative_url }}">Read the FAQ</a></p>
     </div>
     <div>
+      <img class="stan-accent" src="{{ '/assets/stan.svg' | relative_url }}" alt="" width="600" height="520">
       <p class="flag">Free now</p>
       <h2>Free to use. Pro coming soon.</h2>
       <p>StationBreak is free, open source software. It plays only your own media. It has no content of its own, no ads and no tracking, and no account with us.</p>

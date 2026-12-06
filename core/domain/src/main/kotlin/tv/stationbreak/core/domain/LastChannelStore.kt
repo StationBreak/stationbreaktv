@@ -2,6 +2,7 @@
 package tv.stationbreak.core.domain
 
 import tv.stationbreak.core.model.ChannelId
+import tv.stationbreak.core.model.ItemId
 
 /**
  * The channel an account last watched, so launch can reopen it (spec 14). One value per [LibraryAccount]: another
@@ -18,12 +19,19 @@ interface LastChannelStore {
     suspend fun loadNumber(account: LibraryAccount): Int?
 
     /**
-     * Remembers [channel] and its [number] for [account], replacing any earlier one. False when it could not be
-     * stored.
+     * The item the account was watching on the last channel, so the next cold start can prepare it while the listings
+     * load (#1215). Null when none is saved, or the save was made without one.
+     */
+    suspend fun loadItem(account: LibraryAccount): ItemId?
+
+    /**
+     * Remembers [channel], its [number] and the [item] on it for [account], replacing any earlier one. False when it
+     * could not be stored.
      */
     suspend fun save(
         account: LibraryAccount,
         channel: ChannelId,
         number: Int? = null,
+        item: ItemId? = null,
     ): Boolean
 }

@@ -9,6 +9,31 @@ class InMemoryLineupStore : LineupStore {
 
     var failWrites = false
 
+    private val markers = mutableMapOf<LibraryAccount, Long>()
+
+    /** The marker held for [account], if any. */
+    fun markerOf(account: LibraryAccount): Long? = markers[account]
+
+    /** Sets the marker for [account] as an earlier start would have. */
+    fun setMarker(
+        account: LibraryAccount,
+        ms: Long,
+    ) {
+        markers[account] = ms
+    }
+
+    override suspend fun moveMarker(
+        account: LibraryAccount,
+        nowMs: Long,
+    ): Long? {
+        val held = markers[account]
+        return when {
+            held != null && MoveMarkerClock.kept(held) -> held
+            failWrites || !MoveMarkerClock.canRecord(nowMs) -> null
+            else -> nowMs.also { markers[account] = it }
+        }
+    }
+
     /** Makes a load of an existing lineup come back [StoredBytes.Failed]. */
     var failReads = false
 
@@ -59,10 +84,11 @@ class InMemoryLineupStore : LineupStore {
         if (failWrites) return false
         held.remove(account)
         copies.keys.removeAll { it.first == account }
+        markers.remove(account)
         return true
     }
 
     private companion object {
-        val TAG = Regex("v[0-9]+(-to[0-9]+)?|repairs-unreadable")
+        val TAG = Regex("v[0-9]+(-to[0-9]+|-rules6)?|repairs-unreadable")
     }
 }

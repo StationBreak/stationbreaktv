@@ -10,6 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.model.ChannelId
+import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.UserId
 import tv.stationbreak.data.settings.server.RecordFile
@@ -120,6 +121,19 @@ class FileLastChannelStoreTest {
             store.save(account, channel, 7)
             store.save(account, ChannelId("channel-2"))
             assertNull(store.loadNumber(account))
+        }
+
+    @Test
+    fun theItemIsSavedOnAThirdLineAndAnOlderFileHasNone() =
+        runBlocking {
+            assertNull(store.loadItem(account))
+            store.save(account, channel, 7)
+            assertNull(store.loadItem(account))
+            store.save(account, channel, 7, ItemId("show-1"))
+            assertEquals(ItemId("show-1"), store.loadItem(account))
+            assertEquals(7, store.loadNumber(account))
+            store.save(account, channel, 7, null)
+            assertNull(store.loadItem(account))
         }
 
     @Test

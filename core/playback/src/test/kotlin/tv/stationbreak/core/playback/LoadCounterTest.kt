@@ -15,7 +15,7 @@ import java.io.IOException
 
 @UnstableApi
 class LoadCounterTest {
-    private val counter = LoadCounter()
+    private val counter = LoadCounter(NanoClock { 0L })
 
     @Test
     fun opensBeforeTheTracksAreCountedWithTheirTimeBytesLongestAndStartPositions() {
@@ -129,6 +129,22 @@ class LoadCounterTest {
         assertEquals(1, stats?.loads)
         assertEquals(1L, stats?.loadKb)
         assertEquals("4", stats?.opensKb)
+    }
+
+    @Test
+    fun theWallClockSplitsTheWaitBeforeTheFirstOpenFromTheTimeAfterTheLastByte() {
+        val clock = StepClock()
+        val timed = LoadCounter(clock)
+        timed.reset(1)
+        clock.advance(60 * MS)
+        timed.opened(1, position = 0, durationMs = 40, openNanos = 40 * MS)
+        clock.advance(10 * MS)
+        timed.read(1, 1_024, readNanos = 5 * MS)
+        clock.advance(25 * MS)
+        val stats = timed.close("video/mp4")
+        assertEquals(20L, stats?.toOpenMs)
+        assertEquals(45L, stats?.ioMs)
+        assertEquals(25L, stats?.afterIoMs)
     }
 
     @Test

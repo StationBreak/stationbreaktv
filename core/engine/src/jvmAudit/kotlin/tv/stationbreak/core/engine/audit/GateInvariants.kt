@@ -5,6 +5,7 @@ import tv.stationbreak.core.engine.KidHold
 import tv.stationbreak.core.engine.PoolPolicy
 import tv.stationbreak.core.engine.RatingMap
 import tv.stationbreak.core.engine.RatingTier
+import tv.stationbreak.core.engine.ceilingRatingOf
 import tv.stationbreak.core.engine.lineup.Band
 import tv.stationbreak.core.engine.passesCeiling
 import tv.stationbreak.core.model.CanonicalId
@@ -230,9 +231,10 @@ private class Context(
 
 /**
  * The ceiling rule, checked twice. By the pool rules as the evaluation applies them (the kid ceiling on a kids channel,
- * rule 4 with Approved unrated elsewhere). And, apart from the pool code, by the ladder alone: every rating the item
- * and its series carry is on the ladder and at most the ceiling's rank, and an item with no rating fails any ceiling
- * (a rating we cannot read fails up).
+ * [passesCeiling] on every other app channel). And, apart from the pool code, by the ladder alone, on the same rating
+ * the engine reads ([ceilingRatingOf]): the series rating when the series is known and rated, otherwise the episode's
+ * own. [PoolPolicy.Open] is the exception and keeps rules-format rule 4, both ratings. An item with no rating fails any
+ * ceiling (a rating we cannot read fails up).
  */
 internal object CeilingOracle {
     fun within(
@@ -257,10 +259,24 @@ internal object CeilingOracle {
         series: RuleSeries?,
     ): Boolean {
         val limit = channel.ceiling?.let { RatingLadder.rankOf(it) }
-        val rated = listOf(entry.officialRating, series?.officialRating).filter { !it.isNullOrBlank() }
-        val ranks = rated.map { rankOf(it) }
+        val ranks = ratingsOf(channel, entry, series).map { rankOf(it) }
         val allUnder = limit != null && ranks.isNotEmpty() && ranks.all { it != null && it <= limit }
         return channel.ceiling == null || allUnder
+    }
+
+    // Every app policy reads [ceilingRatingOf]. Open keeps both ratings, as RatingEligibility does.
+    private fun ratingsOf(
+        channel: GateChannel,
+        entry: RuleItem,
+        series: RuleSeries?,
+    ): List<String> {
+        val raw =
+            if (channel.policy == PoolPolicy.Open) {
+                listOf(entry.officialRating, series?.officialRating)
+            } else {
+                listOf(ceilingRatingOf(entry, series))
+            }
+        return raw.filterNotNull().filter { it.isNotBlank() }
     }
 
     // A rating's rank on the ladder: its US name (a leading `Rated ` allowed), else (#1123) the oracle's own reading of

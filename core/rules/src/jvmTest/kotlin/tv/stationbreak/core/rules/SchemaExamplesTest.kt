@@ -52,7 +52,38 @@ class SchemaExamplesTest {
             .getSchema(RulesFormatFiles.schemaV5File.readText())
     }
 
+    private val schemaV6: Schema by lazy {
+        assertTrue(RulesFormatFiles.schemaV6File.isFile, "missing ${RulesFormatFiles.schemaV6File}")
+        SchemaRegistry
+            .withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
+            .getSchema(RulesFormatFiles.schemaV6File.readText())
+    }
+
     private fun errors(text: String) = schema.validate(text, InputFormat.JSON)
+
+    // Version 6 has the fields of version 5: every earlier example validates, and every version 3 example also
+    // validates when it says 6 (and reads); the version 5 schema rejects 6, and version 7 is rejected by the version 6
+    // schema and needs an update.
+    @Test
+    fun theV6SchemaTakesEveryEarlierExampleAndTheV3OnesAt6() {
+        val earlier = RulesFormatFiles.valid + RulesFormatFiles.validV2 + RulesFormatFiles.validV3
+        val failures =
+            earlier.mapNotNull { (name, text) ->
+                schemaV6.validate(text, InputFormat.JSON).takeIf { it.isNotEmpty() }?.let { name to it }
+            }
+        if (failures.isNotEmpty()) fail(failures.joinToString("\n") { (n, e) -> "$n: $e" })
+        for ((name, text) in RulesFormatFiles.validV3) {
+            val v6 = JsonObject(Json.parseToJsonElement(text).jsonObject + ("formatVersion" to JsonPrimitive(6)))
+            assertTrue(schemaV6.validate(v6.toString(), InputFormat.JSON).isEmpty(), "$name at 6")
+            assertTrue(schemaV5.validate(v6.toString(), InputFormat.JSON).isNotEmpty(), "$name at 6, v5 schema")
+            val v7 = JsonObject(v6 + ("formatVersion" to JsonPrimitive(7)))
+            assertTrue(schemaV6.validate(v7.toString(), InputFormat.JSON).isNotEmpty(), "$name at 7")
+            assertTrue(RulesReader.read(v6.toString()) is RulesResult.Ok, "$name at 6 reads")
+            assertEquals(RulesResult.UpdateRequired(7), RulesReader.read(v7.toString()), "$name at 7")
+        }
+        val text = RulesFormatFiles.invalid.getValue("v3-feature-in-v2.json")
+        assertTrue(schemaV6.validate(text, InputFormat.JSON).isNotEmpty(), "a studio source in a v2 file")
+    }
 
     // Version 5 has the fields of version 4: every earlier example validates, and every version 3 example also
     // validates when it says 5; version 6 does not, the version 4 schema rejects 5, and a version 3 feature in a file
