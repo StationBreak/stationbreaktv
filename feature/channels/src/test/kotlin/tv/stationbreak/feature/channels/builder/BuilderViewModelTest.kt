@@ -13,11 +13,8 @@ import org.junit.Test
 import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.domain.TitleHit
 import tv.stationbreak.core.domain.TitleKind
-import tv.stationbreak.core.domain.lineup.builder.BuildRefusal
-import tv.stationbreak.core.domain.lineup.builder.BuildResult
 import tv.stationbreak.core.domain.lineup.builder.CatalogPicker
 import tv.stationbreak.core.domain.lineup.builder.ChannelPreview
-import tv.stationbreak.core.domain.lineup.builder.DraftProblem
 import tv.stationbreak.core.domain.lineup.builder.DraftSource
 import tv.stationbreak.core.domain.lineup.builder.KeptItem
 import tv.stationbreak.core.domain.lineup.builder.KeptOrder
@@ -33,7 +30,6 @@ import tv.stationbreak.feature.channels.PanelMove.Down
 import tv.stationbreak.feature.channels.PanelMove.Left
 import tv.stationbreak.feature.channels.PanelMove.Right
 import tv.stationbreak.feature.channels.PanelMove.Up
-import tv.stationbreak.feature.channels.summary
 
 class BuilderViewModelTest {
     private val lib1 = DraftSource.Library("lib1", "Library 1")

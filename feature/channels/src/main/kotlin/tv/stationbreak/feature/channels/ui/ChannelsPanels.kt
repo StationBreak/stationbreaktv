@@ -28,7 +28,6 @@ import tv.stationbreak.core.ui.mark.ChannelMark
 import tv.stationbreak.core.ui.mark.markInitialsOf
 import tv.stationbreak.core.ui.panelFocus
 import tv.stationbreak.core.ui.scrollIntoViewWhen
-import tv.stationbreak.feature.channels.ChannelRow
 import tv.stationbreak.feature.channels.ChannelsPanel
 import tv.stationbreak.feature.channels.ChannelsUi
 import tv.stationbreak.feature.channels.Choice
