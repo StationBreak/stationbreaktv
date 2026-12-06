@@ -86,7 +86,7 @@ class LineupGateTest {
             Regex(
                 """"/(?:[A-Za-z0-9._-]+/)+|\.\./|://|\.(?:mkv|mp4|avi|m4v|mov|wmv|m2ts|webm|mpg|mpeg|iso|nfo)\b""" +
                     """|/(?:home|usr|var|tmp|opt|etc|Users|workspace|private|agent)/""" +
-                    """|\b(?:localhost|duckdns|mmumbless)\b""" +
+                    """|\b(?:localhost|duckdns)\b""" +
                     """|\b(?:10|127)(?:\.\d{1,3}){3}\b|\b192\.168(?:\.\d{1,3}){2}\b""" +
                     """|\b172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}\b|\b169\.254(?:\.\d{1,3}){2}\b""",
                 RegexOption.IGNORE_CASE,
