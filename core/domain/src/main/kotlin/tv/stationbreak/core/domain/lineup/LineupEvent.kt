@@ -83,4 +83,10 @@ enum class LineupEvent {
      * changed, and the next check after a sync tries again.
      */
     LostRepairNotSaved,
+
+    /**
+     * The stored move marker (ADR-0034) is more than a day past the clock: the clock ran ahead at the first start, so
+     * custom channels and edited starters do not move until it reaches the marker. Nothing was changed.
+     */
+    MoveMarkerInFuture,
 }

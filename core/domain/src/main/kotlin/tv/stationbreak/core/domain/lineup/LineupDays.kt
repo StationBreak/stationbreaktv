@@ -463,7 +463,12 @@ internal class LineupDays(
     }
 
     // The move marker the days of [scheduled] were worked out under (one `scheduled` call has one); none for no days.
-    private fun markerOf(scheduled: List<Scheduled>): Long? = scheduled.firstOrNull()?.moveMarkerMs
+    // One marker per scheduled list (ADR-0034): checked, not implied.
+    private fun markerOf(scheduled: List<Scheduled>): Long? {
+        val marker = scheduled.firstOrNull()?.moveMarkerMs
+        require(scheduled.all { it.moveMarkerMs == marker }) { "scheduled days were worked out under two move markers" }
+        return marker
+    }
 
     // [channel] curated on the day that starts at [dayStartMs]: the engine's shared rule with this catalog's recipes.
     private fun isCurated(

@@ -1752,8 +1752,11 @@ class LineupService internal constructor(
         entry: Entry,
     ) {
         if (entry.markerAsked) return
-        entry.moveMarkerMs = store.moveMarker(owner.key, nowMs())
+        val now = nowMs()
+        val marker = store.moveMarker(owner.key, now)
+        entry.moveMarkerMs = marker
         entry.markerAsked = true
+        if (marker != null && marker - now > MS_PER_DAY) report(LineupEvent.MoveMarkerInFuture)
     }
 
     // The rules formats of the first lineup of this account the entry decodes from the store, on whatever path reads it

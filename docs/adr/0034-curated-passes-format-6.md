@@ -270,7 +270,9 @@ clock is behind it), where replacing it could move a day that has aired. A marke
 **Per device, not per account.** Two TVs on one account have two markers, so their custom channels can switch to 6 on
 different days: the lineup file is per device. This is accepted, Android-first. After a
 downgrade to a build that does not know the marker, the `.move` file stays where it is and a later upgrade reads it
-again, so a channel the downgraded build still held at 5 moves at the first boundary after that upgrade, not a day later.
+again. If that marker is already in the past, a channel the downgraded build still held at 5 moves on the current day at
+once, not at the first boundary after the upgrade; `withoutMovedDays` drops the repair record's fixes for the day that
+changes, so the record stays right. A marker more than a day past the clock is reported (`MoveMarkerInFuture`).
 
 **Downgrade safety.** Before the first save that holds rules at 6 the lineup file as it stands is kept as
 `<name>.v<N>-rules6.bak` (N its lineup version; the first copy is never replaced; `forget` removes it; a build older than this one does not know the tag, so its `forget` leaves the `.bak` orphaned). The file a moved
