@@ -113,15 +113,17 @@ class RulesFormatDocTest {
                 "fold 2, and spreads the end of the day as breaks (see The spread end of the day). Version 6 " +
                 "(2026-12-04, ADR-0034): it adds no field, keeps everything version 5 does, and changes how a " +
                 "`curated` channel with a pool of more than 1.5 epochs plays (see Curated passes, version 6). " +
-                "Any later change that alters a lineup needs `formatVersion` 7."
+                "Version 7 (2026-12-06, ADR-0035): it adds no field, keeps everything version 6 does, and changes " +
+                "only the walk that orders a curated pass (see The fair walk, version 7). " +
+                "Any later change that alters a lineup needs `formatVersion` 8."
         assertTrue(banner in doc.lines(), "the final banner is missing")
         assertTrue("### Changes to version 1 (2026-10-19)" in doc.lines(), "the amendment section is missing")
         assertTrue(doc.lines().none { it.startsWith("> Draft") }, "a Draft banner remains")
         assertTrue("**Version 2 is final**" in doc, "the Format version text does not say version 2 is final")
         assertTrue("**Version 2 is a Draft**" !in doc, "the Format version text still calls version 2 a Draft")
         assertTrue(
-            "A later change that alters a lineup needs `formatVersion` 7." in doc,
-            "the version 7 rule must apply now that version 6 is defined",
+            "A later change that alters a lineup needs `formatVersion` 8." in doc,
+            "the version 8 rule must apply now that version 7 is defined",
         )
         assertTrue(
             "A later change that alters a lineup needs `formatVersion` 5." !in doc,
@@ -230,7 +232,7 @@ class RulesFormatDocTest {
     }
 
     @Test
-    fun theVerifyListRejectsVersionSeven() {
+    fun theVerifyListRejectsVersionEight() {
         val start = doc.lines().indexOfFirst { it.startsWith("## Verify your client") }
         assertTrue(start >= 0, "no Verify your client section")
         val section =
@@ -239,8 +241,8 @@ class RulesFormatDocTest {
                 .drop(start + 1)
                 .takeWhile { !it.startsWith("## ") }
                 .joinToString("\n")
-        assertTrue("`formatVersion` 7 is not scheduled" in section, "item 9 must reject version 7")
-        assertTrue("`formatVersion` 6 is not scheduled" !in section, "item 9 still rejects version 6")
+        assertTrue("`formatVersion` 8 is not scheduled" in section, "item 9 must reject version 8")
+        assertTrue("`formatVersion` 7 is not scheduled" !in section, "item 9 still rejects version 7")
         assertTrue("`formatVersion` 5 is not scheduled" !in section, "item 9 still rejects version 5")
     }
 
@@ -248,7 +250,7 @@ class RulesFormatDocTest {
     fun theDocNamesFormatVersionThree() {
         val needles =
             listOf(
-                "This document defines versions `1`, `2`, `3`, `4`, `5` and `6`",
+                "This document defines versions `1`, `2`, `3`, `4`, `5`, `6` and `7`",
                 "\"type\": \"studio\"",
                 "`curated`",
                 "`repeatGapMinutes`",
@@ -327,6 +329,25 @@ class RulesFormatDocTest {
             assertTrue(needle in flat, "missing: $needle")
         }
         assertTrue("No released build reads it yet" !in flat, "version 6 is read by this build")
+    }
+
+    // The fair walk: the section, the rules, the status, the schema and the vector file of version 7.
+    @Test
+    fun theDocDescribesFormatVersionSeven() {
+        val flat = doc.replace(Regex("\\s+"), " ")
+        assertTrue(doc.lines().any { it == "### The fair walk, version 7" }, "no fair walk section")
+        for (needle in listOf(
+            "**Version 7**",
+            "tab(g, j) = (j * JIT + jit(g)) / u(g)",
+            "`4 * u(g) * G > 3 * L`",
+            "gap(g) = floorDiv(3 * L, 5 * u(g))",
+            "channel-rules.v7.schema.json",
+            "key-order-v7.json",
+            "frozen from the first build that reads it",
+            "the group that aired **longest ago**",
+        )) {
+            assertTrue(needle in flat, "missing: $needle")
+        }
     }
 
     @Test

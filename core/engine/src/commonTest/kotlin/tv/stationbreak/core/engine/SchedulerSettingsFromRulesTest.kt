@@ -73,6 +73,25 @@ class SchedulerSettingsFromRulesTest {
         assertNotEquals(six, base.copy(formatVersion = 5, ordering = curated).toSchedulerSettings())
     }
 
+    // Version 7 (the fair walk): the file's version chooses the walk, so 6 keeps its own (frozen) and 7 has the fair
+    // one; the policy is part of the settings' equality, so a channel that moves has another day input.
+    @Test
+    fun version7CuratedMapsToTheFairWalkAndVersion6KeepsItsOwn() {
+        val curated = Ordering(OrderingMode.Curated)
+        val seven = base.copy(formatVersion = 7, ordering = curated).toSchedulerSettings()
+        val six = base.copy(formatVersion = 6, ordering = curated).toSchedulerSettings()
+        assertEquals(CuratedPolicy.PassesFair, seven.curatedPolicy)
+        assertEquals(CuratedPolicy.Passes, six.curatedPolicy)
+        assertNotEquals(six, seven)
+        assertEquals(LeftoverPolicy.Spread, seven.leftover)
+        for (mode in OrderingMode.entries - OrderingMode.Curated) {
+            val s = base.copy(formatVersion = 7, ordering = Ordering(mode)).toSchedulerSettings()
+            assertEquals(CuratedPolicy.PerDay, s.curatedPolicy, "$mode at 7")
+        }
+        val unordered = base.copy(formatVersion = 7, ordering = null).toSchedulerSettings()
+        assertEquals(CuratedPolicy.PerDay, unordered.curatedPolicy)
+    }
+
     // Version 5 (the spread day end) is the boundary switch: 5 spreads the day's leftover time, 1 to 4 gather it.
     @Test
     fun version5MapsToSpreadAndOlderToGather() {

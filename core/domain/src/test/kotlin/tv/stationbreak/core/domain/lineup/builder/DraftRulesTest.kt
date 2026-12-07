@@ -48,24 +48,24 @@ class DraftRulesTest {
     ) = DraftRules.fromRules(rules, number) { it.key }
 
     @Test
-    fun aDefaultDraftWritesShuffleWithCaps3And1AndVersion6() {
+    fun aDefaultDraftWritesShuffleWithCaps3And1AndVersion7() {
         val rules = toRules(draft())
 
         assertEquals(2, rules.requiredVersion)
-        assertEquals(6, rules.formatVersion, "a new channel has the floor of 6 (ADR-0034)")
+        assertEquals(7, rules.formatVersion, "a new channel has the floor of 6 (ADR-0034)")
         assertEquals(OrderingMode.Shuffle, rules.orderingMode)
         assertEquals(3, rules.effectiveCaps?.series)
         assertEquals(1, rules.effectiveCaps?.film)
     }
 
     @Test
-    fun inOrderWritesNoCapsAndVersion6() {
+    fun inOrderWritesNoCapsAndVersion7() {
         val rules = toRules(draft(order = PlayOrder.InOrder))
 
         assertEquals(OrderingMode.InOrder, rules.orderingMode)
         assertNull(rules.ordering?.caps)
         assertEquals(2, rules.requiredVersion)
-        assertEquals(6, rules.formatVersion, "a new channel has the floor of 6 (ADR-0034)")
+        assertEquals(7, rules.formatVersion, "a new channel has the floor of 6 (ADR-0034)")
     }
 
     private val keptRules =

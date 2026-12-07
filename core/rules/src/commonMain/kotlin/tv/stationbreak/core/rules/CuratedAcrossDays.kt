@@ -9,7 +9,7 @@ package tv.stationbreak.core.rules
  * Version 6 is a behaviour version, like 5: it knows the fields of version 5, and `ChannelRules.requiredVersion`
  * never reports it. `ChannelRules.writeVersion` keeps a file that says 6 at 6. Once [WRITES_FORMAT_6] is true, every
  * new rules (a new channel, a copy, a resolved starter) is written at 6, and a channel that passes the move test
- * ([FormatSixMove]) is moved to 6 once.
+ * ([FormatSevenMove]) is moved to 6 once.
  */
 object CuratedAcrossDays {
     /** The first format version that plays `curated` in passes. */

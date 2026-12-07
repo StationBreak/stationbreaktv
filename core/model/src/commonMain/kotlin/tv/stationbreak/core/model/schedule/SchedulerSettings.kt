@@ -26,8 +26,8 @@ import tv.stationbreak.core.model.Seed
  * @property curated the tunables of the `curated` order: set exactly when [orderingMode] is `Curated`, so no other
  *   mode carries numbers it never reads
  * @property curatedPolicy how a `curated` day is laid out ([CuratedPolicy]). Rules that say `formatVersion` 6
- *   and order `curated` set [CuratedPolicy.Passes]; nothing in this build writes 6 yet. It is a property of this class,
- *   so it is part of equality and of the stored day's input.
+ *   and order `curated` set [CuratedPolicy.Passes], 7 or more [CuratedPolicy.PassesFair]. It is a property of this
+ *   class, so it is part of equality and of the stored day's input.
  * @property startMinuteOfDay when the broadcast day starts: minutes after midnight on the channel's clock, 0..1439.
  * @property leftover where the time left at the end of a broadcast day goes ([LeftoverPolicy]): `Spread` for rules
  *   that say `formatVersion` 5 or more, `Gather` otherwise.
@@ -139,10 +139,17 @@ enum class LeftoverPolicy {
  * - [PerDay]: each day is its own walk from the day's seed (rules `formatVersion` 3 to 5).
  * - [Passes]: the channel plays passes of its pool, a pure function of the epoch index (rules `formatVersion` 6), when
  *   the pass is longer than 1.5 epochs; a shorter pool keeps the per-day walk.
+ * - [PassesFair]: the same passes with the fair walk (rules `formatVersion` 7,
+ *   docs/adr/0035-curated-fair-walk-format-7.md); version 6 keeps its own walk.
  */
 enum class CuratedPolicy {
     PerDay,
     Passes,
+    PassesFair,
+    ;
+
+    /** True for the policies that play passes, whichever walk. */
+    val playsPasses: Boolean get() = this != PerDay
 }
 
 /**

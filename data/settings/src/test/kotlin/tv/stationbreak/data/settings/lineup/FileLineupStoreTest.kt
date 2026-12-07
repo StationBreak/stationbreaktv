@@ -140,7 +140,7 @@ class FileLineupStoreTest {
 
     private fun markerPath(account: LibraryAccount): String {
         val user = account.user.value
-        return files.held.keys.single { it.endsWith(".move") && it.contains(user) }
+        return files.held.keys.single { it.endsWith(".move7") && it.contains(user) }
     }
 
     @Test
@@ -199,13 +199,29 @@ class FileLineupStoreTest {
             assertNull(store.moveMarker(LibraryAccount(ServerId("x"), UserId("y")), start))
         }
 
+    // ADR-0035: the marker of format 7 is its own file, so a TV that wrote the marker of format 6 records a new one at
+    // the first start of the build that writes 7, and forgetting the account removes both.
     @Test
-    fun forgetRemovesTheMarkerAndTheRules6Copy() =
+    fun theMarkerOfFormat7IsNotTheMarkerOfFormat6() =
+        runBlocking {
+            assertTrue(store.save(one, byteArrayOf(1)))
+            files.held["$serverA/$userOne.json.move"] = (MoveMarkerClock.FLOOR_MS + day).toString().encodeToByteArray()
+            val recorded = store.moveMarker(one, start)!!
+            assertEquals("the old marker does not stand for the new one", start, recorded)
+            assertTrue("the old marker is left where it is", files.held.keys.any { it.endsWith(".move") })
+            assertTrue(store.forget(one))
+            assertTrue(files.held.keys.none { it.contains(one.user.value) })
+        }
+
+    @Test
+    fun forgetRemovesTheMarkerAndTheRulesCopies() =
         runBlocking {
             assertTrue(store.save(one, byteArrayOf(1)))
             store.moveMarker(one, start)
             assertTrue(store.keepCopy(one, "v8-rules6"))
+            assertTrue(store.keepCopy(one, "v8-rules7"))
             assertTrue(files.held.keys.any { it.endsWith("v8-rules6.bak") })
+            assertTrue(files.held.keys.any { it.endsWith("v8-rules7.bak") })
             assertTrue(store.forget(one))
             assertTrue(files.held.keys.none { it.contains(one.user.value) })
         }

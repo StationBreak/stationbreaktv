@@ -4,13 +4,14 @@ package tv.stationbreak.core.engine.lineup
 import tv.stationbreak.core.engine.toSchedulerSettings
 import tv.stationbreak.core.rules.ChannelRules
 
-// The move marker (ADR-0034): when a channel the planner never re-resolves reads as rules format 6. The marker is the
-// instant of the first start of the release that writes 6 on this TV: kept outside the lineup (the service entry holds
-// it), so it is a parameter here, never a field of the lineup. Null: no marker known, so nothing moves.
+// The move marker (ADR-0035, ADR-0034 for the move to 6): when a channel the planner never re-resolves reads as rules
+// format 7. The marker is the instant of the first start of the release that writes 7 on this TV: kept outside the
+// lineup (the service entry holds it), so it is a parameter here, never a field of the lineup. Null: no marker known,
+// so nothing moves.
 
 /**
  * [rules] of a channel the planner never re-resolves (a custom channel, an edited starter) as it airs on the day that
- * starts at [dayStartMs] (ADR-0034, the move marker): at format 6 for a day that starts after [moveMarkerMs]
+ * starts at [dayStartMs] (ADR-0035, the move marker): at format 7 for a day that starts after [moveMarkerMs]
  * when they pass the move test, else as they are. A pure function of the stored rules, the marker and the day; no
  * marker moves nothing.
  */
@@ -20,7 +21,7 @@ fun movedFor(
     dayStartMs: Long,
 ): ChannelRules {
     val marker = moveMarkerMs
-    return if (marker != null && dayStartMs > marker) rules.atFormat6 else rules
+    return if (marker != null && dayStartMs > marker) rules.atFormat7 else rules
 }
 
 /**
@@ -38,7 +39,7 @@ fun rulesAt(
         is ChannelSource.Leftovers, is ChannelSource.Unusable -> null
     }
 
-// The format 6 move (ADR-0034): a custom channel, or an edited starter, at 1 to 5 that passes the move test, once the
+// The format 7 move (ADR-0035): a custom channel, or an edited starter, at 1 to 6 that passes the move test, once the
 // day it is on has started after the marker. The day is the channel's own (its rules' timing).
 internal fun LineupChannel.movedSource(
     nowMs: Long,
@@ -53,7 +54,7 @@ internal fun LineupChannel.movedSource(
         }
     val started = rules?.let { dayStartOrNull(it, nowMs) }
     if (rules == null || started == null || started <= marker) return source
-    val moved = rules.atFormat6
+    val moved = rules.atFormat7
     return when {
         moved === rules -> source
         source is ChannelSource.Starter -> source.copy(rules = moved)

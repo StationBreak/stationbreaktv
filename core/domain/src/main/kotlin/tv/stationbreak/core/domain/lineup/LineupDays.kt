@@ -45,7 +45,6 @@ import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.CollectionNames
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.RuleSnapshot
-import tv.stationbreak.core.model.schedule.CuratedPolicy
 import tv.stationbreak.core.model.schedule.FilmCollections
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.SchedulerSettings
@@ -1307,7 +1306,7 @@ internal class LineupDays(
         // A repaired day whose cut-off is not read: no build, and it claims nothing (no leftovers day is built then).
         private fun unbuiltDay(s: Scheduled): ChannelDay {
             // A day that plays passes needs its keeps for its period, which only a build gives ([cutsAndUnbuilt]).
-            require(s.settings.curatedPolicy != CuratedPolicy.Passes) { "A day that plays passes is built" }
+            require(!s.settings.curatedPolicy.playsPasses) { "A day that plays passes is built" }
             epochPools[s] = emptyList()
             return dayOf(s, emptyList(), NO_FILMS, null, TitleKeeps.NONE, NO_WEIGHTS, null).unbuilt()
         }

@@ -36,14 +36,14 @@ interface LineupStore {
      * Keeps a copy of the account's file as it stands, for the upgrade to a newer lineup version (or, with the tag
      * `repairs-unreadable`, before a file whose repair record did not read is written without it): the bytes go to a
      * second file named for [tag]: `v1` and `v2` for the upgrade of a version 1 or 2 file to 3, `v3` for the upgrade of
-     * 3 to 4, and `v{from}-to{to}` (`v3-to5`, `v4-to5`) for every other pair, and `v<N>-rules6` (N the version of the
-     * file as it stands) before the first save that holds rules at format 6 (ADR-0034). It is written like any save
-     * and never moved, so the lineup stays readable whatever happens. A copy already there is left as it is (first
-     * write wins), so a `-to` copy kept at a first 3 to 5 save can be months old after a reset back to 3 and a later
-     * 3 to 5 save. It is not a set-aside copy: nothing prunes it, and only
+     * 3 to 4, and `v{from}-to{to}` (`v3-to5`, `v4-to5`) for every other pair, and `v<N>-rules6` and `v<N>-rules7`
+     * (N the version of the file as it stands) before the first save that holds rules at format 6 (ADR-0034) or 7
+     * (ADR-0035). It is written like any save and never moved, so the lineup stays readable whatever happens. A copy
+     * already there is left as it is (first write wins), so a `-to` copy kept at a first 3 to 5 save can be months old
+     * after a reset back to 3 and a later 3 to 5 save. It is not a set-aside copy: nothing prunes it, and only
      * [forget] removes it. True when the copy exists afterwards or there was no file to copy; false for a tag that is
-     * neither `v` and digits (optionally `-to` and digits, or `-rules6`) nor `repairs-unreadable`, an account that can
-     * have no file,
+     * neither `v` and digits (optionally `-to` and digits, `-rules6` or `-rules7`) nor `repairs-unreadable`, an
+     * account that can have no file,
      * or a write that failed.
      */
     suspend fun keepCopy(
@@ -52,14 +52,14 @@ interface LineupStore {
     ): Boolean
 
     /**
-     * The account's move marker (ADR-0034): the instant of this TV's first start of the release that writes rules
-     * format 6, kept durably next to, but outside, the lineup file (so an older build ignores it). The first call
-     * records [nowMs] and returns it; every later call returns that same instant, so it is deterministic across
-     * restarts. A stored instant that is not [MoveMarkerClock.kept] (junk, or before the build date) is replaced;
-     * one in the future is kept, so nothing moves until the clock reaches it. Null when it cannot be read or written,
-     * for an account that can have no file, and while [nowMs] is before the build date (the clock is wrong: nothing
-     * is recorded, the next start asks again). Null means no marker: nothing moves, which
-     * fails closed. Never throws.
+     * The account's move marker (ADR-0035, and ADR-0034 for 6): the instant of this TV's first start of the release
+     * that writes rules format 7, kept durably next to, but outside, the lineup file (so an older build ignores it).
+     * The first call records [nowMs] and returns it; every later call returns that same instant, so it is
+     * deterministic across restarts. A stored instant that is not [MoveMarkerClock.kept] (junk, or before the build
+     * date) is replaced; one in the future is kept, so nothing moves until the clock reaches it. Null when it cannot
+     * be read or written, for an account that can have no file, and while [nowMs] is before the build date (the clock
+     * is wrong: nothing is recorded, the next start asks again). Null means no marker: nothing moves, which fails
+     * closed. Never throws.
      */
     suspend fun moveMarker(
         account: LibraryAccount,
@@ -75,15 +75,15 @@ interface LineupStore {
 }
 
 /**
- * What a move marker may be (ADR-0034): not before the build that first writes format 6 existed ([FLOOR_MS], so a
+ * What a move marker may be (ADR-0035): not before the build that first writes format 7 existed ([FLOOR_MS], so a
  * clock that read 1970 at the first start is never recorded). A store keeps a marker at or above the floor as it is,
  * one in the future included: a clock that ran ahead at the first start only delays the move (nothing moves while
  * the clock is behind it, which fails closed), and replacing it could move a day that has aired. It replaces a value
  * that is not a number or is below the floor.
  */
 object MoveMarkerClock {
-    /** 2026-12-04T00:00:00Z: the day this release was built; no first start is earlier. */
-    const val FLOOR_MS: Long = 1_796_342_400_000L
+    /** 2026-12-06T00:00:00Z: the day this release was built; no first start is earlier. */
+    const val FLOOR_MS: Long = 1_796_515_200_000L
 
     /** Whether a stored [markerMs] stays as it is. */
     fun kept(markerMs: Long): Boolean = markerMs >= FLOOR_MS

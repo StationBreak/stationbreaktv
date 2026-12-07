@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
-"""Reference for rules format version 6, curated passes (docs/adr/0034-curated-passes-format-6.md).
+"""Reference for rules format version 6, curated passes (docs/adr/0034-curated-passes-format-6.md), and version 7, the
+fair walk (docs/adr/0035-curated-fair-walk-format-7.md).
 
-Writes docs/rules-format/vectors/key-order-v6.json, lineup-v6.json and repair-tail-v6.json, and the Kotlin copies the
+Writes docs/rules-format/vectors/key-order-v6.json, lineup-v6.json, repair-tail-v6.json and key-order-v7.json, and the Kotlin copies the
 scheduler tests read (core/scheduler/src/commonTest/.../vectors/*VectorFile.kt).
 
 The model is written from docs/rules-format.md ("Curated passes, version 6", "curated", "The regular layout", "The
@@ -19,6 +20,7 @@ Usage:
 from __future__ import annotations
 
 import json
+from fractions import Fraction
 import random
 import pathlib
 import sys
@@ -35,6 +37,7 @@ MAX_FIT = 64
 MS_MIN = 60_000
 MS_HOUR = 3_600_000
 ITEM_LIMIT = 1 << 24
+JIT = 5_400_000
 
 # --- primitives -------------------------------------------------------------------------------------------------------
 
@@ -252,20 +255,39 @@ class WalkGroup:
         self.queue, self.fixed = queue, fixed
         self.next = 0
         self.last = None
-        self.pass_ = ((key % 5_400_000) * 6) // weight
+        self.pass_ = ((key % JIT) * 6) // weight
         self.units = len(fixed) if fixed is not None else len(queue)
+        self.gap = None
 
 
-def walk(groups, st: Settings, trace=None):
-    """The walk of `curated`, steps 4 and 5; `fixed` groups (version 6) take their runs from a list."""
+def fair_gap(units: int, length: int, gap_ms: int) -> int:
+    """Version 7: a group that needs more than 0.75 * L between its turns spreads at 0.6 * L / u instead."""
+    return (3 * length) // (5 * units) if 4 * units * gap_ms > 3 * length else gap_ms
+
+
+def tab_num(g: WalkGroup) -> int:
+    """Version 7: the numerator j * JIT + jit of the tab of the group's next run."""
+    return g.next * JIT + g.key % JIT
+
+
+def walk(groups, st: Settings, trace=None, fair_length=None):
+    """The walk of `curated`, steps 4 and 5; `fixed` groups (version 6) take their runs from a list.
+
+    fair_length is None for the walk of version 6 and the pass length L for the fair walk of version 7 (exact fractions
+    for the tab, and a gap for each group)."""
+    fair = fair_length is not None
+    for g in groups:
+        g.gap = fair_gap(g.units, fair_length, st.gap_ms) if fair else st.gap_ms
+    tab = (lambda x: Fraction(tab_num(x), x.units)) if fair else (lambda x: x.pass_)
     clock, runs = 0, []
     while any(g.next < g.units for g in groups):
         live = [g for g in groups if g.next < g.units]
-        ready = [g for g in live if g.last is None or clock - g.last >= st.gap_ms]
+        ready = [g for g in live if g.last is None or clock - g.last >= g.gap]
         if ready:
-            g = min(ready, key=lambda x: (x.pass_, x.key, x.id.encode("ascii")))
+            g = min(ready, key=lambda x: (tab(x), x.key, x.id.encode("ascii")))
         else:
-            g = min(live, key=lambda x: (x.last, x.pass_, x.key, x.id.encode("ascii")))
+            g = min(live, key=lambda x: (x.last, tab(x), x.key, x.id.encode("ascii")))
+        before = tab_num(g) if fair else g.pass_
         if g.fixed is not None:
             run = g.fixed[g.next]
             g.next += 1
@@ -279,9 +301,9 @@ def walk(groups, st: Settings, trace=None):
                 run = [x]
                 g.next += 1
         slot = st.slot(run_rt(run))
-        before = g.pass_
         g.last = clock
-        g.pass_ += (run_rt(run) * 6) // g.weight
+        if not fair:
+            g.pass_ += (run_rt(run) * 6) // g.weight
         if trace is not None:
             trace.append(
                 {
@@ -292,7 +314,7 @@ def walk(groups, st: Settings, trace=None):
                     "run": [i.id for i in run],
                     "slot": slot,
                     "passBefore": before,
-                    "passAfter": g.pass_,
+                    "passAfter": tab_num(g) if fair else g.pass_,
                 }
             )
         clock += slot
@@ -409,7 +431,7 @@ def plan_of(st: Settings, pool, n: int, franchises: dict, weights: dict, keeps: 
         g["key"], g["start"], g["rotated"] = key, start, rotated * g["weight"]
         wg.append(WalkGroup(g["id"], key, g["weight"], g["kind"], fixed=g["rotated"]))
     plan.groups = gl
-    plan.cycle = [r for r in walk(wg, st, plan.trace) if st.slot(run_rt(r)) <= E]
+    plan.cycle = [r for r in walk(wg, st, plan.trace, length if st.version >= 7 else None) if st.slot(run_rt(r)) <= E]
     q = [0]
     for r in plan.cycle:
         q.append(q[-1] + st.slot(run_rt(r)))
@@ -1131,7 +1153,7 @@ def lineup_json():
     }
 
 
-def key_order_json():
+def key_order_json(version=6):
     items, franchises, weights, names = base_pool()
     vectors = []
     mh = []
@@ -1141,7 +1163,7 @@ def key_order_json():
     ]
     for a, b in samples:
         mh.append({"a": u64(a), "b": u64(b), "high": u64(mul_high(a, b))})
-    st = Settings(seed=20791, aligned=True)
+    st = Settings(seed=20791, aligned=True, version=version)
     odd, O = series_items(7, 7, 20 * MS_MIN, 0x77)
 
     def vec(name, note, st, items, n, franchises, weights, keeps):
@@ -1183,6 +1205,15 @@ def key_order_json():
                     "start": str(g["start"]),
                     "runs": [[i.id for i in r] for r in g["runs"]],
                     "rotated": [[i.id for i in r] for r in g["rotated"]],
+                    **(
+                        {
+                            "jitter": str(g["key"] % JIT),
+                            "units": len(g["rotated"]),
+                            "gapMs": str(fair_gap(len(g["rotated"]), plan.length, st.gap_ms)),
+                        }
+                        if version >= 7
+                        else {}
+                    ),
                 }
                 for g in plan.groups
             ],
@@ -1203,10 +1234,36 @@ def key_order_json():
         }
 
     vectors.append(vec("aligned, weights 1 to 3, a franchise and an odd tail", "Weights 2 and 3 repeat a group's run list; each rotation starts at mulHigh(key, runCount).", st, items, 20791, franchises, weights, {}))
-    vectors.append(vec("off the grid, the same pool one pass on", "p changes, so every key and rotation changes; runs do not.", Settings(seed=20791, aligned=False), items, 20791 + 5, franchises, weights, {}))
+    vectors.append(vec("off the grid, the same pool one pass on", "p changes, so every key and rotation changes; runs do not.", Settings(seed=20791, aligned=False, version=version), items, 20791 + 5, franchises, weights, {}))
     filler = films(0x78, [95, 101, 87, 110, 93, 118, 99, 104, 91, 120, 85, 97, 106, 112, 89, 100, 94, 108, 96, 103, 111, 98])
-    vectors.append(vec("a weight-2 odd series: the single run is not paired across the copy boundary", "Runs [e1 e2] [e3 e4] [e5 e6] [e7]; the list is repeated twice, so e7 is followed by [e1 e2] (rotated), never paired with it.", Settings(seed=9, aligned=False), odd + filler, 20800, {}, {O: 2}, {}))
-    vectors.append(vec("forty one-hour films: every group has one run", "A group with one run: mulHigh(key, 1) is 0 for every key, so a rotation never moves it; the order is the walk's alone.", Settings(seed=1, aligned=False), films(0x30, [60] * 40), 20800, {}, {}, {}))
+    vectors.append(vec("a weight-2 odd series: the single run is not paired across the copy boundary", "Runs [e1 e2] [e3 e4] [e5 e6] [e7]; the list is repeated twice, so e7 is followed by [e1 e2] (rotated), never paired with it.", Settings(seed=9, aligned=False, version=version), odd + filler, 20800, {}, {O: 2}, {}))
+    vectors.append(vec("forty one-hour films: every group has one run", "A group with one run: mulHigh(key, 1) is 0 for every key, so a rotation never moves it; the order is the walk's alone.", Settings(seed=1, aligned=False, version=version), films(0x30, [60] * 40), 20800, {}, {}, {}))
+    if version >= 7:
+        # A deep series (60 half-hour episodes) among a few films, in a pass of about 4 days: its 60 turns need 180 hours
+        # of gap in a pass of about 100, so it is saturated and its gap is 0.6 * L / u. Two weight-2 films sit half a pass
+        # apart. A second case keeps every gap at 3 hours (nothing saturated) so a vector sees both sides of the rule.
+        deep, D7 = series_items(9, 60, 30 * MS_MIN, 0x99)
+        pool7 = deep + films(0x70, [95, 105, 88, 112, 99, 101, 93, 107, 90, 115, 97, 103])
+        vectors.append(vec("a saturated deep series: its gap is 0.6 * L / u", "u * 3h is above 0.75 L for the series, so its gap is floorDiv(3 L, 5 u); the films keep 3 hours.", Settings(seed=7, aligned=False, version=version), pool7, 20800, {}, {pool7[-1].id: 2, pool7[-2].id: 2}, {}))
+        loose7 = films(0x71, [92, 101, 87, 110, 95, 104, 98, 113, 89, 106, 94, 100, 91, 108, 96, 102, 99, 111, 86, 105, 97, 103, 93, 109, 88, 107, 90, 112])
+        vectors.append(vec("nothing saturated: every gap is the tuning's", "Every group has few turns, so no group needs more than 0.75 L between its turns and every gap is 3 hours.", Settings(seed=8, aligned=True, version=version), loose7, 20801, {}, {loose7[0].id: 2}, {}))
+    desc7 = (
+        "Version 7 curated passes, the fair walk: the groups and walk of a pass (docs/rules-format.md, The fair walk, version 7). "
+        "The geometry, keys, runs and rotations are those of key-order-v6.json (a version 7 pass differs in the walk alone). "
+        "mulHigh: as in key-order-v6.json. vectors: items, seed, n and the pass geometry as in key-order-v6.json, with the "
+        "pass walked as a file that says 7. groups, in group ID order: kind, weight, key, runCount, start, runs, rotated, and "
+        "for version 7 jitter (key mod 5400000), units (u = weight * runCount, the length of rotated) and gapMs (the effective "
+        "repeat gap: the tuning's, or floorDiv(3 L, 5 u) when 4 u G > 3 L). cycle is the emitted runs without the left-out "
+        "ones. walk lists every step as key-order-v6.json does, where passBefore and passAfter are the numerators "
+        "j * 5400000 + jitter of the chosen group's tab before and after its turn (the tab is that numerator over units, "
+        "compared exactly by cross multiplication)."
+    )
+    src7 = (
+        "scripts/rules-format/curated_passes_vectors.py: written from the text of docs/rules-format.md with exact fractions; "
+        "the author had read the Kotlin walk first, so the independence is partial."
+    )
+    if version >= 7:
+        return {"description": desc7, "source": src7, "mulHigh": mh, "vectors": vectors}
     return {
         "description": (
             "Version 6 curated passes: the groups, runs and walk of a pass (docs/rules-format.md, Curated passes, version 6). "
@@ -1285,6 +1342,7 @@ def main(root: pathlib.Path):
     files = {
         "lineup-v6.json": ("LineupV6VectorFile", lineup_json()),
         "key-order-v6.json": ("KeyOrderV6VectorFile", key_order_json()),
+        "key-order-v7.json": ("KeyOrderV7VectorFile", key_order_json(7)),
     }
     tails = repair_tail_json()
     files["repair-tail-v6.json"] = ("RepairTailV6VectorFile", {

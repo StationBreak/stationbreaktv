@@ -89,6 +89,6 @@ class InMemoryLineupStore : LineupStore {
     }
 
     private companion object {
-        val TAG = Regex("v[0-9]+(-to[0-9]+|-rules6)?|repairs-unreadable")
+        val TAG = Regex("v[0-9]+(-to[0-9]+|-rules[67])?|repairs-unreadable")
     }
 }

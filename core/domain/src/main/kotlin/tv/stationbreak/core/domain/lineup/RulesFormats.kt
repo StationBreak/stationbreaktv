@@ -19,10 +19,11 @@ data class RulesFormats(
     val v4: Int = 0,
     val v5: Int = 0,
     val v6: Int = 0,
+    val v7: Int = 0,
     val upgraded: Int = 0,
 ) {
     /** The log line, logged under the `Lineup` tag. */
-    fun line(): String = "rules formats v1=$v1 v2=$v2 v3=$v3 v4=$v4 v5=$v5 v6=$v6 upgraded=$upgraded"
+    fun line(): String = "rules formats v1=$v1 v2=$v2 v3=$v3 v4=$v4 v5=$v5 v6=$v6 v7=$v7 upgraded=$upgraded"
 
     internal companion object {
         /** The rules files of [lineup] counted by version, and [upgraded] as its load said. */
@@ -30,7 +31,7 @@ data class RulesFormats(
             lineup: Lineup,
             upgraded: Int,
         ): RulesFormats {
-            // A reader only gives 1 to 6.
+            // A reader only gives 1 to 7.
             val counts =
                 lineup.channels
                     .flatMap { rulesOf(it.source) }
@@ -43,6 +44,7 @@ data class RulesFormats(
                 counts.of(V4),
                 counts.of(V5),
                 counts.of(V6),
+                counts.of(V7),
                 upgraded,
             )
         }
@@ -62,5 +64,6 @@ data class RulesFormats(
         private const val V4 = 4
         private const val V5 = 5
         private const val V6 = 6
+        private const val V7 = 7
     }
 }

@@ -3,7 +3,6 @@ package tv.stationbreak.core.scheduler
 
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.OrderingMode
-import tv.stationbreak.core.model.schedule.CuratedPolicy
 import tv.stationbreak.core.model.schedule.FilmCollections
 import tv.stationbreak.core.model.schedule.LeftoverPolicy
 import tv.stationbreak.core.model.schedule.ScheduleBlock
@@ -156,7 +155,7 @@ internal fun buildDayCounting(
     periodKeeps: TitleKeeps = keeps,
 ): Day {
     require(items.size < MAX_ITEMS) { "At most ${MAX_ITEMS - 1} items may be given, got ${items.size}" }
-    require(settings.curatedPolicy != CuratedPolicy.Passes || items.size < CuratedPasses.ITEM_LIMIT) {
+    require(!settings.curatedPolicy.playsPasses || items.size < CuratedPasses.ITEM_LIMIT) {
         "At most ${CuratedPasses.ITEM_LIMIT - 1} items may be given to a curated day, got ${items.size}"
     }
     val start = Epochs.epochStart(settings, n)

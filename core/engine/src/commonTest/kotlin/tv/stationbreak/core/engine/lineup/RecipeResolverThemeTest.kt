@@ -95,11 +95,11 @@ class RecipeResolverThemeTest {
     }
 
     @Test
-    fun aThemedRecipeNeedsFormatThreeIsWrittenAt6AndCurated() {
+    fun aThemedRecipeNeedsFormatThreeIsWrittenAt7AndCurated() {
         val filters = Filters(genres = listOf("Comedy"), null, null, null, null, null, tags = listOf("tag a"))
         val rules = resolve(themed(Theme(emptyList(), emptyList(), FormatPromise.Films, false), filters = filters))
         assertEquals(3, rules.requiredVersion)
-        assertEquals(6, rules.formatVersion)
+        assertEquals(7, rules.formatVersion)
         assertEquals(OrderingMode.Curated, rules.orderingMode)
         assertEquals(filters, rules.filters)
     }
@@ -108,21 +108,21 @@ class RecipeResolverThemeTest {
     // has passed, and the floor of 6 is over both, so it is at 6 (studio fold 2) either way; so is one without a
     // studio feature.
     @Test
-    fun aStudioStarterIsWrittenAt6WhateverTheGate() {
+    fun aStudioStarterIsWrittenAt7WhateverTheGate() {
         val theme = Theme(listOf(Anchor(AnchorKind.Studio, NameMatcher.Exact("Studio A"))), emptyList(), null, false)
         val recipe = themed(theme)
         val names = LibraryNames(library, collectionNames)
         val before = RecipeResolver.resolve(recipe, SERVER, 0, collectionNames, names, gatePassed = false)
         assertTrue(before.sources.any { it is Source.Studio })
-        assertEquals(6, before.formatVersion)
+        assertEquals(7, before.formatVersion)
         assertEquals(3, before.writeVersion(previousVersion = null, gatePassed = false), "ADR-0026's alone")
         val after = RecipeResolver.resolve(recipe, SERVER, 0, collectionNames, names, gatePassed = true)
-        assertEquals(6, after.formatVersion)
+        assertEquals(7, after.formatVersion)
         assertEquals(after, resolve(recipe), "the app's default")
         assertEquals(before, after, "the gate changes nothing")
         val plain = themed(Theme(emptyList(), emptyList(), FormatPromise.Films, false))
         val plainAfter = RecipeResolver.resolve(plain, SERVER, 0, collectionNames, names, gatePassed = true)
-        assertEquals(6, plainAfter.formatVersion)
+        assertEquals(7, plainAfter.formatVersion)
     }
 
     // What the rules take in the lineup file: the rules text as a JSON string.
@@ -203,7 +203,7 @@ class RecipeResolverThemeTest {
         val plain = recipeOf("plain", 110, hints = listOf("box set 2"))
         val rules = resolve(plain)
         assertEquals(1, rules.requiredVersion)
-        assertEquals(6, rules.formatVersion, "written at the floor")
+        assertEquals(7, rules.formatVersion, "written at the floor")
         assertEquals(plain.sources + Source.Collection(idOf(4)), rules.sources)
         assertNull(rules.ordering)
         assertNull(rules.filters)

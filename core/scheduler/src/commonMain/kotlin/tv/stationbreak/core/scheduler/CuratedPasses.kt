@@ -11,7 +11,7 @@ import tv.stationbreak.core.model.schedule.SchedulerSettings
 import tv.stationbreak.core.model.schedule.TitleKeeps
 
 /**
- * Curated passes (rules format 6; docs/rules-format.md, "Curated passes, version 6", and
+ * Curated passes (rules format 6, and 7 with the fair walk; docs/rules-format.md, "Curated passes, version 6", and
  * docs/adr/0034-curated-passes-format-6.md). A day is a pure function of the settings, the pool, the side inputs and
  * the epoch index: nothing is stored, and day `n + 1` never needs day `n`.
  */
@@ -59,8 +59,8 @@ internal object CuratedPasses {
     )
 
     /**
-     * The plan of day [n], or null when the day is laid out the version 5 way: the policy is not
-     * [CuratedPolicy.Passes], or the pass is 1.5 epochs or shorter. [pool] is the pool of the day after the trim
+     * The plan of day [n], or null when the day is laid out the version 5 way: the policy is
+     * [CuratedPolicy.PerDay], or the pass is 1.5 epochs or shorter. [pool] is the pool of the day after the trim
      * window; [keeps] are the same keeps, which only the period reads. [onStep] is a test seam (see [walkGroups]).
      */
     @Suppress("LongParameterList") // The day's inputs, one for one, and the test seam.
@@ -72,7 +72,7 @@ internal object CuratedPasses {
         keeps: TitleKeeps,
         onStep: ((WalkStep) -> Unit)? = null,
     ): Plan? {
-        if (settings.curatedPolicy != CuratedPolicy.Passes) return null
+        if (!settings.curatedPolicy.playsPasses) return null
         val pairUpToMs = checkNotNull(settings.curated) { "The curated order needs its tuning" }.pairUpToMs
         val epochMs = settings.epochMs
         val passGroups = passGroups(settings, pool, groups, pairUpToMs)
@@ -107,7 +107,8 @@ internal object CuratedPasses {
         val passSeed = Epochs.seedN(Seed(settings.seed.value xor TAG), pass)
         val walk = ArrayList<WalkGroup>(passGroups.size)
         for (group in passGroups) walk.add(walkGroupOf(group, passSeed))
-        val cycle = walkGroups(walk, settings, onStep).filter { Timeline.slotMs(settings, it) <= epochMs }
+        val fairPassMs = length.takeIf { settings.curatedPolicy == CuratedPolicy.PassesFair }
+        val cycle = walkGroups(walk, settings, onStep, fairPassMs).filter { Timeline.slotMs(settings, it) <= epochMs }
         return Plan(cycle, Timeline.startRunAt(settings, cycle, pos), length, rung, periods, pass, pos, walk)
     }
 

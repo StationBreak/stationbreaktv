@@ -1,6 +1,6 @@
 # Channel rules format
 
-> Version 1 — final (2026-10-16), amended once on 2026-10-19 (see Changes to version 1). Version 2 — final (2026-11-02): it adds features to version 1 and leaves version 1 unchanged (see Format version). Version 3 (2026-11-03): it adds features to version 2 and leaves versions 1 and 2 unchanged. Version 4 (2026-11-13): it adds no field and changes only how a studio name matches (studio fold 2, see Studio names). Version 5 (2026-11-13): it adds no field, keeps studio fold 2, and spreads the end of the day as breaks (see The spread end of the day). Version 6 (2026-12-04, ADR-0034): it adds no field, keeps everything version 5 does, and changes how a `curated` channel with a pool of more than 1.5 epochs plays (see Curated passes, version 6). Any later change that alters a lineup needs `formatVersion` 7.
+> Version 1 — final (2026-10-16), amended once on 2026-10-19 (see Changes to version 1). Version 2 — final (2026-11-02): it adds features to version 1 and leaves version 1 unchanged (see Format version). Version 3 (2026-11-03): it adds features to version 2 and leaves versions 1 and 2 unchanged. Version 4 (2026-11-13): it adds no field and changes only how a studio name matches (studio fold 2, see Studio names). Version 5 (2026-11-13): it adds no field, keeps studio fold 2, and spreads the end of the day as breaks (see The spread end of the day). Version 6 (2026-12-04, ADR-0034): it adds no field, keeps everything version 5 does, and changes how a `curated` channel with a pool of more than 1.5 epochs plays (see Curated passes, version 6). Version 7 (2026-12-06, ADR-0035): it adds no field, keeps everything version 6 does, and changes only the walk that orders a curated pass (see The fair walk, version 7). Any later change that alters a lineup needs `formatVersion` 8.
 
 This document defines the file that describes one StationBreak channel. It is written for a developer who has never seen
 this repository and who wants to build another client (Roku, Apple TV, a web tool) that shows the same lineup as the
@@ -50,7 +50,7 @@ The top-level fields:
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `formatVersion` | yes, no default | Whole number, 1 or more. The version of this format: `1` to `6` (see Format version). |
+| `formatVersion` | yes, no default | Whole number, 1 or more. The version of this format: `1` to `7` (see Format version). |
 | `name` | no | The channel's display name. |
 | `seed` | yes, no default | The channel's random seed, as a decimal string. |
 | `sources` | yes, no default | List of sources: what can air. At least 1. |
@@ -106,7 +106,7 @@ holds a secret and never causes a client to fetch a URL.
 
 ## Format version
 
-`formatVersion` is a whole number of 1 or more. This document defines versions `1`, `2`, `3`, `4`, `5` and `6`.
+`formatVersion` is a whole number of 1 or more. This document defines versions `1`, `2`, `3`, `4`, `5`, `6` and `7`.
 
 **Version 2 is final** (2026-11-02), with its independently computed vectors. The owner accepted the one known cost of its
 layout, that the planned end of a day may be played again at the start of the next (issue #546), rather than change the layout
@@ -158,7 +158,21 @@ to what a file that says 6 means is a new format version. A build that reads up 
 when, is the release rule of ADR-0034: the Fire app writes 6 for every new channel, every starter and, once, every
 channel that passes the move test, in the release that reads it.
 
-A later change that alters a lineup needs `formatVersion` 7.
+**Version 7** (2026-12-06, `docs/adr/0035-curated-fair-walk-format-7.md`) has exactly the fields of version 6 and adds none.
+Everything this document says of a file that says 6 holds for a file that says 7 (passes, weight copies, the rotation, the
+period, the end of the day, tails), except one thing: the walk that orders a pass. In a file that says 7 a group's turn is
+decided by the **fraction of its own runs already played**, not by the airtime it has had, and a group that cannot keep the
+repeat gap in a pass keeps a gap it can (see The fair walk, version 7). The walk of version 6 gave a long series a pass to
+itself at the end, once the short films had run out. A file that says 6 keeps the walk of version 6, frozen. A file that says 7
+is written back as 7: a writer never lowers it.
+
+**Status of version 7.** This document defines version 7, and it is frozen from the first build that reads it. A build that
+reads up to version 6 rejects a file that says 7 as "update required" (see Verify your client, item 9). The vector file
+`key-order-v7.json` and the schema file `channel-rules.v7.schema.json` belong to this version. Which build writes 7, and
+when, is the release rule of ADR-0035: the Fire app writes 7 for every new channel, every starter and, once, every channel
+that passes the move test (a file at 1 to 6 too), in the release that reads it.
+
+A later change that alters a lineup needs `formatVersion` 8.
 
 **A writer that creates or edits rules writes the lowest version whose features the rules use.** A file that uses nothing
 from version 2 or 3 says `1`. A file that is read and written back unchanged keeps the version it had. The presence of `filters`
@@ -1090,6 +1104,58 @@ past airings, 1 if x is in the set of aired IDs)`, computed once per ID. A run i
 count above 0, and removing it takes one from each count. A later copy of an aired title (a weight copy) stays. The fill of
 the tail indexes the filtered, rotated list (see The end of the day). If every run was removed as aired, the tail keeps the **whole unfiltered
 rotated cycle** (as version 5 does). With nothing aired, the tail from the start of the day is the day.
+
+### The fair walk, version 7
+
+(Version 7, `docs/adr/0035-curated-fair-walk-format-7.md`.) A `curated` channel in a file that says `7` plays the passes of
+version 6 (Curated passes, version 6: the runs, the rotation, the weight copies, `L`, the period, the pass seed, where the
+day starts, the end of the day, tails), with **one change: the pass walk**. Everything below replaces only the `pass` value
+and the repeat gap of the walk of `curated` (steps 4 and 5); the ready set, the tie order, the relaxed step and the pairing
+(already done, in the runs) are those of version 6. The pass seed still carries the tag `stationbreak.curated.pass.v6`:
+the tag only keeps a pass seed apart from a version 5 day seed, and a version 7 pass uses the same keys and rotations as a
+version 6 one, so the two walks differ in the order alone.
+
+**The tab.** Let `u(g) = w(g) * runCount(g)`, the number of turns of group `g` in the pass (the length of its rotated,
+repeated run list), `JIT = 5400000`, and `jit(g) = key(g) mod JIT`. The `j`-th run of `g` (counting from 0, so `j` is the
+number of its runs already played) has the **tab**
+
+```text
+tab(g, j) = (j * JIT + jit(g)) / u(g)          a fraction, never rounded
+```
+
+The ready group with the smallest tab goes first. Two tabs are compared **exactly**, by cross multiplication: `a / u` is
+before `b / v` when `a * v < b * u`. Ties go by `key(g)` ascending, then by the group ID bytes, as in version 6. A group's
+tab is its position in its own list: a group of 142 runs and a group of 2 runs both finish together, and each group's runs are
+spread evenly over the pass, whatever their lengths. The version 6 tab advanced by `runtime * 6 / w(g)` and so spent the short
+groups first.
+
+**Overflow.** `a = j * JIT + jit` is below 2^49 and `u` is below 2^26 (a curated day takes fewer than 2^24 items and the
+weight is at most 3), so the products above are below 2^75. A 64-bit signed integer holds them while `u` is at most 2^20
+(every pool a library has); a client that must be exact above that compares the products as 128 bits (`mulHigh` of
+Primitives gives the high word), as the Kotlin scheduler does.
+
+**The repeat gap and saturated groups.** Let `G` be the repeat gap (`curated.repeatGapMs`, 3 hours by default). A group is
+**saturated** when `u(g) * G > 0.75 * L`, that is `4 * u(g) * G > 3 * L` in whole numbers: it needs more airtime between its
+turns than the pass has, so no order can keep the gap for it. The **effective gap** of a group is
+
+```text
+gap(g) = floorDiv(3 * L, 5 * u(g))      (0.6 * L / u(g)) when g is saturated
+gap(g) = G                              otherwise
+```
+
+and the walk uses `gap(g)` in place of `G` for that group everywhere version 6 uses `G`: a group is ready again when the clock is
+at least `last(g) + gap(g)`. `L` is the pass length of Curated passes, version 6. A saturated group is thus spread through the
+pass, with about a third of its air time between its turns, instead of waiting out a gap that cannot be kept.
+
+**The relaxed step.** When no group is ready, the group that aired **longest ago** (the smallest `last`, ties by the tab, key
+and group ID) goes, as in version 6. A group that has not aired is always ready.
+
+**The trace.** In the vector walk (`key-order-v7.json`) `passBefore` and `passAfter` are the **numerators** `j * JIT + jit` of
+the chosen group's tab before and after its turn, and each group lists `runCount`, `weight` and `units` (`u`), so a port can
+rebuild the fractions.
+
+**Not fixed by this walk.** A single series that is about half of the weighted pass or more still gives a long stretch: no order
+can spread it. Only a change of the pool (a cap, a metadata change) can; the format does not.
 
 ## Timing
 
@@ -2408,7 +2474,8 @@ describes version 3, and it also rejects a version 3 mode or source in a file th
 version 2 mode or source in a file that says `formatVersion` 1. The version 4 schema is the version 3 schema with
 `formatVersion` 4 allowed, and the version 3 parts allowed in it. The version 5 schema is the version 4 schema with
 `formatVersion` 5 allowed, and the version 3 parts allowed in it. The version 6 schema is the version 5 schema with
-`formatVersion` 6 allowed (`channel-rules.v6.schema.json`). Readers rely on the rules above, not on
+`formatVersion` 6 allowed (`channel-rules.v6.schema.json`). The version 7 schema is the version 6 schema with
+`formatVersion` 7 allowed (`channel-rules.v7.schema.json`). Readers rely on the rules above, not on
 the schemas.
 
 ## Limits
@@ -2424,7 +2491,7 @@ A rules file can come from an export or from another app, so a reader must treat
 | Length of a source `name` | 256 code points |
 | Names in each of `filters.genres`, `filters.notGenres`, `filters.tags` and `filters.studios` | 256 each, each name 256 code points at most |
 | Length of the channel `name` | 100 code points |
-| Items given to one curated day, in a file that says 6 | fewer than 2^24 (an input error from 2^24; see Curated passes, version 6) |
+| Items given to one curated day, in a file that says 6 or 7 | fewer than 2^24 (an input error from 2^24; see Curated passes, version 6) |
 
 A reader that is given a stream or a file must not read more than 256 KiB plus one byte into memory before it checks the
 size; the extra byte is how it knows the file is too big. An endless source must never be read to its end.
@@ -2451,8 +2518,8 @@ same kinds, each written in decimal, in hex and as 32-bit halves.
    allowed.
 8. **Names.** A `name` of 100 emoji is accepted, and one of 101 is rejected (`name-100-code-points.json` and
    `invalid/name-101-code-points.json`).
-9. **Version gate.** A file with `formatVersion` 7 is not scheduled, even when the rest of it is unreadable. (A client that
-   reads up to version 5 applies this item to `formatVersion` 6.)
+9. **Version gate.** A file with `formatVersion` 8 is not scheduled, even when the rest of it is unreadable. (A client that
+   reads up to version 6 applies this item to `formatVersion` 7.)
 10. **JSON profile.** A repeated member name (also in an unknown field), a byte-order mark, `01`, `1.0` or `1e2` where a whole
     number is expected, and `NaN` are all rejected.
 11. **Automatic seed.** For server ID `11111111111111111111111111111111` and the library
@@ -2576,6 +2643,9 @@ and review the diff. Run the same command without the property to check it.
 Everything below is in this repository, under `docs/`:
 
 - `docs/rules-format.md`: this document.
+- `docs/rules-format/channel-rules.v7.schema.json`: a JSON Schema (draft 2020-12) for version 7: the version 6 schema
+  with `formatVersion` 7 allowed and the version 3 parts allowed in a file that says 7. Version 7 changes only the walk of
+  a curated pass, which a schema does not check.
 - `docs/rules-format/channel-rules.v6.schema.json`: a JSON Schema (draft 2020-12) for version 6: the version 5 schema
   with `formatVersion` 6 allowed and the version 3 parts allowed in a file that says 6. Version 6 changes only how a
   `curated` pool of more than 1.5 epochs is laid out, which a schema does not check.
@@ -2667,6 +2737,10 @@ Everything below is in this repository, under `docs/`:
   start and mid-day, with what aired left out by count). They are computed by `scripts/rules-format/curated_passes_vectors.py`,
   written from this document; its author had read the scheduler first, so the independence is partial. It asserts this
   document's readings, and each case that pins one differs under the alternatives. The version 1 to 5 vectors are unchanged.
+- `docs/rules-format/vectors/` (version 7): `key-order-v7.json` (for each case the pass geometry, every group's key, jitter,
+  turns `u` and effective gap, the cycle and every step of the fair walk with the numerators of the tabs), computed by the
+  same `scripts/rules-format/curated_passes_vectors.py` with exact fractions, so a port can check the cross multiplication
+  and the saturation rule. The version 6 vectors stay for a file that says 6 and are unchanged.
 - `docs/rules-format/vectors/` (kid hold): `kid-hold-5.json` (the series-rating rule of `kid-hold-5` /
   `grown-up-hold-4`: an episode of a known series follows the series rating when it is present, with the cases for the
   kid ceiling, the animated-family signal, the grown-up drop and the shapes that do not change). Exception to the
