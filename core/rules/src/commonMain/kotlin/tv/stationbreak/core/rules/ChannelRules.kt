@@ -6,7 +6,7 @@ import tv.stationbreak.core.model.OrderingMode
 import tv.stationbreak.core.model.Seed
 
 /**
- * The channel rules of format versions 1 to 6 (docs/rules-format.md). A reader builds this from a file and a writer
+ * The channel rules of format versions 1 to 7 (docs/rules-format.md). A reader builds this from a file and a writer
  * turns it back into the same file. A file holds only what its [formatVersion] allows: [requiredVersion] is the lowest
  * version that has every feature the rules use, and the version must not be below it. Version 4 has the fields of
  * version 3; it matches studios under studio fold 2 ([matchesStudiosByFold2], ADR-0026). Version 5 has the fields of
@@ -31,7 +31,7 @@ data class ChannelRules(
 ) {
     init {
         require(formatVersion in 1..RulesLimits.SUPPORTED_FORMAT_VERSION.toInt()) {
-            "Only format versions 1 to 6 can be held"
+            "Only format versions 1 to 7 can be held"
         }
         require(formatVersion >= requiredVersion) { "The file version is below the lowest that has these features" }
         name?.let { RulesVocabulary.requireText(it, RulesLimits.MAX_NAME_CODE_POINTS, "The name") }
@@ -106,8 +106,9 @@ data class ChannelRules(
     /**
      * The version new rules are written at (ADR-0027, ADR-0022's addendum): a channel made in the app (from scratch or
      * copied from another channel's rules, said at [previousVersion]) and a resolved starter. It is [writeVersion]
-     * with one floor: [CuratedAcrossDays.FORMAT_VERSION] (6, ADR-0034) once the writer gate [format6Gate] has passed,
-     * else [SpreadDayEnd.FORMAT_VERSION] (5, ADR-0027). So new rules are written at the floor in every ordering mode.
+     * with one floor: [FairWalk.FORMAT_VERSION] (7, ADR-0035) once the writer gate [format7Gate] has passed, else
+     * [CuratedAcrossDays.FORMAT_VERSION] (6, ADR-0034) once [format6Gate] has, else [SpreadDayEnd.FORMAT_VERSION] (5,
+     * ADR-0027). So new rules are written at the floor in every ordering mode.
      * This and [writeVersion] are the one version policy: an edit of stored rules uses [writeVersion] alone.
      *
      * [gatePassed] (the format 4 gate) is passed through to [writeVersion] but cannot change the result: everything
@@ -117,18 +118,38 @@ data class ChannelRules(
         previousVersion: Int?,
         gatePassed: Boolean = StudioFold2Gate.WRITES_FORMAT_4,
         format6Gate: Boolean = CuratedAcrossDays.WRITES_FORMAT_6,
+        format7Gate: Boolean = FairWalk.WRITES_FORMAT_7,
     ): Int {
-        val floor = if (format6Gate) CuratedAcrossDays.FORMAT_VERSION else SpreadDayEnd.FORMAT_VERSION
+        val floor =
+            when {
+                format7Gate -> FairWalk.FORMAT_VERSION
+                format6Gate -> CuratedAcrossDays.FORMAT_VERSION
+                else -> SpreadDayEnd.FORMAT_VERSION
+            }
         return maxOf(floor, writeVersion(previousVersion, gatePassed))
     }
 
     /**
-     * These rules at format 6 (ADR-0034, the one-time move) when they pass the move test ([FormatSixMove.passes]),
-     * else as they are; nothing else changes. Worked out once per instance (the test writes and reads the rules again),
-     * so a hot path that asks every day pays for it once. Idempotent: rules that say 6 are returned as they are.
+     * These rules at format 7 (ADR-0035, the one-time move; at 6 in ADR-0034) when they pass the move test
+     * ([FormatSevenMove.passes]), else as they are; nothing else changes. Worked out once per instance (the test writes
+     * and reads the rules again), so a hot path that asks every day pays for it once. Idempotent: rules that say 7 are
+     * returned as they are.
+     */
+    val atFormat7: ChannelRules by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        if (FormatSevenMove.passes(this)) copy(formatVersion = FairWalk.FORMAT_VERSION) else this
+    }
+
+    /**
+     * These rules at format 6 when they pass the move test at 6, else as they are: the move of ADR-0034 that the build
+     * before format 7 made. Only the legacy marker of that build uses it (ADR-0035), so a channel it had read as 6 on
+     * the day of the update is still read as 6 until the marker of 7.
      */
     val atFormat6: ChannelRules by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        if (FormatSixMove.passes(this)) copy(formatVersion = CuratedAcrossDays.FORMAT_VERSION) else this
+        if (FormatSevenMove.passes(this, CuratedAcrossDays.FORMAT_VERSION)) {
+            copy(formatVersion = CuratedAcrossDays.FORMAT_VERSION)
+        } else {
+            this
+        }
     }
 
     /** The ordering mode to use: `shuffle` when the file has no `ordering`. */

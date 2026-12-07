@@ -38,8 +38,8 @@ class StudioFold2FormatTest {
     }
 
     @Test
-    fun aFormat7FileNeedsAnUpdate() {
-        assertEquals(RulesResult.UpdateRequired(7), RulesReader.read(studioFile(7).text()))
+    fun aFormat8FileNeedsAnUpdate() {
+        assertEquals(RulesResult.UpdateRequired(8), RulesReader.read(studioFile(8).text()))
     }
 
     // Version 5 (the spread day end) keeps studio fold 2: fold 2 is "4 or more", not "exactly 4".
@@ -89,7 +89,7 @@ class StudioFold2FormatTest {
     // floor of 6 (5 while the format 6 gate is shut), whatever they need, whatever the format 4 gate says and
     // whatever the rules they were copied from said.
     @Test
-    fun newRulesAreWrittenAt6() {
+    fun newRulesAreWrittenAt7() {
         val plain = readOk(at(1).text())
         val tags =
             readOk(
@@ -102,13 +102,15 @@ class StudioFold2FormatTest {
             for (previous in listOf(null, 1, 2, 3, 4, 5)) {
                 for (gate in listOf(false, true)) {
                     val written = rules.newRulesWriteVersion(previousVersion = previous, gatePassed = gate)
-                    assertEquals(6, written, "${rules.requiredVersion} from $previous, gate $gate")
-                    assertEquals(maxOf(6, rules.writeVersion(previous, gate)), written)
-                    assertEquals(5, rules.newRulesWriteVersion(previous, gate, format6Gate = false))
+                    assertEquals(7, written, "${rules.requiredVersion} from $previous, gate $gate")
+                    assertEquals(maxOf(7, rules.writeVersion(previous, gate)), written)
+                    assertEquals(6, rules.newRulesWriteVersion(previous, gate, format7Gate = false))
+                    val bothShut = rules.newRulesWriteVersion(previous, gate, format6Gate = false, format7Gate = false)
+                    assertEquals(5, bothShut)
                 }
             }
         }
-        assertEquals(6, plain.newRulesWriteVersion(previousVersion = null))
+        assertEquals(7, plain.newRulesWriteVersion(previousVersion = null))
         assertEquals(1, plain.writeVersion(previousVersion = null), "an edit keeps the lowest version")
     }
 

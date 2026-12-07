@@ -98,7 +98,7 @@ class FileLineupStore internal constructor(
     }
 
     /**
-     * The marker is one small file, `<name>.move`, written with the same atomic writer, holding the instant as decimal
+     * The marker is one small file, `<name>.move7`, written with the same atomic writer, holding the instant as decimal
      * text. It is read before it is written, so the first start's instant is the one kept. A file that is not a
      * number, or is a time before this build existed ([MoveMarkerClock.kept]), was written under a wrong clock and is
      * replaced by [nowMs]; one in the future is kept (nothing moves until the clock reaches it). While [nowMs] is
@@ -141,6 +141,25 @@ class FileLineupStore internal constructor(
         }
     }
 
+    // The marker of format 6 (`<name>.move`), read only: its floor is the build date of 6, which is before this one's.
+    override suspend fun legacyMoveMarker(account: LibraryAccount): Long? {
+        val name = nameOf(account) ?: return null
+        return locked {
+            try {
+                files
+                    .read(name + MOVE_6)
+                    ?.decodeToString()
+                    ?.trim()
+                    ?.toLongOrNull()
+                    ?.takeIf { it >= LEGACY_FLOOR_MS }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+
     override suspend fun forget(account: LibraryAccount): Boolean {
         val name = nameOf(account) ?: return false
         // The account's set-aside and upgrade copies go with it: forgetting is the one explicit way to remove them.
@@ -148,6 +167,7 @@ class FileLineupStore internal constructor(
             attempt {
                 files.delete(name)
                 files.delete(name + MOVE)
+                files.delete(name + MOVE_6)
                 asideCopies(name).forEach { files.delete(it.first) }
                 upgradeCopies(name).forEach { files.delete(it) }
             }
@@ -218,11 +238,18 @@ class FileLineupStore internal constructor(
         const val SUFFIX = ".json"
         const val ASIDE = ".unreadable"
         const val BACKUP = ".bak"
-        const val MOVE = ".move"
+
+        // `.move7` (ADR-0035): the marker of format 7 is its own file, so a TV that wrote the format 6 marker (`.move`)
+        // still moves its channels at the first day boundary after the first start of the build that writes 7.
+        const val MOVE = ".move7"
+        const val MOVE_6 = ".move"
+
+        // 2026-12-04T00:00:00Z, the build date of format 6: no first start of that build is earlier.
+        const val LEGACY_FLOOR_MS = 1_796_342_400_000L
 
         // `v` and digits for an upgrade, with `-to` and digits when the file's version is not the one below the new one
         // (`v3-to5`); `repairs-unreadable` before a file's unreadable repair record is dropped.
-        const val TAGS = "v[0-9]+(-to[0-9]+|-rules6)?|repairs-unreadable"
+        const val TAGS = "v[0-9]+(-to[0-9]+|-rules[67])?|repairs-unreadable"
         val TAG = Regex(TAGS)
 
         // Copies kept per account; the oldest goes when a further one is made.

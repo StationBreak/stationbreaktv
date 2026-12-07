@@ -55,9 +55,9 @@ class DraftRulesV5Test {
     }
 
     @Test
-    fun aNewChannelIsWrittenAtV6() {
+    fun aNewChannelIsWrittenAtV7() {
         val saved = DraftRules.toRules(newDraft(), offset, RulesTarget.NewChannel(null))
-        assertEquals(6, saved.formatVersion)
+        assertEquals(7, saved.formatVersion)
         assertTrue(saved.requiredVersion < 5, "5 is the floor, not what the rules need")
         assertTrue(saved.spreadsDayEnd)
         assertReadable(saved)
@@ -66,14 +66,14 @@ class DraftRulesV5Test {
         val starter = rules(4)
         val copy = fromRules(starter).copy(name = "Mine")
         val studio = DraftRules.toRules(copy, offset, RulesTarget.NewChannel(starter), gatePassed = true)
-        assertEquals(6, studio.formatVersion)
+        assertEquals(7, studio.formatVersion)
         assertEquals(studio, DraftRules.toRules(copy, offset, RulesTarget.NewChannel(starter), gatePassed = false))
         assertEquals(Source.Studio("Studio A"), studio.sources.first())
         assertReadable(studio)
     }
 
     @Test
-    fun aNewStudioChannelBeforeAdr0026sGateIsV6AndMatchesUnderFold2() {
+    fun aNewStudioChannelBeforeAdr0026sGateIsV7AndMatchesUnderFold2() {
         val starter = rules(3)
         val copy = fromRules(starter).copy(name = "Mine")
         // ADR-0026's write version alone, before its gate, would be 3 (studio fold 1).
@@ -82,24 +82,24 @@ class DraftRulesV5Test {
 
         val saved = DraftRules.toRules(copy, offset, RulesTarget.NewChannel(starter), gatePassed = false)
 
-        assertEquals(6, saved.formatVersion)
+        assertEquals(7, saved.formatVersion)
         assertTrue(saved.matchesStudiosByFold2)
-        assertEquals(built.copy(formatVersion = 6), saved, "only the version differs")
+        assertEquals(built.copy(formatVersion = 7), saved, "only the version differs")
     }
 
     @Test
-    fun aCopiedChannelIsWrittenAtV6() {
+    fun aCopiedChannelIsWrittenAtV7() {
         // A copy of a version 1 starter in chronological order: the kept order is carried, and the copy is at 5.
         val chronological = Ordering(OrderingMode.Chronological)
         val starter = rules(1, sources = listOf(Source.Genre("Comedy")), ordering = chronological)
         val copy = fromRules(starter).copy(name = "My copy")
         val kept = DraftRules.toRules(copy, offset, RulesTarget.NewChannel(starter))
-        assertEquals(6, kept.formatVersion)
+        assertEquals(7, kept.formatVersion)
         assertEquals(OrderingMode.Chronological, kept.orderingMode)
         assertReadable(kept)
         // With the builder's settings instead, nothing is carried, and it is still at 5.
         val plain = DraftRules.toRules(copy.copy(kept = null), offset, RulesTarget.NewChannel(starter))
-        assertEquals(6, plain.formatVersion)
+        assertEquals(7, plain.formatVersion)
         assertEquals(OrderingMode.Shuffle, plain.orderingMode)
     }
 

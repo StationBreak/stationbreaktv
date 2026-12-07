@@ -22,6 +22,18 @@ class InMemoryLineupStore : LineupStore {
         markers[account] = ms
     }
 
+    private val legacyMarkers = mutableMapOf<LibraryAccount, Long>()
+
+    /** Sets the marker the build before format 7 recorded for [account] (ADR-0035). */
+    fun setLegacyMarker(
+        account: LibraryAccount,
+        ms: Long,
+    ) {
+        legacyMarkers[account] = ms
+    }
+
+    override suspend fun legacyMoveMarker(account: LibraryAccount): Long? = legacyMarkers[account]
+
     override suspend fun moveMarker(
         account: LibraryAccount,
         nowMs: Long,
@@ -89,6 +101,6 @@ class InMemoryLineupStore : LineupStore {
     }
 
     private companion object {
-        val TAG = Regex("v[0-9]+(-to[0-9]+|-rules6)?|repairs-unreadable")
+        val TAG = Regex("v[0-9]+(-to[0-9]+|-rules[67])?|repairs-unreadable")
     }
 }

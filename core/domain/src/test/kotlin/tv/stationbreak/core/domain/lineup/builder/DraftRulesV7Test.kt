@@ -13,10 +13,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Rules format 6, curated passes (#1278): a writer never lowers a 6 file, every new channel and every copy is written
- * at 6 in every ordering mode, and an edit of a lower file stays below 6 (the move is the marker's, not the editor's).
+ * Rules format 6 and 7 (#1278, #1303): a writer never lowers a 6 or a 7 file, every new channel and every copy is
+ * written at 7 in every ordering mode, and an edit of a lower file stays below 7 (the move is the marker's, not the
+ * editor's).
  */
-class DraftRulesV6Test {
+class DraftRulesV7Test {
     private val offset = 60
     private val timing = Timing(null, false, 24, null, null, null, BroadcastDay(offset, "06:00"))
     private val comedy = DraftSource.Genre("Comedy", "Comedy")
@@ -49,27 +50,39 @@ class DraftRulesV6Test {
     }
 
     @Test
-    fun aCopyOfAV6ChannelIsWrittenAtV6() {
-        val stored = rules(6)
-        val copy = fromRules(stored).copy(name = "Copy")
-        val made = DraftRules.toRules(copy, offset, RulesTarget.NewChannel(stored))
-        assertEquals(6, made.formatVersion)
+    fun savingAV7CustomChannelKeepsV7() {
+        for (stored in listOf(rules(7), rules(7, ordering = null), rules(7, Ordering(OrderingMode.Chronological)))) {
+            val draft = fromRules(stored)
+            assertEquals(stored, DraftRules.toRules(draft, offset, RulesTarget.Edit(stored)))
+            val renamed = DraftRules.toRules(draft.copy(name = "Renamed"), offset, RulesTarget.Edit(stored))
+            assertEquals(7, renamed.formatVersion, "an edit never lowers 7")
+        }
     }
 
     @Test
-    fun anEditOfALowerFileStaysBelowV6ButEveryNewChannelAndCopyIsV6() {
-        for (version in 3..5) {
+    fun aCopyOfAV6OrV7ChannelIsWrittenAtV7() {
+        for (version in 6..7) {
+            val stored = rules(version)
+            val copy = fromRules(stored).copy(name = "Copy")
+            val made = DraftRules.toRules(copy, offset, RulesTarget.NewChannel(stored))
+            assertEquals(7, made.formatVersion, "from $version")
+        }
+    }
+
+    @Test
+    fun anEditOfALowerFileStaysBelowV7ButEveryNewChannelAndCopyIsV7() {
+        for (version in 3..6) {
             val stored = rules(version)
             val draft = fromRules(stored)
             val edited = DraftRules.toRules(draft.copy(name = "Renamed"), offset, RulesTarget.Edit(stored))
             assertTrue(edited.formatVersion <= version, "an edit of a $version file")
             val copy = DraftRules.toRules(draft.copy(name = "Copy"), offset, RulesTarget.NewChannel(stored))
-            assertEquals(6, copy.formatVersion, "a copy of a $version file")
+            assertEquals(7, copy.formatVersion, "a copy of a $version file")
         }
         for (order in PlayOrder.entries) {
             val fresh =
                 ChannelDraft("New", listOf(comedy), emptyList(), DraftFilters(), order, tier = null, seed = Seed(9uL))
-            assertEquals(6, DraftRules.toRules(fresh, offset, RulesTarget.NewChannel(null)).formatVersion, "$order")
+            assertEquals(7, DraftRules.toRules(fresh, offset, RulesTarget.NewChannel(null)).formatVersion, "$order")
         }
     }
 }

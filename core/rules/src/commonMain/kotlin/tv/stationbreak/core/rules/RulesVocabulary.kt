@@ -4,9 +4,10 @@ package tv.stationbreak.core.rules
 import kotlinx.serialization.json.JsonObject
 
 /**
- * The fixed names and ranges of format versions 1 to 6, shared by the reader and by the checks on the types. Version 4
+ * The fixed names and ranges of format versions 1 to 7, shared by the reader and by the checks on the types. Version 4
  * knows the same fields as version 3 (it changes only how studios match), and version 5 the same as version 4 (it
- * changes only where the day's leftover time goes), so every "3 or later" below covers both.
+ * changes only where the day's leftover time goes; 6 and 7 change only how a curated pool plays), so every "3 or later"
+ * below covers both.
  */
 internal object RulesVocabulary {
     /** The names a `maxRating` may take: the rating ladder. */
@@ -43,6 +44,7 @@ internal object RulesVocabulary {
     const val VERSION_3 = 3
     const val VERSION_5 = 5
     const val VERSION_6 = 6
+    const val VERSION_7 = 7
     const val MAX_BLOCK_LENGTH = 100
     const val MIN_CAP = 1
     const val MAX_CAP = 10

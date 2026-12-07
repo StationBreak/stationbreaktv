@@ -699,7 +699,7 @@ class LineupPlannerMigrationTest {
     }
 
     @Test
-    fun anOnAirUneditedStarterIsAtItsOldVersionTodayAndV6Tomorrow() {
+    fun anOnAirUneditedStarterIsAtItsOldVersionTodayAndV7Tomorrow() {
         val lineup = underCatalog3()
 
         val next = swap(lineup, catalog = spreadCatalog(4))
@@ -711,11 +711,11 @@ class LineupPlannerMigrationTest {
             val source = channel.starter
             assertEquals(lineup.channel(key).starter.rules, source.rulesFor(noon), "$key: today is as it was")
             assertEquals(old, source.rulesFor(noon).formatVersion, "$key today")
-            assertEquals(6, source.rulesFor(boundary).formatVersion, "$key tomorrow")
+            assertEquals(7, source.rulesFor(boundary).formatVersion, "$key tomorrow")
             assertTrue(source.rulesFor(boundary).spreadsDayEnd, key)
             assertEquals(boundary, source.rulesFromMs, key)
             assertEquals(
-                6,
+                7,
                 next
                     .rolled(boundary)
                     .channel(key)
@@ -726,7 +726,7 @@ class LineupPlannerMigrationTest {
     }
 
     @Test
-    fun aShelvedUneditedStarterIsV6AtOnce() {
+    fun aShelvedUneditedStarterIsV7AtOnce() {
         val lineup = underCatalog3()
         assertEquals(ChannelState.Shelf, lineup.channel("foxtrot").state)
         assertEquals(
@@ -740,8 +740,8 @@ class LineupPlannerMigrationTest {
 
         val foxtrot = next.channel("foxtrot")
         assertEquals(ChannelState.Shelf, foxtrot.state)
-        assertEquals(6, foxtrot.starter.rules.formatVersion)
-        assertEquals(6, foxtrot.starter.rulesFor(noon).formatVersion, "nothing of it airs today: at once")
+        assertEquals(7, foxtrot.starter.rules.formatVersion)
+        assertEquals(7, foxtrot.starter.rulesFor(noon).formatVersion, "nothing of it airs today: at once")
         assertNull(foxtrot.starter.previousRules)
     }
 
@@ -768,7 +768,7 @@ class LineupPlannerMigrationTest {
     fun aReResolvedStarterKeepsTheHigherOfStoredAndWritten() {
         val chosen = planOf(null, libraryOf(fills), spreadCatalog(4))
         assertEquals(
-            6,
+            7,
             chosen
                 .channel("bravo")
                 .starter.rules.formatVersion,
@@ -782,7 +782,7 @@ class LineupPlannerMigrationTest {
         for ((key, old) in listOf("alpha" to 3, STUDIO_KEY to 4)) {
             val source = next.channel(key).starter
             assertEquals(old, source.rulesFor(noon).formatVersion, key)
-            assertEquals(6, source.rules.formatVersion, key)
+            assertEquals(7, source.rules.formatVersion, key)
             assertEquals(boundary, source.rulesFromMs, key)
         }
         val pairs = next.channels.mapNotNull { it.source as? ChannelSource.Starter }.filter { it.previousRules != null }

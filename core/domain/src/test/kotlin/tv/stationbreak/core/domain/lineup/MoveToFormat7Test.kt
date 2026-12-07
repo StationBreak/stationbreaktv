@@ -31,8 +31,8 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-/** The move to rules format 6 (ADR-0034): the marker, a custom channel's hold, and the repair record under a change. */
-class MoveToFormat6Test {
+/** The move to rules format 7 (ADR-0035): the marker, a custom channel's hold, and the repair record under a change. */
+class MoveToFormat7Test {
     private val hour = 3_600_000L
     private val library = CountingLibrary().apply { seed(fillingLibrary()) }
     private val store = InMemoryLineupStore()
@@ -126,11 +126,55 @@ class MoveToFormat6Test {
             assertEquals(5, lineup.rolled(firstStart, marker).customVersion(), "first start mid-day")
             assertSame(lineup, lineup.rolled(firstStart + 2 * hour, marker), "a restart mid-day, before the marker")
             assertEquals(5, lineup.rolled(boundary - 1, marker).customVersion())
-            assertEquals(6, lineup.rolled(boundary, marker).customVersion(), "at the boundary")
+            assertEquals(7, lineup.rolled(boundary, marker).customVersion(), "at the boundary")
             // TV off across the boundary: the first start the next afternoon reads it as 6 that day.
             at(boundary + 8 * hour)
             val later = checkNotNull(newService().loaded(ACCOUNT))
-            assertEquals(6, later.lineup.rolled(boundary + 8 * hour, later.moveMarkerMs).customVersion())
+            assertEquals(7, later.lineup.rolled(boundary + 8 * hour, later.moveMarkerMs).customVersion())
+        }
+
+    // ADR-0035, upgrade safety: the build before this one read a channel at 5 as 6 once its day started after its
+    // marker (`.move`), and saved that only when its background roll got to run. A channel it had not saved would read
+    // as 5 until the new marker's boundary, and its day would be laid out again mid-programme; the legacy marker keeps
+    // it at 6.
+    @Test
+    fun aChannelTheOldBuildReadAsSixButNeverSavedStaysSixTodayThenMovesToSeven() =
+        runBlocking<Unit> {
+            storeCustomAt(5)
+            store.setLegacyMarker(ACCOUNT, firstStart - 48 * hour)
+            val service = newService()
+            val held = checkNotNull(service.loaded(ACCOUNT))
+            assertEquals(6, held.lineup.customVersion(), "read as the old build read it, on the day of the update")
+            val boundary = service.nextBoundary(held.lineup, firstStart)
+            assertEquals(6, held.lineup.rolled(boundary - 1, held.moveMarkerMs).customVersion(), "until the boundary")
+            assertEquals(7, held.lineup.rolled(boundary, held.moveMarkerMs).customVersion(), "then 7 at the new marker")
+        }
+
+    @Test
+    fun noLegacyMarkerMeansAFileAtFiveIsReadAsFiveToday() =
+        runBlocking<Unit> {
+            storeCustomAt(5)
+            assertEquals(5, checkNotNull(newService().loaded(ACCOUNT)).lineup.customVersion())
+        }
+
+    // ADR-0035: a channel the build before this one moved to 6 airs as 6 through the day of this build's first start,
+    // and as 7 from the next boundary, so the walk of a pass never changes under a programme that is on.
+    @Test
+    fun aCustomChannelAtV6HoldsItUntilTheBoundaryAndThenMovesToV7() =
+        runBlocking<Unit> {
+            storeCustomAt(6)
+            val service = newService()
+            val held = checkNotNull(service.loaded(ACCOUNT))
+            val lineup = held.lineup
+            val marker = held.moveMarkerMs
+            val boundary = service.nextBoundary(lineup, firstStart)
+            assertEquals(6, lineup.rolled(firstStart, marker).customVersion(), "first start mid-day")
+            assertSame(lineup, lineup.rolled(boundary - 1, marker), "until the boundary")
+            assertEquals(7, lineup.rolled(boundary, marker).customVersion(), "at the boundary")
+            val days = LineupDays(TestCatalog)
+            val today = days.playKeyOf(lineup.channel(laughs), lineup, firstStart, marker)
+            val tomorrow = days.playKeyOf(lineup.channel(laughs), lineup, boundary, marker)
+            assertNotEquals(today, tomorrow, "the next day airs as 7")
         }
 
     @Test
@@ -144,7 +188,7 @@ class MoveToFormat6Test {
             service.rollSoon(ACCOUNT, held)
             service.awaitRolls()
             val saved = (LineupCodec.decode(peek()) as LineupCodec.Decoded.Loaded).lineup
-            assertEquals(6, saved.customVersion())
+            assertEquals(7, saved.customVersion())
             assertEquals(
                 saved.rolled(now.toEpochMilliseconds(), held.moveMarkerMs),
                 saved.rolled(now.toEpochMilliseconds(), held.moveMarkerMs),
@@ -155,7 +199,7 @@ class MoveToFormat6Test {
     fun aMovedFileIsExactlyTheKeysAnOlderReaderKnowsAndEncodingIgnoresTheMarker() {
         val before = storeCustomAt(5)
         val moved = before.rolled(firstStart + 30 * hour, firstStart)
-        assertEquals(6, moved.customVersion())
+        assertEquals(7, moved.customVersion())
         val old = Json.parseToJsonElement(LineupCodec.encode(before).decodeToString()).jsonObject
         val new = Json.parseToJsonElement(LineupCodec.encode(moved).decodeToString()).jsonObject
         assertEquals(old.keys, new.keys, "the top-level keys")
@@ -167,7 +211,7 @@ class MoveToFormat6Test {
     }
 
     @Test
-    fun theFileAsItStoodIsKeptBeforeTheFirstSaveThatHoldsRulesAt6() =
+    fun theFileAsItStoodIsKeptBeforeTheFirstSaveThatHoldsRulesAt7() =
         runBlocking<Unit> {
             storeCustomAt(5, allAt = true)
             val old = peek().copyOf()
@@ -177,9 +221,9 @@ class MoveToFormat6Test {
             val held = checkNotNull(service.loaded(ACCOUNT))
             service.rollSoon(ACCOUNT, held)
             service.awaitRolls()
-            assertEquals(6, (LineupCodec.decode(peek()) as LineupCodec.Decoded.Loaded).lineup.customVersion())
+            assertEquals(7, (LineupCodec.decode(peek()) as LineupCodec.Decoded.Loaded).lineup.customVersion())
             val version = (LineupCodec.decode(old) as LineupCodec.Decoded.Loaded).fileVersion
-            assertTrue(old.contentEquals(checkNotNull(store.keptCopy(ACCOUNT, "v$version-rules6"))), "the old bytes")
+            assertTrue(old.contentEquals(checkNotNull(store.keptCopy(ACCOUNT, "v$version-rules7"))), "the old bytes")
         }
 
     // A clock that ran ahead at the first start left a marker in the future: it is kept, and nothing moves while the
@@ -199,7 +243,7 @@ class MoveToFormat6Test {
                 assertSame(held.lineup, held.lineup.rolled(later, marker), "the clock is behind the marker")
             }
             val past = held.lineup.rolled(marker + 30 * hour, marker)
-            assertEquals(6, past.customVersion(), "past it, the days after move")
+            assertEquals(7, past.customVersion(), "past it, the days after move")
         }
 
     // The case shows in logs: a marker more than a day ahead is reported once; one within a day, or none, is not.

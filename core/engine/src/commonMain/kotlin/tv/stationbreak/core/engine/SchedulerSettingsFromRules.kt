@@ -12,6 +12,7 @@ import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.SchedulerSettings
 import tv.stationbreak.core.rules.ChannelRules
 import tv.stationbreak.core.rules.CuratedAcrossDays
+import tv.stationbreak.core.rules.FairWalk
 import tv.stationbreak.core.rules.Filters
 import tv.stationbreak.core.rules.Ordering
 import tv.stationbreak.core.rules.Timing
@@ -25,7 +26,8 @@ private const val MINUTES_PER_HOUR = 60
  * (`effective…`), so the defaults are written once, in `core:rules`. The caps are the caps in force
  * ([ChannelRules.effectiveCaps]: `rotation`, or a `shuffle` that has them), and the runtime filter is in milliseconds.
  * The day end is `Spread` for rules that spread it ([ChannelRules.spreadsDayEnd]) and `Gather` otherwise. A file that
- * says 6 and orders `curated` plays passes ([CuratedPolicy.Passes]); everything else keeps each day its own walk.
+ * says 6 and orders `curated` plays passes ([CuratedPolicy.Passes]), one that says 7 the same with the fair walk
+ * ([CuratedPolicy.PassesFair]); everything else keeps each day its own walk.
  */
 fun ChannelRules.toSchedulerSettings(): SchedulerSettings {
     // Rules with no `ordering` object take the tunables' defaults from core:rules too (only `curated` reads them).
@@ -44,10 +46,11 @@ fun ChannelRules.toSchedulerSettings(): SchedulerSettings {
         curated = curated,
         leftover = if (spreadsDayEnd) LeftoverPolicy.Spread else LeftoverPolicy.Gather,
         curatedPolicy =
-            if (curated != null && formatVersion >= CuratedAcrossDays.FORMAT_VERSION) {
-                CuratedPolicy.Passes
-            } else {
-                CuratedPolicy.PerDay
+            when {
+                curated == null -> CuratedPolicy.PerDay
+                formatVersion >= FairWalk.FORMAT_VERSION -> CuratedPolicy.PassesFair
+                formatVersion >= CuratedAcrossDays.FORMAT_VERSION -> CuratedPolicy.Passes
+                else -> CuratedPolicy.PerDay
             },
     )
 }

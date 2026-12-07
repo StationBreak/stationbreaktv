@@ -33,9 +33,23 @@ class MoveMarkerTest {
         val lineup = custom(5)
         assertSame(lineup, lineup.rolled(firstStart, firstStart), "first start mid-day: still v5")
         assertSame(lineup, lineup.rolled(nextDayStart - 1, firstStart), "a restart before the boundary: still v5")
-        assertEquals(6, lineup.rolled(nextDayStart, firstStart).version(), "at the boundary")
+        assertEquals(7, lineup.rolled(nextDayStart, firstStart).version(), "at the boundary")
         val nextAfternoon = nextDayStart + 20 * hour
-        assertEquals(6, lineup.rolled(nextAfternoon, firstStart).version(), "off across it, first start next afternoon")
+        assertEquals(7, lineup.rolled(nextAfternoon, firstStart).version(), "off across it, first start next afternoon")
+    }
+
+    // ADR-0035: a channel the build before this one moved to 6 airs as 6 through the day of the first start of this
+    // build, and as 7 from the next day start: the walk of a pass changes the whole day, so it never changes
+    // mid-programme.
+    @Test
+    fun aVersion6ChannelAirsAsSixUntilTheNextDayStartAfterTheMarker() {
+        val lineup = custom(6)
+        assertSame(lineup, lineup.rolled(firstStart, firstStart), "first start mid-day: still v6")
+        assertSame(lineup, lineup.rolled(nextDayStart - 1, firstStart), "a restart before the boundary: still v6")
+        assertEquals(7, lineup.rolled(nextDayStart, firstStart).version(), "at the boundary")
+        val rules = atVersion(6)
+        assertEquals(6, movedFor(firstStart, rules, firstStart).formatVersion)
+        assertEquals(7, movedFor(firstStart, rules, nextDayStart).formatVersion)
     }
 
     @Test
@@ -51,17 +65,17 @@ class MoveMarkerTest {
         val source = lineup.channel("alpha").source
         assertEquals(5, movedFor(firstStart, rules, 6 * hour).formatVersion)
         assertEquals(5, movedFor(firstStart, rules, firstStart).formatVersion)
-        assertEquals(6, movedFor(firstStart, rules, nextDayStart).formatVersion)
+        assertEquals(7, movedFor(firstStart, rules, nextDayStart).formatVersion)
         assertEquals(5, movedFor(null, rules, nextDayStart).formatVersion, "no marker")
-        assertEquals(6, rulesAt(firstStart, source, nextDayStart)!!.formatVersion)
+        assertEquals(7, rulesAt(firstStart, source, nextDayStart)!!.formatVersion)
         assertEquals(5, rulesAt(firstStart, source, 6 * hour)!!.formatVersion)
     }
 
     @Test
-    fun everyVersionFrom1To5MovesOnceAndSecondRollChangesNothing() {
-        for (version in 1..5) {
+    fun everyVersionFrom1To6MovesOnceAndSecondRollChangesNothing() {
+        for (version in 1..6) {
             val rolled = custom(version).rolled(nextDayStart, firstStart)
-            assertEquals(6, rolled.version(), "from $version")
+            assertEquals(7, rolled.version(), "from $version")
             assertSame(rolled, rolled.rolled(nextDayStart, firstStart))
         }
     }
@@ -93,7 +107,7 @@ class MoveMarkerTest {
             )
         val lineup = planned.withChannel("alpha") { it.copy(source = starter) }
         val moved = lineup.rolled(nextDayStart, firstStart).channel("alpha").starter
-        assertEquals(6, moved.rules.formatVersion)
+        assertEquals(7, moved.rules.formatVersion)
         assertSame(old, moved.previousRules)
     }
 
@@ -114,6 +128,6 @@ class MoveMarkerTest {
             planOf(v5, library, bumped, nowMs = noon, boundaryMs = nextDayStart)
         val starter = next.channel("alpha").starter
         assertEquals(5, starter.rulesFor(noon).formatVersion, "today is as it was")
-        assertEquals(6, starter.rulesFor(nextDayStart).formatVersion, "from the boundary")
+        assertEquals(7, starter.rulesFor(nextDayStart).formatVersion, "from the boundary")
     }
 }

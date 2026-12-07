@@ -9,6 +9,7 @@
   (`splitmix64`, `fnv1a64`), [ADR-0026](0026-studio-fold-2.md) (the release gate and the one-time rewrite),
   [ADR-0027](0027-v5-release-rule.md) (a behaviour version; the Android-only exception)
 - **Informs:** [docs/rules-format.md](../rules-format.md) (Format version, `curated`)
+- **Extended by:** [ADR-0035](0035-curated-fair-walk-format-7.md) (format 7 changes the walk of a pass; format 6 stays frozen)
 
 ## Context
 

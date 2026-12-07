@@ -59,11 +59,18 @@ class SchemaExamplesTest {
             .getSchema(RulesFormatFiles.schemaV6File.readText())
     }
 
+    private val schemaV7: Schema by lazy {
+        assertTrue(RulesFormatFiles.schemaV7File.isFile, "missing ${RulesFormatFiles.schemaV7File}")
+        SchemaRegistry
+            .withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
+            .getSchema(RulesFormatFiles.schemaV7File.readText())
+    }
+
     private fun errors(text: String) = schema.validate(text, InputFormat.JSON)
 
     // Version 6 has the fields of version 5: every earlier example validates, and every version 3 example also
     // validates when it says 6 (and reads); the version 5 schema rejects 6, and version 7 is rejected by the version 6
-    // schema and needs an update.
+    // schema.
     @Test
     fun theV6SchemaTakesEveryEarlierExampleAndTheV3OnesAt6() {
         val earlier = RulesFormatFiles.valid + RulesFormatFiles.validV2 + RulesFormatFiles.validV3
@@ -79,10 +86,33 @@ class SchemaExamplesTest {
             val v7 = JsonObject(v6 + ("formatVersion" to JsonPrimitive(7)))
             assertTrue(schemaV6.validate(v7.toString(), InputFormat.JSON).isNotEmpty(), "$name at 7")
             assertTrue(RulesReader.read(v6.toString()) is RulesResult.Ok, "$name at 6 reads")
-            assertEquals(RulesResult.UpdateRequired(7), RulesReader.read(v7.toString()), "$name at 7")
+            assertTrue(RulesReader.read(v7.toString()) is RulesResult.Ok, "$name at 7 reads")
         }
         val text = RulesFormatFiles.invalid.getValue("v3-feature-in-v2.json")
         assertTrue(schemaV6.validate(text, InputFormat.JSON).isNotEmpty(), "a studio source in a v2 file")
+    }
+
+    // Version 7 has the fields of version 6: every earlier example validates, and every version 3 example also
+    // validates when it says 7 (and reads); the version 6 schema rejects 7, and version 8 is rejected by the version 7
+    // schema and needs an update.
+    @Test
+    fun theV7SchemaTakesEveryEarlierExampleAndTheV3OnesAt7() {
+        val earlier = RulesFormatFiles.valid + RulesFormatFiles.validV2 + RulesFormatFiles.validV3
+        val failures =
+            earlier.mapNotNull { (name, text) ->
+                schemaV7.validate(text, InputFormat.JSON).takeIf { it.isNotEmpty() }?.let { name to it }
+            }
+        if (failures.isNotEmpty()) fail(failures.joinToString("\n") { (n, e) -> "$n: $e" })
+        for ((name, text) in RulesFormatFiles.validV3) {
+            val v7 = JsonObject(Json.parseToJsonElement(text).jsonObject + ("formatVersion" to JsonPrimitive(7)))
+            assertTrue(schemaV7.validate(v7.toString(), InputFormat.JSON).isEmpty(), "$name at 7")
+            assertTrue(schemaV6.validate(v7.toString(), InputFormat.JSON).isNotEmpty(), "$name at 7, v6 schema")
+            val v8 = JsonObject(v7 + ("formatVersion" to JsonPrimitive(8)))
+            assertTrue(schemaV7.validate(v8.toString(), InputFormat.JSON).isNotEmpty(), "$name at 8")
+            assertEquals(RulesResult.UpdateRequired(8), RulesReader.read(v8.toString()), "$name at 8")
+        }
+        val text = RulesFormatFiles.invalid.getValue("v3-feature-in-v2.json")
+        assertTrue(schemaV7.validate(text, InputFormat.JSON).isNotEmpty(), "a studio source in a v2 file")
     }
 
     // Version 5 has the fields of version 4: every earlier example validates, and every version 3 example also

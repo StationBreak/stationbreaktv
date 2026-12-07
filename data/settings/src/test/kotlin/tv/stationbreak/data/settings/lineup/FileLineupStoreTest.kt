@@ -140,7 +140,7 @@ class FileLineupStoreTest {
 
     private fun markerPath(account: LibraryAccount): String {
         val user = account.user.value
-        return files.held.keys.single { it.endsWith(".move") && it.contains(user) }
+        return files.held.keys.single { it.endsWith(".move7") && it.contains(user) }
     }
 
     @Test
@@ -199,13 +199,45 @@ class FileLineupStoreTest {
             assertNull(store.moveMarker(LibraryAccount(ServerId("x"), UserId("y")), start))
         }
 
+    // ADR-0035: the marker of format 7 is its own file, so a TV that wrote the marker of format 6 records a new one at
+    // the first start of the build that writes 7, and forgetting the account removes both.
     @Test
-    fun forgetRemovesTheMarkerAndTheRules6Copy() =
+    fun theMarkerOfFormat7IsNotTheMarkerOfFormat6() =
+        runBlocking {
+            assertTrue(store.save(one, byteArrayOf(1)))
+            files.held["$serverA/$userOne.json.move"] = (MoveMarkerClock.FLOOR_MS + day).toString().encodeToByteArray()
+            val recorded = store.moveMarker(one, start)!!
+            assertEquals("the old marker does not stand for the new one", start, recorded)
+            assertTrue("the old marker is left where it is", files.held.keys.any { it.endsWith(".move") })
+            assertTrue(store.forget(one))
+            assertTrue(files.held.keys.none { it.contains(one.user.value) })
+        }
+
+    // The legacy marker is the format 6 file, read only: it is never written, and junk or a time before that build is
+    // none.
+    @Test
+    fun theLegacyMarkerIsReadAndNeverWritten() =
+        runBlocking<Unit> {
+            val path = "$serverA/$userOne.json.move"
+            assertNull(store.legacyMoveMarker(one))
+            files.held[path] = (MoveMarkerClock.FLOOR_MS - day).toString().encodeToByteArray()
+            assertEquals(MoveMarkerClock.FLOOR_MS - day, store.legacyMoveMarker(one))
+            for (wrong in listOf("junk", "0")) {
+                files.held[path] = wrong.encodeToByteArray()
+                assertNull(store.legacyMoveMarker(one))
+            }
+            assertEquals("nothing was written", listOf(path), files.held.keys.toList())
+        }
+
+    @Test
+    fun forgetRemovesTheMarkerAndTheRulesCopies() =
         runBlocking {
             assertTrue(store.save(one, byteArrayOf(1)))
             store.moveMarker(one, start)
             assertTrue(store.keepCopy(one, "v8-rules6"))
+            assertTrue(store.keepCopy(one, "v8-rules7"))
             assertTrue(files.held.keys.any { it.endsWith("v8-rules6.bak") })
+            assertTrue(files.held.keys.any { it.endsWith("v8-rules7.bak") })
             assertTrue(store.forget(one))
             assertTrue(files.held.keys.none { it.contains(one.user.value) })
         }

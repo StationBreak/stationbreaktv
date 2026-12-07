@@ -6,25 +6,30 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * The move test of ADR-0034 ("What moves"): whether rules that say 1 to 5 may be rewritten to format 6. A pure yes or
- * no, never an exception and never a part of decoding.
+ * The move test of ADR-0034 ("What moves"), carried to format 7 by ADR-0035: whether rules that say 1 to 6 may be
+ * rewritten to format 7. A pure yes or no, never an exception and never a part of decoding.
  *
  * Both must hold:
- * - (a) `copy(formatVersion = 6)` builds with nothing dropped: no extra is lost to the version 6 vocabulary
+ * - (a) `copy(formatVersion = 7)` builds with nothing dropped: no extra is lost to the version 7 vocabulary
  *   (`requireFreeExtras` passes), and
- * - (b) the rules read again at 6 equal the rules as they are, every field except `formatVersion`; a read at 6 that
+ * - (b) the rules read again at 7 equal the rules as they are, every field except `formatVersion`; a read at 7 that
  *   fails counts as "not equal". So no dormant field (a v1 `filters`, a v2 `pairUpToMinutes`) becomes live, and a move
- *   changes a day in exactly two ways: the spread day end and studio fold 2.
+ *   changes a day in exactly four ways: the spread day end, studio fold 2, passes and the fair walk.
  *
  * A file that fails keeps its version, is shown as it is, and the read, import and save invariant skips it.
  */
-object FormatSixMove {
-    /** True when [rules] say 1 to 5 and move to 6 with nothing dropped and nothing made live. */
-    fun passes(rules: ChannelRules): Boolean {
-        val target = CuratedAcrossDays.FORMAT_VERSION
-        val at6 = if (rules.formatVersion >= target) null else builtAt(rules, target)
-        // (b): the same file text, read as a version 6 file.
-        return at6 != null && readAt(rules, target) == at6
+object FormatSevenMove {
+    /**
+     * True when [rules] say a version below [target] (7, or 6 for the legacy move of ADR-0034) and move to it with
+     * nothing dropped and nothing made live.
+     */
+    fun passes(
+        rules: ChannelRules,
+        target: Int = FairWalk.FORMAT_VERSION,
+    ): Boolean {
+        val at7 = if (rules.formatVersion >= target) null else builtAt(rules, target)
+        // (b): the same file text, read as a version 7 file.
+        return at7 != null && readAt(rules, target) == at7
     }
 
     // (a): the rules at [version] with nothing dropped, or null when an extra would be lost to its vocabulary.

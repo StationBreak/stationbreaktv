@@ -52,6 +52,7 @@ import tv.stationbreak.core.engine.lineup.RecipeResolver
 import tv.stationbreak.core.engine.lineup.StarterCatalog
 import tv.stationbreak.core.engine.lineup.StarterCatalogView
 import tv.stationbreak.core.engine.lineup.ViewerChoice
+import tv.stationbreak.core.engine.lineup.movedToSix
 import tv.stationbreak.core.engine.lineup.rolled
 import tv.stationbreak.core.engine.lineup.rulesAt
 import tv.stationbreak.core.engine.lineup.withPendingBroughtForward
@@ -209,17 +210,21 @@ class LineupService internal constructor(
         @Volatile var loaded = false
 
         /**
-         * The account's move marker (ADR-0034): the instant of this TV's first start of the release that writes format
-         * 6, asked of the store once ([markerAsked]) and kept for the session, a failure (null) included, so a session
-         * never changes its mind. Published with every revision ([Revisioned.moveMarkerMs]).
+         * The account's move marker (ADR-0035, as ADR-0034 for 6): the instant of this TV's first start of the
+         * release that writes format 7, asked of the store once ([markerAsked]) and kept for the session, a failure
+         * (null) included, so a session never changes its mind. Published with every revision
+         * ([Revisioned.moveMarkerMs]).
          */
         @Volatile var moveMarkerMs: Long? = null
 
+        /** The marker of the build before format 7 ([LineupStore.legacyMoveMarker]), asked with [moveMarkerMs]. */
+        @Volatile var legacyMarkerMs: Long? = null
+
         /**
-         * Whether the file on disk holds rules at format 6, as the last read of it found; null when this entry has only
-         * written it. The copy before the first rules at 6 ([keepRules6Copy]) is kept only while this is false.
+         * Whether the file on disk holds rules at format 7, as the last read of it found; null when this entry has only
+         * written it. The copy before the first rules at 7 ([keepRules7Copy]) is kept only while this is false.
          */
-        @Volatile var rules6OnDisk: Boolean? = null
+        @Volatile var rules7OnDisk: Boolean? = null
 
         /** True once the store was asked for [moveMarkerMs], whatever it answered. Written under [mutex]. */
         @Volatile var markerAsked = false
@@ -1178,7 +1183,8 @@ class LineupService internal constructor(
                         noteDisk(entry, decoded)
                         droppedUnreadableRecord(owner, entry, decoded)
                         entry.writable = true
-                        publish(entry, decoded.lineup, decoded.meta, comingFixesDropped(entry, decoded))
+                        val lineup = decoded.lineup.movedToSix(nowMs(), entry.legacyMarkerMs)
+                        publish(entry, lineup, decoded.meta, comingFixesDropped(entry, decoded))
                         noteFormats(entry, decoded)
                         if (decoded.upgradedRules > 0) rewriteSoon(owner, entry)
                     }
@@ -1703,7 +1709,7 @@ class LineupService internal constructor(
     ): Start =
         when (decoded) {
             is LineupCodec.Decoded.Loaded -> {
-                val lineup = decoded.lineup
+                val lineup = decoded.lineup.movedToSix(nowMs(), entry.legacyMarkerMs)
                 if (owner.owns(lineup)) {
                     // Before anything saves (the unreadable record's rewrite below does): this is the version on disk.
                     noteDisk(entry, decoded)
@@ -1732,7 +1738,7 @@ class LineupService internal constructor(
             }
         }
 
-    // ADR-0034: a custom channel or an edited starter that moves at the marker has its days after it built as format 6,
+    // ADR-0035: a custom channel or an edited starter that moves at the marker has its days after it built as format 7,
     // so the fixes of the day as built (seq 0) an older build recorded for them lie over a day that is no longer
     // there. They go as the lineup is read (a pure function of the record, the lineup and the marker); a fix recorded
     // since, over the new day, is found again by the lost-block check, which a drop clears. A selection repair and a
@@ -1755,6 +1761,7 @@ class LineupService internal constructor(
         val now = nowMs()
         val marker = store.moveMarker(owner.key, now)
         entry.moveMarkerMs = marker
+        entry.legacyMarkerMs = store.legacyMoveMarker(owner.key)
         entry.markerAsked = true
         if (marker != null && marker - now > MS_PER_DAY) report(LineupEvent.MoveMarkerInFuture)
     }
@@ -1847,10 +1854,10 @@ class LineupService internal constructor(
 
             else -> {
                 keepUpgradeCopy(owner, entry, stored.fileVersion)
-                keepRules6Copy(owner, entry, stored.lineup)
+                keepRules7Copy(owner, entry, stored.lineup)
                 val saved = written(owner, entry, bytes, stored.fileVersion)
-                // What the file holds now: a failed copy then two saves must not leave a copy that holds rules at 6.
-                if (saved) entry.rules6OnDisk = RulesFormats.of(stored.lineup, 0).v6 > 0
+                // What the file holds now: a failed copy then two saves must not leave a copy that holds rules at 7.
+                if (saved) entry.rules7OnDisk = RulesFormats.of(stored.lineup, 0).v7 > 0
                 saved
             }
         }
@@ -1931,28 +1938,28 @@ class LineupService internal constructor(
         }
     }
 
-    // What the entry knows of the file a read just decoded: its version, and whether it already holds rules at 6.
+    // What the entry knows of the file a read just decoded: its version, and whether it already holds rules at 7.
     private fun noteDisk(
         entry: Entry,
         decoded: LineupCodec.Decoded.Loaded,
     ) {
         entry.disk = Disk.Version(decoded.fileVersion)
-        entry.rules6OnDisk = RulesFormats.of(decoded.lineup, 0).v6 > 0
+        entry.rules7OnDisk = RulesFormats.of(decoded.lineup, 0).v7 > 0
     }
 
-    // ADR-0034, downgrade safety: every channel that moves to format 6 shows "update required" on a build that stops at
-    // 5, so before the first save that holds rules at 6 the file as it stands is kept under `v<N>-rules6` (N the
-    // lineup file version on disk; the store keeps the first copy and never replaces it). Only while the file read last
-    // holds none.
-    private suspend fun keepRules6Copy(
+    // ADR-0034 and ADR-0035, downgrade safety: every channel that moves to format 7 shows "update required" on a build
+    // that stops at 6, so before the first save that holds rules at 7 the file as it stands is kept under
+    // `v<N>-rules7` (N the lineup file version on disk; the store keeps the first copy and never replaces it). Only
+    // while the file read last holds none.
+    private suspend fun keepRules7Copy(
         owner: Owner,
         entry: Entry,
         lineup: Lineup,
     ) {
         val disk = entry.disk
-        if (entry.rules6OnDisk != false || disk !is Disk.Version || RulesFormats.of(lineup, 0).v6 == 0) return
-        val kept = store.keepCopy(owner.key, "v${disk.value}$RULES6_COPY")
-        if (kept) entry.rules6OnDisk = true else report(LineupEvent.BackupFailed)
+        if (entry.rules7OnDisk != false || disk !is Disk.Version || RulesFormats.of(lineup, 0).v7 == 0) return
+        val kept = store.keepCopy(owner.key, "v${disk.value}$RULES7_COPY")
+        if (kept) entry.rules7OnDisk = true else report(LineupEvent.BackupFailed)
     }
 
     // The write, after which the entry knows the file is [version]: a save that fails, or is cut off after the bytes
@@ -2179,8 +2186,8 @@ private const val MS_PER_DAY = 86_400_000L
 /** The tag of the copy kept of a lineup file whose repair record did not read, before it is written without it. */
 internal const val UNREADABLE_RECORD_COPY = "repairs-unreadable"
 
-/** The ending of the tag of the copy kept before the first save that holds rules at format 6 (ADR-0034). */
-private const val RULES6_COPY = "-rules6"
+/** The ending of the tag of the copy kept before the first save that holds rules at format 7 (ADR-0035). */
+private const val RULES7_COPY = "-rules7"
 
 private const val STAND_IN_KEY = "boundary"
 
@@ -2220,8 +2227,8 @@ private fun todaysRules(
 
 /**
  * This record without the fixes of the day as built (seq 0) of the days that start after [marker] of every custom
- * channel and edited starter of [lineup] that moves to format 6 (ADR-0034): [LineupChannel] days at or after the
- * marker's boundary are laid out as 6, not as the build that recorded the fix laid them out. This very instance when
+ * channel and edited starter of [lineup] that moves to format 7 (ADR-0035): [LineupChannel] days at or after the
+ * marker's boundary are laid out as 7, not as the build that recorded the fix laid them out. This very instance when
  * nothing goes.
  */
 internal fun TodayRepairs.withoutMovedDays(
@@ -2238,7 +2245,7 @@ internal fun TodayRepairs.withoutMovedDays(
                         is ChannelSource.Starter -> source.rules.takeIf { source.edited }
                         else -> null
                     }
-                rules?.takeIf { it.atFormat6 !== it }?.let { c.id to it }
+                rules?.takeIf { it.atFormat7 !== it }?.let { c.id to it }
             }.toMap()
     return withoutBuiltFixesWhere { fix ->
         val rules = moving[fix.channel]

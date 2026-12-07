@@ -21,8 +21,8 @@ import tv.stationbreak.core.rules.Source
 import tv.stationbreak.core.rules.StudioFold2Gate
 import tv.stationbreak.core.rules.Timing
 
-// The newest version this app reads (6, curated passes): the rules are built at it and then written at the version
-// of new rules (`ChannelRules.newRulesWriteVersion`).
+// The newest version this app reads (7, the fair curated walk): the rules are built at it and then written at the
+// version of new rules (`ChannelRules.newRulesWriteVersion`).
 private const val LATEST_FORMAT = RulesLimits.SUPPORTED_FORMAT_VERSION.toInt()
 
 // The two quotes around a JSON string.
@@ -69,12 +69,13 @@ object RecipeResolver {
      * matches (the household's own included; the day build drops those when "Use my collections" is off), the series
      * and films that match a title anchor, or a studio source; then a studio source for each studio of [names] a theme
      * studio matches. Anchors come before theme studios so the cap never cuts an anchor first. A source already present
-     * is dropped (studio sources by folded name), and the first ones that fit [MAX_STARTER_SOURCES] and [STARTER_RULES_BUDGET_BYTES]
-     * are kept (so theme studios are cut first). Its ordering is curated. The format version is the version of new
-     * rules (`ChannelRules.newRulesWriteVersion`, ADR-0027, ADR-0034): 6, curated passes, the same as a new channel's,
-     * in every ordering mode, so every resolved starter is matched under studio fold 2, spreads the end of its day and
-     * plays a long curated pool in passes. [gatePassed] (the format 4
-     * gate, kept for ADR-0026's tests) is passed through but cannot change it: the gate only matters for an edit.
+     * is dropped (studio sources by folded name), and the first ones that fit [MAX_STARTER_SOURCES] and
+     * [STARTER_RULES_BUDGET_BYTES] are kept (so theme studios are cut first). Its ordering is curated. The format
+     * version is the version of new rules (`ChannelRules.newRulesWriteVersion`, ADR-0027, ADR-0034, ADR-0035): 7, the
+     * fair curated walk, the same as a new channel's, in every ordering mode, so every resolved starter is matched
+     * under studio fold 2, spreads the end of its day and plays a long curated pool in passes with the fair walk.
+     * [gatePassed] (the format 4 gate, kept for ADR-0026's tests) is passed through but cannot change it: the gate only
+     * matters for an edit.
      */
     @Suppress("LongParameterList") // The recipe's context, and the format 4 gate, which tests set.
     fun resolve(

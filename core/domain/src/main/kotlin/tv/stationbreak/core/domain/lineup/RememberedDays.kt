@@ -5,7 +5,6 @@ import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.engine.lineup.ChannelSource
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.ItemId
-import tv.stationbreak.core.model.schedule.CuratedPolicy
 
 /**
  * The days an earlier build made, for the build of a changed lineup to take over (#589): a refresh that changes the
@@ -126,7 +125,7 @@ internal fun cutsAndUnbuilt(
 ): Pair<List<Cut>, Set<ChannelId>> {
     val passes =
         scheduled
-            .filter { it.settings.curatedPolicy == CuratedPolicy.Passes }
+            .filter { it.settings.curatedPolicy.playsPasses }
             .mapTo(HashSet()) { it.channel.id }
     val repaired = records.filterValues { it.repair != null }.keys - reused - passes
     if (repaired.isEmpty()) return cutsToRead(scheduled, reused) to emptySet()

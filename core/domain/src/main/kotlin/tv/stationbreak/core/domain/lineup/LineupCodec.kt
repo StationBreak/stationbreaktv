@@ -115,7 +115,7 @@ import tv.stationbreak.core.rules.upgradedToStudioFold2
  * A `"noNumber"` reason below version 6 is not one of them: it is a later-version value, so the file is unreadable
  * even on a channel whose reason would otherwise be dropped.
  *
- * The rules of a starter or custom channel are a rules-format file (version 1 to 6) held as a JSON string; they are
+ * The rules of a starter or custom channel are a rules-format file (version 1 to 7) held as a JSON string; they are
  * read and written by the rules codec, so they keep their extras (the fields this app does not know) but not their
  * bytes.
  *
@@ -675,7 +675,7 @@ private object SourceCodec {
 
     private fun custom(fields: JsonObject): ChannelSource? = rulesOf(fields)?.let { ChannelSource.Custom(it) }
 
-    // Only rules this app can schedule (versions 1 to 6); any other result keeps the channel unusable.
+    // Only rules this app can schedule (versions 1 to 7); any other result keeps the channel unusable.
     private fun rulesOf(fields: JsonObject) = (fields.string(RULES)?.let(RulesReader::read) as? RulesResult.Ok)?.rules
 
     private fun JsonObject.string(key: String): String? = (get(key) as? JsonPrimitive)?.takeIf { it.isString }?.content
