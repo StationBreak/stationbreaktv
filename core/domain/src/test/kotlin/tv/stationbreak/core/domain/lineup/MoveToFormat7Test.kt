@@ -133,6 +133,30 @@ class MoveToFormat7Test {
             assertEquals(7, later.lineup.rolled(boundary + 8 * hour, later.moveMarkerMs).customVersion())
         }
 
+    // ADR-0035, upgrade safety: the build before this one read a channel at 5 as 6 once its day started after its
+    // marker (`.move`), and saved that only when its background roll got to run. A channel it had not saved would read
+    // as 5 until the new marker's boundary, and its day would be laid out again mid-programme; the legacy marker keeps
+    // it at 6.
+    @Test
+    fun aChannelTheOldBuildReadAsSixButNeverSavedStaysSixTodayThenMovesToSeven() =
+        runBlocking<Unit> {
+            storeCustomAt(5)
+            store.setLegacyMarker(ACCOUNT, firstStart - 48 * hour)
+            val service = newService()
+            val held = checkNotNull(service.loaded(ACCOUNT))
+            assertEquals(6, held.lineup.customVersion(), "read as the old build read it, on the day of the update")
+            val boundary = service.nextBoundary(held.lineup, firstStart)
+            assertEquals(6, held.lineup.rolled(boundary - 1, held.moveMarkerMs).customVersion(), "until the boundary")
+            assertEquals(7, held.lineup.rolled(boundary, held.moveMarkerMs).customVersion(), "then 7 at the new marker")
+        }
+
+    @Test
+    fun noLegacyMarkerMeansAFileAtFiveIsReadAsFiveToday() =
+        runBlocking<Unit> {
+            storeCustomAt(5)
+            assertEquals(5, checkNotNull(newService().loaded(ACCOUNT)).lineup.customVersion())
+        }
+
     // ADR-0035: a channel the build before this one moved to 6 airs as 6 through the day of this build's first start,
     // and as 7 from the next boundary, so the walk of a pass never changes under a programme that is on.
     @Test

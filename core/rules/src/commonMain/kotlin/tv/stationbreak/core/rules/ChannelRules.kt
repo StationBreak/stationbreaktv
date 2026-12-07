@@ -139,6 +139,19 @@ data class ChannelRules(
         if (FormatSevenMove.passes(this)) copy(formatVersion = FairWalk.FORMAT_VERSION) else this
     }
 
+    /**
+     * These rules at format 6 when they pass the move test at 6, else as they are: the move of ADR-0034 that the build
+     * before format 7 made. Only the legacy marker of that build uses it (ADR-0035), so a channel it had read as 6 on
+     * the day of the update is still read as 6 until the marker of 7.
+     */
+    val atFormat6: ChannelRules by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        if (FormatSevenMove.passes(this, CuratedAcrossDays.FORMAT_VERSION)) {
+            copy(formatVersion = CuratedAcrossDays.FORMAT_VERSION)
+        } else {
+            this
+        }
+    }
+
     /** The ordering mode to use: `shuffle` when the file has no `ordering`. */
     val orderingMode: OrderingMode get() = ordering?.mode ?: OrderingMode.Shuffle
 

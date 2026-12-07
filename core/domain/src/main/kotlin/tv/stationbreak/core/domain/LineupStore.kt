@@ -67,6 +67,13 @@ interface LineupStore {
     ): Long?
 
     /**
+     * The marker the build before format 7 recorded (ADR-0034, `<name>.move`), read only, never written: null when
+     * there is none or it does not read. The service uses it to keep a channel that build had read as 6 on the day of
+     * the update at 6 until the marker of 7 (ADR-0035). Never throws.
+     */
+    suspend fun legacyMoveMarker(account: LibraryAccount): Long? = null
+
+    /**
      * Deletes the account's lineup and its upgrade copies (and nothing of any other account). True when none remains.
      * Only `LineupService.forget` may call this: the service clears its in-memory lineup first, so a later refresh
      * cannot save the old one back.

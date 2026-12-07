@@ -19,9 +19,14 @@ import kotlinx.serialization.json.JsonPrimitive
  * A file that fails keeps its version, is shown as it is, and the read, import and save invariant skips it.
  */
 object FormatSevenMove {
-    /** True when [rules] say 1 to 6 and move to 7 with nothing dropped and nothing made live. */
-    fun passes(rules: ChannelRules): Boolean {
-        val target = FairWalk.FORMAT_VERSION
+    /**
+     * True when [rules] say a version below [target] (7, or 6 for the legacy move of ADR-0034) and move to it with
+     * nothing dropped and nothing made live.
+     */
+    fun passes(
+        rules: ChannelRules,
+        target: Int = FairWalk.FORMAT_VERSION,
+    ): Boolean {
         val at7 = if (rules.formatVersion >= target) null else builtAt(rules, target)
         // (b): the same file text, read as a version 7 file.
         return at7 != null && readAt(rules, target) == at7

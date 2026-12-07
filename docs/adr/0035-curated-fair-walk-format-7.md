@@ -35,7 +35,9 @@ channel by metadata only moves the problem.
 runs, the rotation, the weight copies, `L`, the period, the pass seed and its tag, the fill, the tails) with one change, the
 pass walk. A file that says 6 keeps the walk of ADR-0034, frozen. `ChannelRules.requiredVersion` never reports 7, and
 `writeVersion` never lowers a file that says 7. The scheduler policy is `CuratedPolicy.PassesFair` for 7 and `Passes` for
-6; the walk is chosen by the rules file's version through that policy and the format 6 code path is not edited.
+6; the walk is chosen by the rules file's version through that policy. The format 6 walk shares the new heap code (below);
+its order is unchanged, which `CuratedWalkOracleTest` checks against the walk as it was before this change (a test-only
+copy, over many random pools, step by step).
 
 **V3d: the fraction of own runs.** A group has `u = w x runCount` turns in the pass. Its `j`-th run (from 0) has the tab
 `(j x JIT + jit) / u`, with `JIT = 5,400,000` and `jit = key mod JIT`. The ready group with the smallest tab goes first,
@@ -77,6 +79,14 @@ group the two orders are the same, which is why the format 6 walk, run through t
   file next to the lineup file (`<name>.move7`; `.move` of format 6 is left where it is and `forget` removes both), so the
   move is at the first day boundary after that start, as for 5 to 6. Nothing else about the marker changes (a wrong clock,
   a future marker, a failure that means no marker and no move). `MoveMarkerClock.FLOOR_MS` is the build date of 7.
+- **The legacy marker.** The build before this one read a channel at 1 to 5 as 6 once its day started after the marker of 6
+  (`.move`), and saved that only when its background roll ran (`rollSoon` is best effort: a failed save or an app closed
+  first leaves the stored file at 1 to 5). Rolled lineups are therefore **not** always persisted. Such a channel would read
+  as 1 to 5, not 6, until the marker of 7, and its day would be laid out again mid-programme on the update. So the store reads
+  the old file, read only (`LineupStore.legacyMoveMarker`), and the service applies that move to 6 to the lineup as it is
+  loaded (`Lineup.movedToSix`, with `ChannelRules.atFormat6`, the move test at target 6): the channel reads as 6 on the day
+  of the update, as the old build read it, and as 7 from the first boundary after the marker of 7. A channel the old build
+  had already saved at 6 needs nothing.
 - **Downgrade safety.** The copy kept before the first save that holds rules at 7 is `v<N>-rules7` (ADR-0034's `-rules6` is
   still a valid tag). The seq 0 fixes of the coming days of a moving channel are dropped as for 6.
 - **A moved channel picks up** the walk, and, from 1 to 5, what ADR-0034 listed. A channel that failed the move test keeps
@@ -86,7 +96,7 @@ group the two orders are the same, which is why the format 6 walk, run through t
 
 ## Vectors
 
-`docs/rules-format/vectors/key-order-v7.json` lists, for six cases (one is saturated, one is not, weight 2 and 3, a pair
+`docs/rules-format/vectors/key-order-v7.json` lists, for seven cases (one is saturated, one is not, one has a relaxed step where the group that aired longest ago is not the one whose gap ends first, weight 2 and 3, a pair
 that does not straddle a copy boundary, a pool of one-run groups, an aligned and an unaligned pool), the pass geometry, every
 group's key, jitter, turns `u` and effective gap, the cycle and every step of the fair walk (the numerators of the tabs).
 `scripts/rules-format/curated_passes_vectors.py` computes it from the text of the format with exact fractions;
@@ -95,12 +105,15 @@ passes against them.
 
 ## Consequences
 
-- **Acceptance (measured on the JVM with synthetic pools, not on a TV).** On two generated libraries of 48 channels, three
+- **Acceptance (measured on the JVM with synthetic pools, not on a TV).** The numbers below come from the libraries this
+  repository generates (`CuratedFairAcceptanceTest`), not from the issue's own sim libraries or from a real server; they
+  agree with the issue's direction and are not its table. On two generated libraries of 48 channels, three
   passes each: no channel-pass has a lone-series tail of 10% or more (format 6: 3 of 144 and 39 of 144); the two airings of a
   weight-2 film are at a median of 1.01 and 1.00 of half a pass apart (minimum 0.86; format 6: 0.51 and 0.21); every title airs
   `w` times a pass; fewer than one airing in a thousand starts under the gap outside saturated groups (format 6: 18 and 140
   in a thousand). On a one-series-and-films stand-in (142 runs in a pass of 383 hours, 86 weight-2 films) the largest share
-  of a day taken by the series is 29%, against 100% under format 6.
+  of a day taken by the series is 29%, against 100% under format 6. The criterion "no day above about 35% of the deep
+  series" was checked only on this stand-in pool; it still has to be checked on a real guide before it is called met.
 - A channel that moves changes its order for every day after the boundary of the marker: the next days are different. That is
   the intended fix.
 - **Known limit.** A single series that is about half of the weighted pass or more still gives a long stretch. No walk order

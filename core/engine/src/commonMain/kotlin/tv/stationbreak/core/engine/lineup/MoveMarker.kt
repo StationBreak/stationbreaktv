@@ -44,6 +44,7 @@ fun rulesAt(
 internal fun LineupChannel.movedSource(
     nowMs: Long,
     marker: Long,
+    target: (ChannelRules) -> ChannelRules = ChannelRules::atFormat7,
 ): ChannelSource {
     val source = source
     val rules =
@@ -54,7 +55,7 @@ internal fun LineupChannel.movedSource(
         }
     val started = rules?.let { dayStartOrNull(it, nowMs) }
     if (rules == null || started == null || started <= marker) return source
-    val moved = rules.atFormat7
+    val moved = target(rules)
     return when {
         moved === rules -> source
         source is ChannelSource.Starter -> source.copy(rules = moved)
@@ -82,3 +83,23 @@ private fun edited(
     source: ChannelSource.Starter,
     dayStartMs: Long,
 ): ChannelRules = source.rulesFor(dayStartMs).let { if (source.edited) movedFor(moveMarkerMs, it, dayStartMs) else it }
+
+/**
+ * This lineup with the move to format 6 that the build before format 7 made (ADR-0034, the legacy marker
+ * [legacyMarkerMs]) applied to the day that holds [nowMs]: a custom channel or edited starter at 1 to 5 that build read
+ * as 6 on the day of the update, but whose roll it had not saved. Without it such a channel would read as 1 to 5 until
+ * the marker of 7 and its day would be laid out again mid-programme. This very instance when nothing moves or there is
+ * no legacy marker.
+ */
+fun Lineup.movedToSix(
+    nowMs: Long,
+    legacyMarkerMs: Long?,
+): Lineup {
+    if (legacyMarkerMs == null) return this
+    val moved =
+        channels.map { c ->
+            val source = c.movedSource(nowMs, legacyMarkerMs, ChannelRules::atFormat6)
+            if (source === c.source) c else c.copy(source = source)
+        }
+    return if (moved.indices.all { moved[it] === channels[it] }) this else copy(channels = moved)
+}

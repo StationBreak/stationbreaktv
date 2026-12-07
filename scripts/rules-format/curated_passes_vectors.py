@@ -287,6 +287,8 @@ def walk(groups, st: Settings, trace=None, fair_length=None):
             g = min(ready, key=lambda x: (tab(x), x.key, x.id.encode("ascii")))
         else:
             g = min(live, key=lambda x: (x.last, tab(x), x.key, x.id.encode("ascii")))
+            # What a walk that picks from its wake order (smallest last + gap) would take: differs once gaps differ.
+            wake_first = min(live, key=lambda x: (x.last + x.gap, tab(x), x.key, x.id.encode("ascii"))).id
         before = tab_num(g) if fair else g.pass_
         if g.fixed is not None:
             run = g.fixed[g.next]
@@ -315,6 +317,7 @@ def walk(groups, st: Settings, trace=None, fair_length=None):
                     "slot": slot,
                     "passBefore": before,
                     "passAfter": tab_num(g) if fair else g.pass_,
+                    "wakeFirst": None if ready else wake_first,
                 }
             )
         clock += slot
@@ -1228,6 +1231,7 @@ def key_order_json(version=6):
                     "slot": str(s["slot"]),
                     "passBefore": str(s["passBefore"]),
                     "passAfter": str(s["passAfter"]),
+                    **({"wakeFirst": s["wakeFirst"]} if version >= 7 and s["relaxed"] else {}),
                 }
                 for s in plan.trace
             ],
@@ -1247,6 +1251,14 @@ def key_order_json(version=6):
         vectors.append(vec("a saturated deep series: its gap is 0.6 * L / u", "u * 3h is above 0.75 L for the series, so its gap is floorDiv(3 L, 5 u); the films keep 3 hours.", Settings(seed=7, aligned=False, version=version), pool7, 20800, {}, {pool7[-1].id: 2, pool7[-2].id: 2}, {}))
         loose7 = films(0x71, [92, 101, 87, 110, 95, 104, 98, 113, 89, 106, 94, 100, 91, 108, 96, 102, 99, 111, 86, 105, 97, 103, 93, 109, 88, 107, 90, 112])
         vectors.append(vec("nothing saturated: every gap is the tuning's", "Every group has few turns, so no group needs more than 0.75 L between its turns and every gap is 3 hours.", Settings(seed=8, aligned=True, version=version), loose7, 20801, {}, {loose7[0].id: 2}, {}))
+    if version >= 7:
+        # Two saturated series with different gaps and a few unsaturated films: at a relaxed step no group is ready and
+        # two wait, and the group that aired longest ago is not the one whose gap ends first (wakeFirst), so a walk that
+        # picks the relaxed group by last + gap, not by last, fails this case.
+        sa, SA = series_items(11, 80, 20 * MS_MIN, 0xA9)
+        sb, SB = series_items(12, 20, 41 * MS_MIN, 0xAA)
+        pool_w = sa + sb + films(0x72, [95, 98, 101, 104])
+        vectors.append(vec("two saturated series: the relaxed step goes to the one that aired longest ago", "Both series are saturated with gaps 3L/(5u) of different length; at a relaxed step the group with the smallest last is not the group with the smallest last + gap.", Settings(seed=14, aligned=False, version=version), pool_w, 20800, {}, {}, {}))
     desc7 = (
         "Version 7 curated passes, the fair walk: the groups and walk of a pass (docs/rules-format.md, The fair walk, version 7). "
         "The geometry, keys, runs and rotations are those of key-order-v6.json (a version 7 pass differs in the walk alone). "

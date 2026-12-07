@@ -141,6 +141,25 @@ class FileLineupStore internal constructor(
         }
     }
 
+    // The marker of format 6 (`<name>.move`), read only: its floor is the build date of 6, which is before this one's.
+    override suspend fun legacyMoveMarker(account: LibraryAccount): Long? {
+        val name = nameOf(account) ?: return null
+        return locked {
+            try {
+                files
+                    .read(name + MOVE_6)
+                    ?.decodeToString()
+                    ?.trim()
+                    ?.toLongOrNull()
+                    ?.takeIf { it >= LEGACY_FLOOR_MS }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+
     override suspend fun forget(account: LibraryAccount): Boolean {
         val name = nameOf(account) ?: return false
         // The account's set-aside and upgrade copies go with it: forgetting is the one explicit way to remove them.
@@ -224,6 +243,9 @@ class FileLineupStore internal constructor(
         // still moves its channels at the first day boundary after the first start of the build that writes 7.
         const val MOVE = ".move7"
         const val MOVE_6 = ".move"
+
+        // 2026-12-04T00:00:00Z, the build date of format 6: no first start of that build is earlier.
+        const val LEGACY_FLOOR_MS = 1_796_342_400_000L
 
         // `v` and digits for an upgrade, with `-to` and digits when the file's version is not the one below the new one
         // (`v3-to5`); `repairs-unreadable` before a file's unreadable repair record is dropped.

@@ -94,6 +94,27 @@ abstract class KeyOrderPassVectorsTest {
         )
         assertTrue(groups.any { it.string("kind") == "franchise" }, "a franchise")
         assertTrue(groups.any { it.string("start") != "0" }, "a rotation that moves")
+        if (fair) assertFairCasesCoverTheRelaxedStep()
+    }
+
+    // A walk that takes the relaxed group from its wake order (smallest last + gap) instead of the smallest last must
+    // fail a vector: one case has a relaxed step where the two differ, with a saturated and an unsaturated group.
+    private fun assertFairCasesCoverTheRelaxedStep() {
+        val covering =
+            vectors.filter { case ->
+                val gap = case.string("repeatGapMs")
+                val gaps = case.array("groups").objects().map { it.string("gapMs") }
+                val differs =
+                    case.array("walk").objects().any {
+                        it
+                            .getValue("relaxed")
+                            .jsonPrimitive.content
+                            .toBoolean() &&
+                            it.string("wakeFirst") != it.string("chosen")
+                    }
+                differs && gaps.any { it != gap } && gaps.any { it == gap }
+            }
+        assertTrue(covering.isNotEmpty(), "no case has a relaxed step where last and last + gap disagree")
     }
 
     @Test

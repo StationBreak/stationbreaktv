@@ -52,6 +52,7 @@ import tv.stationbreak.core.engine.lineup.RecipeResolver
 import tv.stationbreak.core.engine.lineup.StarterCatalog
 import tv.stationbreak.core.engine.lineup.StarterCatalogView
 import tv.stationbreak.core.engine.lineup.ViewerChoice
+import tv.stationbreak.core.engine.lineup.movedToSix
 import tv.stationbreak.core.engine.lineup.rolled
 import tv.stationbreak.core.engine.lineup.rulesAt
 import tv.stationbreak.core.engine.lineup.withPendingBroughtForward
@@ -215,6 +216,9 @@ class LineupService internal constructor(
          * ([Revisioned.moveMarkerMs]).
          */
         @Volatile var moveMarkerMs: Long? = null
+
+        /** The marker of the build before format 7 ([LineupStore.legacyMoveMarker]), asked with [moveMarkerMs]. */
+        @Volatile var legacyMarkerMs: Long? = null
 
         /**
          * Whether the file on disk holds rules at format 7, as the last read of it found; null when this entry has only
@@ -1179,7 +1183,8 @@ class LineupService internal constructor(
                         noteDisk(entry, decoded)
                         droppedUnreadableRecord(owner, entry, decoded)
                         entry.writable = true
-                        publish(entry, decoded.lineup, decoded.meta, comingFixesDropped(entry, decoded))
+                        val lineup = decoded.lineup.movedToSix(nowMs(), entry.legacyMarkerMs)
+                        publish(entry, lineup, decoded.meta, comingFixesDropped(entry, decoded))
                         noteFormats(entry, decoded)
                         if (decoded.upgradedRules > 0) rewriteSoon(owner, entry)
                     }
@@ -1704,7 +1709,7 @@ class LineupService internal constructor(
     ): Start =
         when (decoded) {
             is LineupCodec.Decoded.Loaded -> {
-                val lineup = decoded.lineup
+                val lineup = decoded.lineup.movedToSix(nowMs(), entry.legacyMarkerMs)
                 if (owner.owns(lineup)) {
                     // Before anything saves (the unreadable record's rewrite below does): this is the version on disk.
                     noteDisk(entry, decoded)
@@ -1756,6 +1761,7 @@ class LineupService internal constructor(
         val now = nowMs()
         val marker = store.moveMarker(owner.key, now)
         entry.moveMarkerMs = marker
+        entry.legacyMarkerMs = store.legacyMoveMarker(owner.key)
         entry.markerAsked = true
         if (marker != null && marker - now > MS_PER_DAY) report(LineupEvent.MoveMarkerInFuture)
     }

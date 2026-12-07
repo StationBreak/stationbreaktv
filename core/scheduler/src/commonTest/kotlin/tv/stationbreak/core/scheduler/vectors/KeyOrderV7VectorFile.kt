@@ -3961,7 +3961,8 @@ internal object KeyOrderV7VectorFile {
                   ],
                   "slot": "3600000",
                   "passBefore": "157210765",
-                  "passAfter": "162610765"
+                  "passAfter": "162610765",
+                  "wakeFirst": "000000000000005e0000000000000002"
                 }
               ]
             },
@@ -14247,7 +14248,8 @@ internal object KeyOrderV7VectorFile {
                   ],
                   "slot": "3600000",
                   "passBefore": "82475765",
-                  "passAfter": "87875765"
+                  "passAfter": "87875765",
+                  "wakeFirst": "000000000000005e0000000000000009"
                 },
                 {
                   "clock": "141900000",
@@ -14260,7 +14262,8 @@ internal object KeyOrderV7VectorFile {
                   ],
                   "slot": "3600000",
                   "passBefore": "87875765",
-                  "passAfter": "93275765"
+                  "passAfter": "93275765",
+                  "wakeFirst": "000000000000005e0000000000000009"
                 },
                 {
                   "clock": "145500000",
@@ -14273,7 +14276,8 @@ internal object KeyOrderV7VectorFile {
                   ],
                   "slot": "3600000",
                   "passBefore": "93275765",
-                  "passAfter": "98675765"
+                  "passAfter": "98675765",
+                  "wakeFirst": "000000000000005e0000000000000009"
                 },
                 {
                   "clock": "149100000",
@@ -14286,7 +14290,8 @@ internal object KeyOrderV7VectorFile {
                   ],
                   "slot": "3600000",
                   "passBefore": "98675765",
-                  "passAfter": "104075765"
+                  "passAfter": "104075765",
+                  "wakeFirst": "000000000000005e0000000000000009"
                 },
                 {
                   "clock": "152700000",
@@ -14299,7 +14304,8 @@ internal object KeyOrderV7VectorFile {
                   ],
                   "slot": "3600000",
                   "passBefore": "104075765",
-                  "passAfter": "109475765"
+                  "passAfter": "109475765",
+                  "wakeFirst": "000000000000005e0000000000000009"
                 },
                 {
                   "clock": "156300000",
@@ -14312,7 +14318,8 @@ internal object KeyOrderV7VectorFile {
                   ],
                   "slot": "3600000",
                   "passBefore": "109475765",
-                  "passAfter": "114875765"
+                  "passAfter": "114875765",
+                  "wakeFirst": "000000000000005e0000000000000009"
                 },
                 {
                   "clock": "159900000",
@@ -14325,7 +14332,8 @@ internal object KeyOrderV7VectorFile {
                   ],
                   "slot": "3600000",
                   "passBefore": "114875765",
-                  "passAfter": "120275765"
+                  "passAfter": "120275765",
+                  "wakeFirst": "000000000000005e0000000000000009"
                 },
                 {
                   "clock": "163500000",
@@ -14338,7 +14346,8 @@ internal object KeyOrderV7VectorFile {
                   ],
                   "slot": "3600000",
                   "passBefore": "120275765",
-                  "passAfter": "125675765"
+                  "passAfter": "125675765",
+                  "wakeFirst": "000000000000005e0000000000000009"
                 },
                 {
                   "clock": "167100000",
@@ -14351,7 +14360,8 @@ internal object KeyOrderV7VectorFile {
                   ],
                   "slot": "3600000",
                   "passBefore": "125675765",
-                  "passAfter": "131075765"
+                  "passAfter": "131075765",
+                  "wakeFirst": "000000000000005e0000000000000009"
                 },
                 {
                   "clock": "170700000",
@@ -14364,7 +14374,8 @@ internal object KeyOrderV7VectorFile {
                   ],
                   "slot": "3600000",
                   "passBefore": "131075765",
-                  "passAfter": "136475765"
+                  "passAfter": "136475765",
+                  "wakeFirst": "000000000000005e0000000000000009"
                 },
                 {
                   "clock": "174300000",
@@ -14377,7 +14388,8 @@ internal object KeyOrderV7VectorFile {
                   ],
                   "slot": "3600000",
                   "passBefore": "136475765",
-                  "passAfter": "141875765"
+                  "passAfter": "141875765",
+                  "wakeFirst": "000000000000005e0000000000000009"
                 },
                 {
                   "clock": "177900000",
@@ -14390,7 +14402,8 @@ internal object KeyOrderV7VectorFile {
                   ],
                   "slot": "3600000",
                   "passBefore": "141875765",
-                  "passAfter": "147275765"
+                  "passAfter": "147275765",
+                  "wakeFirst": "000000000000005e0000000000000009"
                 },
                 {
                   "clock": "181500000",
@@ -14403,7 +14416,8 @@ internal object KeyOrderV7VectorFile {
                   ],
                   "slot": "3600000",
                   "passBefore": "147275765",
-                  "passAfter": "152675765"
+                  "passAfter": "152675765",
+                  "wakeFirst": "000000000000005e0000000000000009"
                 },
                 {
                   "clock": "185100000",
@@ -14416,7 +14430,8 @@ internal object KeyOrderV7VectorFile {
                   ],
                   "slot": "3600000",
                   "passBefore": "152675765",
-                  "passAfter": "158075765"
+                  "passAfter": "158075765",
+                  "wakeFirst": "000000000000005e0000000000000009"
                 },
                 {
                   "clock": "188700000",
@@ -14429,7 +14444,8 @@ internal object KeyOrderV7VectorFile {
                   ],
                   "slot": "3600000",
                   "passBefore": "158075765",
-                  "passAfter": "163475765"
+                  "passAfter": "163475765",
+                  "wakeFirst": "000000000000005e0000000000000009"
                 }
               ]
             },
@@ -16271,6 +16287,2731 @@ internal object KeyOrderV7VectorFile {
                   "slot": "7200000",
                   "passBefore": "5389969",
                   "passAfter": "10789969"
+                }
+              ]
+            },
+            {
+              "name": "two saturated series: the relaxed step goes to the one that aired longest ago",
+              "note": "Both series are saturated with gaps 3L/(5u) of different length; at a relaxed step the group with the smallest last is not the group with the smallest last + gap.",
+              "seed": {
+                "dec": "14",
+                "hex": "000000000000000e",
+                "hi": "00000000",
+                "lo": "0000000e"
+              },
+              "n": "20800",
+              "alignToGrid": "false",
+              "gridMinutes": "30",
+              "epochHours": "24",
+              "repeatGapMs": "10800000",
+              "pairUpToMs": "2100000",
+              "weights": {},
+              "franchises": {},
+              "keeps": {},
+              "items": [
+                {
+                  "id": "00000000000000720000000000000001",
+                  "kind": "movie",
+                  "runtimeMs": "5700000",
+                  "premiere": "2005-03-01"
+                },
+                {
+                  "id": "00000000000000720000000000000002",
+                  "kind": "movie",
+                  "runtimeMs": "5880000",
+                  "premiere": "2006-03-02"
+                },
+                {
+                  "id": "00000000000000720000000000000003",
+                  "kind": "movie",
+                  "runtimeMs": "6060000",
+                  "premiere": "2007-03-03"
+                },
+                {
+                  "id": "00000000000000720000000000000004",
+                  "kind": "movie",
+                  "runtimeMs": "6240000",
+                  "premiere": "2008-03-04"
+                },
+                {
+                  "id": "00000000000000a90000000000000001",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-01",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 1
+                },
+                {
+                  "id": "00000000000000a90000000000000002",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-02",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 2
+                },
+                {
+                  "id": "00000000000000a90000000000000003",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-03",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 3
+                },
+                {
+                  "id": "00000000000000a90000000000000004",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-04",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 4
+                },
+                {
+                  "id": "00000000000000a90000000000000005",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-05",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 5
+                },
+                {
+                  "id": "00000000000000a90000000000000006",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-06",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 6
+                },
+                {
+                  "id": "00000000000000a90000000000000007",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-07",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 7
+                },
+                {
+                  "id": "00000000000000a90000000000000008",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-08",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 8
+                },
+                {
+                  "id": "00000000000000a90000000000000009",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-09",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 9
+                },
+                {
+                  "id": "00000000000000a9000000000000000a",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-10",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 10
+                },
+                {
+                  "id": "00000000000000a9000000000000000b",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-11",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 11
+                },
+                {
+                  "id": "00000000000000a9000000000000000c",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-12",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 12
+                },
+                {
+                  "id": "00000000000000a9000000000000000d",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-13",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 13
+                },
+                {
+                  "id": "00000000000000a9000000000000000e",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-14",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 14
+                },
+                {
+                  "id": "00000000000000a9000000000000000f",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-15",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 15
+                },
+                {
+                  "id": "00000000000000a90000000000000010",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-16",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 16
+                },
+                {
+                  "id": "00000000000000a90000000000000011",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-17",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 17
+                },
+                {
+                  "id": "00000000000000a90000000000000012",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-18",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 18
+                },
+                {
+                  "id": "00000000000000a90000000000000013",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-19",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 19
+                },
+                {
+                  "id": "00000000000000a90000000000000014",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-20",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 20
+                },
+                {
+                  "id": "00000000000000a90000000000000015",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-21",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 21
+                },
+                {
+                  "id": "00000000000000a90000000000000016",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-22",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 22
+                },
+                {
+                  "id": "00000000000000a90000000000000017",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-23",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 23
+                },
+                {
+                  "id": "00000000000000a90000000000000018",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-24",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 24
+                },
+                {
+                  "id": "00000000000000a90000000000000019",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-25",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 25
+                },
+                {
+                  "id": "00000000000000a9000000000000001a",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-26",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 26
+                },
+                {
+                  "id": "00000000000000a9000000000000001b",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-27",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 27
+                },
+                {
+                  "id": "00000000000000a9000000000000001c",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-28",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 28
+                },
+                {
+                  "id": "00000000000000a9000000000000001d",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-01",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 29
+                },
+                {
+                  "id": "00000000000000a9000000000000001e",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-02",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 30
+                },
+                {
+                  "id": "00000000000000a9000000000000001f",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-03",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 31
+                },
+                {
+                  "id": "00000000000000a90000000000000020",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-04",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 32
+                },
+                {
+                  "id": "00000000000000a90000000000000021",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-05",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 33
+                },
+                {
+                  "id": "00000000000000a90000000000000022",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-06",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 34
+                },
+                {
+                  "id": "00000000000000a90000000000000023",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-07",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 35
+                },
+                {
+                  "id": "00000000000000a90000000000000024",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-08",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 36
+                },
+                {
+                  "id": "00000000000000a90000000000000025",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-09",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 37
+                },
+                {
+                  "id": "00000000000000a90000000000000026",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-10",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 38
+                },
+                {
+                  "id": "00000000000000a90000000000000027",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-11",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 39
+                },
+                {
+                  "id": "00000000000000a90000000000000028",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-12",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 40
+                },
+                {
+                  "id": "00000000000000a90000000000000029",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-13",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 41
+                },
+                {
+                  "id": "00000000000000a9000000000000002a",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-14",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 42
+                },
+                {
+                  "id": "00000000000000a9000000000000002b",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-15",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 43
+                },
+                {
+                  "id": "00000000000000a9000000000000002c",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-16",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 44
+                },
+                {
+                  "id": "00000000000000a9000000000000002d",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-17",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 45
+                },
+                {
+                  "id": "00000000000000a9000000000000002e",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-18",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 46
+                },
+                {
+                  "id": "00000000000000a9000000000000002f",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-19",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 47
+                },
+                {
+                  "id": "00000000000000a90000000000000030",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-20",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 48
+                },
+                {
+                  "id": "00000000000000a90000000000000031",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-21",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 49
+                },
+                {
+                  "id": "00000000000000a90000000000000032",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-22",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 50
+                },
+                {
+                  "id": "00000000000000a90000000000000033",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-23",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 51
+                },
+                {
+                  "id": "00000000000000a90000000000000034",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-24",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 52
+                },
+                {
+                  "id": "00000000000000a90000000000000035",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-25",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 53
+                },
+                {
+                  "id": "00000000000000a90000000000000036",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-26",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 54
+                },
+                {
+                  "id": "00000000000000a90000000000000037",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-27",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 55
+                },
+                {
+                  "id": "00000000000000a90000000000000038",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-28",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 56
+                },
+                {
+                  "id": "00000000000000a90000000000000039",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-01",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 57
+                },
+                {
+                  "id": "00000000000000a9000000000000003a",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-02",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 58
+                },
+                {
+                  "id": "00000000000000a9000000000000003b",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-03",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 59
+                },
+                {
+                  "id": "00000000000000a9000000000000003c",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-04",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 60
+                },
+                {
+                  "id": "00000000000000a9000000000000003d",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-05",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 61
+                },
+                {
+                  "id": "00000000000000a9000000000000003e",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-06",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 62
+                },
+                {
+                  "id": "00000000000000a9000000000000003f",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-07",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 63
+                },
+                {
+                  "id": "00000000000000a90000000000000040",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-08",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 64
+                },
+                {
+                  "id": "00000000000000a90000000000000041",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-09",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 65
+                },
+                {
+                  "id": "00000000000000a90000000000000042",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-10",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 66
+                },
+                {
+                  "id": "00000000000000a90000000000000043",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-11",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 67
+                },
+                {
+                  "id": "00000000000000a90000000000000044",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-12",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 68
+                },
+                {
+                  "id": "00000000000000a90000000000000045",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-13",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 69
+                },
+                {
+                  "id": "00000000000000a90000000000000046",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-14",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 70
+                },
+                {
+                  "id": "00000000000000a90000000000000047",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-15",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 71
+                },
+                {
+                  "id": "00000000000000a90000000000000048",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-16",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 72
+                },
+                {
+                  "id": "00000000000000a90000000000000049",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-17",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 73
+                },
+                {
+                  "id": "00000000000000a9000000000000004a",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-18",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 74
+                },
+                {
+                  "id": "00000000000000a9000000000000004b",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-19",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 75
+                },
+                {
+                  "id": "00000000000000a9000000000000004c",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-20",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 76
+                },
+                {
+                  "id": "00000000000000a9000000000000004d",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-21",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 77
+                },
+                {
+                  "id": "00000000000000a9000000000000004e",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-22",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 78
+                },
+                {
+                  "id": "00000000000000a9000000000000004f",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-23",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 79
+                },
+                {
+                  "id": "00000000000000a90000000000000050",
+                  "kind": "episode",
+                  "runtimeMs": "1200000",
+                  "premiere": "2011-01-24",
+                  "seriesId": "000000000000005e000000000000000b",
+                  "season": 1,
+                  "episode": 80
+                },
+                {
+                  "id": "00000000000000aa0000000000000001",
+                  "kind": "episode",
+                  "runtimeMs": "2460000",
+                  "premiere": "2012-01-01",
+                  "seriesId": "000000000000005e000000000000000c",
+                  "season": 1,
+                  "episode": 1
+                },
+                {
+                  "id": "00000000000000aa0000000000000002",
+                  "kind": "episode",
+                  "runtimeMs": "2460000",
+                  "premiere": "2012-01-02",
+                  "seriesId": "000000000000005e000000000000000c",
+                  "season": 1,
+                  "episode": 2
+                },
+                {
+                  "id": "00000000000000aa0000000000000003",
+                  "kind": "episode",
+                  "runtimeMs": "2460000",
+                  "premiere": "2012-01-03",
+                  "seriesId": "000000000000005e000000000000000c",
+                  "season": 1,
+                  "episode": 3
+                },
+                {
+                  "id": "00000000000000aa0000000000000004",
+                  "kind": "episode",
+                  "runtimeMs": "2460000",
+                  "premiere": "2012-01-04",
+                  "seriesId": "000000000000005e000000000000000c",
+                  "season": 1,
+                  "episode": 4
+                },
+                {
+                  "id": "00000000000000aa0000000000000005",
+                  "kind": "episode",
+                  "runtimeMs": "2460000",
+                  "premiere": "2012-01-05",
+                  "seriesId": "000000000000005e000000000000000c",
+                  "season": 1,
+                  "episode": 5
+                },
+                {
+                  "id": "00000000000000aa0000000000000006",
+                  "kind": "episode",
+                  "runtimeMs": "2460000",
+                  "premiere": "2012-01-06",
+                  "seriesId": "000000000000005e000000000000000c",
+                  "season": 1,
+                  "episode": 6
+                },
+                {
+                  "id": "00000000000000aa0000000000000007",
+                  "kind": "episode",
+                  "runtimeMs": "2460000",
+                  "premiere": "2012-01-07",
+                  "seriesId": "000000000000005e000000000000000c",
+                  "season": 1,
+                  "episode": 7
+                },
+                {
+                  "id": "00000000000000aa0000000000000008",
+                  "kind": "episode",
+                  "runtimeMs": "2460000",
+                  "premiere": "2012-01-08",
+                  "seriesId": "000000000000005e000000000000000c",
+                  "season": 1,
+                  "episode": 8
+                },
+                {
+                  "id": "00000000000000aa0000000000000009",
+                  "kind": "episode",
+                  "runtimeMs": "2460000",
+                  "premiere": "2012-01-09",
+                  "seriesId": "000000000000005e000000000000000c",
+                  "season": 1,
+                  "episode": 9
+                },
+                {
+                  "id": "00000000000000aa000000000000000a",
+                  "kind": "episode",
+                  "runtimeMs": "2460000",
+                  "premiere": "2012-01-10",
+                  "seriesId": "000000000000005e000000000000000c",
+                  "season": 1,
+                  "episode": 10
+                },
+                {
+                  "id": "00000000000000aa000000000000000b",
+                  "kind": "episode",
+                  "runtimeMs": "2460000",
+                  "premiere": "2012-01-11",
+                  "seriesId": "000000000000005e000000000000000c",
+                  "season": 1,
+                  "episode": 11
+                },
+                {
+                  "id": "00000000000000aa000000000000000c",
+                  "kind": "episode",
+                  "runtimeMs": "2460000",
+                  "premiere": "2012-01-12",
+                  "seriesId": "000000000000005e000000000000000c",
+                  "season": 1,
+                  "episode": 12
+                },
+                {
+                  "id": "00000000000000aa000000000000000d",
+                  "kind": "episode",
+                  "runtimeMs": "2460000",
+                  "premiere": "2012-01-13",
+                  "seriesId": "000000000000005e000000000000000c",
+                  "season": 1,
+                  "episode": 13
+                },
+                {
+                  "id": "00000000000000aa000000000000000e",
+                  "kind": "episode",
+                  "runtimeMs": "2460000",
+                  "premiere": "2012-01-14",
+                  "seriesId": "000000000000005e000000000000000c",
+                  "season": 1,
+                  "episode": 14
+                },
+                {
+                  "id": "00000000000000aa000000000000000f",
+                  "kind": "episode",
+                  "runtimeMs": "2460000",
+                  "premiere": "2012-01-15",
+                  "seriesId": "000000000000005e000000000000000c",
+                  "season": 1,
+                  "episode": 15
+                },
+                {
+                  "id": "00000000000000aa0000000000000010",
+                  "kind": "episode",
+                  "runtimeMs": "2460000",
+                  "premiere": "2012-01-16",
+                  "seriesId": "000000000000005e000000000000000c",
+                  "season": 1,
+                  "episode": 16
+                },
+                {
+                  "id": "00000000000000aa0000000000000011",
+                  "kind": "episode",
+                  "runtimeMs": "2460000",
+                  "premiere": "2012-01-17",
+                  "seriesId": "000000000000005e000000000000000c",
+                  "season": 1,
+                  "episode": 17
+                },
+                {
+                  "id": "00000000000000aa0000000000000012",
+                  "kind": "episode",
+                  "runtimeMs": "2460000",
+                  "premiere": "2012-01-18",
+                  "seriesId": "000000000000005e000000000000000c",
+                  "season": 1,
+                  "episode": 18
+                },
+                {
+                  "id": "00000000000000aa0000000000000013",
+                  "kind": "episode",
+                  "runtimeMs": "2460000",
+                  "premiere": "2012-01-19",
+                  "seriesId": "000000000000005e000000000000000c",
+                  "season": 1,
+                  "episode": 19
+                },
+                {
+                  "id": "00000000000000aa0000000000000014",
+                  "kind": "episode",
+                  "runtimeMs": "2460000",
+                  "premiere": "2012-01-20",
+                  "seriesId": "000000000000005e000000000000000c",
+                  "season": 1,
+                  "episode": 20
+                }
+              ],
+              "pass": {
+                "k": "40",
+                "p": "20",
+                "day": "0",
+                "periodEpochs": "2",
+                "length": "169080000",
+                "rung": "169080000",
+                "pos": "0",
+                "startRun": 0,
+                "passSeed": {
+                  "dec": "4909935991534734039",
+                  "hex": "442398c535554ad7",
+                  "hi": "442398c5",
+                  "lo": "35554ad7"
+                }
+              },
+              "groups": [
+                {
+                  "groupId": "000000000000005e000000000000000b",
+                  "kind": "series",
+                  "weight": 1,
+                  "key": {
+                    "dec": "3737039331340494888",
+                    "hex": "33dca178e036a828",
+                    "hi": "33dca178",
+                    "lo": "e036a828"
+                  },
+                  "runCount": 40,
+                  "start": "8",
+                  "runs": [
+                    [
+                      "00000000000000a90000000000000001",
+                      "00000000000000a90000000000000002"
+                    ],
+                    [
+                      "00000000000000a90000000000000003",
+                      "00000000000000a90000000000000004"
+                    ],
+                    [
+                      "00000000000000a90000000000000005",
+                      "00000000000000a90000000000000006"
+                    ],
+                    [
+                      "00000000000000a90000000000000007",
+                      "00000000000000a90000000000000008"
+                    ],
+                    [
+                      "00000000000000a90000000000000009",
+                      "00000000000000a9000000000000000a"
+                    ],
+                    [
+                      "00000000000000a9000000000000000b",
+                      "00000000000000a9000000000000000c"
+                    ],
+                    [
+                      "00000000000000a9000000000000000d",
+                      "00000000000000a9000000000000000e"
+                    ],
+                    [
+                      "00000000000000a9000000000000000f",
+                      "00000000000000a90000000000000010"
+                    ],
+                    [
+                      "00000000000000a90000000000000011",
+                      "00000000000000a90000000000000012"
+                    ],
+                    [
+                      "00000000000000a90000000000000013",
+                      "00000000000000a90000000000000014"
+                    ],
+                    [
+                      "00000000000000a90000000000000015",
+                      "00000000000000a90000000000000016"
+                    ],
+                    [
+                      "00000000000000a90000000000000017",
+                      "00000000000000a90000000000000018"
+                    ],
+                    [
+                      "00000000000000a90000000000000019",
+                      "00000000000000a9000000000000001a"
+                    ],
+                    [
+                      "00000000000000a9000000000000001b",
+                      "00000000000000a9000000000000001c"
+                    ],
+                    [
+                      "00000000000000a9000000000000001d",
+                      "00000000000000a9000000000000001e"
+                    ],
+                    [
+                      "00000000000000a9000000000000001f",
+                      "00000000000000a90000000000000020"
+                    ],
+                    [
+                      "00000000000000a90000000000000021",
+                      "00000000000000a90000000000000022"
+                    ],
+                    [
+                      "00000000000000a90000000000000023",
+                      "00000000000000a90000000000000024"
+                    ],
+                    [
+                      "00000000000000a90000000000000025",
+                      "00000000000000a90000000000000026"
+                    ],
+                    [
+                      "00000000000000a90000000000000027",
+                      "00000000000000a90000000000000028"
+                    ],
+                    [
+                      "00000000000000a90000000000000029",
+                      "00000000000000a9000000000000002a"
+                    ],
+                    [
+                      "00000000000000a9000000000000002b",
+                      "00000000000000a9000000000000002c"
+                    ],
+                    [
+                      "00000000000000a9000000000000002d",
+                      "00000000000000a9000000000000002e"
+                    ],
+                    [
+                      "00000000000000a9000000000000002f",
+                      "00000000000000a90000000000000030"
+                    ],
+                    [
+                      "00000000000000a90000000000000031",
+                      "00000000000000a90000000000000032"
+                    ],
+                    [
+                      "00000000000000a90000000000000033",
+                      "00000000000000a90000000000000034"
+                    ],
+                    [
+                      "00000000000000a90000000000000035",
+                      "00000000000000a90000000000000036"
+                    ],
+                    [
+                      "00000000000000a90000000000000037",
+                      "00000000000000a90000000000000038"
+                    ],
+                    [
+                      "00000000000000a90000000000000039",
+                      "00000000000000a9000000000000003a"
+                    ],
+                    [
+                      "00000000000000a9000000000000003b",
+                      "00000000000000a9000000000000003c"
+                    ],
+                    [
+                      "00000000000000a9000000000000003d",
+                      "00000000000000a9000000000000003e"
+                    ],
+                    [
+                      "00000000000000a9000000000000003f",
+                      "00000000000000a90000000000000040"
+                    ],
+                    [
+                      "00000000000000a90000000000000041",
+                      "00000000000000a90000000000000042"
+                    ],
+                    [
+                      "00000000000000a90000000000000043",
+                      "00000000000000a90000000000000044"
+                    ],
+                    [
+                      "00000000000000a90000000000000045",
+                      "00000000000000a90000000000000046"
+                    ],
+                    [
+                      "00000000000000a90000000000000047",
+                      "00000000000000a90000000000000048"
+                    ],
+                    [
+                      "00000000000000a90000000000000049",
+                      "00000000000000a9000000000000004a"
+                    ],
+                    [
+                      "00000000000000a9000000000000004b",
+                      "00000000000000a9000000000000004c"
+                    ],
+                    [
+                      "00000000000000a9000000000000004d",
+                      "00000000000000a9000000000000004e"
+                    ],
+                    [
+                      "00000000000000a9000000000000004f",
+                      "00000000000000a90000000000000050"
+                    ]
+                  ],
+                  "rotated": [
+                    [
+                      "00000000000000a90000000000000011",
+                      "00000000000000a90000000000000012"
+                    ],
+                    [
+                      "00000000000000a90000000000000013",
+                      "00000000000000a90000000000000014"
+                    ],
+                    [
+                      "00000000000000a90000000000000015",
+                      "00000000000000a90000000000000016"
+                    ],
+                    [
+                      "00000000000000a90000000000000017",
+                      "00000000000000a90000000000000018"
+                    ],
+                    [
+                      "00000000000000a90000000000000019",
+                      "00000000000000a9000000000000001a"
+                    ],
+                    [
+                      "00000000000000a9000000000000001b",
+                      "00000000000000a9000000000000001c"
+                    ],
+                    [
+                      "00000000000000a9000000000000001d",
+                      "00000000000000a9000000000000001e"
+                    ],
+                    [
+                      "00000000000000a9000000000000001f",
+                      "00000000000000a90000000000000020"
+                    ],
+                    [
+                      "00000000000000a90000000000000021",
+                      "00000000000000a90000000000000022"
+                    ],
+                    [
+                      "00000000000000a90000000000000023",
+                      "00000000000000a90000000000000024"
+                    ],
+                    [
+                      "00000000000000a90000000000000025",
+                      "00000000000000a90000000000000026"
+                    ],
+                    [
+                      "00000000000000a90000000000000027",
+                      "00000000000000a90000000000000028"
+                    ],
+                    [
+                      "00000000000000a90000000000000029",
+                      "00000000000000a9000000000000002a"
+                    ],
+                    [
+                      "00000000000000a9000000000000002b",
+                      "00000000000000a9000000000000002c"
+                    ],
+                    [
+                      "00000000000000a9000000000000002d",
+                      "00000000000000a9000000000000002e"
+                    ],
+                    [
+                      "00000000000000a9000000000000002f",
+                      "00000000000000a90000000000000030"
+                    ],
+                    [
+                      "00000000000000a90000000000000031",
+                      "00000000000000a90000000000000032"
+                    ],
+                    [
+                      "00000000000000a90000000000000033",
+                      "00000000000000a90000000000000034"
+                    ],
+                    [
+                      "00000000000000a90000000000000035",
+                      "00000000000000a90000000000000036"
+                    ],
+                    [
+                      "00000000000000a90000000000000037",
+                      "00000000000000a90000000000000038"
+                    ],
+                    [
+                      "00000000000000a90000000000000039",
+                      "00000000000000a9000000000000003a"
+                    ],
+                    [
+                      "00000000000000a9000000000000003b",
+                      "00000000000000a9000000000000003c"
+                    ],
+                    [
+                      "00000000000000a9000000000000003d",
+                      "00000000000000a9000000000000003e"
+                    ],
+                    [
+                      "00000000000000a9000000000000003f",
+                      "00000000000000a90000000000000040"
+                    ],
+                    [
+                      "00000000000000a90000000000000041",
+                      "00000000000000a90000000000000042"
+                    ],
+                    [
+                      "00000000000000a90000000000000043",
+                      "00000000000000a90000000000000044"
+                    ],
+                    [
+                      "00000000000000a90000000000000045",
+                      "00000000000000a90000000000000046"
+                    ],
+                    [
+                      "00000000000000a90000000000000047",
+                      "00000000000000a90000000000000048"
+                    ],
+                    [
+                      "00000000000000a90000000000000049",
+                      "00000000000000a9000000000000004a"
+                    ],
+                    [
+                      "00000000000000a9000000000000004b",
+                      "00000000000000a9000000000000004c"
+                    ],
+                    [
+                      "00000000000000a9000000000000004d",
+                      "00000000000000a9000000000000004e"
+                    ],
+                    [
+                      "00000000000000a9000000000000004f",
+                      "00000000000000a90000000000000050"
+                    ],
+                    [
+                      "00000000000000a90000000000000001",
+                      "00000000000000a90000000000000002"
+                    ],
+                    [
+                      "00000000000000a90000000000000003",
+                      "00000000000000a90000000000000004"
+                    ],
+                    [
+                      "00000000000000a90000000000000005",
+                      "00000000000000a90000000000000006"
+                    ],
+                    [
+                      "00000000000000a90000000000000007",
+                      "00000000000000a90000000000000008"
+                    ],
+                    [
+                      "00000000000000a90000000000000009",
+                      "00000000000000a9000000000000000a"
+                    ],
+                    [
+                      "00000000000000a9000000000000000b",
+                      "00000000000000a9000000000000000c"
+                    ],
+                    [
+                      "00000000000000a9000000000000000d",
+                      "00000000000000a9000000000000000e"
+                    ],
+                    [
+                      "00000000000000a9000000000000000f",
+                      "00000000000000a90000000000000010"
+                    ]
+                  ],
+                  "jitter": "3294888",
+                  "units": 40,
+                  "gapMs": "2536200"
+                },
+                {
+                  "groupId": "000000000000005e000000000000000c",
+                  "kind": "series",
+                  "weight": 1,
+                  "key": {
+                    "dec": "8049808752339092755",
+                    "hex": "6fb6aa6919008513",
+                    "hi": "6fb6aa69",
+                    "lo": "19008513"
+                  },
+                  "runCount": 20,
+                  "start": "8",
+                  "runs": [
+                    [
+                      "00000000000000aa0000000000000001"
+                    ],
+                    [
+                      "00000000000000aa0000000000000002"
+                    ],
+                    [
+                      "00000000000000aa0000000000000003"
+                    ],
+                    [
+                      "00000000000000aa0000000000000004"
+                    ],
+                    [
+                      "00000000000000aa0000000000000005"
+                    ],
+                    [
+                      "00000000000000aa0000000000000006"
+                    ],
+                    [
+                      "00000000000000aa0000000000000007"
+                    ],
+                    [
+                      "00000000000000aa0000000000000008"
+                    ],
+                    [
+                      "00000000000000aa0000000000000009"
+                    ],
+                    [
+                      "00000000000000aa000000000000000a"
+                    ],
+                    [
+                      "00000000000000aa000000000000000b"
+                    ],
+                    [
+                      "00000000000000aa000000000000000c"
+                    ],
+                    [
+                      "00000000000000aa000000000000000d"
+                    ],
+                    [
+                      "00000000000000aa000000000000000e"
+                    ],
+                    [
+                      "00000000000000aa000000000000000f"
+                    ],
+                    [
+                      "00000000000000aa0000000000000010"
+                    ],
+                    [
+                      "00000000000000aa0000000000000011"
+                    ],
+                    [
+                      "00000000000000aa0000000000000012"
+                    ],
+                    [
+                      "00000000000000aa0000000000000013"
+                    ],
+                    [
+                      "00000000000000aa0000000000000014"
+                    ]
+                  ],
+                  "rotated": [
+                    [
+                      "00000000000000aa0000000000000009"
+                    ],
+                    [
+                      "00000000000000aa000000000000000a"
+                    ],
+                    [
+                      "00000000000000aa000000000000000b"
+                    ],
+                    [
+                      "00000000000000aa000000000000000c"
+                    ],
+                    [
+                      "00000000000000aa000000000000000d"
+                    ],
+                    [
+                      "00000000000000aa000000000000000e"
+                    ],
+                    [
+                      "00000000000000aa000000000000000f"
+                    ],
+                    [
+                      "00000000000000aa0000000000000010"
+                    ],
+                    [
+                      "00000000000000aa0000000000000011"
+                    ],
+                    [
+                      "00000000000000aa0000000000000012"
+                    ],
+                    [
+                      "00000000000000aa0000000000000013"
+                    ],
+                    [
+                      "00000000000000aa0000000000000014"
+                    ],
+                    [
+                      "00000000000000aa0000000000000001"
+                    ],
+                    [
+                      "00000000000000aa0000000000000002"
+                    ],
+                    [
+                      "00000000000000aa0000000000000003"
+                    ],
+                    [
+                      "00000000000000aa0000000000000004"
+                    ],
+                    [
+                      "00000000000000aa0000000000000005"
+                    ],
+                    [
+                      "00000000000000aa0000000000000006"
+                    ],
+                    [
+                      "00000000000000aa0000000000000007"
+                    ],
+                    [
+                      "00000000000000aa0000000000000008"
+                    ]
+                  ],
+                  "jitter": "1292755",
+                  "units": 20,
+                  "gapMs": "5072400"
+                },
+                {
+                  "groupId": "00000000000000720000000000000001",
+                  "kind": "single",
+                  "weight": 1,
+                  "key": {
+                    "dec": "4359423353500834622",
+                    "hex": "3c7fc8715af59b3e",
+                    "hi": "3c7fc871",
+                    "lo": "5af59b3e"
+                  },
+                  "runCount": 1,
+                  "start": "0",
+                  "runs": [
+                    [
+                      "00000000000000720000000000000001"
+                    ]
+                  ],
+                  "rotated": [
+                    [
+                      "00000000000000720000000000000001"
+                    ]
+                  ],
+                  "jitter": "3634622",
+                  "units": 1,
+                  "gapMs": "10800000"
+                },
+                {
+                  "groupId": "00000000000000720000000000000002",
+                  "kind": "single",
+                  "weight": 1,
+                  "key": {
+                    "dec": "12730670596789398940",
+                    "hex": "b0ac6d7532246d9c",
+                    "hi": "b0ac6d75",
+                    "lo": "32246d9c"
+                  },
+                  "runCount": 1,
+                  "start": "0",
+                  "runs": [
+                    [
+                      "00000000000000720000000000000002"
+                    ]
+                  ],
+                  "rotated": [
+                    [
+                      "00000000000000720000000000000002"
+                    ]
+                  ],
+                  "jitter": "198940",
+                  "units": 1,
+                  "gapMs": "10800000"
+                },
+                {
+                  "groupId": "00000000000000720000000000000003",
+                  "kind": "single",
+                  "weight": 1,
+                  "key": {
+                    "dec": "2390742509495394783",
+                    "hex": "212d9fa54be621df",
+                    "hi": "212d9fa5",
+                    "lo": "4be621df"
+                  },
+                  "runCount": 1,
+                  "start": "0",
+                  "runs": [
+                    [
+                      "00000000000000720000000000000003"
+                    ]
+                  ],
+                  "rotated": [
+                    [
+                      "00000000000000720000000000000003"
+                    ]
+                  ],
+                  "jitter": "5394783",
+                  "units": 1,
+                  "gapMs": "10800000"
+                },
+                {
+                  "groupId": "00000000000000720000000000000004",
+                  "kind": "single",
+                  "weight": 1,
+                  "key": {
+                    "dec": "12795979003687837528",
+                    "hex": "b194731b9c2b9f58",
+                    "hi": "b194731b",
+                    "lo": "9c2b9f58"
+                  },
+                  "runCount": 1,
+                  "start": "0",
+                  "runs": [
+                    [
+                      "00000000000000720000000000000004"
+                    ]
+                  ],
+                  "rotated": [
+                    [
+                      "00000000000000720000000000000004"
+                    ]
+                  ],
+                  "jitter": "3637528",
+                  "units": 1,
+                  "gapMs": "10800000"
+                }
+              ],
+              "cycle": [
+                [
+                  "00000000000000aa0000000000000009"
+                ],
+                [
+                  "00000000000000a90000000000000011",
+                  "00000000000000a90000000000000012"
+                ],
+                [
+                  "00000000000000720000000000000002"
+                ],
+                [
+                  "00000000000000a90000000000000013",
+                  "00000000000000a90000000000000014"
+                ],
+                [
+                  "00000000000000aa000000000000000a"
+                ],
+                [
+                  "00000000000000a90000000000000015",
+                  "00000000000000a90000000000000016"
+                ],
+                [
+                  "00000000000000720000000000000001"
+                ],
+                [
+                  "00000000000000a90000000000000017",
+                  "00000000000000a90000000000000018"
+                ],
+                [
+                  "00000000000000aa000000000000000b"
+                ],
+                [
+                  "00000000000000a90000000000000019",
+                  "00000000000000a9000000000000001a"
+                ],
+                [
+                  "00000000000000720000000000000004"
+                ],
+                [
+                  "00000000000000a9000000000000001b",
+                  "00000000000000a9000000000000001c"
+                ],
+                [
+                  "00000000000000aa000000000000000c"
+                ],
+                [
+                  "00000000000000a9000000000000001d",
+                  "00000000000000a9000000000000001e"
+                ],
+                [
+                  "00000000000000720000000000000003"
+                ],
+                [
+                  "00000000000000a9000000000000001f",
+                  "00000000000000a90000000000000020"
+                ],
+                [
+                  "00000000000000aa000000000000000d"
+                ],
+                [
+                  "00000000000000a90000000000000021",
+                  "00000000000000a90000000000000022"
+                ],
+                [
+                  "00000000000000aa000000000000000e"
+                ],
+                [
+                  "00000000000000a90000000000000023",
+                  "00000000000000a90000000000000024"
+                ],
+                [
+                  "00000000000000aa000000000000000f"
+                ],
+                [
+                  "00000000000000a90000000000000025",
+                  "00000000000000a90000000000000026"
+                ],
+                [
+                  "00000000000000aa0000000000000010"
+                ],
+                [
+                  "00000000000000a90000000000000027",
+                  "00000000000000a90000000000000028"
+                ],
+                [
+                  "00000000000000aa0000000000000011"
+                ],
+                [
+                  "00000000000000a90000000000000029",
+                  "00000000000000a9000000000000002a"
+                ],
+                [
+                  "00000000000000aa0000000000000012"
+                ],
+                [
+                  "00000000000000a9000000000000002b",
+                  "00000000000000a9000000000000002c"
+                ],
+                [
+                  "00000000000000aa0000000000000013"
+                ],
+                [
+                  "00000000000000a9000000000000002d",
+                  "00000000000000a9000000000000002e"
+                ],
+                [
+                  "00000000000000aa0000000000000014"
+                ],
+                [
+                  "00000000000000a9000000000000002f",
+                  "00000000000000a90000000000000030"
+                ],
+                [
+                  "00000000000000aa0000000000000001"
+                ],
+                [
+                  "00000000000000a90000000000000031",
+                  "00000000000000a90000000000000032"
+                ],
+                [
+                  "00000000000000aa0000000000000002"
+                ],
+                [
+                  "00000000000000a90000000000000033",
+                  "00000000000000a90000000000000034"
+                ],
+                [
+                  "00000000000000aa0000000000000003"
+                ],
+                [
+                  "00000000000000a90000000000000035",
+                  "00000000000000a90000000000000036"
+                ],
+                [
+                  "00000000000000aa0000000000000004"
+                ],
+                [
+                  "00000000000000a90000000000000037",
+                  "00000000000000a90000000000000038"
+                ],
+                [
+                  "00000000000000aa0000000000000005"
+                ],
+                [
+                  "00000000000000a90000000000000039",
+                  "00000000000000a9000000000000003a"
+                ],
+                [
+                  "00000000000000aa0000000000000006"
+                ],
+                [
+                  "00000000000000a9000000000000003b",
+                  "00000000000000a9000000000000003c"
+                ],
+                [
+                  "00000000000000aa0000000000000007"
+                ],
+                [
+                  "00000000000000a9000000000000003d",
+                  "00000000000000a9000000000000003e"
+                ],
+                [
+                  "00000000000000aa0000000000000008"
+                ],
+                [
+                  "00000000000000a9000000000000003f",
+                  "00000000000000a90000000000000040"
+                ],
+                [
+                  "00000000000000a90000000000000041",
+                  "00000000000000a90000000000000042"
+                ],
+                [
+                  "00000000000000a90000000000000043",
+                  "00000000000000a90000000000000044"
+                ],
+                [
+                  "00000000000000a90000000000000045",
+                  "00000000000000a90000000000000046"
+                ],
+                [
+                  "00000000000000a90000000000000047",
+                  "00000000000000a90000000000000048"
+                ],
+                [
+                  "00000000000000a90000000000000049",
+                  "00000000000000a9000000000000004a"
+                ],
+                [
+                  "00000000000000a9000000000000004b",
+                  "00000000000000a9000000000000004c"
+                ],
+                [
+                  "00000000000000a9000000000000004d",
+                  "00000000000000a9000000000000004e"
+                ],
+                [
+                  "00000000000000a9000000000000004f",
+                  "00000000000000a90000000000000050"
+                ],
+                [
+                  "00000000000000a90000000000000001",
+                  "00000000000000a90000000000000002"
+                ],
+                [
+                  "00000000000000a90000000000000003",
+                  "00000000000000a90000000000000004"
+                ],
+                [
+                  "00000000000000a90000000000000005",
+                  "00000000000000a90000000000000006"
+                ],
+                [
+                  "00000000000000a90000000000000007",
+                  "00000000000000a90000000000000008"
+                ],
+                [
+                  "00000000000000a90000000000000009",
+                  "00000000000000a9000000000000000a"
+                ],
+                [
+                  "00000000000000a9000000000000000b",
+                  "00000000000000a9000000000000000c"
+                ],
+                [
+                  "00000000000000a9000000000000000d",
+                  "00000000000000a9000000000000000e"
+                ],
+                [
+                  "00000000000000a9000000000000000f",
+                  "00000000000000a90000000000000010"
+                ]
+              ],
+              "walk": [
+                {
+                  "clock": "0",
+                  "ready": [
+                    "000000000000005e000000000000000b",
+                    "000000000000005e000000000000000c",
+                    "00000000000000720000000000000001",
+                    "00000000000000720000000000000002",
+                    "00000000000000720000000000000003",
+                    "00000000000000720000000000000004"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000c",
+                  "run": [
+                    "00000000000000aa0000000000000009"
+                  ],
+                  "slot": "2460000",
+                  "passBefore": "1292755",
+                  "passAfter": "6692755"
+                },
+                {
+                  "clock": "2460000",
+                  "ready": [
+                    "000000000000005e000000000000000b",
+                    "00000000000000720000000000000001",
+                    "00000000000000720000000000000002",
+                    "00000000000000720000000000000003",
+                    "00000000000000720000000000000004"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a90000000000000011",
+                    "00000000000000a90000000000000012"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "3294888",
+                  "passAfter": "8694888"
+                },
+                {
+                  "clock": "4860000",
+                  "ready": [
+                    "00000000000000720000000000000001",
+                    "00000000000000720000000000000002",
+                    "00000000000000720000000000000003",
+                    "00000000000000720000000000000004"
+                  ],
+                  "relaxed": false,
+                  "chosen": "00000000000000720000000000000002",
+                  "run": [
+                    "00000000000000720000000000000002"
+                  ],
+                  "slot": "5880000",
+                  "passBefore": "198940",
+                  "passAfter": "5598940"
+                },
+                {
+                  "clock": "10740000",
+                  "ready": [
+                    "000000000000005e000000000000000b",
+                    "000000000000005e000000000000000c",
+                    "00000000000000720000000000000001",
+                    "00000000000000720000000000000003",
+                    "00000000000000720000000000000004"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a90000000000000013",
+                    "00000000000000a90000000000000014"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "8694888",
+                  "passAfter": "14094888"
+                },
+                {
+                  "clock": "13140000",
+                  "ready": [
+                    "000000000000005e000000000000000c",
+                    "00000000000000720000000000000001",
+                    "00000000000000720000000000000003",
+                    "00000000000000720000000000000004"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000c",
+                  "run": [
+                    "00000000000000aa000000000000000a"
+                  ],
+                  "slot": "2460000",
+                  "passBefore": "6692755",
+                  "passAfter": "12092755"
+                },
+                {
+                  "clock": "15600000",
+                  "ready": [
+                    "000000000000005e000000000000000b",
+                    "00000000000000720000000000000001",
+                    "00000000000000720000000000000003",
+                    "00000000000000720000000000000004"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a90000000000000015",
+                    "00000000000000a90000000000000016"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "14094888",
+                  "passAfter": "19494888"
+                },
+                {
+                  "clock": "18000000",
+                  "ready": [
+                    "00000000000000720000000000000001",
+                    "00000000000000720000000000000003",
+                    "00000000000000720000000000000004"
+                  ],
+                  "relaxed": false,
+                  "chosen": "00000000000000720000000000000001",
+                  "run": [
+                    "00000000000000720000000000000001"
+                  ],
+                  "slot": "5700000",
+                  "passBefore": "3634622",
+                  "passAfter": "9034622"
+                },
+                {
+                  "clock": "23700000",
+                  "ready": [
+                    "000000000000005e000000000000000b",
+                    "000000000000005e000000000000000c",
+                    "00000000000000720000000000000003",
+                    "00000000000000720000000000000004"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a90000000000000017",
+                    "00000000000000a90000000000000018"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "19494888",
+                  "passAfter": "24894888"
+                },
+                {
+                  "clock": "26100000",
+                  "ready": [
+                    "000000000000005e000000000000000c",
+                    "00000000000000720000000000000003",
+                    "00000000000000720000000000000004"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000c",
+                  "run": [
+                    "00000000000000aa000000000000000b"
+                  ],
+                  "slot": "2460000",
+                  "passBefore": "12092755",
+                  "passAfter": "17492755"
+                },
+                {
+                  "clock": "28560000",
+                  "ready": [
+                    "000000000000005e000000000000000b",
+                    "00000000000000720000000000000003",
+                    "00000000000000720000000000000004"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a90000000000000019",
+                    "00000000000000a9000000000000001a"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "24894888",
+                  "passAfter": "30294888"
+                },
+                {
+                  "clock": "30960000",
+                  "ready": [
+                    "00000000000000720000000000000003",
+                    "00000000000000720000000000000004"
+                  ],
+                  "relaxed": false,
+                  "chosen": "00000000000000720000000000000004",
+                  "run": [
+                    "00000000000000720000000000000004"
+                  ],
+                  "slot": "6240000",
+                  "passBefore": "3637528",
+                  "passAfter": "9037528"
+                },
+                {
+                  "clock": "37200000",
+                  "ready": [
+                    "000000000000005e000000000000000b",
+                    "000000000000005e000000000000000c",
+                    "00000000000000720000000000000003"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a9000000000000001b",
+                    "00000000000000a9000000000000001c"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "30294888",
+                  "passAfter": "35694888"
+                },
+                {
+                  "clock": "39600000",
+                  "ready": [
+                    "000000000000005e000000000000000c",
+                    "00000000000000720000000000000003"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000c",
+                  "run": [
+                    "00000000000000aa000000000000000c"
+                  ],
+                  "slot": "2460000",
+                  "passBefore": "17492755",
+                  "passAfter": "22892755"
+                },
+                {
+                  "clock": "42060000",
+                  "ready": [
+                    "000000000000005e000000000000000b",
+                    "00000000000000720000000000000003"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a9000000000000001d",
+                    "00000000000000a9000000000000001e"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "35694888",
+                  "passAfter": "41094888"
+                },
+                {
+                  "clock": "44460000",
+                  "ready": [
+                    "00000000000000720000000000000003"
+                  ],
+                  "relaxed": false,
+                  "chosen": "00000000000000720000000000000003",
+                  "run": [
+                    "00000000000000720000000000000003"
+                  ],
+                  "slot": "6060000",
+                  "passBefore": "5394783",
+                  "passAfter": "10794783"
+                },
+                {
+                  "clock": "50520000",
+                  "ready": [
+                    "000000000000005e000000000000000b",
+                    "000000000000005e000000000000000c"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a9000000000000001f",
+                    "00000000000000a90000000000000020"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "41094888",
+                  "passAfter": "46494888"
+                },
+                {
+                  "clock": "52920000",
+                  "ready": [
+                    "000000000000005e000000000000000c"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000c",
+                  "run": [
+                    "00000000000000aa000000000000000d"
+                  ],
+                  "slot": "2460000",
+                  "passBefore": "22892755",
+                  "passAfter": "28292755"
+                },
+                {
+                  "clock": "55380000",
+                  "ready": [
+                    "000000000000005e000000000000000b"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a90000000000000021",
+                    "00000000000000a90000000000000022"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "46494888",
+                  "passAfter": "51894888"
+                },
+                {
+                  "clock": "57780000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000c",
+                  "run": [
+                    "00000000000000aa000000000000000e"
+                  ],
+                  "slot": "2460000",
+                  "passBefore": "28292755",
+                  "passAfter": "33692755",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "60240000",
+                  "ready": [
+                    "000000000000005e000000000000000b"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a90000000000000023",
+                    "00000000000000a90000000000000024"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "51894888",
+                  "passAfter": "57294888"
+                },
+                {
+                  "clock": "62640000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000c",
+                  "run": [
+                    "00000000000000aa000000000000000f"
+                  ],
+                  "slot": "2460000",
+                  "passBefore": "33692755",
+                  "passAfter": "39092755",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "65100000",
+                  "ready": [
+                    "000000000000005e000000000000000b"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a90000000000000025",
+                    "00000000000000a90000000000000026"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "57294888",
+                  "passAfter": "62694888"
+                },
+                {
+                  "clock": "67500000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000c",
+                  "run": [
+                    "00000000000000aa0000000000000010"
+                  ],
+                  "slot": "2460000",
+                  "passBefore": "39092755",
+                  "passAfter": "44492755",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "69960000",
+                  "ready": [
+                    "000000000000005e000000000000000b"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a90000000000000027",
+                    "00000000000000a90000000000000028"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "62694888",
+                  "passAfter": "68094888"
+                },
+                {
+                  "clock": "72360000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000c",
+                  "run": [
+                    "00000000000000aa0000000000000011"
+                  ],
+                  "slot": "2460000",
+                  "passBefore": "44492755",
+                  "passAfter": "49892755",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "74820000",
+                  "ready": [
+                    "000000000000005e000000000000000b"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a90000000000000029",
+                    "00000000000000a9000000000000002a"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "68094888",
+                  "passAfter": "73494888"
+                },
+                {
+                  "clock": "77220000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000c",
+                  "run": [
+                    "00000000000000aa0000000000000012"
+                  ],
+                  "slot": "2460000",
+                  "passBefore": "49892755",
+                  "passAfter": "55292755",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "79680000",
+                  "ready": [
+                    "000000000000005e000000000000000b"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a9000000000000002b",
+                    "00000000000000a9000000000000002c"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "73494888",
+                  "passAfter": "78894888"
+                },
+                {
+                  "clock": "82080000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000c",
+                  "run": [
+                    "00000000000000aa0000000000000013"
+                  ],
+                  "slot": "2460000",
+                  "passBefore": "55292755",
+                  "passAfter": "60692755",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "84540000",
+                  "ready": [
+                    "000000000000005e000000000000000b"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a9000000000000002d",
+                    "00000000000000a9000000000000002e"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "78894888",
+                  "passAfter": "84294888"
+                },
+                {
+                  "clock": "86940000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000c",
+                  "run": [
+                    "00000000000000aa0000000000000014"
+                  ],
+                  "slot": "2460000",
+                  "passBefore": "60692755",
+                  "passAfter": "66092755",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "89400000",
+                  "ready": [
+                    "000000000000005e000000000000000b"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a9000000000000002f",
+                    "00000000000000a90000000000000030"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "84294888",
+                  "passAfter": "89694888"
+                },
+                {
+                  "clock": "91800000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000c",
+                  "run": [
+                    "00000000000000aa0000000000000001"
+                  ],
+                  "slot": "2460000",
+                  "passBefore": "66092755",
+                  "passAfter": "71492755",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "94260000",
+                  "ready": [
+                    "000000000000005e000000000000000b"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a90000000000000031",
+                    "00000000000000a90000000000000032"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "89694888",
+                  "passAfter": "95094888"
+                },
+                {
+                  "clock": "96660000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000c",
+                  "run": [
+                    "00000000000000aa0000000000000002"
+                  ],
+                  "slot": "2460000",
+                  "passBefore": "71492755",
+                  "passAfter": "76892755",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "99120000",
+                  "ready": [
+                    "000000000000005e000000000000000b"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a90000000000000033",
+                    "00000000000000a90000000000000034"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "95094888",
+                  "passAfter": "100494888"
+                },
+                {
+                  "clock": "101520000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000c",
+                  "run": [
+                    "00000000000000aa0000000000000003"
+                  ],
+                  "slot": "2460000",
+                  "passBefore": "76892755",
+                  "passAfter": "82292755",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "103980000",
+                  "ready": [
+                    "000000000000005e000000000000000b"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a90000000000000035",
+                    "00000000000000a90000000000000036"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "100494888",
+                  "passAfter": "105894888"
+                },
+                {
+                  "clock": "106380000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000c",
+                  "run": [
+                    "00000000000000aa0000000000000004"
+                  ],
+                  "slot": "2460000",
+                  "passBefore": "82292755",
+                  "passAfter": "87692755",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "108840000",
+                  "ready": [
+                    "000000000000005e000000000000000b"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a90000000000000037",
+                    "00000000000000a90000000000000038"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "105894888",
+                  "passAfter": "111294888"
+                },
+                {
+                  "clock": "111240000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000c",
+                  "run": [
+                    "00000000000000aa0000000000000005"
+                  ],
+                  "slot": "2460000",
+                  "passBefore": "87692755",
+                  "passAfter": "93092755",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "113700000",
+                  "ready": [
+                    "000000000000005e000000000000000b"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a90000000000000039",
+                    "00000000000000a9000000000000003a"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "111294888",
+                  "passAfter": "116694888"
+                },
+                {
+                  "clock": "116100000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000c",
+                  "run": [
+                    "00000000000000aa0000000000000006"
+                  ],
+                  "slot": "2460000",
+                  "passBefore": "93092755",
+                  "passAfter": "98492755",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "118560000",
+                  "ready": [
+                    "000000000000005e000000000000000b"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a9000000000000003b",
+                    "00000000000000a9000000000000003c"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "116694888",
+                  "passAfter": "122094888"
+                },
+                {
+                  "clock": "120960000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000c",
+                  "run": [
+                    "00000000000000aa0000000000000007"
+                  ],
+                  "slot": "2460000",
+                  "passBefore": "98492755",
+                  "passAfter": "103892755",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "123420000",
+                  "ready": [
+                    "000000000000005e000000000000000b"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a9000000000000003d",
+                    "00000000000000a9000000000000003e"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "122094888",
+                  "passAfter": "127494888"
+                },
+                {
+                  "clock": "125820000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000c",
+                  "run": [
+                    "00000000000000aa0000000000000008"
+                  ],
+                  "slot": "2460000",
+                  "passBefore": "103892755",
+                  "passAfter": "109292755",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "128280000",
+                  "ready": [
+                    "000000000000005e000000000000000b"
+                  ],
+                  "relaxed": false,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a9000000000000003f",
+                    "00000000000000a90000000000000040"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "127494888",
+                  "passAfter": "132894888"
+                },
+                {
+                  "clock": "130680000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a90000000000000041",
+                    "00000000000000a90000000000000042"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "132894888",
+                  "passAfter": "138294888",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "133080000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a90000000000000043",
+                    "00000000000000a90000000000000044"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "138294888",
+                  "passAfter": "143694888",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "135480000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a90000000000000045",
+                    "00000000000000a90000000000000046"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "143694888",
+                  "passAfter": "149094888",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "137880000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a90000000000000047",
+                    "00000000000000a90000000000000048"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "149094888",
+                  "passAfter": "154494888",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "140280000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a90000000000000049",
+                    "00000000000000a9000000000000004a"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "154494888",
+                  "passAfter": "159894888",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "142680000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a9000000000000004b",
+                    "00000000000000a9000000000000004c"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "159894888",
+                  "passAfter": "165294888",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "145080000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a9000000000000004d",
+                    "00000000000000a9000000000000004e"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "165294888",
+                  "passAfter": "170694888",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "147480000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a9000000000000004f",
+                    "00000000000000a90000000000000050"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "170694888",
+                  "passAfter": "176094888",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "149880000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a90000000000000001",
+                    "00000000000000a90000000000000002"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "176094888",
+                  "passAfter": "181494888",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "152280000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a90000000000000003",
+                    "00000000000000a90000000000000004"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "181494888",
+                  "passAfter": "186894888",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "154680000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a90000000000000005",
+                    "00000000000000a90000000000000006"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "186894888",
+                  "passAfter": "192294888",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "157080000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a90000000000000007",
+                    "00000000000000a90000000000000008"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "192294888",
+                  "passAfter": "197694888",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "159480000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a90000000000000009",
+                    "00000000000000a9000000000000000a"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "197694888",
+                  "passAfter": "203094888",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "161880000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a9000000000000000b",
+                    "00000000000000a9000000000000000c"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "203094888",
+                  "passAfter": "208494888",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "164280000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a9000000000000000d",
+                    "00000000000000a9000000000000000e"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "208494888",
+                  "passAfter": "213894888",
+                  "wakeFirst": "000000000000005e000000000000000b"
+                },
+                {
+                  "clock": "166680000",
+                  "ready": [],
+                  "relaxed": true,
+                  "chosen": "000000000000005e000000000000000b",
+                  "run": [
+                    "00000000000000a9000000000000000f",
+                    "00000000000000a90000000000000010"
+                  ],
+                  "slot": "2400000",
+                  "passBefore": "213894888",
+                  "passAfter": "219294888",
+                  "wakeFirst": "000000000000005e000000000000000b"
                 }
               ]
             }
