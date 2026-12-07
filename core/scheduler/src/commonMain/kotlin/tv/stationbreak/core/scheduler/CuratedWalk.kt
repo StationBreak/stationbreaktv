@@ -23,6 +23,9 @@ private const val SPREAD_DEN = 5L
 /** Nothing has aired yet: the `last(g)` of a group that has not had a turn. */
 private const val NEVER = Long.MIN_VALUE
 
+/** Operands below 2^32 have products below 2^64, so the 128-bit compare is not needed. */
+private const val SMALL_OPERAND_BITS = 32
+
 /**
  * One group of the curated walk: its [id], its [key] (`splitmix64(seed_n + fnv1a64(id))`), its [queue] already in
  * the order it airs (rotated to start at `key mod size`; unused when [fixed] is set, where it only lists the members),
@@ -232,6 +235,8 @@ internal fun compareFractions(
 ): Int {
     val left = a.toULong() * v.toULong()
     val right = b.toULong() * u.toULong()
+    // Every operand below 2^32: both products fit in 64 bits, so the high halves are zero (speed only).
+    if ((a or u or b or v) ushr SMALL_OPERAND_BITS == 0L) return left.compareTo(right)
     val leftHigh = mulHigh(a.toULong(), v.toULong())
     val rightHigh = mulHigh(b.toULong(), u.toULong())
     return if (leftHigh != rightHigh) leftHigh.compareTo(rightHigh) else left.compareTo(right)

@@ -41,7 +41,7 @@ internal fun oracleWalkGroups(
         val chosen = if (relaxed) waiting.pop() else ready.pop()
         val run = groups[chosen].fixed?.let { it[state.next[chosen]++] } ?: error("the oracle walks fixed groups only")
         runs.add(run)
-        remaining -= if (groups[chosen].fixed != null) 1 else run.items.size
+        remaining -= 1
         state.last[chosen] = clock
         val slot = Timeline.slotMs(settings, run)
         val passBefore = state.pass[chosen]

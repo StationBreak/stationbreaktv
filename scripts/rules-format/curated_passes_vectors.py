@@ -3,7 +3,8 @@
 """Reference for rules format version 6, curated passes (docs/adr/0034-curated-passes-format-6.md), and version 7, the
 fair walk (docs/adr/0035-curated-fair-walk-format-7.md).
 
-Writes docs/rules-format/vectors/key-order-v6.json, lineup-v6.json, repair-tail-v6.json and key-order-v7.json, and the Kotlin copies the
+Writes docs/rules-format/vectors/key-order-v6.json, lineup-v6.json, repair-tail-v6.json, key-order-v7.json, lineup-v7.json and
+repair-tail-v7.json, and the Kotlin copies the
 scheduler tests read (core/scheduler/src/commonTest/.../vectors/*VectorFile.kt).
 
 The model is written from docs/rules-format.md ("Curated passes, version 6", "curated", "The regular layout", "The
@@ -20,6 +21,8 @@ Usage:
 from __future__ import annotations
 
 import json
+import math
+from dataclasses import replace
 from fractions import Fraction
 import random
 import pathlib
@@ -1002,10 +1005,10 @@ def summary(plan: Plan) -> str:
     )
 
 
-def pin_unit_fixture():
+def pin_unit_fixture(seed=55):
     """A pool found by search (seed 55): the off-grid fill takes several episodes of one series, and the members of that
     unit lie on both sides of the wrap of the rotated list, so reading (a) of The end of the day differs from (b), (c)."""
-    r = random.Random(55)
+    r = random.Random(seed)
     its, w = [], {}
     for t in range(r.randint(2, 4)):
         eps, sid = series_items(10 + t, r.randint(3, 6), r.choice([6, 7, 8, 9]) * MS_MIN, 0x100 * (t + 1))
@@ -1020,10 +1023,10 @@ def pin_unit_fixture():
     return st, its, w, r.randint(20760, 20900)
 
 
-def pin_extra_fixture():
+def pin_extra_fixture(seed=2849):
     """A pool found by search (seed 2849): a grid day whose best fit leaves 30 minutes, and the extra pass finds a
     second weight copy of an ID that is already in Best. By ID it is not eligible; by position it would be."""
-    r = random.Random(2849)
+    r = random.Random(seed)
     its = [Item(hid(0x900, k), "movie", r.randint(155, 175) * MS_MIN) for k in range(1, r.randint(3, 9))]
     its += [Item(hid(0x700, k), "movie", r.randint(61, 90) * MS_MIN) for k in range(1, r.randint(110, 150))]
     xs = [Item(hid(0x800, k), "movie", r.randint(18, 29) * MS_MIN) for k in range(1, r.randint(2, 4))]
@@ -1032,7 +1035,7 @@ def pin_extra_fixture():
     return st, its, {x.id: 2 for x in xs}, r.randint(20760, 20900)
 
 
-def lineup_file():
+def lineup_file(version=6):
     items, franchises, weights, names = base_pool()
     cases = []
     al = Settings(seed=20791, aligned=True)
@@ -1040,6 +1043,8 @@ def lineup_file():
     keep_none: dict = {}
 
     def add(*args):
+        args = list(args)
+        args[2] = replace(args[2], version=version)
         case, plan, blocks = day_case(*args)
         cases.append(case)
         return plan, blocks
@@ -1093,12 +1098,29 @@ def lineup_file():
     base, _, _, _ = base_pool()
     for mode in ("shuffle", "chronological"):
         plain = Settings(seed=11, aligned=False, mode=mode)
-        add(f"{mode} at 6, off the grid: the layout of version 5", f"A file that says 6 lays {mode} out as version 5 does, with a pool above 1.5 epochs: no passes, and the end of the day is spread.", plain, base, 20791, {}, {}, keep_none)
-    add("shuffle at 6, aligned: the layout of version 5", "Shuffle on a grid at 6: the version 5 layout and the best fit at the end.", Settings(seed=11, aligned=True, mode="shuffle"), base, 20792, {}, {}, keep_none)
-    st, its, w, n = pin_unit_fixture()
-    add("off the grid, a unit straddles the wrap of the fill list (pins the unit order)", "The fill places several episodes of one series as one unit; they lie on both sides of the wrap of the rotated list, and the unit's order is the order of their indexes in that list (0 = the start run), not the order from the fill's start.", st, its, n, {}, w, keep_none, "unit")
-    st, its, w, n = pin_extra_fixture()
-    add("aligned, a weight copy of an ID in Best is not the extra item (pins by ID)", "Best holds one copy of a weight-2 short and 30 minutes are left; the second copy would fit, but it is in Best by ID, so it is not eligible and no extra item is added.", st, its, n, {}, w, keep_none, "extra")
+        add(f"{mode} at {version}, off the grid: the layout of version 5", f"A file that says {version} lays {mode} out as version 5 does, with a pool above 1.5 epochs: no passes, and the end of the day is spread.", plain, base, 20791, {}, {}, keep_none)
+    add(f"shuffle at {version}, aligned: the layout of version 5", f"Shuffle on a grid at {version}: the version 5 layout and the best fit at the end.", Settings(seed=11, aligned=True, mode="shuffle"), base, 20792, {}, {}, keep_none)
+    def add_pinned(make, first_seed, name, note, pin, search=True):
+        """The first seed that pins its question under the version's walk: the walk decides the order the fixture needs.
+        With search off (no seed of the first 34,000 pins `extra` under the fair walk) the version 6 fixture is kept as a
+        day every reading agrees on."""
+        seeds = [first_seed] + ([x for x in range(1, 4000) if x != first_seed] if version >= 7 and search else [])
+        for seed in seeds:
+            st, its, w, n = make(seed)
+            try:
+                add(name, note, st, its, n, {}, w, keep_none, pin)
+                return
+            except SystemExit:
+                if version < 7:
+                    raise
+        raise SystemExit(f"no seed pins {pin} at version {version}")
+
+    add_pinned(pin_unit_fixture, 55, "off the grid, a unit straddles the wrap of the fill list (pins the unit order)", "The fill places several episodes of one series as one unit; they lie on both sides of the wrap of the rotated list, and the unit's order is the order of their indexes in that list (0 = the start run), not the order from the fill's start.", "unit")
+    if version < 7:
+        add_pinned(pin_extra_fixture, 2849, "aligned, a weight copy of an ID in Best is not the extra item (pins by ID)", "Best holds one copy of a weight-2 short and 30 minutes are left; the second copy would fit, but it is in Best by ID, so it is not eligible and no extra item is added.", "extra")
+    else:
+        st, its, w, n = pin_extra_fixture()
+        add("aligned, a weight-2 short and 30 minutes left at the end of the day", "The grid day of lineup-v6.json's pinned case under the fair walk: every reading of the extra item gives this day (no seed searched pins the question under the fair walk), so the case pins nothing and keeps the day under test.", st, its, n, {}, w, keep_none)
     return cases
 
 
@@ -1124,8 +1146,65 @@ def ladder_rows():
     return out
 
 
-def lineup_json():
-    cases = lineup_file()
+def compare_vectors():
+    """Cross-product compares of a / u against b / v whose products pass 2^63 (a 64-bit signed compare overflows), 2^64
+    and equal each other. The pairs are convergents of a continued fraction, so a * v - b * u is exactly 1 in size: the
+    two products agree in their high 64 bits and differ in the low ones."""
+    lim_a, lim_u = 1 << 49, 1 << 26
+    cases = [
+        ("a * v and b * u both above 2^63, left larger", (1 << 49) - 1, (1 << 26) - 1, (1 << 49) - 2, (1 << 26) - 1),
+        ("equal fractions, both products above 2^64", ((1 << 20) + 3) << 27, (((1 << 22) + 5) << 3), ((1 << 20) + 3) << 26, ((1 << 22) + 5) << 2),
+        ("a * v above 2^63, b * u below it", (1 << 40), (1 << 26) - 1, 5, 7),
+    ]
+    x, convergents = Fraction(8_388_608_314_159_265, 1_000_000_000), []
+    h0, h1, k0, k1, y = 1, int(x), 0, 1, x
+    while True:
+        y = 1 / (y - int(y))
+        c = int(y)
+        h0, h1, k0, k1 = h1, c * h1 + h0, k1, c * k1 + k0
+        if h1 >= lim_a or k1 >= lim_u:
+            break
+        convergents.append((h1, k1))
+    for i in range(len(convergents) - 1, len(convergents) - 3, -1):
+        (a, u), (b, v) = convergents[i - 1], convergents[i]
+        assert a * v - b * u in (1, -1) and a * v > 1 << 63
+        cases.append((f"neighbouring convergents, a * v - b * u = {a * v - b * u:+d}", a, u, b, v))
+    rows = []
+    for name, a, u, b, v in cases:
+        assert 0 <= a < lim_a and 0 < u <= lim_u and 0 <= b < lim_a and 0 < v <= lim_u, name
+        left, right = a * v, b * u
+        rows.append({"name": name, "a": str(a), "u": str(u), "b": str(b), "v": str(v), "aTimesV": str(left), "bTimesU": str(right), "sign": (left > right) - (left < right)})
+    assert any(int(r["aTimesV"]) >= 1 << 64 for r in rows) and all(r["sign"] in (-1, 0, 1) for r in rows)
+    return rows
+
+
+def lineup_json(version=6):
+    cases = lineup_file(version)
+    if version >= 7:
+        return {
+            "description": (
+                "Version 7 whole days: the fair walk (docs/rules-format.md, The fair walk, version 7; "
+                "docs/adr/0035-curated-fair-walk-format-7.md). The case shape is lineup-v6.json's (read its description), "
+                "with settings.formatVersion 7: the same pools, settings and days laid out under the fair walk, so a "
+                "port can check a composed version 7 day end to end. tag, origin, ladder and inputErrors are those of "
+                "lineup-v6.json. compare: cross-product compares of a / u with b / v whose products pass 2^63 and 2^64 "
+                "(aTimesV and bTimesU exact, sign of aTimesV - bTimesU); above u = 2^20 a port must compare in 128 bits."
+            ),
+            "source": (
+                "scripts/rules-format/curated_passes_vectors.py: written from the text of docs/rules-format.md with exact "
+                "fractions; the author had read the Kotlin walk first, so the independence is partial."
+            ),
+            "tag": {"string": TAG_TEXT, "fnv1a64": u64(TAG)},
+            "origin": ORIGIN,
+            "ladder": ladder_rows(),
+            "inputErrors": [
+                {"name": "2^24 items", "itemCount": ITEM_LIMIT},
+                {"name": "2^24 + 1 items", "itemCount": ITEM_LIMIT + 1},
+                {"name": "2^26 items", "itemCount": 1 << 26},
+            ],
+            "compare": compare_vectors(),
+            "cases": cases,
+        }
     return {
         "description": (
             "Version 6 whole days: curated passes (docs/rules-format.md, Curated passes, version 6; "
@@ -1296,10 +1375,10 @@ def key_order_json(version=6):
     }
 
 
-def repair_tail_json():
+def repair_tail_json(version=6):
     items, franchises, weights, names = base_pool()
-    un = Settings(seed=5, aligned=False)
-    al = Settings(seed=20791, aligned=True)
+    un = Settings(seed=5, aligned=False, version=version)
+    al = Settings(seed=20791, aligned=True, version=version)
     cases = []
 
     def tail_case(name, note, st, pool_items, n, frm_h, picker, keeps=None, wts=None, frs=None):
@@ -1355,8 +1434,8 @@ def main(root: pathlib.Path):
         "lineup-v6.json": ("LineupV6VectorFile", lineup_json()),
         "key-order-v6.json": ("KeyOrderV6VectorFile", key_order_json()),
         "key-order-v7.json": ("KeyOrderV7VectorFile", key_order_json(7)),
+        "lineup-v7.json": ("LineupV7VectorFile", lineup_json(7)),
     }
-    tails = repair_tail_json()
     files["repair-tail-v6.json"] = ("RepairTailV6VectorFile", {
         "description": (
             "Version 6 tails: the rest of a day from fromMs, as a repair lays it out (layoutTail; docs/rules-format.md, "
@@ -1369,7 +1448,18 @@ def main(root: pathlib.Path):
             "scripts/rules-format/curated_passes_vectors.py: written from the text of docs/rules-format.md; the author had read "
             "the PR 2 scheduler first, so the independence is partial."
         ),
-        "cases": tails,
+        "cases": repair_tail_json(),
+    })
+    files["repair-tail-v7.json"] = ("RepairTailV7VectorFile", {
+        "description": (
+            "Version 7 tails: the cases of repair-tail-v6.json (read its description) laid out as a file that says 7, "
+            "so the pass behind the tail is walked by the fair walk (docs/rules-format.md, The fair walk, version 7)."
+        ),
+        "source": (
+            "scripts/rules-format/curated_passes_vectors.py: written from the text of docs/rules-format.md with exact "
+            "fractions; the author had read the Kotlin walk first, so the independence is partial."
+        ),
+        "cases": repair_tail_json(7),
     })
     for name, (cls, data) in files.items():
         text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
