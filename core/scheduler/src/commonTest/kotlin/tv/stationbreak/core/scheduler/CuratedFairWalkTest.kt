@@ -20,6 +20,35 @@ class CuratedFairWalkTest {
         assertEquals(-1, compareFractions(0, 5, 1, 5).coerceIn(-1, 1))
     }
 
+    // The fast path (all operands below 2^32) and the 128-bit path meet at 2^32. Expected signs are worked by hand.
+    @Test
+    fun operandsAtTwoToThe32MinusOneTakeTheFastPathAndCompareExactly() {
+        val m = 1L shl 32
+        // (2^32 - 1)^2 is the largest product that still fits in 64 bits.
+        assertEquals(0, compareFractions(m - 1, m - 1, m - 1, m - 1))
+        assertEquals(1, compareFractions(m - 1, m - 1, m - 2, m - 1).coerceIn(-1, 1))
+        assertEquals(-1, compareFractions(m - 2, m - 1, m - 1, m - 1).coerceIn(-1, 1))
+    }
+
+    // 2^32 * 2^32 = 2^64: the low 64 bits are 0, so comparing them alone says "smaller" where the product is larger.
+    @Test
+    fun operandsAtTwoToThe32TakeTheWidePathWhereTheLowHalfAloneIsWrong() {
+        val m = 1L shl 32
+        assertEquals(1, compareFractions(m, 1, 1, m).coerceIn(-1, 1)) // 2^64 against 1
+        assertEquals(-1, compareFractions(1, m, m, 1).coerceIn(-1, 1)) // 1 against 2^64
+        // Equal high halves (1 each), the low halves decide: 2^64 + 2^32 against 2^64.
+        assertEquals(1, compareFractions(m, m, m, m + 1).coerceIn(-1, 1))
+        assertEquals(-1, compareFractions(m, m + 1, m, m).coerceIn(-1, 1))
+    }
+
+    @Test
+    fun equalFractionsCompareEqualAcrossTheBoundary() {
+        val m = 1L shl 32
+        assertEquals(0, compareFractions(3 * m, 5 * m, 3, 5)) // one side at 2^32 and over, the other below
+        // Both products are 15 * 2^70: they overflow 64 bits with equal, non-zero high halves.
+        assertEquals(0, compareFractions(3L shl 40, 5L shl 40, 3L shl 30, 5L shl 30))
+    }
+
     // `a` is below 2^49 and `u` below 2^26, so a product is below 2^75: it does not fit in a Long, and a Long compare
     // of the products would wrap. The compare is of the exact products.
     @Test
