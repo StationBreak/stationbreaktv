@@ -343,6 +343,9 @@ class RulesFormatDocTest {
             "gap(g) = floorDiv(3 * L, 5 * u(g))",
             "channel-rules.v7.schema.json",
             "key-order-v7.json",
+            "lineup-v7.json",
+            "repair-tail-v7.json",
+            "above `u = 2^20` a port must compare the products in 128 bits",
             "frozen from the first build that reads it",
             "the group that aired **longest ago**",
         )) {

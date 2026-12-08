@@ -787,6 +787,8 @@ internal class RecordingStore(
         nowMs: Long,
     ): Long? = inner.moveMarker(account, nowMs)
 
+    override suspend fun legacyMoveMarker(account: LibraryAccount): Long? = inner.legacyMoveMarker(account)
+
     private fun record(
         call: String,
         account: LibraryAccount,
@@ -832,6 +834,8 @@ internal class PeekableStore : LineupStore {
         account: LibraryAccount,
         nowMs: Long,
     ): Long? = delegate.moveMarker(account, nowMs)
+
+    override suspend fun legacyMoveMarker(account: LibraryAccount): Long? = delegate.legacyMoveMarker(account)
 
     var failReads: Boolean
         get() = delegate.failReads

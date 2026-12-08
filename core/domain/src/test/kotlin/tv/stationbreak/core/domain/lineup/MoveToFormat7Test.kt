@@ -150,6 +150,42 @@ class MoveToFormat7Test {
             assertEquals(7, held.lineup.rolled(boundary, held.moveMarkerMs).customVersion(), "then 7 at the new marker")
         }
 
+    // The same hold for an edited starter (its own rules, at 5): the old build moved it as it moved a custom channel.
+    @Test
+    fun anEditedStarterTheOldBuildReadAsSixStaysSixTodayThenMovesToSeven() =
+        runBlocking<Unit> {
+            val own = storeCustomAt(5)
+            val target = own.channels.first { it.source is ChannelSource.Starter }
+            val starter = target.source as ChannelSource.Starter
+            val at5 = starter.copy(edited = true, rules = starter.rules.copy(formatVersion = 5))
+            val edited = own.copy(channels = own.channels.map { if (it.id == target.id) it.copy(source = at5) else it })
+            val meta = (LineupCodec.decode(peek()) as LineupCodec.Decoded.Loaded).meta
+            store.save(ACCOUNT, LineupCodec.encode(edited, meta))
+            store.setLegacyMarker(ACCOUNT, firstStart - 48 * hour)
+            val service = newService()
+            val held = checkNotNull(service.loaded(ACCOUNT))
+
+            fun Lineup.version() = (channel(target.id).source as ChannelSource.Starter).rules.formatVersion
+            assertEquals(6, held.lineup.version(), "read as the old build read it, on the day of the update")
+            val boundary = service.nextBoundary(held.lineup, firstStart)
+            assertEquals(6, held.lineup.rolled(boundary - 1, held.moveMarkerMs).version(), "until the boundary")
+            assertEquals(7, held.lineup.rolled(boundary, held.moveMarkerMs).version(), "then 7 at the new marker")
+        }
+
+    // The store drops the marker files with the lineup, so a session that forgot it asks for a fresh marker.
+    @Test
+    fun forgetMakesTheSessionAskTheStoreForTheMarkerAgain() =
+        runBlocking<Unit> {
+            storeCustomAt(5)
+            val service = newService()
+            assertEquals(firstStart, checkNotNull(service.loaded(ACCOUNT)).moveMarkerMs)
+            assertTrue(service.forget(ACCOUNT))
+            assertNull(store.markerOf(ACCOUNT), "the store dropped it")
+            at(firstStart + 3 * hour)
+            service.refresh(ACCOUNT, LIBRARIES)
+            assertEquals(firstStart + 3 * hour, checkNotNull(service.loaded(ACCOUNT)).moveMarkerMs)
+        }
+
     @Test
     fun noLegacyMarkerMeansAFileAtFiveIsReadAsFiveToday() =
         runBlocking<Unit> {

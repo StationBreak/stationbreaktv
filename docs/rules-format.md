@@ -168,7 +168,8 @@ is written back as 7: a writer never lowers it.
 
 **Status of version 7.** This document defines version 7, and it is frozen from the first build that reads it. A build that
 reads up to version 6 rejects a file that says 7 as "update required" (see Verify your client, item 9). The vector file
-`key-order-v7.json` and the schema file `channel-rules.v7.schema.json` belong to this version. Which build writes 7, and
+`key-order-v7.json`, `lineup-v7.json` and `repair-tail-v7.json` and the schema file `channel-rules.v7.schema.json` belong
+to this version. Which build writes 7, and
 when, is the release rule of ADR-0035: the Fire app writes 7 for every new channel, every starter and, once, every channel
 that passes the move test (a file at 1 to 6 too), in the release that reads it.
 
@@ -1131,8 +1132,9 @@ groups first.
 
 **Overflow.** `a = j * JIT + jit` is below 2^49 and `u` is below 2^26 (a curated day takes fewer than 2^24 items and the
 weight is at most 3), so the products above are below 2^75. A 64-bit signed integer holds them while `u` is at most 2^20
-(every pool a library has); a client that must be exact above that compares the products as 128 bits (`mulHigh` of
-Primitives gives the high word), as the Kotlin scheduler does.
+(every pool a library has); **above `u = 2^20` a port must compare the products in 128 bits** (`mulHigh` of Primitives
+gives the high word), as the Kotlin scheduler does. The `compare` vectors of `lineup-v7.json` have products above 2^63 and
+2^64, and a pair whose two products differ by 1 in the low word.
 
 **The repeat gap and saturated groups.** Let `G` be the repeat gap (`curated.repeatGapMs`, 3 hours by default). A group is
 **saturated** when `u(g) * G > 0.75 * L`, that is `4 * u(g) * G > 3 * L` in whole numbers: it needs more airtime between its
@@ -2740,7 +2742,10 @@ Everything below is in this repository, under `docs/`:
 - `docs/rules-format/vectors/` (version 7): `key-order-v7.json` (for each case the pass geometry, every group's key, jitter,
   turns `u` and effective gap, the cycle and every step of the fair walk with the numerators of the tabs), computed by the
   same `scripts/rules-format/curated_passes_vectors.py` with exact fractions, so a port can check the cross multiplication
-  and the saturation rule. The version 6 vectors stay for a file that says 6 and are unchanged.
+  and the saturation rule; `lineup-v7.json` (the whole days of `lineup-v6.json` laid out as a file that says 7, with the
+  `compare` vectors of the 128-bit rule); and `repair-tail-v7.json` (the tails of `repair-tail-v6.json` as a file that says
+  7), so a port can check a composed version 7 day and tail end to end. The version 6 vectors stay for a file that says 6
+  and are unchanged.
 - `docs/rules-format/vectors/` (kid hold): `kid-hold-5.json` (the series-rating rule of `kid-hold-5` /
   `grown-up-hold-4`: an episode of a known series follows the series rating when it is present, with the cases for the
   kid ceiling, the animated-family signal, the grown-up drop and the shapes that do not change). Exception to the

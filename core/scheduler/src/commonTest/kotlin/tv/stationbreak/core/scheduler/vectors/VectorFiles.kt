@@ -3994,6 +3994,8 @@ internal object VectorFiles {
             "lineup-v6.json" to LineupV6VectorFile.text,
             "key-order-v6.json" to KeyOrderV6VectorFile.text,
             "key-order-v7.json" to KeyOrderV7VectorFile.text,
+            "lineup-v7.json" to LineupV7VectorFile.text,
+            "repair-tail-v7.json" to RepairTailV7VectorFile.text,
             "repair-tail-v6.json" to RepairTailV6VectorFile.text,
         )
 }

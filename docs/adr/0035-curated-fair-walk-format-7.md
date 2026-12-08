@@ -68,7 +68,8 @@ group the two orders are the same, which is why the format 6 walk, run through t
 - **Every new channel and every resolved starter is written at 7** (`FairWalk.WRITES_FORMAT_7`, floor 7 over `writeVersion`;
   `StarterCatalog.VERSION` is 34, recipes unchanged). Unedited starters switch through the keeper path of ADR-0027 and
   ADR-0034: a starter on the air keeps today's rules in `previousRules` until the boundary, any other beyond
-  `LineupDefaults.KEEPER_COPIES` switches at once.
+  `LineupDefaults.KEEPER_COPIES` switches at once. So an unedited starter that is not on air switches to the new walk
+  mid-day at catalog 34, as ADR-0034 accepted for catalog 33; a custom channel never does (it moves at a boundary).
 - **Existing custom channels and edited starters at 1 to 6 move to 7, once, by the mechanism ADR-0034 used for 5 to 6.**
   `FormatSevenMove.passes` is the move test of ADR-0034 with target 7 (nothing dropped, nothing made live), worked out once
   per rules instance (`ChannelRules.atFormat7`). A channel at 6 passes it, so it reads as 7 for a day that starts after the
@@ -100,8 +101,11 @@ group the two orders are the same, which is why the format 6 walk, run through t
 that does not straddle a copy boundary, a pool of one-run groups, an aligned and an unaligned pool), the pass geometry, every
 group's key, jitter, turns `u` and effective gap, the cycle and every step of the fair walk (the numerators of the tabs).
 `scripts/rules-format/curated_passes_vectors.py` computes it from the text of the format with exact fractions;
-`KeyOrderV7VectorsTest` checks the Kotlin walk against it. The v6 vectors are unchanged and `KeyOrderV6VectorsTest` still
-passes against them.
+`KeyOrderV7VectorsTest` checks the Kotlin walk against it. The same script writes `lineup-v7.json` (the whole days of
+`lineup-v6.json` laid out under the fair walk, and the `compare` vectors: cross products above 2^63 and 2^64, so a port
+that compares in 64 bits fails them) and `repair-tail-v7.json` (the tails of `repair-tail-v6.json` as a file that says 7);
+`LineupV7VectorsTest` and `RepairTailV7VectorsTest` check them. The v6 vectors are unchanged and `KeyOrderV6VectorsTest`
+still passes against them.
 
 ## Consequences
 
@@ -125,6 +129,18 @@ passes against them.
   airings under 3 hours on the stand-in) are intended.
 - The Kotlin walk holds two heaps for waiting groups. The format 6 walk pays for them too (the same code), at a cost of a
   second `O(log g)` per step.
+
+- **The "no lone-series tail of 10% or more" result holds on this repository's generator.** The issue's own sim leaves a
+  saturated single-series residual that the generated libraries do not have; the 10% figure is not a guarantee for every
+  library.
+
+## If a format 8 comes
+
+Format 7 chose its walk with a policy member (`CuratedPolicy.PassesFair`) and its move marker with a file per format
+(`.move`, `.move7`). A format 8 should not add a third member and a third file. The intended shape: `moveMarker(account,
+format, now)` takes the format as a parameter (one marker file per format, named from it), and the scheduler carries a
+**walk version** (a number the rules file's version maps to) in place of another `CuratedPolicy` member. This records the
+shape only; nothing in format 7 changes for it.
 
 ## Alternatives rejected
 

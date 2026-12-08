@@ -81,7 +81,12 @@ internal object DayCases {
             // lineup.json to lineup-v3.json are rules of format 1 to 3 (they gather the day end); lineup-v5.json is 5.
             leftover = if (v5 || (version ?: 0) >= 5) LeftoverPolicy.Spread else LeftoverPolicy.Gather,
             curatedPolicy =
-                if (version == 6 && mode == OrderingMode.Curated) CuratedPolicy.Passes else CuratedPolicy.PerDay,
+                when {
+                    mode != OrderingMode.Curated -> CuratedPolicy.PerDay
+                    version == 6 -> CuratedPolicy.Passes
+                    version == 7 -> CuratedPolicy.PassesFair
+                    else -> CuratedPolicy.PerDay
+                },
         )
     }
 

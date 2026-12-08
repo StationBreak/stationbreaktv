@@ -111,6 +111,8 @@ data class ChannelRules(
      * ADR-0027). So new rules are written at the floor in every ordering mode.
      * This and [writeVersion] are the one version policy: an edit of stored rules uses [writeVersion] alone.
      *
+     * [format6Gate] cannot take effect while [FairWalk.WRITES_FORMAT_7] is true; it is a test seam (the floor below 7).
+     *
      * [gatePassed] (the format 4 gate) is passed through to [writeVersion] but cannot change the result: everything
      * the gate decides is below the floor. The gate only ever matters for an edit.
      */

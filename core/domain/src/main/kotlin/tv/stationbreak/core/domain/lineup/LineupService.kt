@@ -915,6 +915,10 @@ class LineupService internal constructor(
             entry.set(null)
             entry.loaded = false
             entry.writable = false
+            // The store removes the marker files with the lineup, so the next load asks for a fresh marker.
+            entry.markerAsked = false
+            entry.moveMarkerMs = null
+            entry.legacyMarkerMs = null
             store.forget(owner.key).also {
                 entry.disk = if (it) Disk.NoFile else Disk.Unknown
                 forgetDerived(owner.key)
