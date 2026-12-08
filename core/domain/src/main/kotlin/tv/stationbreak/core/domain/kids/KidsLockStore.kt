@@ -70,10 +70,10 @@ interface KidsLockStore {
 
     /**
      * Forgets the PIN: the record with no PIN, the lock off, no wrong PINs counted and no lockout, and the cap kept. A
-     * store that marks a PIN as once set (so that losing the record keeps the lock on) clears that mark as well, after
-     * the record. Throws `java.io.IOException` as [update] does. [KidsPinReset] calls it, and a voluntary Remove PIN or
-     * Turn off Family Mode with the settings cleared (#1296): those set [exited] and, with [resetCap], put the cap back
-     * to the default.
+     * store that marks a PIN as once set (so that losing the record keeps the lock on) clears that mark as well, before
+     * the record (so an interrupted removal can be retried). Throws `java.io.IOException` as [update] does.
+     * [KidsPinReset] calls it, and a voluntary Remove PIN or Turn off Family Mode with the settings cleared (#1296):
+     * those set [exited] and, with [resetCap], put the cap back to the default.
      */
     suspend fun forgetPin(
         exited: Boolean = false,

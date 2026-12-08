@@ -80,14 +80,18 @@ class DataStoreKidsLockStore internal constructor(
         exited: Boolean,
         resetCap: Boolean,
     ): KidsLockRecord {
-        val written =
+        // The marker first, durably, then the record: stopped in between, the record still holds the PIN, so the
+        // removal can be retried (an update carrying a PIN re-creates the marker). The other order left "no PIN" beside
+        // a marker, which reads as damaged. A marker that cannot be removed is a failure, and the record is untouched.
+        if (armed.exists()) {
+            if (!armed.delete()) throw IOException("kids lock marker could not be removed")
+            armed.absoluteFile.parentFile?.let(syncDirectory)
+        }
+        return read(
             data.edit {
                 encode(KidsLockRecord(cap = if (resetCap) KidsCap.DEFAULT else decode(it).cap, exited = exited), it)
-            }
-        // The record first, then the mark: stopped in between, the lock reads as damaged (on, with no PIN), and a
-        // second reset finishes it. A mark that cannot be removed is a failure, for the same reason.
-        if (armed.exists() && !armed.delete()) throw IOException("kids lock marker could not be removed")
-        return read(written)
+            },
+        )
     }
 
     // The record [prefs] hold, unless a PIN was once set (the marker is there) and none can be read now: a lost or

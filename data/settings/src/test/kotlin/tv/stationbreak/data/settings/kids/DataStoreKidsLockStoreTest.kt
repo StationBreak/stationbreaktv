@@ -43,14 +43,14 @@ class DataStoreKidsLockStoreTest {
     private val armedFile: File get() = File(folder.root, DataStoreKidsLockStore.ARMED_NAME)
 
     /** A fresh store over the same file, as after a relaunch: the scope of the one before is closed first. */
-    private fun open(): DataStoreKidsLockStore {
+    private fun open(syncDirectory: (File) -> Unit = {}): DataStoreKidsLockStore {
         close()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { scopes += it }
         return DataStoreKidsLockStore(
             DataStoreKidsLockStore.dataStore(scope) { file },
             armedFile,
             { warnings += it },
-            syncDirectory = {},
+            syncDirectory = syncDirectory,
         )
     }
 
@@ -254,6 +254,46 @@ class DataStoreKidsLockStoreTest {
             assertEquals(KidsLockRecord.UNREADABLE, open().record.first())
             assertTrue(lockOver(open()).resetPin())
             assertEquals(KidsLockRecord(), open().record.first())
+        }
+
+    @Test
+    fun removingThePinDeletesTheMarkerAndSyncsTheFolderBeforeTheRecordChanges() =
+        runBlocking {
+            lockOver(open()).setPin("1234")
+            val seen = mutableListOf<Boolean>()
+            lateinit var store: DataStoreKidsLockStore
+            store = open { seen += !armedFile.exists() && runBlocking { store.record.first() }.pin != null }
+            store.forgetPin(exited = true)
+            assertEquals(listOf(true), seen) // synced with the marker gone and the PIN still in the record
+            assertEquals(KidsLockRecord(exited = true), open().record.first())
+        }
+
+    @Test
+    fun aRemovalStoppedAfterTheMarkerWentReadsNormallyAndRetriesToTheEnd() =
+        runBlocking {
+            lockOver(open()).setPin("1234")
+            armedFile.delete() // stopped here: the marker is gone, the record is not yet written
+            assertNotNull(open().record.first().pin)
+            val lock = lockOver(open())
+            assertEquals(PinResult.Ok, lock.removePin("1234"))
+            assertEquals(KidsLockRecord(exited = true), open().record.first())
+            assertEquals(PinResult.Ok, lockOver(open()).setPin("4321"))
+        }
+
+    @Test
+    fun aMarkerThatCannotBeDeletedFailsTheRemovalWithThePinIntactAndNeverUnreadable() =
+        runBlocking {
+            lockOver(open()).setPin("1234")
+            armedFile.delete()
+            armedFile.mkdir() // a folder with a file in it: delete() fails
+            File(armedFile, "x").writeText("x")
+            assertEquals(PinResult.Unavailable, lockOver(open()).removePin("1234"))
+            File(armedFile, "x").delete()
+            armedFile.delete()
+            armedFile.createNewFile()
+            assertNotNull(open().record.first().pin)
+            assertEquals(PinResult.Ok, lockOver(open()).removePin("1234"))
+            assertEquals(KidsLockRecord(exited = true), open().record.first())
         }
 
     @Test
