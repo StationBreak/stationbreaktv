@@ -83,7 +83,15 @@ class AudienceEnforcementTest {
             ),
         )
     private val pro = FakeProEntitlement(true)
-    private val lock = FakeKidsLock(KidsLockState(enabled = false, cap = KidsCap.Teen, pinSet = false))
+
+    // On at Teen with a PIN: with the lock off and no PIN the schedule is inert (#1296), so a period needs the lock on.
+    private val lock = FakeKidsLock(KidsLockState(enabled = true, cap = KidsCap.Teen, pinSet = true))
+    private val teen = numbers.filter { it <= 99 }
+
+    private fun lockOff() {
+        lock.current.value = KidsLockState(enabled = false, cap = KidsCap.Teen, pinSet = false)
+    }
+
     private val store = InMemoryHoursStore(schedule)
     private val clock = FixedClock(Instant.parse("2027-01-02T19:30:00Z"))
     private val view = AudienceLockView(HoursOfOperation(store, pro, lock, clock) { utc })
@@ -108,6 +116,7 @@ class AudienceEnforcementTest {
     @Test
     fun outsideAnyPeriod_withNoLock_everythingShows() =
         runTest {
+            lockOff()
             assertEquals(numbers, aired())
             assertEquals(numbers, listed())
         }
@@ -118,6 +127,9 @@ class AudienceEnforcementTest {
             at("2027-01-02T20:30:00Z")
             assertEquals(listOf(1, 33), aired())
             assertEquals(listOf(1, 33), listed())
+            lockOff() // no PIN: nobody could override the period, so it is inert
+            assertEquals(numbers, aired())
+            lock.lock(KidsCap.Teen)
             assertNull(source.onAir(ChannelId("ch-150"), now, 1))
             assertNotNull(source.onAir(ChannelId("ch-33"), now, 1))
         }
@@ -157,6 +169,7 @@ class AudienceEnforcementTest {
     fun withProOff_theScheduleIsInert_andTheLockAloneDecides() =
         runTest {
             at("2027-01-02T21:30:00Z")
+            lockOff()
             pro.refund()
             assertEquals(numbers, aired())
             lock.lock(KidsCap.Family)
@@ -177,6 +190,7 @@ class AudienceEnforcementTest {
     fun withNoSchedule_nothingChanges() =
         runTest {
             store.current.value = HoursSchedule.EMPTY
+            lockOff()
             at("2027-01-02T21:30:00Z")
             assertEquals(numbers, aired())
             lock.lock(KidsCap.Teen)
@@ -190,7 +204,7 @@ class AudienceEnforcementTest {
             val seen = mutableListOf<List<Int?>>()
             backgroundScope.launch { repository.channels(account).collect { seen += it.map { c -> c.number } } }
             runCurrent()
-            assertEquals(listOf<List<Int?>>(numbers), seen)
+            assertEquals(listOf<List<Int?>>(teen), seen)
             clock.at = Instant.parse("2027-01-02T20:00:00Z")
             advanceTimeBy(31_000)
             runCurrent()
@@ -200,6 +214,6 @@ class AudienceEnforcementTest {
             clock.at = Instant.parse("2027-01-02T22:00:00Z")
             advanceTimeBy(60_000)
             runCurrent()
-            assertEquals(listOf<List<Int?>>(numbers, listOf(1, 33), emptyList(), numbers), seen)
+            assertEquals(listOf<List<Int?>>(teen, listOf(1, 33), emptyList(), teen), seen)
         }
 }

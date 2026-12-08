@@ -123,6 +123,9 @@ open class GuideRig {
     /** The lock the guide is built over: [kidsLock], unless a test swaps in one that has not been read yet. */
     internal var kidsForGuide: KidsLock = kidsLock
 
+    /** How many times the guide asked for the stored hours to be deleted (Turn off Family Mode, settings cleared). */
+    internal var hoursCleared = 0
+
     /** The moved-channel note's pending notices and their acknowledgement (#1107), as the lineup holds them. */
     internal val movedEditor = FakeChannelEditor()
     private val movedAccount = LibraryAccount(ServerId("srv1"), UserId("u1"))
@@ -210,6 +213,7 @@ open class GuideRig {
             kids = kidsForGuide,
             peekMoved = { movedEditor.peekMovedNotices(movedAccount) },
             acknowledgeMoved = { movedEditor.acknowledgeMoved(movedAccount) },
+            clearHours = { true.also { hoursCleared++ } },
         )
     }
 

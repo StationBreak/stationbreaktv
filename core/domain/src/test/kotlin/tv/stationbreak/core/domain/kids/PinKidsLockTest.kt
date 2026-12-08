@@ -357,4 +357,138 @@ class PinKidsLockTest {
         assertEquals(1.hours, policy.lockoutAfter(Int.MAX_VALUE - Int.MAX_VALUE % 5))
         assertNotNull(policy.lockoutAfter(5))
     }
+
+    private suspend fun KidsLock.onWithPin(pin: String = "1234"): KidsLock {
+        setPin(pin)
+        enable()
+        return this
+    }
+
+    @Test
+    fun exitFamilyMode_needsTheRightPin_andAWrongOneCountsTowardTheLockout() =
+        runBlocking {
+            val lock = lock().onWithPin()
+            assertEquals(PinResult.Wrong(4), lock.exitFamilyMode("0000", clearSettings = false))
+            assertEquals(PinResult.Wrong(3), lock.exitFamilyMode(null, clearSettings = false))
+            assertTrue(lock.now().enabled)
+            repeat(3) { lock.exitFamilyMode("0000", clearSettings = false) }
+            assertTrue(lock.exitFamilyMode("1234", clearSettings = false) is PinResult.LockedOut)
+            assertTrue(lock.now().enabled)
+        }
+
+    @Test
+    fun exitFamilyMode_turnsTheLockOffForGood_keepsThePinAndTheCap_andSurvivesARestart() =
+        runBlocking {
+            val lock = lock().onWithPin()
+            lock.setCap(KidsCap.Teen, "1234")
+            assertEquals(PinResult.Ok, lock.exitFamilyMode("1234", clearSettings = false))
+            assertEquals(KidsLockState(enabled = false, cap = KidsCap.Teen, pinSet = true, exited = true), lock.now())
+            // A new lock over the same store, as after a restart, reads the exit.
+            assertTrue(lock(store).now().exited)
+            // Turning it on again ends the exit and uses the kept cap.
+            assertTrue(lock.enable())
+            assertEquals(KidsLockState(enabled = true, cap = KidsCap.Teen, pinSet = true), lock.now())
+        }
+
+    @Test
+    fun exitFamilyMode_withTheSettingsCleared_forgetsThePinAndResetsTheCap() =
+        runBlocking {
+            val lock = lock().onWithPin()
+            lock.setCap(KidsCap.Teen, "1234")
+            assertEquals(PinResult.Ok, lock.exitFamilyMode("1234", clearSettings = true))
+            assertEquals(KidsLockState(false, KidsCap.DEFAULT, pinSet = false, exited = true), lock.now())
+            assertNull(store.current.value.pin)
+            assertEquals(PinResult.NoPin, lock.verify("1234"))
+        }
+
+    @Test
+    fun exitFamilyMode_withNoPinSet_needsNoPin() =
+        runBlocking {
+            val lock = lock()
+            assertEquals(PinResult.Ok, lock.exitFamilyMode(null, clearSettings = true))
+            assertTrue(lock.now().exited)
+        }
+
+    @Test
+    fun exitFamilyMode_neverTurnsOffALockWhosePinCannotBeRead() =
+        runBlocking {
+            val damaged = InMemoryKidsLockStore(KidsLockRecord.UNREADABLE)
+            val lock = lock(damaged)
+            assertEquals(PinResult.Unavailable, lock.exitFamilyMode(null, clearSettings = true))
+            assertEquals(PinResult.NoPin, lock.removePin("1234"))
+            assertTrue(lock.now().enabled)
+            assertFalse(lock.now().exited)
+        }
+
+    @Test
+    fun removePin_needsTheRightPin() =
+        runBlocking {
+            val lock = lock().onWithPin()
+            assertEquals(PinResult.Wrong(4), lock.removePin("0000"))
+            assertTrue(lock.now().pinSet)
+            assertEquals(PinResult.NoPin, lock(InMemoryKidsLockStore()).removePin("1234"))
+        }
+
+    @Test
+    fun removePin_withTheLockOn_turnsItOffForGood_andNothingTurnsItBackOn() =
+        runBlocking {
+            val lock = lock().onWithPin()
+            lock.setCap(KidsCap.Family, "1234")
+            assertEquals(PinResult.Ok, lock.removePin("1234"))
+            assertEquals(KidsLockState(false, KidsCap.Family, pinSet = false, exited = true), lock.now())
+            assertFalse(lock.enable()) // no PIN, so the lock cannot be turned on without setting one
+            assertEquals(0, store.current.value.failures)
+        }
+
+    @Test
+    fun removePin_clearsTheOnceSetMarkThroughTheStore() =
+        runBlocking {
+            val marks = mutableListOf<Pair<Boolean, Boolean>>()
+            val spy =
+                object : KidsLockStore by store {
+                    override suspend fun forgetPin(
+                        exited: Boolean,
+                        resetCap: Boolean,
+                    ): KidsLockRecord {
+                        marks += exited to resetCap
+                        return store.forgetPin(exited, resetCap)
+                    }
+                }
+            val lock = lock(spy).onWithPin()
+            lock.removePin("1234")
+            lock.setPin("5678")
+            lock.exitFamilyMode("5678", clearSettings = true)
+            lock.exitFamilyMode(null, clearSettings = false)
+            assertEquals(listOf(true to false, true to true), marks)
+        }
+
+    @Test
+    fun removingThePin_andSettingANewOne_isOfferedAgain() =
+        runBlocking {
+            val lock = lock().onWithPin()
+            lock.removePin("1234")
+            assertEquals(PinResult.Ok, lock.setPin("5678"))
+            assertEquals(PinResult.Ok, lock.verify("5678"))
+            assertTrue(lock.enable())
+            assertFalse(lock.now().exited)
+        }
+
+    @Test
+    fun recoveryStillClearsThePinAndKeepsTheCap() =
+        runBlocking {
+            val lock = lock().onWithPin()
+            lock.setCap(KidsCap.Teen, "1234")
+            assertTrue((lock as KidsPinReset).resetPin())
+            assertEquals(KidsLockState(enabled = false, cap = KidsCap.Teen, pinSet = false), lock.now())
+        }
+
+    @Test
+    fun aStoreThatCannotBeWritten_exitsNothing() =
+        runBlocking {
+            val lock = lock().onWithPin()
+            store.failWrites = true
+            assertEquals(PinResult.Unavailable, lock.exitFamilyMode("1234", clearSettings = false))
+            store.failWrites = false
+            assertTrue(lock.now().enabled)
+        }
 }

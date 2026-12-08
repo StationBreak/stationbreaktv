@@ -109,4 +109,27 @@ class KidsIdleFallbackTest {
             assertFalse(lock.current.value.enabled)
             job.cancel()
         }
+
+    @Test
+    fun aDurableExitIsNeverTurnedBackOn_whatEverTheIdleTime() =
+        runTest {
+            lock.current.value = lock.current.value.copy(exited = true)
+            val job = running(KidsIdleFallback(lock, monotonic))
+            pass(5.hours)
+            assertFalse(lock.current.value.enabled)
+            job.cancel()
+        }
+
+    @Test
+    fun theTemporaryUnlockStillReArms_andTurningOnEndsAnExit() =
+        runTest {
+            lock.current.value = lock.current.value.copy(exited = true)
+            lock.enable()
+            assertFalse(lock.current.value.exited)
+            lock.disable("1234")
+            val job = running(KidsIdleFallback(lock, monotonic))
+            pass(2.hours + 1.minutes)
+            assertTrue(lock.current.value.enabled)
+            job.cancel()
+        }
 }
