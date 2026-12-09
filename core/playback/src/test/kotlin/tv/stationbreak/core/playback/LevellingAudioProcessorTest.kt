@@ -222,4 +222,51 @@ class LevellingAudioProcessorTest {
         val out = run(p, pcm, channels = 6)
         assertEquals(pcm.size, out.size)
     }
+
+    private fun reason(
+        encoding: Int,
+        enabled: Boolean = true,
+        mime: String? = null,
+    ) = LevellingAudioProcessor.levellingReason(encoding, enabled, mime)
+
+    @Test
+    fun pcm16AndFloatAreActiveWithReasonActive() {
+        for (e in listOf(C.ENCODING_PCM_16BIT, C.ENCODING_PCM_FLOAT)) {
+            assertTrue(processor(encoding = e).isActive)
+            assertEquals("active", reason(e))
+        }
+    }
+
+    @Test
+    fun otherEncodingsAreInactiveWithTheEncodingNumber() {
+        val e = C.ENCODING_PCM_24BIT
+        assertFalse(processor(encoding = e).isActive)
+        assertEquals("encoding:$e", reason(e))
+    }
+
+    @Test
+    fun settingOffGivesOff() {
+        assertEquals("off", reason(C.ENCODING_PCM_16BIT, enabled = false))
+    }
+
+    @Test
+    fun passthroughNamesTheCodec() {
+        assertEquals("passthrough:ac3", reason(C.ENCODING_AC3, mime = "audio/ac3"))
+        assertEquals("passthrough:vnd.dts", reason(C.ENCODING_DTS, mime = "audio/vnd.dts"))
+    }
+
+    @Test
+    fun unknownMimeGivesQuestionMark() {
+        assertEquals("passthrough:?", reason(C.ENCODING_AC3, mime = "?"))
+    }
+
+    @Test
+    fun passthroughWinsOverOff() {
+        assertEquals("passthrough:ac3", reason(C.ENCODING_AC3, enabled = false, mime = "audio/ac3"))
+    }
+
+    @Test
+    fun codecNameIsCappedAt24Characters() {
+        assertEquals("passthrough:" + "x".repeat(24), reason(C.ENCODING_AC3, mime = "audio/" + "x".repeat(40)))
+    }
 }
