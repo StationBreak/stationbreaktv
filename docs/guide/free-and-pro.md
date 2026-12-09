@@ -1,7 +1,7 @@
 # Free and Pro
 
-StationBreak is a free app you can use every day without paying. **StationBreak Pro** is a one-time purchase that adds the ways
-to change your lineup, and a few conveniences for parents. Pro comes after the free app is out, and it is not on sale yet.
+StationBreak is a free app you can use every day without paying. **StationBreak Pro** is an optional one-time purchase
+in the Amazon Appstore version for Fire TV. It adds the ways to change your lineup, and a few conveniences for parents.
 
 ## What's free
 
@@ -19,9 +19,9 @@ to change your lineup, and a few conveniences for parents. Pro comes after the f
 - **Reset** your lineup back to the one StationBreak builds.
 - More than 5 channels of your own, and copying **After Hours**.
 - For parents, **hours of operation**: a weekly pattern of which levels apply when.
-- Planned for later: a bedtime card with optional white noise, and a holiday or sick-day mode.
+- Planned for later, and not in version 1.0: a bedtime card with optional white noise, and a holiday or sick-day mode.
 
-Pro is bought once and doesn't expire. Nothing in the free app is taken away when Pro arrives.
+Pro is bought once and doesn't expire. Buying Pro never takes anything away from the free app.
 
 ## If a purchase is refunded
 
@@ -34,12 +34,11 @@ Pro stops, and your lineup is tidied the way it would be on the free app:
 
 ## Where Pro is sold
 
-Paid Pro is sold on Amazon, for Fire TV, and nowhere else. On the Amazon version, once its store is connected, **Settings → StationBreak Pro** shows
+Paid Pro is sold on Amazon, for Fire TV, and nowhere else. On the Amazon version, **Settings → StationBreak Pro** shows
 what Pro adds and the price the store gives, with **Buy Pro** and **Restore purchases** (after a reinstall, or on a
-second TV with the same Amazon account). Until then Settings shows nothing about Pro. When you choose something that is part of Pro, such as switching a
-built-in channel off, a note says it is part of Pro. With the store connected the note has **See Pro**, which opens the
-same screen; without it the note only has **OK**, with no Buy and no promise of when. Nothing is ever refused without
-that note. Nothing pops up by itself, and the Pro screen is never reached in Family Mode.
+second TV with the same Amazon account). When you choose something that is part of Pro, such as switching a
+built-in channel off, a note says it is part of Pro. The note has **See Pro**, which opens the same screen, and **OK**.
+Nothing is ever refused without that note. Nothing pops up by itself, and the Pro screen is never reached in Family Mode.
 
 The GitHub download of StationBreak is open source, and it has Pro unlocked. Its **Settings → Support StationBreak**
 page shows where to help the project, and it never nags.

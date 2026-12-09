@@ -9,7 +9,7 @@ The server must have finished its first-time setup (the setup wizard in the Jell
 
 ## Connect
 
-On the first screen, type the server's address in **Server address**, then choose **Test**. The app does not search
+A fresh install opens on a welcome screen. Choose **Get started**. On the next screen, type the server's address in **Server address**, then choose **Test**. The app does not search
 your network for servers. Any of these forms work:
 
 - a name and port: `jellyfin.local:8096`

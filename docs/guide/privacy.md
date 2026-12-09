@@ -4,8 +4,9 @@ permalink: /privacy/
 
 # Privacy
 
-StationBreak is a trade name of Test Pattern Labs LLC. The app talks to one place: the Jellyfin server you connect it
-to. It has no analytics, no advertising and no account with us. The one exception is crash reports, which are off
+StationBreak is a trade name of Test Pattern Labs LLC. The app talks to the Jellyfin server you connect it
+to. The Amazon Appstore version also talks to Amazon's store, to check whether you have the optional Pro purchase and
+to buy or restore it. It has no analytics, no advertising and no account with us. The other exception is crash reports, which are off
 until you turn them on (see [Crash reports](#crash-reports-optional)). Nobody but you and whoever runs your Jellyfin
 server sees what you watch.
 
