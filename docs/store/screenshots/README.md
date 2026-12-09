@@ -1,7 +1,7 @@
 # Store screenshots
 
 1920x1080 captures from the StationBreak v1.0.0 amazon build on the public demo server, dark theme
-(public-domain and Creative Commons films only; see issue #907). No account details appear in any frame.
+(films chosen as public domain or Creative Commons; the rights list below gives the basis and its limits, and weaker bases are marked; see issue #907). No account details appear in any frame.
 
 | File | Shows |
 | --- | --- |
@@ -21,7 +21,7 @@ Frames with picture were captured on older hardware.
 
 ## Rights list (demo server, 2026-12-09)
 
-Rule: a title stays only if a primary source supports public domain (PD) or Creative Commons (CC). The Basis column says how strong that support is. Rows that say "No renewal found" rest on an OCR text search of scanned CCE volumes (see Caveats). Titles marked "weaker" are kept on a lower standard (no primary source, or an audit that was not completed) and are explained under Caveats.
+Rule: a title stays only if the best available source supports public domain (PD) or Creative Commons (CC). The Basis column says how strong that support is. Rows that say "No renewal found" rest on an OCR text search of scanned CCE volumes (see Caveats). Titles marked "weaker" are kept on a lower standard (no primary source, or an audit that was not completed) and are explained under Caveats.
 Sources: Catalog of Copyright Entries (CCE) renewal and registration volumes on archive.org; Cornell's copyright-term chart (works published through 1930 are PD in the US from 2026-01-01); NARA records; Blender Foundation licence pages.
 
 ### Movies
