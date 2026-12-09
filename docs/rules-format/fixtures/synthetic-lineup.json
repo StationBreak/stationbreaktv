@@ -2630,7 +2630,7 @@
   "lineup": {
     "serverId": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
     "userId": "b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
-    "catalogVersion": 34,
+    "catalogVersion": 35,
     "utcOffsetMinutes": 0,
     "finalised": true,
     "useMyCollections": true,
