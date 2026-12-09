@@ -5,7 +5,7 @@ Fire TV and Android TV app (minSdk 25). These instructions add to [CONTRIBUTING.
 
 ## Stack
 
-- Kotlin 2.4, JDK 17, Android Gradle Plugin 9, Gradle wrapper (`./gradlew`).
+- Kotlin 2.4, JDK 21, Android Gradle Plugin 9, Gradle wrapper (`./gradlew`).
 - Compose for TV (`androidx.tv:tv-material`) and AndroidX (Navigation, Lifecycle, Room, WorkManager).
 - Media3 (ExoPlayer) in `core:playback` only.
 - Jellyfin: `org.jellyfin.sdk` is a dependency of `data:jellyfin`. The transport is the hand-written OkHttp
@@ -16,7 +16,7 @@ Fire TV and Android TV app (minSdk 25). These instructions add to [CONTRIBUTING.
 
 ## Commands
 
-JDK 17 is required (`JAVA_HOME`). The Android SDK is required for Android tasks and not for the KMP
+JDK 21 is required (`JAVA_HOME`). The Android SDK is required for Android tasks and not for the KMP
 command below. CI runs these from [`.github/workflows/ci.yml`](.github/workflows/ci.yml); details and
 how to fix a red check are in [CONTRIBUTING.md](CONTRIBUTING.md).
 

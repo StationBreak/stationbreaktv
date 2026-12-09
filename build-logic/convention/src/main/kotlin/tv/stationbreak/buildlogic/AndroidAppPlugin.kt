@@ -12,7 +12,7 @@ import org.gradle.language.base.plugins.LifecycleBasePlugin
 import tv.stationbreak.buildlogic.architecture.ArchitecturePlugin
 import tv.stationbreak.buildlogic.architecture.R8ConfigCheck
 
-/** The Android application: SDK levels, the distribution flavors, desugaring, the JDK 17 toolchain and Lint. */
+/** The Android application: SDK levels, the distribution flavors, desugaring, the JDK 21 toolchain and Lint. */
 class AndroidAppPlugin : Plugin<Project> {
     override fun apply(target: Project) =
         with(target) {

@@ -33,7 +33,7 @@ optional field in the [channel rules format](docs/rules-format.md), so every TV 
 CI is metered, so iterate locally and let CI run once.
 
 - Run `scripts/preflight.sh` before pushing. It runs CI's checks on your machine: the script tests, `actionlint`,
-  `zizmor`, `gitleaks`, the sign-off check and the Gradle build. It needs JDK 17, the Android SDK, docker and `uv`;
+  `zizmor`, `gitleaks`, the sign-off check and the Gradle build. It needs JDK 21, the Android SDK, docker and `uv`;
   a missing tool fails its step with an install hint. Add `--emulator` to also run the instrumented tests on a local
   API 25 emulator (it tells you the `sdkmanager` command if the SDK lacks one), and `--contract` to also run the
   [container contract tests](#container-contract-tests) against each Jellyfin version in the matrix.
@@ -149,8 +149,8 @@ Device-facing APKs are uploaded by `publish`, only after `verify` and the other 
 
 To run the Gradle checks locally (with an Android SDK installed):
 
-- The build needs JDK 17. Gradle doesn't download one for you, so with only another JDK installed the build fails
-  with "Cannot find a Java installation on your machine matching this tasks requirements: {languageVersion=17 …}".
+- The build needs JDK 21. Gradle doesn't download one for you, so with only another JDK installed the build fails
+  with "Cannot find a Java installation on your machine matching this tasks requirements: {languageVersion=21 …}".
 - The first build also downloads the Kotlin/Native toolchain (for the `linuxX64` target), so it takes longer.
 
 ```bash
@@ -221,7 +221,7 @@ PRs fail `verify` and `assemble` with a dependency verification error until the 
 signed-off commit to the Renovate branch. Renovate then treats the branch as edited and stops rebasing it. The owner
 asks an agent session on their development machine to do the rebuild.
 
-Rebuild from a fresh Gradle user home, so nothing already cached is skipped, with a JDK 17 and the Android SDK. The
+Rebuild from a fresh Gradle user home, so nothing already cached is skipped, with a JDK 21 and the Android SDK. The
 rebuild runs plugins and tools at versions that have no checksum yet, so run it with no credentials in the
 environment (no cloud or registry tokens, no SSH agent):
 
