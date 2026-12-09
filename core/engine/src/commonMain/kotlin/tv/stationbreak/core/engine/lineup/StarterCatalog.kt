@@ -226,8 +226,12 @@ object StarterCatalog : StarterCatalogView {
      * channels keep their file and move at the account's move marker for format 7. Like any newer catalog it waits for
      * a full collection pass. An older app freezes the planner on a catalog 34 lineup (`LineupPlanner.plan`) and shows
      * every moved channel as "update required". No rules format or hold version change beyond that.
+     *
+     * Version 35 (#1298): Oddly Funny (key `satire-desk`, 190) airs episodes up to 45 minutes, not 35, so a long
+     * half-hour episode stays on it; a 51 or 81 minute one still does not. Every other entry is as it was at 34. The
+     * number does not move, so [ODDLY_FUNNY_VERSION] stays. No rules format or hold version change.
      */
-    const val VERSION = 34
+    const val VERSION = 35
 
     /** The catalog that moved the young bands: a lineup from before it has its numbers moved (`CatalogRenumbering`). */
     const val YOUNG_BANDS_VERSION = 8
