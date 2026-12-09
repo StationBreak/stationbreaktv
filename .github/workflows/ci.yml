@@ -440,8 +440,11 @@ jobs:
           CI_SHORT_SHA: ${{ github.sha }}
         run: |
           CI_SHORT_SHA="${CI_SHORT_SHA:0:7}"
-          CI_BASE_TAG="$(git tag --list 'v[0-9]*' | grep -v -- - | sort -V | tail -n 1 || true)"
+          CI_BASE_TAG="$(git tag --list | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)"
           export CI_SHORT_SHA CI_BASE_TAG
+          # For "Inspect APKs", which checks the versionName Gradle was given.
+          echo "CI_SHORT_SHA=$CI_SHORT_SHA" >> "$GITHUB_ENV"
+          echo "CI_BASE_TAG=$CI_BASE_TAG" >> "$GITHUB_ENV"
           tasks=(assembleGithubDebug)
           # Only an explicit false narrows it; an empty output runs everything.
           if [ "$RELEASE" != false ]; then
@@ -533,6 +536,21 @@ jobs:
               exit 1
             fi
           }
+          # The versionName is NEXT.PATCH-dev.RUN+SHA (ReleaseVersion.snapshot): the latest final tag's patch + 1, or
+          # 0.0.1 without a tag. CI_BASE_TAG and CI_SHORT_SHA are what the Assemble step gave Gradle (#1323).
+          if [ -n "$CI_BASE_TAG" ]; then
+            IFS=. read -r major minor patch <<<"${CI_BASE_TAG#v}"
+            next="$major.$minor.$((patch + 1))"
+          else
+            next=0.0.1
+          fi
+          EXPECTED_VERSION_NAME="$next-dev.$EXPECTED_VERSION_CODE+$CI_SHORT_SHA"
+          check_version_name() {
+            if ! grep -q "^package: .* versionName='${EXPECTED_VERSION_NAME}' " <<<"$2"; then
+              echo "::error::$1 APK's versionName is not $EXPECTED_VERSION_NAME (#1323)"
+              exit 1
+            fi
+          }
           # Each dump is assigned first, so a missing APK or an aapt2 error fails the step (bash -e) instead of
           # being hidden by a pipe.
           badging="$("$BUILD_TOOLS/aapt2" dump badging "$DEBUG_APK")"
@@ -540,6 +558,7 @@ jobs:
           grep -E "$BADGING_FIELDS" <<<"$badging"
           echo "::endgroup::"
           check_version_code debug "$badging"
+          check_version_name debug "$badging"
           # The benchmark APK measures what ships: it must not be debuggable.
           if [ -n "$BENCHMARK_APK" ]; then
             badging="$("$BUILD_TOOLS/aapt2" dump badging "$BENCHMARK_APK")"
@@ -547,6 +566,7 @@ jobs:
             grep -E "$BADGING_FIELDS" <<<"$badging"
             echo "::endgroup::"
             check_version_code benchmark "$badging"
+            check_version_name benchmark "$badging"
             if grep -q "^application-debuggable" <<<"$badging"; then
               echo "::error::benchmark APK is debuggable (#392): $BENCHMARK_APK"
               exit 1
