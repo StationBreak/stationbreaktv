@@ -16,7 +16,7 @@
 `docs/assets/screenshots/` holds 1280x720 JPEG copies of frames 01 to 06 for the stationbreak.tv strip (#935).
 
 Credits: "Big Buck Bunny", "Sintel" and "Tears of Steel" (c) Blender Foundation, CC BY 3.0;
-"Elephants Dream" (c) Blender Foundation, CC BY 2.5. Other titles are public domain; see the rights list below.
+"Elephants Dream" (c) Blender Foundation, CC BY 2.5. Other titles are public domain or otherwise cleared on the basis given in the rights list below; some of those bases are marked weaker.
 Frames with picture were captured on older hardware.
 
 ## Rights list (demo server, 2026-12-09)
