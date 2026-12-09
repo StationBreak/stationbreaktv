@@ -88,12 +88,14 @@ jobs:
             echo $(((BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3]) * 100 + stage))
           }
           new_code="$(code "$TAG")"
+          # Captured first: a failed API call aborts here (pipefail + set -e) instead of leaving no releases to compare.
+          tags="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" | jq -r '.[] | select(.draft == false) | .tag_name')"
           best=0
           best_tag=none
           while read -r tag; do
             c="$(code "$tag")"
             if [ -n "$c" ] && [ "$c" -gt "$best" ]; then best=$c; best_tag=$tag; fi
-          done < <(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" | jq -r '.[] | select(.draft == false) | .tag_name')
+          done <<<"$tags"
           if [ "$new_code" -le "$best" ]; then
             echo "::error::$TAG has versionCode $new_code, which is not above $best_tag ($best), the highest published release; tag a higher version"
             exit 1
