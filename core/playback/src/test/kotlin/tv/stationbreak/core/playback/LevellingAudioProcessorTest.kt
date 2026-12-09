@@ -254,4 +254,19 @@ class LevellingAudioProcessorTest {
         assertEquals("passthrough:ac3", reason(C.ENCODING_AC3, mime = "audio/ac3"))
         assertEquals("passthrough:vnd.dts", reason(C.ENCODING_DTS, mime = "audio/vnd.dts"))
     }
+
+    @Test
+    fun unknownMimeGivesQuestionMark() {
+        assertEquals("passthrough:?", reason(C.ENCODING_AC3, mime = "?"))
+    }
+
+    @Test
+    fun passthroughWinsOverOff() {
+        assertEquals("passthrough:ac3", reason(C.ENCODING_AC3, enabled = false, mime = "audio/ac3"))
+    }
+
+    @Test
+    fun codecNameIsCappedAt24Characters() {
+        assertEquals("passthrough:" + "x".repeat(24), reason(C.ENCODING_AC3, mime = "audio/" + "x".repeat(40)))
+    }
 }

@@ -20,43 +20,47 @@ See [scripts/playback-matrix/README.md](../../scripts/playback-matrix/README.md)
 
 ## Firestick (AFTKRT, API 30)
 
+Every cell is unmeasured: device runs need owner approval and run in a separate device-test session. The by-ear column is also unmeasured (needs a listening pass by the owner).
+
 | Audio | Path | Active or bypassed (reason) | gainDb after 20 s | 5.1 vs stereo level | By ear |
 |---|---|---|---|---|---|
-| AAC stereo | direct play | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured (needs Phil's listening pass) |
-| AAC stereo | transcode | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured (needs Phil's listening pass) |
-| AAC 5.1 | direct play | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured (needs Phil's listening pass) |
-| AAC 5.1 | transcode | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured (needs Phil's listening pass) |
-| AC-3 5.1 | direct play | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured (needs Phil's listening pass) |
-| AC-3 5.1 | transcode | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured (needs Phil's listening pass) |
-| E-AC-3 5.1 | direct play | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured (needs Phil's listening pass) |
-| E-AC-3 5.1 | transcode | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured (needs Phil's listening pass) |
-| DTS 5.1 | direct play | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured (needs Phil's listening pass) |
-| DTS 5.1 | transcode | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured (needs Phil's listening pass) |
-| FLAC stereo | direct play | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured (needs Phil's listening pass) |
-| FLAC stereo | transcode | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured (needs Phil's listening pass) |
+| AAC stereo | direct play | | | | |
+| AAC stereo | transcode | | | | |
+| AAC 5.1 | direct play | | | | |
+| AAC 5.1 | transcode | | | | |
+| AC-3 5.1 | direct play | | | | |
+| AC-3 5.1 | transcode | | | | |
+| E-AC-3 5.1 | direct play | | | | |
+| E-AC-3 5.1 | transcode | | | | |
+| DTS 5.1 | direct play | | | | |
+| DTS 5.1 | transcode | | | | |
+| FLAC stereo | direct play | | | | |
+| FLAC stereo | transcode | | | | |
 
 ## Insignia (AFTJMST12, API 25)
 
+Every cell is unmeasured: device runs need owner approval and run in a separate device-test session. The by-ear column is also unmeasured (needs a listening pass by the owner).
+
 | Audio | Path | Active or bypassed (reason) | gainDb after 20 s | 5.1 vs stereo level | By ear |
 |---|---|---|---|---|---|
-| AAC stereo | direct play | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured (needs Phil's listening pass) |
-| AAC stereo | transcode | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured (needs Phil's listening pass) |
-| AAC 5.1 | direct play | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured (needs Phil's listening pass) |
-| AAC 5.1 | transcode | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured (needs Phil's listening pass) |
-| AC-3 5.1 | direct play | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured (needs Phil's listening pass) |
-| AC-3 5.1 | transcode | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured (needs Phil's listening pass) |
-| E-AC-3 5.1 | direct play | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured (needs Phil's listening pass) |
-| E-AC-3 5.1 | transcode | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured (needs Phil's listening pass) |
-| DTS 5.1 | direct play | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured (needs Phil's listening pass) |
-| DTS 5.1 | transcode | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured (needs Phil's listening pass) |
-| FLAC stereo | direct play | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured (needs Phil's listening pass) |
-| FLAC stereo | transcode | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured: device runs need Phil's go-ahead and run from the laptop bridge session | not measured (needs Phil's listening pass) |
+| AAC stereo | direct play | | | | |
+| AAC stereo | transcode | | | | |
+| AAC 5.1 | direct play | | | | |
+| AAC 5.1 | transcode | | | | |
+| AC-3 5.1 | direct play | | | | |
+| AC-3 5.1 | transcode | | | | |
+| E-AC-3 5.1 | direct play | | | | |
+| E-AC-3 5.1 | transcode | | | | |
+| DTS 5.1 | direct play | | | | |
+| DTS 5.1 | transcode | | | | |
+| FLAC stereo | direct play | | | | |
+| FLAC stereo | transcode | | | | |
 
 ## Recommendation (PROVISIONAL, unmeasured)
 
 This comes from reading the code, not from any measurement. The observed share of items that bypass levelling is
 **not yet measured**. By the code: passthrough audio (AC-3, E-AC-3, DTS, TrueHD) is never levelled, and both devices
-advertise passthrough for AC-3 and E-AC-3 in `playback-matrix.md`, so any item whose track is sent as a bitstream is
+advertise passthrough for AC-3 and E-AC-3 in `docs/compatibility/playback-matrix.md`, so any item whose track is sent as a bitstream is
 unlevelled; and because both report `channels=10`, the server does not downmix 5.1, so decoded 5.1 is measured and
 limited before the platform's downmix to stereo, which nothing measures. Until the device matrix shows how common these
 are, leave behaviour as is; the likely next step if they matter is to document the limits in the volume-levelling guide
