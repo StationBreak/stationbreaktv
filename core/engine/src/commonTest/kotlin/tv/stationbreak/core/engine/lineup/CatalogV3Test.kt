@@ -139,7 +139,8 @@ class CatalogV3Test {
             val r = recipe(key)
             assertEquals(FormatPromise.ShortSeries, r.theme?.format, key)
             assertEquals(FilterKind.Episode, r.filters?.kind, key)
-            assertEquals(35, r.filters?.maxRuntimeMinutes, key)
+            // Oddly Funny takes 36-45 min episodes since catalog 35 (#1298); a 51 or 81 min one stays out.
+            assertEquals(if (key == "satire-desk") 45 else 35, r.filters?.maxRuntimeMinutes, key)
             assertTrue("Animation" in r.filters?.notGenres.orEmpty(), key)
         }
         val promised = v3.filter { it.theme?.format != null }.map { it.key }.toSet()
