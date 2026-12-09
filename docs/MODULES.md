@@ -766,7 +766,7 @@ Google Play Services" rule (R-PLAT-3) is settled at that point.
 
 Exact library versions are picked at scaffold time. Everything else in this section is settled.
 
-- Kotlin 2.x, AGP current stable, JDK 17 toolchain, Gradle version catalog
+- Kotlin 2.x, AGP current stable, JDK 21 toolchain, Gradle version catalog
 - `minSdk 25`, `targetSdk` = current store requirement
 - **Core library desugaring on from day one.** `kotlinx-datetime` on the JVM uses `java.time`, which API 25
   lacks, so the app needs desugaring even though the `[KMP]` modules never import `java.*` themselves. SP-1 ran

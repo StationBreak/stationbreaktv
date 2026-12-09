@@ -18,13 +18,13 @@ if [ -z "$changed" ]; then
   exit 0
 fi
 
-# CONTRIBUTING.md: the build needs JDK 17. Prefer a JDK 17 already on the machine
+# CONTRIBUTING.md: the build needs JDK 21. Prefer a JDK 21 already on the machine
 # when JAVA_HOME is unset or points at something else, so the hook matches CI.
-if ! "${JAVA_HOME:-}/bin/java" -version 2>&1 | grep -q 'version "17\.'; then
+if ! "${JAVA_HOME:-}/bin/java" -version 2>&1 | grep -q 'version "21\.'; then
   for candidate in \
-    "${HOME}/.local/share/stationbreak-toolchain/jdk-17" \
-    /usr/lib/jvm/java-17-openjdk-amd64 \
-    /usr/lib/jvm/java-17-openjdk
+    "${HOME}/.local/share/stationbreak-toolchain/jdk-21" \
+    /usr/lib/jvm/java-21-openjdk-amd64 \
+    /usr/lib/jvm/java-21-openjdk
   do
     if [ -x "$candidate/bin/java" ]; then
       export JAVA_HOME="$candidate"

@@ -13,8 +13,8 @@
 #               jellyfin-contract.yml's matrix, as that workflow does. Needs docker; Testcontainers starts its own
 #               containers on random ports and removes them. The first run pulls the images. Not part of the default
 #               run, because it takes a few minutes per image.
-# Needs: JDK 17, the Android SDK, docker, uvx (uv), jq, git. A missing tool fails its step with an install hint.
-# Toolchain: JAVA_HOME and ANDROID_HOME are used if set. Otherwise $HOME/.local/share/stationbreak-toolchain/jdk-17
+# Needs: JDK 21, the Android SDK, docker, uvx (uv), jq, git. A missing tool fails its step with an install hint.
+# Toolchain: JAVA_HOME and ANDROID_HOME are used if set. Otherwise $HOME/.local/share/stationbreak-toolchain/jdk-21
 # and /android-sdk are used if they exist.
 # Instrumented tests are bounded: PREFLIGHT_INSTRUMENTED_TIMEOUT seconds (default 1200; a normal run takes 3-5
 # minutes). On a timeout it saves logcat, the foreground activity, the device's processes and packages, the host's adb
@@ -51,8 +51,8 @@ done
 cd "$(git rev-parse --show-toplevel)"
 
 toolchain="$HOME/.local/share/stationbreak-toolchain"
-if [ -z "${JAVA_HOME:-}" ] && [ -d "$toolchain/jdk-17" ]; then
-  export JAVA_HOME="$toolchain/jdk-17"
+if [ -z "${JAVA_HOME:-}" ] && [ -d "$toolchain/jdk-21" ]; then
+  export JAVA_HOME="$toolchain/jdk-21"
 fi
 if [ -z "${ANDROID_HOME:-}" ] && [ -d "$toolchain/android-sdk" ]; then
   export ANDROID_HOME="$toolchain/android-sdk"
@@ -96,7 +96,7 @@ have_base() {
 }
 
 gradle_env() {
-  need java "Install JDK 17 and set JAVA_HOME." || return 1
+  need java "Install JDK 21 and set JAVA_HOME." || return 1
   if [ -z "${ANDROID_HOME:-}" ] || [ ! -d "$ANDROID_HOME" ]; then
     echo "ANDROID_HOME is not set to an Android SDK. Install the SDK and set ANDROID_HOME." >&2
     return 1
