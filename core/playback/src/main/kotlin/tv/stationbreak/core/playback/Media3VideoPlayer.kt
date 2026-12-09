@@ -8,6 +8,7 @@ import android.os.Looper
 import android.view.Surface
 import android.view.SurfaceView
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
@@ -20,8 +21,10 @@ import androidx.media3.common.VideoSize
 import androidx.media3.common.text.Cue
 import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import androidx.media3.datasource.DataSource
 import androidx.media3.exoplayer.DecoderCounters
+import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
@@ -855,6 +858,24 @@ class Media3VideoPlayer internal constructor(
             audioTrackConfig: AudioSink.AudioTrackConfig,
         ) {
             av.audioTrack(eventGeneration(eventTime, active), clock())
+            // Encoded audio sent straight to the sink never reaches the levelling processor (#1318).
+            if (PlaybackLog.on && !Util.isEncodingLinearPcm(audioTrackConfig.encoding)) {
+                val reason = LevellingAudioProcessor.levellingReason(audioTrackConfig.encoding, true, audioMime ?: "?")
+                PlaybackLog.line(
+                    "levelling coverage encoding=${audioTrackConfig.encoding} " +
+                        "channels=${audioTrackConfig.channelConfig} reason=$reason",
+                )
+            }
+        }
+
+        private var audioMime: String? = null
+
+        override fun onAudioInputFormatChanged(
+            eventTime: AnalyticsListener.EventTime,
+            format: Format,
+            decoderReuseEvaluation: DecoderReuseEvaluation?,
+        ) {
+            audioMime = format.sampleMimeType
         }
 
         override fun onAudioUnderrun(
