@@ -47,5 +47,29 @@ data class ReleaseVersion(
             require(code <= MAX_CODE) { "RELEASE_VERSION '$raw' gives a versionCode above Android's limit of $MAX_CODE" }
             return ReleaseVersion(raw, code.toInt())
         }
+
+        /**
+         * A main CI build's version (#1323): `NEXT.PATCH-dev.RUN+SHA`, where the base is the latest final release tag
+         * (`v1.0.0` gives `1.0.1-dev.42+abc1234`) and without one `0.0.1`. The code is the run number, as debug and
+         * benchmark APKs already use (#146). It must stay below the base release's code: nothing fits between that and
+         * the next patch's lowest code (1.0.1-alpha.0), so a dev build never collides with or beats a real release.
+         */
+        fun snapshot(
+            baseTag: String?,
+            run: Int,
+            sha: String,
+        ): ReleaseVersion {
+            require(sha.matches(Regex("[0-9a-f]{7,40}"))) { "CI_SHORT_SHA must be 7 to 40 hex digits, not '$sha'" }
+            val base = baseTag?.takeIf { it.isNotBlank() }?.let { parse(it.removePrefix("v")) }
+            require(base == null || !base.name.contains('-')) { "CI_BASE_TAG must be a final release, not '$baseTag'" }
+            val limit = base?.code ?: MAX_CODE.toInt()
+            require(run in 1 until limit) { "CI_VERSION_CODE must be a whole number from 1 to ${limit - 1}, not '$run'" }
+            val next =
+                base?.name?.split('.')?.let { (major, minor, patch) ->
+                    require(patch.toInt() < 99) { "'$baseTag' has no next patch version" }
+                    "$major.$minor.${patch.toInt() + 1}"
+                } ?: "0.0.1"
+            return ReleaseVersion("$next-dev.$run+$sha", run)
+        }
     }
 }

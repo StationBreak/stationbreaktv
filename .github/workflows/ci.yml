@@ -387,6 +387,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The tags, for the snapshot version's base release (#1323); no history is needed.
+          fetch-tags: true
           persist-credentials: false
 
       - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
@@ -432,9 +434,14 @@ jobs:
         env:
           RELEASE: ${{ needs.checks.outputs.release }}
           # The debug and benchmark APKs' versionCode (#146): rises with every run, so each CI APK installs over the last
-          # one on a test device. Release versionCode is not touched (app/build.gradle.kts).
+          # one on a test device; the release APKs get the same snapshot version unless RELEASE_VERSION is set (app/build.gradle.kts).
           CI_VERSION_CODE: ${{ github.run_number }}
+          # The snapshot versionName's base and commit (#1323; ReleaseVersion.snapshot in build-logic).
+          CI_SHORT_SHA: ${{ github.sha }}
         run: |
+          CI_SHORT_SHA="${CI_SHORT_SHA:0:7}"
+          CI_BASE_TAG="$(git tag --list 'v[0-9]*' | grep -v -- - | sort -V | tail -n 1 || true)"
+          export CI_SHORT_SHA CI_BASE_TAG
           tasks=(assembleGithubDebug)
           # Only an explicit false narrows it; an empty output runs everything.
           if [ "$RELEASE" != false ]; then

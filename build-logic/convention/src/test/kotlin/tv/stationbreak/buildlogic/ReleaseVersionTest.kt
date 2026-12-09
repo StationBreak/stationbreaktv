@@ -89,4 +89,34 @@ class ReleaseVersionTest {
         assertFailsWith<IllegalArgumentException> { ReleaseVersion.parse("2100.99.99") }
         assertFailsWith<IllegalArgumentException> { ReleaseVersion.parse("99999999999999999999.0.0") }
     }
+
+    @Test
+    fun `a dev build names the next patch, the run and the commit`() {
+        val dev = ReleaseVersion.snapshot("v1.0.0", 42, "abc1234")
+        assertEquals("1.0.1-dev.42+abc1234", dev.name)
+        assertEquals(42, dev.code)
+        assertEquals("0.0.1-dev.7+abc1234", ReleaseVersion.snapshot(null, 7, "abc1234").name)
+        assertEquals("0.0.1-dev.7+abc1234", ReleaseVersion.snapshot("", 7, "abc1234").name)
+    }
+
+    @Test
+    fun `a dev build's code stays below its base release and so below every later one`() {
+        val base = ReleaseVersion.parse("1.0.0").code
+        assertEquals(base - 1, ReleaseVersion.snapshot("v1.0.0", base - 1, "abc1234").code)
+        assertFailsWith<IllegalArgumentException> { ReleaseVersion.snapshot("v1.0.0", base, "abc1234") }
+        assertFailsWith<IllegalArgumentException> { ReleaseVersion.snapshot("v1.0.0", 0, "abc1234") }
+        assert(base < ReleaseVersion.parse("1.0.1-alpha.0").code)
+    }
+
+    @Test
+    fun `a dev build refuses a pre-release base, a bad sha and a base with no next patch`() {
+        assertFailsWith<IllegalArgumentException> { ReleaseVersion.snapshot("v1.0.0-rc.1", 5, "abc1234") }
+        assertFailsWith<IllegalArgumentException> { ReleaseVersion.snapshot("v1.0.99", 5, "abc1234") }
+        assertFailsWith<IllegalArgumentException> { ReleaseVersion.snapshot("v1.0.0", 5, "not-a-sha") }
+    }
+
+    @Test
+    fun `a tagged release is unchanged`() {
+        assertEquals(ReleaseVersion("1.0.0", 1_000_099), ReleaseVersion.parse("1.0.0"))
+    }
 }
