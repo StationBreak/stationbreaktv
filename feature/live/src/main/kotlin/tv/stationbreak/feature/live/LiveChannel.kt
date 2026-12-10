@@ -124,6 +124,12 @@ class LiveChannel(
 
     // The channel last saved as the last channel, and the account it is saved for: shared by the sittings of one run.
     private var saved: ChannelId? = null
+
+    /** The item saved with [saved], so a cold start can prepare it before the listings return (#1215). */
+    private var savedItem: ItemId? = null
+
+    /** The prepare started for [savedItem], so a second choose does not start another. */
+    private var openingPrime: Job? = null
     private var account: LibraryAccount? = null
 
     // Set by [choose] when nothing was saved for the account: this sitting is its first visit (#94). A pick that
@@ -410,10 +416,7 @@ class LiveChannel(
                     known = first.tag()
                     tuned.moveTo(first.channel)
                     refresher()
-                    // Saved when a channel is chosen, not per block: a boundary cut is not a new channel (and the save
-                    // is a synced file write that must not sit in the cut).
-                    if (id != saved) lastChannel.save(acct, id, first.channel.number)
-                    saved = id
+                    rememberChannel(acct, id, first)
                     if (firstVisit) {
                         firstVisit = false
                         onFirstVisit()
@@ -855,6 +858,62 @@ class LiveChannel(
         if (kidsLock?.first()?.offAir == true) LiveState.Ident(upNext = null) else noChannelState(lineup)
 
     /**
+     * Starts [item] loading on the player while this choose waits for the listings (#1215). One at a time; a failure
+     * leaves the tune to load the item itself. The child is the run's, so leaving live TV cancels it.
+     */
+    private suspend fun primeSavedItem(item: ItemId?) {
+        val session = sessions.current.value
+        val context = currentCoroutineContext()
+        val busy = item == null || openingPrime?.isActive == true
+        if (busy || session == null || context[Job] == null) return
+        // The caller's dispatcher, not a fresh one: the listings delay and this prepare share one clock.
+        openingPrime =
+            CoroutineScope(context).launch {
+                try {
+                    tuner.prime(session, item)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (
+                    @Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception,
+                ) {
+                    // A prime that fails is an ordinary tune.
+                }
+            }
+    }
+
+    /**
+     * Remembers [first]'s channel, and the item on it. A new channel is written before the sitting (the next start
+     * needs it). The same channel with a new item is written off the cut, so a boundary does not wait on the file.
+     */
+    private suspend fun rememberChannel(
+        account: LibraryAccount,
+        id: ChannelId,
+        first: ChannelOnAir,
+    ) {
+        val airingItem = (first.now.airing as? Airing.Program)?.itemId?.let { ItemId(it.value) }
+        if (id != saved) {
+            lastChannel.save(account, id, first.channel.number, airingItem)
+            saved = id
+            savedItem = airingItem
+        } else if (airingItem != null && airingItem != savedItem) {
+            savedItem = airingItem
+            rememberItem(account, id, first.channel.number, airingItem)
+        }
+    }
+
+    /** Writes [item] for [channel] without the caller waiting: a cut must not sit on the file. */
+    private suspend fun rememberItem(
+        account: LibraryAccount,
+        channel: ChannelId,
+        number: Int,
+        item: ItemId,
+    ) {
+        val context = currentCoroutineContext()
+        if (context[Job] == null) return
+        CoroutineScope(context).launch { lastChannel.save(account, channel, number, item) }
+    }
+
+    /**
      * The saved channel, else the first of these with something on now (#375): the lowest-numbered unhidden channel
      * whose rating ceiling is the PG tier, then the lowest held to a ceiling below PG, then the lowest. Nobody has
      * chosen yet and anyone may be in the room, so little kids' channels are not preferred. While Kids Mode is on and
@@ -862,6 +921,9 @@ class LiveChannel(
      */
     private suspend fun choose(account: LibraryAccount): ChannelOnAir? {
         val saved = lastChannel.load(account)
+        val remembered = lastChannel.loadItem(account)
+        savedItem = remembered
+        primeSavedItem(remembered)
         firstVisit = saved == null
         tuned.expect(saved)
         val locked = kidsLock?.first()?.enabled == true

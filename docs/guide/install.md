@@ -9,11 +9,10 @@
 
 ## Getting the app
 
-There is no store listing yet. Testers can download the pre-release APKs from the
-[GitHub releases page](https://github.com/StationBreak/stationbreaktv/releases). This page will say where to get the
-app from the store once it is listed.
+StationBreak 1.0 is on the [GitHub releases page](https://github.com/StationBreak/stationbreaktv/releases). It has also
+been submitted to the Amazon Appstore. This page will link the store listing once it is live.
 
-When a release is published on GitHub, its notes list the SHA-256 of each APK and the fingerprint of the certificate
+Each release on GitHub lists the SHA-256 of each APK and the fingerprint of the certificate
 it is signed with. Check both before installing an APK by hand.
 
 A copy from an app store and a copy installed by hand can be signed with different keys. Then Android won't install one

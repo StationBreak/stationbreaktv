@@ -120,6 +120,7 @@ internal data class LostCheck(
  *   rolling and trimming as long as one is, and stored with it. With none held it is 0 and not stored; the next seq
  *   is [nextSeq], which the saved selection's seq keeps above every seq a shown repair has used.
  */
+@Suppress("TooManyFunctions") // The record's own views of itself, each a few lines.
 internal data class TodayRepairs(
     val selection: List<ChannelRepair> = emptyList(),
     val fixes: List<LostFix> = emptyList(),
@@ -240,6 +241,20 @@ internal data class TodayRepairs(
             val keptFixes = fixes.filterNot { it.seq == seq && (it.channel to it.n) in days }
             copy(selection = kept, fixes = keptFixes, lostCheck = null, lastSeq = seqKeptWith(kept))
         }
+
+    /**
+     * Without the fixes of the day as built (seq 0) of [channels], for a day that was rebuilt under them (ADR-0034: a
+     * channel whose rules changed at once). A selection repair and a fix of a repair's own day (seq above 0) stay. The
+     * [lostCheck] goes when a fix does, so the lost-block check runs again on the new day. This very instance when
+     * nothing goes.
+     */
+    fun withoutBuiltFixes(channels: Set<ChannelId>): TodayRepairs = withoutBuiltFixesWhere { it.channel in channels }
+
+    /** [withoutBuiltFixes] for the seq 0 fixes [drop] says go (a channel's days at or after a move marker). */
+    fun withoutBuiltFixesWhere(drop: (LostFix) -> Boolean): TodayRepairs {
+        val kept = fixes.filterNot { it.seq == 0L && drop(it) }
+        return if (kept.size == fixes.size) this else copy(fixes = kept, lostCheck = null)
+    }
 
     /**
      * A digest of what is recorded for [channel]'s day [n] (its repair and its fixes), for the day's input key: equal

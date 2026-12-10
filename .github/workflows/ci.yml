@@ -252,7 +252,7 @@ jobs:
       - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       # Also validates the Gradle wrapper jar. Its own caching is off: the default provider is proprietary, and the
       # open-source "basic" one restores only an exact key (a hash of the build files), so every PR that changed a
@@ -387,12 +387,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The tags, for the snapshot version's base release (#1323); no history is needed.
+          fetch-tags: true
           persist-credentials: false
 
       - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       # Caching as in `verify`, with this job's own entries (it resolves less, and its build outputs are different
       # ones). Neither job needs the other's: they run at the same time.
@@ -432,9 +434,17 @@ jobs:
         env:
           RELEASE: ${{ needs.checks.outputs.release }}
           # The debug and benchmark APKs' versionCode (#146): rises with every run, so each CI APK installs over the last
-          # one on a test device. Release versionCode is not touched (app/build.gradle.kts).
+          # one on a test device; the release APKs get the same snapshot version unless RELEASE_VERSION is set (app/build.gradle.kts).
           CI_VERSION_CODE: ${{ github.run_number }}
+          # The snapshot versionName's base and commit (#1323; ReleaseVersion.snapshot in build-logic).
+          CI_SHORT_SHA: ${{ github.sha }}
         run: |
+          CI_SHORT_SHA="${CI_SHORT_SHA:0:7}"
+          CI_BASE_TAG="$(git tag --list | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)"
+          export CI_SHORT_SHA CI_BASE_TAG
+          # For "Inspect APKs", which checks the versionName Gradle was given.
+          echo "CI_SHORT_SHA=$CI_SHORT_SHA" >> "$GITHUB_ENV"
+          echo "CI_BASE_TAG=$CI_BASE_TAG" >> "$GITHUB_ENV"
           tasks=(assembleGithubDebug)
           # Only an explicit false narrows it; an empty output runs everything.
           if [ "$RELEASE" != false ]; then
@@ -526,6 +536,21 @@ jobs:
               exit 1
             fi
           }
+          # The versionName is NEXT.PATCH-dev.RUN+SHA (ReleaseVersion.snapshot): the latest final tag's patch + 1, or
+          # 0.0.1 without a tag. CI_BASE_TAG and CI_SHORT_SHA are what the Assemble step gave Gradle (#1323).
+          if [ -n "$CI_BASE_TAG" ]; then
+            IFS=. read -r major minor patch <<<"${CI_BASE_TAG#v}"
+            next="$major.$minor.$((patch + 1))"
+          else
+            next=0.0.1
+          fi
+          EXPECTED_VERSION_NAME="$next-dev.$EXPECTED_VERSION_CODE+$CI_SHORT_SHA"
+          check_version_name() {
+            if ! grep -q "^package: .* versionName='${EXPECTED_VERSION_NAME}' " <<<"$2"; then
+              echo "::error::$1 APK's versionName is not $EXPECTED_VERSION_NAME (#1323)"
+              exit 1
+            fi
+          }
           # Each dump is assigned first, so a missing APK or an aapt2 error fails the step (bash -e) instead of
           # being hidden by a pipe.
           badging="$("$BUILD_TOOLS/aapt2" dump badging "$DEBUG_APK")"
@@ -533,6 +558,7 @@ jobs:
           grep -E "$BADGING_FIELDS" <<<"$badging"
           echo "::endgroup::"
           check_version_code debug "$badging"
+          check_version_name debug "$badging"
           # The benchmark APK measures what ships: it must not be debuggable.
           if [ -n "$BENCHMARK_APK" ]; then
             badging="$("$BUILD_TOOLS/aapt2" dump badging "$BENCHMARK_APK")"
@@ -540,6 +566,7 @@ jobs:
             grep -E "$BADGING_FIELDS" <<<"$badging"
             echo "::endgroup::"
             check_version_code benchmark "$badging"
+            check_version_name benchmark "$badging"
             if grep -q "^application-debuggable" <<<"$badging"; then
               echo "::error::benchmark APK is debuggable (#392): $BENCHMARK_APK"
               exit 1
@@ -820,7 +847,7 @@ jobs:
       - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       # Caching as in the build job, with this job's own entries (it resolves less).
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
@@ -1135,7 +1162,7 @@ jobs:
       - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:

@@ -17,9 +17,11 @@ internal const val PIN_LENGTH = 4
 
 /**
  * What the pad is for: the first PIN (which turns Kids Mode on), turning Kids Mode off, changing the PIN, or changing
- * the Kids Mode cap while it is on ([Cap]: the pad's [PinEntry.cap] is the cap asked for; the PIN is the current one).
+ * the Kids Mode cap while it is on ([Cap]: the pad's [PinEntry.cap] is the cap asked for; the PIN is the current one),
+ * removing the PIN ([RemovePin]) or turning Family Mode off for good, keeping the settings ([ExitKeep]) or
+ * clearing them ([ExitClear], #1296).
  */
-internal enum class PinPurpose { Set, TurnOff, Change, Cap }
+internal enum class PinPurpose { Set, TurnOff, Change, Cap, RemovePin, ExitKeep, ExitClear }
 
 /** What the pad asks for now: the PIN as it is ([Current]), a new one ([New]), or the new one again ([Confirm]). */
 internal enum class PinStage { Current, New, Confirm }
@@ -142,6 +144,9 @@ internal data class PinEntry(
     fun currentAsk(digits: String): PinSubmit =
         when {
             purpose == PinPurpose.TurnOff -> PinSubmit.TurnOff(digits)
+            purpose == PinPurpose.RemovePin -> PinSubmit.RemovePin(digits)
+            purpose == PinPurpose.ExitKeep -> PinSubmit.TurnOffFamily(digits, clearSettings = false)
+            purpose == PinPurpose.ExitClear -> PinSubmit.TurnOffFamily(digits, clearSettings = true)
             purpose == PinPurpose.Cap && cap != null -> PinSubmit.SetCap(cap, digits)
             else -> PinSubmit.CheckOld(digits)
         }

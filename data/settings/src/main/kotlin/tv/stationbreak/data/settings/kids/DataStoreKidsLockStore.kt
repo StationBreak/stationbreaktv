@@ -76,12 +76,22 @@ class DataStoreKidsLockStore internal constructor(
         }
     }
 
-    override suspend fun forgetPin(): KidsLockRecord {
-        val written = data.edit { encode(KidsLockRecord(cap = decode(it).cap), it) }
-        // The record first, then the mark: stopped in between, the lock reads as damaged (on, with no PIN), and a
-        // second reset finishes it. A mark that cannot be removed is a failure, for the same reason.
-        if (armed.exists() && !armed.delete()) throw IOException("kids lock marker could not be removed")
-        return read(written)
+    override suspend fun forgetPin(
+        exited: Boolean,
+        resetCap: Boolean,
+    ): KidsLockRecord {
+        // The marker first, durably, then the record: stopped in between, the record still holds the PIN, so the
+        // removal can be retried (an update carrying a PIN re-creates the marker). The other order left "no PIN" beside
+        // a marker, which reads as damaged. A marker that cannot be removed is a failure, and the record is untouched.
+        if (armed.exists()) {
+            if (!armed.delete()) throw IOException("kids lock marker could not be removed")
+            armed.absoluteFile.parentFile?.let(syncDirectory)
+        }
+        return read(
+            data.edit {
+                encode(KidsLockRecord(cap = if (resetCap) KidsCap.DEFAULT else decode(it).cap, exited = exited), it)
+            },
+        )
     }
 
     // The record [prefs] hold, unless a PIN was once set (the marker is there) and none can be read now: a lost or
@@ -136,6 +146,7 @@ class DataStoreKidsLockStore internal constructor(
         private val LOCKED_AT = longPreferencesKey("locked_at_ms")
         private val LOCKED_UNTIL = longPreferencesKey("locked_until_ms")
         private val LOCKED_AT_ELAPSED = longPreferencesKey("locked_at_elapsed_ms")
+        private val EXITED = booleanPreferencesKey("exited")
 
         /**
          * The record [prefs] hold. An unknown cap reads as the narrowest; a PIN with any part missing reads as none,
@@ -154,6 +165,7 @@ class DataStoreKidsLockStore internal constructor(
                 lockedAtMs = prefs[LOCKED_AT] ?: 0,
                 lockedUntilMs = prefs[LOCKED_UNTIL] ?: 0,
                 lockedAtElapsedMs = prefs[LOCKED_AT_ELAPSED] ?: 0,
+                exited = prefs[EXITED] ?: false,
             )
         }
 
@@ -177,6 +189,7 @@ class DataStoreKidsLockStore internal constructor(
             prefs[LOCKED_AT] = record.lockedAtMs
             prefs[LOCKED_UNTIL] = record.lockedUntilMs
             prefs[LOCKED_AT_ELAPSED] = record.lockedAtElapsedMs
+            prefs[EXITED] = record.exited
         }
     }
 }

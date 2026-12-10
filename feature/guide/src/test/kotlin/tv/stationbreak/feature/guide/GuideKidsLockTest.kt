@@ -159,6 +159,48 @@ class GuideKidsLockTest : GuideRig() {
         }
 
     @Test
+    fun removePin_needsThePin_andLeavesTheLockOffForGood() =
+        guideTest { vm ->
+            kidsLock.pin = "1234"
+            kidsLock.lock()
+            runCurrent()
+            assertEquals(PinResult.Wrong(triesLeft = 1), vm.submitPin(PinSubmit.RemovePin("0000")))
+            runCurrent()
+            assertTrue(vm.kidsOn)
+            assertEquals(PinResult.Ok, vm.submitPin(PinSubmit.RemovePin("1234")))
+            runCurrent()
+            assertEquals(KidsLockState(false, KidsCap.DEFAULT, pinSet = false, exited = true), vm.kidsState.value)
+            assertEquals(0, hoursCleared)
+        }
+
+    @Test
+    fun turnOffFamily_clearsTheHoursOnlyWhenAskedTo() =
+        guideTest { vm ->
+            kidsLock.pin = "1234"
+            kidsLock.lock()
+            runCurrent()
+            assertEquals(PinResult.Ok, vm.submitPin(PinSubmit.TurnOffFamily("1234", clearSettings = false)))
+            runCurrent()
+            assertEquals(true, vm.kidsState.value?.exited)
+            assertEquals(0, hoursCleared)
+            assertEquals(PinResult.Ok, vm.submitPin(PinSubmit.TurnOffFamily("1234", clearSettings = true)))
+            assertEquals(1, hoursCleared)
+        }
+
+    @Test
+    fun turnOffFamily_withAWrongPin_changesAndClearsNothing() =
+        guideTest { vm ->
+            kidsLock.pin = "1234"
+            kidsLock.lock()
+            runCurrent()
+            val wrong = vm.submitPin(PinSubmit.TurnOffFamily("0000", clearSettings = true))
+            assertEquals(PinResult.Wrong(triesLeft = 1), wrong)
+            runCurrent()
+            assertTrue(vm.kidsOn)
+            assertEquals(0, hoursCleared)
+        }
+
+    @Test
     fun turnOffNeedsTheRightPin_andWrongOnesAreAnsweredWithTriesLeft() =
         guideTest { vm ->
             kidsLock.pin = "1234"

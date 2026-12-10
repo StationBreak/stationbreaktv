@@ -50,11 +50,31 @@ class FakeKidsLock(
 
     override suspend fun enable(): Boolean {
         if (pin == null) return false
-        current.value = current.value.copy(enabled = true)
+        current.value = current.value.copy(enabled = true, exited = false)
         return true
     }
 
     override suspend fun disable(pin: String): PinCheck = check(pin).also { if (it == PinResult.Ok) unlock() }
+
+    override suspend fun exitFamilyMode(
+        pin: String?,
+        clearSettings: Boolean,
+    ): PinCheck {
+        val checked = if (this.pin == null) PinResult.Ok else check(pin)
+        if (checked != PinResult.Ok) return checked
+        val cap = if (clearSettings) KidsCap.DEFAULT else current.value.cap
+        if (clearSettings) this.pin = null
+        current.value = KidsLockState(enabled = false, cap = cap, pinSet = this.pin != null, exited = true)
+        return PinResult.Ok
+    }
+
+    override suspend fun removePin(pin: String): PinCheck {
+        val checked = check(pin)
+        if (checked != PinResult.Ok) return checked
+        this.pin = null
+        current.value = KidsLockState(enabled = false, cap = current.value.cap, pinSet = false, exited = true)
+        return PinResult.Ok
+    }
 
     override suspend fun verify(pin: String): PinCheck = check(pin)
 

@@ -209,8 +209,29 @@ object StarterCatalog : StarterCatalogView {
      * filter), so a biography-tagged title without the Documentary genre has a path; the kids-genre and anime
      * exclusions still apply. Continental Drift (424) drops the studios Wild Bunch and Constantin Film and keeps the
      * other six. Every other entry is as it was at 31. No rules format or hold version change.
+     *
+     * Version 33 (rules format 6, ADR-0034): the recipes are unchanged. Catalog 33 means starters at rules format 6:
+     * the bump makes the planner resolve every unedited starter again, now at 6 (`ChannelRules.newRulesWriteVersion`),
+     * through the same path as catalog 4 did for format 5: a starter on the air (a keeper) keeps today's rules in
+     * `previousRules` and switches at the next boundary, any other (beyond `LineupDefaults.KEEPER_COPIES`) switches at
+     * once. Edited starters and custom channels keep their file and move at the account's move marker. Like any newer
+     * catalog it waits for a full collection pass, so starters keep their old version until one applies it. An older
+     * app freezes the planner on a catalog 33 lineup (`LineupPlanner.plan`) and shows every moved channel as "update
+     * required". No rules format or hold version change beyond that.
+     *
+     * Version 34 (rules format 7, ADR-0035): the recipes are unchanged. Catalog 34 means starters at rules format 7
+     * (the fair curated walk): the bump makes the planner resolve every unedited starter again, now at 7, through the
+     * path of catalog 33: a starter on the air (a keeper) keeps today's rules in `previousRules` and switches at the
+     * next boundary, any other (beyond `LineupDefaults.KEEPER_COPIES`) switches at once. Edited starters and custom
+     * channels keep their file and move at the account's move marker for format 7. Like any newer catalog it waits for
+     * a full collection pass. An older app freezes the planner on a catalog 34 lineup (`LineupPlanner.plan`) and shows
+     * every moved channel as "update required". No rules format or hold version change beyond that.
+     *
+     * Version 35 (#1298): Oddly Funny (key `satire-desk`, 190) airs episodes up to 45 minutes, not 35, so a long
+     * half-hour episode stays on it; a 51 or 81 minute one still does not. Every other entry is as it was at 34. The
+     * number does not move, so [ODDLY_FUNNY_VERSION] stays. No rules format or hold version change.
      */
-    const val VERSION = 32
+    const val VERSION = 35
 
     /** The catalog that moved the young bands: a lineup from before it has its numbers moved (`CatalogRenumbering`). */
     const val YOUNG_BANDS_VERSION = 8

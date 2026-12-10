@@ -64,7 +64,9 @@ internal class LegacyLineupDays(
             .filter { it.state == ChannelState.On && it.number != null }
             .sortedWith(CHANNEL_ORDER)
             .mapNotNull { channel ->
-                settingsOf(channel, lineup)?.let { Scheduled(channel, it, Epochs.epochNumber(it, atMs)) }
+                settingsOf(channel, lineup)?.let {
+                    Scheduled(channel, it, Epochs.epochNumber(it, atMs), moveMarkerMs = null)
+                }
             }
 
     /** The days of [scheduled] (from [scheduled] for [lineup]), each from `snapshots[cutoffMs]`. */

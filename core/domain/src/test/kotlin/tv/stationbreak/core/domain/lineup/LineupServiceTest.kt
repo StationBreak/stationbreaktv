@@ -781,6 +781,14 @@ internal class RecordingStore(
     val calls = mutableListOf<String>()
     val accounts = mutableListOf<LibraryAccount>()
 
+    // The move marker is not one of the calls these tests count.
+    override suspend fun moveMarker(
+        account: LibraryAccount,
+        nowMs: Long,
+    ): Long? = inner.moveMarker(account, nowMs)
+
+    override suspend fun legacyMoveMarker(account: LibraryAccount): Long? = inner.legacyMoveMarker(account)
+
     private fun record(
         call: String,
         account: LibraryAccount,
@@ -821,6 +829,13 @@ internal class RecordingStore(
 /** The in-memory store, plus a look at what it holds without counting as a load. */
 internal class PeekableStore : LineupStore {
     private val delegate = InMemoryLineupStore()
+
+    override suspend fun moveMarker(
+        account: LibraryAccount,
+        nowMs: Long,
+    ): Long? = delegate.moveMarker(account, nowMs)
+
+    override suspend fun legacyMoveMarker(account: LibraryAccount): Long? = delegate.legacyMoveMarker(account)
 
     var failReads: Boolean
         get() = delegate.failReads

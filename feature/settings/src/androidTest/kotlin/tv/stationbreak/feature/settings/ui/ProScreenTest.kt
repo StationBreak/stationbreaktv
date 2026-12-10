@@ -48,7 +48,11 @@ class ProScreenTest {
     private val pro = FakeProEntitlement(initial = false)
     private val kids = FakeKidsLock()
 
-    private fun show(offer: ProOffer = ProOffer.Store) {
+    // Family Mode counts as on until the stored lock is read, and a key pressed then is ignored: wait for Buy.
+    private fun show(
+        offer: ProOffer = ProOffer.Store,
+        actionable: Boolean = true,
+    ) {
         val vm = ProViewModel(store, pro, kids, offer, work)
         compose.setContent {
             StationBreakTheme {
@@ -58,6 +62,7 @@ class ProScreenTest {
             }
         }
         until { exists(SettingsTags.PRO_TITLE) }
+        if (actionable) until { exists(SettingsTags.PRO_BUY) }
     }
 
     @After
@@ -92,7 +97,7 @@ class ProScreenTest {
     @Test
     fun withProOwnedItSaysSo_andOffersNoBuyAndNoRestore() {
         pro.set(true)
-        show()
+        show(actionable = false)
         until { exists(SettingsTags.PRO_OWNED) }
         assertEquals(false, exists(SettingsTags.PRO_BUY))
         assertEquals(false, exists(SettingsTags.PRO_RESTORE))
@@ -122,7 +127,7 @@ class ProScreenTest {
     @Test
     fun kidsModeOffersNoAction() {
         kids.lock()
-        show()
+        show(actionable = false)
         until { exists(SettingsTags.PRO_STATUS) }
         compose.onNodeWithTag(SettingsTags.PRO_STATUS, useUnmergedTree = true).assertTextEquals("Family Mode is on.")
         assertEquals(false, exists(SettingsTags.PRO_BUY))
@@ -130,7 +135,7 @@ class ProScreenTest {
 
     @Test
     fun theGithubBuildShowsSupportAsText_andNoBuy() {
-        show(ProOffer.Support("https://example.test/support"))
+        show(ProOffer.Support("https://example.test/support"), actionable = false)
         compose.onNodeWithTag(SettingsTags.PRO_TITLE, useUnmergedTree = true).assertTextEquals("Support StationBreak")
         compose
             .onNodeWithTag(SettingsTags.SUPPORT_URL, useUnmergedTree = true)

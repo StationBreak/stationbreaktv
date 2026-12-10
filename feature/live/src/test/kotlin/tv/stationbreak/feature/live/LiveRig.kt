@@ -70,6 +70,11 @@ sealed interface Call {
         val choice: TrackChoice? = null,
     ) : Call
 
+    data class Prime(
+        val item: ItemId,
+        override val at: Long,
+    ) : Call
+
     data class PreResolve(
         val item: ItemId,
         val start: Duration,
@@ -178,6 +183,13 @@ class FakeTune(
                 outcome.control
             }
         return outcome.copy(control = control, report = outcome.report ?: reportFacts)
+    }
+
+    override suspend fun prime(
+        session: Session,
+        item: ItemId,
+    ) {
+        calls += Call.Prime(item, now())
     }
 
     override suspend fun tune(
@@ -415,14 +427,17 @@ class CountingLastChannel(
 
     override suspend fun loadNumber(account: LibraryAccount): Int? = inner.loadNumber(account)
 
+    override suspend fun loadItem(account: LibraryAccount): ItemId? = inner.loadItem(account)
+
     override suspend fun save(
         account: LibraryAccount,
         channel: ChannelId,
         number: Int?,
+        item: ItemId?,
     ): Boolean {
         kotlinx.coroutines.delay(saveDelayMs)
         saves++
-        return inner.save(account, channel, number)
+        return inner.save(account, channel, number, item)
     }
 }
 

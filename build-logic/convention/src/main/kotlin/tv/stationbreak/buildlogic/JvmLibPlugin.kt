@@ -9,7 +9,7 @@ import org.gradle.kotlin.dsl.kotlin
 import org.gradle.kotlin.dsl.withType
 import tv.stationbreak.buildlogic.architecture.ArchitecturePlugin
 
-/** A plain Kotlin/JVM module (`[JVM]` in MODULES.md) on the JDK 17 toolchain, tested with kotlin.test on JUnit 5. */
+/** A plain Kotlin/JVM module (`[JVM]` in MODULES.md) on the JDK 21 toolchain, tested with kotlin.test on JUnit 5. */
 class JvmLibPlugin : Plugin<Project> {
     override fun apply(target: Project) =
         with(target) {

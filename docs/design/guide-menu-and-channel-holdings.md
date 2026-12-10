@@ -62,7 +62,7 @@ Top to bottom:
 | Line | Spec |
 |---|---|
 | **Mark, CHANNEL n, name** | unchanged. |
-| **Tag line** | under the name, inside the identity block. A starter's personality (`ChannelProperties.personality`), 13 sp Regular `textPrimary`, two lines at most, no quotation marks. A channel with none says one line in the properties sheet's words, in 13 sp `textSecondary`: leftovers `Plays whatever nothing else does`; a custom channel the first row of the sheet's "What it plays" that has anything in it, as `Collections: Star Trek, Stargate`. Left out when there is nothing to say. |
+| **Tag line** | under the name, inside the identity block. A starter's personality (`ChannelProperties.personality`), 13 sp Regular `textPrimary`, two lines at most, no quotation marks. A channel with none says one line in the properties sheet's words, in 13 sp `textSecondary`: leftovers `Plays what has no channel of its own`; a custom channel the first row of the sheet's "What it plays" that has anything in it, as `Collections: Star Trek, Stargate`. Left out when there is nothing to say. |
 | **Tags** | the programme panel's outlined tags (`PanelTagRow`): `KIDS · UP TO <rating>` (or `KIDS` with no ceiling) for a kids channel, then `BUILT-IN`, `CUSTOM` or `EVERYTHING ELSE`. |
 | **On now / Next** | 11 sp `textSecondary`, one line: `On now: <title> · <N> min left · Up next: <title> at <time>`, from the row's own cells. When it is too long, `Up next: …` is dropped whole first, then the on-air title is ellipsized; `<N> min left` always shows. A slate, a break or an unavailable programme reads as the grid labels it (`Off the air`, `Station break`, `Removed`); Next passes over breaks; it is left out when nothing follows. |
 | **Hours, "Home to:" / "Mostly:"** | as above, unchanged. |

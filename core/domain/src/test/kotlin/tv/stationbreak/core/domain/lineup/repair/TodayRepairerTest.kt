@@ -25,6 +25,7 @@ import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.schedule.ScheduleBlock
 import tv.stationbreak.core.model.schedule.ScheduleContent
+import tv.stationbreak.core.model.schedule.TitleKeeps
 import tv.stationbreak.core.rules.Source
 import tv.stationbreak.core.scheduler.Epochs
 import tv.stationbreak.core.scheduler.layoutTail
@@ -75,7 +76,18 @@ internal class TodayRepairerTest : RepairTestBase() {
                 .filter { it.startMs < repair.pinEndMs }
                 .mapNotNullTo(HashSet()) { (it.content as? ScheduleContent.Program)?.itemId }
         val earlier = pastAirings(day, repair.pinEndMs)
-        val expected = layoutTail(day.settings, pool, day.n, day.films, day.weights, repair.pinEndMs, aired, earlier)
+        val expected =
+            layoutTail(
+                day.settings,
+                pool,
+                day.n,
+                day.films,
+                day.weights,
+                repair.pinEndMs,
+                aired,
+                earlier,
+                TitleKeeps.NONE,
+            )
         assertEquals(expected.map { kept(it) }, repair.tail())
     }
 
@@ -223,7 +235,7 @@ internal class TodayRepairerTest : RepairTestBase() {
 
         // Tomorrow's build over the new selection: what the leftovers' day takes of the added library.
         val lineupDays = LineupDays(TestCatalog)
-        val scheduled = lineupDays.scheduled(lineup, atMs, null)
+        val scheduled = lineupDays.scheduled(lineup, atMs, null, null)
         val snapshots =
             scheduled.map { it.cutoffMs }.distinct().associateWith {
                 val cutoff = Instant.fromEpochMilliseconds(it)

@@ -69,13 +69,34 @@ class HoursOfOperationTest {
     }
 
     @Test
-    fun aPeriodAppliesWithTheLockOnAndOffWithNoPin() =
+    fun aPeriodAppliesWithTheLockOn_butNotWithTheLockOffAndNoPin() =
         runTest {
             locked(KidsCap.Teen)
             assertEquals(AudienceLevel.Kids, now())
             lock.current.value = KidsLockState(enabled = false, cap = KidsCap.Teen, pinSet = false)
+            assertEquals(AudienceLevel.Adult, now())
+            assertEquals(nightlyKids, hours().stored.first()) // inert, not deleted
+        }
+
+    @Test
+    fun afterADurableExit_theStoredHoursAreInert_andComeBackWhenTheLockIsTurnedOn() =
+        runTest {
+            lock.current.value = KidsLockState(enabled = false, cap = KidsCap.Teen, pinSet = true, exited = true)
+            assertEquals(AudienceLevel.Adult, now())
+            assertEquals(nightlyKids, store.current.value)
+            lock.enable()
             assertEquals(AudienceLevel.Kids, now())
         }
+
+    @Test
+    fun effective_withNoPinAndAStoredPeriod_isAdult_andOnlyTheLockedStateKeepsItWithoutAPin() {
+        val none = KidsLockState(enabled = false, cap = KidsCap.Kids, pinSet = false)
+        assertEquals(AudienceLevel.Adult, effectiveAudience(AudienceLevel.OffAir, none))
+        val exited = none.copy(pinSet = true, exited = true)
+        assertEquals(AudienceLevel.Adult, effectiveAudience(AudienceLevel.OffAir, exited))
+        // A lock on with no readable PIN (a damaged file) fails closed: the period still applies.
+        assertEquals(AudienceLevel.OffAir, effectiveAudience(AudienceLevel.OffAir, none.copy(enabled = true)))
+    }
 
     @Test
     fun theUnlockedPin_overridesThePeriod_evenOffAir() =

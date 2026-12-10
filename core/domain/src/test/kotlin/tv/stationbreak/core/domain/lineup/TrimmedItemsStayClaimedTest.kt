@@ -7,6 +7,7 @@ import tv.stationbreak.core.model.RuleItem
 import tv.stationbreak.core.model.RuleSnapshot
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.ScheduleItemKind
+import tv.stationbreak.core.model.schedule.TitleKeeps
 import tv.stationbreak.core.rules.Source
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -85,7 +86,7 @@ class TrimmedItemsStayClaimedTest {
         val restored =
             built.map { day ->
                 val s = scheduled.first { it.channel.id == day.channel.id }
-                days.restore(s, day.pool, day.films, day.hidden, day.weights, day.homed)
+                days.restore(s, day.pool, day.films, day.hidden, day.weights, day.homed, TitleKeeps.NONE)
             }
 
         assertEquals(built.map { it.pool }, restored.map { it.pool })

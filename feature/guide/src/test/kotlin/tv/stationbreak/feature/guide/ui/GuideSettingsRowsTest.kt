@@ -5,6 +5,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import tv.stationbreak.core.domain.hours.AudienceLevel
+import tv.stationbreak.core.domain.hours.HoursPeriod
+import tv.stationbreak.core.domain.hours.HoursSchedule
 import tv.stationbreak.core.domain.kids.KidsCap
 import tv.stationbreak.core.domain.store.ProOffer
 import tv.stationbreak.core.ui.ChannelChangeStyle
@@ -41,7 +44,14 @@ class GuideSettingsRowsTest {
         assertEquals(listOf(SettingsRow.Appearance, SettingsRow.ScreenFit), SettingsGroup.Picture.rows)
         assertEquals(listOf(SettingsRow.ChannelChange, SettingsRow.VolumeLevelling), SettingsGroup.Playback.rows)
         assertEquals(
-            listOf(SettingsRow.KidsMode, SettingsRow.KidsCap, SettingsRow.ChangePin, SettingsRow.Hours),
+            listOf(
+                SettingsRow.KidsMode,
+                SettingsRow.KidsCap,
+                SettingsRow.ChangePin,
+                SettingsRow.RemovePin,
+                SettingsRow.TurnOffFamily,
+                SettingsRow.Hours,
+            ),
             SettingsGroup.Kids.rows,
         )
         assertEquals(listOf(SettingsRow.Libraries, SettingsRow.SyncNow), SettingsGroup.Library.rows)
@@ -99,6 +109,8 @@ class GuideSettingsRowsTest {
                 SettingsRow.KidsMode to (RowKind.Action to "Family Mode"),
                 SettingsRow.KidsCap to (RowKind.Choice to "Channels up to"),
                 SettingsRow.ChangePin to (RowKind.Action to "Change PIN"),
+                SettingsRow.RemovePin to (RowKind.Action to "Remove PIN"),
+                SettingsRow.TurnOffFamily to (RowKind.Action to "Turn off Family Mode"),
                 SettingsRow.Hours to (RowKind.Link to "Hours of operation"),
                 SettingsRow.Libraries to (RowKind.Link to "Libraries"),
                 SettingsRow.SyncNow to (RowKind.Action to "Update library"),
@@ -249,6 +261,27 @@ class GuideSettingsRowsTest {
     }
 
     @Test
+    fun removePinIsThereWithAPinSet_andTurnOffFamilyWhileFamilyModeIsSetUpAndNotOffForGood() {
+        assertEquals(false, SettingsRow.RemovePin.isShown(SettingsValues()))
+        assertEquals(true, SettingsRow.RemovePin.isShown(SettingsValues(kidsPinSet = true)))
+        assertEquals(true, SettingsRow.RemovePin.isShown(SettingsValues(kidsPinSet = true, kidsOn = true)))
+        assertEquals(false, SettingsRow.TurnOffFamily.isShown(SettingsValues()))
+        assertEquals(true, SettingsRow.TurnOffFamily.isShown(SettingsValues(kidsPinSet = true)))
+        assertEquals(true, SettingsRow.TurnOffFamily.isShown(SettingsValues(kidsOn = true)))
+        val hours = HoursSchedule(listOf(HoursPeriod(1, 60, 120, AudienceLevel.Kids)))
+        assertEquals(true, SettingsRow.TurnOffFamily.isShown(SettingsValues(hours = hours)))
+        assertEquals(false, SettingsRow.TurnOffFamily.isShown(SettingsValues(kidsPinSet = true, kidsExited = true)))
+    }
+
+    @Test
+    fun theSheetKeepsTheFocusOnAVisibleRow_whenTheRowGoesAway() {
+        val gone = SettingsValues(kidsExited = true, kidsPinSet = false, pro = true)
+        assertEquals(SettingsRow.KidsCap, SettingsRow.RemovePin.orNearest(gone))
+        assertEquals(SettingsRow.KidsCap, SettingsRow.TurnOffFamily.orNearest(gone))
+        assertEquals(SettingsRow.Hours, SettingsRow.Hours.orNearest(gone))
+    }
+
+    @Test
     fun kidsModeSwitchesOffExactlyTheRowsThatCouldUndoIt_andTheirHintHasOnlyBack() {
         val on = SettingsValues(kidsOn = true, kidsPinSet = true)
         val inert = SettingsRow.entries.filter { it.isInert(on) }
@@ -327,7 +360,7 @@ class GuideSettingsRowsTest {
     fun noExplainerNamesAWayRoundFamilyModeOrAPriceATrialOrWhenItArrives() {
         val banned = listOf("forgot", "grown-up", "switch", "price", "trial", "free", "soon", "later", "coming")
         val all = strings.filterKeys { it.startsWith("guide_help_") }.values
-        assertEquals(20, all.size)
+        assertEquals(22, all.size)
         for (words in all) {
             for (word in banned) assertTrue("$words has $word", !words.lowercase().contains(word))
         }

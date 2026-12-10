@@ -303,7 +303,7 @@ class BoundaryRulesTest {
     // ADR-0026 and Task 6: a starter with a studio source, stored at 4 or at 3, is resolved again (a newer catalog)
     // at 5, as a new resolve writes it whatever the format 4 gate says: never lower than the 4 it said.
     @Test
-    fun aReResolveWritesAStudioStarterThatSays4At5() {
+    fun aReResolveWritesAStudioStarterThatSays4At7() {
         val studios = listOf(Source.Genre("other"), Source.Studio("Studio A"))
         val catalog =
             TestCatalog(
@@ -319,12 +319,12 @@ class BoundaryRulesTest {
                 }
             val starter = replan(lineup, catalog).channel("alpha").starter
             assertEquals(studios, starter.rulesFor(boundary).sources)
-            assertEquals(5, starter.rulesFor(boundary).formatVersion, "stored at $stored")
+            assertEquals(7, starter.rulesFor(boundary).formatVersion, "stored at $stored")
         }
         val recipe = catalog.recipes.first()
-        assertEquals(5, RecipeResolver.resolve(recipe, SERVER, 0, NO_NAMES, NO_LIBRARY).formatVersion)
+        assertEquals(7, RecipeResolver.resolve(recipe, SERVER, 0, NO_NAMES, NO_LIBRARY).formatVersion)
         val beforeTheGate = RecipeResolver.resolve(recipe, SERVER, 0, NO_NAMES, NO_LIBRARY, gatePassed = false)
-        assertEquals(5, beforeTheGate.formatVersion)
+        assertEquals(7, beforeTheGate.formatVersion)
     }
 
     private fun ordering(mode: OrderingMode) = Ordering(mode)

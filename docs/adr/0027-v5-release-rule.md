@@ -6,6 +6,7 @@
 - **Amends:** [ADR-0026](0026-studio-fold-2.md) (its release gate, for format 5 only) and
   [ADR-0022](0022-rules-format-v2.md) (the lowest version, for new channels only; see its addendum)
 - **Builds on:** [ADR-0002](0002-determinism-scope.md)
+- **Extended by:** [ADR-0034](0034-curated-passes-format-6.md) (format 6 takes the same exception and moves every channel once)
 - **Informs:** spec `docs/superpowers/specs/2026-11-13-spread-day-end-design.md`; [docs/rules-format.md](../rules-format.md)
 
 ## Context

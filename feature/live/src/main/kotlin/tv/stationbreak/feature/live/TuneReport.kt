@@ -95,10 +95,26 @@ sealed interface TuneReport {
             "loads=${loads?.loads ?: NOT_SEPARATE} loadMs=${loads?.loadMs ?: NOT_SEPARATE} " +
                 "maxLoadMs=${loads?.maxLoadMs ?: NOT_SEPARATE} loadKb=${loads?.loadKb ?: NOT_SEPARATE} " +
                 "container=${loads?.container ?: "unknown"} opensKb=${loads?.opensKb ?: NOT_SEPARATE} " +
-                "ioMs=${loads?.ioMs ?: NOT_SEPARATE} parseMs=${parseMs() ?: NOT_SEPARATE}"
+                "ioMs=${loads?.ioMs ?: NOT_SEPARATE} parseMs=${parseMs() ?: NOT_SEPARATE} " +
+                "toOpenMs=${loads?.toOpenMs ?: NOT_SEPARATE} betweenMs=${betweenMs() ?: NOT_SEPARATE} " +
+                "afterIoMs=${loads?.afterIoMs ?: NOT_SEPARATE}"
 
         /** The tracks time not spent in the media's opens and reads, never negative; null when either is unknown. */
         private fun parseMs(): Long? = if (tracksMs == null || loads == null) null else maxOf(0, tracksMs - loads.ioMs)
+
+        /**
+         * Of [parseMs], the part that is neither before the first open nor after the last byte. Null when the tracks
+         * time or the loads are unknown.
+         */
+        private fun betweenMs(): Long? {
+            val tracks = tracksMs
+            val media = loads
+            return if (tracks == null || media == null) {
+                null
+            } else {
+                maxOf(0, tracks - media.ioMs - media.toOpenMs - media.afterIoMs)
+            }
+        }
     }
 
     /**

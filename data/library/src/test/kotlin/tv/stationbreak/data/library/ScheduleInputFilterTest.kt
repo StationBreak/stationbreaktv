@@ -12,6 +12,7 @@ import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.ItemKind
 import tv.stationbreak.core.model.OrderingMode
 import tv.stationbreak.core.model.Seed
+import tv.stationbreak.core.model.schedule.CuratedPolicy
 import tv.stationbreak.core.model.schedule.FilmCollections
 import tv.stationbreak.core.model.schedule.LeftoverPolicy
 import tv.stationbreak.core.model.schedule.RuntimeFilter
@@ -50,6 +51,7 @@ class ScheduleInputFilterTest {
             null,
             null,
             LeftoverPolicy.Gather,
+            CuratedPolicy.PerDay,
         )
     private val id = hexId(1)
     private val series = hexId(2)

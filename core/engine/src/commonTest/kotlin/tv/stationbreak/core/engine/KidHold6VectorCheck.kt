@@ -87,6 +87,10 @@ internal object KidHold6VectorCheck {
             "unknown 12A movie, TV-14 ceiling, custom",
             "DE-12/FSK 16 list movie, R ceiling, grown-up (an unknown part is unknown)",
         )
+
+    // `grown-up-hold-16`: an Approved episode of a rated series is judged on the series rating, so it passes.
+    private val CEILING_SUPERSEDED_AT_16: Set<String> =
+        setOf("Approved episode of a G series, PG-13 ceiling, custom")
     private const val LEVEL_ADULT = 6
 
     /**
@@ -171,7 +175,11 @@ internal object KidHold6VectorCheck {
         for (row in doc.sectionOrEmpty("customCeiling")) {
             rows++
             val passes = customCeilingPasses(row)
-            val expected = row.string("name") in CEILING_SUPERSEDED_AT_13 || row.string("passes").toBooleanStrict()
+            val name = row.string("name")
+            val expected =
+                name in CEILING_SUPERSEDED_AT_13 ||
+                    name in CEILING_SUPERSEDED_AT_16 ||
+                    row.string("passes").toBooleanStrict()
             assertEquals(expected, passes, "customCeiling: ${row.string("name")}")
         }
         assertTrue(rows >= minRows, "the vector has rows: $rows")

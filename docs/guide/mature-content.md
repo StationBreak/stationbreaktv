@@ -110,6 +110,20 @@ has its own section there.
 - **Turning it on later.** Choose **Family Mode**. It turns on at once; no PIN is needed.
 - **Turning it off.** Choose **Family Mode** while it is on and enter the PIN.
 - **Changing the PIN.** While Family Mode is off, choose **Change PIN**: enter the current PIN, then the new one twice.
+- **Removing the PIN.** Choose **Remove PIN**, confirm, and enter the PIN. The PIN is forgotten and Family Mode turns
+  off for good (see below). Your limit and your hours stay saved. Choose **Family Mode** later to set a new PIN.
+- **Turning Family Mode off for good.** Choose **Turn off Family Mode** and enter the PIN (with no PIN set, it just
+  asks). The TV is unlocked: no limit and no hours, and it stays that way until you turn Family Mode on again, even
+  after 2 hours without a key press or a restart. Your PIN, your limit and your hours stay saved, and come back into
+  use when you turn Family Mode on. Pick **Turn off and clear my settings** to delete the hours and the PIN too and put
+  the limit back to Tots.
+
+**Turn off Family Mode** is not the same as the **Family Mode** row set to Off. That row is a temporary unlock: the
+2-hour wait below still turns Family Mode back on. It is also not **Forgot PIN?**, which clears a PIN you can't enter
+and needs a server administrator. Hours of operation only apply while Family Mode is on and a PIN is set, so they do
+nothing after **Turn off Family Mode** or **Remove PIN**, whatever is saved. Lineup corrections (titles you hid or
+moved, once they are in the app) are separate from Family Mode: they stay in effect after both, and go only when you
+clear them on the Lineup changes screen.
 
 The PIN pad is on screen: move with the arrow keys and press OK on a digit, or type the digits on a remote that has
 number keys. Four dots show how many digits you've entered, never the digits themselves. Back cancels. A wrong PIN
@@ -123,9 +137,9 @@ volume settings.
 ### Choosing how far it reaches
 
 The limit is one of three: **Tots** (channels 1 to 33, the default), **Kids** (1 to 66) or **Teens** (1 to 99). In
-Settings, **Family Mode** is one row (On or Off) and the limit is its own **Cap** row right under it, with all three
-words showing and the chosen one filled. The Cap row stays there while Family Mode is off, so you can set it first. With
-the **Cap** row selected, press Left or Right to move it one step down or up (it stops at Tots and at Teens), or OK to go
+Settings, **Family Mode** is one row (On or Off) and the limit is its own **Channels up to** row right under it, with all three
+words showing and the chosen one filled. The Channels up to row stays there while Family Mode is off, so you can set it first. With
+the **Channels up to** row selected, press Left or Right to move it one step down or up (it stops at Tots and at Teens), or OK to go
 round. While Family Mode is off the limit changes at once. While it is on, moving it asks for the PIN first, and the
 limit changes only when the PIN is right; a wrong PIN leaves it as it was and counts toward the wait below. Until the app has read the lock (a moment
 after the guide opens) the limit can't be changed. The limit only decides which channels this TV shows: it never
@@ -138,7 +152,7 @@ you last chose. No PIN is needed for that, as for turning it on yourself. Any ke
 does turning Family Mode off. It does not tell watching from being away, so a film longer than 2 hours that you watch
 without touching the remote ends with the TV moving to an allowed channel. Press a key now and then to stay in. The wait
 is not kept when the app is closed or the TV restarts; it starts again with the app. Family Mode with no PIN set yet is
-never turned on this way.
+never turned on this way, and neither is Family Mode you turned off for good with **Turn off Family Mode**.
 
 ### The PIN and the wait after wrong ones
 

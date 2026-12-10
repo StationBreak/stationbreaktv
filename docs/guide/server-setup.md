@@ -9,7 +9,7 @@ The server must have finished its first-time setup (the setup wizard in the Jell
 
 ## Connect
 
-On the first screen, type the server's address in **Server address**, then choose **Test**. The app does not search
+A fresh install opens on a welcome screen. Choose **Get started**. On the next screen, type the server's address in **Server address**, then choose **Test**. The app does not search
 your network for servers. Any of these forms work:
 
 - a name and port: `jellyfin.local:8096`
@@ -48,3 +48,10 @@ Titles that get a rating such as G, PG or TV-PG then fill the channel.
 
 The app plays files directly when the TV can decode them. When it can't, it asks Jellyfin to transcode, so leave
 transcoding allowed for the account if some of your files use formats an older Fire TV can't play.
+
+If dialogue is too quiet on a stereo TV, whoever runs the server can try Jellyfin's **Stereo downmix algorithm** and
+**Audio boost when downmixing**, in the Jellyfin dashboard under **Dashboard → Playback → Transcoding**. See
+[Jellyfin's downmix page](https://jellyfin.org/docs/general/post-install/transcoding/downmix/). These settings only
+change audio the server itself downmixes to stereo, such as a surround track it converts to two channels. They do not
+change audio that is played directly or decoded on the TV. For the app's own levelling, see
+[Volume levelling](volume-levelling.md).
