@@ -269,6 +269,25 @@ class DataStoreKidsLockStoreTest {
         }
 
     @Test
+    fun recoveryAfterADurableExitWithAPin_dropsTheMarkerBeforeTheRecord_andEndsTheExit() =
+        runBlocking {
+            lockOver(open()).apply {
+                setPin("1234")
+                enable()
+                setCap(KidsCap.Teen, "1234")
+                assertEquals(PinResult.Ok, exitFamilyMode("1234", clearSettings = false))
+            }
+            assertTrue(open().record.first().exited)
+            val seen = mutableListOf<Boolean>()
+            lateinit var store: DataStoreKidsLockStore
+            store = open { seen += !armedFile.exists() && runBlocking { store.record.first() }.pin != null }
+            assertTrue(PinKidsLock(store, clock, monotonic, hasher = hasher).resetPin())
+            assertEquals(listOf(true), seen) // synced with the marker gone and the PIN still in the record
+            // The recovery is a fresh start, not an exit: `exited` is false again (off with no PIN, so inert).
+            assertEquals(KidsLockRecord(cap = KidsCap.Teen), open().record.first())
+        }
+
+    @Test
     fun aRemovalStoppedAfterTheMarkerWentReadsNormallyAndRetriesToTheEnd() =
         runBlocking {
             lockOver(open()).setPin("1234")
