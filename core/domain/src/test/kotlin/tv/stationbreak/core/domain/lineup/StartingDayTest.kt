@@ -177,4 +177,23 @@ class StartingDayTest {
             built.dayOf("leftovers:odds-and-ends").pool,
         )
     }
+
+    // A list holding two move markers (never from one scheduled call) is reported, takes the first, and builds.
+    @Test
+    fun aListWithTwoMoveMarkersIsReportedNotThrown() {
+        var reports = 0
+        val days = LineupDays(TestCatalog, markersMismatch = { reports++ })
+        val lineup = lib.lineup()
+        val scheduled = days.scheduled(lineup, noon, null)
+        val mixed =
+            scheduled.mapIndexed { i, s ->
+                if (i == 0) s else Scheduled(s.channel, s.settings, s.n, s.extras, s.curation, s.starting, 1L)
+            }
+        val snapshots = scheduled.map { it.cutoffMs }.distinct().associateWith { lib.snapshotAt(it) }
+
+        val built = days.days(lineup, mixed, snapshots)
+
+        assertEquals(1, reports)
+        assertEquals(days.days(lineup, scheduled, snapshots).map { it.channel.id }, built.map { it.channel.id })
+    }
 }
