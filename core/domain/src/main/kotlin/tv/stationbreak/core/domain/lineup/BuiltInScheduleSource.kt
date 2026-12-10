@@ -154,6 +154,7 @@ class BuiltInScheduleSource(
             service.catalog,
             laidOut = { n, ms -> laidOut(n, ms) },
             claimsMismatch = { service.reportEvent(LineupEvent.LeftoversClaimedFromAnotherDay) },
+            markersMismatch = { service.reportEvent(LineupEvent.MoveMarkersDiffered) },
         )
     private val lock = Any()
 

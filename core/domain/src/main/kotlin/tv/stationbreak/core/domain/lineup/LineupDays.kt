@@ -400,6 +400,8 @@ internal class LineupDays(
     private val laidOut: (n: Long, ms: Long) -> Unit = { _, _ -> },
     // Told when a leftovers channel's day is not its curated starters' day (never with the shipped timings).
     private val claimsMismatch: () -> Unit = {},
+    // Told when one scheduled list holds two move markers (never from one `scheduled` call).
+    private val markersMismatch: () -> Unit = {},
 ) {
     private val ceilings = Ceilings(catalog)
     private val recipes: Map<String, Recipe> by lazy { catalog.recipes.associateBy { it.key } }
@@ -462,10 +464,11 @@ internal class LineupDays(
     }
 
     // The move marker the days of [scheduled] were worked out under (one `scheduled` call has one); none for no days.
-    // One marker per scheduled list (ADR-0034): checked, not implied.
+    // One marker per scheduled list (ADR-0034): checked, not implied. Two are reported and the first is used, so the
+    // build goes on rather than throwing in the lineup path.
     private fun markerOf(scheduled: List<Scheduled>): Long? {
         val marker = scheduled.firstOrNull()?.moveMarkerMs
-        require(scheduled.all { it.moveMarkerMs == marker }) { "scheduled days were worked out under two move markers" }
+        if (!scheduled.all { it.moveMarkerMs == marker }) markersMismatch()
         return marker
     }
 
