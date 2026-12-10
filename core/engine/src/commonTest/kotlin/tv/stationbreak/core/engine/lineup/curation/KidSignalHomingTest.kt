@@ -2,6 +2,7 @@
 package tv.stationbreak.core.engine.lineup.curation
 
 import tv.stationbreak.core.model.CanonicalId
+import tv.stationbreak.core.rules.Source
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -114,5 +115,50 @@ class KidSignalHomingTest {
         val adult = channel("adult", 150, listOf("Comedy", "Fantasy"), lib.itemsOf(listOf(title)))
         val other = channel("other", 160, listOf("Comedy"), lib.itemsOf(listOf(title)))
         assertEquals(adult.id, Curation.homes(lib.snapshot(), listOf(adult, other)).homeOf(title))
+    }
+
+    @Test
+    fun aFamilyOrTeenBandChannelIsAYoungHomeToo() {
+        for (number in listOf(40, 70)) {
+            val title = film("PG", "Comedy", "Fantasy", "Family")
+            val items = lib.itemsOf(listOf(title))
+            val adult = channel("adult-$number", 150, listOf("Comedy", "Fantasy"), items)
+            val young = channel("young-$number", number, listOf("Comedy"), items)
+            val homes = Curation.homes(lib.snapshot(), listOf(adult, young))
+            assertEquals(young.id, homes.homeOf(title), "band of $number")
+        }
+    }
+
+    @Test
+    fun aTieInTheYoungPassGoesToTheLowerNumber() {
+        val title = film("PG", "Comedy", "Fantasy", "Family")
+        val items = lib.itemsOf(listOf(title))
+        val adult = channel("adult", 150, listOf("Comedy", "Fantasy"), items)
+        val high = channel("high", 70, listOf("Comedy"), items)
+        val low = channel("low", 40, listOf("Comedy"), items)
+        assertEquals(low.id, Curation.homes(lib.snapshot(), listOf(adult, high, low)).homeOf(title))
+    }
+
+    @Test
+    fun theAnchorShareRuleStillBeatsTheYoungPreference() {
+        val series = lib.show(eps = 20, genres = listOf("Comedy", "Kids"), rating = "TV-PG")
+        val episodes = lib.itemsOf(listOf(series))
+        val box = idOf(0x0F00)
+        lib.collections += collection(box, episodes = setOf(episodes.first().id))
+        // The young channel is anchored (its fit is far higher) but airs one episode in twenty: not a quarter.
+        val young =
+            channel("young", 40, listOf("Comedy"), episodes.take(1), anchors = listOf(Source.Collection(box)))
+        val adult = channel("adult", 150, listOf("Comedy"), episodes)
+        assertEquals(adult.id, Curation.homes(lib.snapshot(), listOf(young, adult)).homeOf(series))
+    }
+
+    @Test
+    fun anUnratedOrOverCeilingTitleNeverGetsThePreference() {
+        val unrated = film(null, "Comedy", "Fantasy", "Family")
+        val overCeiling = film("R", "Comedy", "Fantasy", "Family")
+        for (title in listOf(unrated, overCeiling)) {
+            val x = Fit(lib, title)
+            assertEquals(x.adult.id, Curation.homes(x.snapshot, x.all).homeOf(title))
+        }
     }
 }
