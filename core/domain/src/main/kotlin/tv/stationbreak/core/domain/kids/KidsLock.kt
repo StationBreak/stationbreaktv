@@ -99,6 +99,12 @@ sealed interface PinResult {
 
     /** The lock's file could not be read or written, so nothing was checked or changed. */
     data object Unavailable : PinCheck, PinChange, PinSetup
+
+    /**
+     * Turn off Family Mode with the settings cleared (#1314): the lock is off and the PIN and cap are cleared, but the
+     * stored hours could not be deleted (they stay inert). Answered by the guide, never by a [KidsLock].
+     */
+    data object HoursNotCleared : PinResult
 }
 
 /** What checking a PIN can come to ([KidsLock.verify], [KidsLock.disable], [KidsLock.setCap]). */

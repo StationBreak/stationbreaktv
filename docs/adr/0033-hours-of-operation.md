@@ -68,3 +68,12 @@ ADR-0023 holds: channels are left out of the lists, not removed, and return when
 - **Free** is unchanged: with Pro off, or no schedule, `audience()` is the lock's own level.
 
 Still not here: the bedtime card, holiday and sick days, and any change to the screens.
+
+## Addendum (2026-12-10): no period applies when nobody could override it ([#1296](https://github.com/StationBreak/stationbreaktv/issues/1296), [#1314](https://github.com/StationBreak/stationbreaktv/issues/1314))
+
+The rule that the more restrictive of the period and the lock's cap wins no longer holds in two cases. With the lock off
+and no PIN set, or after a durable exit (`KidsLockState.exited`, set by Remove PIN and Turn off Family Mode), no period
+applies: nobody could override it, so the stored schedule is inert and the level is the lock's own (Adult, with the lock
+off). The schedule stays stored, and it applies again when the lock is turned on. A lock that is on with no readable PIN
+(a damaged file) still fails closed, and the PIN override of a lock that is off with a PIN set is unchanged. The code is
+`HoursOfOperation.effectiveAudience`.

@@ -245,6 +245,7 @@
         <item quantity="other">Too many wrong PINs. Try again in %1$d seconds.</item>
     </plurals>
     <string name="guide_pin_failed">Could not check the PIN. Try again.</string>
+    <string name="guide_pin_hours_not_cleared">The PIN was removed, but the hours could not be cleared. Try again.</string>
     <!-- How many digits are typed, said instead of the digits (a screen reader hears this after each key). -->
     <string name="guide_pin_entered">%1$d of %2$d digits</string>
     <string name="guide_pin_delete">Delete</string>

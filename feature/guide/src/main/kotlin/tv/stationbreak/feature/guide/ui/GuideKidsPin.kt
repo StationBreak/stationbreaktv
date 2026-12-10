@@ -193,6 +193,10 @@ private fun noticeText(notice: PinNotice): String {
         PinNotice.Failed -> {
             stringResource(R.string.guide_pin_failed)
         }
+
+        PinNotice.HoursNotCleared -> {
+            stringResource(R.string.guide_pin_hours_not_cleared)
+        }
     }
 }
 
