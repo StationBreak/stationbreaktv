@@ -108,7 +108,7 @@ object KidStatus {
     fun isKidRecipe(recipe: Recipe): Boolean = recipe.kidSafe || isKidKey(recipe.key)
 
     // Ever kid-safe, and not one of the keys that moved to the Family band at catalog 8.
-    private fun isKidKey(key: String): Boolean {
+    internal fun isKidKey(key: String): Boolean {
         val everKidSafe = key in StarterCatalog.EVER_KID_SAFE_KEYS
         return everKidSafe && key !in StarterCatalog.KIDS_KEYS_NOW_FAMILY
     }
@@ -121,7 +121,7 @@ object KidStatus {
      */
     fun isKidChannel(channel: LineupChannel): Boolean {
         val inKidsBand = channel.number?.let { it in Band.Kids.numbers } == true
-        return inKidsBand || channel.recipeKey()?.let(::isKidKey) == true
+        return inKidsBand || channel.isKidKeyed()
     }
 }
 
@@ -142,3 +142,6 @@ fun LineupChannel.recipeKey(): String? =
         is ChannelSource.Custom -> LineupIds.recipeKeyOf(id)
         else -> null
     }
+
+/** Whether [this] is a kid channel by its key alone, whatever its number (a retired kid recipe's included). */
+fun LineupChannel.isKidKeyed(): Boolean = recipeKey()?.let(KidStatus::isKidKey) == true
