@@ -156,9 +156,14 @@ class KidSignalHomingTest {
     fun anUnratedOrOverCeilingTitleNeverGetsThePreference() {
         val unrated = film(null, "Comedy", "Fantasy", "Family")
         val overCeiling = film("R", "Comedy", "Fantasy", "Family")
-        for (title in listOf(unrated, overCeiling)) {
+        // The same shape with a PG title that has the signal: the young channel wins, so the guard is what holds the
+        // other two back.
+        val signal = film("PG", "Comedy", "Fantasy", "Family")
+        val control = Fit(lib, signal)
+        assertEquals(control.young.id, Curation.homes(control.snapshot, control.all).homeOf(signal), "PG control")
+        for ((name, title) in listOf("unrated" to unrated, "R" to overCeiling)) {
             val x = Fit(lib, title)
-            assertEquals(x.adult.id, Curation.homes(x.snapshot, x.all).homeOf(title))
+            assertEquals(x.adult.id, Curation.homes(x.snapshot, x.all).homeOf(title), "$name title $title")
         }
     }
 }
