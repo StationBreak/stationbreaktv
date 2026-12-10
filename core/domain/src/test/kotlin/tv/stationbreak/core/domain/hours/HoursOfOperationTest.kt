@@ -154,6 +154,19 @@ class HoursOfOperationTest {
         }
 
     @Test
+    fun clear_deletesTheScheduleWithNoProOrPin_andReportsAFailedWrite() =
+        runTest {
+            pro.refund()
+            lock.current.value = KidsLockState(enabled = false, cap = KidsCap.Kids, pinSet = false)
+            store.failWrites = true
+            assertEquals(false, hours().clear())
+            assertEquals(nightlyKids, store.current.value)
+            store.failWrites = false
+            assertEquals(true, hours().clear())
+            assertEquals(HoursSchedule.EMPTY, store.current.value)
+        }
+
+    @Test
     fun emptySchedule_hasNoEffect() =
         runTest {
             store.current.value = HoursSchedule.EMPTY

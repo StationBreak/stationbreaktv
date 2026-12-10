@@ -300,6 +300,18 @@ class DataStoreKidsLockStoreTest {
         }
 
     @Test
+    fun aRemovalWhoseRecordCannotBeWrittenPutsTheMarkerBack() =
+        runBlocking {
+            lockOver(open()).setPin("1234")
+            close()
+            assertTrue(file.delete())
+            file.mkdirs() // the record can no longer be read or written, after the marker is gone
+            val store = open()
+            assertTrue(runCatching { store.forgetPin(exited = true) }.exceptionOrNull() is java.io.IOException)
+            assertTrue(armedFile.exists())
+        }
+
+    @Test
     fun aMarkerThatCannotBeDeletedFailsTheRemovalWithThePinIntactAndNeverUnreadable() =
         runBlocking {
             lockOver(open()).setPin("1234")

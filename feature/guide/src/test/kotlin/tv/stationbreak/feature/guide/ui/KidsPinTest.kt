@@ -106,6 +106,10 @@ class KidsPinTest {
         val locked = checkNotNull(step.panel).pinAnswered(PinResult.LockedOut(60_000)).padOf()
         assertTrue(locked.locked)
         assertEquals(PinNotice.Failed, checkNotNull(step.panel).pinAnswered(PinResult.Unavailable).padOf().notice)
+        assertEquals(
+            PinNotice.HoursNotCleared,
+            checkNotNull(step.panel).pinAnswered(PinResult.HoursNotCleared).padOf().notice,
+        )
     }
 
     @Test

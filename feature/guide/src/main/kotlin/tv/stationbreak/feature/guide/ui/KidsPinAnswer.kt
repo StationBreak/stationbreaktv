@@ -31,6 +31,7 @@ private fun noticeOf(result: PinResult): PinNotice =
     when (result) {
         is PinResult.Wrong -> PinNotice.Wrong(result.triesLeft)
         is PinResult.LockedOut -> PinNotice.LockedOut(result.remainingMillis)
+        PinResult.HoursNotCleared -> PinNotice.HoursNotCleared
         else -> PinNotice.Failed
     }
 

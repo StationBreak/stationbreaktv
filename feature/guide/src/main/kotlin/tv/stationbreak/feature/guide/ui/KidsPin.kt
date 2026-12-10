@@ -116,6 +116,9 @@ internal sealed interface PinNotice {
 
     /** The lock could not be read or written. */
     data object Failed : PinNotice
+
+    /** Turn off with the settings cleared: the PIN is gone, but the hours could not be deleted. Trying again can. */
+    data object HoursNotCleared : PinNotice
 }
 
 /**

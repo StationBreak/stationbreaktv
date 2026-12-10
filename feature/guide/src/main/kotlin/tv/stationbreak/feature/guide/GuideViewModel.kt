@@ -279,7 +279,7 @@ internal class GuideViewModel
         // Family Mode is off for good first; the hours are deleted after it, so a failed delete leaves them inert.
         private suspend fun turnOffFamily(step: PinSubmit.TurnOffFamily): PinResult {
             val done = kids.exitFamilyMode(step.pin, step.clearSettings)
-            return if (done == PinResult.Ok && step.clearSettings && !clearHours()) PinResult.Unavailable else done
+            return if (done == PinResult.Ok && step.clearSettings && !clearHours()) PinResult.HoursNotCleared else done
         }
 
         /**
