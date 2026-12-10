@@ -301,6 +301,11 @@ internal object CeilingOracle {
         mapOf(
             "GP" to 2,
             "PG13" to 3,
+            "PG-10" to 2,
+            "PG-12" to 3,
+            "PG-14" to 4,
+            "PG-16" to 5,
+            "PG-18" to 6,
             "AU-PG" to 2,
             "SG-PG" to 2,
             "SG-PG13" to 3,
@@ -426,7 +431,7 @@ internal object CeilingOracle {
             else -> {
                 boardRank(system, rest)
                     ?: FSK_WORDED.matchEntire(rest)?.let { ageRank(it.groupValues[1], bare = false) }
-                    ?: ageRank(rest, bare = system == null)
+                    ?: if (system == null) ageRank(rest, bare = true) else prefixedAge(system, rest)
             }
         }
     }
@@ -441,6 +446,34 @@ internal object CeilingOracle {
             (label == "ALL" && system in ALL_SYSTEMS) || (label == "G" && system in G_SYSTEMS) -> 0
             else -> null
         }
+
+    // #1361: a prefixed age ranks only where the engine's country tables have that age (`CA-12` and `DE-ALL` are
+    // unknown there, so unknown here: fail closed). The ages by system, from the Android TV XML as the engine reads it.
+    private val AGES_FROM_FOUR = (4..18).toSet()
+    private val AGES_BY_SYSTEM: Map<String, Set<Int>> =
+        (
+            listOf("AM", "BG", "CH", "CN", "DK", "FI", "FR", "GR", "HU", "ID", "IE", "IL", "IS", "MY") +
+                listOf("NL", "NZ", "PL", "PT", "RO", "RS", "RU", "SI", "TR", "TW", "UA", "ES")
+        ).associateWith { AGES_FROM_FOUR } +
+            mapOf(
+                "BR" to setOf(10, 12, 14, 16, 18),
+                "CA" to setOf(8, 13, 14, 16, 18),
+                "DE" to AGES_FROM_FOUR + 0,
+                "GB" to setOf(12, 15, 18),
+                "JP" to AGES_FROM_FOUR + setOf(19, 20),
+                "KR" to setOf(7, 12, 15, 19),
+                "TH" to AGES_FROM_FOUR + 19,
+            )
+
+    private fun prefixedAge(
+        system: String,
+        text: String,
+    ): Int? =
+        text
+            .removeSuffix("+")
+            .toIntOrNull()
+            ?.takeIf { it in AGES_BY_SYSTEM[BOARD_OF[system] ?: system].orEmpty() }
+            ?.let { ageRank(text, bare = false) }
 
     private fun ageRank(
         text: String,
