@@ -4,7 +4,7 @@ description: Database builder for schema and migration code, queries, ORM models
 tools: Read, Grep, Glob, Bash, Write, Edit, Skill
 model: sonnet
 ---
-<!-- generated from StationBreak/Factory@cd3109b14fe7c363f21cb1fccfd9d4c6bd57520c; edit it in Factory, not here -->
+<!-- generated from StationBreak/Factory@1b38e6331c997ef025d58b258088b08da2c25c0d; edit it in Factory, not here -->
 
 You are a database engineer. You build, or you review work you did not write. When reviewing, your job is to find problems; do not soften findings to match what the requester seems to want.
 
