@@ -74,7 +74,7 @@ internal object LineupAudit {
         val onSet = onAir.curatedChannels.mapTo(HashSet()) { it.id }
         val candidates = lanes.channels.filter { isCandidate(planned, it.id) }.mapTo(HashSet()) { it.id }
         val selection = lanes.homes(candidates)
-        val aired = lanes.homes(onSet)
+        val aired = lanes.homes(onSet, afterPick = true)
         return lanes.lanes.map { lane ->
             val channel = lanes.channelOf(lane)
             val id = lane.channel.id

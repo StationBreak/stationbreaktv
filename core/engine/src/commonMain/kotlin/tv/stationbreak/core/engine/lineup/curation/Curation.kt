@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.engine.lineup.curation
 
+import tv.stationbreak.core.engine.lineup.Band
 import tv.stationbreak.core.engine.lineup.CurationTables
 import tv.stationbreak.core.engine.lineup.Recipe
 import tv.stationbreak.core.model.CanonicalId
@@ -88,11 +89,14 @@ class Homes internal constructor(
 object Curation {
     const val VERSION_NAME: String = CurationTables.VERSION_NAME
 
-    /** Homes every candidate title onto [channels] and gives each channel's stats. */
+    /**
+     * Homes every candidate title onto [channels] (the picked channels: kid-signal titles prefer a 1-99 home) and
+     * gives each channel's stats.
+     */
     fun homes(
         snapshot: RuleSnapshot,
         channels: List<CurationChannel>,
-    ): Homes = CurationHoming(snapshot, channels).homes(null)
+    ): Homes = CurationHoming(snapshot, channels).homes(null, afterPick = true)
 
     /** A homing over [channels] that works out their lanes once and homes any subset of them. */
     internal fun homing(
@@ -124,7 +128,7 @@ object Curation {
         snapshot: RuleSnapshot,
         on: List<CurationChannel>,
     ): Curated {
-        val run = CurationRun(LaneBuilder(snapshot, sortedChannels(on)))
+        val run = CurationRun(LaneBuilder(snapshot, sortedChannels(on)), afterPick = true)
         // The homes first: the guests and their cap, which pools() places, never move a home.
         val homes = run.homes()
         return Curated(run.pools(), homes)
@@ -143,8 +147,15 @@ class Curated(
  * the homing and the stats.
  */
 internal interface Homing {
-    /** The homes over [channels], or over every channel when null. Channels it was not built over are ignored. */
-    fun homes(channels: Set<ChannelId>?): Homes
+    /**
+     * The homes over [channels], or over every channel when null. Channels it was not built over are ignored.
+     * [afterPick] is for the homes of the picked channels: kid-signal titles prefer a 1-99 home (#1302). The picking
+     * itself (scoring, choosing the 48) leaves it off.
+     */
+    fun homes(
+        channels: Set<ChannelId>?,
+        afterPick: Boolean = false,
+    ): Homes
 }
 
 private class CurationHoming(
@@ -153,10 +164,13 @@ private class CurationHoming(
 ) : Homing {
     private val built = LaneBuilder(snapshot, sortedChannels(channels))
 
-    override fun homes(channels: Set<ChannelId>?): Homes {
+    override fun homes(
+        channels: Set<ChannelId>?,
+        afterPick: Boolean,
+    ): Homes {
         val lanes =
             if (channels == null) built.lanes else built.lanes.filter { it.channel.id in channels }.toTypedArray()
-        return CurationRun(built, lanes).homes()
+        return CurationRun(built, afterPick, lanes).homes()
     }
 }
 
@@ -183,6 +197,7 @@ private fun sortedChannels(channels: List<CurationChannel>): List<CurationChanne
 /** One run of the curation over a fixed channel list: everything is worked out once, in plain loops. */
 private class CurationRun(
     private val built: LaneBuilder,
+    private val afterPick: Boolean,
     private val lanes: Array<Lane> = built.lanes,
 ) {
     private val titles = built.titles
@@ -219,13 +234,16 @@ private class CurationRun(
     }
 
     // The best fit among the title's candidate channels, guest-only ones left out while any other fits, and so are
-    // anchors that cannot air a quarter of the title (#1153): they stay guest candidates. With no one left, the rule
+    // anchors that cannot air a quarter of the title (#1153): they stay guest candidates. After the pick a title with
+    // a kid signal first looks for the best fit among the young-band channels (1-99, #1302). With no one left, the rule
     // before #1153 stands. Ties go to the lower number: lanes are in number order and only a strictly higher score
     // replaces the best so far.
     private fun placeHome(t: Int) {
         var anyRegular = false
         for (e in titleStart[t] until titleStart[t + 1]) anyRegular = anyRegular || !lanes[entryLane[e]].guestOnly
-        val best = bestHome(t, anyRegular, true).takeIf { it >= 0 } ?: bestHome(t, anyRegular, false)
+        val young = if (afterPick && titles[t].kidSignal) bestHome(t, anyRegular, true, youngOnly = true) else -1
+        val fit = bestHome(t, anyRegular, true).takeIf { it >= 0 } ?: bestHome(t, anyRegular, false)
+        val best = young.takeIf { it >= 0 } ?: fit
         homeLane[t] = if (best < 0) -1 else entryLane[best]
         if (best >= 0) home[entryLane[best]][entryPos[best]] = true
     }
@@ -234,12 +252,14 @@ private class CurationRun(
         t: Int,
         anyRegular: Boolean,
         shareRule: Boolean,
+        youngOnly: Boolean = false,
     ): Int {
         var best = -1
         for (e in titleStart[t] until titleStart[t + 1]) {
             val lane = lanes[entryLane[e]]
             val short = shareRule && lane.anchor[entryPos[e]] && lane.ms[entryPos[e]] * ANCHOR_SHARE_DEN < built.titleMs[t]
-            val eligible = (!anyRegular || !lane.guestOnly) && !short
+            val young = !youngOnly || Band.of(lane.channel.number)?.young == true
+            val eligible = (!anyRegular || !lane.guestOnly) && !short && young
             if (eligible && (best < 0 || entryScore[e] > entryScore[best])) best = e
         }
         return best
