@@ -31,7 +31,10 @@ internal class FoldedTitle(
     val tags: List<String>,
     val studios: List<String>,
     val tone: Int,
-)
+) {
+    /** The kid signal (#1302): a title clearly for kids or the family, which a 1-99 home is preferred for. */
+    val kidSignal: Boolean = title.hasKidSignal(genres)
+}
 
 /**
  * One channel's candidates, worked out once and then only read. [cand] holds title indices, ascending; [ms], [score]

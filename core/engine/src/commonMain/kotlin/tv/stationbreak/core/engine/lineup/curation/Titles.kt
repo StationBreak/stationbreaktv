@@ -37,6 +37,24 @@ internal class Title(
 )
 
 private const val ADULT_RANK = 4
+
+// RatingLadder tiers: 4 is TV-14, 2 is PG / TV-PG.
+private const val KID_SIGNAL_MAX_RANK = 4
+private const val KID_SIGNAL_ANIMATION_MAX_RANK = 2
+
+// #1302: a known rating at TV-14 / PG-13 or under, not anime, and a Kids or Children genre, Animation with Family,
+// Animation at PG / TV-PG or lower, or Family on a film (a series with only Family does not count). Unrated never.
+internal fun Title.hasKidSignal(genres: List<String>): Boolean {
+    val rank = RatingLadder.rankOf(rating)
+    if (rank == null || rank > KID_SIGNAL_MAX_RANK || format == TitleFormat.Anime) return false
+    val animation = "animation" in genres
+    val family = "family" in genres
+    return "kids" in genres ||
+        "children" in genres ||
+        (animation && (family || rank <= KID_SIGNAL_ANIMATION_MAX_RANK)) ||
+        (family && !isSeries)
+}
+
 private const val UNKNOWN_RANK = -1
 
 internal object Titles {

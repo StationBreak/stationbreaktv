@@ -43,7 +43,10 @@ class SelectionTest {
             return this
         }
 
-        override fun homes(channels: Set<ChannelId>?): Homes {
+        override fun homes(
+            channels: Set<ChannelId>?,
+            afterPick: Boolean,
+        ): Homes {
             val chosen = known.filter { channels == null || it.id in channels }
             val ids = chosen.map { it.id }
             val stats = statsFor(calls.size, chosen)
@@ -349,10 +352,15 @@ class SelectionTest {
         private val inner: Homing,
     ) : Homing {
         var calls = 0
+        var afterPickCalls = 0
 
-        override fun homes(channels: Set<ChannelId>?): Homes {
+        override fun homes(
+            channels: Set<ChannelId>?,
+            afterPick: Boolean,
+        ): Homes {
             calls++
-            return inner.homes(channels)
+            if (afterPick) afterPickCalls++
+            return inner.homes(channels, afterPick)
         }
     }
 
@@ -387,8 +395,10 @@ class SelectionTest {
                 }
             // One round: the homing over everything and, unless everything was chosen, over the chosen set.
             assertTrue(checkNotNull(counting).calls <= 2, "seed $seed: more than one round")
+            // #1302: choosing the picks never uses the after-the-pick homing preference.
+            assertEquals(0, counting.afterPickCalls, "seed $seed: the pick used the kid-signal preference")
 
-            val homes = Curation.homes(snap, channels)
+            val homes = Curation.homing(snap, channels).homes(null)
             val ranked =
                 channels
                     .filter { it.id !in optIn && homes.stats(it.id).qualifies }

@@ -230,8 +230,11 @@ object StarterCatalog : StarterCatalogView {
      * Version 35 (#1298): Oddly Funny (key `satire-desk`, 190) airs episodes up to 45 minutes, not 35, so a long
      * half-hour episode stays on it; a 51 or 81 minute one still does not. Every other entry is as it was at 34. The
      * number does not move, so [ODDLY_FUNNY_VERSION] stays. No rules format or hold version change.
+     *
+     * Version 36 (#1302): no recipe changes. After the planner's picks, a title with a kid signal prefers a home on a
+     * 1 to 99 channel (`Curation`); the picking is as it was. No rules format or hold version change.
      */
-    const val VERSION = 35
+    const val VERSION = 36
 
     /** The catalog that moved the young bands: a lineup from before it has its numbers moved (`CatalogRenumbering`). */
     const val YOUNG_BANDS_VERSION = 8
