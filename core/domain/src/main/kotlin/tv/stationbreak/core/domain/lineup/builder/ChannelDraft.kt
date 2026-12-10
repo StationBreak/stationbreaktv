@@ -204,6 +204,8 @@ data class ChannelDraft(
     val origin: ChannelId? = null,
     val seed: Seed,
     val adult: Boolean = false,
+    /** True for an edit of a channel that is kid by key: the Family channel switch stays on (#1052). */
+    val tierLocked: Boolean = false,
 ) {
     /** The first thing wrong with the draft, or null when it can be saved. */
     fun problem(): DraftProblem? {

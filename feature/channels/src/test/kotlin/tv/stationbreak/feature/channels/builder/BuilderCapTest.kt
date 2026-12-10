@@ -174,6 +174,21 @@ class BuilderCapTest {
             assertTrue(SheetRow.Family in rig.ui.sheetRows)
         }
 
+    // #1052: a channel that is kid by key keeps its Family switch on: Select neither asks nor turns it off.
+    @Test
+    fun theFamilySwitchOfAKidKeyedChannelCannotBeTurnedOff() =
+        builderTest { rig ->
+            val lib = DraftSource.Library("lib1", "Library 1")
+            rig.openEdit(draftOf("Mine", listOf(lib), tier = FamilyTier.Tots, number = 150).copy(tierLocked = true))
+            repeat(rig.ui.sheetRows.indexOf(SheetRow.Family)) { rig.press(Down) }
+            assertEquals(BuilderFocus.Sheet(SheetRow.Family), rig.ui.focus)
+
+            rig.select()
+
+            assertNull(rig.ui.confirm)
+            assertEquals(FamilyTier.Tots, rig.ui.draft.tier)
+        }
+
     @Test
     fun theSheetsCapRowMovesTheTierWithLeftAndRight() =
         builderTest { rig ->

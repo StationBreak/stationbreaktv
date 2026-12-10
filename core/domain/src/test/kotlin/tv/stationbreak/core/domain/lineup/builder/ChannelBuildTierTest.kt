@@ -26,6 +26,7 @@ import tv.stationbreak.core.engine.lineup.ChannelState
 import tv.stationbreak.core.engine.lineup.KidStatus
 import tv.stationbreak.core.engine.lineup.Lineup
 import tv.stationbreak.core.engine.lineup.LineupChannel
+import tv.stationbreak.core.engine.lineup.StarterCatalog
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.Seed
 import tv.stationbreak.core.rules.Source
@@ -187,6 +188,31 @@ class ChannelBuildTierTest {
             assertEquals(BuildResult.Refused(teensFull), builder.create(ACCOUNT, teens))
             // The Tots band is the one with room.
             assertIs<BuildResult.Done>(builder.create(ACCOUNT, named(builder.blank(ACCOUNT, FamilyTier.Tots))))
+        }
+
+    // #1052: only a channel that is kid by key locks the Family switch; a viewer's own in the Kids band does not.
+    @Test
+    fun aRetiredKidKeyedChannelOpensWithTheFamilySwitchLockedAndAViewersOwnDoesNot() =
+        runBlocking<Unit> {
+            val key = (StarterCatalog.EVER_KID_SAFE_KEYS - StarterCatalog.KIDS_KEYS_NOW_FAMILY).first()
+            val retired =
+                channel(
+                    "starter:$key",
+                    null,
+                    ChannelState.On,
+                    ChannelSource.Custom(rules("Once", Source.Genre("Animation")).copy(seed = Seed(7uL))),
+                ).copy(numberOverride = 150)
+            seed(retired, custom("Low", 5))
+
+            fun opened(id: String): ChannelDraft {
+                val result = runBlocking { builder.open(ACCOUNT, ChannelId(id), copy = false) }
+                return assertIs<OpenResult.Opened>(result).draft
+            }
+
+            val locked = opened("starter:$key")
+            assertTrue(locked.tierLocked)
+            assertEquals(FamilyTier.Tots, locked.tier)
+            assertFalse(opened("custom:Low").tierLocked)
         }
 
     @Test
