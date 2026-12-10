@@ -33,17 +33,20 @@ plugins {
     alias(libs.plugins.androidx.baselineprofile)
 }
 
-// CI gives its debug and benchmark builds a rising versionCode (#146), so each one installs over the last on a test
-// device. CI passes the workflow's run number in CI_VERSION_CODE; a local build has none and keeps 1. Release builds
-// keep defaultConfig's value, unless RELEASE_VERSION is set (below). Android's limit for versionCode is 2100000000.
-val ciVersionCode: Int =
+// CI gives its builds a snapshot version (#146, #1323): CI passes the run number in CI_VERSION_CODE, the latest final
+// release tag in CI_BASE_TAG and the commit in CI_SHORT_SHA. The code rises with every run, so each CI APK installs over
+// the last one on a test device, and the name says what it is based on. A local build has none and keeps 1 and 0.0.1.
+// Release builds with RELEASE_VERSION set use that instead (below). Android's limit for versionCode is 2100000000.
+val ciVersion: ReleaseVersion? =
     providers.environmentVariable("CI_VERSION_CODE").orNull?.let { raw ->
-        val code = raw.toIntOrNull()
-        require(code != null && code in 1..2_100_000_000) {
-            "CI_VERSION_CODE must be a whole number from 1 to 2100000000, not '$raw'"
-        }
-        code
-    } ?: 1
+        val run = raw.toIntOrNull()
+        requireNotNull(run) { "CI_VERSION_CODE must be a whole number, not '$raw'" }
+        ReleaseVersion.snapshot(
+            providers.environmentVariable("CI_BASE_TAG").orNull,
+            run,
+            providers.environmentVariable("CI_SHORT_SHA").orNull.orEmpty(),
+        )
+    }
 
 // A release build's version (ADR-0011): the release workflow's build job passes the tag's version, without the `v`, in
 // RELEASE_VERSION, and a local or device-test release build can set it too. It is MAJOR.MINOR.PATCH, optionally with
@@ -123,12 +126,12 @@ androidComponents {
             variant.packaging.resources.excludes
                 .add("DebugProbesKt.bin")
         }
-        if (variant.buildType != "release") {
-            variant.outputs.forEach { it.versionCode.set(ciVersionCode) }
-        } else if (releaseVersion != null) {
+        // RELEASE_VERSION wins on a release build; otherwise a CI build gets its snapshot version.
+        val version = if (variant.buildType == "release") releaseVersion ?: ciVersion else ciVersion
+        if (version != null) {
             variant.outputs.forEach {
-                it.versionCode.set(releaseVersion.code)
-                it.versionName.set(releaseVersion.name)
+                it.versionCode.set(version.code)
+                it.versionName.set(version.name)
             }
         }
     }
