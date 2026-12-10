@@ -178,6 +178,15 @@ class CeilingOracleTest {
         assertTrue(CeilingOracle.within(channel(PoolPolicy.ExplicitOnly, "TV-MA"), capped, series))
         assertFalse(CeilingOracle.within(channel(PoolPolicy.Open, "TV-Y7"), capped, series))
         assertFalse(CeilingOracle.within(channel(PoolPolicy.GrownUp, "PG"), episode("G", series), show("R")))
+        // #1361: `Approved` is rank 0 on the rules ladder (kept on Open), unrated under a ceiling elsewhere.
+        val approved = show(null)
+        for (policy in listOf(PoolPolicy.KidsOnly, PoolPolicy.Custom, PoolPolicy.GrownUp)) {
+            for (raw in listOf("Approved", "Rated Approved")) {
+                val ok = CeilingOracle.within(channel(policy, "G"), episode(raw, approved), approved)
+                assertFalse(ok, "$policy $raw")
+            }
+        }
+        assertTrue(CeilingOracle.within(channel(PoolPolicy.Open, "G"), episode("Approved", approved), approved))
     }
 
     private fun show(rating: String?) = RuleSeries(SnapshotFixture.showId, rating, emptyList(), emptyList())
