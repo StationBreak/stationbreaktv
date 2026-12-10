@@ -131,7 +131,8 @@ object RatingMap {
     // As written, or with its spaces taken out (`R 18+`, `NC 17`), with or without a country prefix. The whole key
     // packed is read too, so a name whose letters look like a prefix (`NC - 17`) stays Explicit (#987 review).
     private fun explicitKey(key: String): Boolean {
-        val bare = withoutCountry(key)
+        // The key without its country prefix (the prefix rule of [CountryRatingTables.countryPrefix]), or as it is.
+        val bare = CountryRatingTables.countryPrefix(key)?.second ?: key
         return key in EXPLICIT ||
             key.replace(" ", "") in EXPLICIT ||
             bare in EXPLICIT ||
@@ -150,10 +151,6 @@ object RatingMap {
                     ?: if (' ' in key && key.any { it in 'A'..'Z' }) levelOfClean(key.replace(" ", "")) else null
             }
         }
-
-    // [key] without a leading two-letter country code and its `-` or `:`, or [key] itself when it has none.
-    // Since kid-hold-10 the prefix rule of the level ([CountryRatingTables.countryPrefix]): `-`, `:` or `/` (fail up).
-    private fun withoutCountry(key: String): String = CountryRatingTables.countryPrefix(key)?.second ?: key
 
     private fun clean(
         raw: String,

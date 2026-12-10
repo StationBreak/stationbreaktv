@@ -2,6 +2,7 @@
 package tv.stationbreak.core.engine.audit
 
 import tv.stationbreak.core.engine.PoolPolicy
+import tv.stationbreak.core.engine.RatingMap
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.RuleItem
 import tv.stationbreak.core.model.RuleSeries
@@ -33,8 +34,7 @@ class CeilingOracleTest {
                 "DE-12" to thirteen,
                 "de:16" to sixteen,
                 "DE-18" to eighteen,
-                "DE-ALL" to all,
-                "All Ages" to all,
+                "KR-ALL" to all,
                 "TV-14" to fourteen,
             )
         for ((raw, rank) in expected) assertEquals(rank, CeilingOracle.rankOf(raw), raw)
@@ -102,6 +102,32 @@ class CeilingOracleTest {
     @Test
     fun aBareAgeIsFamilyAtLeast() {
         for ((raw, rank) in mapOf("6" to family, "12+" to thirteen)) assertEquals(rank, CeilingOracle.rankOf(raw), raw)
+    }
+
+    // #1143: the oracle is a safety net, never more lenient than the engine: a rank no lower than its level, and
+    // none where the engine reads the rating as unknown. A board's label is read after its own board only.
+    @Test
+    fun neverReadsAnyRatingMoreLeniently() {
+        val systems = listOf("CA", "US:", "TV", "PG", "ZZ", "KR", "FR", "GB", "UK", "DE", "JP", "AU", "SG")
+        val prefixes =
+            listOf("") + systems.map { "$it-" } + listOf("Germany:", "Canada-", "Australia:", "Singapore/", "Japan-")
+        val labels =
+            listOf("PG", "U", "G", "ALL", "ALL AGES", "NR", "R", "R18", "R18+", "R 18+", "X18", "X18+", "12A", "PG12") +
+                listOf("R15+", "M", "MA15+", "M18", "R21", "Keine Jugendfreigabe", "PG13", "NC-17", "GP")
+        val leaks =
+            prefixes.flatMap { p -> labels.map { p + it } }.filter { raw ->
+                val oracle = CeilingOracle.rankOf(raw) ?: return@filter false
+                oracle < (RatingMap.levelOf(raw) ?: explicit)
+            }
+        assertEquals(emptyList(), leaks)
+        for (raw in listOf("CA-PG", "ca:pg", "TV-U", "FR-12A", "Canada-R15+", "ALL AGES", "All Ages")) {
+            assertNull(CeilingOracle.rankOf(raw), raw)
+        }
+        for (raw in listOf("US:Approved", "US-APPROVED")) assertNull(CeilingOracle.rankOf(raw), raw)
+        assertEquals(family, CeilingOracle.rankOf("GB-PG"))
+        // The engine's own reads stay: the systems of the XML that have an all-ages `ALL` or `G`.
+        for (raw in listOf("KR-ALL", "ES-ALL", "CA-G", "NZ-G", "SG-G")) assertEquals(all, CeilingOracle.rankOf(raw))
+        for (raw in listOf("ZZ-ALL", "CA-ALL", "ZZ-G")) assertNull(CeilingOracle.rankOf(raw), raw)
     }
 
     @Test

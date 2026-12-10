@@ -315,40 +315,65 @@ internal object CeilingOracle {
     // The all-ages words that carry no system: Family at most. With a prefix they are the lowest rank.
     private val BARE_ALL_AGES = setOf("U", "ALL", "GA", "ATP", "UNIVERSAL")
 
-    // The boards' labels (after a prefix), by rank; the second set is the ones read with no prefix as well.
-    private val BOARDS =
+    // The boards' labels, by rank, for the board that defines them (#1143): BBFC, FSK, Eirin, Australia, Singapore. A
+    // label is read after its own board's prefix only, not after any two letters (`CA-PG` is not BBFC's PG).
+    private val BOARDS: Map<String, Map<String, Int>> =
         mapOf(
-            "U" to 0,
-            "G" to 0,
-            "ALL" to 0,
-            "ALL AGES" to 0,
-            "PG" to FAMILY_RANK,
-            "12A" to 3,
-            "PG12" to 3,
-            "PG 12" to 3,
-            "R15+" to 5,
-            "R 15+" to 5,
-            "R15" to 5,
-            "R-15" to 5,
-            "M" to 5,
-            "MA" to 5,
-            "MA15+" to 5,
-            "MA 15+" to 5,
-            "MA15" to 5,
-            "M18" to 6,
-            "KEINE JUGENDFREIGABE" to 6,
-            "R" to EXPLICIT_RANK,
-            "R18" to EXPLICIT_RANK,
-            "R18+" to EXPLICIT_RANK,
-            "R 18+" to EXPLICIT_RANK,
-            "X18" to EXPLICIT_RANK,
-            "X18+" to EXPLICIT_RANK,
-            "X 18+" to EXPLICIT_RANK,
-            "R21" to EXPLICIT_RANK,
+            "GB" to mapOf("U" to 0, "PG" to FAMILY_RANK, "12A" to 3, "R18" to EXPLICIT_RANK),
+            "DE" to mapOf("KEINE JUGENDFREIGABE" to 6),
+            "JP" to
+                mapOf(
+                    "G" to 0,
+                    "PG12" to 3,
+                    "PG 12" to 3,
+                    "R15+" to 5,
+                    "R 15+" to 5,
+                    "R15" to 5,
+                    "R-15" to 5,
+                    "R18+" to EXPLICIT_RANK,
+                    "R 18+" to EXPLICIT_RANK,
+                ),
+            "AU" to
+                mapOf(
+                    "G" to 0,
+                    "M" to 5,
+                    "MA" to 5,
+                    "MA15+" to 5,
+                    "MA 15+" to 5,
+                    "MA15" to 5,
+                    "R" to EXPLICIT_RANK,
+                    "R18+" to EXPLICIT_RANK,
+                    "R 18+" to EXPLICIT_RANK,
+                    "X18" to EXPLICIT_RANK,
+                    "X18+" to EXPLICIT_RANK,
+                    "X 18+" to EXPLICIT_RANK,
+                ),
+            "SG" to mapOf("M18" to 6, "R21" to EXPLICIT_RANK),
         )
+    private val BOARD_OF =
+        mapOf(
+            "GB" to "GB",
+            "UK" to "GB",
+            "UNITED KINGDOM" to "GB",
+            "GREAT BRITAIN" to "GB",
+            "DE" to "DE",
+            "GERMANY" to "DE",
+            "DEUTSCHLAND" to "DE",
+            "JP" to "JP",
+            "JAPAN" to "JP",
+            "AU" to "AU",
+            "AUSTRALIA" to "AU",
+            "SG" to "SG",
+            "SINGAPORE" to "SG",
+        )
+
+    // The XML systems that read `ALL` (ES, KR) and `G` (CA, NZ, SG; AU and JP are in BOARDS) as rank 0 (#1143).
+    private val ALL_SYSTEMS = setOf("ES", "KR")
+    private val G_SYSTEMS = setOf("CA", "NZ", "SG")
+
+    // The boards' labels that are read with no prefix as well: the ones no other board spells otherwise.
     private val BARE_BOARDS =
         setOf(
-            "ALL AGES",
             "12A",
             "PG12",
             "PG 12",
@@ -387,7 +412,7 @@ internal object CeilingOracle {
             }
 
             system == "US" -> {
-                RatingLadder.rankOf(rest)
+                RatingLadder.rankOf(rest)?.takeIf { rest != "APPROVED" }
             }
 
             system == null && rest in BARE_ALL_AGES -> {
@@ -399,12 +424,23 @@ internal object CeilingOracle {
             }
 
             else -> {
-                BOARDS[rest]?.takeIf { system != null || rest in BARE_BOARDS }
+                boardRank(system, rest)
                     ?: FSK_WORDED.matchEntire(rest)?.let { ageRank(it.groupValues[1], bare = false) }
                     ?: ageRank(rest, bare = system == null)
             }
         }
     }
+
+    private fun boardRank(
+        system: String?,
+        label: String,
+    ): Int? =
+        when {
+            system == null -> BOARDS.values.firstNotNullOfOrNull { it[label] }?.takeIf { label in BARE_BOARDS }
+            BOARD_OF[system]?.let { BOARDS[it]?.get(label) } != null -> BOARDS[BOARD_OF[system]]?.get(label)
+            (label == "ALL" && system in ALL_SYSTEMS) || (label == "G" && system in G_SYSTEMS) -> 0
+            else -> null
+        }
 
     private fun ageRank(
         text: String,
