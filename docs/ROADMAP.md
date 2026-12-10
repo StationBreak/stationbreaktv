@@ -13,6 +13,14 @@ Firestick flip speed. Phase 2 features are built and the 14-day dogfood is runni
 earliest pass 2026-11-25). Phase 3 and 4 prerequisites for the free Fire App Store listing are in progress
 under #752. Phase 5 is unchanged.
 
+**Update (2026-12-09):** V1, the free Fire App Store listing, was **submitted to the Amazon Appstore on 2026-12-09**
+and is awaiting Amazon's review and approval. It is not live yet. **Next:** wait for Amazon's review result and
+respond to any rejection. After that comes the post-v1 work: the Pro tier ($20 lifetime), the post-v1 issues
+[#991](https://github.com/StationBreak/stationbreaktv/issues/991) and
+[#301](https://github.com/StationBreak/stationbreaktv/issues/301), and the Vega and Roku ports.
+[#1296](https://github.com/StationBreak/stationbreaktv/issues/1296) has already been built (PR #1313). A possible
+Google Play / Android TV release is a future item.
+
 ## Design principles
 
 1. **The owner's home is the floor.** The bare minimum for StationBreak is that it works in the owner's
@@ -153,6 +161,9 @@ source of every listing, site and social screenshot. Next is the branded site at
 release pipeline (#32), listing (#33), art (#572) and brand (#118). The GPL exception text (#745) is no longer a listing requirement (owner, 2026-11-23): it gates the first outside contribution. Pro (F4.5, #36) is
 the first update after the listing, not part of V1. Google Play (F4.3, #34), GitHub Releases (F4.4, #35) and the docs
 site (F4.6, #37, priority Should) follow the listing and are not needed for it.
+
+**Update (2026-12-09):** V1 was submitted to the Amazon Appstore on 2026-12-09 and is awaiting review and approval;
+it is not live yet.
 
 F4.1 Release pipeline → F4.2 Amazon listing (V1) → (F4.3, F4.4 in parallel, after the listing) · F4.5 Pro unlock
 (first update after the listing; needs Q-BIZ answers early; store billing integration and review take time) ·

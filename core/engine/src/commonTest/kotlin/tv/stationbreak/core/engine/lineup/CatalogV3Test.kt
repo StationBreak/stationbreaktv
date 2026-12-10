@@ -8,16 +8,19 @@ import tv.stationbreak.core.engine.idOf
 import tv.stationbreak.core.engine.movie
 import tv.stationbreak.core.engine.rules
 import tv.stationbreak.core.engine.snapshot
+import tv.stationbreak.core.engine.toSchedulerSettings
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.CollectionNames
 import tv.stationbreak.core.model.OrderingMode
 import tv.stationbreak.core.model.RuleCollection
 import tv.stationbreak.core.model.RuleItem
 import tv.stationbreak.core.model.ordering.fnv1a64
+import tv.stationbreak.core.model.schedule.ScheduleItemKind
 import tv.stationbreak.core.rules.FilterKind
 import tv.stationbreak.core.rules.Source
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -131,6 +134,25 @@ class CatalogV3Test {
     }
 
     @Test
+    fun theHalfHourChannelsKeepTheirRuntimeCeilings() {
+        assertEquals(35, recipe("laugh-track").filters?.maxRuntimeMinutes)
+        assertEquals(45, recipe("satire-desk").filters?.maxRuntimeMinutes)
+    }
+
+    // Catalog 35 (#1298): a long half-hour episode stays on Oddly Funny; a 51 or 81 minute one stays out.
+    @Test
+    fun oddlyFunnyAirsEpisodesUpTo45MinutesAndNoLonger() {
+        val rules = RecipeResolver.resolve(recipe("satire-desk"), SERVER, 0, NO_NAMES, NO_LIBRARY)
+        val settings = rules.toSchedulerSettings()
+        for (minutes in listOf(22L, 36L, 40L, 44L, 45L)) {
+            assertTrue(settings.isAirable(minutes * MS_PER_MINUTE, ScheduleItemKind.Episode), "$minutes min airs")
+        }
+        for (minutes in listOf(46L, 51L, 81L)) {
+            assertFalse(settings.isAirable(minutes * MS_PER_MINUTE, ScheduleItemKind.Episode), "$minutes min stays out")
+        }
+    }
+
+    @Test
     fun theFormatPromisesAreWhereTheyShouldBe() {
         val matinee = recipe("rainy-day-matinee")
         assertNull(matinee.theme?.format, "no format bonus: it would out-home the Popcorn and Toons channels (#1002)")
@@ -139,7 +161,6 @@ class CatalogV3Test {
             val r = recipe(key)
             assertEquals(FormatPromise.ShortSeries, r.theme?.format, key)
             assertEquals(FilterKind.Episode, r.filters?.kind, key)
-            assertEquals(35, r.filters?.maxRuntimeMinutes, key)
             assertTrue("Animation" in r.filters?.notGenres.orEmpty(), key)
         }
         val promised = v3.filter { it.theme?.format != null }.map { it.key }.toSet()
@@ -355,6 +376,7 @@ class CatalogV3Test {
 
     private companion object {
         const val HEX = 16
+        const val MS_PER_MINUTE = 60_000L
 
         // Catalog 6 (#591): Small Sleuths' ceiling drops from PG to TV-Y7 (still kid-safe), and Little Farm takes the
         // preschool genres. The guards of catalog 3 against catalog 2 allow exactly these.

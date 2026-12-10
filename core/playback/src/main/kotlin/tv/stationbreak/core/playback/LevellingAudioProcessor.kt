@@ -124,7 +124,7 @@ class LevellingAudioProcessor(
             PlaybackLog.line(
                 "levelling configure encoding=${inputAudioFormat.encoding} channels=${inputAudioFormat.channelCount} " +
                     "rate=${inputAudioFormat.sampleRate} active=$ok enabled=${enabled()} leading=${leading()} " +
-                    "wasEnabled=$wasEnabled",
+                    "wasEnabled=$wasEnabled reason=${levellingReason(inputAudioFormat.encoding, enabled(), null)}",
             )
         }
         return if (ok) inputAudioFormat else AudioFormat.NOT_SET
@@ -481,6 +481,25 @@ class LevellingAudioProcessor(
     }
 
     companion object {
+        /**
+         * Why levelling is or is not at work on an item, for the `SBLIVE` coverage lines (#1318): `passthrough:<codec>`
+         * when [passthroughMime] names encoded audio that skips the processor chain, `off` when the viewer turned it
+         * off, `encoding:<n>` for a PCM encoding it does not handle, else `active`. Names and numbers only.
+         */
+        internal fun levellingReason(
+            encoding: Int,
+            enabled: Boolean,
+            passthroughMime: String?,
+        ): String =
+            when {
+                passthroughMime != null -> "passthrough:${passthroughMime.substringAfter('/').take(MAX_CODEC)}"
+                !enabled -> "off"
+                encoding != C.ENCODING_PCM_16BIT && encoding != C.ENCODING_PCM_FLOAT -> "encoding:$encoding"
+                else -> "active"
+            }
+
+        private const val MAX_CODEC = 24
+
         /** ATSC A/85 target. */
         const val TARGET_LKFS = -24.0
         const val MAX_BOOST_DB = 12.0

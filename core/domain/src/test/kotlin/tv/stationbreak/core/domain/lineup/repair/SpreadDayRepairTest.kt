@@ -8,6 +8,7 @@ import tv.stationbreak.core.domain.lineup.rules
 import tv.stationbreak.core.engine.toSchedulerSettings
 import tv.stationbreak.core.model.schedule.ScheduleBlock
 import tv.stationbreak.core.model.schedule.ScheduleContent
+import tv.stationbreak.core.model.schedule.TitleKeeps
 import tv.stationbreak.core.rules.BroadcastDay
 import tv.stationbreak.core.rules.Source
 import tv.stationbreak.core.rules.Timing
@@ -57,7 +58,18 @@ internal class SpreadDayRepairTest : RepairTestBase() {
         val repair = rig.repairOf(spread.id)
         val aired = programmesBefore(day, repair.pinEndMs)
         val before = pastAirings(day, repair.pinEndMs)
-        val expected = layoutTail(day.settings, pool, day.n, day.films, day.weights, repair.pinEndMs, aired, before)
+        val expected =
+            layoutTail(
+                day.settings,
+                pool,
+                day.n,
+                day.films,
+                day.weights,
+                repair.pinEndMs,
+                aired,
+                before,
+                TitleKeeps.NONE,
+            )
         assertEquals(expected.map { kept(it) }, repair.tail())
     }
 

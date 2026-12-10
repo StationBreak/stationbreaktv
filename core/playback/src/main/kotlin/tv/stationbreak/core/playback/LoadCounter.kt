@@ -18,8 +18,11 @@ import kotlin.math.abs
  * What the media requests of one play cost before its tracks were known (diagnostics only, #392): how many data
  * source opens (HTTP requests) there were, the time of their opens in all and the longest, the bytes read, where the
  * opens started, and the container type. Numbers and the container's MIME subtype only; never a URI, a path, a header
- * or a name. [ioMs] is the wall time inside the main media's opens and reads, so the tracks time minus it is parse
- * time. [opensKb] is the main media's open start positions in KB, in order, comma-separated, at most
+ * or a name. [ioMs] is the wall time inside the main media's opens and reads. [toOpenMs] is the wall time from the
+ * play call until the first open starts (the player and the extractor, before any socket). [afterIoMs] is the wall
+ * time from the end of the last counted open or read until the tracks are known (sample-table work, or the player
+ * thread not taking the callback). The tracks time minus [ioMs], [toOpenMs] and [afterIoMs] is the time between the
+ * reads. [opensKb] is the main media's open start positions in KB, in order, comma-separated, at most
  * [MAX_OPENS_LISTED] of them and a trailing `+` when there were more.
  */
 data class LoadStats(
@@ -30,6 +33,8 @@ data class LoadStats(
     val container: String,
     val opensKb: String,
     val ioMs: Long = 0,
+    val toOpenMs: Long = 0,
+    val afterIoMs: Long = 0,
 )
 
 /** How many open positions [LoadStats.opensKb] lists. */
@@ -70,7 +75,9 @@ internal interface RequestSink {
  * land just before the tracks event reaches the looper are counted; the time of an open is connect plus response
  * headers (not the first body byte); failed and interrupted opens count.
  */
-internal class LoadCounter : RequestSink {
+internal class LoadCounter(
+    private val clock: NanoClock = NanoClock { System.nanoTime() },
+) : RequestSink {
     private val lock = Any()
     private var current = 0L
     private var loads = 0
@@ -78,6 +85,9 @@ internal class LoadCounter : RequestSink {
     private var maxLoadMs = 0L
     private var bytes = 0L
     private var ioNanos = 0L
+    private var resetAt = 0L
+    private var firstOpenStart = NO_MARK
+    private var lastIoEnd = NO_MARK
     private val positions = ArrayList<Long>()
     private var closed: LoadStats? = null
     private var open = true
@@ -93,6 +103,9 @@ internal class LoadCounter : RequestSink {
             maxLoadMs = 0
             bytes = 0
             ioNanos = 0
+            resetAt = clock.now()
+            firstOpenStart = NO_MARK
+            lastIoEnd = NO_MARK
             positions.clear()
             closed = null
             open = true
@@ -108,6 +121,9 @@ internal class LoadCounter : RequestSink {
         loads++
         loadMs += durationMs
         ioNanos += openNanos
+        val end = clock.now()
+        if (firstOpenStart == NO_MARK) firstOpenStart = end - openNanos
+        lastIoEnd = end
         maxLoadMs = maxOf(maxLoadMs, durationMs)
         // One past the cap is kept so a capped list can be told from one that is exactly full.
         if (positions.size <= MAX_OPENS_LISTED) positions += abs(position) / BYTES_PER_KB
@@ -121,6 +137,7 @@ internal class LoadCounter : RequestSink {
         if (open && generation == current) {
             bytes += count
             ioNanos += readNanos
+            lastIoEnd = clock.now()
         }
     }
 
@@ -140,6 +157,7 @@ internal class LoadCounter : RequestSink {
         if (loads == 0 || broken) {
             null
         } else {
+            val now = clock.now()
             LoadStats(
                 loads,
                 loadMs,
@@ -148,8 +166,13 @@ internal class LoadCounter : RequestSink {
                 containerSubtype(containerMime),
                 opensList(),
                 ioNanos / NANOS_PER_MS,
+                toOpenMs = if (firstOpenStart == NO_MARK) 0L else millis(firstOpenStart - resetAt),
+                afterIoMs = if (lastIoEnd == NO_MARK) 0L else millis(now - lastIoEnd),
             )
         }
+
+    /** Whole milliseconds of [nanos], never negative: a clock that did not move reports 0. */
+    private fun millis(nanos: Long): Long = if (nanos <= 0L) 0L else nanos / NANOS_PER_MS
 
     private fun opensList(): String {
         val listed = positions.take(MAX_OPENS_LISTED).joinToString(",")
@@ -158,6 +181,7 @@ internal class LoadCounter : RequestSink {
 
     private companion object {
         const val BYTES_PER_KB = 1024L
+        const val NO_MARK = Long.MIN_VALUE
     }
 }
 

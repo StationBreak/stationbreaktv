@@ -250,7 +250,7 @@ class LineupCodecTest {
 
     @Test
     fun rulesThatNeedANewerAppAreUnusableNotUnreadable() {
-        val newer = """{"formatVersion":6,"seed":"1","sources":[{"type":"genre","name":"Comedy"}]}"""
+        val newer = """{"formatVersion":7,"seed":"1","sources":[{"type":"genre","name":"Comedy"}]}"""
         val file = tree().withChannel(0) { it.with("source", it.source().with("rules", JsonPrimitive(newer))) }
         val loaded = assertIs<LineupCodec.Decoded.Loaded>(decode(file.toString())).lineup
         assertIs<ChannelSource.Unusable>(loaded.channels[0].source)
@@ -319,15 +319,15 @@ class LineupCodecTest {
         assertIs<LineupCodec.Decoded.Loaded>(LineupCodec.decode(bytes, gatePassed = false)).lineup
 
     @Test
-    fun aFourthAndFifthVersionRulesFileIsUsableAndASixthStaysUnusable() {
-        for (version in listOf(4, 5)) {
+    fun aFourthToSeventhVersionRulesFileIsUsableAndAnEighthStaysUnusable() {
+        for (version in listOf(4, 5, 6, 7)) {
             val text = version3Text.replace("\"formatVersion\":3", "\"formatVersion\":$version")
             val file = tree().withChannel(0) { it.with("source", it.source().with("rules", JsonPrimitive(text))) }
             val loaded = assertIs<LineupCodec.Decoded.Loaded>(decode(file.toString())).lineup
             assertEquals(version, assertIs<ChannelSource.Starter>(loaded.channels[0].source).rules.formatVersion)
         }
-        val sixth = version3Text.replace("\"formatVersion\":3", "\"formatVersion\":6")
-        val newer = tree().withChannel(0) { it.with("source", it.source().with("rules", JsonPrimitive(sixth))) }
+        val eighth = version3Text.replace("\"formatVersion\":3", "\"formatVersion\":8")
+        val newer = tree().withChannel(0) { it.with("source", it.source().with("rules", JsonPrimitive(eighth))) }
         val stays = assertIs<LineupCodec.Decoded.Loaded>(decode(newer.toString())).lineup
         assertIs<ChannelSource.Unusable>(stays.channels[0].source)
     }

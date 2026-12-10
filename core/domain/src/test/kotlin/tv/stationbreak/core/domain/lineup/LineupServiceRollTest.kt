@@ -503,7 +503,8 @@ class LineupServiceRollTest {
             storeDue(nowMs + 3_600_000L)
             pastDue()
             var looks = 0
-            val seams = LineupSeams(TestCatalog, rolledLineup = { lineup, ms -> looks++.let { lineup.rolled(ms) } })
+            val rolling = { lineup: Lineup, ms: Long, marker: Long? -> looks++.let { lineup.rolled(ms, marker) } }
+            val seams = LineupSeams(TestCatalog, rolledLineup = rolling)
             val service = LineupService(store, library, clock, { 0 }, {}, seams)
             val held = checkNotNull(service.loaded(ACCOUNT))
             service.rollSoon(ACCOUNT, held)

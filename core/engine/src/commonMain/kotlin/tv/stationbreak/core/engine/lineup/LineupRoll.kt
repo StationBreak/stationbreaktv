@@ -45,40 +45,54 @@ fun Lineup.householdFor(dayStartMs: Long): Boolean {
  * boundary. That is accepted: it is deterministic (the same lineup and time give the same result on every TV) and
  * recoverable (nothing is lost; the next plan works from what the lineup holds then).
  */
-fun Lineup.rolled(nowMs: Long): Lineup {
+fun Lineup.rolled(
+    nowMs: Long,
+    moveMarkerMs: Long?,
+): Lineup {
     val basis = curationBasis
     val basisPast = basis != null && basis.fromMs <= nowMs
     // Checked first, so a lineup with nothing past (nearly always) allocates nothing.
-    if (!basisPast && channels.none { it.isPast(nowMs) }) return this
-    return copy(channels = channels.map { it.rolled(nowMs) }, curationBasis = if (basisPast) null else basis)
+    if (!basisPast && channels.none { it.isPast(nowMs, moveMarkerMs) }) return this
+    return copy(
+        channels = channels.map { it.rolled(nowMs, moveMarkerMs) },
+        curationBasis = if (basisPast) null else basis,
+    )
 }
 
-private fun LineupChannel.isPast(nowMs: Long): Boolean {
+private fun LineupChannel.isPast(
+    nowMs: Long,
+    marker: Long?,
+): Boolean {
     val source = source
     return leavesAtMs.let { it != null && it <= nowMs } ||
-        (source is ChannelSource.Starter && source.rulesFromMs.let { it != null && it <= nowMs })
+        (source is ChannelSource.Starter && source.rulesFromMs.let { it != null && it <= nowMs }) ||
+        (marker != null && movedSource(nowMs, marker) !== source)
 }
 
-// A hidden channel's Added, once the boundary it was hidden at has passed (its leave time, which a switch-off of an
-// on-air starter sets): the viewer's mark goes down to Touched.
-private fun LineupChannel.lowered(): LineupChannel =
-    if (state == ChannelState.UserHidden && viewerChoice == ViewerChoice.Added) {
-        copy(viewerChoice = ViewerChoice.Touched)
-    } else {
-        this
-    }
+// A channel whose leave time has come: on the shelf if it was on, no leave time, and a hidden channel's Added (once the
+// boundary it was hidden at has passed, which a switch-off of an on-air starter sets) goes down to Touched.
+private fun LineupChannel.afterLeaving(): LineupChannel {
+    val lowered =
+        if (state == ChannelState.UserHidden && viewerChoice == ViewerChoice.Added) {
+            copy(viewerChoice = ViewerChoice.Touched)
+        } else {
+            this
+        }
+    return lowered.copy(state = if (state == ChannelState.On) ChannelState.Shelf else state, leavesAtMs = null)
+}
 
-private fun LineupChannel.rolled(nowMs: Long): LineupChannel {
+private fun LineupChannel.rolled(
+    nowMs: Long,
+    marker: Long?,
+): LineupChannel {
     val leaves = leavesAtMs.let { it != null && it <= nowMs }
-    val lowered = if (leaves) lowered() else this
-    val source = source
-    val dropsPrevious = source is ChannelSource.Starter && source.rulesFromMs.let { it != null && it <= nowMs }
-    if (!leaves && !dropsPrevious) return lowered
-    var next = lowered
-    if (leaves) {
-        next = next.copy(state = if (state == ChannelState.On) ChannelState.Shelf else state, leavesAtMs = null)
+    val moved = marker?.let { movedSource(nowMs, it) }?.takeIf { it !== source }
+    var next = if (leaves) afterLeaving() else this
+    if (moved != null) next = next.copy(source = moved)
+    val held = next.source
+    if (held is ChannelSource.Starter && held.rulesFromMs.let { it != null && it <= nowMs }) {
+        next = next.copy(source = held.withoutPrevious())
     }
-    if (dropsPrevious) next = next.copy(source = source.withoutPrevious())
     return next
 }
 

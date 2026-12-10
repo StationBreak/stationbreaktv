@@ -20,7 +20,8 @@ import kotlin.time.Duration.Companion.hours
  * The host calls [touch] for every key press and [recheck] when the app comes back to the foreground (a waiting
  * coroutine does not count the time the TV slept), and runs [run] for as long as the process lives. Idle time is read
  * from [monotonic], which setting the wall clock does not move; a reading that went back (a reboot) counts as activity.
- * Nothing is kept on disk: a process that ends starts its wait over, and a TV that was off stays as it was.
+ * The wait itself is not kept on disk: a process that ends starts it over. A durable exit (#1296,
+ * [KidsLockState.exited]) is kept, and nothing is waited for after it.
  */
 class KidsIdleFallback(
     private val lock: KidsLock,
@@ -40,7 +41,7 @@ class KidsIdleFallback(
         rechecks.value++
     }
 
-    /** Never returns. Waits out the idle time whenever Kids Mode is off with a PIN set, then turns it on. */
+    /** Never returns. Waits out the idle time while Kids Mode is off with a PIN (not for good), then turns it on. */
     @OptIn(ExperimentalCoroutinesApi::class)
     suspend fun run() {
         // Kids Mode having just been turned off is someone being there: the wait starts from then.
@@ -54,7 +55,7 @@ class KidsIdleFallback(
             .collect {}
     }
 
-    private fun KidsLockState.waits(): Boolean = !enabled && pinSet
+    private fun KidsLockState.waits(): Boolean = !enabled && pinSet && !exited
 
     private suspend fun waitThenEnable() {
         while (true) {

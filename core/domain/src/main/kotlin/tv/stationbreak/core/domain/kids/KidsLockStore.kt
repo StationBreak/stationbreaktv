@@ -27,7 +27,8 @@ class PinHash(
  * when it was started ([lockedAtMs]) and when it ends ([lockedUntilMs]); both 0 when none was.
  * [lockedAtElapsedMs] is the
  * [MonotonicClock] reading when it was started (0 when none was, or none was read), to tell how much of it has really
- * passed within the same boot, whatever the wall clock was set to.
+ * passed within the same boot, whatever the wall clock was set to. [exited] is a durable exit (#1296): kept on disk so
+ * the idle fallback does not turn the lock on after a restart; turning the lock on clears it.
  */
 data class KidsLockRecord(
     val enabled: Boolean = false,
@@ -37,11 +38,12 @@ data class KidsLockRecord(
     val lockedAtMs: Long = 0,
     val lockedUntilMs: Long = 0,
     val lockedAtElapsedMs: Long = 0,
+    val exited: Boolean = false,
 ) {
     /** This record with no wrong PINs counted and no lockout running. */
     fun withoutLockout(): KidsLockRecord = copy(failures = 0, lockedAtMs = 0, lockedUntilMs = 0, lockedAtElapsedMs = 0)
 
-    val state: KidsLockState get() = KidsLockState(enabled, cap, pin != null)
+    val state: KidsLockState get() = KidsLockState(enabled, cap, pin != null, exited = exited)
 
     companion object {
         /**
@@ -68,8 +70,13 @@ interface KidsLockStore {
 
     /**
      * Forgets the PIN: the record with no PIN, the lock off, no wrong PINs counted and no lockout, and the cap kept. A
-     * store that marks a PIN as once set (so that losing the record keeps the lock on) clears that mark as well, after
-     * the record. Throws `java.io.IOException` as [update] does. Only [KidsPinReset] calls it.
+     * store that marks a PIN as once set (so that losing the record keeps the lock on) clears that mark as well, before
+     * the record (so an interrupted removal can be retried). Throws `java.io.IOException` as [update] does.
+     * [KidsPinReset] calls it, and a voluntary Remove PIN or Turn off Family Mode with the settings cleared (#1296):
+     * those set [exited] and, with [resetCap], put the cap back to the default.
      */
-    suspend fun forgetPin(): KidsLockRecord = update { KidsLockRecord(cap = it.cap) }
+    suspend fun forgetPin(
+        exited: Boolean = false,
+        resetCap: Boolean = false,
+    ): KidsLockRecord = update { KidsLockRecord(cap = if (resetCap) KidsCap.DEFAULT else it.cap, exited = exited) }
 }

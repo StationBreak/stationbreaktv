@@ -23,6 +23,21 @@ internal sealed interface PinSubmit {
         override fun toString(): String = "TurnOff"
     }
 
+    /** Forget the PIN [pin] and turn Family Mode off for good (#1296). */
+    class RemovePin(
+        val pin: String,
+    ) : PinSubmit {
+        override fun toString(): String = "RemovePin"
+    }
+
+    /** Turn Family Mode off for good with [pin] (null when none is set), also clearing the settings (#1296). */
+    class TurnOffFamily(
+        val pin: String?,
+        val clearSettings: Boolean,
+    ) : PinSubmit {
+        override fun toString(): String = "TurnOffFamily"
+    }
+
     /** Check the PIN as it is ([pin]) before a new one is asked for. */
     class CheckOld(
         val pin: String,

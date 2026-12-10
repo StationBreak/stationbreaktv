@@ -173,6 +173,8 @@
     <string name="guide_kids_cap_kids_channels">Channels 1 to 66: Tots and Kids.</string>
     <string name="guide_kids_cap_teens_channels">Channels 1 to 99: Tots, Kids and Teens.</string>
     <string name="guide_settings_change_pin">Change PIN</string>
+    <string name="guide_settings_remove_pin">Remove PIN</string>
+    <string name="guide_settings_turn_off_family">Turn off Family Mode</string>
     <!-- The one line under each Settings row that Family Mode switches off, and under the menu's About and Channels rows. -->
     <string name="guide_kids_locked">Turn off Family Mode first</string>
 
@@ -192,6 +194,8 @@
     <string name="guide_help_levelling">Keeps loud and quiet programmes closer in volume. Turn it off for the original sound.</string>
     <string name="guide_help_appearance">Dark for a dim room, Light for a bright one.</string>
     <string name="guide_help_screen_fit">Safe keeps text away from the edge on TVs that crop. Edge uses the whole screen.</string>
+    <string name="guide_help_remove_pin">Forget the PIN. Family Mode turns off, and your hours stay saved.</string>
+    <string name="guide_help_turn_off_family">Turn Family Mode off for good. It stays off until you turn it on again.</string>
     <string name="guide_help_change_pin">Change the PIN that guards Family Mode. You need the old one.</string>
     <string name="guide_help_sign_out">Signs this TV out of your server. Your channels are kept.</string>
     <string name="guide_help_crash_reports">Off unless you turn it on. If %1$s crashes it can send a technical report, not a copy of your library.</string>
@@ -204,18 +208,28 @@
     <string name="guide_help_url_text">stationbreak.tv/guide</string>
     <string name="guide_help_qr_spoken">QR code for the user guide. The address is stationbreak.tv slash guide.</string>
     <!-- What OK does on the Family Mode row, in the Settings sheet's hint row. -->
+    <string name="guide_hint_remove_pin">Remove</string>
+    <string name="guide_hint_choose">Choose</string>
     <string name="guide_hint_kids_set_pin">Set a PIN</string>
     <string name="guide_hint_kids_turn_on">Turn on</string>
     <string name="guide_hint_kids_turn_off">Turn off</string>
     <!-- The PIN pad over the Settings sheet: its title for each job, and what it asks for at each step. -->
     <string name="guide_pin_title_set">Set a PIN</string>
     <string name="guide_pin_title_turn_off">Turn off Family Mode</string>
+    <string name="guide_pin_title_remove">Remove PIN</string>
     <string name="guide_pin_title_change">Change PIN</string>
     <string name="guide_pin_title_cap">Change the Family Mode cap</string>
     <string name="guide_pin_prompt_current">Enter your PIN</string>
     <string name="guide_pin_prompt_new">Choose a 4-digit PIN</string>
     <string name="guide_pin_prompt_confirm">Enter it again to confirm</string>
     <!-- What the pad says after an answer. The PIN itself is never shown or read out. -->
+    <string name="guide_question_remove_title">Remove the PIN?</string>
+    <string name="guide_question_remove_text">Family Mode turns off and the PIN is forgotten. Your hours stay saved.</string>
+    <string name="guide_question_keep_pin">Keep PIN</string>
+    <string name="guide_question_off_title">Turn off Family Mode?</string>
+    <string name="guide_question_off_text">The TV stays unlocked, with no cap and no hours, until you turn Family Mode on again. Clearing also removes your hours and your PIN, and puts Channels up to back to Tots.</string>
+    <string name="guide_question_off_keep">Turn off, keep my settings</string>
+    <string name="guide_question_off_clear">Turn off and clear my settings</string>
     <string name="guide_pin_mismatch">The PINs did not match. Try again.</string>
     <plurals name="guide_pin_wrong">
         <item quantity="one">Wrong PIN. %1$d try left.</item>

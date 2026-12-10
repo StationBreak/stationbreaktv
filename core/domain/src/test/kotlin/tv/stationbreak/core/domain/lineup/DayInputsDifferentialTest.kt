@@ -242,6 +242,7 @@ class DayInputsDifferentialTest {
         val lineup = fixtures.first()
         val base = digest(lineup)
         assertNotEquals(base, digest(lineup.copy(useMyCollections = !lineup.useMyCollections)), "household")
+        assertNotEquals(base, days.inputsOf(lineup, null, 5_000L), "move marker")
         val basis = lineup.copy(curationBasis = CurationBasis(5_000L, setOf(LineupIds.starter("laughs")), true))
         assertNotEquals(base, digest(basis), "basis")
         assertNotEquals(digest(basis), digest(lineup.copy(curationBasis = CurationBasis(6_000L, emptySet(), true))))

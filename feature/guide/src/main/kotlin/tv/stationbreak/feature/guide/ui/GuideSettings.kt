@@ -64,6 +64,19 @@ internal enum class SettingsRow(
     ChangePin(RowKind.Action, R.string.guide_settings_change_pin),
 
     /**
+     * Forgets the PIN (#1296): a question first, then the PIN pad. Shown whenever a PIN is set, with Family Mode on
+     * too, as it is the way out of a lock; it turns Family Mode off for good as well.
+     */
+    RemovePin(RowKind.Action, R.string.guide_settings_remove_pin),
+
+    /**
+     * Turns Family Mode off for good (#1296), unlike the On/Off row's temporary unlock: a question (with the optional
+     * clearing of the settings), then the PIN pad when a PIN is set. Shown while Family Mode is set up and not yet off
+     * for good.
+     */
+    TurnOffFamily(RowKind.Action, R.string.guide_settings_turn_off_family),
+
+    /**
      * Hours of operation (#789, Pro): opens its screen over the sheet. Shown only with Pro ([isShown]); with Pro and
      * no PIN its screen asks for one first, and the Pro notice there is for a Pro that goes while the screen is open;
      * Kids Mode switches the row off, as it does the rows that could sidestep it.
@@ -110,6 +123,8 @@ internal enum class SettingsRow(
         when (this) {
             CrashReports -> values.crashReportsAvailable
             ChangePin -> values.kidsPinSet && !values.kidsOn
+            RemovePin -> values.kidsPinSet
+            TurnOffFamily -> !values.kidsExited && values.familySetUp
             Hours -> values.pro
             Pro -> values.offer is ProOffer.Support || values.storeAvailable || values.pro
             else -> true
@@ -146,7 +161,14 @@ internal enum class SettingsGroup(
     Playback(R.string.guide_settings_group_playback, listOf(SettingsRow.ChannelChange, SettingsRow.VolumeLevelling)),
     Kids(
         R.string.guide_settings_group_kids,
-        listOf(SettingsRow.KidsMode, SettingsRow.KidsCap, SettingsRow.ChangePin, SettingsRow.Hours),
+        listOf(
+            SettingsRow.KidsMode,
+            SettingsRow.KidsCap,
+            SettingsRow.ChangePin,
+            SettingsRow.RemovePin,
+            SettingsRow.TurnOffFamily,
+            SettingsRow.Hours,
+        ),
     ),
     Library(R.string.guide_settings_group_library, listOf(SettingsRow.Libraries, SettingsRow.SyncNow)),
     Account(R.string.guide_settings_group_account, listOf(SettingsRow.Pro, SettingsRow.SignOut)),
@@ -166,6 +188,8 @@ internal data class SettingsValues(
     val kidsOn: Boolean = false,
     /** A Kids Mode PIN is set. */
     val kidsPinSet: Boolean = false,
+    /** Family Mode was turned off for good (#1296): the lock reads off and stays so until it is turned on again. */
+    val kidsExited: Boolean = false,
     /** How far up the channel numbers Family Mode reaches (#993): its own row (#1151), Left and Right move it. */
     val kidsCap: KidsCap = KidsCap.DEFAULT,
     /** The stored lock has been read; until then [kidsOn] is true (closed) and only the row's words say unknown. */
@@ -178,7 +202,10 @@ internal data class SettingsValues(
     val offer: ProOffer = ProOffer.Store,
     /** The store can be bought from (#99): without it a Store offer has no Pro row at all. */
     val storeAvailable: Boolean = false,
-)
+) {
+    /** Family Mode is set up (#1296): a PIN, the lock on, or hours stored that a turn-off would put away. */
+    val familySetUp: Boolean get() = kidsPinSet || kidsOn || hours.periods.isNotEmpty()
+}
 
 /**
  * The Settings sheet while it is open: the [row] under the D-pad, and what it shows over the guide, the sheet staying
@@ -193,13 +220,15 @@ internal data class SettingsPanel(
     val pin: PinEntry? = null,
     val reset: PinReset? = null,
     val hours: HoursScreen? = null,
+    /** The question before Remove PIN or Turn off Family Mode (#1296), over the sheet. */
+    val question: FamilyQuestion? = null,
     /** The Pro screen (purchase, or Support) shows over the sheet (#99). */
     val proShown: Boolean = false,
     /** The user guide's QR screen shows over the sheet (#1105); the guide draws it and its keys are [guideKey]'s. */
     val guideShown: Boolean = false,
 ) {
     /** The hours screen or the user guide's QR screen, which the guide draws itself, has the keys. */
-    val ownsKeys: Boolean get() = hours != null || guideShown
+    val ownsKeys: Boolean get() = hours != null || guideShown || question != null
 
     /** A screen over the guide has the keys. */
     val covered: Boolean get() = librariesShown || signOutShown || proShown
@@ -371,6 +400,10 @@ private fun SettingsPanel.selected(values: SettingsValues): SettingsStep =
 
         row == SettingsRow.ChangePin -> SettingsStep(copy(pin = PinEntry.start(PinPurpose.Change)))
 
+        row == SettingsRow.RemovePin -> SettingsStep(copy(question = FamilyQuestion(FamilyAsk.RemovePin)))
+
+        row == SettingsRow.TurnOffFamily -> SettingsStep(copy(question = FamilyQuestion(FamilyAsk.TurnOff)))
+
         row == SettingsRow.Hours -> SettingsStep(copy(hours = HoursScreen()))
 
         row == SettingsRow.Pro -> SettingsStep(copy(proShown = true))
@@ -403,5 +436,10 @@ private fun SettingsPanel.moved(
     values: SettingsValues,
 ): SettingsPanel {
     val rows = SettingsRow.entries.filter { it.isShown(values) }
-    return copy(row = rows[(rows.indexOf(row) + by).coerceIn(0, rows.lastIndex)])
+    val at = rows.indexOf(row).takeIf { it >= 0 } ?: rows.indexOfLast { it.ordinal < row.ordinal }
+    return copy(row = rows[(at + by).coerceIn(0, rows.lastIndex)])
 }
+
+/** The row the sheet draws the D-pad on: [row], or the one before it when it has gone (Remove PIN, once done). */
+internal fun SettingsRow.orNearest(values: SettingsValues): SettingsRow =
+    if (isShown(values)) this else SettingsRow.entries.last { it.ordinal < ordinal && it.isShown(values) }

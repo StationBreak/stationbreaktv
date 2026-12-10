@@ -16,7 +16,7 @@ class FormatVersionGateTest {
 
     @Test
     fun aNewerVersionNeedsAnUpdateEvenWhenTheBodyIsUnreadable() {
-        assertEquals(RulesResult.UpdateRequired(6), read("6"))
+        assertEquals(RulesResult.UpdateRequired(8), read("8"))
         assertEquals(RulesResult.UpdateRequired(2147483647), read("2147483647"))
         assertEquals(RulesResult.UpdateRequired(4294967296), read("4294967296"))
     }
@@ -28,8 +28,8 @@ class FormatVersionGateTest {
 
     @Test
     fun aNewerVersionWithAValidBodyIsNotReadAnyFurther() {
-        val text = minimalRules().with("formatVersion", JsonPrimitive(6)).with("somethingNew", "x").text()
-        assertEquals(RulesResult.UpdateRequired(6), RulesReader.read(text))
+        val text = minimalRules().with("formatVersion", JsonPrimitive(8)).with("somethingNew", "x").text()
+        assertEquals(RulesResult.UpdateRequired(8), RulesReader.read(text))
     }
 
     @Test
@@ -67,9 +67,13 @@ class FormatVersionGateTest {
     }
 
     @Test
-    fun theSupportedVersionIsFive() {
-        assertEquals(5L, RulesLimits.SUPPORTED_FORMAT_VERSION)
+    fun theSupportedVersionIsSeven() {
+        assertEquals(7L, RulesLimits.SUPPORTED_FORMAT_VERSION)
+        assertEquals(7, FairWalk.FORMAT_VERSION)
+        assertIs<RulesResult.Ok>(RulesReader.read(minimalRules().with("formatVersion", JsonPrimitive(7)).text()))
         assertEquals(5, SpreadDayEnd.FORMAT_VERSION)
+        assertEquals(6, CuratedAcrossDays.FORMAT_VERSION)
+        assertIs<RulesResult.Ok>(RulesReader.read(minimalRules().with("formatVersion", JsonPrimitive(6)).text()))
         assertIs<RulesResult.Ok>(RulesReader.read(minimalRules().with("formatVersion", JsonPrimitive(5)).text()))
         assertIs<RulesResult.Ok>(RulesReader.read(minimalRules().with("formatVersion", JsonPrimitive(4)).text()))
         assertIs<RulesResult.Ok>(RulesReader.read(minimalRules().with("formatVersion", JsonPrimitive(3)).text()))
@@ -116,9 +120,77 @@ class FormatVersionGateTest {
     }
 
     @Test
-    fun aVersion6FileIsNewer() {
-        val text = minimalRules().with("formatVersion", JsonPrimitive(6)).text()
-        assertEquals(RulesResult.UpdateRequired(6), RulesReader.read(text))
+    fun aVersion8FileIsNewer() {
+        val text = minimalRules().with("formatVersion", JsonPrimitive(8)).text()
+        assertEquals(RulesResult.UpdateRequired(8), RulesReader.read(text))
+    }
+
+    // Version 6 (curated passes) is a behaviour version too: the fields of version 5 and nothing more.
+    @Test
+    fun aVersion6FileIsReadHeldAndWrittenAt6() {
+        val curated = obj("mode" to JsonPrimitive("curated"), "pairUpToMinutes" to JsonPrimitive(40))
+        val text =
+            minimalRules()
+                .with("formatVersion", JsonPrimitive(6))
+                .with("ordering", curated)
+                .with("futureField", "x")
+                .text()
+        val rules = readOk(text)
+        assertEquals(6, rules.formatVersion)
+        assertEquals(3, rules.requiredVersion, "requiredVersion never reports 6")
+        assertEquals(6, rules.writeVersion, "a 6 file is never written lower")
+        assertTrue(rules.spreadsDayEnd, "6 keeps the spread day end")
+        assertTrue(rules.matchesStudiosByFold2, "6 keeps studio fold 2")
+        assertEquals(setOf("futureField"), rules.extras.keys)
+        val written = RulesWriter.write(rules)
+        assertEquals(6, readOk(written).formatVersion)
+        assertEquals(written, RulesWriter.write(readOk(written)), "byte for byte")
+    }
+
+    @Test
+    fun aVersion6FileKnowsExactlyTheFieldsOfVersion5() {
+        assertEquals(RulesVocabulary.topLevel(5), RulesVocabulary.topLevel(6))
+        assertEquals(RulesVocabulary.ordering(5), RulesVocabulary.ordering(6))
+        assertEquals(RulesVocabulary.filters(5), RulesVocabulary.filters(6))
+        assertEquals(RulesVocabulary.filterRuntime(5), RulesVocabulary.filterRuntime(6))
+    }
+
+    // ADR-0035: an edit never writes 7 from a lower file (the move does, once, through the move test); new rules are
+    // written at 7.
+    @Test
+    fun anEditNeverWritesSevenFromALowerVersionButNewRulesAreAt7() {
+        for (version in 1..6) {
+            val rules = readOk(minimalRules().with("formatVersion", JsonPrimitive(version)).text())
+            assertTrue(rules.writeVersion <= version, "a $version file is not written higher than $version")
+            assertTrue(rules.writeVersion(previousVersion = version) < 7)
+            assertEquals(7, rules.newRulesWriteVersion(previousVersion = version), "a copy of a $version file")
+            val six = rules.newRulesWriteVersion(previousVersion = version, format7Gate = false)
+            assertEquals(6, six, "the format 7 gate shut")
+            val five = rules.newRulesWriteVersion(previousVersion = version, format6Gate = false, format7Gate = false)
+            assertEquals(maxOf(5, version.takeIf { it >= 6 } ?: 5), five, "both gates shut, a 6 file is never lowered")
+        }
+        assertEquals(7, readOk(minimalRules().text()).newRulesWriteVersion(previousVersion = null), "new rules")
+        val seven = readOk(minimalRules().with("formatVersion", JsonPrimitive(7)).text())
+        assertEquals(7, seven.newRulesWriteVersion(previousVersion = 7), "a copy of a 7 file keeps 7")
+        val shut = seven.newRulesWriteVersion(previousVersion = 7, format7Gate = false)
+        assertEquals(7, shut, "a 7 file is never lowered")
+        assertEquals(7, seven.writeVersion(previousVersion = 7))
+    }
+
+    // Version 7 (the fair curated walk) is a behaviour version too: the fields of version 5 and nothing more.
+    @Test
+    fun aVersion7FileKnowsExactlyTheFieldsOfVersion5AndIsWrittenAt7() {
+        assertEquals(RulesVocabulary.topLevel(5), RulesVocabulary.topLevel(7))
+        assertEquals(RulesVocabulary.ordering(5), RulesVocabulary.ordering(7))
+        assertEquals(RulesVocabulary.filters(5), RulesVocabulary.filters(7))
+        assertEquals(RulesVocabulary.filterRuntime(5), RulesVocabulary.filterRuntime(7))
+        val curated = obj("mode" to JsonPrimitive("curated"))
+        val rules = readOk(minimalRules().with("formatVersion", JsonPrimitive(7)).with("ordering", curated).text())
+        assertEquals(3, rules.requiredVersion, "requiredVersion never reports 7")
+        assertEquals(7, rules.writeVersion, "a 7 file is never written lower")
+        assertTrue(rules.spreadsDayEnd && rules.matchesStudiosByFold2, "7 keeps what 5 does")
+        val written = RulesWriter.write(rules)
+        assertEquals(written, RulesWriter.write(readOk(written)), "byte for byte")
     }
 
     @Test

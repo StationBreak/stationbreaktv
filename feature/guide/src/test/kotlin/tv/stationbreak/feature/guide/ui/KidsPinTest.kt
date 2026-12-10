@@ -352,7 +352,9 @@ class KidsPinTest {
         assertEquals(SettingsRow.KidsCap, SettingsPanel(SettingsRow.KidsMode).press(Key.DirectionDown, on).panel?.row)
         // The Cap row is the row above Libraries (Hours is there only with Pro): Change PIN is not
         // a stop while it is on, but is one when it is off.
-        assertEquals(SettingsRow.Libraries, SettingsPanel(SettingsRow.KidsCap).press(Key.DirectionDown, on).panel?.row)
+        assertEquals(SettingsRow.RemovePin, SettingsPanel(SettingsRow.KidsCap).press(Key.DirectionDown, on).panel?.row)
+        val past = SettingsPanel(SettingsRow.TurnOffFamily).press(Key.DirectionDown, on)
+        assertEquals(SettingsRow.Libraries, past.panel?.row)
         val toChange = SettingsPanel(SettingsRow.KidsCap).press(Key.DirectionDown, offWithPin)
         assertEquals(SettingsRow.ChangePin, toChange.panel?.row)
     }

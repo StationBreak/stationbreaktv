@@ -742,7 +742,7 @@ private val generalBand: List<Recipe> =
                 filters(
                     genres = COMEDY_TWIST_GENRES,
                     kind = FilterKind.Episode,
-                    maxRuntime = 35,
+                    maxRuntime = 45,
                     notGenres = listOf("Animation"),
                 ),
             format = FormatPromise.ShortSeries,

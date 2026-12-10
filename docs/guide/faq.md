@@ -5,7 +5,7 @@ Yes. The app plays your own media from your own Jellyfin server (12.0 or later).
 [Set up your server](server-setup.md).
 
 **Does it need the internet?**
-It needs to reach your Jellyfin server and nothing else. A server on your home network is enough.
+To watch, it only needs to reach your Jellyfin server. A server on your home network is enough. The Amazon version also contacts Amazon's store for the optional Pro purchase.
 
 **Can I pause, or catch the start of a show I tuned in to late?**
 Yes. Tuning in joins whatever is on, part-way through, but you can pause, go back as far as the start of the show
@@ -25,6 +25,12 @@ In the guide, open the menu and choose **Settings → Family Mode**. The first t
 after that it turns on at once, and turning it off needs the PIN. While it is on, Channels, Libraries, Update library and
 Sign out stay shut until you turn it off. See [Mature content and Family Mode](mature-content.md#turning-it-on-and-off).
 
+**How do I get rid of the PIN, or turn Family Mode off completely?**
+In **Settings**, choose **Remove PIN** to forget the PIN, or **Turn off Family Mode** to leave it off for good (the
+**Family Mode** row set to Off is only a temporary unlock, and Family Mode comes back after 2 hours without a key press).
+Both ask for the PIN. **Turn off Family Mode** can also clear your hours and PIN. Lineup corrections are separate and stay
+in effect. See [Mature content and Family Mode](mature-content.md#turning-it-on-and-off).
+
 **I forgot my Family Mode PIN.**
 On the PIN pad, choose **Forgot PIN?**. The TV shows a code: a server administrator approves it with Quick Connect in
 Jellyfin, and the PIN is cleared and Family Mode turned off. See
@@ -36,7 +42,7 @@ overrides the hours. The TV follows the schedule, and the PIN always gets you pa
 [Hours of operation](mature-content.md#hours-of-operation-pro).
 
 **Can Family Mode show more than the Tots channels?**
-Yes. On the **Cap** row in Settings, right under **Family Mode**, press Left or Right to choose how far it reaches:
+Yes. On the **Channels up to** row in Settings, right under **Family Mode**, press Left or Right to choose how far it reaches:
 Tots (channels 1 to 33), Kids (1 to 66) or Teens (1 to 99). While Family Mode is on, changing it asks for the PIN. See
 [Choosing how far it reaches](mature-content.md#choosing-how-far-it-reaches).
 
@@ -58,12 +64,13 @@ The certificate is probably from a private certificate authority, which the app 
 [What doesn't work](certificates.md#what-doesnt-work).
 
 **Does the app collect data about me?**
-No. It talks only to your Jellyfin server, with one optional exception: a build that has crash reports turned
-on (they are off until you turn them on) can send a crash report to the developer. See [Privacy](privacy.md).
+No. It talks to your Jellyfin server, and the Amazon version talks to Amazon's store for the optional Pro purchase.
+Crash reports are a separate, optional exception: they are off until you turn them on, and only then can the app
+send a crash report to the developer. See [Privacy](privacy.md).
 
 **Is StationBreak free? What does Pro add?**
-The app is free, with the channels it builds for you and up to 5 of your own. Pro, a one-time purchase that comes after
-the free app, adds changing the lineup (switching built-in channels on or off, hiding, renumbering, reset) and more
+The app is free, with the channels it builds for you and up to 5 of your own. Pro is an optional one-time purchase in
+the Amazon Appstore version. It adds changing the lineup (switching built-in channels on or off, hiding, renumbering, reset) and more
 than 5 channels of your own. See [Free and Pro](free-and-pro.md).
 
 **Where can I buy Pro? What if I get a refund?**

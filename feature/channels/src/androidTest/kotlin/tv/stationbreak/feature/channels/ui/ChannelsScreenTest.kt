@@ -75,7 +75,6 @@ import tv.stationbreak.core.domain.lineup.ChannelSummary
 import tv.stationbreak.core.domain.lineup.ChannelTiming
 import tv.stationbreak.core.domain.lineup.FakeReadiness
 import tv.stationbreak.core.domain.lineup.FakeSchedule
-import tv.stationbreak.core.domain.lineup.FamilyTier
 import tv.stationbreak.core.domain.lineup.HeldTitle
 import tv.stationbreak.core.domain.lineup.HiddenReason
 import tv.stationbreak.core.domain.lineup.HomeShows

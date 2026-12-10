@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /**
@@ -33,6 +34,7 @@ class SchedulerSettingsTest {
         runtimeFilter: RuntimeFilter? = null,
         curated: CuratedTuning? = tuning.takeIf { orderingMode == OrderingMode.Curated },
         leftover: LeftoverPolicy = LeftoverPolicy.Gather,
+        curatedPolicy: CuratedPolicy = CuratedPolicy.PerDay,
     ) = SchedulerSettings(
         orderingMode = orderingMode,
         seed = seed,
@@ -48,6 +50,7 @@ class SchedulerSettingsTest {
         runtimeFilter = runtimeFilter,
         curated = curated,
         leftover = leftover,
+        curatedPolicy = curatedPolicy,
     )
 
     private fun rejects(build: () -> SchedulerSettings) {
@@ -62,6 +65,18 @@ class SchedulerSettingsTest {
             val caps = if (mode == OrderingMode.Rotation) Caps(3, 1) else null
             settings(mode, caps = caps, curated = null)
             rejects { settings(mode, caps = caps, curated = tuning) }
+        }
+    }
+
+    @Test
+    fun passesAreForTheCuratedOrderOnlyAndPartOfEquality() {
+        val passes = settings(OrderingMode.Curated, curatedPolicy = CuratedPolicy.Passes)
+        assertEquals(CuratedPolicy.PerDay, settings(OrderingMode.Curated).curatedPolicy)
+        assertNotEquals(settings(OrderingMode.Curated), passes)
+        assertEquals(passes, settings(OrderingMode.Curated, curatedPolicy = CuratedPolicy.Passes))
+        for (mode in OrderingMode.entries.filter { it != OrderingMode.Curated }) {
+            val caps = if (mode == OrderingMode.Rotation) Caps(3, 1) else null
+            rejects { settings(mode, caps = caps, curated = null, curatedPolicy = CuratedPolicy.Passes) }
         }
     }
 
@@ -144,7 +159,7 @@ class SchedulerSettingsTest {
 
     @Test
     fun theTypeHasNoDefaults() {
-        // Every constructor parameter is required: the only way to build one is to name all fourteen fields.
+        // Every constructor parameter is required: the only way to build one is to name all fifteen fields.
         val s = settings()
         assertEquals(
             SchedulerSettings(
@@ -162,6 +177,7 @@ class SchedulerSettingsTest {
                 null,
                 null,
                 LeftoverPolicy.Gather,
+                CuratedPolicy.PerDay,
             ),
             s,
         )

@@ -161,7 +161,7 @@ class DayBuildEquivalenceTest {
         val scheduled =
             days.scheduled(lineup, NOON.toEpochMilliseconds(), null).map { s ->
                 val onLeftovers = s.channel.source is ChannelSource.Leftovers
-                if (onLeftovers) Scheduled(s.channel, s.settings, s.n + shift++ % 2) else s
+                if (onLeftovers) Scheduled(s.channel, s.settings, s.n + shift++ % 2, moveMarkerMs = null) else s
             }
         val leftoversCutoffs = scheduled.filter { it.channel.source is ChannelSource.Leftovers }.map { it.cutoffMs }
         assertEquals(2, leftoversCutoffs.distinct().size, "the leftovers sit on two cut-offs")

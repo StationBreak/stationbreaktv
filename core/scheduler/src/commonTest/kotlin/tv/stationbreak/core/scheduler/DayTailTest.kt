@@ -6,6 +6,7 @@ import tv.stationbreak.core.model.OrderingMode
 import tv.stationbreak.core.model.schedule.ScheduleBlock
 import tv.stationbreak.core.model.schedule.ScheduleContent
 import tv.stationbreak.core.model.schedule.SchedulerSettings
+import tv.stationbreak.core.model.schedule.TitleKeeps
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,7 +25,7 @@ class DayTailTest {
         aired: Set<CanonicalId> = emptySet(),
         items: List<tv.stationbreak.core.model.schedule.ScheduleItem> = pool,
         s: SchedulerSettings = settings,
-    ) = layoutTail(s, items, n, noFilms(), noWeights(), from, aired, emptyList())
+    ) = layoutTail(s, items, n, noFilms(), noWeights(), from, aired, emptyList(), TitleKeeps.NONE)
 
     private fun ids(blocks: List<ScheduleBlock>): List<CanonicalId> =
         blocks.map { it.content }.filterIsInstance<ScheduleContent.Program>().map { it.itemId }
@@ -78,10 +79,23 @@ class DayTailTest {
         val from = dayStart + MS_HOUR
         val past = listOf(PastAiring(pool[0], from))
         assertFailsWith<IllegalArgumentException> {
-            layoutTail(settings, pool, n, noFilms(), noWeights(), from, emptySet(), past)
+            layoutTail(settings, pool, n, noFilms(), noWeights(), from, emptySet(), past, TitleKeeps.NONE)
         }
         val aired = setOf(pool[0].id)
-        assertEquals(tail(from, aired), layoutTail(settings, pool, n, noFilms(), noWeights(), from, aired, past))
+        assertEquals(
+            tail(from, aired),
+            layoutTail(
+                settings,
+                pool,
+                n,
+                noFilms(),
+                noWeights(),
+                from,
+                aired,
+                past,
+                TitleKeeps.NONE,
+            ),
+        )
     }
 
     @Test

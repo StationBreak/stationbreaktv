@@ -7,6 +7,7 @@ import tv.stationbreak.core.model.schedule.ScheduleBlock
 import tv.stationbreak.core.model.schedule.ScheduleContent
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.SchedulerSettings
+import tv.stationbreak.core.model.schedule.TitleKeeps
 import tv.stationbreak.core.model.schedule.TitleWeights
 
 /**
@@ -23,6 +24,10 @@ import tv.stationbreak.core.model.schedule.TitleWeights
  * that have not aired. Breaks are planned over `[fromMs, epochEnd(n))` only. Version 1 to 4 days ignore it, and a
  * caller may pass an empty list for them.
  *
+ * [periodKeeps] are the trim window's keeps of the day: a curated tail that plays passes (see
+ * `CuratedPolicy.playsPasses`) works out the period from them as the built day does, so a caller that repairs a day
+ * built with keeps must pass the same ones. They do not window [pool].
+ *
  * The two describe the same airings: [aired] is the IDs the leave-out rule reads, and [pastAirings] the ones the
  * caller could resolve to items, with their ends. So every ID of [pastAirings] must be in [aired]
  * ([IllegalArgumentException] otherwise). [aired] may hold more: an airing whose item could not be resolved, or one a
@@ -38,14 +43,21 @@ fun layoutTail(
     fromMs: Long,
     aired: Set<CanonicalId>,
     pastAirings: List<PastAiring>,
+    periodKeeps: TitleKeeps,
 ): List<ScheduleBlock> {
     val start = Epochs.epochStart(settings, n)
     val end = start + settings.epochMs
     require(fromMs in start..end) { "Time $fromMs is outside day $n [$start, $end]" }
     require(pastAirings.all { it.item.id in aired }) { "Every past airing must be in aired" }
     val groups = GroupRules(films, weights)
-    val full = Timeline.cycle(settings, pool, Epochs.seedN(settings.seed, n), groups)
-    val cycle = full.filterNot { run -> run.items.all { it.id in aired } }.ifEmpty { full }
+    val passes = CuratedPasses.of(settings, pool, n, groups, periodKeeps)
+    val cycle =
+        if (passes != null) {
+            passTail(passes, aired, pastAirings)
+        } else {
+            val full = Timeline.cycle(settings, pool, Epochs.seedN(settings.seed, n), groups)
+            full.filterNot { run -> run.items.all { it.id in aired } }.ifEmpty { full }
+        }
     return when {
         fromMs == end -> {
             emptyList()
@@ -56,10 +68,36 @@ fun layoutTail(
         }
 
         else -> {
-            val startRun = Timeline.startRun(settings, cycle, fromMs)
-            Timeline.layout(settings, cycle, startRun, fromMs, end, groups, pastAirings).blocks
+            // A version 6 tail is the pass rotated to the day's own start run, so it starts at run 0.
+            val startRun = if (passes != null) 0 else Timeline.startRun(settings, cycle, fromMs)
+            val layout = Timeline.layout(settings, cycle, startRun, fromMs, end, groups, pastAirings, passes != null)
+            layout.blocks
         }
     }
+}
+
+/**
+ * The cycle of a version 6 tail: the pass cycle rotated to the day's own start run, with the aired runs removed by
+ * count. `count(x)` is the larger of the airings of `x` in [pastAirings] and 1 when `x` is in [aired]; a run goes when
+ * every item has a count above 0, and takes one from each, so a later weight copy of an aired title stays. When every
+ * run went, the whole rotated cycle stays.
+ */
+internal fun passTail(
+    passes: CuratedPasses.Plan,
+    aired: Set<CanonicalId>,
+    pastAirings: List<PastAiring>,
+): List<Run> {
+    val rotated = passes.cycle.drop(passes.startRun) + passes.cycle.take(passes.startRun)
+    val counts = HashMap<CanonicalId, Int>()
+    for (past in pastAirings) counts[past.item.id] = (counts[past.item.id] ?: 0) + 1
+    for (id in aired) counts[id] = maxOf(counts[id] ?: 0, 1)
+    val kept =
+        rotated.filterNot { run ->
+            val gone = run.items.all { (counts[it.id] ?: 0) > 0 }
+            if (gone) for (item in run.items) counts[item.id] = checkNotNull(counts[item.id]) - 1
+            gone
+        }
+    return kept.ifEmpty { rotated }
 }
 
 /**

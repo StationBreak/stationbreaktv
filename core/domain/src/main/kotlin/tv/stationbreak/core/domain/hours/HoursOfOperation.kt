@@ -42,17 +42,20 @@ enum class HoursEdit {
 /**
  * The level that applies now, from the schedule's [period] level (null: no period, or the feature is inert) and the
  * Kids lock [lock] (ADR-0033). While the PIN has unlocked the TV (lock off with a PIN set) the PIN overrides the
- * period: grown-up access, for as long as the lock stays off (the idle fallback turns it on again). Otherwise the
- * more restrictive of the period and the lock's own cap wins; a lock that is off is no limit.
+ * period: grown-up access, for as long as the lock stays off (the idle fallback turns it on again). A lock that is off
+ * with no PIN, or that was turned off for good (#1296, [KidsLockState.exited]), leaves the schedule inert: nobody could
+ * override a period then, so none applies (the schedule stays stored). Otherwise the more restrictive of the period
+ * and the lock's own cap wins; a lock that is off is no limit.
  */
 fun effectiveAudience(
     period: AudienceLevel?,
     lock: KidsLockState,
 ): AudienceLevel {
     val unlocked = !lock.enabled && lock.pinSet
+    val inert = !lock.enabled && (!lock.pinSet || lock.exited)
     val lockLevel = if (lock.enabled) lock.cap.level() else AudienceLevel.Adult
     return when {
-        period == null -> lockLevel
+        period == null || inert -> lockLevel
         unlocked -> AudienceLevel.Adult
         else -> period.moreRestrictive(lockLevel)
     }
@@ -104,6 +107,18 @@ class HoursOfOperation(
                     HoursEdit.Unavailable
                 }
             }
+        }
+
+    /**
+     * Deletes the stored schedule (#1296, "also clear my settings"): no Pro or PIN is needed, as it only ever removes
+     * a limit that is already inert. False when it could not be written; then nothing changed.
+     */
+    suspend fun clear(): Boolean =
+        try {
+            store.save(HoursSchedule.EMPTY)
+            true
+        } catch (_: IOException) {
+            false
         }
 
     /**

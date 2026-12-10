@@ -13,6 +13,7 @@ import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.ScheduleItemKind
+import tv.stationbreak.core.model.schedule.TitleKeeps
 import tv.stationbreak.core.model.schedule.TitleWeights
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -370,19 +371,17 @@ class ChannelHoldingsTest {
     }
 
     @Test
-    fun aDayFromAFormatSevenFileHasNoHomesAndSaysNothingOfThem() {
+    fun aDayFromAFileThatKeptNoHomesHasNoHomesAndSaysNothingOfThem() {
         val days = LineupDays(TestCatalog)
         val noon = NOON.toEpochMilliseconds()
         val lineup = CuratedLibrary.lineup()
         val scheduled = days.scheduled(lineup, noon, null)
-        val store = MemoryDayStore()
-        val persisted = PersistedDays(store, "app-1", {}, PersistedDays.HOLDS)
-        val key = persisted.keyOf(ACCOUNT, LIBRARIES, 1L, 0, days.inputsOf(lineup, null), 1, scheduled)
-        // The weights a v7 file kept and a curated day reads back; the homes it never had.
-        val keyOfFile = DaysV7Fixture.keyFor(key)
-        store.files[ACCOUNT to PersistedDays.nameOf(keyOfFile)] = DaysV7Fixture.bytes
-
-        val restored = checkNotNull(runBlocking { persisted.load(ACCOUNT, keyOfFile, scheduled, days::restore) })
+        // A day restored with the homes unknown: what a file of format 7 gave (no file of it is read any more).
+        val restored =
+            days.curatedDays(lineup, noon).map { day ->
+                val s = scheduled.first { it.channel.id == day.channel.id }
+                days.restore(s, day.pool, day.films, day.hidden, day.weights, null, TitleKeeps.NONE)
+            }
 
         assertTrue(restored.all { it.homed == null })
         val laughs = restored.first { it.channel.id == CuratedLibrary.laughsId }

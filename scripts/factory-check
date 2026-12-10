@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
+#
+# The Factory pre-push gate: scripts/factory-check <base> <tip>. Runs, stopping at the first failure:
+#   1. the vendored Factory files match their lock (factory-sync --check)
+#   2. gitleaks over <base>..<tip>
+#   3. Spotless, including the build-logic included build
+#   4. detekt and unit tests of the Gradle modules the change touches, in one Gradle invocation
+# A change that touches no module, no build-logic, gradle/, gradle.properties, config/ or *.kts skips 3 and 4.
+# Sourced (by factory-check.test.sh), it only defines factory_check_tasks and leaves the caller's shell options alone.
+
+# Prints the Gradle tasks for steps 3 and 4 on one line, or nothing for a change that needs no Gradle.
+factory_check_tasks() { # <base> <tip>
+  local base="$1" tip="$2" files path dir module plugins build_wide=false amazon=false
+  # Three dots: the branch's own changes. --no-renames lists a moved file's old path too, so its old module is checked.
+  files="$(git -c core.quotePath=false diff --name-only --no-renames "$base...$tip")"
+  local modules=()
+  while IFS= read -r path; do
+    [ -n "$path" ] || continue
+    case "$path" in
+      build-logic/* | gradle/* | config/* | gradle.properties | *.kts) build_wide=true ;;
+    esac
+    case "$path" in app/src/amazon*/* | app/src/testAmazon*/*) amazon=true ;; esac
+    # Dot-directories (.github fixtures carry their own build files) are not modules.
+    case "$path" in .*) continue ;; esac
+    dir="$(dirname "$path")"
+    # The deepest ancestor holding a build.gradle.kts, read from the tip so deleted files still map.
+    while [ "$dir" != "." ] && ! git cat-file -e "$tip:$dir/build.gradle.kts" 2>/dev/null; do dir="$(dirname "$dir")"; done
+    case "$dir" in . | build-logic | build-logic/*) continue ;; esac
+    modules+=("$dir")
+  done <<<"$files"
+
+  local tasks=()
+  if [ "${#modules[@]}" -gt 0 ] || [ "$build_wide" = true ]; then
+    tasks+=(spotlessCheck :build-logic:convention:spotlessCheck)
+  fi
+  # Modules with none of the four convention plugins (the benchmark and security test modules) add nothing here.
+  while IFS= read -r dir; do
+    [ -n "$dir" ] || continue
+    module=":${dir//\//:}"
+    plugins="$(git show "$tip:$dir/build.gradle.kts")"
+    case "$plugins" in
+      *stationbreak.android-lib*) tasks+=("$module:detektDebug" "$module:detektDebugUnitTest" "$module:testDebugUnitTest") ;;
+      # The app has the amazon and github flavors; github (the debug build CI's device tests use) always runs, amazon when its sources change.
+      *stationbreak.android-app*)
+        tasks+=("$module:detektGithubDebug" "$module:detektGithubDebugUnitTest" "$module:testGithubDebugUnitTest")
+        if [ "$amazon" = true ]; then
+          tasks+=("$module:detektAmazonDebug" "$module:detektAmazonDebugUnitTest" "$module:testAmazonDebugUnitTest")
+        fi
+        ;;
+      *stationbreak.kmp-lib*) tasks+=("$module:jvmTest" "$module:detekt" "$module:detektMainJvm" "$module:detektTestJvm") ;;
+      *stationbreak.jvm-lib*) tasks+=("$module:detekt" "$module:test") ;;
+    esac
+  done < <(printf '%s\n' "${modules[@]+"${modules[@]}"}" | sort -u)
+  echo "${tasks[*]+"${tasks[*]}"}"
+}
+
+factory_check_main() { # <base> <tip>
+  local base="${1:?usage: factory-check <base> <tip>}" tip="${2:?usage: factory-check <base> <tip>}" tasks
+  cd "$(git rev-parse --show-toplevel)"
+  .claude/factory/bin/factory-sync --check
+  .claude/factory/bin/factory-gitleaks "$base" "$tip"
+  tasks="$(factory_check_tasks "$base" "$tip")"
+  if [ -z "$tasks" ]; then
+    echo "factory-check: no module or build change, Gradle skipped"
+    return 0
+  fi
+  case "$tasks" in
+    *Debug*)
+      if [ -z "${ANDROID_HOME:-}${ANDROID_SDK_ROOT:-}" ]; then
+        echo "factory-check: ANDROID_HOME is not set to an Android SDK, and Android modules changed. Install the SDK and set ANDROID_HOME." >&2
+        return 1
+      fi
+      ;;
+  esac
+  # shellcheck disable=SC2086 # the task list is words
+  nice ./gradlew --max-workers=4 $tasks
+}
+
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+  set -euo pipefail
+  factory_check_main "$@"
+fi

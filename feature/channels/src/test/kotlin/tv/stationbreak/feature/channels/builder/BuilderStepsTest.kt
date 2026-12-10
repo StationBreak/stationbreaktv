@@ -4,21 +4,15 @@
 package tv.stationbreak.feature.channels.builder
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import tv.stationbreak.core.domain.LibraryAccount
-import tv.stationbreak.core.domain.TitleHit
-import tv.stationbreak.core.domain.TitleKind
 import tv.stationbreak.core.domain.lineup.BandNeeded
 import tv.stationbreak.core.domain.lineup.FamilyTier
 import tv.stationbreak.core.domain.lineup.builder.BuildRefusal
 import tv.stationbreak.core.domain.lineup.builder.BuildResult
-import tv.stationbreak.core.domain.lineup.builder.CatalogPicker
-import tv.stationbreak.core.domain.lineup.builder.ChannelPreview
 import tv.stationbreak.core.domain.lineup.builder.DraftProblem
 import tv.stationbreak.core.domain.lineup.builder.DraftSource
 import tv.stationbreak.core.domain.lineup.builder.KeptItem
@@ -26,11 +20,8 @@ import tv.stationbreak.core.domain.lineup.builder.KeptOrder
 import tv.stationbreak.core.domain.lineup.builder.KeptSettings
 import tv.stationbreak.core.domain.lineup.builder.Listed
 import tv.stationbreak.core.domain.lineup.builder.OpenResult
-import tv.stationbreak.core.domain.lineup.builder.PickerEntry
 import tv.stationbreak.core.domain.lineup.builder.PlayOrder
-import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ChannelId
-import tv.stationbreak.core.model.Seed
 import tv.stationbreak.feature.channels.PanelMove.Down
 import tv.stationbreak.feature.channels.PanelMove.Left
 import tv.stationbreak.feature.channels.PanelMove.Right

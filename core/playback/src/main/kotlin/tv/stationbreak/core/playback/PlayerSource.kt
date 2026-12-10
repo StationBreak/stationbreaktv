@@ -116,6 +116,8 @@ data class PlayerSource(
     val warmKey: String? = null,
     val levelKey: String? = null,
     val fileFacts: String? = null,
+    /** The library item this source was resolved for. Not shown by [toString]. Used to reuse an early prepare. */
+    val itemKey: String? = null,
 ) {
     override fun toString(): String = "PlayerSource(hls=$isHls, url=<not shown>, subtitles=${subtitles.size})"
 }

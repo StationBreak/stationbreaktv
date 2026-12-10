@@ -18,8 +18,8 @@ internal fun Project.configureAndroidCommon(android: CommonExtension) {
     android.compileOptions.apply {
         // java.time and friends on API 25 (MODULES.md: desugaring on from day one).
         isCoreLibraryDesugaringEnabled = true
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
 
     android.lint.apply {

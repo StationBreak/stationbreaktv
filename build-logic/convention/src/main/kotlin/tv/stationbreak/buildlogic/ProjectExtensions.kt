@@ -12,8 +12,8 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinBaseExtension
 // ADR-0003: every Kotlin source and build file carries this header. `./gradlew spotlessApply` inserts it.
 internal const val SPDX_HEADER = "// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore"
 
-// MODULES.md: JDK 17 everywhere, matching CI's setup-java.
-internal const val JDK_VERSION = 17
+// MODULES.md: JDK 21 everywhere, matching CI's setup-java.
+internal const val JDK_VERSION = 21
 
 internal val Project.libs: VersionCatalog
     get() = extensions.getByType<VersionCatalogsExtension>().named("libs")

@@ -198,7 +198,7 @@ internal class SelectionRepair(
      */
     suspend fun plan(today: List<ChannelDay>): PlannedRepair {
         val atMs = change.atMs
-        val scheduled = days.scheduled(held.lineup, atMs, held.meta.extrasFromMs)
+        val scheduled = days.scheduled(held.lineup, atMs, held.meta.extrasFromMs, held.moveMarkerMs)
         val byId = scheduled.associateBy { it.channel.id }
         val pairs = today.mapNotNull { day -> byId[day.channel.id]?.let { day to it } }
         // With no day to repair nothing reads what the lanes read.
@@ -436,7 +436,8 @@ internal class SelectionRepair(
         val repaired = day.record?.repair != null
         return clock.time(RepairPhase.Layout) {
             val (films, weights) = sidesOf(day, pool, repaired, addedIn(s, snapshot), after)
-            layoutTail(day.settings, pool, day.n, films, weights, fromMs, aired, pastAirings)
+            // The pool is already windowed (see LineupDays); the day's keeps are for the period of a version 6 day.
+            layoutTail(day.settings, pool, day.n, films, weights, fromMs, aired, pastAirings, day.keeps)
         }
     }
 

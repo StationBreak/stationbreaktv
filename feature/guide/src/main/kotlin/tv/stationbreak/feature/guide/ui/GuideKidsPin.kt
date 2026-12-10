@@ -254,7 +254,8 @@ private fun pinKeyName(key: PadKey): String =
 private fun pinTitle(purpose: PinPurpose): Int =
     when (purpose) {
         PinPurpose.Set -> R.string.guide_pin_title_set
-        PinPurpose.TurnOff -> R.string.guide_pin_title_turn_off
+        PinPurpose.TurnOff, PinPurpose.ExitKeep, PinPurpose.ExitClear -> R.string.guide_pin_title_turn_off
+        PinPurpose.RemovePin -> R.string.guide_pin_title_remove
         PinPurpose.Change -> R.string.guide_pin_title_change
         PinPurpose.Cap -> R.string.guide_pin_title_cap
     }

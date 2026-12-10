@@ -25,7 +25,7 @@ class ChannelBoxTextTest {
             leftovers = "Everything else",
             kids = { "Kids · up to $it" },
             kidsPlain = "Kids",
-            playsLeftovers = "Plays whatever nothing else does",
+            playsLeftovers = "Plays what has no channel of its own",
             playsLine = { label, values -> "$label: $values" },
             join = { so, next -> "$so, $next" },
             rowLabels = PlaysKind.entries.associateWith { it.name },
@@ -111,10 +111,10 @@ class ChannelBoxTextTest {
 
     @Test
     fun leftoversSayWhatTheSheetSaysAndAreTaggedLeftovers() {
-        assertEquals(TagLine("Plays whatever nothing else does", personality = false), tagLineOf(leftovers, lines))
+        assertEquals(TagLine("Plays what has no channel of its own", personality = false), tagLineOf(leftovers, lines))
         assertEquals(listOf(PanelTag.Plain("EVERYTHING ELSE")), channelTagsOf(leftovers, lines))
         val kidsLeftovers = leftovers.copy(kid = true, ceiling = "PG")
-        assertEquals("Plays whatever nothing else does", tagLineOf(kidsLeftovers, lines)?.text)
+        assertEquals("Plays what has no channel of its own", tagLineOf(kidsLeftovers, lines)?.text)
         assertEquals(
             listOf(PanelTag.Plain("KIDS · UP TO PG"), PanelTag.Plain("EVERYTHING ELSE")),
             channelTagsOf(kidsLeftovers, lines),
