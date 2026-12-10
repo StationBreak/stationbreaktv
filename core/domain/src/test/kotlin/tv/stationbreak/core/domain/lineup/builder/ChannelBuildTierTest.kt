@@ -204,16 +204,22 @@ class ChannelBuildTierTest {
                 ).copy(numberOverride = 150)
             seed(retired, custom("Low", 5))
 
-            fun opened(id: String): ChannelDraft {
-                val result = runBlocking { builder.open(ACCOUNT, ChannelId(id), copy = false) }
-                return assertIs<OpenResult.Opened>(result).draft
-            }
+            suspend fun opened(id: String): ChannelDraft =
+                assertIs<OpenResult.Opened>(builder.open(ACCOUNT, ChannelId(id), copy = false)).draft
 
             val locked = opened("starter:$key")
             assertTrue(locked.tierLocked)
             assertEquals(FamilyTier.Tots, locked.tier)
             assertFalse(opened("custom:Low").tierLocked)
         }
+
+    // #1360: the domain holds the lock even if a caller clears the tier.
+    @Test
+    fun aLockedDraftWithNoTierSavesAsTotsAndAnUnlockedOneStaysOpen() {
+        val draft = ChannelDraft("Mine", emptyList(), emptyList(), DraftFilters(), tier = null, seed = Seed(1uL))
+        assertEquals(FamilyTier.Tots, draft.copy(tierLocked = true).tierNormalised().tier)
+        assertNull(draft.tierNormalised().tier)
+    }
 
     @Test
     fun anEditedChannelOpensAtTheTierOfItsNumber() =
