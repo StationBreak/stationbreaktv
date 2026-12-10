@@ -126,6 +126,21 @@ class AdultSignalTest {
     }
 
     @Test
+    fun aMadeForKidsTitleDoesNotEnterByTagStudioOrAnchor() {
+        val lib = Library()
+        val kidGenres = cartoon + "Family"
+        val tagged = lib.show(eps = 2, genres = kidGenres, tags = listOf("Adult Animation"))
+        val fromStudio = lib.show(eps = 2, genres = kidGenres, studios = listOf("Quillion Studios"))
+        val anchored = lib.film(genres = kidGenres)
+        val adult = lib.show(eps = 2, genres = cartoon, tags = listOf("Adult Animation"))
+        lib.collections += collection(idOf(1), movies = setOf(anchored))
+        assertEquals(
+            setOf(adult),
+            admitted(lib, listOf(tagged, fromStudio, anchored, adult), anchors = listOf(Source.Collection(idOf(1)))),
+        )
+    }
+
+    @Test
     fun aRecipeWithoutTheFlagAdmitsTheKidRatedCartoon() {
         val lib = Library()
         val g = lib.show(eps = 2, genres = cartoon, rating = "G")

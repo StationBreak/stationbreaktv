@@ -233,8 +233,12 @@ object StarterCatalog : StarterCatalogView {
      *
      * Version 36 (#1302): no recipe changes. After the planner's picks, a title with a kid signal prefers a home on a
      * 1 to 99 channel (`Curation`); the picking is as it was. No rules format or hold version change.
+     *
+     * Version 37 (#1162): no recipe changes. A made-for-kids title no longer comes into a recipe with
+     * `adultSignalOnGenreEntry` (Cartoons After Dark, 516) by a tag, a theme studio or an anchor; only an adult rating
+     * admits it. No rules format or hold version change.
      */
-    const val VERSION = 36
+    const val VERSION = 37
 
     /** The catalog that moved the young bands: a lineup from before it has its numbers moved (`CatalogRenumbering`). */
     const val YOUNG_BANDS_VERSION = 8
