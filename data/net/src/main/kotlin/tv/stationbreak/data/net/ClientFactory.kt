@@ -24,7 +24,9 @@ data class ProbeTimeouts(
  * [auth] interceptor (it sets the credential header) goes first. Modern TLS or cleartext only (no `COMPATIBLE_TLS`).
  *
  * [credentialed] follows no redirect: every credentialed call uses it, and a 3xx is `Redirected`. No credentialed
- * client that follows redirects exists in main code (#209); the two-host test derives one from [credentialed].
+ * client that follows redirects exists in main code (#209); the two-host tests derive one from [credentialed].
+ * Should one follow a redirect, a network interceptor ([CrossOriginCredentialStripper]) removes every credential header
+ * from a hop that leaves the first request's origin, where OkHttp itself strips only `Authorization`.
  */
 class ClientFactory(
     source: HttpClientSource,
@@ -68,6 +70,7 @@ class ClientFactory(
             .apply {
                 interceptors().clear()
                 networkInterceptors().clear()
+                addNetworkInterceptor(CrossOriginCredentialStripper)
                 addInterceptor(auth)
                 testInterceptors.forEach(::addInterceptor)
             }.cookieJar(CookieJar.NO_COOKIES)
