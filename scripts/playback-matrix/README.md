@@ -21,7 +21,7 @@ or paste them.
 `bash scripts/playback-matrix/levelling-media.sh FFMPEG OUT_DIR` writes 60 s clips, one folder each, named by format:
 `aac-stereo`, `aac-5.1`, `ac3-5.1`, `eac3-5.1`, `dts-5.1`, `flac-stereo` and `downmix-loud-5.1`. Every sounding channel is
 a 440 Hz sine, and the 5.1 channels are set lower than the stereo ones so that every clip but the downmix one measures
-the same integrated loudness (about -20.7 LUFS, within 0.5 LU), whatever the layout or codec. `downmix-loud-5.1` is loud, with equal energy in L, C and Ls and
+the same integrated loudness (about -20.7 LUFS); the test asserts it within 0.5 LU, lossy codecs included, when it runs against a real ffmpeg. `downmix-loud-5.1` is loud, with equal energy in L, C and Ls and
 silence elsewhere, to show what a downmix does to level and peaks. An encoder the ffmpeg lacks is skipped with a note.
 Check a clip with `ffmpeg -i CLIP -vn -af ebur128 -f null -`. To play them, put the folders where the throwaway server
 of the run below can see them, in the same way as the synthetic clips; read the levels from the `SBLIVE` lines the

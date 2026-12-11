@@ -186,24 +186,33 @@ if command -v ffmpeg >/dev/null 2>&1; then
   check "levelling-media.sh writes its clips" $?
   lufs() { ffmpeg -nostdin -hide_banner -i "$1" -vn -af ebur128 -f null - 2>&1 | awk '/^ +I:/ { v = $2 } END { print v }'; }
   within() { awk -v a="$1" -v b="$2" 'BEGIN { d = a - b; exit !(d < 0.5 && d > -0.5) }'; }
-  skipped() { grep -q "$1" "$work/levelling.err"; }
-  refst=$(lufs "$media/flac-stereo/flac-stereo.mkv")
-  for name in aac-5.1 ac3-5.1 eac3-5.1 dts-5.1; do
-    if skipped "$name"; then echo "skip $name (no encoder)"; continue; fi
-    v=$(lufs "$media/$name/$name.mkv")
-    within "$v" "$refst"
-    check "$name is at the stereo source loudness ($v LUFS, stereo $refst)" $?
-  done
-  if ! skipped aac-stereo && ! skipped flac-stereo; then
-    within "$(lufs "$media/aac-stereo/aac-stereo.mkv")" "$refst"
-    check "aac and flac stereo are at one source loudness" $?
+  skipped() { grep -qF -- " $1.mkv skipped" "${2:-$work/levelling.err}"; }
+  # The anchoring: "ac3-5.1" is a suffix of "eac3-5.1", so a missing eac3 encoder must not skip the ac3 check.
+  printf 'x: no eac3 encoder in this ffmpeg; eac3-5.1.mkv skipped\n' >"$work/anchor.err"
+  skipped eac3-5.1 "$work/anchor.err" && ! skipped ac3-5.1 "$work/anchor.err"
+  check "a skipped eac3 clip does not read as a skipped ac3 clip" $?
+  refst=""
+  skipped flac-stereo || refst=$(lufs "$media/flac-stereo/flac-stereo.mkv")
+  if [ -z "$refst" ]; then
+    echo "skip levelling loudness checks (no flac encoder)"
+  else
+    for name in aac-5.1 ac3-5.1 eac3-5.1 dts-5.1; do
+      if skipped "$name"; then echo "skip $name (no encoder)"; continue; fi
+      v=$(lufs "$media/$name/$name.mkv")
+      within "$v" "$refst"
+      check "$name is at the stereo source loudness ($v LUFS, stereo $refst)" $?
+    done
+    if ! skipped aac-stereo && ! skipped flac-stereo; then
+      within "$(lufs "$media/aac-stereo/aac-stereo.mkv")" "$refst"
+      check "aac and flac stereo are at one source loudness" $?
+    fi
+    if ! skipped downmix-loud-5.1; then
+      awk -v v="$(lufs "$media/downmix-loud-5.1/downmix-loud-5.1.mkv")" 'BEGIN { exit !(v > -10) }'
+      check "the downmix clip is loud" $?
+    fi
+    [ -z "$(find "$media" -mindepth 1 -maxdepth 1 -type d | grep -v -E '/(aac|ac3|eac3|dts|flac|downmix)-')" ]
+    check "each clip folder is named by format only" $?
   fi
-  if ! skipped downmix-loud-5.1; then
-    awk -v v="$(lufs "$media/downmix-loud-5.1/downmix-loud-5.1.mkv")" 'BEGIN { exit !(v > -10) }'
-    check "the downmix clip is loud" $?
-  fi
-  [ -z "$(find "$media" -mindepth 1 -maxdepth 1 -type d | grep -v -E '/(aac|ac3|eac3|dts|flac|downmix)-')" ]
-  check "each clip folder is named by format only" $?
 else
   echo "skip levelling-media.sh (no ffmpeg)"
 fi
