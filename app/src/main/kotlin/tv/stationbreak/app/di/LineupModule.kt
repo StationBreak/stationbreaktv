@@ -158,10 +158,17 @@ internal object LineupModule {
         library: LibraryRepository,
         days: DayStore,
         schedule: Provider<ScheduleSource>,
+        builtIn: Provider<BuiltInScheduleSource>,
     ): LineupService {
         val failed = CoroutineExceptionHandler { _, _ -> Log.w(TAG, "ProbeFailed") }
         val probeScope = CoroutineScope(SupervisorJob() + Dispatchers.Default + failed)
-        val probe = lineupTimingProbeFor(BuildConfig.DEBUG, probeScope, { schedule.get() }) { Log.i(TAG, it) }
+        val probe =
+            lineupTimingProbeFor(
+                BuildConfig.DEBUG,
+                probeScope,
+                { schedule.get() },
+                { builtIn.get().airingNowhereCounts(it) },
+            ) { Log.i(TAG, it) }
         return LineupService(
             store,
             library,
