@@ -5,6 +5,7 @@ import tv.stationbreak.buildlogic.architecture.Dependency.OnArtifact
 import tv.stationbreak.buildlogic.architecture.Dependency.OnProject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ArchitectureRulesTest {
@@ -458,12 +459,22 @@ class ArchitectureRulesTest {
     }
 
     @Test
-    fun aLookalikeModuleNameIsAnUnknownModuleNotAnOkHttpException() {
-        // A [JVM] module with a name close to the allowed ones is still not allowed: the set is exact, no prefix.
+    fun aLookalikeModuleNameIsAnUnknownModule() {
+        // It fails the module check before any OkHttp rule runs; the allowlist itself is pinned below.
         assertEquals(
             listOf(Rule.UNKNOWN_MODULE),
             rulesBroken(":data:network", artifact("implementation", "com.squareup.okhttp3:okhttp")),
         )
+    }
+
+    @Test
+    fun theOkHttpAllowlistIsAnExactSetNotAPrefix() {
+        listOf(":data:net", ":data:jellyfin", ":data:emby").forEach {
+            assertTrue(ArchitectureRules.mayDeclareOkHttp(it), it)
+        }
+        listOf(":data:network", ":data:netx", ":data:jellyfin2", ":data:emby-extra", ":data", ":app").forEach {
+            assertFalse(ArchitectureRules.mayDeclareOkHttp(it), it)
+        }
     }
 
     @Test
