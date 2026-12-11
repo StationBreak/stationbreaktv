@@ -2,6 +2,7 @@
 package tv.stationbreak.core.domain.lineup
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.joinAll
@@ -189,7 +190,8 @@ class LineupServiceEditTest {
         runBlocking<Unit> {
             service.refresh(ACCOUNT, LIBRARIES)
             val seen = mutableListOf<Revisioned?>()
-            val watcher = launch { service.lineup(ACCOUNT).collect { seen += it } }
+            // Unconfined: each set of the state resumes the collector at once, so a null set is seen.
+            val watcher = launch(Dispatchers.Unconfined) { service.lineup(ACCOUNT).collect { seen += it } }
             delay(50)
 
             val fresh = service.reset(ACCOUNT, LIBRARIES)
