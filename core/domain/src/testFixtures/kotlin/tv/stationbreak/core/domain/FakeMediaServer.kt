@@ -42,6 +42,7 @@ data class LibraryItemsCall(
 
 /** A scripted [MediaServer] for tests of code that uses the port (ADR-0004). Not thread-safe. */
 class FakeMediaServer : MediaServer {
+    override var serverClockOffset: kotlin.time.Duration? = null
     var discoverResult: ServerResult<ResolvedServer> = ServerResult.Failure(MediaServerError.Unknown())
     var connectResult: ServerResult<ResolvedServer> = ServerResult.Failure(MediaServerError.Unknown())
     var trustResult: ServerResult<ResolvedServer> = ServerResult.Failure(MediaServerError.Unknown())

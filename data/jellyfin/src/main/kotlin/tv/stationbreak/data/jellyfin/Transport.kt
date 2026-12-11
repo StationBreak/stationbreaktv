@@ -4,6 +4,7 @@ package tv.stationbreak.data.jellyfin
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.Headers
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -17,6 +18,9 @@ import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
 import java.io.IOException
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 /** The most of an answer the adapter reads (1 MiB): more is a server error, never an out-of-memory. */
 internal const val MAX_BODY_BYTES = 1 shl 20
@@ -50,7 +54,13 @@ internal class Transport(
     private val clients: ClientFactory,
     private val deviceIds: DeviceIdProvider,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val clock: Clock = Clock.System,
 ) {
+    /** The server clock minus the device's at the latest answer; null if that had no usable `Date`. */
+    @Volatile
+    var serverClockOffset: Duration? = null
+        private set
+
     suspend fun send(
         address: ServerAddress,
         endpoint: Endpoint,
@@ -97,7 +107,10 @@ internal class Transport(
                 clients.credentialed
                     .newCall(request)
                     .await()
-                    .use { read(it, tokenBearing = token != null, body) }
+                    .use {
+                        serverClockOffset = serverClockOffset(it.headers, clock.now().toEpochMilliseconds())
+                        read(it, tokenBearing = token != null, body)
+                    }
             }
         } catch (error: IOException) {
             val secure = address.scheme == Scheme.Https
@@ -145,3 +158,12 @@ internal class Transport(
         val REDIRECTS = 300..399
     }
 }
+
+/**
+ * The server's `Date` header minus [deviceNowMs], or null when it is missing or not a date OkHttp reads (RFC 1123 and
+ * its legacy forms). Never throws: bad input is no reading.
+ */
+internal fun serverClockOffset(
+    headers: Headers,
+    deviceNowMs: Long,
+): Duration? = headers.getInstant("Date")?.let { (it.toEpochMilli() - deviceNowMs).milliseconds }

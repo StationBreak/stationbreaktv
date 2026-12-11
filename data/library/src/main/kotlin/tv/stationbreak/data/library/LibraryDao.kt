@@ -10,6 +10,8 @@ import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 
 // The value of one identity key in the `key=value;key=value` text of the provider ids column (the six characters of
 // ';key=' are skipped), or NULL when the key is not there (spec 26). Used by the re-id read to find a successor by id.
@@ -60,7 +62,21 @@ internal enum class PurgeSkip {
 
     /** `now` is more than the retention minus 72 h after the last successful sync: the clock jumped forward. */
     ClockFarAhead,
+
+    /** The server's clock and the device's differ by more than a day (#269). */
+    ClockDisagreesWithServer,
 }
+
+/** The most the device clock may differ from the server's before the purge trusts neither. */
+internal val MAX_SERVER_CLOCK_DISAGREEMENT = 24.hours
+
+/** [PurgeSkip.ClockDisagreesWithServer] when [offset] (server minus device clock) is past the limit; null: none. */
+internal fun serverClockSkip(offset: Duration?): PurgeSkip? =
+    if (offset != null && offset.absoluteValue > MAX_SERVER_CLOCK_DISAGREEMENT) {
+        PurgeSkip.ClockDisagreesWithServer
+    } else {
+        null
+    }
 
 /** An item row with its genre, tag and studio rows. */
 internal class ItemRows(
