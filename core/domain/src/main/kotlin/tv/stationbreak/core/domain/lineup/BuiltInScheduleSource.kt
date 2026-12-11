@@ -373,6 +373,18 @@ class BuiltInScheduleSource(
             channelDays(account, chosen, at).map { it.airing(at.toEpochMilliseconds(), service.catalog) }
         }
 
+    /**
+     * The debug probe's check that the catalog does its job: how many items air in no channel's day
+     * (`LineupService.airingNowhereCount`) and how many of those a grown-up pool drops
+     * (`LineupService.turnedAwayByBothHoldsCount`), as numbers. Null with no account or nothing chosen.
+     */
+    suspend fun airingNowhereCounts(at: Instant): Pair<Int, Int>? =
+        withContext(dispatcher) {
+            val (account, chosen) = signedIn() ?: return@withContext null
+            service.airingNowhereCount(account, chosen.libraries, at) to
+                service.turnedAwayByBothHoldsCount(account, chosen.libraries, at)
+        }
+
     // The account and its saved selection, read together once per call; null with no account or nothing chosen.
     // The stored selection is one record per server, not keyed by account: for a moment after a switch it can still be
     // the previous account's. It says whose it is, so a selection owned by another account than the active one is no
