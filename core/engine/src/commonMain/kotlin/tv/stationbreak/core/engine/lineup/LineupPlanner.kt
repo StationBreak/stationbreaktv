@@ -458,7 +458,11 @@ object LineupPlanner {
                 // rule stored on the shelf (`added` at the cap, with a number) is not moved back on. That needs a
                 // leftovers recipe added by a newer catalog on a lineup already at the old cap; no such recipe is known
                 // to have shipped, so it is not known to be reachable, and the viewer can switch it on.
-                val recipe = p.catalog.leftovers.firstOrNull { it.key == source.recipeKey }
+                // An unchanged ceiling returns the same instance, so a quiet plan stays `===` to the stored channel.
+                val recipe =
+                    p.catalog.leftovers
+                        .firstOrNull { it.key == source.recipeKey }
+                        ?.takeIf { it.maxRating != source.maxRating }
                 if (recipe != null) channel.copy(source = source.copy(maxRating = recipe.maxRating)) else channel
             }
 

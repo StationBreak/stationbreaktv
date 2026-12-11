@@ -13,6 +13,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class LineupPlannerTest {
@@ -615,6 +616,15 @@ class LineupPlannerTest {
         assertEquals(ChannelState.On, next.channel("more-odds").state)
         assertEquals(198, next.channel("more-odds").number)
         assertEquals(FREE_ON + 1, next.channels.count { it.state == ChannelState.On })
+    }
+
+    // #582: LineupDays compares leftovers channels by identity, so a quiet plan must not copy them.
+    @Test
+    fun aQuietPlanKeepsTheSameLeftoversInstance() {
+        val lineup = firstLineup()
+        val next = planOf(lineup, libraryOf(fills()), base)
+        assertSame(lineup.channel("kids-odds"), next.channel("kids-odds"))
+        assertSame(lineup.channel("odds"), next.channel("odds"))
     }
 
     @Test
