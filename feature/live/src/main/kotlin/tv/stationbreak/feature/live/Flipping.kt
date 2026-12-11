@@ -239,10 +239,14 @@ internal class Flipper(
 
     /** The lineup as of the last refresh, or a fresh read when there is none yet (not kept: a refresh sets it). */
     suspend fun lineup(): FlipOrder {
-        cached?.let { return it }
-        // A refresh in flight is the read being made: wait for it rather than read the lineup twice.
-        refreshing?.takeIf { it.isActive }?.join()
-        return cached ?: FlipOrder(schedule.airings(clock.now()))
+        // A refresh in flight is the read being made: wait for it rather than read the lineup twice. A newer refresh
+        // cancels it (the waiter wakes with nothing cached), so look again while one is still running.
+        while (true) {
+            cached?.let { return it }
+            val running = refreshing?.takeIf { it.isActive } ?: break
+            running.join()
+        }
+        return FlipOrder(schedule.airings(clock.now()))
     }
 
     /**

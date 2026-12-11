@@ -30,6 +30,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -754,7 +755,17 @@ class Media3VideoPlayer internal constructor(
         private fun frontTracks(tracks: Tracks) {
             if (!tracksReported && tracks.groups.isNotEmpty()) {
                 tracksReported = true
-                val stats = loadCounter.close(containerMime(tracks))
+                // A fault in the diagnostics must not skip the picks and the TracksReady below.
+                val stats =
+                    try {
+                        loadCounter.close(containerMime(tracks))
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (
+                        @Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception,
+                    ) {
+                        null
+                    }
                 if (primedGeneration != null && primedGeneration == active) primedLoads = stats
                 emit(PlayerEvent.TracksReady(clock(), active, stats))
             }
