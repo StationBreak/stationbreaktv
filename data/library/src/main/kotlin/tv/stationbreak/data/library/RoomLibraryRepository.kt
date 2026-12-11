@@ -36,7 +36,9 @@ import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.UserId
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import java.util.IdentityHashMap
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -116,6 +118,22 @@ class RoomLibraryRepository internal constructor(
      * would otherwise see the other's pass, still marked running, as a pass that died.
      */
     internal val collectionPassLock = Mutex()
+
+    /** The passes begun and completed for one account, in the order they took the lock (see [CollectionPass]). */
+    internal class PassCounts {
+        val began = AtomicLong()
+        val completed = AtomicLong()
+    }
+
+    private val byAccount = ConcurrentHashMap<LibraryAccount, PassCounts>()
+
+    internal fun passCounts(account: LibraryAccount): PassCounts = byAccount.getOrPut(account) { PassCounts() }
+
+    /** True when [account] is the signed-in one. */
+    internal suspend fun isActive(account: LibraryAccount): Boolean {
+        val (server, user) = account.keys()
+        return dao.activeAccounts() == listOf(ActiveAccountEntity(server, user))
+    }
 
     internal val history = db.itemHistoryDao()
     private val seriesDao = db.seriesDao()

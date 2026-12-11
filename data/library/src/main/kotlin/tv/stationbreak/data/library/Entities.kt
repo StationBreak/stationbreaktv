@@ -392,8 +392,9 @@ internal data class CollectionSyncEntity(
  * row included) or the chosen libraries bumps it in the same transaction, and so does the first full collection pass,
  * which turns `collectionsSynced` true without a row of content. A write that changes no row, and a rolled-back one, do
  * not (#480). A row deleted with the account's data (a sign-out, another account) or by a cache rebuild is made again
- * at `LibraryDao.generationSeed` (the clock, shifted), so the new generation starts above every value the old one
- * reached.
+ * at `LibraryDao.generationSeed`: the clock in milliseconds shifted left by ten bits, so the new generation starts
+ * above every value the old one reached, as long as the old one gained fewer than 1024 bumps per millisecond it lived.
+ * A clock set far back can break that.
  *
  * [failedPasses] counts the collection passes that ended without completing since the last completed one: a pass
  * records that it started ([passRunning]) and that it completed; one that ended some other way adds one, and so does a

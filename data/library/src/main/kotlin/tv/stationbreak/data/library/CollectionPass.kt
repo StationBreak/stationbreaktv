@@ -92,7 +92,9 @@ internal class CollectionPass(
     }
 
     /**
-     * Runs one pass for [account]. An account that stops being the signed-in one ends it by exception, as for items.
+     * Runs one pass for [account]. An account that stops being the signed-in one ends it by exception, as for items,
+     * or by a [SyncOutcome.Cancelled] result when found so after waiting for another pass. A pass that waited is
+     * skipped (Completed, empty summary) when a pass that began after it queued has completed.
      */
     suspend fun run(
         session: Session,
@@ -106,9 +108,31 @@ internal class CollectionPass(
     ) {
         private var summary = CollectionSummary()
 
-        suspend fun execute(): CollectionResult = repository.collectionPassLock.withLock { executeAlone() }
+        suspend fun execute(): CollectionResult {
+            val passes = repository.passCounts(account)
+            val queuedAfter = passes.began.get()
+            return repository.collectionPassLock.withLock {
+                when {
+                    // The lock can be held across a sign-out or an account switch: the pass was queued for another.
+                    !repository.isActive(account) -> {
+                        CollectionResult(SyncOutcome.Cancelled, CollectionSummary())
+                    }
 
-        private suspend fun executeAlone(): CollectionResult {
+                    // A pass that began after this one queued and completed has done its work (first setup queues two).
+                    // One already running when it queued may have read the server too early, so it does not count.
+                    passes.completed.get() > queuedAfter -> {
+                        CollectionResult(SyncOutcome.Completed, CollectionSummary())
+                    }
+
+                    else -> {
+                        executeAlone(passes)
+                    }
+                }
+            }
+        }
+
+        private suspend fun executeAlone(passes: RoomLibraryRepository.PassCounts): CollectionResult {
+            val seq = passes.began.incrementAndGet()
             repository.beginCollectionPass(account)
             var outcome: SyncOutcome? = null
             try {
@@ -121,6 +145,7 @@ internal class CollectionPass(
                     withContext(NonCancellable) { repository.abandonCollectionPass(account) }
                 }
             }
+            if (outcome == SyncOutcome.Completed) passes.completed.set(seq)
             return CollectionResult(outcome, summary)
         }
 
