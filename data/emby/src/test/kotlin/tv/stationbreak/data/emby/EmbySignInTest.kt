@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.data.emby
 
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import okhttp3.RequestBody
+import okio.Buffer
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.errorOrNull
 import tv.stationbreak.core.domain.getOrNull
@@ -9,6 +14,9 @@ import tv.stationbreak.core.model.CleartextAcknowledgement
 import tv.stationbreak.core.model.SecretAccess
 import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.SignInRequest
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -160,6 +168,55 @@ class EmbySignInTest {
         val body = EmbyPasswordBody.encode("bob", pw)
         assertEquals("{\"Username\":\"bob\",\"Pw\":\"a\\\"\\\\\\u0001b\"}", String(body, Charsets.UTF_8))
         assertFalse(body.isEmpty())
+    }
+
+    /** What the client was handed to send, read after the call is over: all of it, and every byte 0. */
+    private fun assertWiped(body: RequestBody) {
+        val sent = Buffer().also(body::writeTo).readByteArray()
+        assertTrue(sent.isNotEmpty(), "the body had content")
+        assertEquals(body.contentLength(), sent.size.toLong())
+        assertTrue(sent.all { it == 0.toByte() }, "every byte is 0")
+    }
+
+    private fun adapterKeeping(keeper: BodyKeeper) = testAdapter(tuning = QUICK.copy(testInterceptors = listOf(keeper)))
+
+    @Test
+    fun theRequestBodyIsWipedAfterASuccessfulSignIn() {
+        emby.on("POST", "/emby/Users/AuthenticateByName") { emby.json(authResult(token)) }
+        val keeper = BodyKeeper()
+
+        runBlocking { adapterKeeping(keeper).signIn(request()) }.getOrNull()!!
+
+        assertWiped(keeper.bodies.single())
+    }
+
+    @Test
+    fun theRequestBodyIsWipedWhenTheAnswerIsNotJson() {
+        emby.on("POST", "/emby/Users/AuthenticateByName") { emby.json("not json") }
+        val keeper = BodyKeeper()
+
+        assertIs<MediaServerError>(runBlocking { adapterKeeping(keeper).signIn(request()) }.errorOrNull())
+
+        assertWiped(keeper.bodies.single())
+    }
+
+    @Test
+    fun theRequestBodyIsWipedWhenTheSignInIsCancelledInFlight() {
+        emby.on("POST", "/emby/Users/AuthenticateByName") { emby.json(authResult(token)) }
+        val gate = CountDownLatch(1)
+        val keeper = BodyKeeper(gate)
+        val executor = Executors.newSingleThreadExecutor()
+        try {
+            runBlocking {
+                val job = launch(executor.asCoroutineDispatcher()) { adapterKeeping(keeper).signIn(request()) }
+                assertTrue(keeper.seen.await(10, TimeUnit.SECONDS), "the request reached the client")
+                job.cancelAndJoin()
+            }
+            assertWiped(keeper.bodies.single())
+        } finally {
+            gate.countDown()
+            executor.shutdownNow()
+        }
     }
 
     @Test

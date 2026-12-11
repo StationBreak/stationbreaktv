@@ -7,6 +7,7 @@ import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
+import okhttp3.RequestBody
 import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.CleartextAcknowledgement
@@ -26,6 +27,8 @@ import tv.stationbreak.data.net.trust.PinRegistry
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.seconds
 
 internal const val LOOPBACK = "127.0.0.1"
@@ -95,6 +98,28 @@ internal class SchemeLog(
         schemes += scheme
         failing(scheme)?.let { throw it }
         return chain.proceed(chain.request())
+    }
+}
+
+/**
+ * Keeps the [RequestBody] of every request that has one, as the client was handed it (the password body is wrapped
+ * without a copy), so a test can read it after the call to see whether the buffer was wiped. With a [gate], a request
+ * with a body waits there (up to 10 s) after [seen] is counted down, so a test can cancel the call in flight.
+ */
+internal class BodyKeeper(
+    private val gate: CountDownLatch? = null,
+) : Interceptor {
+    val bodies = CopyOnWriteArrayList<RequestBody>()
+    val seen = CountDownLatch(1)
+
+    override fun intercept(chain: Interceptor.Chain): okhttp3.Response {
+        val request = chain.request()
+        request.body?.let {
+            bodies += it
+            seen.countDown()
+            gate?.await(10, TimeUnit.SECONDS)
+        }
+        return chain.proceed(request)
     }
 }
 
