@@ -56,7 +56,10 @@ internal class Transport(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val clock: Clock = Clock.System,
 ) {
-    /** The server clock minus the device's at the latest answer; null if that had no usable `Date`. */
+    /**
+     * The server clock minus the device's at the latest answer of any status; null if that had no usable `Date`.
+     * One per transport: device-wide, not per account.
+     */
     @Volatile
     var serverClockOffset: Duration? = null
         private set
@@ -166,4 +169,7 @@ internal class Transport(
 internal fun serverClockOffset(
     headers: Headers,
     deviceNowMs: Long,
-): Duration? = headers.getInstant("Date")?.let { (it.toEpochMilli() - deviceNowMs).milliseconds }
+): Duration? =
+    // java.util.Date, not java.time: OkHttp's own lenient HTTP-date parser, on every API level. A diagnostics read
+    // never fails a request.
+    runCatching { headers.getDate("Date")?.let { (it.time - deviceNowMs).milliseconds } }.getOrNull()
