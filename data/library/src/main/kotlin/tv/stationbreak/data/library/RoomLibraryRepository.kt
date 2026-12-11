@@ -36,6 +36,7 @@ import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.UserId
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import java.util.IdentityHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -100,6 +101,11 @@ class RoomLibraryRepository internal constructor(
     val holdClockGuard: Duration = DEFAULT_HOLD_CLOCK_GUARD,
     private val report: (String) -> Unit = {},
 ) : LibraryRepository {
+    /** Reads of [scheduleInputs] with a cut-off older than [HistoryRetention.SAFE_LOOKBACK_MS], since start. */
+    private val outsideSafeRangeReads = AtomicInteger()
+
+    internal val outsideSafeRangeReadCount: Int get() = outsideSafeRangeReads.get()
+
     internal val dao =
         db.dao().also { dao ->
             dao.generationSeed = LibraryDao.seedFrom(clock)
@@ -371,6 +377,11 @@ class RoomLibraryRepository internal constructor(
         cutoff: Instant,
     ): ScheduleRead {
         val (server, user) = account.keys()
+        // Never throws: a wrong device clock must not crash a read, so an old cut-off is counted and read as asked.
+        if (cutoff < clock.now() - HistoryRetention.SAFE_LOOKBACK_MS.milliseconds) {
+            val total = outsideSafeRangeReads.incrementAndGet()
+            runCatching { report("ScheduleReadOutsideSafeRange total=$total") }
+        }
         val read = ScheduleInputs.read(heldRows(server, user, cutoff.ceilingMillis(), libraries))
         return ScheduleRead(read.accepted.map { it.item }, read.dropped)
     }

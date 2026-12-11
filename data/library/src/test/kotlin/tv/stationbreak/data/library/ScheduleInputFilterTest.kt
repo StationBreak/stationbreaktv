@@ -24,6 +24,7 @@ import tv.stationbreak.core.model.schedule.TitleWeights
 import tv.stationbreak.core.scheduler.EpochPool
 import tv.stationbreak.core.scheduler.buildDay
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
@@ -200,6 +201,19 @@ class ScheduleInputFilterTest {
     fun close() = repository.close()
 
     private suspend fun read() = repository.scheduleInputs(ALICE, setOf(MOVIES), cutoff)
+
+    @Test
+    fun aReadWithACutoffOutsideTheSafeRangeIsCountedAndNeverThrows() =
+        runBlocking {
+            val now = clock.now()
+            val safe = HistoryRetention.SAFE_LOOKBACK_MS
+            repository.scheduleInputs(ALICE, setOf(MOVIES), now)
+            repository.scheduleInputs(ALICE, setOf(MOVIES), now - safe.milliseconds)
+            assertEquals(0, repository.outsideSafeRangeReadCount)
+            repository.scheduleInputs(ALICE, setOf(MOVIES), now - (safe + 1).milliseconds)
+            repository.scheduleInputs(ALICE, setOf(MOVIES), Instant.fromEpochMilliseconds(0))
+            assertEquals(2, repository.outsideSafeRangeReadCount)
+        }
 
     @Test
     fun theReadDropsAndCountsEachReasonAndReturnsOnlyWhatTheSchedulerAccepts() =
