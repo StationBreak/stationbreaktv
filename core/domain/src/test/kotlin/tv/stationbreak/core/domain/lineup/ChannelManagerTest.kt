@@ -17,6 +17,7 @@ import tv.stationbreak.core.engine.lineup.Lineup
 import tv.stationbreak.core.engine.lineup.LineupChannel
 import tv.stationbreak.core.engine.lineup.LineupIds
 import tv.stationbreak.core.engine.lineup.MovedNotice
+import tv.stationbreak.core.engine.lineup.StarterCatalogView
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.RuleSnapshot
@@ -65,6 +66,33 @@ class ChannelManagerTest {
             val result = manager.change(ACCOUNT, ChannelChange.SetNumber(LineupIds.starter("laughs"), 210))
 
             assertEquals(ChangeResult.Refused(ChangeRefusal.NumberTaken(LineupIds.starter("whodunit"))), result)
+        }
+
+    // An edit the engine cannot build a lineup for (here its catalog throws while the edit reads it) is the Invalid
+    // refusal and the EditInvalid event, and nothing is saved.
+    @Test
+    fun anEditTheEngineCannotBuildIsRefusedInvalidAndReported() =
+        runBlocking<Unit> {
+            val broken =
+                object : StarterCatalogView by TestCatalog {
+                    override val retiredNumbers: Set<Int> get() = throw IllegalArgumentException("broken")
+                }
+            val invalid =
+                ChannelManager(
+                    LineupService(store, library, clock, { 0 }, { events += it }, broken),
+                    FakeProEntitlement(),
+                    IGNORED_SWITCH_ONS,
+                ) { chosen }
+            // A numberless shelf channel: switching it on looks for a free number, which reads the retired ones.
+            val frights = starter("frights", null, ChannelState.Shelf, rules("Frights", Source.Genre("Horror")))
+            seed(lineup(ChannelState.On, frights))
+            store.calls.clear()
+
+            val result = invalid.change(ACCOUNT, ChannelChange.SwitchOn(LineupIds.starter("frights")))
+
+            assertEquals(ChangeResult.Refused(ChangeRefusal.Invalid), result)
+            assertTrue(LineupEvent.EditInvalid in events, "saw $events")
+            assertTrue(store.calls.none { it.startsWith("save") }, "saved: ${store.calls}")
         }
 
     @Test
