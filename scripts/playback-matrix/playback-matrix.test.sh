@@ -177,8 +177,39 @@ check "items, plans and results are gitignored" "$ignored"
 
 # (That this tooling never passes the device-proof instrumentation argument is checked by preflight's device-proof guard.)
 
+# levelling-media.sh (#1318): needs an ffmpeg, so it skips without one. Every clip but the downmix one must measure the
+# same integrated loudness (within 0.5 LU of the stereo clips, lossy codecs included), and the downmix clip must be loud.
+levelling="$here/levelling-media.sh"
+if command -v ffmpeg >/dev/null 2>&1; then
+  media="$work/levelling"
+  bash "$levelling" ffmpeg "$media" 2>"$work/levelling.err"
+  check "levelling-media.sh writes its clips" $?
+  lufs() { ffmpeg -nostdin -hide_banner -i "$1" -vn -af ebur128 -f null - 2>&1 | awk '/^ +I:/ { v = $2 } END { print v }'; }
+  within() { awk -v a="$1" -v b="$2" 'BEGIN { d = a - b; exit !(d < 0.5 && d > -0.5) }'; }
+  skipped() { grep -q "$1" "$work/levelling.err"; }
+  refst=$(lufs "$media/flac-stereo/flac-stereo.mkv")
+  for name in aac-5.1 ac3-5.1 eac3-5.1 dts-5.1; do
+    if skipped "$name"; then echo "skip $name (no encoder)"; continue; fi
+    v=$(lufs "$media/$name/$name.mkv")
+    within "$v" "$refst"
+    check "$name is at the stereo source loudness ($v LUFS, stereo $refst)" $?
+  done
+  if ! skipped aac-stereo && ! skipped flac-stereo; then
+    within "$(lufs "$media/aac-stereo/aac-stereo.mkv")" "$refst"
+    check "aac and flac stereo are at one source loudness" $?
+  fi
+  if ! skipped downmix-loud-5.1; then
+    awk -v v="$(lufs "$media/downmix-loud-5.1/downmix-loud-5.1.mkv")" 'BEGIN { exit !(v > -10) }'
+    check "the downmix clip is loud" $?
+  fi
+  [ -z "$(find "$media" -mindepth 1 -maxdepth 1 -type d | grep -v -E '/(aac|ac3|eac3|dts|flac|downmix)-')" ]
+  check "each clip folder is named by format only" $?
+else
+  echo "skip levelling-media.sh (no ffmpeg)"
+fi
+
 if command -v shellcheck >/dev/null 2>&1; then
-  shellcheck "$server" "$here/playback-matrix.test.sh" "$here/synthetic-media.sh"
+  shellcheck "$server" "$here/playback-matrix.test.sh" "$here/synthetic-media.sh" "$levelling"
   check "shellcheck is clean" $?
 else
   echo "skip shellcheck (not installed)"

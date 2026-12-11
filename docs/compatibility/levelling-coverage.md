@@ -16,7 +16,8 @@ Per item, under the existing `SBLIVE` gate (names and numbers only):
 ## How to run it
 
 See [scripts/playback-matrix/README.md](../../scripts/playback-matrix/README.md) (throwaway server, benchmark APK,
-`PlaybackTestActivity`). The fixtures for stereo and 5.1 clips at one source loudness are not made yet.
+`PlaybackTestActivity`). The fixtures for stereo and 5.1 clips at one source loudness are made by
+`scripts/playback-matrix/levelling-media.sh`; no device has played them yet.
 
 ## Firestick (AFTKRT, API 30)
 

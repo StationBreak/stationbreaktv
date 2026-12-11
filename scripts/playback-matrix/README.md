@@ -7,6 +7,7 @@ Runs a spread of files through the player on a real device and renders the resul
 | File | What it does |
 | --- | --- |
 | `synthetic-media.sh` | Writes the synthetic clips (test patterns and sines, nothing from anywhere). Used by the contract suite and by `temp-server.sh`. |
+| `levelling-media.sh` | Writes the stereo and 5.1 audio fixtures for the volume levelling spike (#1318), all at one source loudness. Separate from `synthetic-media.sh`, whose clip set the contract suite depends on. |
 | `temp-server.sh` | `up` / `down`: a throwaway Jellyfin of those clips, for the synthetic section. Set up on loopback, then published on the LAN address you give it. |
 | `run.py` | `plan` chooses start points; `run` plays a section on a device through `PlaybackTestActivity` and keeps its result lines. |
 | `render.py` | Turns result files into the public markdown, refusing anything that could name a home network or a library. |
@@ -14,6 +15,17 @@ Runs a spread of files through the player on a real device and renders the resul
 
 Item IDs, plans and raw results are local: `items.local.json`, `plan*.json` and `results/` are gitignored. Never commit
 or paste them.
+
+## Levelling fixtures
+
+`bash scripts/playback-matrix/levelling-media.sh FFMPEG OUT_DIR` writes 60 s clips, one folder each, named by format:
+`aac-stereo`, `aac-5.1`, `ac3-5.1`, `eac3-5.1`, `dts-5.1`, `flac-stereo` and `downmix-loud-5.1`. Every sounding channel is
+a 440 Hz sine, and the 5.1 channels are set lower than the stereo ones so that every clip but the downmix one measures
+the same integrated loudness (about -20.7 LUFS, within 0.5 LU), whatever the layout or codec. `downmix-loud-5.1` is loud, with equal energy in L, C and Ls and
+silence elsewhere, to show what a downmix does to level and peaks. An encoder the ffmpeg lacks is skipped with a note.
+Check a clip with `ffmpeg -i CLIP -vn -af ebur128 -f null -`. To play them, put the folders where the throwaway server
+of the run below can see them, in the same way as the synthetic clips; read the levels from the `SBLIVE` lines the
+device run keeps. Nothing here touches a real media server.
 
 ## A device run
 
