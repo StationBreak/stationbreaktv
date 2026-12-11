@@ -9,6 +9,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.model.ServerAddress
+import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.data.net.ClientFactory
 
@@ -20,9 +21,10 @@ import tv.stationbreak.data.net.ClientFactory
  * The `Authorization` header is added only when both hold. The request is for the session's own server: same scheme,
  * host and port, and a path under the address's base path. And the session may carry its token: it passes the
  * adapter's cleartext gate and its token is bound to that server ([AuthorizedCall.isCleared], the same checks every API
- * call makes). Anything else is sent without credentials, and any `Authorization` header or tag the caller supplied is
- * dropped, so neither a wrong origin nor a wrong path on the right origin ever sees the token. Redirects are not
- * followed (the credentialed client's rule), so a redirect can't carry the header anywhere either.
+ * call makes), and it is a Jellyfin session (the bound check does not cover the kind). Anything else is sent without
+ * credentials, and any `Authorization` header or tag the caller supplied is dropped, so neither a wrong origin nor a
+ * wrong path on the right origin ever sees the token. Redirects are not followed (the credentialed client's rule), so a
+ * redirect can't carry the header anywhere either.
  *
  * Also: only `GET` and `HEAD` get the header, a path with an encoded separator (`%2f`, `%5c`) never does, and every
  * token query parameter ([TOKEN_NAMES]) is removed from every request, on the session's server or any other.
@@ -52,12 +54,13 @@ internal class MediaCallFactory(
         return clients.media.newCall(builder.build())
     }
 
-    /** Only a plain read of a path with no encoded separator, on the session's own server. */
+    /** Only a Jellyfin session's plain read of a path with no encoded separator, on its own server. */
     private fun mayCarryToken(
         request: Request,
         session: Session,
     ): Boolean =
-        request.method in READ_METHODS &&
+        session.server.kind == ServerKind.Jellyfin &&
+            request.method in READ_METHODS &&
             !ENCODED_SEPARATOR.containsMatchIn(request.url.encodedPath) &&
             isForSessionServer(session.address, request.url)
 
