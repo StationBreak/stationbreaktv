@@ -8,6 +8,7 @@ Runs a spread of files through the player on a real device and renders the resul
 | --- | --- |
 | `synthetic-media.sh` | Writes the synthetic clips (test patterns and sines, nothing from anywhere). Used by the contract suite and by `temp-server.sh`. |
 | `levelling-media.sh` | Writes the stereo and 5.1 audio fixtures for the volume levelling spike (#1318), all at one source loudness. Separate from `synthetic-media.sh`, whose clip set the contract suite depends on. |
+| `cold-parse-media.sh` | Writes the MP4 and MKV media for the cold first-tune measurements (#1324): 2 h with `moov` at the start and end, a Matroska control, a four-track file and a 10 s floor. |
 | `temp-server.sh` | `up` / `down`: a throwaway Jellyfin of those clips, for the synthetic section. Set up on loopback, then published on the LAN address you give it. |
 | `run.py` | `plan` chooses start points; `run` plays a section on a device through `PlaybackTestActivity` and keeps its result lines. |
 | `render.py` | Turns result files into the public markdown, refusing anything that could name a home network or a library. |
@@ -26,6 +27,16 @@ silence elsewhere, to show what a downmix does to level and peaks. An encoder th
 Check a clip with `ffmpeg -i CLIP -vn -af ebur128 -f null -`. To play them, put the folders where the throwaway server
 of the run below can see them, in the same way as the synthetic clips; read the levels from the `SBLIVE` lines the
 device run keeps. Nothing here touches a real media server.
+
+## Cold-parse media
+
+`bash scripts/playback-matrix/cold-parse-media.sh FFMPEG OUT_DIR` writes the files for the cold first-tune measurements
+of #1324 (`docs/compatibility/cold-first-tune.md`, section 6): `faststart-2h.mp4` and `moovend-2h.mp4` (H.264 plus one
+AAC track, 2 h at 24 fps, `moov` at the start and at the end), `control-2h.mkv` (the same samples in Matroska),
+`fourtrack.mp4` (one video and three AAC tracks, 95 min, about 0.9 of the `Mp4HeaderCost` budget on a 192 MiB heap) and
+`floor-10s.mp4`. Each 2 h file has 172 800 video and 337 501 audio samples; `fourtrack.mp4` has 938 k in all (136 800 video, 3 x 267 189 audio). The files are
+160x90 test patterns and sines, 37 to 59 MB each, and take about two minutes in all. An existing file is kept; add `short`
+to write only the 10 s clips. They are generated test media only: nothing here touches a real server.
 
 ## A device run
 

@@ -217,8 +217,40 @@ else
   echo "skip levelling-media.sh (no ffmpeg)"
 fi
 
+# cold-parse-media.sh (#1324): needs an ffmpeg, so it skips without one. Only the short clips are made here (the 2 h files
+# take minutes). The faststart clip must have its moov before its mdat and the default one after it, a box walk of the
+# top level; a rerun must keep the files, and a missing ffmpeg must stop with a message.
+coldparse="$here/cold-parse-media.sh"
+bash "$coldparse" /nonexistent/ffmpeg "$work/none" 2>"$work/cold.err"
+[ $? -eq 1 ] && grep -q 'ffmpeg not found' "$work/cold.err"
+check "cold-parse-media.sh refuses to run without ffmpeg" $?
+if command -v ffmpeg >/dev/null 2>&1; then
+  media="$work/coldparse"
+  bash "$coldparse" ffmpeg "$media" short
+  check "cold-parse-media.sh writes the short clips" $?
+  boxes() { python3 -I -c '
+import struct, sys
+data = open(sys.argv[1], "rb").read()
+pos, names = 0, []
+while pos + 8 <= len(data):
+    size, name = struct.unpack(">I4s", data[pos:pos + 8])
+    names.append(name.decode("latin-1"))
+    pos += size if size > 1 else len(data)
+print(" ".join(names))' "$1"; }
+  case "$(boxes "$media/floor-10s.mp4")" in *moov*mdat*) ok=0 ;; *) ok=1 ;; esac
+  check "the faststart clip has moov before mdat" "$ok"
+  case "$(boxes "$media/floor-10s-moovend.mp4")" in *mdat*moov*) ok=0 ;; *) ok=1 ;; esac
+  check "the default clip has moov after mdat" "$ok"
+  before=$(cksum <"$media/floor-10s.mp4")
+  bash "$coldparse" ffmpeg "$media" short
+  [ "$before" = "$(cksum <"$media/floor-10s.mp4")" ]
+  check "cold-parse-media.sh is idempotent" $?
+else
+  echo "skip cold-parse-media.sh clips (no ffmpeg)"
+fi
+
 if command -v shellcheck >/dev/null 2>&1; then
-  shellcheck "$server" "$here/playback-matrix.test.sh" "$here/synthetic-media.sh" "$levelling"
+  shellcheck "$server" "$here/playback-matrix.test.sh" "$here/synthetic-media.sh" "$levelling" "$coldparse"
   check "shellcheck is clean" $?
 else
   echo "skip shellcheck (not installed)"
