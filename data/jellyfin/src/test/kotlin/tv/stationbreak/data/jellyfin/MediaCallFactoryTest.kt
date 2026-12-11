@@ -229,6 +229,20 @@ class MediaCallFactoryTest {
         assertNull(routed.get(url), "no session")
     }
 
+    // Defence in depth: the factory itself, with no router in front of it, refuses a cleared session of another kind.
+    @Test
+    fun aClearedSessionOfAnotherKindGetsNoHeaderButTheRequestGoesThrough() {
+        val adapter = adapter()
+        val session = signedIn(adapter)
+        val emby = session.copy(server = session.server.copy(kind = ServerKind.Emby))
+        assertTrue(adapter.calls.isCleared(emby), "cleared: the binding does not cover the kind")
+        val url = "$origin/Videos/i1/master.m3u8"
+
+        assertNull(adapter.mediaCallFactory { emby }.get(url))
+        assertEquals(url, recorder.seen.last().first)
+        assertNotNull(adapter.mediaCallFactory { session }.get(url), "the Jellyfin session still gets it")
+    }
+
     @Test
     fun anUnboundSessionGetsNoHeader() {
         val adapter = adapter()
