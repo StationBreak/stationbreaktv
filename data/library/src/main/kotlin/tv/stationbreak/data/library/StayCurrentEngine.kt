@@ -319,7 +319,8 @@ internal class StayCurrentEngine(
     /**
      * Brings the saved collections in line with the server's (spec 10, Unit 2): see [CollectionPass]. It runs after the
      * item passes. A failure is returned and recorded nowhere in the account's sync state, so it never shows as a
-     * failed library. An account that stops being the signed-in one throws [AccountNotActiveException].
+     * failed library. An account that stops being the signed-in one throws [AccountNotActiveException], or returns
+     * [SyncOutcome.Cancelled] when the pass waited for another and the account changed meanwhile.
      */
     suspend fun collections(
         session: Session,

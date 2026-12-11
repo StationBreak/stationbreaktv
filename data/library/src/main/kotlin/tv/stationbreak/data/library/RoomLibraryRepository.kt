@@ -36,6 +36,7 @@ import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.UserId
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import java.util.IdentityHashMap
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.time.Clock
@@ -118,8 +119,15 @@ class RoomLibraryRepository internal constructor(
      */
     internal val collectionPassLock = Mutex()
 
-    /** Collection passes completed so far; a waiting pass compares it (see [CollectionPass]). */
-    internal val completedCollectionPasses = AtomicLong()
+    /** The passes begun and completed for one account, in the order they took the lock (see [CollectionPass]). */
+    internal class PassCounts {
+        val began = AtomicLong()
+        val completed = AtomicLong()
+    }
+
+    private val byAccount = ConcurrentHashMap<LibraryAccount, PassCounts>()
+
+    internal fun passCounts(account: LibraryAccount): PassCounts = byAccount.getOrPut(account) { PassCounts() }
 
     /** True when [account] is the signed-in one. */
     internal suspend fun isActive(account: LibraryAccount): Boolean {
@@ -1169,7 +1177,6 @@ class RoomLibraryRepository internal constructor(
     ) {
         val (server, user) = account.keys()
         transactions.recordCollectionPass(server, user, started.toEpochMilliseconds(), relisted)
-        completedCollectionPasses.incrementAndGet()
     }
 
     /** The account's collection rows as they are on disk (the current lifecycle), by collection ID. */

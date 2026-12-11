@@ -49,4 +49,19 @@ class CollectionPassLockTest {
             val listings = rig.server.collectionCalls.count { it.kind == CollectionCallKind.Listing }
             assertEquals(1, listings)
         }
+
+    @Test
+    fun aWaitingPassStillRunsWhenOnlyAPassThatWasAlreadyRunningCompleted() =
+        runBlocking {
+            rig.serve(1, *rig.movies(10))
+            val passes = repository.passCounts(ALICE)
+            repository.collectionPassLock.lock()
+            passes.began.set(1) // A pass is running, begun before the waiter queues...
+            val waiting = async(start = CoroutineStart.UNDISPATCHED) { rig.run() }
+            passes.completed.set(1) // ...and completes while it waits.
+            repository.collectionPassLock.unlock()
+
+            assertEquals(SyncOutcome.Completed, waiting.await().outcome)
+            assertEquals(1, rig.server.collectionCalls.count { it.kind == CollectionCallKind.Listing })
+        }
 }
