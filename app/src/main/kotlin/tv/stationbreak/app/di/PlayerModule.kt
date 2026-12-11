@@ -41,13 +41,11 @@ internal object PlayerModule {
      * so a session of any other kind,
      * or none, is sent without credentials. [SessionRepository.current] is asked for every request. The Jellyfin
      * client reads the device ID with `runBlocking` on its first call, which is Media3's loader thread, never the main
-     * thread.
+     * thread. Not a binding: the only way to a client that carries the session token is [mediaDataSource].
      */
-    @Provides
-    @MediaDataSource
-    fun mediaCalls(
+    internal fun mediaCalls(
         server: JellyfinMediaServer,
-        @BaseHttpClient base: HttpClientSource,
+        base: HttpClientSource,
         sessions: SessionRepository,
     ): Call.Factory =
         KindRoutedMediaCalls(registeredMediaClients(server, base, BuildConfig.EMBY_ENABLED), ServerKind.Jellyfin) {
@@ -55,16 +53,18 @@ internal object PlayerModule {
         }
 
     /**
-     * The player's way to read media: the credentialed media client behind Media3's OkHttp data source, handed to the
-     * player as it is. It is never wrapped in `DefaultDataSource.Factory`, which would open `file://` and `content://`
-     * URIs a server's playlist names (ADR-0016, 9).
+     * The player's way to read media: the kind-routed media client ([mediaCalls]) behind Media3's OkHttp data source,
+     * handed to the player as it is. It is never wrapped in `DefaultDataSource.Factory`, which would open `file://`
+     * and `content://` URIs a server's playlist names (ADR-0016, 9).
      */
     @Provides
     @MediaDataSource
     @UnstableApi
     fun mediaDataSource(
-        @MediaDataSource calls: Call.Factory,
-    ): DataSource.Factory = OkHttpDataSource.Factory(calls)
+        server: JellyfinMediaServer,
+        @BaseHttpClient base: HttpClientSource,
+        sessions: SessionRepository,
+    ): DataSource.Factory = OkHttpDataSource.Factory(mediaCalls(server, base, sessions))
 
     /**
      * Volume levelling (#498): the per-TV setting (on by default) is read as audio is processed, so a change in

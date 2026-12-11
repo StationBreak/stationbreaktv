@@ -11,6 +11,7 @@ import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.domain.InMemorySecretStore
 import tv.stationbreak.core.domain.SessionRepository
 import tv.stationbreak.core.model.ClientIdentity
+import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
 import tv.stationbreak.data.net.AdapterLog
 
@@ -29,7 +30,7 @@ class MediaDataSourceWiringTest {
     @Test
     fun theMediaDataSourceIsAnOkHttpSourceOverTheMediaCallFactory() {
         val sessions = SessionRepository(InMemorySecretStore(), server)
-        val factory = PlayerModule.mediaDataSource(PlayerModule.mediaCalls(server, { OkHttpClient() }, sessions))
+        val factory = PlayerModule.mediaDataSource(server, { OkHttpClient() }, sessions)
 
         assertEquals(OkHttpDataSource.Factory::class.java, factory.javaClass)
         val field = OkHttpDataSource.Factory::class.java.declaredFields.single { it.type == Call.Factory::class.java }
@@ -37,4 +38,24 @@ class MediaDataSourceWiringTest {
         val calls = field.get(factory)
         assertEquals("KindRoutedMediaCalls", calls.javaClass.simpleName)
     }
+
+    /** The router would send Jellyfin streams with no token if its map lost Jellyfin or held another factory. */
+    @Test
+    fun theRouterHoldsTheJellyfinMediaCallFactoryAndACredentialFreeOne() {
+        val sessions = SessionRepository(InMemorySecretStore(), server)
+        val calls = PlayerModule.mediaCalls(server, { OkHttpClient() }, sessions)
+
+        val factories = privateField(calls, "factories") as Map<*, *>
+        assertEquals("MediaCallFactory", factories[ServerKind.Jellyfin]?.javaClass?.simpleName)
+        assertEquals("MediaCallFactory", privateField(calls, "credentialFree")?.javaClass?.simpleName)
+    }
+
+    private fun privateField(
+        owner: Any,
+        name: String,
+    ): Any? =
+        owner.javaClass
+            .getDeclaredField(name)
+            .apply { isAccessible = true }
+            .get(owner)
 }
