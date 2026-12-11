@@ -234,6 +234,9 @@ object ArchitectureRules {
 
     fun isTestConfiguration(name: String): Boolean = TEST_CONFIGURATION.containsMatchIn(name)
 
+    // An exact match against the set, never a prefix: `:data:network` is a different module.
+    internal fun mayDeclareOkHttp(module: String): Boolean = module in OKHTTP_MODULES
+
     // data:jellyfin, and app's instrumented tests, which use the SDK's own client to pin the SLF4J binding it needs
     // (ADR-0006). Nothing the APK ships may declare it.
     private fun mayDeclareSdk(
@@ -308,7 +311,7 @@ object ArchitectureRules {
                         Rule.SDK_CONFINED
                     }
 
-                    dependency.group == OKHTTP_GROUP && spec.platform == Platform.PURE && module !in OKHTTP_MODULES -> {
+                    dependency.group == OKHTTP_GROUP && spec.platform == Platform.PURE && !mayDeclareOkHttp(module) -> {
                         Rule.OKHTTP_CONFINED
                     }
 
