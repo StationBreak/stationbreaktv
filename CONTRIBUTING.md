@@ -14,7 +14,7 @@ checks CI runs on every pull request.
 2. Make your change. Keep each pull request to one change, so it's easy to review.
 3. Sign off every commit (see [Sign off your commits](#sign-off-your-commits-dco)).
 4. Run `./gradlew spotlessApply` to fix formatting and license headers before you push.
-5. Open a pull request against `main` and say what the change does and why.
+5. Open a pull request against `main` and fill in the template: what changed, and the proof that it works. Keep it short.
 
 Every check in [CI checks](#ci-checks) must pass before a pull request can merge. Pull requests are squash-merged,
 so the pull request's title and description become the commit message on `main` and the changelog entry. Write them
