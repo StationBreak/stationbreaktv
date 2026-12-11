@@ -106,7 +106,26 @@ internal class CollectionPass(
     ) {
         private var summary = CollectionSummary()
 
-        suspend fun execute(): CollectionResult = repository.collectionPassLock.withLock { executeAlone() }
+        suspend fun execute(): CollectionResult {
+            val queuedAfter = repository.completedCollectionPasses.get()
+            return repository.collectionPassLock.withLock {
+                when {
+                    // The lock can be held across a sign-out or an account switch: the pass was queued for another.
+                    !repository.isActive(account) -> {
+                        CollectionResult(SyncOutcome.Cancelled, CollectionSummary())
+                    }
+
+                    // A pass that completed while this one waited has done this one's work (first setup queues two).
+                    repository.completedCollectionPasses.get() != queuedAfter -> {
+                        CollectionResult(SyncOutcome.Completed, CollectionSummary())
+                    }
+
+                    else -> {
+                        executeAlone()
+                    }
+                }
+            }
+        }
 
         private suspend fun executeAlone(): CollectionResult {
             repository.beginCollectionPass(account)
