@@ -106,6 +106,8 @@ class JellyfinMediaServer internal constructor(
     private val adapterLog = log
     private val revokeTimeout = tuning.revokeTimeout
 
+    override val serverClockOffset: Duration? get() = transport.serverClockOffset
+
     override suspend fun discover(input: String): ServerResult<ResolvedServer> =
         when (val parsed = AddressParser.parse(input)) {
             is ServerResult.Success -> schemes.discover(parsed.value)

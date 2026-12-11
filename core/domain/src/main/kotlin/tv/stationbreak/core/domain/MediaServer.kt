@@ -26,6 +26,7 @@ import tv.stationbreak.core.model.SignInRequest
 import tv.stationbreak.core.model.SpkiPin
 import tv.stationbreak.core.model.StoredSession
 import tv.stationbreak.core.model.UserItemState
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 /**
@@ -51,6 +52,14 @@ data class ResolvedServer(
  */
 @Suppress("TooManyFunctions") // One port by decision (Granny's split of it is on hold).
 interface MediaServer {
+    /**
+     * How far the server's clock is ahead of this device's (the server's `Date` header minus the device's own time
+     * when the answer arrived), as of the latest answer. Null when that answer had no usable `Date` header, or none
+     * has come: never a reason to fail anything. A sync reads it to tell a device clock that is wrong from one that is
+     * right; the history purge uses it (#269).
+     */
+    val serverClockOffset: Duration? get() = null
+
     /**
      * Turns whatever the user typed into a verified Jellyfin 12 server, or says why not. With no scheme in [input] it
      * tries `https` first and falls back to `http` only when the server refused, was unreachable, or answered a TLS
