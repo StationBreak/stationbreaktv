@@ -14,6 +14,7 @@ import tv.stationbreak.core.engine.lineup.ShelfReason
 import tv.stationbreak.core.engine.lineup.StarterCatalogView
 import tv.stationbreak.core.engine.lineup.ViewerChoice
 import tv.stationbreak.core.engine.lineup.curation.Curation
+import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.OrderingMode
 import tv.stationbreak.core.model.RuleCollection
 import tv.stationbreak.core.model.RuleSnapshot
@@ -147,23 +148,89 @@ class DayInputsDifferentialTest {
 
     private val numbers = listOf(5, 50, 98, 99, 100, 120, 150, 199, 210, 250, 600, 999)
 
+    // One of each kind of edit. [expand] is a `when` with no `else`, so a new kind fails to compile here until its
+    // edits are listed, and cannot skip the key check.
+    private val kinds: List<LineupEdit> =
+        listOf(
+            LineupEdit.UseMyCollections(true),
+            LineupEdit.AcknowledgeMoved,
+            LineupEdit.SwitchOn(ChannelId("kind")),
+            LineupEdit.SwitchOff(ChannelId("kind")),
+            LineupEdit.SetNumber(ChannelId("kind"), 1),
+            LineupEdit.ClearNumber(ChannelId("kind")),
+            LineupEdit.AddCustom(ChannelId("kind"), rules("kind", Source.Genre("Comedy")), null, null, null),
+            LineupEdit.ReplaceCustom(ChannelId("kind"), rules("kind", Source.Genre("Comedy")), null, null, null),
+            LineupEdit.Reseed(ChannelId("kind"), Seed(1UL)),
+            LineupEdit.RemoveCustom(ChannelId("kind")),
+        )
+
     /** Every edit of every kind, for every channel, that the lineup lets through. */
-    private fun editsOf(lineup: Lineup): List<LineupEdit> =
-        lineup.channels.flatMap { channel ->
-            val id = channel.id
-            val holders = lineup.channels.mapNotNull { it.number?.let { n -> n to it.id } }
-            listOf(
-                LineupEdit.SwitchOn(id, confirmedOptIn = true),
-                LineupEdit.SwitchOff(id),
-                LineupEdit.ClearNumber(id),
-            ) + numbers.map { LineupEdit.SetNumber(id, it) } +
-                holders.filter { it.second != id }.flatMap { (n, holder) ->
-                    listOf(
-                        LineupEdit.SetNumber(id, n, swapWith = holder),
-                        LineupEdit.ClearNumber(id, swapWith = holder),
-                    )
+    private fun editsOf(lineup: Lineup): List<LineupEdit> = kinds.flatMap { expand(lineup, it) }
+
+    private fun expand(
+        lineup: Lineup,
+        kind: LineupEdit,
+    ): List<LineupEdit> {
+        val holders = lineup.channels.mapNotNull { it.number?.let { n -> n to it.id } }
+        val own = lineup.channels.filter { it.source is ChannelSource.Custom }
+        return when (kind) {
+            is LineupEdit.UseMyCollections -> {
+                listOf(true, false).map { LineupEdit.UseMyCollections(it) }
+            }
+
+            is LineupEdit.AcknowledgeMoved -> {
+                listOf(kind)
+            }
+
+            is LineupEdit.SwitchOn -> {
+                lineup.channels.map { LineupEdit.SwitchOn(it.id, confirmedOptIn = true) }
+            }
+
+            is LineupEdit.SwitchOff -> {
+                lineup.channels.map { LineupEdit.SwitchOff(it.id) }
+            }
+
+            is LineupEdit.SetNumber -> {
+                lineup.channels.flatMap { channel ->
+                    numbers.map { LineupEdit.SetNumber(channel.id, it) } +
+                        holders.filter { it.second != channel.id }.map { (n, holder) ->
+                            LineupEdit.SetNumber(channel.id, n, swapWith = holder)
+                        }
                 }
+            }
+
+            is LineupEdit.ClearNumber -> {
+                lineup.channels.flatMap { channel ->
+                    listOf(LineupEdit.ClearNumber(channel.id)) +
+                        holders.filter { it.second != channel.id }.map { (_, holder) ->
+                            LineupEdit.ClearNumber(channel.id, swapWith = holder)
+                        }
+                }
+            }
+
+            is LineupEdit.AddCustom -> {
+                own.take(1).flatMap { channel ->
+                    val rules = (channel.source as ChannelSource.Custom).rules
+                    listOf(null, 650).map { LineupEdit.AddCustom(ChannelId("added"), rules, it, null, null) }
+                }
+            }
+
+            is LineupEdit.ReplaceCustom -> {
+                own.flatMap { channel ->
+                    val rules = (channel.source as ChannelSource.Custom).rules
+                    numbers.map { LineupEdit.ReplaceCustom(channel.id, rules, it, null, null) }
+                }
+            }
+
+            is LineupEdit.Reseed -> {
+                own.map { LineupEdit.Reseed(it.id, Seed(99UL)) }
+            }
+
+            is LineupEdit.RemoveCustom -> {
+                own.map { LineupEdit.RemoveCustom(it.id) }
+            }
         }
+    }
 
     private fun applied(
         lineup: Lineup,

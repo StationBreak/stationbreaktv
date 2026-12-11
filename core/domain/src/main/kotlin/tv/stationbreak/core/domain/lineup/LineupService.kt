@@ -822,6 +822,8 @@ class LineupService internal constructor(
                 } else if (saveVerified(owner, fresh, meta, TodayRepairs.NONE)) {
                     forgetDerived(owner.key, signOut = false)
                     publish(entry, fresh, meta, TodayRepairs.NONE)
+                    // Again after the publish, as a refresh does: a lookup in between read the old lineup.
+                    forgetDerived(owner.key, signOut = false)
                     entry.loaded = true
                     Saved.Ok(fresh)
                 } else {
@@ -936,8 +938,15 @@ class LineupService internal constructor(
         account: LibraryAccount,
         signOut: Boolean = true,
     ) {
+        // Each in its own try: one that fails must not skip the other.
         try {
             forgetters.forEach { it(account) }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Best effort: a source that could not drop its days rebuilds them under a key of its own.
+        }
+        try {
             val days = seams.derived
             if (signOut) {
                 days?.forget(account)
@@ -956,6 +965,8 @@ class LineupService internal constructor(
     /**
      * [forget] is told the (canonical) account whenever its lineup is forgotten or reset, beside
      * [LineupSeams.derived]: what a schedule source holds in memory of the days built from it. It must not throw.
+     * Never unregistered: one schedule source per service is assumed (the app wires one); add a way to unregister if
+     * a service ever outlives its source.
      */
     internal fun alsoForget(forget: (LibraryAccount) -> Unit) {
         forgetters += forget

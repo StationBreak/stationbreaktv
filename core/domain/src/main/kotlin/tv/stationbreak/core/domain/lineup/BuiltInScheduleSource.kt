@@ -185,8 +185,13 @@ class BuiltInScheduleSource(
     // The days of earlier builds, for a build to take over what its lineup change left alone (#589).
     private val remembered = RememberedDays()
 
-    // How many times an account's days were forgotten: a build that began before the last time keeps nothing.
-    private var forgets = 0
+    // How many times each account's days were forgotten: a build that began before the last time keeps nothing. Keyed
+    // by the canonical account, or the account itself when it has none (so a null canonical matches no other).
+    private val forgets = HashMap<LibraryAccount, Int>()
+
+    private fun epochKey(account: LibraryAccount) = canonicalAccount(account) ?: account
+
+    private fun epochOf(account: LibraryAccount): Int = synchronized(lock) { forgets[epochKey(account)] ?: 0 }
 
     init {
         service.alsoForget(::forget)
@@ -197,13 +202,14 @@ class BuiltInScheduleSource(
     /**
      * Drops what this source holds of [account]'s days (kept, in flight, looked for on disk): the service calls it when
      * it forgets or resets the account's lineup, beside the days on disk. A build already running finishes for its
-     * callers but keeps nothing. The epoch and the saves are global, not per account: another account's build under
-     * way also keeps nothing, which costs it one cold build (accepted).
+     * callers but keeps nothing. The epoch is per account; the saves are global: another account's write not yet
+     * started is dropped too, which costs it one cold build (accepted).
      */
     internal fun forget(account: LibraryAccount) {
-        val mine = { other: LibraryAccount -> canonicalAccount(other) == canonicalAccount(account) }
+        val own = canonicalAccount(account)
+        val mine = { other: LibraryAccount -> if (own == null) other == account else canonicalAccount(other) == own }
         synchronized(lock) {
-            forgets++
+            forgets.merge(epochKey(account), 1, Int::plus)
             kept.keys.removeAll { mine(it.account) }
             remembered.forget(mine)
             inFlight.keys.removeAll { mine(it.account) }
@@ -349,10 +355,11 @@ class BuiltInScheduleSource(
     ): List<ChannelDay> {
         if (days.isShownAs(built, found.scheduled)) return built
         val bound = days.rebound(built, found.scheduled)
+        // Read before the lock: it asks the service, which must not be called while this lock is held.
+        val current = isCurrent(found.key.account, found.held.revision)
         return synchronized(lock) {
             val now = kept[found.key]
             // Only a caller of the current lineup changes what is kept, so an older one cannot bind it back.
-            val current = isCurrent(found.key.account, found.held.revision)
             when {
                 now === built && current -> bound.also { kept[found.key] = it }
                 now != null && days.isShownAs(now, found.scheduled) -> now
@@ -918,7 +925,7 @@ class BuiltInScheduleSource(
         val key = wanted.key
         val lineup = wanted.held.lineup
         val scheduled = wanted.scheduled
-        val epoch = synchronized(lock) { forgets }
+        val epoch = epochOf(account)
         try {
             val began = TimeSource.Monotonic.markNow()
             val job = currentCoroutineContext().job
@@ -1102,7 +1109,7 @@ class BuiltInScheduleSource(
         inputs: Map<ChannelId, LineupDays.DayInput>,
         whole: Boolean = true,
     ) = synchronized(lock) {
-        if (epoch != forgets) return@synchronized
+        if (epoch != (forgets[epochKey(key.account)] ?: 0)) return@synchronized
         // A repaired day with no build has nothing a later lineup could take over (it would claim nothing).
         remembered.remember(key.account, key.libraries, generation, inputs, result.filter { it.built })
         if (!whole) return@synchronized
@@ -1137,13 +1144,13 @@ class BuiltInScheduleSource(
         val current =
             isCurrent(account, wanted.revision) ||
                 stillWanted(account, wanted.key, wanted.atMs, wanted.selection) != null
-        val to = persisted?.takeIf { current && synchronized(lock) { forgets } == epoch } ?: return
+        val to = persisted?.takeIf { current && epochOf(account) == epoch } ?: return
         // An account forgotten (signed out, reset, rebuilt) since the build began gets nothing written ([forget]): the
         // epoch is the build's own, not read here, so a build that ends after the forget cannot put its days back.
         val job =
             buildScope.launch(saveDispatcher, start = CoroutineStart.LAZY) {
                 val whole = if (result.all { it.built }) result else unrepaired(account, result, wanted)
-                if (whole != null && synchronized(lock) { forgets } == epoch) to.save(account, disk, whole)
+                if (whole != null && epochOf(account) == epoch) to.save(account, disk, whole)
             }
         synchronized(lock) { saves += job }
         job.invokeOnCompletion { synchronized(lock) { saves -= job } }

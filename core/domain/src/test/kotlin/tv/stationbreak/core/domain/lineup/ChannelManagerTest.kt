@@ -394,6 +394,33 @@ class ChannelManagerTest {
         }
 
     @Test
+    fun anAccessThatFailsOnceIsTriedAgainAndEndsEditable() =
+        runBlocking<Unit> {
+            seed(lineup())
+            var failures = 1
+            val flaky =
+                object : LineupStore by store {
+                    override suspend fun load(account: LibraryAccount): StoredBytes {
+                        if (failures-- > 0) error("store broke")
+                        return store.load(account)
+                    }
+                }
+            val retrying =
+                ChannelManager(
+                    LineupService(flaky, library, clock, { 0 }, { events += it }, TestCatalog),
+                    FakeProEntitlement(),
+                    IGNORED_SWITCH_ONS,
+                ) {
+                    LIBRARIES
+                }
+
+            val seen = retrying.access(ACCOUNT).first { it != LineupAccess.Loading }
+
+            assertEquals(LineupAccess.Editable, seen)
+            assertTrue(events.isEmpty(), "a failure that the retry got past is not reported")
+        }
+
+    @Test
     fun anAccessThatThrowsIsReadOnlyNotThrown() =
         runBlocking<Unit> {
             val broken =
