@@ -101,7 +101,7 @@ class RoomLibraryRepository internal constructor(
     val holdClockGuard: Duration = DEFAULT_HOLD_CLOCK_GUARD,
     private val report: (String) -> Unit = {},
 ) : LibraryRepository {
-    /** Reads of [scheduleInputs] with a cut-off older than [HistoryRetention.SAFE_LOOKBACK_MS], since start. */
+    /** Reads (one per call) with a cut-off older than [HistoryRetention.SAFE_LOOKBACK_MS], since start. Exact. */
     private val outsideSafeRangeReads = AtomicInteger()
 
     internal val outsideSafeRangeReadCount: Int get() = outsideSafeRangeReads.get()
@@ -298,6 +298,7 @@ class RoomLibraryRepository internal constructor(
         if (selections.isEmpty()) return emptyList()
         val (server, user) = account.keys()
         val cutoffMs = cutoff.ceilingMillis()
+        noteIfOutsideSafeRange(cutoffMs)
         val wanted = selections.map { selection -> selection.mapTo(HashSet()) { it.value } }
         val walkClock = currentCoroutineContext()[WalkClock]
         val began = System.nanoTime()
@@ -344,6 +345,7 @@ class RoomLibraryRepository internal constructor(
         cutoffMs: Long,
     ): List<ScheduleItem> {
         if (ids.isEmpty()) return emptyList()
+        noteIfOutsideSafeRange(cutoffMs)
         val (server, user) = account.keys()
         val rows = history.heldAsOfIds(server, user, cutoffMs, ids.map { it.value }, LibraryDao.MAX_VARIABLES)
         return ScheduleInputs.read(rows).accepted.map { it.item }
@@ -363,6 +365,17 @@ class RoomLibraryRepository internal constructor(
     }
 
     /**
+     * Counts a read whose cut-off is older than the safe range (`now - SAFE_LOOKBACK_MS`, #270) and logs the first one,
+     * then every [OUTSIDE_RANGE_LOG_EVERY]th (a number only; the counter stays exact). Never throws: a wrong device
+     * clock must not crash a read, which goes ahead as asked.
+     */
+    private fun noteIfOutsideSafeRange(cutoffMs: Long) {
+        if (cutoffMs >= clock.now().toEpochMilliseconds() - HistoryRetention.SAFE_LOOKBACK_MS) return
+        val total = outsideSafeRangeReads.incrementAndGet()
+        if (total % OUTSIDE_RANGE_LOG_EVERY == 1) runCatching { report("ScheduleReadOutsideSafeRange total=$total") }
+    }
+
+    /**
      * [scheduleItems] with the count of what it left out, by reason (spec 09: "count what it dropped, by reason, for
      * diagnostics"). Internal on purpose (Granny L3): the port returns the items alone, because the scheduler needs
      * nothing else and the port has to stay plain Kotlin. It widens when diagnostics or F1.2 need the counts; until
@@ -377,11 +390,7 @@ class RoomLibraryRepository internal constructor(
         cutoff: Instant,
     ): ScheduleRead {
         val (server, user) = account.keys()
-        // Never throws: a wrong device clock must not crash a read, so an old cut-off is counted and read as asked.
-        if (cutoff < clock.now() - HistoryRetention.SAFE_LOOKBACK_MS.milliseconds) {
-            val total = outsideSafeRangeReads.incrementAndGet()
-            runCatching { report("ScheduleReadOutsideSafeRange total=$total") }
-        }
+        noteIfOutsideSafeRange(cutoff.ceilingMillis())
         val read = ScheduleInputs.read(heldRows(server, user, cutoff.ceilingMillis(), libraries))
         return ScheduleRead(read.accepted.map { it.item }, read.dropped)
     }
@@ -1217,6 +1226,7 @@ class RoomLibraryRepository internal constructor(
 
         /** The as-of read walks the account's items this many at a time (spec 09, Vimes M2). */
         private const val AS_OF_CHUNK = 500
+        private const val OUTSIDE_RANGE_LOG_EVERY = 100
 
         /** The saved library in the app's database file, over the platform SQLite. */
         fun create(
