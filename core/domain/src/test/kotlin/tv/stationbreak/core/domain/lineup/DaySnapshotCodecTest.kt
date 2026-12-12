@@ -221,6 +221,33 @@ class DaySnapshotCodecTest {
         assertEquals(DaySnapshotEvent.Miss(DaySnapshotMiss.Format), events.last())
     }
 
+    // #1214: the build time is kept with the days and is no part of what must match; only the days that were on air
+    // when the file was built are given to a build of another generation.
+    @Test
+    fun theBuildTimeRoundTripsAndDecidesWhichDaysAnotherGenerationTakes() {
+        val built = days.curatedDays(lineup, noon)
+        val dayStart = scheduled.minOf { it.dayStartMs }
+        val builtAt =
+            persisted.keyOf(ACCOUNT, LIBRARIES, 1L, lineup.utcOffsetMinutes, key.inputs, 1, scheduled, builtAtMs = noon)
+        assertTrue(runBlocking { persisted.save(ACCOUNT, builtAt, built) })
+
+        assertEquals(noon, runBlocking { persisted.loadBuilt(ACCOUNT, key, scheduled, days::restore) }?.second)
+        val later = key.copy(generation = 2L)
+        assertNull(runBlocking { persisted.load(ACCOUNT, later, scheduled, days::restore) })
+        assertEquals(scheduled.map { it.channel.id }.toSet(), onAirFor(later, noon).keys)
+        assertTrue(onAirFor(later, dayStart - 1).isEmpty(), "nothing has started by then")
+        assertTrue(onAirFor(later.copy(inputs = "other"), noon).isEmpty(), "another lineup takes nothing")
+
+        // A file built before its day started gives nothing to another generation.
+        assertTrue(runBlocking { persisted.save(ACCOUNT, builtAt.copy(builtAtMs = dayStart - 1), built) })
+        assertTrue(onAirFor(later, noon).isEmpty())
+    }
+
+    private fun onAirFor(
+        wanted: DayKey,
+        nowMs: Long,
+    ) = runBlocking { persisted.onAirOfAnyGeneration(ACCOUNT, wanted, scheduled, days::restore, nowMs) }
+
     @Test
     fun onlyTheCurrentFormatIsRead() {
         // VERSION - 1 while its body is a strict subset of the current one, VERSION once a change breaks that; format 9

@@ -590,7 +590,8 @@ was still landing items, the programme on air changed minutes after it was shown
 Now a channel day built while it was on air is taken over by later builds of the same day input, whatever the
 generation did since, in memory and from the persisted days of another generation (days format 10 records when a file's
 days were built). A library change reaches the next day. A day built before it started (a guide window into tomorrow)
-still follows the library until it is on air. Items that left the library are still filled by the repair record
+still follows the library until a build finds it on air. So a day built just before its start and rebuilt after a library
+change can still change once, early in the day; that window is accepted. Items that left the library are still filled by the repair record
 (ADR-0025), and a lineup edit that changes a day input still builds that day. When an edit rebuilds a leftovers day
 after the library moved, it claims from the kept days of the other channels, so it can air a title that its starter
 takes over the next day.

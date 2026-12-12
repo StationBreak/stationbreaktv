@@ -33,13 +33,14 @@ class DayOnAirStaysTest {
     /** One process's service and source over the shared stores. */
     private inner class Process {
         val builds: MutableList<DayBuild> = Collections.synchronizedList(mutableListOf())
+        val events: MutableList<DaySnapshotEvent> = Collections.synchronizedList(mutableListOf())
         val service = LineupService(lineups, library, clock, { 0 }, {}, LineupSeams(TestCatalog, derived = disk))
         val source =
             BuiltInScheduleSource(
                 service,
                 library,
                 built = { builds += it },
-                persisted = PersistedDays(disk, "1:100"),
+                persisted = PersistedDays(disk, "1:100", { events += it }),
             ) { selectionOf(LIBRARIES) }
 
         fun refresh() = runBlocking { service.refresh(ACCOUNT, LIBRARIES) }
@@ -133,6 +134,14 @@ class DayOnAirStaysTest {
 
         assertEquals(shown(first), shown(after))
         assertFalse(airs900(after))
+    }
+
+    @Test
+    fun aFileBuiltWhileItsDayWasOnAirIsNotWrittenAgainOnAHit() {
+        Process().apply { refresh() }.days()
+        val next = Process()
+        next.days()
+        assertEquals(listOf<DaySnapshotEvent>(), next.events.filter { it !is DaySnapshotEvent.Hit })
     }
 
     private companion object {
