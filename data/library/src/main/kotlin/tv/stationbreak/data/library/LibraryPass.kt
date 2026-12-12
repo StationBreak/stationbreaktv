@@ -29,13 +29,16 @@ internal sealed interface PassEnd {
     ) : PassEnd
 }
 
-/** The items that may be skipped for failing to decode across the walks that share it, before they give up. */
+/**
+ * The items and series that may be skipped for failing to decode across the walks that share it, before they give up.
+ * It is one budget: a malformed series entry spends it exactly as a malformed item does.
+ */
 internal class SkipBudget(
     private val max: Int,
 ) {
     private var skipped = 0
 
-    /** Counts one more item skipped; false once that is more than the budget allows. */
+    /** Counts one more item or series skipped; false once that is more than the budget allows. */
     fun skip(): Boolean = ++skipped <= max
 }
 
@@ -194,7 +197,7 @@ internal class LibraryPass private constructor(
         /** The safety margin of the changed-since pass, for clock skew and items saved while the walk ran. */
         val DEFAULT_MARGIN: Duration = 10.minutes
 
-        /** Items that may be skipped for failing to decode before a walk gives up on the server. */
+        /** Items and series (one budget) that may be skipped for failing to decode before a walk gives up. */
         const val MAX_SKIPPED_ITEMS = 20
 
         /** The first sync's walk: no stamp, with the run's page size, margin and shared skip budget. */

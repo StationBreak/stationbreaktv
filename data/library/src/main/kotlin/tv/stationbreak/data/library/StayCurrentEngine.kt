@@ -220,6 +220,9 @@ private class MalformedRun {
  * from now, and now is what is recorded. Pages are written with the same idempotent upsert the first sync uses, so an
  * item that comes back unchanged is not rewritten. Nothing here takes a token apart: the [Session] is only handed to
  * the [MediaServer].
+ *
+ * Within one pass, the items and series that will not decode share one budget of [maxSkippedItems], as in the first
+ * sync: a malformed series entry counts as one skip, the same as an item. The studios re-read has no such limit.
  */
 @Suppress("LongParameterList") // The same knobs the first-sync engine has, plus what a walk cannot find.
 internal class StayCurrentEngine(
