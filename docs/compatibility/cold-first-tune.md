@@ -1,10 +1,11 @@
 # Cold first tune: code-side findings and measurement plan
 
 Issue [#1324](https://github.com/StationBreak/stationbreaktv/issues/1324) asks why the first picture after a cold
-launch can take 8 to 12 s on older hardware, and what would cut it. This page is the reading half of that spike: what
-the code does between a tune request and the first frame, what the baseline profile does and does not cover, which
-hypotheses the code supports, and how to test them. **Nothing here is measured.** Every number below is either a figure
-quoted from a code comment (named as such) or marked NOT YET MEASURED. No production code was changed.
+launch can take 8 to 12 s on older hardware, and what would cut it. Sections 1 to 6 are the reading half of that spike:
+what the code does between a tune request and the first frame, what the baseline profile does and does not cover,
+which hypotheses the code supports, and how to test them. Section 7 holds the one device run made so far (2026-12-12,
+from [#1215](https://github.com/StationBreak/stationbreaktv/issues/1215#issuecomment-7653622894)), and section 8 the
+follow-ups it points to. No production code was changed.
 
 Media3 is at 1.11.1 (the version `PlaybackBuffering` documents). Statements about what Media3 does internally come from
 its documented design, not from reading its source in this repository, and are flagged "expected" where they matter.
@@ -169,9 +170,10 @@ open, nor inside the opens and reads, nor after the last byte, which is where a 
 is written on a debuggable build, or on a device switched on with `setprop log.tag.SBLIVE DEBUG` (`PlaybackLog`).
 The benchmark build is non-debuggable, so it needs the property. No new logging is needed for the first run.
 
-## 6. Measurement plan (to run later)
+## 6. Measurement plan
 
-Every result below is **NOT YET MEASURED**.
+Section 7 covers the compiled-state rows on the transcode route only. The direct-play rows (`moov` at the start and at
+the end), the warm rows and the prime rows are still **NOT YET MEASURED**.
 
 **Setup**
 
@@ -219,22 +221,54 @@ also capture one `simpleperf` or method trace of a cold tune.
 Results go in a new section of this file or a sibling file, with the commit, the APK hash and every cell's sample
 count. Without those the numbers are not usable.
 
-## 7. Recommended follow-up stories
+## 7. Measured on 2026-12-12
 
-Both are proposals; neither is decided, and neither should start before section 6 has run.
+Insignia Fire TV (AFTJMST12, API 25), benchmark build of `main` at `a00d4d86` (versionCode 2210), the owner's own
+server, run by the owner's device session. 8 cold starts, each a force-stop then a launcher start of the saved channel.
+Times count from a log mark written just before launch; "first frame" is the decoder's `Got First Frame Render` line.
+Every tune was `kind=fresh route=transcode loads=2`.
 
-1. **Confirm the profile reaches older hardware and the loop is compiled.** Acceptance: on the older gate device, with
-   the benchmark APK from a green run, `dumpsys package` shows a profile-guided compiled state for the app after a
-   fresh install and after an update, and the five named `BoxParser`/`Mp4Extractor` methods appear in the installed
-   profile (`profman` dump); the cold `betweenMs` on the faststart file is reported with and without the profile, and
-   if the profile moves it by less than the run-to-run spread the story closes with that finding and no code change.
-2. **Cut or hide the cold parse, according to what hypothesis 1, 2 and 3 show.** The code already has three levers:
-   the prime (overlap with the listings read), the header guard (route a heavy MP4 to direct stream), and the route
-   itself. Candidate change: when a cold launch's saved item has an MP4 `moov` at the end or a long multi-track MP4,
-   resolve it as direct stream for the first tune only, so the sample-table parse never lands in the cold window.
-   Acceptance: on the same device and build, the median cold `firstFrameMs` of the first tune after a launch is below
-   a target number agreed after section 6 (to be set from the measured baseline, not before), with no new stall
-   lines in the following 10 flips and no change to the route a warm tune takes.
+| Compiled state | Runs | First frame | `DaySnapshot hit` (1057 kb) | `parseMs` | `firstFrameMs` |
+| --- | --- | --- | --- | --- | --- |
+| interpret-only (as sideloaded) | 2 | 15.4 to 16.1 s | 4.8 to 5.2 s | 1288 to 1329 | 3465 to 4437 |
+| speed-profile (this build's profile) | 3 | 5.8 to 7.3 s | 0.92 to 1.0 s | 450 to 553 | 1676 to 2996 |
+| speed (full AOT) | 2 | 5.8 to 6.2 s | 0.88 s | 406 to 450 | 1997 to 2529 |
+
+One more run, the first launch after install, missed the snapshot by design (`reason=App`) and rebuilt the day
+(`ms=19280`, 53 GCs); it is left out of the table. Uncompiled, the snapshot DayBuild used about 15.5 s of process CPU
+(`snapshotsProcCpuMs=15499`, 12 GCs); compiled, 2.7 to 3.0 s (4 to 6 GCs).
+
+What this shows:
+
+- **On the transcode route the parse is small.** `parseMs` is about 0.5 s compiled and about 1.3 s interpreted, which
+  fits hypothesis 1 (interpreter time). These tunes were HLS transcodes with no `moov` sample table, so they do not
+  measure the MP4 direct-play parse behind the 8 to 12 s November figure.
+- **The profile on `main` is enough once applied.** speed-profile is within run-to-run spread of full AOT. That partly
+  answers section 2 for this device: the profile helps. When ART applies it after an install or update is still open
+  (follow-up 1).
+- **What is left is the window before ART applies the profile.** A sideload installs `interpret-only`; the profile is
+  compiled only by background dexopt. Until then the whole cold start runs interpreted, about 16 s to first frame,
+  and the snapshot read (about 5 s) costs more than the whole tune (about 3.5 to 4.4 s).
+
+Limits: one device, few runs per cell (2 or 3), and a real library, not the synthetic one section 6 asks for. Only the
+transcode route ran, so hypothesis 3 (`moov` placement on direct play) and the prime and warm rows are not tested.
+
+## 8. Recommended follow-up stories
+
+Both are proposals; neither is decided.
+
+1. **Find how long a real install stays uncompiled.** The slow start is now the uncompiled window, so its length is
+   what matters. Record the app's compiler filter (`dumpsys package`) right after an Appstore install and an Appstore
+   update, and after each of those again at 1 h and 24 h idle with the screen off, on the Insignia. Acceptance: those
+   six readings in this file. If the window is hours, not days, the story closes with that finding and no code change.
+2. **Make the day snapshot read cheaper when interpreted.** It is the largest single cost of an uncompiled cold start
+   (about 5 s and 15.5 s of CPU for 1057 kb). First step: a method trace of an interpreted snapshot read to find where
+   the time goes. Acceptance: an interpreted cold start on the Insignia (`cmd package compile -m interpret-only -f`, the
+   API 25 filter a sideload gets) shows a `DaySnapshot hit` time of at most half the 4.8 to 5.2 s above, with the read's output
+   unchanged (the codec tests still pass).
+
+The direct-play rows of section 6 are worth running only if a direct-play cold tune is reported slow; nothing above
+needs them.
 
 Not recommended without measurement: custom `ExtractorsFactory`, a hand-built `ProgressiveMediaSource`, or a second
 HTTP stack. ADR-0005 and the rules in `CLAUDE.md` rule out the last; the first two add code to maintain for a gain the
