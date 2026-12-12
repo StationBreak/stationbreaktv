@@ -95,7 +95,8 @@ enum class DaySnapshotMiss {
  *   in that order too, and they are given back in the caller's (number) order.
  *
  * A file that misses only on the generation still gives the build its days that were on air when it was written
- * ([onAirOfAnyGeneration]): the day on air does not follow a library change (#1214).
+ * and had something to air in some channel ([onAirOfAnyGeneration]): the day on air does not follow a library change
+ * (#1214).
  *
  * The key also names the cache's own [DaySnapshotCodec.VERSION] and the holds' versions ([HOLDS]). Both change only
  * with the code, so [appBuild] already covers them; they are there so that a miss says which of them moved.
@@ -215,7 +216,8 @@ class PersistedDays internal constructor(
             if (enabled) read(account, key, scheduled, restore, anyGeneration = true).second as? Read.Loaded else null
         val onAir = scheduled.filter { it.dayStartMs <= minOf(nowMs, loaded?.builtAtMs ?: Long.MIN_VALUE) }
         val byId = loaded?.days.orEmpty().associateBy { it.channel.id }
-        return onAir.mapNotNull { s -> byId[s.channel.id]?.let { s.channel.id to it } }.toMap()
+        val carried = onAir.mapNotNull { s -> byId[s.channel.id]?.let { s.channel.id to it } }.toMap()
+        return if (carried.values.nothingToAir()) emptyMap() else carried
     }
 
     // The file of [key]'s days and what it gave: a miss for any fault.

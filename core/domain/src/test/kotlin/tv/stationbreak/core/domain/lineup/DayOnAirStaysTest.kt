@@ -31,14 +31,16 @@ class DayOnAirStaysTest {
     }
 
     /** One process's service and source over the shared stores. */
-    private inner class Process {
+    private inner class Process(
+        of: CountingLibrary = library,
+    ) {
         val builds: MutableList<DayBuild> = Collections.synchronizedList(mutableListOf())
         val events: MutableList<DaySnapshotEvent> = Collections.synchronizedList(mutableListOf())
-        val service = LineupService(lineups, library, clock, { 0 }, {}, LineupSeams(TestCatalog, derived = disk))
+        val service = LineupService(lineups, of, clock, { 0 }, {}, LineupSeams(TestCatalog, derived = disk))
         val source =
             BuiltInScheduleSource(
                 service,
-                library,
+                of,
                 built = { builds += it },
                 persisted = PersistedDays(disk, "1:100", { events += it }),
             ) { selectionOf(LIBRARIES) }
@@ -142,6 +144,24 @@ class DayOnAirStaysTest {
         val next = Process()
         next.days()
         assertEquals(listOf<DaySnapshotEvent>(), next.events.filter { it !is DaySnapshotEvent.Hit })
+    }
+
+    // #1414: the first build ran before the first sync, so every day is empty. It showed the viewer nothing, so the
+    // library that fills in after it is not held back until the next day.
+    @Test
+    fun anEmptyDayBuiltBeforeTheFirstSyncFollowsTheLibraryOnceItFills() {
+        val empty = CountingLibrary()
+        runBlocking { empty.delegate.useAccount(ACCOUNT) }
+        val sparse = Process(empty)
+        sparse.refresh()
+        assertTrue(sparse.days().all { it.pool.isEmpty() }, "nothing has synced")
+
+        empty.seed(fillingLibrary())
+        val fresh = Process(empty)
+        fresh.refresh()
+        assertTrue(fresh.days().any { it.pool.isNotEmpty() }, "in a new process, from disk")
+        sparse.refresh()
+        assertTrue(sparse.days().any { it.pool.isNotEmpty() }, "in the same process, from memory")
     }
 
     private companion object {

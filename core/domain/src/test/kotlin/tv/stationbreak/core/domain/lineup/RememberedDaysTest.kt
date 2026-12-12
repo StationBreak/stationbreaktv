@@ -39,6 +39,16 @@ class RememberedDaysTest {
         return Made(scheduled, days.dayInputsOf(lineup, scheduled, atMs), days.days(lineup, scheduled, snapshots))
     }
 
+    // A build from a library that has not synced yet: every day empty (#1414).
+    private fun emptyAt(atMs: Long): Made {
+        val scheduled = days.scheduled(lineup, atMs, null)
+        val snapshots =
+            scheduled.map { it.cutoffMs }.distinct().associateWith {
+                RuleSnapshot(it, setOf(LIBRARY_ID), emptyList(), emptyMap(), emptyMap(), collectionsSynced = true)
+            }
+        return Made(scheduled, days.dayInputsOf(lineup, scheduled, atMs), days.days(lineup, scheduled, snapshots))
+    }
+
     private fun RememberedDays.take(
         made: Made,
         generation: Long,
@@ -78,6 +88,26 @@ class RememberedDaysTest {
         remembered.file(today, 1, nowMs = noon)
         assertEquals(today.days.map { it.channel.id }.toSet(), remembered.take(today, 2, nowMs = noon).keys)
         assertTrue(remembered.take(today, 2).isEmpty(), "before it starts, a day follows the library")
+    }
+
+    // #1414: an on-air day with nothing to air showed the viewer nothing, so it follows the library.
+    @Test
+    fun anEmptyBuildThatWasOnAirIsNotTakenOverFromAnotherGeneration() {
+        val today = emptyAt(noon)
+        assertTrue(today.days.all { it.pool.isEmpty() })
+        val remembered = RememberedDays()
+        remembered.file(today, 1, nowMs = noon)
+        assertTrue(remembered.take(today, 2, nowMs = noon).isEmpty())
+        assertEquals(today.days.size, remembered.take(today, 1, nowMs = noon).size, "the same library state still is")
+    }
+
+    @Test
+    fun aBuildWithTitlesThatWasOnAirIsStillTakenOverFromAnotherGeneration() {
+        val today = madeAt(noon)
+        assertTrue(today.days.any { it.pool.isNotEmpty() })
+        val remembered = RememberedDays()
+        remembered.file(today, 1, nowMs = noon)
+        assertEquals(today.days.map { it.channel.id }.toSet(), remembered.take(today, 2, nowMs = noon).keys)
     }
 
     @Test
