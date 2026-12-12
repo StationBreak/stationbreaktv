@@ -4,6 +4,7 @@ package tv.stationbreak.buildlogic.architecture
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class LintSecurityRulesTest {
     private fun lintXml(vararg issues: String): File =
@@ -33,5 +34,27 @@ class LintSecurityRulesTest {
     @Test
     fun `a stale id in the config is ignored`() {
         assertEquals(emptyList(), LintSecurityRules.missingFatal(setOf("A"), lintXml(fatal("A"), fatal("Gone"))))
+    }
+
+    @Test
+    fun `an id listed as fatal and again below fatal counts as missing`() {
+        val xml = lintXml(fatal("A"), """<issue id="A" severity="warning" />""")
+        assertEquals(listOf("A"), LintSecurityRules.missingFatal(setOf("A"), xml))
+    }
+
+    @Test
+    fun `an id listed twice as fatal is fatal`() {
+        assertEquals(emptyList(), LintSecurityRules.missingFatal(setOf("A"), lintXml(fatal("A"), fatal("A"))))
+    }
+
+    @Test
+    fun `the lint-checks version is the AGP major plus 23`() {
+        assertEquals("32.5.1", LintSecurityRules.lintChecksVersion("9.5.1"))
+        assertEquals("33.0.0-alpha01", LintSecurityRules.lintChecksVersion("10.0.0-alpha01"))
+    }
+
+    @Test
+    fun `an AGP version that is not major minor patch is refused`() {
+        assertFailsWith<IllegalArgumentException> { LintSecurityRules.lintChecksVersion("9.5") }
     }
 }
