@@ -81,7 +81,12 @@ internal class LaneBuilder(
     /** The titles of every airable pool item the snapshot holds, ascending by ID. */
     val titles: Array<FoldedTitle> = foldTitles()
 
-    /** The airable hours of each title over every pool, each item once, before any channel's own filter (#1153). */
+    /**
+     * The airable hours of each title over every pool, each item once, before any channel's own filter (#1153). The
+     * pools are those of the channels passed in, so with fewer channels on, a title has fewer hours and an anchor's
+     * share of them ([Curation]'s anchor rule) is met more easily (#1160). An anchor too short to home a title can
+     * still take it as a guest, and the 3/7 guest cap can drop that guest when the channel's home hours are small.
+     */
     val titleMs =
         LongArray(titles.size).also { total ->
             for (item in distinctItems(pools)) {

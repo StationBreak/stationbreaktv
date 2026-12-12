@@ -10,8 +10,9 @@ import kotlin.test.assertEquals
 
 /**
  * A recipe with `adultSignalOnGenreEntry` (catalog 17, #1154) admits a title that comes in on its genre only with a
- * rating of PG-13 / TV-14 or higher. A title that reaches the channel by a tag source, a theme studio or an anchor is
- * admitted as before, and a recipe without the flag admits what it did.
+ * rating of PG-13 / TV-14 or higher. A title that reaches the channel by a tag source, a theme studio or an anchor
+ * needs no rating, unless it is made for kids, which keeps it out (#1162). A recipe without the flag admits what it
+ * did.
  */
 class AdultSignalTest {
     private val cartoon = listOf("Animation")
