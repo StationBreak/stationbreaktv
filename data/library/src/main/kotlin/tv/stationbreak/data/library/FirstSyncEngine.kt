@@ -42,7 +42,8 @@ internal sealed interface SyncOutcome {
  *
  * A page the server refuses as too large is asked for again at half the limit (and the smaller limit is kept for the
  * rest of the library). A page that will not decode is halved until it is one item, and that item is skipped, up to
- * [maxSkippedItems]: decoding is strict by design, so one malformed item must not stop a library.
+ * [maxSkippedItems]: decoding is strict by design, so one malformed item must not stop a library. A series entry that
+ * will not decode is skipped the same way and counts against the same budget: the run has one limit, not one each.
  */
 @Suppress("LongParameterList") // The sync's knobs, and where its counts-only log lines go.
 internal class FirstSyncEngine(
@@ -96,7 +97,7 @@ internal class FirstSyncEngine(
         private val account: LibraryAccount,
         private val started: Instant,
     ) {
-        // The items skipped for failing to decode, across every library of this run.
+        // The items and series skipped for failing to decode, across every library of this run (one shared budget).
         private val skips = SkipBudget(maxSkippedItems)
 
         // The earliest walk start across the libraries: what the next incremental pass counts from (a long walk, or a
