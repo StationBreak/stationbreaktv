@@ -459,8 +459,8 @@ class LineupPlannerMigrationTest {
     // Every kid starter is held to made-for-kids content (kid-hold-14) under its catalog 2 rules today and the current
     // catalog's from the boundary, as the planner and the day build read it.
     @Test
-    fun kidChannelsOnlyEverSeeKidHoldFourteen() {
-        assertEquals("kid-hold-15", KidHold.VERSION_NAME)
+    fun kidChannelsOnlyEverSeeTheCurrentKidHold() {
+        assertEquals("kid-hold-16", KidHold.VERSION_NAME)
         val next = swap(before(real2, realLibrary), realLibrary, StarterCatalog)
 
         var checked = 0

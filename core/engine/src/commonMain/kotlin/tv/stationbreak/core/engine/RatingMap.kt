@@ -27,7 +27,9 @@ import tv.stationbreak.core.rules.RatingLadder
  * rule everywhere: a two-letter code, `UK`, a country name or `FSK`, then `-`, `:` or `/` ([isExplicit] too, so
  * `United Kingdom:R18` is Explicit); a `US:` or `US-` prefix reads the rest on the US ladder. `kid-hold-14` (#1006)
  * reads a minimum age of 17 as level 6, not 5. `kid-hold-15` (#1143) widens [isExplicit] only ([ExplicitLabels]): an
- * adult-only label after a country name and a space, any prefix or a trailing parenthesis is Explicit.
+ * adult-only label after a country name and a space, any prefix or a trailing parenthesis is Explicit. `kid-hold-16`
+ * (#1391) reads bare `R18`, `R18+`, `X18+` and `R-18` as level 7, as `R 18+` and `X18` were, and widens
+ * [isExplicit] again ([ExplicitLabels]): lists on `,` and `;`, descriptors after a label, and country codes and names.
  *
  * Parse order (#987): (1) null, and the unrated spellings once cleaned ([UNRATED]), are unknown. (2) Clean: trim
  * U+0020 from both ends, upper-case ASCII a-z only, turn every dash variant (U+2010 to U+2015,
@@ -112,11 +114,12 @@ object RatingMap {
      * [levelOf] cleans it, as it is or with a two-letter country prefix taken off (`GB-`, `AU:`, and since
      * `kid-hold-10` `DE/` and `GB - `: the prefix rule of [levelOf]). Since `kid-hold-9` (#1088) a tab, no-break space
      * or other white space counts as a space here, so `"\tNC-17"` is Explicit (fail up). A combined rating (split on
-     * `/`, as [levelOf] splits a list) is Explicit when any part is: `R/NC-17`, `GB-R18/AU-X18+`.
+     * `/`, as [levelOf] splits a list) is Explicit when any part is: `R/NC-17`, `GB-R18/AU-X18+`. Since `kid-hold-16`
+     * (#1391) a list on `,` or `;` too, and a part with its descriptor taken off ([ExplicitLabels.readings]).
      */
     fun isExplicit(raw: String?): Boolean {
         val key = raw?.let { clean(it, anySpace = true) } ?: return false
-        return explicitPart(key) || ('/' in key && key.split('/').any { explicitPart(it.trim(' ')) })
+        return ExplicitLabels.readings(key).any(::explicitPart)
     }
 
     // The key as it is, or read with a space after its two-letter country code as a hyphen (`SG R21`, `AU R`, #1128): a
