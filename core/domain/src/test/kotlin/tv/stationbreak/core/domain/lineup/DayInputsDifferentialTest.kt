@@ -148,8 +148,8 @@ class DayInputsDifferentialTest {
 
     private val numbers = listOf(5, 50, 98, 99, 100, 120, 150, 199, 210, 250, 600, 999)
 
-    // One of each kind of edit. [expand] is a `when` with no `else`, so a new kind fails to compile here until its
-    // edits are listed, and cannot skip the key check.
+    // One of each kind of edit, listed by hand. [expand] is a `when` with no `else`, so a new kind fails to compile
+    // there until its edits are written; it must also be added here, or the key check never tries it.
     private val kinds: List<LineupEdit> =
         listOf(
             LineupEdit.UseMyCollections(true),

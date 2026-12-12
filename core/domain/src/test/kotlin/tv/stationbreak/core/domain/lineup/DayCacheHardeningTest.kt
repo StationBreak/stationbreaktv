@@ -3,6 +3,7 @@ package tv.stationbreak.core.domain.lineup
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.engine.lineup.ChannelState
@@ -79,12 +80,20 @@ class DayCacheHardeningTest {
         }
 
     @Test
-    @Suppress("InjectDispatcher") // A caller on its own thread: the build is held while the test thread forgets.
+    fun aListenerThatThrowsDoesNotSkipTheNextListener() =
+        runBlocking<Unit> {
+            var told = false
+            service.alsoForget { error("listener broke") }
+            service.alsoForget { told = true }
+
+            service.forget(ACCOUNT)
+
+            assertTrue(told, "the listener after the one that threw was told")
+        }
+
+    @Test
     fun anotherAccountsForgetDoesNotStopABuildWritingItsDays() =
         runBlocking<Unit> {
-            library.delegate.useAccount(ACCOUNT)
-            lineups.inner.save(ACCOUNT, LineupCodec.encode(lineupOf(laughs)))
-            service.refresh(ACCOUNT, LIBRARIES)
             val others =
                 listOf(
                     LibraryAccount(
@@ -93,17 +102,42 @@ class DayCacheHardeningTest {
                     ),
                     // Neither ID is a canonical ID: it matches no account, not every other one that has none.
                     LibraryAccount(ServerId("not an id"), UserId("nor this")),
+                    LibraryAccount(ServerId("nor an id"), UserId("not this")),
                 )
+
+            assertEquals(1, writesWhileForgetting(others), "the build's days were written")
+        }
+
+    // The control for the test above: the build is held after it made its days and before it writes them, so its own
+    // account's forget (here in another spelling of the same IDs) stops the write. Without it, a hold that moved past
+    // the write would let the test above pass whatever a forget did.
+    @Test
+    fun itsOwnAccountsForgetInAnotherSpellingStopsTheWrite() =
+        runBlocking<Unit> {
+            val spelled = LibraryAccount(ServerId(dashedUpper(SERVER.value)), UserId("{${USER.value.uppercase()}}"))
+
+            assertEquals(0, writesWhileForgetting(listOf(spelled)), "the build's days were not written")
+        }
+
+    // Builds ACCOUNT's days, forgets [forgotten] while the build is held, then lets it finish: the days written.
+    @Suppress("InjectDispatcher") // A caller on its own thread: the build is held while the test thread forgets.
+    private suspend fun writesWhileForgetting(forgotten: List<LibraryAccount>): Int =
+        coroutineScope {
+            library.delegate.useAccount(ACCOUNT)
+            lineups.inner.save(ACCOUNT, LineupCodec.encode(lineupOf(laughs)))
+            service.refresh(ACCOUNT, LIBRARIES)
 
             val caller = async(Dispatchers.Default) { source.channelDays(ACCOUNT, LIBRARIES, NOON) }
             assertTrue(held.await(WAIT_SECONDS, TimeUnit.SECONDS), "the build made its days")
-            others.forEach { source.forget(it) }
+            forgotten.forEach { source.forget(it) }
             release.countDown()
             caller.await()
             source.awaitSaves()
-
-            assertEquals(1, disk.writes, "the build's days were written")
+            disk.writes
         }
+
+    private fun dashedUpper(id: String): String =
+        listOf(0..7, 8..11, 12..15, 16..19, 20..31).joinToString("-") { id.substring(it).uppercase() }
 
     private companion object {
         const val WAIT_SECONDS = 10L

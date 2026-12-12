@@ -3,6 +3,7 @@ package tv.stationbreak.core.domain.lineup
 
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import tv.stationbreak.core.domain.FakeProEntitlement
 import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.domain.LibraryRepository
@@ -421,9 +422,10 @@ class ChannelManagerTest {
             assertEquals(listOf(LineupEvent.EditFailed), events)
         }
 
+    // The access retries wait a second between tries: runTest skips that wait in virtual time.
     @Test
     fun anAccessThatFailsOnceIsTriedAgainAndEndsEditable() =
-        runBlocking<Unit> {
+        runTest {
             seed(lineup())
             var failures = 1
             val flaky =
@@ -450,7 +452,7 @@ class ChannelManagerTest {
 
     @Test
     fun anAccessThatThrowsIsReadOnlyNotThrown() =
-        runBlocking<Unit> {
+        runTest {
             val broken =
                 ChannelManager(
                     LineupService(throwing, library, clock, { 0 }, { events += it }, TestCatalog),
