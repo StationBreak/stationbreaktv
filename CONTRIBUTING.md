@@ -294,7 +294,10 @@ Then:
    attests them and creates a draft release.
 3. Read the draft (APKs, `SHA256SUMS`, signing certificate fingerprint), then publish it by hand. The draft's body
    also carries release notes generated from the Conventional Commits since the previous `v*` tag
-   (`scripts/release-notes.sh`): edit them before publishing.
+   (`scripts/release-notes.sh`): edit them before publishing. The version follows SemVer from those commits since the
+   last final release: a breaking change (`!` or a `BREAKING CHANGE:` footer) bumps MAJOR (MINOR while MAJOR is 0), a
+   `feat` bumps MINOR, anything else bumps PATCH. A tag below that fails the run before the build
+   (`scripts/release-version.sh`); a higher one passes.
 
 ## Crash reports (a build setting)
 

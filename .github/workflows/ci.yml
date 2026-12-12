@@ -132,6 +132,10 @@ jobs:
       - name: Test the release notes generator
         run: bash scripts/release-notes.test.sh
 
+      # The SemVer check that release.yml runs before the notes.
+      - name: Test the release version check
+        run: bash scripts/release-version.test.sh
+
       # The packaged channel marks check that `assemble` runs on every APK it inspects (#748).
       - name: Test the APK channel marks check
         run: bash .github/scripts/apk-channelmarks.test.sh

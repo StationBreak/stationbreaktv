@@ -36,8 +36,9 @@ if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
   exit 2
 fi
 tag="$1"
-# The tag argument, and every candidate for the previous tag: release.yml's tag check.
-release_tag_re='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)(-(alpha|beta|rc)\.(0|[1-9]|[12][0-9]))?$'
+# shellcheck source=scripts/release-common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/release-common.sh"
+# The tag argument, and every candidate for the previous tag: release.yml's tag check (release_tag_re).
 if ! [[ "$tag" =~ $release_tag_re ]]; then
   echo "release-notes.sh: '$tag' is not a vMAJOR.MINOR.PATCH tag, optionally with -alpha.N, -beta.N or -rc.N" >&2
   exit 2
@@ -64,19 +65,14 @@ if [ "$#" -eq 2 ]; then
   fi
 fi
 
-# The previous tag: the highest release tag of any stage among the tags reachable from the end commit, other than <tag>.
-# Ordered here, not by git's --sort=-v:refname (that ranks v1.0.0-beta.1 above v1.0.0). The key is zero-padded
-# MAJOR MINOR PATCH, then stage (alpha 0, beta 1, rc 2, final 3), then N, so a plain string comparison orders it.
+# The previous tag: the highest release tag of any stage among the tags reachable from the end commit, other than <tag>,
+# ordered by release_tag_key.
 previous="" best=""
 while IFS= read -r candidate; do
-  if [ "$candidate" != "$tag" ] && [[ "$candidate" =~ $release_tag_re ]]; then
-    case "${BASH_REMATCH[5]}" in alpha) stage=0 ;; beta) stage=1 ;; rc) stage=2 ;; *) stage=3 ;; esac
-    key="$(printf '%09d.%09d.%09d.%d.%02d' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}" "$stage" \
-      "${BASH_REMATCH[6]:-0}")"
-    if [[ "$key" > "$best" ]]; then
-      best="$key"
-      previous="$candidate"
-    fi
+  key="$(release_tag_key "$candidate")"
+  if [ "$candidate" != "$tag" ] && [ -n "$key" ] && [[ "$key" > "$best" ]]; then
+    best="$key"
+    previous="$candidate"
   fi
 done < <(git tag --merged "$end_commit")
 
@@ -142,8 +138,6 @@ clean() {
 }
 
 breaking="" features="" fixes="" perf="" other=""
-subject_re='^([A-Za-z]+)(\(([^)]*)\))?(!)?:[[:space:]]+(.+)$'
-footer_re=$'(^|\n)BREAKING[ -]CHANGE:'
 
 # One git call per field and commit: no separator can be forged by a commit message. rev-list prints hex and nothing
 # else; anything that isn't a full SHA stops the script.
