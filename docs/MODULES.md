@@ -136,7 +136,8 @@ sitting that follows a channel's blocks, dead items and stand-ins) and its scree
 cards). It depends on `core:domain`, `core:model`, `core:ui` and `core:playback`, which differs from `feature:onboarding`'s
 set: the screen creates its player through `VideoPlayerFactory` and tunes through `TuneController`, both in `core:playback`,
 and never names a Media3 type. It applies the `hilt` convention plugin for `@HiltViewModel`. `app` hosts its route and binds
-what it needs (ADR-0017).
+what it needs (ADR-0017). `VideoFrame`, the aspect-fitted surface, is public too: the benchmark build's
+`PlaybackTestActivity` shows its picture in it, as the live screen does (#601).
 
 `feature:guide` exists since spec 17. It holds the program guide: `GuideViewModel` (the schedule window, the focus and the
 visible range, the details of the focused program, the clock) and its screen. It depends on `core:domain`, `core:model` and

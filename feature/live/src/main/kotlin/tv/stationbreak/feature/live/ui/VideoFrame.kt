@@ -25,9 +25,10 @@ import kotlin.math.roundToInt
  * made again and the picture plays on. The aspect is rounded ([fitAspect]) so a hair's difference lays nothing out.
  * The player's caption [cues] are collected by the caption layer alone, so a cue change recomposes that layer and
  * not the screen above it. They are drawn over the picture, in its rectangle, unless [captionsHidden] (guide open).
+ * Public for the benchmark build's playback driver (#601), so its recordings show the picture as the live screen does.
  */
 @Composable
-internal fun VideoFrame(
+fun VideoFrame(
     surface: SurfaceView,
     aspect: Float?,
     cues: StateFlow<List<Cue>> = NO_CUES,
