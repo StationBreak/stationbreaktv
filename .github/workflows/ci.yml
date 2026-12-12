@@ -298,15 +298,23 @@ jobs:
 
       # Gradle's build cache (org.gradle.caching): task outputs, so a PR reuses main's work for the modules it didn't
       # change. Kept out of the dependency cache above (its path excludes build-cache-1) because it changes on every
-      # push: main saves it every time under its commit's key, and everything restores main's newest. Only main
+      # push: main saves it once a day (see Cache day), and everything restores main's newest. Only main
       # writes, so a PR can't change what main restores. Gradle drops entries unused for 7 days. The second
       # restore-key is the old combined `build` job's chain, so the first runs after the split start warm; it
       # can be dropped once the verify chain has been saved on main.
+      # One build-cache entry per job per day, not per commit (#1412): an entry per commit from three jobs filled the
+      # repository's cache quota and pushed out the dependency caches, so jobs downloaded everything again and Maven
+      # Central answered 429. A later push the same day restores that day's entry and saves nothing.
+      - name: Cache day
+        id: day
+        run: echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+
       - name: Restore Gradle build cache
+        id: outputs-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.gradle/caches/build-cache-1
-          key: gradle-outputs-verify-v1-${{ runner.os }}-${{ github.sha }}
+          key: gradle-outputs-verify-v1-${{ runner.os }}-${{ steps.day.outputs.day }}
           restore-keys: |
             gradle-outputs-verify-v1-${{ runner.os }}-
             gradle-outputs-build-v1-${{ runner.os }}-
@@ -340,7 +348,7 @@ jobs:
           ./gradlew check --continue "${skip[@]}"
 
       # After the Gradle steps, on main: the dependency cache when the build files changed (a new key), the build cache
-      # every time. The daemon is stopped first so it isn't writing to the caches while they're archived. The sizes
+      # once a day. The daemon is stopped first so it isn't writing to the caches while they're archived. The sizes
       # are logged so growth is visible; each new key's entry starts from the previous one. To reset a chain, bump
       # the vN in its cache key prefix.
       - name: Stop Gradle
@@ -360,11 +368,11 @@ jobs:
           key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
 
       - name: Save Gradle build cache
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.outputs-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.gradle/caches/build-cache-1
-          key: gradle-outputs-verify-v1-${{ runner.os }}-${{ github.sha }}
+          key: gradle-outputs-verify-v1-${{ runner.os }}-${{ steps.day.outputs.day }}
 
       - name: Save Kotlin/Native
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.konan.outputs.cache-hit != 'true'
@@ -420,11 +428,19 @@ jobs:
             gradle-assemble-v2-${{ runner.os }}-
             gradle-build-v2-${{ runner.os }}-
 
+      # One build-cache entry per job per day, not per commit (#1412): an entry per commit from three jobs filled the
+      # repository's cache quota and pushed out the dependency caches, so jobs downloaded everything again and Maven
+      # Central answered 429. A later push the same day restores that day's entry and saves nothing.
+      - name: Cache day
+        id: day
+        run: echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+
       - name: Restore Gradle build cache
+        id: outputs-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.gradle/caches/build-cache-1
-          key: gradle-outputs-assemble-v1-${{ runner.os }}-${{ github.sha }}
+          key: gradle-outputs-assemble-v1-${{ runner.os }}-${{ steps.day.outputs.day }}
           restore-keys: |
             gradle-outputs-assemble-v1-${{ runner.os }}-
             gradle-outputs-build-v1-${{ runner.os }}-
@@ -477,11 +493,11 @@ jobs:
           key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
 
       - name: Save Gradle build cache
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.outputs-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.gradle/caches/build-cache-1
-          key: gradle-outputs-assemble-v1-${{ runner.os }}-${{ github.sha }}
+          key: gradle-outputs-assemble-v1-${{ runner.os }}-${{ steps.day.outputs.day }}
 
       - name: Name the debug APK
         id: apk
@@ -923,11 +939,19 @@ jobs:
 
       # The build cache, as in the build job, with this job's own entries. After the disk is freed: the emulator needs
       # that space.
+      # One build-cache entry per job per day, not per commit (#1412): an entry per commit from three jobs filled the
+      # repository's cache quota and pushed out the dependency caches, so jobs downloaded everything again and Maven
+      # Central answered 429. A later push the same day restores that day's entry and saves nothing.
+      - name: Cache day
+        id: day
+        run: echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+
       - name: Restore Gradle build cache
+        id: outputs-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.gradle/caches/build-cache-1
-          key: gradle-outputs-emulator-v1-${{ runner.os }}-${{ github.sha }}
+          key: gradle-outputs-emulator-v1-${{ runner.os }}-${{ steps.day.outputs.day }}
           restore-keys: gradle-outputs-emulator-v1-${{ runner.os }}-
 
       # Built before the emulator boots, so a compile error fails here rather than inside the emulator step.
@@ -1035,7 +1059,7 @@ jobs:
           exit 1
 
       # After the Gradle steps, on main: the dependency cache when the build files changed (a new key), the build cache
-      # every time. The daemon is stopped first so it isn't writing to the caches while they're archived. The sizes
+      # once a day. The daemon is stopped first so it isn't writing to the caches while they're archived. The sizes
       # are logged so growth is visible; each new key's entry starts from the previous one. To reset a chain, bump
       # the vN in its cache key prefix.
       # The `main` shard alone writes the caches: it builds everything the `guide` shard does, and two writers would
@@ -1057,11 +1081,11 @@ jobs:
           key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
 
       - name: Save Gradle build cache
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.shard == 'main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.shard == 'main' && steps.outputs-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.gradle/caches/build-cache-1
-          key: gradle-outputs-emulator-v1-${{ runner.os }}-${{ github.sha }}
+          key: gradle-outputs-emulator-v1-${{ runner.os }}-${{ steps.day.outputs.day }}
 
       # Gradle's console output doesn't name the tests or show a failure's exception; the JUnit XML does.
       - name: Instrumented test results
