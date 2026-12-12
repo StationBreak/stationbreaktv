@@ -116,6 +116,14 @@ jobs:
             exit 1
           fi
 
+      # SemVer from the Conventional Commits since the last final release (scripts/release-version.sh): a tag below what
+      # they call for (breaking: MAJOR, feat: MINOR, else PATCH) fails here, before anything is built. A higher tag passes.
+      # The script prints only tag names and counts, never commit text, so its line is safe in the log.
+      - name: Check the version matches the changes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: bash scripts/release-version.sh "$TAG" "$GITHUB_SHA"
+
       # Release notes from the Conventional Commits since the previous v* tag (scripts/release-notes.sh). Commit text is
       # untrusted: it is only written to a Markdown file, which `publish` puts in the draft's body for the owner to edit.
       # A file in its own artifact rather than a job output, because the notes can be long.
