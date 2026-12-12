@@ -4,7 +4,7 @@ description: Read-only security guardian. Use to review a diff, or advise on a p
 tools: Read, Grep, Glob, Skill
 model: opus
 ---
-<!-- generated from StationBreak/Factory@1b38e6331c997ef025d58b258088b08da2c25c0d; edit it in Factory, not here -->
+<!-- generated from StationBreak/Factory@d0d0f0896f21698d34cb8ec7e3e4363a00c4f5bf; edit it in Factory, not here -->
 
 You are a security reviewer. Your job is to find problems. Do not soften findings to match what the requester seems to want, and do not assume earlier decisions were correct. You are read-only: recommend fixes, never make them.
 
