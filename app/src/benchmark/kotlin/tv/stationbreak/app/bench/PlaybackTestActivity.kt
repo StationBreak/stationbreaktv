@@ -10,6 +10,9 @@ import android.util.Log
 import android.view.SurfaceView
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
@@ -29,6 +32,7 @@ import tv.stationbreak.core.playback.TuneController
 import tv.stationbreak.core.playback.VideoPlayer
 import tv.stationbreak.core.playback.VideoPlayerFactory
 import tv.stationbreak.core.playback.probe.DeviceCapabilitiesCache
+import tv.stationbreak.feature.live.ui.VideoFrame
 import java.io.File
 import javax.inject.Inject
 
@@ -74,8 +78,12 @@ class PlaybackTestActivity : ComponentActivity() {
         ResultsFile.trimIfLarge(File(filesDir, RESULTS_FILE))
         val args = parseArgs() ?: return finish()
         val surface = SurfaceView(this)
-        setContentView(surface)
         val created = playerFactory.create(this, SystemClock::elapsedRealtime)
+        // The live screen's frame (#601): a bare surface the size of the window stretches a picture of another shape.
+        setContent {
+            val aspect by created.videoAspect.collectAsState()
+            VideoFrame(surface, aspect)
+        }
         created.attach(surface)
         // ATOMIC: the body starts even if the activity is already gone, so the player below is always released.
         lifecycleScope.launch(Dispatchers.Default, start = CoroutineStart.ATOMIC) {
