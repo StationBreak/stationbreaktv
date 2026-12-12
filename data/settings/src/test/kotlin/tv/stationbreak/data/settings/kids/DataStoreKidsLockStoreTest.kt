@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -36,7 +37,8 @@ import kotlin.time.Instant
 class DataStoreKidsLockStoreTest {
     @get:Rule val folder = TemporaryFolder()
 
-    private val scopes = mutableListOf<CoroutineScope>()
+    /** Each open store's scope, and the signal that its file is let go (see [close]). */
+    private val opened = mutableListOf<Pair<CoroutineScope, CompletableDeferred<Unit>>>()
     private val warnings = mutableListOf<String>()
 
     private val file: File get() = File(folder.root, DataStoreKidsLockStore.FILE_NAME)
@@ -45,20 +47,34 @@ class DataStoreKidsLockStoreTest {
     /** A fresh store over the same file, as after a relaunch: the scope of the one before is closed first. */
     private fun open(syncDirectory: (File) -> Unit = {}): DataStoreKidsLockStore {
         close()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { scopes += it }
-        return DataStoreKidsLockStore(
-            DataStoreKidsLockStore.dataStore(scope) { file },
-            armedFile,
-            { warnings += it },
-            syncDirectory = syncDirectory,
-        )
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val store =
+            DataStoreKidsLockStore(
+                DataStoreKidsLockStore.dataStore(scope) { file },
+                armedFile,
+                { warnings += it },
+                syncDirectory = syncDirectory,
+            )
+        // Installed after the DataStore's own handler, which lets go of the file, so it runs after that one.
+        val released = CompletableDeferred<Unit>()
+        scope.coroutineContext.job.invokeOnCompletion { released.complete(Unit) }
+        opened += scope to released
+        return store
     }
 
+    /**
+     * Cancels every open store and waits until each has let go of its file. `cancelAndJoin` alone can return before the
+     * scope's completion handlers have run (on the IO thread that finished last), and a store opened then on the same
+     * file fails with "multiple DataStores active for the same file" (#1397).
+     */
     @After
     fun close() =
         runBlocking {
-            scopes.forEach { it.coroutineContext.job.cancelAndJoin() }
-            scopes.clear()
+            opened.forEach { (scope, released) ->
+                scope.coroutineContext.job.cancelAndJoin()
+                released.await()
+            }
+            opened.clear()
         }
 
     private val clock =
