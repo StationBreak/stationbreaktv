@@ -149,7 +149,7 @@ internal fun addingLibraries(libs: List<LibraryEntity>): Set<String> =
 
 /**
  * Moves each item of [targets] to the library it names at [nowMs] (spec 26, schema 11), versioned with its side
- * names ([ItemHistoryDao.planMove]), and deletes the target's also-listed row for it. With [ownedBy], an item not
+ * names ([planItemMove]), and deletes the target's also-listed row for it. With [ownedBy], an item not
  * owned by that library (any more) is left alone. Returns (old owner, new owner) for each item moved.
  */
 @Suppress("LongParameterList") // The two DAOs, the account, the moves, the time and the owner check.
@@ -167,7 +167,7 @@ internal suspend fun moveItems(
         val rows = library.itemsByIds(serverId, userId, chunk).filter { ownedBy == null || it.libraryId == ownedBy }
         if (rows.isEmpty()) continue
         val names = library.sideNames(serverId, userId, rows.map { it.itemId })
-        val plan = history.planMove(rows, targets, names, nowMs)
+        val plan = planItemMove(rows, targets, names, nowMs)
         history.insertVersions(plan.versions)
         library.updateItems(plan.moved)
         library.deleteAlsoListed(plan.moved.map { ItemAlsoListedEntity(serverId, userId, it.itemId, it.libraryId) })
@@ -240,7 +240,7 @@ internal suspend fun takeOverIn(
         val rows = library.foreignTombstones(serverId, userId, libraryId, chunk)
         if (rows.isEmpty()) continue
         val names = library.sideNames(serverId, userId, rows.map { it.itemId })
-        val plan = history.planRevival(rows, names, nowMs)
+        val plan = planItemRevival(rows, names, nowMs)
         history.insertVersions(plan.versions)
         library.updateItems(plan.revived.map { it.copy(libraryId = libraryId) })
         library.deleteAlsoListedIn(serverId, userId, libraryId, rows.map { it.itemId })
