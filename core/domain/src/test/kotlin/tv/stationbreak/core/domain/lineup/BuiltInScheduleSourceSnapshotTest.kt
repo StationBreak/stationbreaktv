@@ -86,7 +86,10 @@ class BuiltInScheduleSourceSnapshotTest {
         assertIs<Saved.Ok<*>>(service.edit(ACCOUNT, LineupEdit.SwitchOff(LineupIds.starter(key))))
     }
 
-    private fun days() = runBlocking { source.channelDays(ACCOUNT, chosen, NOON) }
+    private fun days(at: Instant = NOON) = runBlocking { source.channelDays(ACCOUNT, chosen, at) }
+
+    // A day that has not started by the clock (NOON): it follows the library, where the day on air does not (#1214).
+    private val tomorrow = Instant.fromEpochMilliseconds(NOON.toEpochMilliseconds() + 86_400_000L)
 
     @Test
     fun aNewRevisionBuildsFromTheSnapshotAlreadyRead() {
@@ -120,10 +123,10 @@ class BuiltInScheduleSourceSnapshotTest {
     @Test
     fun aChangeToTheLibraryMakesTheNextBuildReadAgain() {
         refresh()
-        days()
+        days(tomorrow)
         counting.seed(movie(900, "Comedy", rating = "R"))
         refresh()
-        days()
+        days(tomorrow)
 
         assertEquals(2, source.snapshotReads(), "the sync moved the content generation")
     }
@@ -143,12 +146,12 @@ class BuiltInScheduleSourceSnapshotTest {
     @Test
     fun aChangeOfCollectionsSyncedMakesTheNextBuildReadAgain() {
         refresh()
-        days()
+        days(tomorrow)
         // Off and on again, as the first full pass of a cache rebuilt under the same process turns it true.
         counting.delegate.setCollectionsSynced(ACCOUNT, false)
         counting.delegate.setCollectionsSynced(ACCOUNT, true)
         refresh()
-        days()
+        days(tomorrow)
 
         assertEquals(2, source.snapshotReads(), "collectionsSynced changed with no row written")
     }

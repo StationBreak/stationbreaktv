@@ -93,6 +93,9 @@ enum class DaySnapshotMiss {
  * - the cut-offs and every scheduled channel with its epoch number (which day), by channel ID: the file holds the days
  *   in that order too, and they are given back in the caller's (number) order.
  *
+ * A file that misses only on the generation still gives the build its days that have started
+ * ([loadOfAnyGeneration]): the day on air does not follow a library change (#1214).
+ *
  * The key also names the cache's own [DaySnapshotCodec.VERSION] and the holds' versions ([HOLDS]). Both change only
  * with the code, so [appBuild] already covers them; they are there so that a miss says which of them moved.
  *
@@ -166,19 +169,12 @@ class PersistedDays internal constructor(
     ): List<ChannelDay>? {
         if (!enabled) return null
         val began = TimeSource.Monotonic.markNow()
-        val stored = attempt { store.read(account, nameOf(key)) }
-        val outcome =
-            when (stored) {
-                StoredBytes.Absent -> Read.Missed(DaySnapshotMiss.Absent)
-                is StoredBytes.Present -> attempt { readDays(stored.bytes, key, inKeyOrder(scheduled), restore) }
-                StoredBytes.Failed, null -> null
-            } ?: Read.Missed(DaySnapshotMiss.Unreadable)
+        val (stored, outcome) = read(account, key, scheduled, restore, anyGeneration = false)
         return when (outcome) {
             is Read.Loaded -> {
                 val bytes = (stored as StoredBytes.Present).bytes.size.toLong()
                 report(DaySnapshotEvent.Hit(bytes, began.elapsedNow().inWholeMilliseconds))
-                val byId = outcome.days.associateBy { it.channel.id }
-                scheduled.map { byId.getValue(it.channel.id) }
+                outcome.inOrderOf(scheduled)
             }
 
             is Read.Missed -> {
@@ -186,6 +182,41 @@ class PersistedDays internal constructor(
                 null
             }
         }
+    }
+
+    /**
+     * The days of [scheduled] from disk if the file's key is [key] but for the content generation, as [load] gives
+     * them; null otherwise. The build takes the days that have started from it (#1214: the day on air does not follow
+     * a library change). Nothing is reported: [load] already said why the file missed.
+     */
+    internal suspend fun loadOfAnyGeneration(
+        account: LibraryAccount,
+        key: DayKey,
+        scheduled: List<Scheduled>,
+        restore: DayRestore,
+    ): List<ChannelDay>? {
+        if (!enabled) return null
+        val loaded = read(account, key, scheduled, restore, anyGeneration = true).second as? Read.Loaded
+        return loaded?.inOrderOf(scheduled)
+    }
+
+    // The file of [key]'s days and what it gave: a miss for any fault.
+    private suspend fun read(
+        account: LibraryAccount,
+        key: DayKey,
+        scheduled: List<Scheduled>,
+        restore: DayRestore,
+        anyGeneration: Boolean,
+    ): Pair<StoredBytes?, Read> {
+        val stored = attempt { store.read(account, nameOf(key)) }
+        val ordered = inKeyOrder(scheduled)
+        val outcome =
+            when (stored) {
+                StoredBytes.Absent -> Read.Missed(DaySnapshotMiss.Absent)
+                is StoredBytes.Present -> attempt { readDays(stored.bytes, key, ordered, restore, anyGeneration) }
+                StoredBytes.Failed, null -> null
+            } ?: Read.Missed(DaySnapshotMiss.Unreadable)
+        return stored to outcome
     }
 
     /**
@@ -234,7 +265,12 @@ class PersistedDays internal constructor(
     private sealed interface Read {
         class Loaded(
             val days: List<ChannelDay>,
-        ) : Read
+        ) : Read {
+            fun inOrderOf(scheduled: List<Scheduled>): List<ChannelDay> {
+                val byId = days.associateBy { it.channel.id }
+                return scheduled.map { byId.getValue(it.channel.id) }
+            }
+        }
 
         class Missed(
             val reason: DaySnapshotMiss,
@@ -246,12 +282,15 @@ class PersistedDays internal constructor(
         key: DayKey,
         scheduled: List<Scheduled>,
         restore: DayRestore,
+        anyGeneration: Boolean,
     ): Read {
         // The body is read only for a header that matches: a file for other inputs costs one short line.
         val header = DaySnapshotCodec.header(file) as? DaySnapshotCodec.Header.Read
         // A file of the oldest format still read is compared under the current format number: its key is otherwise the
         // same, and the header has already accepted its format.
-        val readKey = header?.key?.copy(format = key.format)
+        // Read for the day on air (#1214), the generation is left out of the comparison.
+        val sameFormat = header?.key?.copy(format = key.format)
+        val readKey = if (anyGeneration) sameFormat?.copy(generation = key.generation) else sameFormat
         val moved = if (readKey == null) DaySnapshotMiss.Format else readKey.firstDifference(key)
         if (header == null || moved != null) return Read.Missed(moved ?: DaySnapshotMiss.Format)
         val body = DaySnapshotCodec.body(file, header, scheduled.size)

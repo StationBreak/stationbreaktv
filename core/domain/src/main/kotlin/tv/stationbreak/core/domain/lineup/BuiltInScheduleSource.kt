@@ -63,9 +63,16 @@ import kotlin.time.TimeSource
  * The refresh that follows every sync moves `planned`, and the days are built again then. Until it does, a lineup
  * edited back to an earlier key (an edit undone before the next refresh) may be given the days kept for that key,
  * built from the older library. Reading the generation on every lookup would close that gap at the cost of a store
- * read per tune; it is not done. [onAir] builds a channel's day once (kept on the cached
- * `ChannelDay`) and reads the names of the blocks it returns with one `programInfo` call; the days themselves stay
- * internal to this class.
+ * read per tune; it is not done.
+ *
+ * **The day on air does not follow the library (#1214, ADR-0023 D1).** A day that has started by the clock is taken
+ * over from an earlier build of the same day input whatever the content generation did since (a sync that lands after
+ * the first build, a collection pass, a background pass): from this process's memory ([RememberedDays]), else from the
+ * file of another generation ([PersistedDays.loadOfAnyGeneration]). What the library changed reaches the next day.
+ * Items that left the library are still filled, by the repair record laid over the day (spec 26).
+ *
+ * [onAir] builds a channel's day once (kept on the cached `ChannelDay`) and reads the names of the blocks it returns
+ * with one `programInfo` call; the days themselves stay internal to this class.
  *
  * Callers that miss the cache together share one build (single flight, #392): the first starts it in this source's own
  * scope and the rest await it, so a caller that is cancelled (a flip superseded mid-lookup) leaves the build running
@@ -942,6 +949,7 @@ class BuiltInScheduleSource(
             val allocBefore = Reading(probes.allocatedBytes())
             // The generation is read before any snapshot (see [SnapshotCache]) and before the disk is looked at.
             val generation = library.contentGeneration(account)
+            val nowMs = service.nowMs()
             val disk =
                 persisted?.takeIf { it.enabled }?.keyOf(
                     account,
@@ -960,14 +968,11 @@ class BuiltInScheduleSource(
             val reuseBegan = TimeSource.Monotonic.markNow()
             val dayInputs = days.dayInputsOf(lineup, scheduled, atMs, wanted.held.moveMarkerMs, key.records)
             if (restored != null) {
-                keep(key, restored, epoch, generation, dayInputs)
+                keep(key, restored, epoch, generation, dayInputs, nowMs)
                 reportDisk(wanted, diskMs, restored.size, before, allocBefore)
                 return restored
             }
-            val reused =
-                synchronized(lock) {
-                    remembered.reusable(key.account, key.libraries, generation, scheduled, dayInputs)
-                }
+            val reused = reusedOf(key, look, disk, scheduled, generation, dayInputs, nowMs)
             val reuseMs = reuseBegan.elapsedNow().inWholeMilliseconds
             val snapshotsBegan = TimeSource.Monotonic.markNow()
             val outcomes = ArrayList<SnapshotCache.Found>()
@@ -1000,12 +1005,12 @@ class BuiltInScheduleSource(
                         ) { evaluations++ }
                     recorded(built, records)
                 } catch (stale: StaleBuild) {
-                    keep(key, done, epoch, generation, dayInputs, whole = false)
+                    keep(key, done, epoch, generation, dayInputs, nowMs, whole = false)
                     throw stale
                 }
             val threadAfter = probes.threadCpuNanos()
             val totalMs = began.elapsedNow().inWholeMilliseconds
-            keep(key, result, epoch, generation, dayInputs)
+            keep(key, result, epoch, generation, dayInputs, nowMs)
             val written = Wanted(revision, key, atMs, lineup, scheduled, generation, wanted.selection)
             if (disk != null) save(account, disk, result, written, epoch)
             // Pools and leftovers claims; the schedule layout of each day is worked out on first use (see [laidOut]).
@@ -1099,6 +1104,40 @@ class BuiltInScheduleSource(
         return restored?.let { recorded(it, records) }
     }
 
+    /**
+     * The days of [scheduled] a build takes over, by channel. The day on air is taken over from an earlier build
+     * whatever the library did since (#1214, D1): from this process's memory ([RememberedDays]), else, when the build
+     * [look]s at the disk, from the file a build of another generation left ([PersistedDays.loadOfAnyGeneration]). On
+     * air is by the clock ([nowMs]), not by the moment asked for: a guide window into tomorrow does not pin tomorrow.
+     */
+    @Suppress("LongParameterList") // The build's own state, passed down as it read it.
+    private suspend fun reusedOf(
+        key: Key,
+        look: Boolean,
+        disk: DayKey?,
+        scheduled: List<Scheduled>,
+        generation: Long,
+        dayInputs: Map<ChannelId, LineupDays.DayInput>,
+        nowMs: Long,
+    ): Map<ChannelId, ChannelDay> {
+        val started = scheduled.filter { it.dayStartMs <= nowMs }
+        val read =
+            if (look && disk != null && started.isNotEmpty()) {
+                persisted?.loadOfAnyGeneration(key.account, disk, scheduled, days::restore)
+            } else {
+                null
+            }
+        val carried =
+            scheduled
+                .zip(read.orEmpty())
+                .filter { (s, _) -> s in started }
+                .associate { (s, day) -> s.channel.id to day }
+        return carried +
+            synchronized(lock) {
+                remembered.reusable(key.account, key.libraries, generation, scheduled, dayInputs, nowMs)
+            }
+    }
+
     // Remembered for the next lineup to take over from (#589) and, when [whole] (the build finished), kept under [key];
     // not when the account's days were forgotten while the build ran ([forget]).
     private fun keep(
@@ -1107,11 +1146,12 @@ class BuiltInScheduleSource(
         epoch: Int,
         generation: Long,
         inputs: Map<ChannelId, LineupDays.DayInput>,
+        nowMs: Long,
         whole: Boolean = true,
     ) = synchronized(lock) {
         if (epoch != (forgets[epochKey(key.account)] ?: 0)) return@synchronized
         // A repaired day with no build has nothing a later lineup could take over (it would claim nothing).
-        remembered.remember(key.account, key.libraries, generation, inputs, result.filter { it.built })
+        remembered.remember(key.account, key.libraries, generation, inputs, result.filter { it.built }, nowMs)
         if (!whole) return@synchronized
         kept[key] = result
         while (kept.size > KEPT) kept.remove(kept.keys.first())

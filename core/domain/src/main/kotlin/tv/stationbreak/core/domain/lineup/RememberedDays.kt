@@ -10,24 +10,28 @@ import tv.stationbreak.core.model.ItemId
  * The days an earlier build made, for the build of a changed lineup to take over (#589): a refresh that changes the
  * lineup changes the key of every day of it, but most days are the same (a catalog swap's rules wait for the day
  * boundary, so today of every channel on the air is unchanged, D1). A day is filed under where it was made (the
- * account, the libraries, the library's content generation, the channel and its epoch) with the [LineupDays.DayInput]
- * it was made from, and is taken over only for an equal input from the very same library state. Anything else is built.
+ * account, the libraries, the channel and its epoch) with the library's content generation and the
+ * [LineupDays.DayInput] it was made from, and is taken over only for an equal input. A day that has not started is
+ * taken over only from the very same library state. A day that has started (the day on air) is taken over from any:
+ * a library change waits for the next day, so the day the viewer was shown does not change under them (#1214, D1).
+ * Anything else is built.
  *
  * Not thread-safe: the caller holds its own lock. What is kept is bounded to what a lineup can take over from: a build
- * drops the days of the same account and libraries from another content generation (they can never match again) and
- * those of a day that ended a whole day before its own oldest began; and at most three days of each channel of the
- * build are kept (today, tomorrow, one more), least recently used out first, so a TV short of memory pins no dead days.
+ * drops the days of the same account and libraries from another content generation that have not started (they can
+ * never match again) and those of a day that ended a whole day before its own oldest began; and at most three days of
+ * each channel of the build are kept (today, tomorrow, one more), least recently used out first, so a TV short of
+ * memory pins no dead days.
  */
 internal class RememberedDays {
     private data class Where(
         val account: LibraryAccount,
         val libraries: Set<ItemId>,
-        val generation: Long,
         val channel: ChannelId,
         val n: Long,
     )
 
     private class Made(
+        val generation: Long,
         val input: LineupDays.DayInput,
         val day: ChannelDay,
     )
@@ -35,44 +39,55 @@ internal class RememberedDays {
     private val made = LinkedHashMap<Where, Made>(INITIAL_SIZE, 0.75f, true)
 
     /**
-     * The days of [scheduled] that can be taken over, by channel: made from the library [generation] for an input equal
-     * to [inputs]' (from [LineupDays.dayInputsOf]).
+     * The days of [scheduled] that can be taken over, by channel: made for an input equal to [inputs]' (from
+     * [LineupDays.dayInputsOf]), from the library [generation], or from any generation when the day has started by the
+     * clock's [nowMs].
      */
+    @Suppress("LongParameterList") // Where the days were made, which days, and the moment that says which started.
     fun reusable(
         account: LibraryAccount,
         libraries: Set<ItemId>,
         generation: Long,
         scheduled: List<Scheduled>,
         inputs: Map<ChannelId, LineupDays.DayInput>,
+        nowMs: Long,
     ): Map<ChannelId, ChannelDay> {
         val found = HashMap<ChannelId, ChannelDay>()
         for (s in scheduled) {
             val id = s.channel.id
-            val earlier = made[Where(account, libraries, generation, id, s.n)]
-            if (earlier != null && earlier.input == inputs[id]) found[id] = earlier.day
+            val earlier = made[Where(account, libraries, id, s.n)] ?: continue
+            val takeable = earlier.generation == generation || s.dayStartMs <= nowMs
+            if (takeable && earlier.input == inputs[id]) found[id] = earlier.day
         }
         return found
     }
 
-    /** Files [result], days built from the library [generation] for [inputs]; drops what can no longer match. */
+    /**
+     * Files [result], days built when the clock read [nowMs], from the library [generation] for [inputs]; drops what
+     * can no longer match.
+     */
+    @Suppress("LongParameterList") // Where the days were made, what from, and the moment that says which started.
     fun remember(
         account: LibraryAccount,
         libraries: Set<ItemId>,
         generation: Long,
         inputs: Map<ChannelId, LineupDays.DayInput>,
         result: List<ChannelDay>,
+        nowMs: Long,
     ) {
         if (result.isEmpty()) return
-        // Another generation of this library can never match again; an old day has no lineup left to take it over.
+        // A day of another generation can match again only once it has started; an old day has no lineup left to take
+        // it over.
         val oldest = result.minOf { it.epochStartMs }
         made.entries.removeAll {
             val k = it.key
+            val day = it.value.day
             k.account == account && k.libraries == libraries &&
-                (k.generation != generation || it.value.day.endsBefore(oldest))
+                ((it.value.generation != generation && day.epochStartMs > nowMs) || day.endsBefore(oldest))
         }
         for (day in result) {
             val input = inputs[day.channel.id] ?: continue
-            made[Where(account, libraries, generation, day.channel.id, day.n)] = Made(input, day)
+            made[Where(account, libraries, day.channel.id, day.n)] = Made(generation, input, day)
         }
         val capacity = inputs.size * DAYS_KEPT
         while (made.size > capacity) made.remove(made.keys.first())

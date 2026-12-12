@@ -61,7 +61,7 @@ class BuiltInScheduleSourceReuseTest {
 
     private fun refresh() = runBlocking { service.refresh(ACCOUNT, LIBRARIES) }
 
-    private fun days() = runBlocking { source.channelDays(ACCOUNT, chosen, NOON) }
+    private fun days(at: Instant = NOON) = runBlocking { source.channelDays(ACCOUNT, chosen, at) }
 
     private fun switchOff(key: String) {
         assertIs<Saved.Ok<*>>(runBlocking { service.edit(ACCOUNT, LineupEdit.SwitchOff(LineupIds.starter(key))) })
@@ -94,16 +94,17 @@ class BuiltInScheduleSourceReuseTest {
     }
 
     @Test
-    fun aChangeToTheLibraryTakesNothingOver() {
+    fun aChangeToTheLibraryTakesNothingOverForADayNotYetOnAir() {
+        val tomorrow = Instant.fromEpochMilliseconds(NOON.toEpochMilliseconds() + 86_400_000L)
         holdingOlder()
         refresh()
-        days()
+        days(tomorrow)
         counting.seed(movie(900, "Comedy", rating = "R"))
         refresh()
         switchOff("laughs")
-        days()
+        days(tomorrow)
 
-        assertEquals(0, builds.last().reused, "the content generation moved: every day is built")
+        assertEquals(0, builds.last().reused, "the content generation moved: every day not on air is built")
     }
 
     // The upgrade launch of #589: the days are built for the installed catalog, the refresh then swaps in catalog 3,

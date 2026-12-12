@@ -25,7 +25,10 @@ class RememberedDaysTest {
         val scheduled: List<Scheduled>,
         val inputs: Map<ChannelId, LineupDays.DayInput>,
         val days: List<ChannelDay>,
-    )
+    ) {
+        /** A moment before any of these days has started. */
+        val beforeStart: Long get() = scheduled.minOf { it.dayStartMs } - 1
+    }
 
     private fun madeAt(atMs: Long): Made {
         val scheduled = days.scheduled(lineup, atMs, null)
@@ -39,12 +42,14 @@ class RememberedDaysTest {
     private fun RememberedDays.take(
         made: Made,
         generation: Long,
-    ) = reusable(ACCOUNT, LIBRARIES, generation, made.scheduled, made.inputs)
+        nowMs: Long = made.beforeStart,
+    ) = reusable(ACCOUNT, LIBRARIES, generation, made.scheduled, made.inputs, nowMs)
 
     private fun RememberedDays.file(
         made: Made,
         generation: Long,
-    ) = remember(ACCOUNT, LIBRARIES, generation, made.inputs, made.days)
+        nowMs: Long = made.beforeStart,
+    ) = remember(ACCOUNT, LIBRARIES, generation, made.inputs, made.days, nowMs)
 
     @Test
     fun aDayIsTakenOverFromTheSameGenerationOnly() {
@@ -63,6 +68,28 @@ class RememberedDaysTest {
         remembered.file(today, 2)
         assertEquals(today.days.size, remembered.size, "the days of generation 1 can never match again")
         assertTrue(remembered.take(today, 1).isEmpty())
+    }
+
+    // #1214: the day on air is taken over whatever the library did since it was built.
+    @Test
+    fun aDayThatHasStartedIsTakenOverFromAnyGeneration() {
+        val today = madeAt(noon)
+        val remembered = RememberedDays()
+        remembered.file(today, 1, nowMs = noon)
+        assertEquals(today.days.map { it.channel.id }.toSet(), remembered.take(today, 2, nowMs = noon).keys)
+        assertTrue(remembered.take(today, 2).isEmpty(), "before it starts, a day follows the library")
+    }
+
+    @Test
+    fun anotherGenerationKeepsTheDaysThatHaveStarted() {
+        val today = madeAt(noon)
+        val tomorrow = madeAt(noon + 24 * hour)
+        val remembered = RememberedDays()
+        remembered.file(today, 1, nowMs = noon)
+        remembered.file(tomorrow, 1, nowMs = noon)
+        remembered.file(tomorrow, 2, nowMs = noon)
+        assertEquals(today.days.size, remembered.take(today, 2, nowMs = noon).size, "today stays")
+        assertTrue(remembered.take(tomorrow, 1, nowMs = noon).isEmpty(), "tomorrow of generation 1 went")
     }
 
     @Test

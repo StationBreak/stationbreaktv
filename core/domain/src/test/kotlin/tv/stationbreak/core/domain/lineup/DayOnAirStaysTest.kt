@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
+package tv.stationbreak.core.domain.lineup
+
+import kotlinx.coroutines.runBlocking
+import java.util.Collections
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+/**
+ * #1214: the day on air does not change once it was built (ADR-0023 D1). A library change that lands after it (the
+ * rest of a first sync, a collection pass, a background pass) waits for the next day: a refresh after it, or a new
+ * process, gives today exactly as it was, and the next day is built from the library as it is then.
+ */
+class DayOnAirStaysTest {
+    private val library = CountingLibrary()
+    private val lineups = RecordingStore()
+    private val disk = MemoryDayStore()
+    private val clock =
+        object : Clock {
+            override fun now(): Instant = NOON
+        }
+
+    init {
+        runBlocking { library.delegate.useAccount(ACCOUNT) }
+        library.seed(fillingLibrary())
+    }
+
+    /** One process's service and source over the shared stores. */
+    private inner class Process {
+        val builds: MutableList<DayBuild> = Collections.synchronizedList(mutableListOf())
+        val service = LineupService(lineups, library, clock, { 0 }, {}, LineupSeams(TestCatalog, derived = disk))
+        val source =
+            BuiltInScheduleSource(
+                service,
+                library,
+                built = { builds += it },
+                persisted = PersistedDays(disk, "1:100"),
+            ) { selectionOf(LIBRARIES) }
+
+        fun refresh() = runBlocking { service.refresh(ACCOUNT, LIBRARIES) }
+
+        fun days(at: Instant = NOON): List<ChannelDay> =
+            runBlocking { source.channelDays(ACCOUNT, LIBRARIES, at).also { source.awaitSaves() } }
+    }
+
+    // What a viewer sees of each channel's day: its pool and its blocks, by channel.
+    private fun shown(days: List<ChannelDay>) = days.associate { it.channel.id.value to it.aired() }
+
+    // An item first seen after today was built, though the server added it long ago (createdAt before the cut-off):
+    // the case of a first sync whose last pages land after the first build.
+    private fun aLateComedy() = library.seed(movie(900, "Comedy", rating = "R"))
+
+    private fun airs900(days: List<ChannelDay>) = days.any { day -> day.pool.any { it.id == id(900) } }
+
+    @Test
+    fun aRefreshAfterALibraryChangeKeepsTodayAsItWasBuilt() {
+        val process = Process().apply { refresh() }
+        val first = process.days()
+        aLateComedy()
+        process.refresh()
+
+        val second = process.days()
+
+        assertEquals(shown(first), shown(second))
+        assertFalse(airs900(second), "the late item waits for the next day")
+        assertTrue(airs900(process.days(TOMORROW)), "and is in the next day's build")
+    }
+
+    @Test
+    fun aNewProcessAfterALibraryChangeKeepsTodayAsItWasBuilt() {
+        val first = Process().apply { refresh() }.days()
+        aLateComedy()
+
+        val next = Process()
+        next.refresh()
+        val days = next.days()
+
+        assertEquals(shown(first), shown(days))
+        assertFalse(airs900(days))
+        assertTrue(airs900(next.days(TOMORROW)))
+        // The kept day is written under the new library state: the process after this one reads it from disk.
+        val third = Process()
+        assertEquals(shown(first), shown(third.days()))
+        assertEquals("disk", third.builds.single().snapshot)
+    }
+
+    // What the player is told for every channel: the programme on air and the rest of today after it (the blocks of
+    // the next day may follow the library).
+    private fun player(process: Process) =
+        process.days().map { day ->
+            val told = runBlocking { process.source.onAir(day.channel.id, NOON, next = 20) }
+            told?.copy(next = told.next.filter { it.startMs < day.epochEndMs })
+        }
+
+    @Test
+    fun thePlayerIsToldTheSameDayAcrossALibraryChange() {
+        val process = Process().apply { refresh() }
+        val before = player(process)
+        aLateComedy()
+        process.refresh()
+
+        assertEquals(before, player(process))
+    }
+
+    private companion object {
+        val TOMORROW: Instant = Instant.fromEpochMilliseconds(NOON.toEpochMilliseconds() + 86_400_000L)
+    }
+}

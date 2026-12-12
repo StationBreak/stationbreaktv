@@ -580,3 +580,12 @@ This record keeps the names of its date. Since [#1100](https://github.com/Statio
 **Kids** (34 to 66, was the Family band) and **Teens** (67 to 99, was the Teen band). Where this record says Kids Mode,
 the Kids band or the Family band, read Family Mode, Tots and Kids. Code names, `kid-hold-*`, `kidsOnly`, the
 `kids-odds-and-ends` key and stored values keep the old words. See the [glossary](../guide/glossary.md).
+
+## Addendum (2026-12-12): the day on air keeps its library ([#1214](https://github.com/StationBreak/stationbreaktv/issues/1214))
+
+D1 covered the lineup's own changes. A library change did not wait: a refresh after any move of the content generation
+gave today's days a new key, and they were built again from the library as it then was. After a first setup whose sync
+was still landing items, the programme on air changed minutes after it was shown. Now a channel day that has started by
+the clock is taken over from its earlier build of the same day input, whatever the generation did since, in memory and
+from the persisted days of another generation. A library change reaches the next day. Items that left the library are
+still filled by the repair record (ADR-0025), and a lineup edit that changes a day input still builds that day.
