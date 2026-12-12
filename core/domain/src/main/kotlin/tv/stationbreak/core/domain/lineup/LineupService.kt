@@ -938,13 +938,15 @@ class LineupService internal constructor(
         account: LibraryAccount,
         signOut: Boolean = true,
     ) {
-        // Each in its own try: one that fails must not skip the other.
-        try {
-            forgetters.forEach { it(account) }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            // Best effort: a source that could not drop its days rebuilds them under a key of its own.
+        // Each in its own try: one that fails must not skip the others, or the days on disk.
+        forgetters.forEach { forget ->
+            try {
+                forget(account)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Best effort: a source that could not drop its days rebuilds them under a key of its own.
+            }
         }
         try {
             val days = seams.derived
