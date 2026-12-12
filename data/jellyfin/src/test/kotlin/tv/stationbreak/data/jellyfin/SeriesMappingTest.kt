@@ -96,11 +96,11 @@ class SeriesMappingTest {
     fun aSeriesStudioNameIsCleanedAndOneOfOnlyFormatCharactersIsDropped() {
         val body =
             """{"Items":[{"Id":"s1","Name":"A","Type":"Series",
-            "Studios":[{"Name":"Pix\u202Ear"},{"Name":"\u200B\u202E"},{"Name":"Ani\u200Bmation"}]}],
+            "Studios":[{"Name":"Lan\u202Etern"},{"Name":"\u200B\u202E"},{"Name":"Ani\u200Bmation"}]}],
             "TotalRecordCount":1}"""
 
         assertEquals(
-            listOf("Pixar", "Animation"),
+            listOf("Lantern", "Animation"),
             series(body)
                 .getOrNull()
                 ?.series
