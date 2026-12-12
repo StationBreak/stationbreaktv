@@ -585,7 +585,12 @@ the Kids band or the Family band, read Family Mode, Tots and Kids. Code names, `
 
 D1 covered the lineup's own changes. A library change did not wait: a refresh after any move of the content generation
 gave today's days a new key, and they were built again from the library as it then was. After a first setup whose sync
-was still landing items, the programme on air changed minutes after it was shown. Now a channel day that has started by
-the clock is taken over from its earlier build of the same day input, whatever the generation did since, in memory and
-from the persisted days of another generation. A library change reaches the next day. Items that left the library are
-still filled by the repair record (ADR-0025), and a lineup edit that changes a day input still builds that day.
+was still landing items, the programme on air changed minutes after it was shown.
+
+Now a channel day built while it was on air is taken over by later builds of the same day input, whatever the
+generation did since, in memory and from the persisted days of another generation (days format 10 records when a file's
+days were built). A library change reaches the next day. A day built before it started (a guide window into tomorrow)
+still follows the library until it is on air. Items that left the library are still filled by the repair record
+(ADR-0025), and a lineup edit that changes a day input still builds that day. When an edit rebuilds a leftovers day
+after the library moved, it claims from the kept days of the other channels, so it can air a title that its starter
+takes over the next day.

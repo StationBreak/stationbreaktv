@@ -65,10 +65,10 @@ import kotlin.time.TimeSource
  * built from the older library. Reading the generation on every lookup would close that gap at the cost of a store
  * read per tune; it is not done.
  *
- * **The day on air does not follow the library (#1214, ADR-0023 D1).** A day that has started by the clock is taken
- * over from an earlier build of the same day input whatever the content generation did since (a sync that lands after
- * the first build, a collection pass, a background pass): from this process's memory ([RememberedDays]), else from the
- * file of another generation ([PersistedDays.loadOfAnyGeneration]). What the library changed reaches the next day.
+ * **The day on air does not follow the library (#1214, ADR-0023 D1).** A day built while it was on air is taken over
+ * by a later build of the same day input whatever the content generation did since (a sync that lands after the first
+ * build, a collection pass, a background pass): from this process's memory ([RememberedDays]), else from the file of
+ * another generation ([PersistedDays.onAirOfAnyGeneration]). What the library changed reaches the next day.
  * Items that left the library are still filled, by the repair record laid over the day (spec 26).
  *
  * [onAir] builds a channel's day once (kept on the cached `ChannelDay`) and reads the names of the blocks it returns
@@ -959,6 +959,7 @@ class BuiltInScheduleSource(
                     key.inputs,
                     service.catalog.version,
                     scheduled,
+                    nowMs,
                 )
             val look = disk != null && shouldLook(account, key, generation)
             // The record is laid over the days however they were made: restored, taken over or built (spec 26).
@@ -968,9 +969,10 @@ class BuiltInScheduleSource(
             val reuseBegan = TimeSource.Monotonic.markNow()
             val dayInputs = days.dayInputsOf(lineup, scheduled, atMs, wanted.held.moveMarkerMs, key.records)
             if (restored != null) {
-                keep(key, restored, epoch, generation, dayInputs, nowMs)
-                reportDisk(wanted, diskMs, restored.size, before, allocBefore)
-                return restored
+                val read = Wanted(revision, key, atMs, lineup, scheduled, generation, wanted.selection)
+                keepRestored(restored, disk, read, epoch, dayInputs, nowMs)
+                reportDisk(wanted, diskMs, restored.first.size, before, allocBefore)
+                return restored.first
             }
             val reused = reusedOf(key, look, disk, scheduled, generation, dayInputs, nowMs)
             val reuseMs = reuseBegan.elapsedNow().inWholeMilliseconds
@@ -1088,8 +1090,9 @@ class BuiltInScheduleSource(
     }
 
     /**
-     * The days of [disk] from [persisted] with [records] laid over them, or null for none (no key, or a miss of any
-     * kind). A build that went stale while the file was read stops at [checkpoint], as any other.
+     * The days of [disk] from [persisted] with [records] laid over them, and when the file's days were built; null for
+     * none (no key, or a miss of any kind). A build that went stale while the file was read stops at [checkpoint], as
+     * any other.
      */
     private suspend fun fromDisk(
         account: LibraryAccount,
@@ -1097,18 +1100,37 @@ class BuiltInScheduleSource(
         scheduled: List<Scheduled>,
         checkpoint: () -> Unit,
         records: Map<ChannelId, DayRecord>,
-    ): List<ChannelDay>? {
+    ): Pair<List<ChannelDay>, Long>? {
         if (persisted == null || disk == null) return null
-        val restored = persisted.load(account, disk, scheduled, days::restore)
+        val restored = persisted.loadBuilt(account, disk, scheduled, days::restore)
         if (restored != null) checkpoint()
-        return restored?.let { recorded(it, records) }
+        return restored?.let { (days, builtAtMs) -> recorded(days, records) to builtAtMs }
     }
 
     /**
-     * The days of [scheduled] a build takes over, by channel. The day on air is taken over from an earlier build
-     * whatever the library did since (#1214, D1): from this process's memory ([RememberedDays]), else, when the build
-     * [look]s at the disk, from the file a build of another generation left ([PersistedDays.loadOfAnyGeneration]). On
-     * air is by the clock ([nowMs]), not by the moment asked for: a guide window into tomorrow does not pin tomorrow.
+     * Keeps [restored] (days from disk, and when they were built) as a build's. A file written before one of its days
+     * started is written again now that the day is on air (under [disk], which holds [nowMs]), so a later process takes
+     * that day over whatever the library does next (#1214).
+     */
+    private fun keepRestored(
+        restored: Pair<List<ChannelDay>, Long>,
+        disk: DayKey?,
+        read: Wanted,
+        epoch: Int,
+        dayInputs: Map<ChannelId, LineupDays.DayInput>,
+        nowMs: Long,
+    ) {
+        val (days, builtAtMs) = restored
+        keep(read.key, days, epoch, read.generation, dayInputs, nowMs)
+        val startedSince = read.scheduled.any { it.dayStartMs in (builtAtMs + 1)..nowMs }
+        if (startedSince && disk != null) save(read.key.account, disk, days, read, epoch)
+    }
+
+    /**
+     * The days of [scheduled] a build takes over, by channel. A day built while it was on air is taken over whatever
+     * the library did since (#1214, D1): from this process's memory ([RememberedDays]), else, when the build [look]s
+     * at the disk, from the file a build of another generation left ([PersistedDays.onAirOfAnyGeneration]). On air is
+     * by the clock ([nowMs]), not by the moment asked for: a guide window into tomorrow does not pin tomorrow.
      */
     @Suppress("LongParameterList") // The build's own state, passed down as it read it.
     private suspend fun reusedOf(
@@ -1120,18 +1142,12 @@ class BuiltInScheduleSource(
         dayInputs: Map<ChannelId, LineupDays.DayInput>,
         nowMs: Long,
     ): Map<ChannelId, ChannelDay> {
-        val started = scheduled.filter { it.dayStartMs <= nowMs }
-        val read =
-            if (look && disk != null && started.isNotEmpty()) {
-                persisted?.loadOfAnyGeneration(key.account, disk, scheduled, days::restore)
-            } else {
-                null
-            }
         val carried =
-            scheduled
-                .zip(read.orEmpty())
-                .filter { (s, _) -> s in started }
-                .associate { (s, day) -> s.channel.id to day }
+            if (look && disk != null && persisted != null) {
+                persisted.onAirOfAnyGeneration(key.account, disk, scheduled, days::restore, nowMs)
+            } else {
+                emptyMap()
+            }
         return carried +
             synchronized(lock) {
                 remembered.reusable(key.account, key.libraries, generation, scheduled, dayInputs, nowMs)

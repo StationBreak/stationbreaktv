@@ -81,15 +81,25 @@ class RememberedDaysTest {
     }
 
     @Test
-    fun anotherGenerationKeepsTheDaysThatHaveStarted() {
+    fun anotherGenerationKeepsTheDaysThatHaveStartedAndDropsTheRest() {
         val today = madeAt(noon)
         val tomorrow = madeAt(noon + 24 * hour)
         val remembered = RememberedDays()
         remembered.file(today, 1, nowMs = noon)
         remembered.file(tomorrow, 1, nowMs = noon)
-        remembered.file(tomorrow, 2, nowMs = noon)
-        assertEquals(today.days.size, remembered.take(today, 2, nowMs = noon).size, "today stays")
-        assertTrue(remembered.take(tomorrow, 1, nowMs = noon).isEmpty(), "tomorrow of generation 1 went")
+        remembered.file(today, 2, nowMs = noon)
+        assertEquals(today.days.size, remembered.size, "tomorrow of generation 1 can never match again")
+        assertEquals(today.days.size, remembered.take(today, 3, nowMs = noon).size, "today stays")
+    }
+
+    @Test
+    fun aDayBuiltBeforeItStartedFollowsTheLibraryOnceItStarts() {
+        val tomorrow = madeAt(noon + 24 * hour)
+        val remembered = RememberedDays()
+        remembered.file(tomorrow, 1, nowMs = noon)
+        val itsNoon = noon + 24 * hour
+        assertTrue(remembered.take(tomorrow, 2, nowMs = itsNoon).isEmpty(), "the library moved before it started")
+        assertEquals(tomorrow.days.size, remembered.take(tomorrow, 1, nowMs = itsNoon).size)
     }
 
     @Test

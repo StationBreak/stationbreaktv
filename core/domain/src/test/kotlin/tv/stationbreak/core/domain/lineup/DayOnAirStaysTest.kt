@@ -19,9 +19,10 @@ class DayOnAirStaysTest {
     private val library = CountingLibrary()
     private val lineups = RecordingStore()
     private val disk = MemoryDayStore()
+    private var now = NOON
     private val clock =
         object : Clock {
-            override fun now(): Instant = NOON
+            override fun now(): Instant = now
         }
 
     init {
@@ -106,7 +107,38 @@ class DayOnAirStaysTest {
         assertEquals(before, player(process))
     }
 
+    @Test
+    fun aDayBuiltBeforeItStartedFollowsALibraryChangeThatLandsBeforeIt() {
+        val process = Process().apply { refresh() }
+        process.days(TOMORROW)
+        aLateComedy()
+        process.refresh()
+        now = TOMORROW
+
+        assertTrue(airs900(process.days(TOMORROW)), "in memory")
+        assertTrue(airs900(Process().days(TOMORROW)), "and after a relaunch")
+    }
+
+    // A file written before its day started is written again once a process finds the day on air, so a relaunch after
+    // a later library change still finds the day as it was shown.
+    @Test
+    fun aDayReadFromAFileWrittenBeforeItStartedIsKeptAfterALibraryChange() {
+        now = BEFORE_DAY_START
+        val first = Process().apply { refresh() }.days()
+        now = NOON
+        assertEquals(shown(first), shown(Process().days()))
+        aLateComedy()
+
+        val after = Process().apply { refresh() }.days()
+
+        assertEquals(shown(first), shown(after))
+        assertFalse(airs900(after))
+    }
+
     private companion object {
         val TOMORROW: Instant = Instant.fromEpochMilliseconds(NOON.toEpochMilliseconds() + 86_400_000L)
+
+        // An hour before NOON's day starts (06:00 at the lineup's offset).
+        val BEFORE_DAY_START: Instant = Instant.parse("2026-10-19T05:00:00Z")
     }
 }

@@ -109,7 +109,7 @@ class DaySnapshotCodecTest {
 
     @Test
     fun aVersionFiveFileMissesWithFormat() {
-        assertEquals(9, DaySnapshotCodec.VERSION)
+        assertEquals(10, DaySnapshotCodec.VERSION)
         val built = days.curatedDays(lineup, noon)
         assertTrue(runBlocking { persisted.save(ACCOUNT, key, built) })
         val (where, bytes) = store.only()
@@ -194,13 +194,14 @@ class DaySnapshotCodecTest {
         assertEquals(DaySnapshotEvent.Miss(DaySnapshotMiss.Format), events.last())
     }
 
-    // A file of the previous format (8, with no keeps) is not read either: the same text with the format number moved.
+    // A file of an earlier format (9, with no build time; 8, with no keeps) is not read either: the same text with the
+    // format number moved.
     @Test
-    fun aVersionEightFileMissesWithFormat() {
+    fun aVersionNineFileMissesWithFormat() {
         val built = days.curatedDays(lineup, noon)
         assertTrue(runBlocking { persisted.save(ACCOUNT, key, built) })
         val (where, bytes) = store.only()
-        store.files[where] = bytes.decodeToString().replaceFirst("\"format\":9", "\"format\":8").encodeToByteArray()
+        store.files[where] = bytes.decodeToString().replaceFirst("\"format\":10", "\"format\":9").encodeToByteArray()
 
         assertNull(runBlocking { persisted.load(ACCOUNT, key, scheduled, days::restore) })
         assertEquals(DaySnapshotEvent.Miss(DaySnapshotMiss.Format), events.last())
@@ -309,7 +310,7 @@ class DaySnapshotCodecTest {
         val built = days.curatedDays(lineup, noon)
         assertTrue(runBlocking { persisted.save(ACCOUNT, key, built) })
         val (where, bytes) = store.only()
-        val newer = bytes.decodeToString().replaceFirst("\"format\":9", "\"format\":10")
+        val newer = bytes.decodeToString().replaceFirst("\"format\":10", "\"format\":11")
         store.files[where] = newer.encodeToByteArray()
 
         assertNull(runBlocking { persisted.load(ACCOUNT, key, scheduled, days::restore) })
