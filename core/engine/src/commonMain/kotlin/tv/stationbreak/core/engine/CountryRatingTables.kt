@@ -63,15 +63,15 @@ internal object CountryRatingTables {
 
     /**
      * The spellings of [TABLES] that need no country prefix, at the highest level of any country that has them: not a
-     * bare number (an age, which [RatingMap] caps at Family), not a single letter (`P`, `C`, `L` mean different
-     * things in each country), and not a name that is Explicit on its own ([RatingMap.EXPLICIT]: `R18`, `R18+`,
-     * `X18+`), whose level stays unknown, as before `kid-hold-13`.
+     * bare number (an age, which [RatingMap] caps at Family), and not a single letter (`P`, `C`, `L` mean different
+     * things in each country). Since `kid-hold-16` (#1391) an adult-only name (`R18`, `R18+`, `X18+`) is read here
+     * too, so it is level 7 bare as its spaced spelling (`R 18+`) already was; before, it was unknown.
      */
     private val UNPREFIXED: Map<String, Int> =
         buildMap {
             for (table in TABLES.values) {
                 for ((key, level) in table) {
-                    if (key.length > 1 && !isAge(key) && key !in RatingMap.EXPLICIT) {
+                    if (key.length > 1 && !isAge(key)) {
                         put(key, maxOf(get(key) ?: level, level))
                     }
                 }

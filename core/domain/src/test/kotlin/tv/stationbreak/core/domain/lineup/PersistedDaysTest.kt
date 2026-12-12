@@ -274,12 +274,13 @@ class PersistedDaysTest {
     // #1006 a minimum age of 17 is level 6 and a dash variant reads plain in the animated-family signal (kid-hold-14,
     // grown-up-hold-14); #1143 an adult-only label is Explicit after a country name and a space, any prefix, or a
     // trailing parenthesis (kid-hold-15, grown-up-hold-15); the 2026-12-01 ceiling reads the series rating on every
-    // app channel (grown-up-hold-16, kid-hold-15 stays).
+    // app channel (grown-up-hold-16, kid-hold-15 stays); #1391 bare adult-only names are level 7 and more Explicit
+    // spellings (kid-hold-16, grown-up-hold-17).
     // Each rename rebuilds every held day once.
     @Test
-    fun theHoldNamesAreKidHoldFifteenAndGrownUpHoldSixteen() {
-        assertTrue("kid-hold-15" in PersistedDays.HOLDS, PersistedDays.HOLDS.toString())
-        assertTrue("grown-up-hold-16" in PersistedDays.HOLDS, PersistedDays.HOLDS.toString())
+    fun theHoldNamesAreKidHoldSixteenAndGrownUpHoldSeventeen() {
+        assertTrue("kid-hold-16" in PersistedDays.HOLDS, PersistedDays.HOLDS.toString())
+        assertTrue("grown-up-hold-17" in PersistedDays.HOLDS, PersistedDays.HOLDS.toString())
     }
 
     @Test
