@@ -125,8 +125,11 @@ class PersistedDays internal constructor(
         report: (DaySnapshotEvent) -> Unit = {},
     ) : this(store, appBuild, report, HOLDS)
 
-    // The keys whose write failed in this process: they are not encoded again.
+    // The keys whose write failed in this process, without their build time (each build has its own): they are not
+    // encoded again.
     private val failed: MutableSet<DayKey> = Collections.synchronizedSet(HashSet())
+
+    private val DayKey.whenever: DayKey get() = copy(builtAtMs = Long.MIN_VALUE)
 
     /** The key of the days of [scheduled], for a lineup whose day inputs are [inputs] ([LineupDays.inputsOf]). */
     @Suppress("LongParameterList") // One argument per input of the days.
@@ -245,7 +248,7 @@ class PersistedDays internal constructor(
         key: DayKey,
         days: List<ChannelDay>,
     ): Boolean {
-        if (!enabled || key in failed || days.any { !it.built }) return false
+        if (!enabled || key.whenever in failed || days.any { !it.built }) return false
         val began = TimeSource.Monotonic.markNow()
         // The days in the key's own order, each found by its channel's ID: days that are not the key's channels are
         // not written (DaySnapshotCodec.encode checks the order again).
@@ -258,7 +261,7 @@ class PersistedDays internal constructor(
             report(DaySnapshotEvent.Saved(bytes.size.toLong(), began.elapsedNow().inWholeMilliseconds))
             attempt { evict(account, key) }
         } else {
-            failed += key
+            failed += key.whenever
             report(DaySnapshotEvent.SaveFailed)
         }
         return written

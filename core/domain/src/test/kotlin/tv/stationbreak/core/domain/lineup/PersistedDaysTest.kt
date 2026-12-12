@@ -538,6 +538,7 @@ class PersistedDaysTest {
         assertTrue(!save(days))
         store.failWrites = false
         assertTrue(!save(days), "not tried again")
+        assertTrue(!save(days, keyOf(days).copy(builtAtMs = NOON_MS)), "nor by a later build of the same days")
         assertEquals(listOf<DaySnapshotEvent>(DaySnapshotEvent.SaveFailed), events)
         assertTrue(store.files.isEmpty())
         // Another key is written as usual, and so is the same key in a new process.
