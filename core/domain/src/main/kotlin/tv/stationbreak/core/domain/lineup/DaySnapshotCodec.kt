@@ -45,6 +45,12 @@ internal data class DayKey(
     val cutoffs: List<Long>,
     val channels: List<String>,
     val days: List<Long>,
+    /**
+     * When the build that wrote the file read the library (the clock, epoch milliseconds); [Long.MIN_VALUE] when not
+     * known. Not compared ([firstDifference]): it says which days were on air when built, the ones a build of a later
+     * library may still take over (#1214).
+     */
+    val builtAtMs: Long = Long.MIN_VALUE,
 ) {
     /** The first part of this key that [other] does not share, in [DaySnapshotMiss]'s order; null when equal. */
     fun firstDifference(other: DayKey): DaySnapshotMiss? =
@@ -103,18 +109,18 @@ internal data class DayKey(
 @OptIn(ExperimentalSerializationApi::class)
 internal object DaySnapshotCodec {
     /**
-     * 9 (#1289): a day may hold its keeps (`keeps`), which a rules format 6 curated day needs for its period; a
-     * file of 8 or older is never read, since it would give a capped series no cap. 8 (#757): a day may hold its
-     * home set (`homes`: rows of the body's table of title IDs, the titles whose home is the channel; absent when it
-     * is not known, an empty list when the channel is home to none; a file of 7 had none). 7 (spec 26): a day
-     * may be empty for a new reason, `LibraryNotChosen`. 6 (spec 23): a curated day may hold its
-     * weights (`weights`, with one table of title IDs in the body), the key holds the digest of the days' curations
-     * (`curation`), and the curated pools, keeps and weights are live, so a file of 5 is never read. 5: a day may
-     * hold its film-to-collection map (`films`, with one table of collection IDs in the body). 4: the key holds the
-     * digest of the day inputs (`inputs`), its channels and the body's days are in ID order, and each day names its
-     * channel.
+     * 10 (#1214): the key holds when the days were built (`builtAtMs`). 9 (#1289): a day may hold its keeps (`keeps`),
+     * which a rules format 6 curated day needs for its period; a file of 8 or older is never read, since it would give
+     * a capped series no cap. 8 (#757): a day may hold its home set (`homes`: rows of the body's table of title IDs,
+     * the titles whose home is the channel; absent when it is not known, an empty list when the channel is home to
+     * none; a file of 7 had none). 7 (spec 26): a day may be empty for a new reason, `LibraryNotChosen`. 6 (spec 23): a
+     * curated day may hold its weights (`weights`, with one table of title IDs in the body), the key holds the digest
+     * of the days' curations (`curation`), and the curated pools, keeps and weights are live, so a file of 5 is never
+     * read. 5: a day may hold its film-to-collection map (`films`, with one table of collection IDs in the body). 4:
+     * the key holds the digest of the day inputs (`inputs`), its channels and the body's days are in ID order, and each
+     * day names its channel.
      */
-    const val VERSION = 9
+    const val VERSION = 10
 
     /**
      * The oldest format still read. It is [VERSION] - 1 while that format's body schema is a strict subset of the
@@ -127,7 +133,7 @@ internal object DaySnapshotCodec {
      * build is ever read, and this read could matter only when the same install wrote an older file (tests, or an
      * upgrade that keeps the install time). It must not be relied on in the field.
      */
-    const val OLDEST_READ = 9
+    const val OLDEST_READ = 10
 
     /** The longest header line read: a key is a few kilobytes even for a few hundred channels. */
     private const val MAX_HEADER = 256 * 1024

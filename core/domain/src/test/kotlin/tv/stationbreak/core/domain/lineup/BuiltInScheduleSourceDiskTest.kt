@@ -91,20 +91,22 @@ class BuiltInScheduleSourceDiskTest {
         assertEquals(1, next.builds.size)
     }
 
+    // #1214: the day on air is taken from the file as it was built; the next day is built from the library as it is.
     @Test
-    fun aLibraryChangeSinceTheFileWasWrittenBuildsAgain() {
-        firstProcess()
+    fun aLibraryChangeSinceTheFileWasWrittenKeepsTheDayOnAirAndBuildsTheNextDay() {
+        val cold = firstProcess()
         library.seed(movie(900, "Comedy", rating = "R"))
 
         val next = Process()
         val days = next.days()
 
         assertEquals(DaySnapshotEvent.Miss(DaySnapshotMiss.Generation), next.events.first())
-        assertEquals("miss", next.builds.single().snapshot)
-        val fresh = BuiltInScheduleSource(next.service, library) { selectionOf(LIBRARIES) }
-        assertEquals(describe(runBlocking { fresh.channelDays(ACCOUNT, LIBRARIES, NOON) }), describe(days))
-        assertTrue(days.any { day -> day.pool.any { it.id == id(900) } }, "the new movie is in the days")
-        assertTrue(next.events.last() is DaySnapshotEvent.Saved, "and the new days replace the file")
+        assertEquals(describe(cold), describe(days))
+        assertEquals(cold.size, next.builds.single().reused, "every day on air was taken from the file")
+        assertTrue(days.none { day -> day.pool.any { it.id == id(900) } }, "the new movie waits for the next day")
+        assertTrue(next.events.last() is DaySnapshotEvent.Saved, "and the kept days are written for the new library")
+        val tomorrow = next.days(Instant.fromEpochMilliseconds(NOON.toEpochMilliseconds() + DAY_MS))
+        assertTrue(tomorrow.any { day -> day.pool.any { it.id == id(900) } }, "the new movie is in the next day")
     }
 
     // #480: every open runs the reconcile and the collection pass, and a pass that completes records its own start
@@ -131,12 +133,14 @@ class BuiltInScheduleSourceDiskTest {
         runBlocking { first.service.refresh(ACCOUNT, LIBRARIES) }
         // The days are built before any full collection pass has succeeded, and saved.
         library.delegate.setCollectionsSynced(ACCOUNT, false)
-        first.days()
+        // The next day, which has not started by the clock: the day on air would be kept (#1214).
+        val tomorrow = Instant.fromEpochMilliseconds(NOON.toEpochMilliseconds() + DAY_MS)
+        first.days(tomorrow)
         assertTrue(first.events.any { it is DaySnapshotEvent.Saved })
         library.delegate.setCollectionsSynced(ACCOUNT, true)
 
         val next = Process()
-        next.days()
+        next.days(tomorrow)
 
         assertEquals(DaySnapshotEvent.Miss(DaySnapshotMiss.Generation), next.events.first())
         assertEquals("miss", next.builds.single().snapshot)
