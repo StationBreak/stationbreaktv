@@ -11,6 +11,7 @@ import org.gradle.kotlin.dsl.register
 import org.gradle.language.base.plugins.LifecycleBasePlugin
 import tv.stationbreak.buildlogic.architecture.ArchitecturePlugin
 import tv.stationbreak.buildlogic.architecture.LintSecurityCheck
+import tv.stationbreak.buildlogic.architecture.LintSecurityRules
 import tv.stationbreak.buildlogic.architecture.R8ConfigCheck
 
 /** The Android application: SDK levels, the distribution flavors, desugaring, the JDK 21 toolchain and Lint. */
@@ -33,16 +34,22 @@ class AndroidAppPlugin : Plugin<Project> {
                 }
             }
 
-            // #138: Lint's Security issues all fatal. The lint-checks version is the AGP version plus 23 on the major
-            // (AGP 9.5.1 is Lint 32.5.1); the artifacts are the ones \`lint\` already resolves.
-            val agp = libs.version("agp").split('.')
-            val lintVersion = "${agp[0].toInt() + 23}.${agp[1]}.${agp[2]}"
-            val lintChecks = configurations.detachedConfiguration(dependencies.create("com.android.tools.lint:lint-checks:$lintVersion"))
+            // #138: Lint's Security issues all fatal. The lint-checks version comes from the AGP version
+            // ([LintSecurityRules.lintChecksVersion]); the artifacts are the ones `lint` already resolves. The view is
+            // lenient so a version that does not resolve fails in the task, with a message that says how to fix it.
+            val lintVersion = LintSecurityRules.lintChecksVersion(libs.version("agp"))
+            val lintChecks =
+                configurations
+                    .detachedConfiguration(dependencies.create("com.android.tools.lint:lint-checks:$lintVersion"))
+                    .incoming
+                    .artifactView { isLenient = true }
+                    .files
             val checkLintSecurity =
                 tasks.register<LintSecurityCheck>("checkLintSecurity") {
                     group = LifecycleBasePlugin.VERIFICATION_GROUP
                     description = "Fails if a Lint Security issue is not raised to fatal in config/lint/lint.xml."
                     lintClasspath.from(lintChecks)
+                    lintChecksVersion.set(lintVersion)
                     lintConfig.set(repoRoot.file("config/lint/lint.xml"))
                     report.set(layout.buildDirectory.file("reports/lint-security/missing.txt"))
                 }
