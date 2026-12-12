@@ -16,8 +16,8 @@ class NameFoldTest {
 
     @Test
     fun aStudioNameLosesControlsFormatCharactersAndLoneSurrogatesAndTrims() {
-        assertEquals("Pixar", cleanStudioName("Pix" + chars(0x202E, 0x200B, 7, 0x85, 0xFEFF, 0xD800) + "ar"))
-        assertEquals("Pixar", cleanStudioName(" " + chars(0x200B) + "Pixar" + chars(0xDC00) + " "))
+        assertEquals("Lantern", cleanStudioName("Lan" + chars(0x202E, 0x200B, 7, 0x85, 0xFEFF, 0xD800) + "tern"))
+        assertEquals("Lantern", cleanStudioName(" " + chars(0x200B) + "Lantern" + chars(0xDC00) + " "))
         assertEquals("", cleanStudioName(chars(0x202E, 0x200B, 0x2066, 0xFEFF)))
     }
 
@@ -39,9 +39,9 @@ class NameFoldTest {
 
     @Test
     fun aStudioNameIsTrimmedOfEveryUnicodeSpaceSeparatorAtTheEnds() {
-        assertEquals("Pixar", cleanStudioName(chars(0x2003) + "Pixar" + chars(0x2003)))
-        assertEquals(cleanStudioName("Pixar"), cleanStudioName(chars(0x2003, 0x2009) + "Pixar" + chars(0x200A)))
-        assertEquals("Pixar", cleanStudioName(chars(0x202F, 0x1680) + "Pixar" + chars(0x1680, 0x202F, 0x205F)))
+        assertEquals("Lantern", cleanStudioName(chars(0x2003) + "Lantern" + chars(0x2003)))
+        assertEquals(cleanStudioName("Lantern"), cleanStudioName(chars(0x2003, 0x2009) + "Lantern" + chars(0x200A)))
+        assertEquals("Lantern", cleanStudioName(chars(0x202F, 0x1680) + "Lantern" + chars(0x1680, 0x202F, 0x205F)))
         val zs = intArrayOf(0x20, 0xA0, 0x1680, 0x202F, 0x205F, 0x3000) + (0x2000..0x200A).toList().toIntArray()
         for (code in zs) {
             assertEquals("A", cleanStudioName(chars(code) + "A" + chars(code)), "U+" + code.toString(16))
@@ -52,7 +52,7 @@ class NameFoldTest {
     @Test
     fun aStudioNameOfOnlySpaceSeparatorsIsBlankAndDropped() {
         assertEquals("", cleanStudioName(chars(0x2003, 0x2003)))
-        assertEquals(listOf("pixar"), foldStudioNames(listOf(chars(0x2003), "Pixar", chars(0x202F, 0x1680))))
+        assertEquals(listOf("lantern"), foldStudioNames(listOf(chars(0x2003), "Lantern", chars(0x202F, 0x1680))))
     }
 
     @Test

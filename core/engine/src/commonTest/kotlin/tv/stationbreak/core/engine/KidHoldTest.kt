@@ -138,14 +138,14 @@ class KidHoldTest {
     @Test
     fun anEpisodeTakesAKnownSeriesGenreOrStudio() {
         assertTrue(KidHold.isMadeForKids(episodeOf(), show(genres = listOf("Kids"))))
-        assertTrue(KidHold.isMadeForKids(episodeOf(), show(studios = listOf("Noggin"))))
+        assertTrue(KidHold.isMadeForKids(episodeOf(), show(studios = listOf(CHANNEL_STUDIO))))
         assertFalse(KidHold.isMadeForKids(episodeOf(), show(genres = listOf("Drama"))))
     }
 
     @Test
     fun anEpisodeWhoseSeriesIsMissingMatchesOnItsOwnNamesOnly() {
         assertFalse(KidHold.isMadeForKids(episodeOf(), null))
-        assertTrue(KidHold.isMadeForKids(episodeOf(studios = listOf("Noggin")), null))
+        assertTrue(KidHold.isMadeForKids(episodeOf(studios = listOf(CHANNEL_STUDIO)), null))
         assertTrue(KidHold.isMadeForKids(episodeOf(genres = listOf("Kids")), null))
     }
 
@@ -180,8 +180,8 @@ class KidHoldTest {
 
     @Test
     fun anAnimationStudioMakesItMadeForKidsExceptTheOneLeftOff() {
-        assertTrue(KidHold.isMadeForKids(film(studios = listOf("Pixar")), null))
-        assertTrue(KidHold.isMadeForKids(film(studios = listOf("dreamworks animation")), null))
+        assertTrue(KidHold.isMadeForKids(film(studios = listOf(ANIMATION_STUDIO)), null))
+        assertTrue(KidHold.isMadeForKids(film(studios = listOf(ANIMATION_STUDIO.lowercase())), null))
         assertFalse(KidHold.isMadeForKids(film(studios = listOf("Studio Ghibli")), null))
         assertFalse(KidHold.isMadeForKids(film(studios = listOf("Nelvana")), null))
         assertFalse(KidHold.isMadeForKids(film(studios = listOf("DreamWorks Pictures")), null))
@@ -191,23 +191,31 @@ class KidHoldTest {
     // Code points are built from numbers so the source holds no invisible character.
     private fun chars(vararg codes: Int) = codes.joinToString("") { Char(it).toString() }
 
+    private fun spliced(
+        name: String,
+        at: Int,
+        char: Char,
+    ) = name.take(at) + char + name.drop(at)
+
     @Test
     fun aStudioWithEmbeddedControlOrFormatCharactersStillMatchesItsListedStudio() {
         val override = Char(0x202E)
         val zeroWidth = Char(0x200B)
-        assertTrue(KidHold.isMadeForKids(film(studios = listOf("Pix${override}ar Animation Studios")), null))
-        assertTrue(KidHold.isMadeForKids(film(studios = listOf("Nick${zeroWidth}elodeon")), null))
-        assertTrue(KidHold.isMadeForKids(film(studios = listOf(chars(9) + "Pixar" + chars(0x2029))), null))
-        assertTrue(KidHold.isMadeForKids(episodeOf(), show(studios = listOf("No${override}ggin"))))
+        assertTrue(KidHold.isMadeForKids(film(studios = listOf(spliced(ANIMATION_STUDIO, 3, override))), null))
+        assertTrue(KidHold.isMadeForKids(film(studios = listOf(spliced(CHANNEL_STUDIO, 4, zeroWidth))), null))
+        assertTrue(KidHold.isMadeForKids(film(studios = listOf(chars(9) + ANIMATION_STUDIO + chars(0x2029))), null))
+        assertTrue(KidHold.isMadeForKids(episodeOf(), show(studios = listOf(spliced(CHANNEL_STUDIO, 2, override)))))
     }
 
     // kid-hold-4 (ADR-0026): the studio fold 2 key has no spaces, so spacing between words no longer matters. Under
-    // kid-hold-3 the fused "NetworkStudios" did not match.
+    // kid-hold-3 a name with its later words fused did not match.
     @Test
     fun spacingBetweenWordsDoesNotMatter() {
-        assertTrue(KidHold.isMadeForKids(film(studios = listOf("Cartoon" + chars(9) + "Network Studios")), null))
-        assertTrue(KidHold.isMadeForKids(film(studios = listOf("Cartoon" + chars(0x200B) + "NetworkStudios")), null))
-        assertTrue(KidHold.isMadeForKids(film(studios = listOf("Cartoon" + chars(0xA0, 0x3000) + "Network")), null))
+        val words = ANIMATION_STUDIO.split(' ')
+        val fused = words.first() + chars(0x200B) + words.drop(1).joinToString("")
+        assertTrue(KidHold.isMadeForKids(film(studios = listOf(words.joinToString(chars(9)))), null))
+        assertTrue(KidHold.isMadeForKids(film(studios = listOf(fused)), null))
+        assertTrue(KidHold.isMadeForKids(film(studios = listOf(words.joinToString(chars(0xA0, 0x3000)))), null))
     }
 
     @Test
@@ -288,7 +296,7 @@ class KidHoldTest {
     @Test
     fun seriesLevelMatchesTheSameLists() {
         assertTrue(KidHold.isSeriesMadeForKids(show(genres = listOf("Kids"))))
-        assertTrue(KidHold.isSeriesMadeForKids(show(studios = listOf("Noggin"))))
+        assertTrue(KidHold.isSeriesMadeForKids(show(studios = listOf(CHANNEL_STUDIO))))
         assertFalse(KidHold.isSeriesMadeForKids(show("TV-Y7")))
         assertTrue(KidHold.isSeriesMadeForKids(show("TV-Y7").copy(tags = listOf("Kids"))))
         assertFalse(KidHold.isSeriesMadeForKids(show("PG").copy(tags = listOf("Kids"))))
@@ -397,6 +405,11 @@ class KidHoldTest {
     private companion object {
         /** The studios `kid-hold-1` already had; the animation studios of `kid-hold-2` come after them. */
         const val CHANNEL_AND_LABEL_STUDIOS = 38
+
+        // Kid studios taken from the table, so the cases name no real studio (#584): a channel or label, and an
+        // animation studio.
+        val CHANNEL_STUDIO = KidHold.KID_STUDIOS.first()
+        val ANIMATION_STUDIO = KidHold.KID_STUDIOS[CHANNEL_AND_LABEL_STUDIOS]
     }
 
     // --- kid-hold-6: a children's rating alone is no longer evidence (ADR-0028) ---
@@ -446,13 +459,14 @@ class KidHoldTest {
                 "G animated family" to (film(rating = "G", genres = animated) to true),
                 "TV-Y alone" to (film(rating = "TV-Y") to false),
                 "TV-Y kids genre" to (film(rating = "TV-Y", genres = listOf("Kids")) to true),
-                "G kid studio" to (film(rating = "G", studios = listOf("Pixar")) to true),
-                "G kid studio, nudity tag" to (film("G", tags = listOf("nudity"), studios = listOf("Pixar")) to false),
+                "G kid studio" to (film(rating = "G", studios = listOf(ANIMATION_STUDIO)) to true),
+                "G kid studio, nudity tag" to
+                    (film("G", tags = listOf("nudity"), studios = listOf(ANIMATION_STUDIO)) to false),
                 "PG kids genre" to (film(rating = "PG", genres = listOf("Kids")) to false),
-                "PG kid studio" to (film(rating = "PG", studios = listOf("Pixar")) to false),
+                "PG kid studio" to (film(rating = "PG", studios = listOf(ANIMATION_STUDIO)) to false),
                 "unrated animated family" to (film(rating = null, genres = animated) to false),
                 "NR animated family" to (film(rating = "NR", genres = animated) to false),
-                "TV-PG kid studio" to (film(rating = "TV-PG", studios = listOf("Pixar")) to false),
+                "TV-PG kid studio" to (film(rating = "TV-PG", studios = listOf(ANIMATION_STUDIO)) to false),
                 "R kids genre" to (film(rating = "R", genres = listOf("Kids")) to false),
                 "live-action family PG" to (film(rating = "PG", genres = listOf("Family")) to false),
                 "R drama" to (film(rating = "R") to false),
