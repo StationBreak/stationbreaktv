@@ -122,7 +122,7 @@ internal abstract class CacheTransactionDao(
         val routed = routePage(server, user, libraryId, stamp, items, existing, addingOwners)
         // The old genres, tags and studios are read here, inside the transaction and before they are deleted below.
         val old = library.sideNames(server, user, existing.keys)
-        val plan = history.planPage(routed.items, existing, old, nowMs)
+        val plan = planItemPage(routed.items, existing, old, nowMs)
         library.insertItems(plan.toInsert)
         library.updateItems(plan.toUpdate)
         writeListed(server, user, libraryId, routed)
@@ -229,7 +229,7 @@ internal abstract class CacheTransactionDao(
                 .chunked(LibraryDao.MAX_VARIABLES)
                 .flatMap { series.byIds(server, user, it) }
                 .associateBy { it.seriesId }
-        val plan = series.planPage(rows, existing, nowMs)
+        val plan = planSeriesPage(rows, existing, nowMs)
         series.insert(plan.toInsert)
         series.update(plan.toUpdate)
         series.insertVersions(plan.versions)
@@ -411,7 +411,7 @@ internal abstract class CacheTransactionDao(
         for (chunk in ids.chunked(LibraryDao.MAX_VARIABLES)) {
             val rows = series.byIds(serverId, userId, chunk).filter { it.deletedAtMs != null }
             if (rows.isEmpty()) continue
-            val plan = series.planRevival(rows, nowMs)
+            val plan = planSeriesRevival(rows, nowMs)
             series.insertVersions(plan.versions)
             series.update(plan.revived)
             revived += plan.revived.size
@@ -453,7 +453,7 @@ internal abstract class CacheTransactionDao(
             if (rows.isEmpty()) continue
             val rowIds = rows.map { it.itemId }
             val names = library.sideNames(serverId, userId, rowIds)
-            val plan = history.planRevival(rows, names, nowMs)
+            val plan = planItemRevival(rows, names, nowMs)
             history.insertVersions(plan.versions)
             library.updateItems(plan.revived)
             revived += plan.revived.size

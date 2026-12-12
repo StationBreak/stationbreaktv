@@ -43,7 +43,7 @@ class ItemHistoryDaoSplitTest {
         old: ItemEntity,
         new: ItemRows,
         nowMs: Long,
-    ) = history.planPage(mapOf(old.itemId to new), mapOf(old.itemId to old), SideNames.NONE, nowMs)
+    ) = planItemPage(mapOf(old.itemId to new), mapOf(old.itemId to old), SideNames.NONE, nowMs)
 
     @Test
     fun theVersionsAreKeptAndReadByTheHistoryDao() =
@@ -138,7 +138,7 @@ class ItemHistoryDaoSplitTest {
             repository.put(ALICE, MOVIES, sitem(1))
             val fresh = stored(hexId(1)).copy(itemId = hexId(2), seenFromMs = 0, firstSeenMs = 0)
 
-            val plan = history.planPage(mapOf(fresh.itemId to rows(fresh)), emptyMap(), SideNames.NONE, t0 + 7)
+            val plan = planItemPage(mapOf(fresh.itemId to rows(fresh)), emptyMap(), SideNames.NONE, t0 + 7)
 
             assertEquals(listOf(fresh.copy(seenFromMs = t0 + 7, firstSeenMs = t0 + 7)), plan.toInsert)
             assertEquals(emptyList<ItemVersionEntity>(), plan.versions)
@@ -154,7 +154,7 @@ class ItemHistoryDaoSplitTest {
             val tombstoned = stored(hexId(1))
 
             val genres = mapOf(tombstoned.itemId to listOf("Drama"))
-            val plan = history.planRevival(listOf(tombstoned), SideNames(genres, emptyMap(), emptyMap()), t0 + 20_000)
+            val plan = planItemRevival(listOf(tombstoned), SideNames(genres, emptyMap(), emptyMap()), t0 + 20_000)
 
             val version = plan.versions.single()
             assertEquals(t0, version.seenFromMs)

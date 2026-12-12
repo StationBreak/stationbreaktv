@@ -21,7 +21,7 @@ import kotlin.time.Instant
  *   spelled as a server may (dashed, upper case), which the filter reads as other libraries (it is on the raw string);
  * - cut-offs at, one millisecond before and one after every `seenFromMs`, `supersededAtMs` and `deletedAtMs`; two
  *   or more cut-offs per library, each its own walk;
- * - ownership moves through `ItemHistoryDao.planMove` (not `item_also_listed` rows), items tombstoned and revived
+ * - ownership moves through `planItemMove` (not `item_also_listed` rows), items tombstoned and revived
  *   before and after the cut-off, series shared across libraries, collections, `collectionsSynced` true and false;
  * - per walk, one read of the items, one read of the series and one `RuleItemMapper` per distinct selection.
  *
@@ -58,7 +58,7 @@ class RuleSnapshotsOneWalkPropertyTest {
         var removedNotEmpty = 0
     }
 
-    // Moves some items to the other library through `planMove`, as the owner change of a reconcile does.
+    // Moves some items to the other library through `planItemMove`, as the owner change of a reconcile does.
     private suspend fun moveSome(gen: SeededGen) {
         val rows = repository.currentRows(ALICE).filter { it.libraryId == a.value || it.libraryId == b.value }
         val targets = HashMap<String, String>()
