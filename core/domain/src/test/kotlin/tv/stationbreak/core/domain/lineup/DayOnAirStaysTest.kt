@@ -2,6 +2,8 @@
 package tv.stationbreak.core.domain.lineup
 
 import kotlinx.coroutines.runBlocking
+import tv.stationbreak.core.domain.LibraryStatus
+import tv.stationbreak.core.domain.SyncState
 import java.util.Collections
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -162,6 +164,35 @@ class DayOnAirStaysTest {
         assertTrue(fresh.days().any { it.pool.isNotEmpty() }, "in a new process, from disk")
         sparse.refresh()
         assertTrue(sparse.days().any { it.pool.isNotEmpty() }, "in the same process, from memory")
+    }
+
+    // #1419: the first build ran while the first sync was part way through, so its days are not empty but may be thin.
+    // They are not held as on air: once the sync finishes, today is built from the synced library.
+    @Test
+    fun aDayBuiltDuringTheFirstSyncFollowsTheLibraryOnceItFinishes() {
+        library.delegate.setStatus(ACCOUNT, LibraryStatus(SyncState.FirstSyncRunning(copied = 42, total = null), null))
+        val during = Process().apply { refresh() }
+        assertTrue(during.days().any { it.pool.isNotEmpty() }, "the first pages have synced")
+        aLateComedy()
+        library.delegate.setStatus(ACCOUNT, LibraryStatus(SyncState.Idle, NOON))
+
+        assertTrue(airs900(Process().apply { refresh() }.days()), "in a new process, from disk")
+        during.refresh()
+        assertTrue(airs900(during.days()), "in the same process, from memory")
+    }
+
+    // Once the first sync has finished, a build is held as ever: a later sync waits for the next day.
+    @Test
+    fun aDayBuiltAfterTheFirstSyncStaysAcrossALaterSync() {
+        library.delegate.setStatus(ACCOUNT, LibraryStatus(SyncState.Idle, NOON))
+        val process = Process().apply { refresh() }
+        val first = process.days()
+        library.delegate.setStatus(ACCOUNT, LibraryStatus(SyncState.FirstSyncRunning(copied = 0, total = null), NOON))
+        aLateComedy()
+        process.refresh()
+
+        assertEquals(shown(first), shown(process.days()))
+        assertEquals(shown(first), shown(Process().apply { refresh() }.days()))
     }
 
     private companion object {
