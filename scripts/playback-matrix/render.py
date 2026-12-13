@@ -94,10 +94,10 @@ and always fails the row. A difference between Expected and Route with Fallback 
 Start (synthetic section only) is where playback was asked to begin. Position error is how far the first frame was
 from that point (a dash when it landed within tolerance). Audio heard means the media clock advanced during a 15 s
 watch. Subtitle is how the player received the subtitle it chose, which can differ by route for the same file.
-Subtitle shown means text cues arrived or the server burned the subtitle in; real items start at a random point, so a
-text subtitle with no line in the 15 s window is reported ("no cue seen") but not graded. Transcode reasons is a dash
-while the server reports its reasons only inside a transcoding URL the player does not use. A dash elsewhere means the
-column does not apply or nothing was reported.
+Subtitle shown means text cues arrived or the server burned the subtitle in; real items start at a random point, so
+a text subtitle with no line in the 15 s window is reported ("no cue seen") but not graded. Transcode reasons is a
+dash while the server reports its reasons only inside a transcoding URL the player does not use. A dash elsewhere
+means the column does not apply or nothing was reported.
 
 Rows for audio the device cannot play (Expected: direct stream) assume an account with default audio-track playback
 turned on: the server offers a direct stream for such audio only then. The device runs use such an account.
@@ -105,9 +105,9 @@ turned on: the server offers a direct stream for such audio only then. The devic
 Timings (first frame, playing) are measured on a non-debuggable build, on the device as it is, and are not graded: a
 slow device is slow, and the number is there to be read, not to pass or fail. Only the Result column grades a row.
 
-HDR is not covered. The device probe reads the display's HDR types, but the player does not send them to the server yet
-([#323](https://github.com/StationBreak/stationbreaktv/issues/323)), so the server's choice of route for an HDR file is untested
-and the matrix has no HDR column.
+HDR is not covered. The device probe reads the display's HDR types, but the player does not send them to the server
+yet ([#323](https://github.com/StationBreak/stationbreaktv/issues/323)), so the server's choice of route for an HDR
+file is untested and the matrix has no HDR column.
 """
 
 
@@ -237,10 +237,16 @@ def render(files):
         columns = [(name, f) for name, f in COLUMNS if shown or f != START_FIELD]
         out.append("| " + " | ".join(name for name, _ in columns) + " |")
         out.append("|" + "|".join(" --- " for _ in columns) + "|")
+        subtitle_index = [f for _, f in columns].index(SUBTITLE_FIELD)
         for row in rows:
             cells = [_result_cell(row.get(f)) if f == "pass" else _cell(row.get(f)) for _, f in columns]
-            if section == REAL_SECTION and row.get(SUBTITLE_FIELD) is False and str(row.get("subtitle")).startswith("text"):
-                cells[[f for _, f in columns].index(SUBTITLE_FIELD)] = "no cue seen"
+            no_cue = (
+                section == REAL_SECTION
+                and row.get(SUBTITLE_FIELD) is False
+                and str(row.get("subtitle")).startswith("text")
+            )
+            if no_cue:
+                cells[subtitle_index] = "no cue seen"
             out.append("| " + " | ".join(cells) + " |")
     return "\n".join(out) + "\n"
 
