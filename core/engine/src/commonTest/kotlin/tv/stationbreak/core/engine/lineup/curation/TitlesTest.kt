@@ -280,4 +280,16 @@ class TitlesTest {
         val title = titlesOf(eps, listOf(series(s, rating = "TV-PG", studios = studios))).getValue(s)
         assertFalse(title.madeForKids)
     }
+
+    // A country rating ranks on RatingMap levels, as a US one does: the app runs against any server.
+    @Test
+    fun aCountryRatedTitleCreditedToAdultSwimIsGrownUpOnlyAtPgOrHigher() {
+        val studios = listOf(KidHold.KID_STUDIOS.first(), adultNetwork)
+        val ratings = listOf("GB-15" to false, "DE-16" to false, "DE-0" to true, "DE-6" to true)
+        val ids = ratings.indices.map { idOf(it + 1) }
+        val shows = ids.zip(ratings).map { (id, r) -> series(id, rating = r.first, studios = studios) }
+        val eps = ids.mapIndexed { n, id -> episode(idOf(n + 10), id, rating = null) }
+        val titles = titlesOf(eps, shows)
+        for ((id, r) in ids.zip(ratings)) assertEquals(r.second, titles.getValue(id).madeForKids, "rating ${r.first}")
+    }
 }

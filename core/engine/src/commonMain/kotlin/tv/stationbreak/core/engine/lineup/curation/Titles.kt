@@ -11,7 +11,6 @@ import tv.stationbreak.core.model.RuleSeries
 import tv.stationbreak.core.model.RuleSnapshot
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.ScheduleItemKind
-import tv.stationbreak.core.rules.RatingLadder
 
 /** How a title is made: live action, animation, or anime. */
 internal enum class TitleFormat { Live, Animation, Anime }
@@ -39,7 +38,7 @@ internal class Title(
 
 private const val ADULT_RANK = 4
 
-// RatingLadder tier of PG / TV-PG: the lowest rating at which an Adult Swim studio makes a title grown-up. Below it
+// RatingMap level of PG / TV-PG: the lowest rating at which an Adult Swim studio makes a title grown-up. Below it
 // (TV-Y, TV-Y7, G) a title stays made for kids, because this app runs against any server and a kid show can credit
 // that studio beside a kid one.
 private const val ADULT_SWIM_MIN_RANK = 2
@@ -133,7 +132,7 @@ internal object Titles {
             studios = studios.toList(),
             rating = rating,
             format = format,
-            madeForKids = !isAdultSwimGrownUp(folded, rating) && madeForKids(series, entries),
+            madeForKids = !isAdultSwimGrownUp(folded, series, entries) && madeForKids(series, entries),
             adultAnimation = adult,
             adultRated = allAdultRated(series, entries),
             names = namesOf(series, entries),
@@ -200,13 +199,14 @@ internal object Titles {
 
     // Catalog 39: a title credited to a kid studio and to Adult Swim, the series' or any episode's, is made for kids
     // in the studio sense and was refused entry to Cartoons After Dark (#1162). It is grown-up here when its rating is
-    // known and PG / TV-PG or higher; an unrated or kid-rated one stays kid. Only the curation reads this: the kid hold
+    // known on RatingMap levels (a country rating too) and PG / TV-PG or higher; an unrated or kid-rated one stays kid. Only the curation reads this: the kid hold
     // and the grown-up hold are unchanged.
     private fun isAdultSwimGrownUp(
         folded: Folded,
-        rating: String?,
+        series: RuleSeries?,
+        entries: List<RuleItem>,
     ): Boolean =
-        (RatingLadder.rankOf(rating) ?: 0) >= ADULT_SWIM_MIN_RANK &&
+        highestKnownLevel(series, entries) >= ADULT_SWIM_MIN_RANK &&
             folded.studios.any { CurationTables.ADULT_SWIM.matches(it) }
 
     private fun madeForKids(
