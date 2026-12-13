@@ -403,7 +403,7 @@ class StayCurrentRunnerTest {
 
     private suspend fun backfillIsPending() {
         val (server, user) = ALICE.server.value to ALICE.user.value
-        rig.repository.dao.ensureMetaRow(server, user)
+        rig.repository.dao.ensureMetaRow(server, user, rig.clock.nowMs)
         rig.repository.dao.setBackfillPending(server, user, true)
     }
 
@@ -727,7 +727,7 @@ class StayCurrentRunnerTest {
             val loud = StayCurrentRig(report = { error("the log is broken") })
             try {
                 loud.firstSyncDone()
-                loud.repository.dao.ensureMetaRow(ALICE.server.value, ALICE.user.value)
+                loud.repository.dao.ensureMetaRow(ALICE.server.value, ALICE.user.value, loud.clock.nowMs)
                 loud.repository.dao.setBackfillPending(ALICE.server.value, ALICE.user.value, true)
                 loud.clock.instant += 7.hours
 

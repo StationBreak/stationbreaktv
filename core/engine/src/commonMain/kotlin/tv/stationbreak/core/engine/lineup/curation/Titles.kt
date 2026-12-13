@@ -38,6 +38,11 @@ internal class Title(
 
 private const val ADULT_RANK = 4
 
+// RatingMap level of PG / TV-PG: the lowest rating at which an Adult Swim studio makes a title grown-up. Below it
+// (TV-Y, TV-Y7, G) a title stays made for kids, because this app runs against any server and a kid show can credit
+// that studio beside a kid one.
+private const val ADULT_SWIM_MIN_RANK = 2
+
 // RatingMap levels: 4 is TV-14, 2 is PG / TV-PG.
 private const val KID_SIGNAL_MAX_RANK = 4
 private const val KID_SIGNAL_ANIMATION_MAX_RANK = 2
@@ -127,7 +132,7 @@ internal object Titles {
             studios = studios.toList(),
             rating = rating,
             format = format,
-            madeForKids = madeForKids(series, entries),
+            madeForKids = !isAdultSwimGrownUp(folded, series, entries) && madeForKids(series, entries),
             adultAnimation = adult,
             adultRated = allAdultRated(series, entries),
             names = namesOf(series, entries),
@@ -191,6 +196,18 @@ internal object Titles {
         for (entry in entries) best = maxOf(best, RatingMap.levelOf(entry.officialRating) ?: -1)
         return best
     }
+
+    // Catalog 39: a title credited to a kid studio and to Adult Swim, the series' or any episode's, is made for kids
+    // in the studio sense and was refused entry to Cartoons After Dark (#1162). It is grown-up here when its rating is
+    // known on RatingMap levels (a country rating too) and PG / TV-PG or higher; an unrated or kid-rated one stays
+    // kid. Only the curation reads this: the kid hold and the grown-up hold are unchanged.
+    private fun isAdultSwimGrownUp(
+        folded: Folded,
+        series: RuleSeries?,
+        entries: List<RuleItem>,
+    ): Boolean =
+        highestKnownLevel(series, entries) >= ADULT_SWIM_MIN_RANK &&
+            folded.studios.any { CurationTables.ADULT_SWIM.matches(it) }
 
     private fun madeForKids(
         series: RuleSeries?,

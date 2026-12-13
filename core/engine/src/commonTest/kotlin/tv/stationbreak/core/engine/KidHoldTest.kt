@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.engine
 
+import tv.stationbreak.core.engine.lineup.CurationTables
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.RuleItem
 import tv.stationbreak.core.model.RuleSeries
@@ -481,6 +482,14 @@ class KidHoldTest {
         assertFalse(GrownUpHold.dropsFromGrownUp(episodeOf(rating = "TV-Y7", genres = listOf("Kids")), null))
         // kid-hold-5: the series rating decides, so an off-rated episode of a TV-Y7 series drops too.
         assertTrue(GrownUpHold.dropsFromGrownUp(episodeOf(rating = "TV-PG"), kidsShow))
+    }
+
+    // Catalog 39 changes only the curation: a TV-Y7 title credited to Adult Swim and a kid studio is still in the kids
+    // tier, so a grown-up pool drops it.
+    @Test
+    fun aKidRatedAdultSwimTitleBesideAKidStudioIsStillDroppedFromGrownUp() {
+        val studios = listOf(KidHold.KID_STUDIOS.first(), CurationTables.ADULT_SWIM.folded)
+        assertTrue(GrownUpHold.dropsFromGrownUp(film(rating = "TV-Y7", studios = studios), null))
     }
 
     @Test
