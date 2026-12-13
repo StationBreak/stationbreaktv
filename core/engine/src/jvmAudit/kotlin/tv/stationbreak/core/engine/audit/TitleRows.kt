@@ -16,9 +16,9 @@ private class Place(
 
 /**
  * The row of every title of the snapshot: its home and runner-up over the channels that are on (each with its score by
- * term), where else it airs, or why it has no home. The home is the curation's own ([OnAir.homeOf]); the runner-up
- * is read from the same lanes by the curation's rule: the best fit among the candidate channels, guest-only ones last
- * while any other fits, ties to the lower number.
+ * term), where else it airs, or why it has no home. The home is the curation's own ([OnAir.homeOf]), which the share
+ * rule (#1153) and the young-band home (#1302) can make other than the best fit; the runner-up is the best fit of the
+ * other candidate channels by the curation's rule: guest-only ones last while any other fits, ties to the lower number.
  */
 internal class TitleRows(
     private val snapshot: RuleSnapshot,
@@ -80,15 +80,13 @@ internal class TitleRows(
         items: Int,
         runtimeMs: Long,
     ): TitleRow {
-        val places = ranked(placesOf[id].orEmpty())
+        val ranked = ranked(placesOf[id].orEmpty())
         val homeId = onAir.homeOf(id)
-        val home = places.firstOrNull()?.let(::scored)
-        check(
-            home == null || homeId ==
-                places
-                    .first()
-                    .lane.channel.id,
-        ) { "The curation's home is the best fit" }
+        // The home is the curation's, which is not always the best fit (#1153 share rule, #1302 young home).
+        val homePlace = ranked.firstOrNull { it.lane.channel.id == homeId }
+        check(homeId == null || homePlace != null) { "The curation's home is a channel the title is a candidate on" }
+        val places = listOfNotNull(homePlace) + ranked.filter { it !== homePlace }
+        val home = homePlace?.let(::scored)
         val reach = if (homeId == null) causes.reachOf(id) else null
         val aired = airsOn(id)
         val homeKey = home?.channel
