@@ -26,6 +26,7 @@ import tv.stationbreak.core.domain.SessionRepository
 import tv.stationbreak.core.domain.selection.LibrarySetup
 import tv.stationbreak.core.domain.selection.SetupResult
 import tv.stationbreak.core.model.CleartextAcknowledgement
+import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.Session
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -52,9 +53,9 @@ class BenchSetup(
      * Signs in to the server [input] names and stores the default libraries, or says why not. A stored session is never
      * replaced. Once the session is issued, the steps that store it cannot be cancelled, and unless they all finish
      * (and the caller is still there) it is signed out again, so the device is left as it was found. Only one setup or
-     * sign-out runs at a time in the process; another gets `busy`. A cancellation that lands after the server has issued
-     * the token but before this side has received it (inside Quick Connect's own authenticate call) cannot be undone
-     * from here: after `cancelled`, check Dashboard > Devices for a StationBreak entry the setup left.
+     * sign-out runs at a time in the process; another gets `busy`. A cancellation that lands after the server has
+     * issued the token but before this side has received it (inside Quick Connect's own authenticate call) cannot be
+     * undone from here: after `cancelled`, check Dashboard > Devices for a StationBreak entry the setup left.
      */
     suspend fun setup(input: String) {
         if (!lock.tryLock()) {
@@ -159,8 +160,24 @@ class BenchSetup(
                 address.viaFallback -> return SetupReason.CLEARTEXT
                 else -> CleartextAcknowledgement(address)
             }
-        // The session is noted the moment the flow hands it over, so a cancellation or timeout between that and
-        // store() (the return from the timeout block is one) cannot orphan its token on the server.
+        val terminal = awaitQuickConnect(address, acknowledgement)
+        return when (terminal) {
+            is QuickConnectState.SignedIn -> store(terminal.session)
+            QuickConnectState.Denied -> SetupReason.QC_DENIED
+            is QuickConnectState.Failed -> SetupReason.of(terminal.error)
+            else -> SetupReason.QC_EXPIRED
+        }
+    }
+
+    /**
+     * The terminal Quick Connect state, or null on timeout. The session is noted the moment the flow hands it over, so
+     * a cancellation or timeout between that and store() (the return from the timeout block is one) cannot orphan its
+     * token on the server: any session not passed on is signed out here.
+     */
+    private suspend fun awaitQuickConnect(
+        address: ServerAddress,
+        acknowledgement: CleartextAcknowledgement?,
+    ): QuickConnectState? {
         var issued: Session? = null
         val terminal =
             try {
@@ -176,15 +193,8 @@ class BenchSetup(
                 issued?.let { withContext(NonCancellable) { sessions.signOut(it) } }
                 throw e
             }
-        if (terminal !is QuickConnectState.SignedIn) {
-            issued?.let { sessions.signOut(it) }
-        }
-        return when (terminal) {
-            is QuickConnectState.SignedIn -> store(terminal.session)
-            QuickConnectState.Denied -> SetupReason.QC_DENIED
-            is QuickConnectState.Failed -> SetupReason.of(terminal.error)
-            else -> SetupReason.QC_EXPIRED
-        }
+        if (terminal !is QuickConnectState.SignedIn) issued?.let { sessions.signOut(it) }
+        return terminal
     }
 
     /**
