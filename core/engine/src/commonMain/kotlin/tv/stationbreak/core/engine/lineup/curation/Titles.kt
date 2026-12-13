@@ -199,8 +199,8 @@ internal object Titles {
 
     // Catalog 39: a title credited to a kid studio and to Adult Swim, the series' or any episode's, is made for kids
     // in the studio sense and was refused entry to Cartoons After Dark (#1162). It is grown-up here when its rating is
-    // known on RatingMap levels (a country rating too) and PG / TV-PG or higher; an unrated or kid-rated one stays kid. Only the curation reads this: the kid hold
-    // and the grown-up hold are unchanged.
+    // known on RatingMap levels (a country rating too) and PG / TV-PG or higher; an unrated or kid-rated one stays
+    // kid. Only the curation reads this: the kid hold and the grown-up hold are unchanged.
     private fun isAdultSwimGrownUp(
         folded: Folded,
         series: RuleSeries?,
