@@ -22,6 +22,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.domain.LibraryRepository
+import tv.stationbreak.core.domain.SyncState
 import tv.stationbreak.core.domain.WalkClock
 import tv.stationbreak.core.domain.lineup.repair.TodayRepairs
 import tv.stationbreak.core.domain.lineup.repair.programId
@@ -68,7 +69,8 @@ import kotlin.time.TimeSource
  * **The day on air does not follow the library (#1214, ADR-0023 D1).** A day built while it was on air is taken over
  * by a later build of the same day input whatever the content generation did since (a sync that lands after the first
  * build, a collection pass, a background pass): from this process's memory ([RememberedDays]), else from the file of
- * another generation ([PersistedDays.onAirOfAnyGeneration]). What the library changed reaches the next day.
+ * another generation ([PersistedDays.onAirOfAnyGeneration]). What the library changed reaches the next day. A build
+ * made while the account's first sync has not finished is never held so (#1419): today follows the synced library.
  * Items that left the library are still filled, by the repair record laid over the day (spec 26).
  *
  * [onAir] builds a channel's day once (kept on the cached `ChannelDay`) and reads the names of the blocks it returns
@@ -947,6 +949,8 @@ class BuiltInScheduleSource(
             }
             val before = Probed(probes)
             val allocBefore = Reading(probes.allocatedBytes())
+            // Read before the generation, so a build that reads a library the first sync has finished counts as one.
+            val builtAtMs = builtAt(account)
             // The generation is read before any snapshot (see [SnapshotCache]) and before the disk is looked at.
             val generation = library.contentGeneration(account)
             val nowMs = service.nowMs()
@@ -959,7 +963,7 @@ class BuiltInScheduleSource(
                     key.inputs,
                     service.catalog.version,
                     scheduled,
-                    nowMs,
+                    builtAtMs,
                 )
             val look = disk != null && shouldLook(account, key, generation)
             // The record is laid over the days however they were made: restored, taken over or built (spec 26).
@@ -970,7 +974,7 @@ class BuiltInScheduleSource(
             val dayInputs = days.dayInputsOf(lineup, scheduled, atMs, wanted.held.moveMarkerMs, key.records)
             if (restored != null) {
                 val read = Wanted(revision, key, atMs, lineup, scheduled, generation, wanted.selection)
-                keepRestored(restored, disk, read, epoch, dayInputs, nowMs)
+                keepRestored(restored, disk, read, epoch, dayInputs, nowMs, builtAtMs)
                 reportDisk(wanted, diskMs, restored.first.size, before, allocBefore)
                 return restored.first
             }
@@ -1007,12 +1011,12 @@ class BuiltInScheduleSource(
                         ) { evaluations++ }
                     recorded(built, records)
                 } catch (stale: StaleBuild) {
-                    keep(key, done, epoch, generation, dayInputs, nowMs, whole = false)
+                    keep(key, done, epoch, generation, dayInputs, nowMs, builtAtMs, whole = false)
                     throw stale
                 }
             val threadAfter = probes.threadCpuNanos()
             val totalMs = began.elapsedNow().inWholeMilliseconds
-            keep(key, result, epoch, generation, dayInputs, nowMs)
+            keep(key, result, epoch, generation, dayInputs, nowMs, builtAtMs)
             val written = Wanted(revision, key, atMs, lineup, scheduled, generation, wanted.selection)
             if (disk != null) save(account, disk, result, written, epoch)
             // Pools and leftovers claims; the schedule layout of each day is worked out on first use (see [laidOut]).
@@ -1108,10 +1112,12 @@ class BuiltInScheduleSource(
     }
 
     /**
-     * Keeps [restored] (days from disk, and when they were built) as a build's. A file written before one of its days
-     * started is written again now that the day is on air (under [disk], which holds [nowMs]), so a later process takes
-     * that day over whatever the library does next (#1214).
+     * Keeps [restored] (days from disk, and when they were built) as a build's made at [builtAtMs]. A file written
+     * before one of its days started is written again now that the day is on air (under [disk], which holds
+     * [builtAtMs]), so a later process takes that day over whatever the library does next (#1214). Not during the
+     * account's first sync ([builtAt]): such a day is not held, so there is nothing to write.
      */
+    @Suppress("LongParameterList") // The build's own state, passed down as it read it.
     private fun keepRestored(
         restored: Pair<List<ChannelDay>, Long>,
         disk: DayKey?,
@@ -1119,11 +1125,25 @@ class BuiltInScheduleSource(
         epoch: Int,
         dayInputs: Map<ChannelId, LineupDays.DayInput>,
         nowMs: Long,
+        builtAtMs: Long,
     ) {
-        val (days, builtAtMs) = restored
-        keep(read.key, days, epoch, read.generation, dayInputs, nowMs)
-        val startedSince = read.scheduled.any { it.dayStartMs in (builtAtMs + 1)..nowMs }
+        val (days, fileBuiltAtMs) = restored
+        keep(read.key, days, epoch, read.generation, dayInputs, nowMs, builtAtMs)
+        val startedSince = read.scheduled.any { it.dayStartMs in (fileBuiltAtMs + 1)..builtAtMs }
         if (startedSince && disk != null) save(read.key.account, disk, days, read, epoch)
+    }
+
+    /**
+     * When a build of [account]'s days now counts as made for the on-air rule (#1214): the clock, or [Long.MIN_VALUE]
+     * (never on air, so never held) while the account's first sync has begun and not yet finished (#1419). A build
+     * during a partial first sync can make thin days that are not all empty ([nothingToAir] does not catch them); once
+     * the sync finishes, today is built from the synced library. Nothing saved yet (never synced) builds empty days,
+     * which #1414 already lets follow the library.
+     */
+    private suspend fun builtAt(account: LibraryAccount): Long {
+        val status = library.status(account).first()
+        val firstSyncOpen = status.lastSuccess == null && status.state != SyncState.NeverSynced
+        return if (firstSyncOpen) Long.MIN_VALUE else service.nowMs()
     }
 
     /**
@@ -1156,8 +1176,8 @@ class BuiltInScheduleSource(
             }
     }
 
-    // Remembered for the next lineup to take over from (#589) and, when [whole] (the build finished), kept under [key];
-    // not when the account's days were forgotten while the build ran ([forget]).
+    // Remembered for the next lineup to take over from (#589), as made at [builtAtMs], and, when [whole] (the build
+    // finished), kept under [key]; not when the account's days were forgotten while the build ran ([forget]).
     private fun keep(
         key: Key,
         result: List<ChannelDay>,
@@ -1165,11 +1185,13 @@ class BuiltInScheduleSource(
         generation: Long,
         inputs: Map<ChannelId, LineupDays.DayInput>,
         nowMs: Long,
+        builtAtMs: Long,
         whole: Boolean = true,
     ) = synchronized(lock) {
         if (epoch != (forgets[epochKey(key.account)] ?: 0)) return@synchronized
         // A repaired day with no build has nothing a later lineup could take over (it would claim nothing).
-        remembered.remember(key.account, key.libraries, generation, inputs, result.filter { it.built }, nowMs)
+        val built = result.filter { it.built }
+        remembered.remember(key.account, key.libraries, generation, inputs, built, nowMs, builtAtMs)
         if (!whole) return@synchronized
         kept[key] = result
         while (kept.size > KEPT) kept.remove(kept.keys.first())

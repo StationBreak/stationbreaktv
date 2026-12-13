@@ -47,8 +47,9 @@ internal data class DayKey(
     val days: List<Long>,
     /**
      * When the build that wrote the file read the library (the clock, epoch milliseconds); [Long.MIN_VALUE] when not
-     * known. Not compared ([firstDifference]): it says which days were on air when built, the ones a build of a later
-     * library may still take over (#1214).
+     * known, or for a build during the account's first sync, whose days are never on air (#1419). Not compared
+     * ([firstDifference]): it says which days were on air when built, the ones a build of a later library may still
+     * take over (#1214).
      */
     val builtAtMs: Long = Long.MIN_VALUE,
 ) {

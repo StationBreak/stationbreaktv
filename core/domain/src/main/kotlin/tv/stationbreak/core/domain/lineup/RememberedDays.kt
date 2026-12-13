@@ -15,7 +15,8 @@ import tv.stationbreak.core.model.ItemId
  * taken over only from the very same library state. A day built while it was on air is taken over from any: a library
  * change waits for the next day, so the day the viewer was shown does not change under them (#1214, D1). Unless the
  * build had nothing to air in any channel ([nothingToAir]): it showed the viewer nothing, so it follows the library
- * (#1414: a first build before the first sync must not leave empty days until 06:00). A day built before it started
+ * (#1414: a first build before the first sync must not leave empty days until 06:00), and nor does a build made during
+ * the account's first sync (#1419: its days may be thin but not empty). A day built before it started
  * follows the library as it is when it starts.
  * Anything else is built.
  *
@@ -76,7 +77,8 @@ internal class RememberedDays {
 
     /**
      * Files [result], days built when the clock read [nowMs], from the library [generation] for [inputs]; drops what
-     * can no longer match.
+     * can no longer match. [builtAtMs] is when they count as built for the on-air rule: [nowMs], or [Long.MIN_VALUE]
+     * for a build during the account's first sync, whose days are never taken over from another generation (#1419).
      */
     @Suppress("LongParameterList") // Where the days were made, what from, and the moment that says which started.
     fun remember(
@@ -86,6 +88,7 @@ internal class RememberedDays {
         inputs: Map<ChannelId, LineupDays.DayInput>,
         result: List<ChannelDay>,
         nowMs: Long,
+        builtAtMs: Long = nowMs,
     ) {
         if (result.isEmpty()) return
         // A day of another generation can match again only once it has started; an old day has no lineup left to take
@@ -99,7 +102,7 @@ internal class RememberedDays {
         }
         for (day in result) {
             val input = inputs[day.channel.id] ?: continue
-            made[Where(account, libraries, day.channel.id, day.n)] = Made(generation, nowMs, input, day)
+            made[Where(account, libraries, day.channel.id, day.n)] = Made(generation, builtAtMs, input, day)
         }
         val capacity = inputs.size * DAYS_KEPT
         while (made.size > capacity) made.remove(made.keys.first())
