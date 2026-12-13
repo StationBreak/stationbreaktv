@@ -30,6 +30,7 @@ slow device is slow, and the number is there to be read, not to pass or fail. On
 HDR is not covered. The device probe reads the display's HDR types, but the player does not send them to the server
 yet ([#323](https://github.com/StationBreak/stationbreaktv/issues/323)), so the server's choice of route for an HDR
 file is untested and the matrix has no HDR column.
+
 ## This run
 
 The two devices were measured on different days at different commits, so their rows are not from one build. Both
