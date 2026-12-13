@@ -52,7 +52,9 @@ class BenchSetup(
      * Signs in to the server [input] names and stores the default libraries, or says why not. A stored session is never
      * replaced. Once the session is issued, the steps that store it cannot be cancelled, and unless they all finish
      * (and the caller is still there) it is signed out again, so the device is left as it was found. Only one setup or
-     * sign-out runs at a time in the process; another gets `busy`.
+     * sign-out runs at a time in the process; another gets `busy`. A cancellation that lands after the server has issued
+     * the token but before this side has received it (inside Quick Connect's own authenticate call) cannot be undone
+     * from here: after `cancelled`, check Dashboard > Devices for a StationBreak entry the setup left.
      */
     suspend fun setup(input: String) {
         if (!lock.tryLock()) {
@@ -66,14 +68,20 @@ class BenchSetup(
             reason = SetupReason.CANCELLED
             throw e
         } finally {
-            emit(if (reason == null) "SETUP OK" else "SETUP ERROR $reason")
-            lock.unlock()
+            // Nested, so an emit that throws cannot leave the lock held.
+            try {
+                emit(if (reason == null) "SETUP OK" else "SETUP ERROR $reason")
+            } finally {
+                lock.unlock()
+            }
         }
     }
 
     /**
      * Signs out the stored session; the server revokes its token. With [force], a server that cannot be asked no longer
-     * stops it: the stored session is cleared on this device and the token is reported as not revoked.
+     * stops it: the stored session is cleared on this device and the token is reported as not revoked. The clear is
+     * [SessionRepository.clear], not the library forget, so cached library rows stay until the next sign-in replaces
+     * them (accepted: the matrix signs in again on the same device straight after).
      */
     suspend fun signOut(force: Boolean = false) {
         if (!lock.tryLock()) {
@@ -89,6 +97,8 @@ class BenchSetup(
 
     private suspend fun trySignOut(force: Boolean): String {
         val address = settings.load()?.address ?: return signOutWithoutRecord(force)
+        // restore() clears a blob it cannot decode and then says SignedOut, so note first whether one was there.
+        val hadBlob = hasStoredSession()
         return when (val restored = sessions.restore(address)) {
             is RestoreOutcome.Restored -> {
                 val revoked = sessions.signOut(restored.session) == RevokeOutcome.Revoked
@@ -100,7 +110,12 @@ class BenchSetup(
                 "SIGNOUT OK not-revoked"
             }
 
-            RestoreOutcome.SignedOut, RestoreOutcome.Superseded -> {
+            RestoreOutcome.SignedOut -> {
+                // A blob that could not be decoded was present and is gone now: that is a clear, not "no session".
+                if (force && hadBlob) "SIGNOUT OK not-revoked" else "SIGNOUT ERROR no-session"
+            }
+
+            RestoreOutcome.Superseded -> {
                 "SIGNOUT ERROR no-session"
             }
 
@@ -118,11 +133,13 @@ class BenchSetup(
 
     // A session without a server record cannot be asked about; only force may drop it.
     private suspend fun signOutWithoutRecord(force: Boolean): String {
-        val stored = (secrets.load(SessionRepository.SESSION_KEY) as? SecretStoreResult.Success)?.value
-        if (!force || stored == null) return "SIGNOUT ERROR no-session"
+        if (!force || !hasStoredSession()) return "SIGNOUT ERROR no-session"
         sessions.clear()
         return "SIGNOUT OK not-revoked"
     }
+
+    private suspend fun hasStoredSession(): Boolean =
+        (secrets.load(SessionRepository.SESSION_KEY) as? SecretStoreResult.Success)?.value != null
 
     @Suppress("ReturnCount") // Each early return is the step that failed.
     private suspend fun trySetup(input: String): String? {
@@ -142,13 +159,26 @@ class BenchSetup(
                 address.viaFallback -> return SetupReason.CLEARTEXT
                 else -> CleartextAcknowledgement(address)
             }
+        // The session is noted the moment the flow hands it over, so a cancellation or timeout between that and
+        // store() (the return from the timeout block is one) cannot orphan its token on the server.
+        var issued: Session? = null
         val terminal =
-            withTimeoutOrNull(waitLimit) {
-                server
-                    .quickConnect(address, acknowledgement)
-                    .onEach { if (it is QuickConnectState.CodeIssued) emit("QC ${it.code}") }
-                    .firstOrNull { it !is QuickConnectState.CodeIssued && it !is QuickConnectState.Waiting }
+            try {
+                withTimeoutOrNull(waitLimit) {
+                    server
+                        .quickConnect(address, acknowledgement)
+                        .onEach {
+                            if (it is QuickConnectState.CodeIssued) emit("QC ${it.code}")
+                            if (it is QuickConnectState.SignedIn) issued = it.session
+                        }.firstOrNull { it !is QuickConnectState.CodeIssued && it !is QuickConnectState.Waiting }
+                }
+            } catch (e: CancellationException) {
+                issued?.let { withContext(NonCancellable) { sessions.signOut(it) } }
+                throw e
             }
+        if (terminal !is QuickConnectState.SignedIn) {
+            issued?.let { sessions.signOut(it) }
+        }
         return when (terminal) {
             is QuickConnectState.SignedIn -> store(terminal.session)
             QuickConnectState.Denied -> SetupReason.QC_DENIED

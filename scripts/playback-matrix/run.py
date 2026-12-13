@@ -371,6 +371,18 @@ def stream_logcat(serial, pid, deadline):
         time.sleep(min(REATTACH_SECONDS, remaining))
 
 
+REFUSED_START_MARKERS = ("SecurityException", "Permission Denial")
+
+
+def check_started(started):
+    """Raises if `am start` said it failed: "Error" on stdout (no such activity), or a refusal on stderr (the OS denied
+    the start). Without the second, a refused start would only show as a timeout waiting for a process id."""
+    if "Error" in started.stdout:
+        raise RuntimeError("the activity did not start (is the benchmark APK installed?)")
+    if any(marker in started.stderr for marker in REFUSED_START_MARKERS):
+        raise RuntimeError("the device refused to start the activity (check the app's exported flags)")
+
+
 def _force_stop(serial):
     """Ends any process of the benchmark app, so a stale BenchSetupActivity (still waiting on an earlier run) cannot
     answer the one about to start."""
@@ -383,8 +395,7 @@ def _run_batch(serial, batch, section, run_id, override):
     started = subprocess.run(
         start_command(serial, batch, section, run_id, override), capture_output=True, text=True, check=True
     )
-    if "Error" in started.stdout:
-        raise RuntimeError("the activity did not start (is the benchmark APK installed?)")
+    check_started(started)
     # Only this process's lines count; the buffer is dumped from the clear, then followed (and followed again if the
     # stream ends early).
     pid = _wait_for_pid(serial)
@@ -524,8 +535,7 @@ def command_setup(args):
     _force_stop(args.serial)
     subprocess.run(["adb", "-s", args.serial, "logcat", "-c"], check=True, capture_output=True)
     started = subprocess.run(command, capture_output=True, text=True, check=True)
-    if "Error" in started.stdout:
-        raise RuntimeError("the activity did not start (is the benchmark APK installed?)")
+    check_started(started)
     seconds = SETUP_SECONDS if action == "setup" else SIGNOUT_SECONDS
     pid = _wait_for_pid(args.serial)
     deadline = time.monotonic() + seconds

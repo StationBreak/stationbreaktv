@@ -8,6 +8,7 @@ import itertools
 import json
 import os
 import re
+import subprocess
 import tempfile
 import time
 import unittest
@@ -358,6 +359,28 @@ class DefaultsTest(unittest.TestCase):
             self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
             with open(path, encoding="utf-8") as handle:
                 self.assertEqual(handle.read(), "new")
+
+
+class StartCheckTest(unittest.TestCase):
+    def _started(self, stdout="", stderr=""):
+        return subprocess.CompletedProcess([], 0, stdout, stderr)
+
+    def test_aCleanStartPasses(self):
+        run.check_started(self._started("Starting: Intent { cmp=x }\n"))
+
+    def test_anErrorOnStdoutFails(self):
+        with self.assertRaises(RuntimeError):
+            run.check_started(self._started("Error type 3\nError: Activity class does not exist."))
+
+    def test_aRefusalOnStderrFailsFast(self):
+        for text in ("java.lang.SecurityException: starting Intent", "Permission Denial: not exported"):
+            with self.assertRaises(RuntimeError, msg=text):
+                run.check_started(self._started(stderr=text))
+
+    def test_theRefusalMessageNamesNoValue(self):
+        with self.assertRaises(RuntimeError) as caught:
+            run.check_started(self._started(stderr="SecurityException: secret-token-123"))
+        self.assertNotIn("secret-token-123", str(caught.exception))
 
 
 class SetupCommandTest(unittest.TestCase):
