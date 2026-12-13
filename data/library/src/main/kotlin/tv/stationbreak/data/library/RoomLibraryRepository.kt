@@ -108,10 +108,7 @@ class RoomLibraryRepository internal constructor(
 
     internal val outsideSafeRangeReadCount: Int get() = outsideSafeRangeReads.get()
 
-    internal val dao =
-        db.dao().also { dao ->
-            dao.generationSeed = LibraryDao.seedFrom(clock)
-        }
+    internal val dao = db.dao()
 
     /**
      * Held for the length of a collection pass, so the first sync's pass and a stay-current run's never overlap: one
@@ -455,7 +452,7 @@ class RoomLibraryRepository internal constructor(
         stamp: Long,
     ): Boolean {
         val (server, user) = account.keys()
-        return dao.landAdd(server, user, library.value, stamp)
+        return dao.landAdd(server, user, library.value, stamp, clock.now().toEpochMilliseconds())
     }
 
     override suspend fun pendingLibraries(account: LibraryAccount): Set<ItemId> {
@@ -485,7 +482,7 @@ class RoomLibraryRepository internal constructor(
         stamp: Long,
     ): Boolean {
         val (server, user) = account.keys()
-        return dao.revertUnproven(server, user, library.value, stamp)
+        return dao.revertUnproven(server, user, library.value, stamp, clock.now().toEpochMilliseconds())
     }
 
     override suspend fun successors(
@@ -1149,7 +1146,7 @@ class RoomLibraryRepository internal constructor(
     internal suspend fun beginCollectionPass(account: LibraryAccount) {
         val (server, user) = account.keys()
         try {
-            transactions.beginCollectionPass(server, user)
+            transactions.beginCollectionPass(server, user, clock.now().toEpochMilliseconds())
         } catch (_: AccountNotActiveException) {
             // Not signed in any more; nothing to count for.
         }
@@ -1176,7 +1173,13 @@ class RoomLibraryRepository internal constructor(
         relisted: Boolean,
     ) {
         val (server, user) = account.keys()
-        transactions.recordCollectionPass(server, user, started.toEpochMilliseconds(), relisted)
+        transactions.recordCollectionPass(
+            server,
+            user,
+            started.toEpochMilliseconds(),
+            relisted,
+            clock.now().toEpochMilliseconds(),
+        )
     }
 
     /** The account's collection rows as they are on disk (the current lifecycle), by collection ID. */

@@ -50,7 +50,7 @@ class BackfillTest {
     }
 
     private suspend fun flagIsSet(set: Boolean) {
-        repository.dao.ensureMetaRow(ALICE.server.value, ALICE.user.value)
+        repository.dao.ensureMetaRow(ALICE.server.value, ALICE.user.value, clock.nowMs)
         repository.dao.setBackfillPending(ALICE.server.value, ALICE.user.value, set)
     }
 
@@ -371,7 +371,7 @@ class BackfillTest {
             repository.useAccount(ALICE)
             assertNull(repository.dao.metaRow(ALICE.server.value, ALICE.user.value))
 
-            repository.dao.ensureMetaRow(ALICE.server.value, ALICE.user.value)
+            repository.dao.ensureMetaRow(ALICE.server.value, ALICE.user.value, clock.nowMs)
 
             assertFalse(repository.dao.metaRow(ALICE.server.value, ALICE.user.value)!!.backfillPending)
             assertFalse(repository.backfillPending(ALICE))
