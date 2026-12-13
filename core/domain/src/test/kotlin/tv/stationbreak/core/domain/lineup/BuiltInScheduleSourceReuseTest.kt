@@ -93,6 +93,36 @@ class BuiltInScheduleSourceReuseTest {
         }
     }
 
+    // #1416: a sign-out told to the source's account cache leaves nothing of the account's days in memory, and keeps
+    // the lineup. The edit alone leaves days to take over (the first test), so the difference is the forget.
+    @Test
+    fun aBuildAfterASignOutTakesNothingOverAndTheLineupIsKept() {
+        holdingOlder()
+        refresh()
+        days()
+        val before = runBlocking { service.loaded(ACCOUNT) }?.lineup
+        runBlocking { InMemoryDays().also { it.held(source) }.forget(ACCOUNT) }
+        assertEquals(before, runBlocking { service.loaded(ACCOUNT) }?.lineup, "the forget leaves the lineup as it was")
+        switchOff("laughs")
+        days()
+
+        assertEquals(2, builds.size, "a build for each lineup")
+        assertEquals(0, builds.last().reused, "nothing of the signed-out account's days is taken over")
+        assertTrue(builds.last().evaluations >= builds.first().evaluations, "every channel is built again")
+    }
+
+    @Test
+    fun aSignInTellsTheSourceNothingAndTheDaysAreTakenOver() {
+        holdingOlder()
+        refresh()
+        days()
+        runBlocking { InMemoryDays().also { it.held(source) }.useAccount(ACCOUNT) }
+        switchOff("laughs")
+        days()
+
+        assertTrue(builds.last().reused > 0, "a sign-in keeps the days of the account: ${builds.last().reused}")
+    }
+
     @Test
     fun aChangeToTheLibraryTakesNothingOverForADayNotYetOnAir() {
         val tomorrow = Instant.fromEpochMilliseconds(NOON.toEpochMilliseconds() + 86_400_000L)
