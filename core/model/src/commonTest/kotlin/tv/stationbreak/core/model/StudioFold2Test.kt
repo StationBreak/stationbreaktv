@@ -57,18 +57,18 @@ class StudioFold2Test {
     }
 
     @Test
-    fun theReportedCasesAllMatchWaltDisney() {
-        val key = studioKey2("Walt Disney")
-        assertEquals("waltdisney", key)
+    fun theReportedCasesAllMatchAmberLantern() {
+        val key = studioKey2("Amber Lantern")
+        assertEquals("amberlantern", key)
         for (spelling in listOf(
-            "Walt\u2009\u200DDisney",
-            "\u3000\u200DWalt Disney",
-            "Walt\u3000\u200DDisney",
-            "Walt\u3164Disney",
-            "Walt\u000BDisney",
-            "Walt\u0085Disney",
-            "Walt  Disney",
-            "WaltDisney",
+            "Amber\u2009\u200DLantern",
+            "\u3000\u200DAmber Lantern",
+            "Amber\u3000\u200DLantern",
+            "Amber\u3164Lantern",
+            "Amber\u000BLantern",
+            "Amber\u0085Lantern",
+            "Amber  Lantern",
+            "AmberLantern",
         )) {
             assertEquals(key, studioKey2(spelling), show(spelling))
         }
@@ -182,7 +182,8 @@ class StudioFold2Test {
 
     @Test
     fun aKeyListDropsEmptyKeysAndKeepsOrder() {
-        assertEquals(listOf("pixar", "waltdisney"), studioKeys2(listOf("Pixar", "\u3164", "Walt\u00A0Disney", "")))
+        val names = listOf("Quillon", "\u3164", "Amber\u00A0Lantern", "")
+        assertEquals(listOf("quillon", "amberlantern"), studioKeys2(names))
     }
 
     private fun ranges(array: JsonArray): List<IntRange> =

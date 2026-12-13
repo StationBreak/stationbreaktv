@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.engine.lineup
 
+import tv.stationbreak.core.engine.KidHold
 import tv.stationbreak.core.engine.PoolPolicy
 import tv.stationbreak.core.engine.episode
 import tv.stationbreak.core.engine.idOf
@@ -15,6 +16,9 @@ import kotlin.test.assertFailsWith
 /** The leftovers pool: the snapshot minus what is claimed, under the same rating ceiling as `PoolEvaluator`. */
 class LeftoversTest {
     private val show = idOf(0x10)
+
+    // A kid studio taken from the table, so the cases name no real studio (#1400).
+    private val kidStudio = KidHold.KID_STUDIOS.first()
 
     // Fix round 2 (ADR-0028): with Kids' Odds & Ends off, the grown-up Odds & Ends lifts the grown-up hold only. Under
     // its ceiling an unclaimed Approved movie is still unrated and does not air.
@@ -145,7 +149,7 @@ class LeftoversTest {
             snapshot(
                 items =
                     listOf(
-                        movie(idOf(1), rating = "G", studios = listOf("Pixar")),
+                        movie(idOf(1), rating = "G", studios = listOf(kidStudio)),
                         movie(idOf(2), rating = "PG-13", genres = listOf("Kids")),
                         movie(idOf(3), rating = "G", genres = listOf("Animation", "Family")),
                         movie(idOf(4), rating = "PG", genres = listOf("Family", "Comedy")),
@@ -167,11 +171,11 @@ class LeftoversTest {
                         movie(idOf(1), rating = null, genres = animated),
                         movie(idOf(2), rating = "NR", genres = animated),
                         movie(idOf(3), rating = "Not Rated", genres = animated),
-                        movie(idOf(4), rating = "TV-PG", studios = listOf("Pixar")),
+                        movie(idOf(4), rating = "TV-PG", studios = listOf(kidStudio)),
                         episode(idOf(6), show, rating = "TV-14"),
                         movie(idOf(5), rating = "G", genres = animated),
                     ),
-                series = listOf(series(show, rating = "TV-14", studios = listOf("Pixar"))),
+                series = listOf(series(show, rating = "TV-14", studios = listOf(kidStudio))),
             )
         val grownUp = Leftovers.pool(snap, emptySet(), null, policy = PoolPolicy.GrownUp)
         assertEquals(listOf(idOf(1), idOf(2), idOf(3), idOf(4), idOf(6)), grownUp.items.map { it.id })
