@@ -430,10 +430,20 @@ internal object CeilingOracle {
 
             else -> {
                 boardRank(system, rest)
-                    ?: FSK_WORDED.matchEntire(rest)?.let { ageRank(it.groupValues[1], bare = false) }
+                    ?: fskWorded(system, rest)
                     ?: if (system == null) ageRank(rest, bare = true) else prefixedAge(system, rest)
             }
         }
+    }
+
+    // A worded FSK age (`FSK 12`, `ab 12`) is FSK's own, so it reads bare or after a German prefix only, as the engine
+    // reads it (#1361: `FR-FSK 12` is unknown there, so unknown here).
+    private fun fskWorded(
+        system: String?,
+        rest: String,
+    ): Int? {
+        if (system != null && BOARD_OF[system] != "DE") return null
+        return FSK_WORDED.matchEntire(rest)?.let { ageRank(it.groupValues[1], bare = false) }
     }
 
     private fun boardRank(
