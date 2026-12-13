@@ -819,7 +819,8 @@ class LiveChannel(
     }
 
     /**
-     * Waits for a channel on the air, choosing afresh at each change of the lineup. While none airs, it says why:
+     * Waits for a channel on the air, choosing afresh at each change of the lineup, and every
+     * [LiveTimings.noChannelsRecheck] while none airs (#1417). While none airs, it says why:
      * [LiveState.BuildingChannels] while the first lineup is still being built ([firstLineup], looked at only then,
      * choosing again at each change of it), and [LiveState.NoChannels] once it is settled, or once [FIRST_LINEUP_WAIT]
      * has passed since this wait began, so live TV never stands by for good.
@@ -845,7 +846,7 @@ class LiveChannel(
                             // lost to a tick; a tick does not prime the saved item again.
                             var latest: FirstLineupState? = null
                             var first = true
-                            merge(lineup.map { Look.Lineup(it) }, rechecks(timings.noChannelsRecheck).map { Look.Tick })
+                            merge(lineup.map(Look::Lineup), rechecks(timings.noChannelsRecheck).map { Look.Tick })
                                 .collect { look ->
                                     val tick = look is Look.Tick
                                     if (look is Look.Lineup) latest = look.state
