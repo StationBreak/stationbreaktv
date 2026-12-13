@@ -127,22 +127,31 @@ class HlsUrlTest {
         }
     }
 
+    private val textSubtitle =
+        MediaStreamInfo(
+            index = 3,
+            kind = StreamKind.SUBTITLE,
+            codec = "subrip",
+            language = null,
+            channels = null,
+            width = null,
+            height = null,
+            isExternal = false,
+            isDefault = false,
+            isForced = false,
+            delivery = SubtitleDelivery.SEPARATE,
+        )
+
+    @Test
+    fun aSubtitleWithADotSourceOrItemIdIsNullNotAThrow() {
+        assertNull(streams("").subtitle(MediaSourceId(".."), textSubtitle))
+        val dotItem = HlsUrls(jellyfin.address, ItemId(".."), null)
+        assertNull(dotItem.subtitle(MediaSourceId("src1"), textSubtitle))
+    }
+
     @Test
     fun aSourceIdWithSeparatorsStaysOneSegment() {
-        val stream =
-            MediaStreamInfo(
-                index = 3,
-                kind = StreamKind.SUBTITLE,
-                codec = "subrip",
-                language = null,
-                channels = null,
-                width = null,
-                height = null,
-                isExternal = false,
-                isDefault = false,
-                isForced = false,
-                delivery = SubtitleDelivery.SEPARATE,
-            )
+        val stream = textSubtitle
 
         val url = streams("").subtitle(MediaSourceId("a/b"), stream)!!
 

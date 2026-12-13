@@ -95,8 +95,10 @@ internal class HlsUrls(
         stream: MediaStreamInfo,
     ): String? {
         val text = stream.kind == StreamKind.SUBTITLE && Codecs.isTextSubtitle(stream.codec)
-        // A dot segment would climb out of the path; no real source ID is one.
-        if (!text || stream.delivery != SubtitleDelivery.SEPARATE || source.value in DOT_SEGMENTS) return null
+        // A dot segment would climb out of the path; no real item or source ID is one. A subtitle is optional, so
+        // either one gives null here, where the other URLs (the video itself) refuse.
+        val dotted = item.value in DOT_SEGMENTS || source.value in DOT_SEGMENTS
+        if (!text || stream.delivery != SubtitleDelivery.SEPARATE || dotted) return null
         return base()
             .addPathSegment("Videos")
             .addPathSegment(segment(item.value))
