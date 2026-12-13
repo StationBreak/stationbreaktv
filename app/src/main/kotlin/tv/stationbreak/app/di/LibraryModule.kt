@@ -44,12 +44,12 @@ internal object LibraryModule {
 
     /**
      * What sign-in and sign-out tell: the saved library first, then the built days made from it, in memory (#1416) and
-     * on disk (#480), so a signed-out or switched-away account's days go with its library. The lineup is not told:
-     * channel choices survive sign-out.
+     * on disk (#480). A sign-out (forget) drops the account's days in both; a switch to another account (useAccount)
+     * does not drop the previous account's in-memory days. The lineup is not told: channel choices survive sign-out.
      */
     @Provides
     fun accountCache(
-        repository: RoomLibraryRepository,
+        repository: LibraryRepository,
         source: BuiltInScheduleSource,
         days: DayStore,
     ): AccountCache = AccountCaches(repository, source.accountCache, days)

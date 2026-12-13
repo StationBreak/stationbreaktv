@@ -11,7 +11,6 @@ import java.util.Collections
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -101,14 +100,15 @@ class BuiltInScheduleSourceReuseTest {
         holdingOlder()
         refresh()
         days()
+        val before = runBlocking { service.loaded(ACCOUNT) }?.lineup
         runBlocking { source.accountCache.forget(ACCOUNT) }
+        assertEquals(before, runBlocking { service.loaded(ACCOUNT) }?.lineup, "the forget leaves the lineup as it was")
         switchOff("laughs")
         days()
 
         assertEquals(2, builds.size, "a build for each lineup")
         assertEquals(0, builds.last().reused, "nothing of the signed-out account's days is taken over")
         assertTrue(builds.last().evaluations >= builds.first().evaluations, "every channel is built again")
-        assertNotNull(runBlocking { service.loaded(ACCOUNT) }, "the channel choices survive the sign-out")
     }
 
     @Test
