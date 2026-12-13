@@ -20,6 +20,7 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
+import tv.stationbreak.core.domain.AccountCache
 import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.domain.LibraryRepository
 import tv.stationbreak.core.domain.WalkClock
@@ -227,6 +228,18 @@ class BuiltInScheduleSource(
             saves.toList().forEach { it.cancel() }
         }
     }
+
+    /**
+     * This source's days as an [AccountCache], for the session repository (#1416): a sign-out drops what is held of the
+     * account's days in memory ([forget]), as the lineup's delete does, and leaves the lineup itself alone. Signing in
+     * needs nothing from it. Its `forget` does not throw.
+     */
+    val accountCache: AccountCache =
+        object : AccountCache {
+            override suspend fun useAccount(account: LibraryAccount) = Unit
+
+            override suspend fun forget(account: LibraryAccount) = this@BuiltInScheduleSource.forget(account)
+        }
 
     /** For tests: how many writes of built days to disk are still running. */
     internal fun pendingSaves(): Int = synchronized(lock) { saves.size }

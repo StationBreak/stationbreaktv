@@ -11,6 +11,7 @@ import java.util.Collections
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -91,6 +92,35 @@ class BuiltInScheduleSourceReuseTest {
         for (day in expected) {
             assertEquals(day.aired(), second.dayOf(day.channel.id.value).aired(), "${day.channel.id}")
         }
+    }
+
+    // #1416: a sign-out told to the source's account cache leaves nothing of the account's days in memory, and keeps
+    // the lineup. The edit alone leaves days to take over (the first test), so the difference is the forget.
+    @Test
+    fun aBuildAfterASignOutTakesNothingOverAndTheLineupIsKept() {
+        holdingOlder()
+        refresh()
+        days()
+        runBlocking { source.accountCache.forget(ACCOUNT) }
+        switchOff("laughs")
+        days()
+
+        assertEquals(2, builds.size, "a build for each lineup")
+        assertEquals(0, builds.last().reused, "nothing of the signed-out account's days is taken over")
+        assertTrue(builds.last().evaluations >= builds.first().evaluations, "every channel is built again")
+        assertNotNull(runBlocking { service.loaded(ACCOUNT) }, "the channel choices survive the sign-out")
+    }
+
+    @Test
+    fun aSignInTellsTheSourceNothingAndTheDaysAreTakenOver() {
+        holdingOlder()
+        refresh()
+        days()
+        runBlocking { source.accountCache.useAccount(ACCOUNT) }
+        switchOff("laughs")
+        days()
+
+        assertTrue(builds.last().reused > 0, "a sign-in keeps the days of the account: ${builds.last().reused}")
     }
 
     @Test
