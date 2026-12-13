@@ -253,4 +253,31 @@ class TitlesTest {
         assertFalse(titles.getValue(onEpisode).madeForKids)
         assertTrue(titles.getValue(kidOnly).madeForKids)
     }
+
+    // A kid-rated or unrated title that credits Adult Swim beside a kid studio stays made for kids: the app runs
+    // against any server, and the studio alone is no proof of a grown-up show.
+    @Test
+    fun aKidRatedOrUnratedTitleCreditedToAdultSwimStaysMadeForKids() {
+        val studios = listOf(KidHold.KID_STUDIOS.first(), adultNetwork)
+        val ratings = listOf("TV-Y", "TV-Y7", "G", null)
+        val ids = ratings.indices.map { idOf(it + 1) }
+        val shows = ids.zip(ratings).map { (id, rating) -> series(id, rating = rating, studios = studios) }
+        val eps = ids.mapIndexed { n, id -> episode(idOf(n + 10), id, rating = null) }
+        val titles = titlesOf(eps, shows)
+        for ((id, rating) in ids.zip(ratings)) assertTrue(titles.getValue(id).madeForKids, "rating $rating")
+    }
+
+    @Test
+    fun aMixedPgFourteenMaTitleCreditedToAdultSwimIsNotMadeForKids() {
+        val studios = listOf(KidHold.KID_STUDIOS.first(), adultNetwork)
+        val s = idOf(1)
+        val eps =
+            listOf(
+                episode(idOf(10), s, rating = "TV-PG"),
+                episode(idOf(11), s, rating = "TV-14"),
+                episode(idOf(12), s, rating = "TV-MA"),
+            )
+        val title = titlesOf(eps, listOf(series(s, rating = "TV-PG", studios = studios))).getValue(s)
+        assertFalse(title.madeForKids)
+    }
 }

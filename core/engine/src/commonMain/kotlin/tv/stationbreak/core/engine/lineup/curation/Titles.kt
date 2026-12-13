@@ -11,6 +11,7 @@ import tv.stationbreak.core.model.RuleSeries
 import tv.stationbreak.core.model.RuleSnapshot
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.ScheduleItemKind
+import tv.stationbreak.core.rules.RatingLadder
 
 /** How a title is made: live action, animation, or anime. */
 internal enum class TitleFormat { Live, Animation, Anime }
@@ -38,7 +39,10 @@ internal class Title(
 
 private const val ADULT_RANK = 4
 
-private val ADULT_SWIM_ONLY: List<NameMatcher> = listOf(CurationTables.ADULT_SWIM)
+// RatingLadder tier of PG / TV-PG: the lowest rating at which an Adult Swim studio makes a title grown-up. Below it
+// (TV-Y, TV-Y7, G) a title stays made for kids, because this app runs against any server and a kid show can credit
+// that studio beside a kid one.
+private const val ADULT_SWIM_MIN_RANK = 2
 
 // RatingMap levels: 4 is TV-14, 2 is PG / TV-PG.
 private const val KID_SIGNAL_MAX_RANK = 4
@@ -129,7 +133,7 @@ internal object Titles {
             studios = studios.toList(),
             rating = rating,
             format = format,
-            madeForKids = !isAdultSwim(folded) && madeForKids(series, entries),
+            madeForKids = !isAdultSwimGrownUp(folded, rating) && madeForKids(series, entries),
             adultAnimation = adult,
             adultRated = allAdultRated(series, entries),
             names = namesOf(series, entries),
@@ -194,11 +198,16 @@ internal object Titles {
         return best
     }
 
-    // Catalog 39: Aqua Teen Hunger Force lists Adult Swim and Cartoon Network, a kid studio, so it was made for kids,
-    // was refused entry to Cartoons After Dark (#1162) and landed on Odds & Ends 99 instead of 516. A title with an
-    // Adult Swim studio, the series' or any episode's, is not made for kids here, whatever else it lists. Only the
-    // curation reads this: the kid hold and the grown-up hold are unchanged.
-    private fun isAdultSwim(folded: Folded): Boolean = matchesAny(ADULT_SWIM_ONLY, folded.studios)
+    // Catalog 39: a title credited to a kid studio and to Adult Swim, the series' or any episode's, is made for kids
+    // in the studio sense and was refused entry to Cartoons After Dark (#1162). It is grown-up here when its rating is
+    // known and PG / TV-PG or higher; an unrated or kid-rated one stays kid. Only the curation reads this: the kid hold
+    // and the grown-up hold are unchanged.
+    private fun isAdultSwimGrownUp(
+        folded: Folded,
+        rating: String?,
+    ): Boolean =
+        (RatingLadder.rankOf(rating) ?: 0) >= ADULT_SWIM_MIN_RANK &&
+            folded.studios.any { CurationTables.ADULT_SWIM.matches(it) }
 
     private fun madeForKids(
         series: RuleSeries?,
