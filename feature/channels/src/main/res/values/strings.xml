@@ -113,7 +113,7 @@
     <string name="builder_kids">Tots channel</string>
     <string name="builder_tier_kids">Kids channel</string>
     <string name="builder_tier_teens">Teens channel</string>
-    <string name="builder_kids_off_confirm">This channel will no longer be held to kids content</string>
+    <string name="builder_kids_off_confirm">This channel will no longer be held to a family cap</string>
     <string name="builder_kids_off_turn_off">Turn off</string>
     <string name="builder_kids_off_keep">Keep it on</string>
     <string name="builder_kids_band_full">No free Tots number; free one up in Channels</string>
