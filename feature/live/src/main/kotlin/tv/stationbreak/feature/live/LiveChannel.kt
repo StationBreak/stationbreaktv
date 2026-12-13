@@ -65,6 +65,7 @@ import tv.stationbreak.feature.live.report.AiringKey
 import tv.stationbreak.feature.live.report.PlaybackReporter
 import tv.stationbreak.feature.live.report.ReportingConfig
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 /**
@@ -839,7 +840,10 @@ class LiveChannel(
                         if (chosen != null) {
                             emit(account to chosen)
                         } else {
-                            lineup.collectIndexed { index, state ->
+                            // A change of the lineup state, or a recheck tick (#1417: today's days can fill in with the
+                            // channel list unchanged, and no port says so), looks again.
+                            val looks = combine(lineup, rechecks(timings.noChannelsRecheck)) { state, _ -> state }
+                            looks.collectIndexed { index, state ->
                                 // The first state is the one just chosen against: only a change looks again.
                                 val now = if (index == 0) null else choose(account)
                                 if (now != null) emit(account to now) else screen.value = nothingOn(state)
@@ -979,6 +983,15 @@ private fun noChannelState(lineup: FirstLineupState): LiveState =
     when (lineup) {
         FirstLineupState.Building -> LiveState.BuildingChannels
         FirstLineupState.Settled -> LiveState.NoChannels
+    }
+
+// One tick now and one each [every] after it, for as long as it is collected.
+private fun rechecks(every: Duration): Flow<Unit> =
+    flow {
+        while (true) {
+            emit(Unit)
+            delay(every)
+        }
     }
 
 // [firstLineup]'s state until [deadline], then settled: after it, no channel is no channels. The port is asked only

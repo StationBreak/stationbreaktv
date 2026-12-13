@@ -85,4 +85,50 @@ class LiveChannelBuildingTest {
             assertEquals(itemOf(1), r.tunes.single().item)
             assertEquals("a channel on the air is tuned at once", 0, r.firstLineup.asked)
         }
+
+    @Test
+    fun noChannelsTunesWhenTodaysScheduleFillsInWithTheChannelListUnchanged() =
+        runTest {
+            val r = Rig(this)
+            // Today was built empty: the channel is listed but has nothing on the air (#1417).
+            r.schedule.channel(CH7, 7, emptyList())
+            r.start()
+            assertEquals(LiveState.NoChannels, r.state)
+            assertTrue(r.tunes.isEmpty())
+
+            // The schedule fills in; the channel list does not change.
+            r.schedule.channel(CH7, 7, listOf(program(0, 60, 1)))
+            r.at(LiveTimings().noChannelsRecheck.inWholeMilliseconds)
+
+            assertIs<LiveState.Tuning>(r.seen.first { it is LiveState.Tuning })
+            assertEquals(itemOf(1), r.tunes.single().item)
+        }
+
+    @Test
+    fun noChannelsStaysUntilTheRecheckWhenTheScheduleFillsIn() =
+        runTest {
+            val r = Rig(this)
+            r.schedule.channel(CH7, 7, emptyList())
+            r.start()
+
+            r.schedule.channel(CH7, 7, listOf(program(0, 60, 1)))
+            r.at(LiveTimings().noChannelsRecheck.inWholeMilliseconds - 1)
+
+            assertEquals(LiveState.NoChannels, r.state)
+            assertTrue("nothing re-chose before the recheck", r.tunes.isEmpty())
+        }
+
+    @Test
+    fun aChosenChannelIsNotChosenAgainByTheRecheck() =
+        runTest {
+            val r = Rig(this)
+            r.schedule.channel(CH7, 7, listOf(program(0, 60, 1)))
+            r.start()
+            val looks = r.schedule.airingsCalls
+
+            r.at(5 * LiveTimings().noChannelsRecheck.inWholeMilliseconds)
+
+            assertEquals(looks, r.schedule.airingsCalls)
+            assertEquals(1, r.tunes.size)
+        }
 }

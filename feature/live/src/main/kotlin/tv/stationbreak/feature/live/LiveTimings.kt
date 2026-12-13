@@ -52,6 +52,9 @@ import kotlin.time.Duration.Companion.seconds
  * @property boundaryCardAfter how long a block boundary waits on the schedule before the ident card shows (#608): a
  *   read that answers sooner cuts straight to the next block, with no card; a slow one (days being rebuilt) reads as a
  *   station break, not a stall.
+ * @property noChannelsRecheck how often live TV looks at the schedule again while no channel is on the air (#1417):
+ *   today's days can fill in (a library sync, a rebuild) with the channel list unchanged, and nothing else tells live
+ *   TV. Stops once a channel is chosen.
  */
 data class LiveTimings(
     val bannerLinger: Duration = 4.seconds,
@@ -76,6 +79,7 @@ data class LiveTimings(
     val seekLandingSlack: Duration = 2.seconds,
     val holdRearmMin: Duration = 250.milliseconds,
     val boundaryCardAfter: Duration = 400.milliseconds,
+    val noChannelsRecheck: Duration = 1.minutes,
 ) {
     init {
         require(flipReleaseFallback > keyRepeatTimeout) { "flipReleaseFallback must outlast the key-repeat timeout" }
@@ -90,6 +94,7 @@ data class LiveTimings(
         require(goLiveWait > Duration.ZERO) { "goLiveWait must be positive" }
         require(seekLandingSlack >= Duration.ZERO) { "seekLandingSlack must not be negative" }
         require(boundaryCardAfter >= Duration.ZERO) { "boundaryCardAfter must not be negative" }
+        require(noChannelsRecheck > Duration.ZERO) { "noChannelsRecheck must be positive" }
         require(holdRearmMin > Duration.ZERO) { "holdRearmMin must be positive" }
     }
 
