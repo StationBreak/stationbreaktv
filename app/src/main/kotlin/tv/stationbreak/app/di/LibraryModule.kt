@@ -3,6 +3,7 @@ package tv.stationbreak.app.di
 
 import android.content.Context
 import android.util.Log
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -13,6 +14,7 @@ import tv.stationbreak.core.domain.AccountCaches
 import tv.stationbreak.core.domain.DayStore
 import tv.stationbreak.core.domain.LibraryRepository
 import tv.stationbreak.core.domain.lineup.BuiltInScheduleSource
+import tv.stationbreak.core.domain.lineup.inMemoryDaysOf
 import tv.stationbreak.data.library.CollectionRelist
 import tv.stationbreak.data.library.HistoryRetention
 import tv.stationbreak.data.library.RoomLibraryRepository
@@ -46,13 +48,14 @@ internal object LibraryModule {
      * What sign-in and sign-out tell: the saved library first, then the built days made from it, in memory (#1416) and
      * on disk (#480). A sign-out (forget) drops the account's days in both; a switch to another account (useAccount)
      * does not drop the previous account's in-memory days. The lineup is not told: channel choices survive sign-out.
+     * The schedule source is lazy: making the session repository must not make it (or what it reads) early.
      */
     @Provides
     fun accountCache(
         repository: LibraryRepository,
-        source: BuiltInScheduleSource,
+        source: Lazy<BuiltInScheduleSource>,
         days: DayStore,
-    ): AccountCache = AccountCaches(repository, source.accountCache, days)
+    ): AccountCache = AccountCaches(repository, inMemoryDaysOf(source::get), days)
 
     private const val SYNC_TAG = "Sync"
 }

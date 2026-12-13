@@ -26,7 +26,7 @@ import kotlin.time.Instant
 
 /**
  * #1416: the account cache the session repository is told about on sign-out includes the built days the schedule source
- * holds in memory. Dropping `source.accountCache` from the provider leaves a signed-out account's days in memory.
+ * holds in memory. Dropping the in-memory days from the provider leaves a signed-out account's days in memory.
  */
 class LibraryModuleWiringTest {
     private val account =
@@ -103,7 +103,7 @@ class LibraryModuleWiringTest {
             source.airings(noon)
             assertEquals("the second read is served from what is held", 1, builds.size)
 
-            LibraryModule.accountCache(library, source, days).forget(account)
+            LibraryModule.accountCache(library, { source }, days).forget(account)
             // Signed in again: the library, forgotten with the account, names it active once more.
             library.useAccount(account)
             source.airings(noon)

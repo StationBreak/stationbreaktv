@@ -229,18 +229,6 @@ class BuiltInScheduleSource(
         }
     }
 
-    /**
-     * This source's days as an [AccountCache], for the session repository (#1416): a sign-out drops what is held of the
-     * account's days in memory ([forget]), as the lineup's delete does, and leaves the lineup itself alone. Signing in
-     * needs nothing from it. Its `forget` does not throw.
-     */
-    val accountCache: AccountCache =
-        object : AccountCache {
-            override suspend fun useAccount(account: LibraryAccount) = Unit
-
-            override suspend fun forget(account: LibraryAccount) = this@BuiltInScheduleSource.forget(account)
-        }
-
     /** For tests: how many writes of built days to disk are still running. */
     internal fun pendingSaves(): Int = synchronized(lock) { saves.size }
 
@@ -1556,3 +1544,16 @@ internal object BackgroundSaves {
             }.asCoroutineDispatcher()
     }
 }
+
+/**
+ * The days a schedule source holds in memory as an [AccountCache], for the session repository (#1416): a sign-out
+ * drops what is held of the account's days ([BuiltInScheduleSource.forget]), as the lineup's delete does, and leaves
+ * the lineup itself alone. Signing in needs nothing from it. [source] is asked for only on a sign-out, so making the
+ * session repository does not make the source. Its `forget` does not throw.
+ */
+fun inMemoryDaysOf(source: () -> BuiltInScheduleSource): AccountCache =
+    object : AccountCache {
+        override suspend fun useAccount(account: LibraryAccount) = Unit
+
+        override suspend fun forget(account: LibraryAccount) = source().forget(account)
+    }
