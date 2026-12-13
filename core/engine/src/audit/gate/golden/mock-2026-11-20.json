@@ -37,7 +37,7 @@
     {"key":"life-stories","number":260,"ceiling":null,"policy":"GrownUp","titles":48,"homes":33,"hours":95.4},
     {"key":"banners-and-battlements","number":276,"ceiling":null,"policy":"GrownUp","titles":99,"homes":73,"hours":206.8},
     {"key":"starport","number":304,"ceiling":null,"policy":"GrownUp","titles":53,"homes":40,"hours":76.0},
-    {"key":"dragons-and-doorways","number":308,"ceiling":null,"policy":"GrownUp","titles":85,"homes":64,"hours":124.8},
+    {"key":"dragons-and-doorways","number":308,"ceiling":null,"policy":"GrownUp","titles":84,"homes":63,"hours":124.4},
     {"key":"rubber-suit-theatre","number":312,"ceiling":null,"policy":"GrownUp","titles":38,"homes":38,"hours":54.6},
     {"key":"midnight-projector","number":316,"ceiling":null,"policy":"GrownUp","titles":281,"homes":199,"hours":449.6},
     {"key":"cape-and-cowl","number":328,"ceiling":null,"policy":"GrownUp","titles":16,"homes":12,"hours":22.7},
@@ -49,7 +49,7 @@
     {"key":"tea-time","number":416,"ceiling":null,"policy":"GrownUp","titles":39,"homes":37,"hours":45.5},
     {"key":"continental-drift","number":424,"ceiling":null,"policy":"GrownUp","titles":85,"homes":65,"hours":146.2},
     {"key":"seoul-sundays","number":428,"ceiling":null,"policy":"GrownUp","titles":28,"homes":28,"hours":31.3},
-    {"key":"cartoons-after-dark","number":516,"ceiling":null,"policy":"GrownUp","titles":88,"homes":73,"hours":79.1},
+    {"key":"cartoons-after-dark","number":516,"ceiling":null,"policy":"GrownUp","titles":89,"homes":74,"hours":79.5},
     {"key":"leftovers:kids-odds-and-ends","number":33,"ceiling":"PG","policy":"KidsOnly","titles":0,"homes":0,"hours":0.0},
     {"key":"leftovers:family-odds-and-ends","number":66,"ceiling":"PG","policy":"GrownUp","titles":11,"homes":0,"hours":6.0},
     {"key":"leftovers:teen-odds-and-ends","number":99,"ceiling":"TV-14","policy":"GrownUp","titles":6,"homes":0,"hours":2.5},
@@ -162,7 +162,7 @@
     {"key":"cherry-blossom-hour","number":440,"ceiling":null,"policy":"GrownUp","titles":19,"homes":18,"hours":18.8},
     {"key":"fjord-and-fog","number":444,"ceiling":null,"policy":"GrownUp","titles":13,"homes":13,"hours":22.1},
     {"key":"one-season-only","number":512,"ceiling":null,"policy":"GrownUp","titles":8,"homes":6,"hours":7.6},
-    {"key":"cartoons-after-dark","number":516,"ceiling":null,"policy":"GrownUp","titles":88,"homes":71,"hours":79.1},
+    {"key":"cartoons-after-dark","number":516,"ceiling":null,"policy":"GrownUp","titles":89,"homes":71,"hours":79.5},
     {"key":"family-business","number":520,"ceiling":null,"policy":"GrownUp","titles":7,"homes":5,"hours":11.9},
     {"key":"anthology-hour","number":524,"ceiling":null,"policy":"GrownUp","titles":9,"homes":6,"hours":12.6},
     {"key":"always-december","number":900,"ceiling":null,"policy":"GrownUp","titles":17,"homes":13,"hours":26.3},
@@ -174,5 +174,5 @@
   ],
   "everything.off": ["after-hours"],
   "everything.noHome": {"only-on-shelved-channels":37},
-  "everything.overlap": {"pairs":711,"sharedHours":4139.8,"widest":"saturday-morning + backyard-fort","widestHours":101.0}
+  "everything.overlap": {"pairs":712,"sharedHours":4140.2,"widest":"saturday-morning + backyard-fort","widestHours":101.0}
 }

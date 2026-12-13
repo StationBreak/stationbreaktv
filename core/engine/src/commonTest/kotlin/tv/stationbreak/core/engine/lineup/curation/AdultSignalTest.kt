@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.engine.lineup.curation
 
+import tv.stationbreak.core.engine.KidHold
+import tv.stationbreak.core.engine.lineup.CurationTables
 import tv.stationbreak.core.engine.lineup.NameMatcher
 import tv.stationbreak.core.engine.lineup.Theme
 import tv.stationbreak.core.model.CanonicalId
@@ -139,6 +141,22 @@ class AdultSignalTest {
             setOf(adult),
             admitted(lib, listOf(tagged, fromStudio, anchored, adult), anchors = listOf(Source.Collection(idOf(1)))),
         )
+    }
+
+    // Catalog 39: Aqua Teen Hunger Force lists Adult Swim and a kid studio, with TV-PG to TV-MA episodes. It enters by
+    // the Adult Swim theme studio, which the kid studio no longer blocks; a kid studio alone still does.
+    @Test
+    fun anAdultSwimTitleBesideAKidStudioEntersByTheStudio() {
+        val lib = Library()
+        val kidStudio = KidHold.KID_STUDIOS.first()
+        val swim = CurationTables.ADULT_SWIM.folded
+        val genres = listOf("Comedy") + cartoon
+        val eps = listOf("TV-PG", "TV-14", "TV-MA")
+        val both = lib.show(3, genres = genres, rating = "TV-14", studios = listOf(swim, kidStudio), epRatings = eps)
+        val kidOnly = lib.show(3, genres = genres, rating = "TV-14", studios = listOf(kidStudio), epRatings = eps)
+        val swimStudios = listOf(CurationTables.ADULT_SWIM)
+        val swimTheme = Theme(emptyList(), swimStudios, null, false, adultSignalOnGenreEntry = true)
+        assertEquals(setOf(both), admitted(lib, listOf(both, kidOnly), theme = swimTheme))
     }
 
     @Test
