@@ -101,7 +101,7 @@ class BuiltInScheduleSourceReuseTest {
         refresh()
         days()
         val before = runBlocking { service.loaded(ACCOUNT) }?.lineup
-        runBlocking { inMemoryDaysOf { source }.forget(ACCOUNT) }
+        runBlocking { InMemoryDays().also { it.held(source) }.forget(ACCOUNT) }
         assertEquals(before, runBlocking { service.loaded(ACCOUNT) }?.lineup, "the forget leaves the lineup as it was")
         switchOff("laughs")
         days()
@@ -116,7 +116,7 @@ class BuiltInScheduleSourceReuseTest {
         holdingOlder()
         refresh()
         days()
-        runBlocking { inMemoryDaysOf { source }.useAccount(ACCOUNT) }
+        runBlocking { InMemoryDays().also { it.held(source) }.useAccount(ACCOUNT) }
         switchOff("laughs")
         days()
 

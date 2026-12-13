@@ -1546,14 +1546,23 @@ internal object BackgroundSaves {
 }
 
 /**
- * The days a schedule source holds in memory as an [AccountCache], for the session repository (#1416): a sign-out
- * drops what is held of the account's days ([BuiltInScheduleSource.forget]), as the lineup's delete does, and leaves
- * the lineup itself alone. Signing in needs nothing from it. [source] is asked for only on a sign-out, so making the
- * session repository does not make the source. Its `forget` does not throw.
+ * The days the app's schedule source holds in memory as an [AccountCache], for the session repository (#1416): a
+ * sign-out drops what is held of the account's days ([BuiltInScheduleSource.forget]), as the lineup's delete does, and
+ * leaves the lineup itself alone. Signing in needs nothing from it. The source is [held] once it is made; until then
+ * nothing is held in memory and a forget has nothing to drop, so telling this never makes the source (or what it
+ * reads). Its `forget` does not throw.
  */
-fun inMemoryDaysOf(source: () -> BuiltInScheduleSource): AccountCache =
-    object : AccountCache {
-        override suspend fun useAccount(account: LibraryAccount) = Unit
+class InMemoryDays : AccountCache {
+    @Volatile private var source: BuiltInScheduleSource? = null
 
-        override suspend fun forget(account: LibraryAccount) = source().forget(account)
+    /** Called with the source once it is made. */
+    fun held(source: BuiltInScheduleSource) {
+        this.source = source
     }
+
+    override suspend fun useAccount(account: LibraryAccount) = Unit
+
+    override suspend fun forget(account: LibraryAccount) {
+        source?.forget(account)
+    }
+}

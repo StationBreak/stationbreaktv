@@ -11,6 +11,7 @@ import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.domain.StoredBytes
 import tv.stationbreak.core.domain.lineup.BuiltInScheduleSource
 import tv.stationbreak.core.domain.lineup.DayBuild
+import tv.stationbreak.core.domain.lineup.InMemoryDays
 import tv.stationbreak.core.domain.lineup.LineupService
 import tv.stationbreak.core.domain.lineup.SavedSelection
 import tv.stationbreak.core.domain.lineup.SetupOutcome
@@ -103,7 +104,7 @@ class LibraryModuleWiringTest {
             source.airings(noon)
             assertEquals("the second read is served from what is held", 1, builds.size)
 
-            LibraryModule.accountCache(library, { source }, days).forget(account)
+            LibraryModule.accountCache(library, InMemoryDays().also { it.held(source) }, days).forget(account)
             // Signed in again: the library, forgotten with the account, names it active once more.
             library.useAccount(account)
             source.airings(noon)

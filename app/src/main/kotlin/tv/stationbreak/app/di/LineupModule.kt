@@ -52,6 +52,7 @@ import tv.stationbreak.core.domain.lineup.ChannelRepository
 import tv.stationbreak.core.domain.lineup.ChannelSwitchOns
 import tv.stationbreak.core.domain.lineup.CollectionsAtSetup
 import tv.stationbreak.core.domain.lineup.HouseholdSetting
+import tv.stationbreak.core.domain.lineup.InMemoryDays
 import tv.stationbreak.core.domain.lineup.LineupEvent
 import tv.stationbreak.core.domain.lineup.LineupRefresher
 import tv.stationbreak.core.domain.lineup.LineupService
@@ -381,12 +382,14 @@ internal object LineupModule {
 
     @Provides
     @Singleton
+    @Suppress("LongParameterList") // What the source reads, and the sign-out's hold on its days (#1416).
     fun builtInScheduleSource(
         persisted: PersistedDays,
         service: LineupService,
         library: LibraryRepository,
         settings: ServerSettings,
         shared: SharedSnapshots,
+        memory: InMemoryDays,
     ): BuiltInScheduleSource =
         // The timings are numbers only: day index, milliseconds and counts, never an ID or a title.
         BuiltInScheduleSource(
@@ -418,7 +421,7 @@ internal object LineupModule {
             // One lock-free read of the stored selection (spec 26): the chosen libraries, their seq and reset seq, and
             // the playable ones. The source hands the seqs on to the service's prune and trim.
             saved = savedSelectionOf(settings),
-        )
+        ).also(memory::held)
 
     /**
      * The schedule features read (live TV, the guide, the channel screen's reasons, setup's cheer): the built-in
