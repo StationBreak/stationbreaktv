@@ -44,6 +44,7 @@ internal val CATALOG_MANIFESTS: List<CatalogManifest> by lazy {
         CATALOG_MANIFEST_V35,
         CATALOG_MANIFEST_V36,
         CATALOG_MANIFEST_V37,
+        CATALOG_MANIFEST_V38,
     )
 }
 
