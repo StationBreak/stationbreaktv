@@ -4,11 +4,6 @@ package tv.stationbreak.data.settings.pro
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringSetPreferencesKey
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -18,30 +13,25 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import tv.stationbreak.data.settings.DataStoreScopes
 import java.io.File
 import kotlin.time.Instant
 
 /** The Pro cache on a real DataStore in a temporary folder, reopened to read back what reached the disk. */
-@Suppress("InjectDispatcher") // Real files on the real IO dispatcher, as the app's cache uses.
 class DataStoreProCacheTest {
     @get:Rule val folder = TemporaryFolder()
 
-    private val scopes = mutableListOf<CoroutineScope>()
+    private val scopes = DataStoreScopes()
 
     private fun open(): DataStoreProCache {
-        close()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { scopes += it }
-        return DataStoreProCache.inDir(scope, folder.root)
+        scopes.close()
+        return scopes.open { DataStoreProCache.inDir(it, folder.root) }
     }
 
     private fun corrupt(name: String) = File(folder.root, name).writeBytes(byteArrayOf(0x7f, 0x00, 0x13, 0x37, 0x42))
 
     @After
-    fun close() =
-        runBlocking {
-            scopes.forEach { it.coroutineContext.job.cancelAndJoin() }
-            scopes.clear()
-        }
+    fun close() = scopes.close()
 
     @Test
     fun nothingStoredReadsAsNotOwned() = runBlocking { assertFalse(open().read()) }
@@ -147,8 +137,9 @@ class DataStoreProCacheTest {
     fun anOwedRefundInTheOldFileMovesToTheRefundFile() =
         runBlocking {
             // The #1063 layout: the refund and its handled accounts beside the owned answer in the one cache file.
-            val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { scopes += it }
-            DataStoreProCache.dataStore(scope) { File(folder.root, DataStoreProCache.FILE_NAME) }.edit {
+            val oldFile = File(folder.root, DataStoreProCache.FILE_NAME)
+            val old = scopes.open { scope -> DataStoreProCache.dataStore(scope) { oldFile } }
+            old.edit {
                 it[booleanPreferencesKey("owned")] = false
                 it[booleanPreferencesKey("refund_pending")] = true
                 it[stringSetPreferencesKey("refund_handled")] = setOf("a")

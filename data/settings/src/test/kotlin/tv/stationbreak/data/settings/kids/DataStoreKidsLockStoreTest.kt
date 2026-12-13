@@ -5,13 +5,7 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -28,17 +22,16 @@ import tv.stationbreak.core.domain.kids.PinHash
 import tv.stationbreak.core.domain.kids.PinHasher
 import tv.stationbreak.core.domain.kids.PinKidsLock
 import tv.stationbreak.core.domain.kids.PinResult
+import tv.stationbreak.data.settings.DataStoreScopes
 import java.io.File
 import kotlin.time.Clock
 import kotlin.time.Instant
 
 /** The Kids Mode lock's file on a real DataStore in a temporary folder, reopened to read back what reached the disk. */
-@Suppress("InjectDispatcher") // Real files on the real IO dispatcher, as the app's store uses.
 class DataStoreKidsLockStoreTest {
     @get:Rule val folder = TemporaryFolder()
 
-    /** Each open store's scope, and the signal that its file is let go (see [close]). */
-    private val opened = mutableListOf<Pair<CoroutineScope, CompletableDeferred<Unit>>>()
+    private val scopes = DataStoreScopes()
     private val warnings = mutableListOf<String>()
 
     private val file: File get() = File(folder.root, DataStoreKidsLockStore.FILE_NAME)
@@ -46,36 +39,20 @@ class DataStoreKidsLockStoreTest {
 
     /** A fresh store over the same file, as after a relaunch: the scope of the one before is closed first. */
     private fun open(syncDirectory: (File) -> Unit = {}): DataStoreKidsLockStore {
-        close()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        val store =
+        scopes.close()
+        return scopes.open { scope ->
             DataStoreKidsLockStore(
                 DataStoreKidsLockStore.dataStore(scope) { file },
                 armedFile,
                 { warnings += it },
                 syncDirectory = syncDirectory,
             )
-        // Installed after the DataStore's own handler, which lets go of the file, so it runs after that one.
-        val released = CompletableDeferred<Unit>()
-        scope.coroutineContext.job.invokeOnCompletion { released.complete(Unit) }
-        opened += scope to released
-        return store
+        }
     }
 
-    /**
-     * Cancels every open store and waits until each has let go of its file. `cancelAndJoin` alone can return before the
-     * scope's completion handlers have run (on the IO thread that finished last), and a store opened then on the same
-     * file fails with "multiple DataStores active for the same file" (#1397).
-     */
+    /** Cancels every open store and waits until each has let go of its file ([DataStoreScopes]). */
     @After
-    fun close() =
-        runBlocking {
-            opened.forEach { (scope, released) ->
-                scope.coroutineContext.job.cancelAndJoin()
-                released.await()
-            }
-            opened.clear()
-        }
+    fun close() = scopes.close()
 
     private val clock =
         object : Clock {
