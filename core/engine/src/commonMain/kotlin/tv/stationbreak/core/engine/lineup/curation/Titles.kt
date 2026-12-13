@@ -38,6 +38,8 @@ internal class Title(
 
 private const val ADULT_RANK = 4
 
+private val ADULT_SWIM_ONLY: List<NameMatcher> = listOf(CurationTables.ADULT_SWIM)
+
 // RatingMap levels: 4 is TV-14, 2 is PG / TV-PG.
 private const val KID_SIGNAL_MAX_RANK = 4
 private const val KID_SIGNAL_ANIMATION_MAX_RANK = 2
@@ -127,7 +129,7 @@ internal object Titles {
             studios = studios.toList(),
             rating = rating,
             format = format,
-            madeForKids = madeForKids(series, entries),
+            madeForKids = !isAdultSwim(folded) && madeForKids(series, entries),
             adultAnimation = adult,
             adultRated = allAdultRated(series, entries),
             names = namesOf(series, entries),
@@ -191,6 +193,12 @@ internal object Titles {
         for (entry in entries) best = maxOf(best, RatingMap.levelOf(entry.officialRating) ?: -1)
         return best
     }
+
+    // Catalog 39: Aqua Teen Hunger Force lists Adult Swim and Cartoon Network, a kid studio, so it was made for kids,
+    // was refused entry to Cartoons After Dark (#1162) and landed on Odds & Ends 99 instead of 516. A title with an
+    // Adult Swim studio, the series' or any episode's, is not made for kids here, whatever else it lists. Only the
+    // curation reads this: the kid hold and the grown-up hold are unchanged.
+    private fun isAdultSwim(folded: Folded): Boolean = matchesAny(ADULT_SWIM_ONLY, folded.studios)
 
     private fun madeForKids(
         series: RuleSeries?,

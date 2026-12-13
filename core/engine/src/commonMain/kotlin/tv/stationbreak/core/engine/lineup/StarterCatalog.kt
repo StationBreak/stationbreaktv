@@ -241,8 +241,12 @@ object StarterCatalog : StarterCatalogView {
      * Version 38 (#1392): no recipe changes. A title's rating ranks on the `RatingMap` levels, as `RatingTier` reads
      * them: in a series with no rating of its own, a country-rated episode outranks a kid one, and an unknown or
      * unrated one ranks highest, so that series has no kid signal. No rules format or hold version change.
+     *
+     * Version 39: no recipe changes. A title with an Adult Swim studio is not made for kids in the curation, even when
+     * a kid studio such as Cartoon Network is also listed, so it can enter Cartoons After Dark (516) by its studio
+     * instead of homing on Odds & Ends (99). No rules format or hold version change.
      */
-    const val VERSION = 38
+    const val VERSION = 39
 
     /** The catalog that moved the young bands: a lineup from before it has its numbers moved (`CatalogRenumbering`). */
     const val YOUNG_BANDS_VERSION = 8

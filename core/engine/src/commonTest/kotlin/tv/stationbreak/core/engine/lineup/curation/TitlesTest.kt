@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.engine.lineup.curation
 
+import tv.stationbreak.core.engine.KidHold
 import tv.stationbreak.core.engine.episode
 import tv.stationbreak.core.engine.idOf
 import tv.stationbreak.core.engine.lineup.CurationTables
@@ -223,5 +224,33 @@ class TitlesTest {
         val kidSeries = idOf(2)
         val eps = listOf(episode(idOf(20), kidSeries, rating = "TV-MA", genres = anim))
         assertFalse(titlesOf(eps, listOf(series(kidSeries, rating = "TV-Y"))).getValue(kidSeries).adultAnimation)
+    }
+
+    // Catalog 39: an Adult Swim studio, the series' or an episode's, is not made for kids for the curation, even
+    // beside a kid studio. A kid studio alone still is.
+    @Test
+    fun anAdultSwimTitleBesideAKidStudioIsNotMadeForKids() {
+        val kidStudio = KidHold.KID_STUDIOS.first()
+        val adultSwim = adultNetwork
+        val onSeries = idOf(1)
+        val onEpisode = idOf(2)
+        val kidOnly = idOf(3)
+        val eps =
+            listOf(
+                episode(idOf(10), onSeries, rating = "TV-PG", genres = listOf("Comedy", "Animation")),
+                episode(idOf(11), onSeries, rating = "TV-MA", genres = listOf("Comedy", "Animation")),
+                episode(idOf(20), onEpisode, rating = "TV-14", studios = listOf(adultSwim)),
+                episode(idOf(30), kidOnly, rating = "TV-14"),
+            )
+        val shows =
+            listOf(
+                series(onSeries, rating = "TV-14", studios = listOf(adultSwim, kidStudio)),
+                series(onEpisode, rating = "TV-14", studios = listOf(kidStudio)),
+                series(kidOnly, rating = "TV-14", studios = listOf(kidStudio)),
+            )
+        val titles = titlesOf(eps, shows)
+        assertFalse(titles.getValue(onSeries).madeForKids)
+        assertFalse(titles.getValue(onEpisode).madeForKids)
+        assertTrue(titles.getValue(kidOnly).madeForKids)
     }
 }
