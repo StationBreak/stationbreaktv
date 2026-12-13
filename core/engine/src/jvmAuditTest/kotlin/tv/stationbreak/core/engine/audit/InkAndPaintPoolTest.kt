@@ -4,6 +4,7 @@
 package tv.stationbreak.core.engine.audit
 
 import tv.stationbreak.core.engine.ExtrasFilter
+import tv.stationbreak.core.engine.lineup.StarterCatalog
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.CollectionNames
 import kotlin.test.Test
@@ -12,10 +13,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Catalog 23 (#1018): Ink & Paint (Family 54) airs the movies of Pixar, DreamWorks Animation and Walt Disney Animation
- * at PG / TV-PG and below. A look-alike studio, a bare Disney film, a series, an unrated or NR film, a Horror one and a
- * G film from a kids-tier studio (the kid channels' tier) stay out. The library is synthetic; the three studio names
- * are real studio names.
+ * Catalog 23 (#1018): Ink & Paint (Family 54) airs the movies of three animation studios at PG / TV-PG and below. A
+ * look-alike studio, a bare parent-company film, a series, an unrated or NR film, a Horror one and a G film from a
+ * kids-tier studio (the kid channels' tier) stay out. The library is synthetic; the studio names come from the
+ * recipe's own anchors, so none is written here (#1400).
  */
 class InkAndPaintPoolTest {
     private val library = LibraryBuilder(23)
@@ -27,21 +28,28 @@ class InkAndPaintPoolTest {
         genres: List<String> = family,
     ) = library.film(TitleSpec(genres, emptyList(), listOf(studio), rating, 95))
 
-    private val pixar = (1..14).map { film("Pixar", "PG") }
-    private val dreamWorks = film("DreamWorks Animation", "PG")
-    private val disney = film("Walt Disney Animation Studios", "PG")
-    private val pixarLong = film("Pixar Animation Studios", "PG")
+    // The recipe's studio anchors, in order: an exact name, its longer own name, then two prefixes.
+    private val anchors = checkNotNull(StarterCatalog.recipe(KEY)?.theme).anchors.map { it.match.folded }
+    private val exactStudio = anchors[0]
+    private val longStudio = anchors[1]
+    private val prefixOne = anchors[2]
+    private val prefixTwo = anchors[3]
+
+    private val exactFilms = (1..14).map { film(exactStudio, "PG") }
+    private val prefixOneFilm = film(prefixOne, "PG")
+    private val prefixTwoFilm = film("$prefixTwo studios", "PG")
+    private val longFilm = film(longStudio, "PG")
 
     // A G-rated animated family film is the kids tier (ADR-0028), which a Family-band channel never airs.
-    private val pixarKidsTier = film("Pixar", "G")
-    private val pixarTeen = film("Pixar", "PG-13")
-    private val pixarUnrated = film("Pixar", null)
-    private val pixarNr = film("Pixar", "NR")
-    private val pixarHorror = film("Pixar", "PG", family + "Horror")
-    private val lookAlike = film("Pixar Fan Films Ltd", "PG")
-    private val skg = film("Not DreamWorks Animation SKG", "PG")
-    private val bareDisney = film("Walt Disney Pictures", "PG", listOf("Family", "Comedy"))
-    private val pixarSeries = library.series(TitleSpec(family, emptyList(), listOf("Pixar"), "TV-PG", 22), 2, 8)
+    private val kidsTierFilm = film(exactStudio, "G")
+    private val teenFilm = film(exactStudio, "PG-13")
+    private val unratedFilm = film(exactStudio, null)
+    private val nrFilm = film(exactStudio, "NR")
+    private val horrorFilm = film(exactStudio, "PG", family + "Horror")
+    private val lookAlike = film("$exactStudio fan films ltd", "PG")
+    private val skg = film("not $prefixOne skg", "PG")
+    private val bareParent = film("${prefixTwo.removeSuffix(" animation")} pictures", "PG", listOf("Family", "Comedy"))
+    private val seriesTitle = library.series(TitleSpec(family, emptyList(), listOf(exactStudio), "TV-PG", 22), 2, 8)
 
     init {
         library.shows(10, listOf("Comedy"), "TV-PG", 22, listOf("sitcom"), 2, 6, 1994)
@@ -63,14 +71,14 @@ class InkAndPaintPoolTest {
 
     @Test
     fun aPgFilmFromEachOfTheThreeStudiosEnters() {
-        for (name in pixar + dreamWorks + disney + pixarLong) assertTrue(inPool(name), "$name is out")
+        for (name in exactFilms + prefixOneFilm + prefixTwoFilm + longFilm) assertTrue(inPool(name), "$name is out")
     }
 
     @Test
-    fun overTheCeilingUnratedHorrorLookAlikeBareDisneyAndSeriesStayOut() {
+    fun overTheCeilingUnratedHorrorLookAlikeBareParentAndSeriesStayOut() {
         val out =
-            listOf(pixarKidsTier, pixarTeen, pixarUnrated, pixarNr, pixarHorror) +
-                listOf(lookAlike, skg, bareDisney, pixarSeries)
+            listOf(kidsTierFilm, teenFilm, unratedFilm, nrFilm, horrorFilm) +
+                listOf(lookAlike, skg, bareParent, seriesTitle)
         for (name in out) assertFalse(inPool(name), "$name is in")
     }
 
@@ -80,7 +88,7 @@ class InkAndPaintPoolTest {
         assertEquals(54, lane.channel.recipe.number)
         assertEquals("PG", lane.channel.recipe.maxRating)
         val homes = LineupAudit.run(AuditInput(library.build(), null)).titles.filter { it.home?.channel == KEY }
-        assertTrue(homes.size >= pixar.size, "only ${homes.size} titles home on Ink & Paint")
+        assertTrue(homes.size >= exactFilms.size, "only ${homes.size} titles home on Ink & Paint")
     }
 
     private companion object {

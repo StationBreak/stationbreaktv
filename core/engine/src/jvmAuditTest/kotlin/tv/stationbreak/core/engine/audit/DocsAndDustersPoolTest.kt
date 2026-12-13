@@ -4,6 +4,7 @@
 package tv.stationbreak.core.engine.audit
 
 import tv.stationbreak.core.engine.ExtrasFilter
+import tv.stationbreak.core.engine.lineup.StarterCatalog
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.CollectionNames
 import kotlin.test.Test
@@ -39,7 +40,12 @@ class DocsAndDustersPoolTest {
         library.series(TitleSpec(listOf("Drama"), listOf("biography"), emptyList(), "TV-14", 45), 2, 8)
 
     private val dropped = listOf("Wild Bunch Pictures", "Constantin Film Produktion")
-    private val kept = listOf("Canal+", "StudioCanal", "Gaumont", "Pathé", "Rai Cinema", "Toho Co.")
+
+    // The kept studios are the recipe's own theme studios (#1400); the last takes a suffix, as a company name often
+    // does.
+    private val keptTable =
+        checkNotNull(StarterCatalog.recipe("continental-drift")?.theme).themeStudios.map { it.folded }
+    private val kept = keptTable.dropLast(1) + (keptTable.last() + " co.")
     private val fromDropped = dropped.map { studioFilm(it) }
     private val fromKept = kept.map { studioFilm(it) }
 

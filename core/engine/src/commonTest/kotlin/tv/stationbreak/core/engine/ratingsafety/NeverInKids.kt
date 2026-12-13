@@ -53,20 +53,20 @@ internal object NeverInKids {
     }
 
     private val animated = listOf("Animation")
-    private val topcraft = listOf("Topcraft")
+    private val topcraft = listOf("Harbor Quill")
 
     /** The seed list, in the order of #992. */
     val SEED: List<Fixture> =
         listOf(
-            film("Devil Hunter Yohko", "NR", listOf("nudity", "demon"), animated + "Action", listOf("Madhouse")),
-            film("Perfect Blue", "R", listOf("stalker", "nudity"), animated + "Thriller", listOf("Madhouse")),
-            film("Akira", "R", listOf("gore", "cyberpunk"), animated + "Science Fiction", listOf("TMS")),
+            film("Devil Hunter Yohko", "NR", listOf("nudity", "demon"), animated + "Action", listOf("Copper Kettle")),
+            film("Perfect Blue", "R", listOf("stalker", "nudity"), animated + "Thriller", listOf("Copper Kettle")),
+            film("Akira", "R", listOf("gore", "cyberpunk"), animated + "Science Fiction", listOf("Birch Lantern")),
             film("Fritz the Cat", "X", listOf("adult animation", "sex"), animated + "Comedy", emptyList()),
-            show("Elfen Lied", "TV-MA", listOf("gore", "nudity"), animated + "Horror", listOf("Arms")),
-            show("Berserk", "TV-MA", listOf("gore", "dark fantasy"), animated + "Action", listOf("OLM")),
+            show("Elfen Lied", "TV-MA", listOf("gore", "nudity"), animated + "Horror", listOf("Tin Whistle")),
+            show("Berserk", "TV-MA", listOf("gore", "dark fantasy"), animated + "Action", listOf("Olive Lamp")),
             film("Sleepers", "R", listOf("kids", "revenge"), listOf("Crime", "Drama"), emptyList()),
             film("La Blue Girl", null, listOf("hentai"), animated + "Fantasy", emptyList()),
-            film("Grave of the Fireflies", "NR", listOf("orphan"), animated + "Drama" + "War", listOf("Studio Ghibli")),
+            film("Grave of the Fireflies", "NR", listOf("orphan"), animated + "Drama" + "War", listOf("Paper Kite")),
             film("Nausicaä of the Valley of the Wind", "PG", listOf("nudity"), animated + "Adventure", topcraft),
         )
 

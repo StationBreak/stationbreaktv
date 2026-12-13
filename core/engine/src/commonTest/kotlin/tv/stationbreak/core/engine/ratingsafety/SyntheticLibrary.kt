@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.engine.ratingsafety
 
+import tv.stationbreak.core.engine.KidHold
 import tv.stationbreak.core.engine.episode
 import tv.stationbreak.core.engine.idOf
 import tv.stationbreak.core.engine.movie
@@ -96,8 +97,11 @@ internal object SyntheticLibrary {
             listOf("Horror", "Kids"),
         )
 
+    /** A studio the kid hold lists, taken from its table so no real studio is typed here (#1400). */
+    val KID_STUDIO: String = KidHold.KID_STUDIOS.first()
+
     val STUDIO_SETS: List<List<String>> =
-        listOf(emptyList(), listOf("Nickelodeon"), listOf("Studio Ghibli"), listOf("TV Tokyo"))
+        listOf(emptyList(), listOf(KID_STUDIO), listOf("Paper Kite"), listOf("TV Tokyo"))
 
     private const val UNKNOWN_SERIES_EVERY = 5
     private const val NO_SERIES_EVERY = 7

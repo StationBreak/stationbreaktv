@@ -13,22 +13,22 @@ import kotlin.test.assertEquals
  * studio fold 2, with the empty-key rule for exclusions.
  */
 class StudioFold2MatchingTest {
-    // Look-alikes of "Walt Disney" that fold 1 does not join and fold 2 does.
+    // Look-alikes of "Amber Lantern" that fold 1 does not join and fold 2 does.
     private val lookAlikes =
         listOf(
-            "Walt\u00A0Disney",
-            "Walt  Disney",
-            "Walt\u3000Disney",
-            "Walt\u3164Disney",
-            "Walt\u000BDisney",
-            "WaltDisney",
-            "Walt Dis\u200Dney",
-            "Walt Dis\uDB40\uDC02ney",
+            "Amber\u00A0Lantern",
+            "Amber  Lantern",
+            "Amber\u3000Lantern",
+            "Amber\u3164Lantern",
+            "Amber\u000BLantern",
+            "AmberLantern",
+            "Amber Lan\u200Dtern",
+            "Amber Lan\uDB40\uDC02tern",
         )
 
     private val items = lookAlikes.mapIndexed { i, name -> movie(idOf(i + 1), studios = listOf(name)) }
-    private val plain = movie(idOf(0x50), studios = listOf("Walt Disney"))
-    private val other = movie(idOf(0x51), studios = listOf("Pixar"))
+    private val plain = movie(idOf(0x50), studios = listOf("Amber Lantern"))
+    private val other = movie(idOf(0x51), studios = listOf("Quillon"))
     private val all = items + plain + other
     private val snap = snapshot(items = all)
 
@@ -45,13 +45,13 @@ class StudioFold2MatchingTest {
 
     @Test
     fun aFormat3StudioSourceMatchesUnderFold1() {
-        val rules = rules(listOf(Source.Studio("Walt Disney")), formatVersion = 3)
+        val rules = rules(listOf(Source.Studio("Amber Lantern")), formatVersion = 3)
         assertEquals(setOf(plainIndex), pool(rules))
     }
 
     @Test
     fun aFormat4StudioSourceMatchesTheLookAlikes() {
-        val rules = rules(listOf(Source.Studio("Walt Disney")), formatVersion = 4)
+        val rules = rules(listOf(Source.Studio("Amber Lantern")), formatVersion = 4)
         assertEquals(lookAlikeIndices + plainIndex, pool(rules))
     }
 
@@ -59,8 +59,8 @@ class StudioFold2MatchingTest {
     @Test
     fun aV4StudioFileStillUsesFold2AtV5() {
         val library = listOf<Source>(Source.Library(LIB))
-        val studio = listOf<Source>(Source.Studio("Walt Disney"))
-        val filters = Filters(null, null, null, null, null, null, studios = listOf("walt disney"))
+        val studio = listOf<Source>(Source.Studio("Amber Lantern"))
+        val filters = Filters(null, null, null, null, null, null, studios = listOf("amber lantern"))
         assertEquals(lookAlikeIndices + plainIndex, pool(rules(studio, formatVersion = 5)))
         assertEquals(setOf(otherIndex), pool(rules(library, studio, formatVersion = 5)))
         assertEquals(lookAlikeIndices + plainIndex, pool(rules(library, formatVersion = 5, filters = filters)))
@@ -69,14 +69,14 @@ class StudioFold2MatchingTest {
     @Test
     fun aFormat4StudioExclusionRemovesTheLookAlikesAndAFormat3OneDoesNot() {
         val library = listOf<Source>(Source.Library(LIB))
-        val exclusion = listOf<Source>(Source.Studio("Walt Disney"))
+        val exclusion = listOf<Source>(Source.Studio("Amber Lantern"))
         assertEquals(setOf(otherIndex), pool(rules(library, exclusion, formatVersion = 4)))
         assertEquals(lookAlikeIndices + otherIndex, pool(rules(library, exclusion, formatVersion = 3)))
     }
 
     @Test
     fun aFormat4StudiosFilterMatchesTheLookAlikes() {
-        val filters = Filters(null, null, null, null, null, null, studios = listOf("walt disney"))
+        val filters = Filters(null, null, null, null, null, null, studios = listOf("amber lantern"))
         val library = listOf<Source>(Source.Library(LIB))
         assertEquals(lookAlikeIndices + plainIndex, pool(rules(library, formatVersion = 4, filters = filters)))
         assertEquals(setOf(plainIndex), pool(rules(library, formatVersion = 3, filters = filters)))
@@ -87,8 +87,8 @@ class StudioFold2MatchingTest {
     @Test
     fun theEmptyKeyRule() {
         val blank = movie(idOf(1), studios = listOf("\u2800\u3164"))
-        val blankAndNamed = movie(idOf(2), studios = listOf("Pixar", "\u3164"))
-        val named = movie(idOf(3), studios = listOf("Pixar"))
+        val blankAndNamed = movie(idOf(2), studios = listOf("Quillon", "\u3164"))
+        val named = movie(idOf(3), studios = listOf("Quillon"))
         val none = movie(idOf(4))
         val show = idOf(0x30)
         val blankShow = series(show, studios = listOf("\u115F"))
@@ -123,12 +123,13 @@ class StudioFold2MatchingTest {
     fun aStudioIsTalliedOncePerItemUnderFold2() {
         val matcher =
             SourceMatcher(
-                listOf(Source.Studio("Walt Disney"), Source.Studio("walt\u3000disney"), Source.Studio("Pixar")),
+                listOf(Source.Studio("Amber Lantern"), Source.Studio("amber\u3000lantern"), Source.Studio("Quillon")),
                 snapshot(),
                 studioFold2 = true,
             )
         val hits = IntArray(3)
-        assertEquals(true, matcher.tally(movie(idOf(1), studios = listOf("Walt Disney", "WALT DISNEY")), null, hits))
+        val twice = movie(idOf(1), studios = listOf("Amber Lantern", "AMBER LANTERN"))
+        assertEquals(true, matcher.tally(twice, null, hits))
         assertEquals(listOf(1, 1, 0), hits.toList())
     }
 }

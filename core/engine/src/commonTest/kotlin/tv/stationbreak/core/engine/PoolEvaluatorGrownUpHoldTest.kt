@@ -22,6 +22,12 @@ class PoolEvaluatorGrownUpHoldTest {
 
     private val animatedFamily = listOf("Animation", "Family")
 
+    // Kid studios taken from the table, so the cases name no real studio (#1400).
+    private val kidStudio = KidHold.KID_STUDIOS.first()
+    private val twoWordKidStudio = KidHold.KID_STUDIOS.first { name -> name.count { it == ' ' } == 1 }
+
+    private fun spacedWithFiller(name: String) = name.replace(' ', '\u3164')
+
     @Test
     fun aGRatedAnimatedFamilyFilmIsDroppedFromGrownUpAndKeptByAKidPool() {
         val snap = snapshot(items = listOf(movie(idOf(1), rating = "G", genres = animatedFamily)))
@@ -45,7 +51,7 @@ class PoolEvaluatorGrownUpHoldTest {
 
     @Test
     fun aKidStudioFilmRatedTvPgIsKeptByGrownUp() {
-        val snap = snapshot(items = listOf(movie(idOf(1), rating = "TV-PG", studios = listOf("Pixar"))))
+        val snap = snapshot(items = listOf(movie(idOf(1), rating = "TV-PG", studios = listOf(kidStudio))))
         val pool = PoolEvaluator.evaluate(libraryRules(), snap, PoolPolicy.GrownUp)
         assertEquals(listOf(idOf(1)), idsOf(pool))
         assertEquals(0, pool.counts.madeForKidsOut)
@@ -54,7 +60,7 @@ class PoolEvaluatorGrownUpHoldTest {
 
     @Test
     fun aKidStudioFilmRatedPgIsFamilyAndKeptByGrownUp() {
-        val snap = snapshot(items = listOf(movie(idOf(1), rating = "PG", studios = listOf("Pixar"))))
+        val snap = snapshot(items = listOf(movie(idOf(1), rating = "PG", studios = listOf(kidStudio))))
         val pool = PoolEvaluator.evaluate(libraryRules(), snap, PoolPolicy.GrownUp)
         assertEquals(listOf(idOf(1)), idsOf(pool))
         assertEquals(0, pool.counts.madeForKidsOut)
@@ -62,7 +68,7 @@ class PoolEvaluatorGrownUpHoldTest {
 
     @Test
     fun aKidStudioFilmRatedGIsDroppedFromGrownUp() {
-        val snap = snapshot(items = listOf(movie(idOf(1), rating = "G", studios = listOf("Pixar"))))
+        val snap = snapshot(items = listOf(movie(idOf(1), rating = "G", studios = listOf(kidStudio))))
         val pool = PoolEvaluator.evaluate(libraryRules(), snap, PoolPolicy.GrownUp)
         assertEquals(emptyList(), idsOf(pool))
         assertEquals(1, pool.counts.madeForKidsOut)
@@ -71,7 +77,7 @@ class PoolEvaluatorGrownUpHoldTest {
     // grown-up-hold-3 (ADR-0026): a kid studio spelled with a blank-width letter between its words still counts.
     @Test
     fun aKidStudioSpelledWithAHangulFillerIsDroppedFromGrownUpAtG() {
-        val lookAlike = movie(idOf(1), rating = "G", studios = listOf("Cartoon\u3164Network"))
+        val lookAlike = movie(idOf(1), rating = "G", studios = listOf(spacedWithFiller(twoWordKidStudio)))
         val snap = snapshot(items = listOf(lookAlike, movie(idOf(2), rating = "G", studios = listOf("Other Co"))))
         val pool = PoolEvaluator.evaluate(libraryRules(), snap, PoolPolicy.GrownUp)
         assertEquals(listOf(idOf(2)), idsOf(pool))
@@ -84,7 +90,7 @@ class PoolEvaluatorGrownUpHoldTest {
         val snap =
             snapshot(
                 items = listOf(episode(idOf(1), show, rating = "TV-14"), episode(idOf(2), show, rating = "TV-14")),
-                series = listOf(series(show, rating = "TV-14", studios = listOf("Pixar"))),
+                series = listOf(series(show, rating = "TV-14", studios = listOf(kidStudio))),
             )
         val pool = PoolEvaluator.evaluate(libraryRules(), snap, PoolPolicy.GrownUp)
         assertEquals(listOf(idOf(1), idOf(2)), idsOf(pool))
@@ -98,7 +104,7 @@ class PoolEvaluatorGrownUpHoldTest {
                 items =
                     listOf(
                         movie(idOf(1), rating = "PG-13", genres = listOf("Kids")),
-                        movie(idOf(2), rating = "R", studios = listOf("Pixar")),
+                        movie(idOf(2), rating = "R", studios = listOf(kidStudio)),
                         movie(idOf(3), rating = "TV-Y7", genres = listOf("Kids")),
                     ),
             )
@@ -141,7 +147,7 @@ class PoolEvaluatorGrownUpHoldTest {
                     listOf(
                         movie(idOf(1), rating = "TV-Y", genres = listOf("Kids")),
                         movie(idOf(2), genres = listOf("Kids")),
-                        movie(idOf(3), studios = listOf("Pixar")),
+                        movie(idOf(3), studios = listOf(kidStudio)),
                         movie(idOf(4), rating = "G", genres = animatedFamily),
                         movie(idOf(5), rating = "R"),
                     ),
@@ -154,7 +160,7 @@ class PoolEvaluatorGrownUpHoldTest {
 
     @Test
     fun dropsFromGrownUpIsMadeForKidsAndWithinTheWidestKidCeiling() {
-        val kept = movie(idOf(1), rating = "TV-PG", studios = listOf("Pixar"))
+        val kept = movie(idOf(1), rating = "TV-PG", studios = listOf(kidStudio))
         val dropped = movie(idOf(2), rating = "G", genres = animatedFamily)
         assertEquals(false, GrownUpHold.dropsFromGrownUp(kept, null))
         assertEquals(true, GrownUpHold.dropsFromGrownUp(dropped, null))
