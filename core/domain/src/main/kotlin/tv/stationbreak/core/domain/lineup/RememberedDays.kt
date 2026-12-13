@@ -13,8 +13,10 @@ import tv.stationbreak.core.model.ItemId
  * account, the libraries, the channel and its epoch) with the library's content generation and the
  * [LineupDays.DayInput] it was made from, and is taken over only for an equal input. A day that has not started is
  * taken over only from the very same library state. A day built while it was on air is taken over from any: a library
- * change waits for the next day, so the day the viewer was shown does not change under them (#1214, D1). A day built
- * before it started follows the library as it is when it starts.
+ * change waits for the next day, so the day the viewer was shown does not change under them (#1214, D1). Unless the
+ * build had nothing to air in any channel ([nothingToAir]): it showed the viewer nothing, so it follows the library
+ * (#1414: a first build before the first sync must not leave empty days until 06:00). A day built before it started
+ * follows the library as it is when it starts.
  * Anything else is built.
  *
  * Not thread-safe: the caller holds its own lock. What is kept is bounded to what a lineup can take over from: a build
@@ -43,7 +45,7 @@ internal class RememberedDays {
     /**
      * The days of [scheduled] that can be taken over, by channel: made for an input equal to [inputs]' (from
      * [LineupDays.dayInputsOf]), from the library [generation], or from any generation when the day was on air when it
-     * was built and has started by the clock's [nowMs].
+     * was built, has started by the clock's [nowMs] and the build had something to air in some channel.
      */
     @Suppress("LongParameterList") // Where the days were made, which days, and the moment that says which started.
     fun reusable(
@@ -55,13 +57,20 @@ internal class RememberedDays {
         nowMs: Long,
     ): Map<ChannelId, ChannelDay> {
         val found = HashMap<ChannelId, ChannelDay>()
+        val onAirBefore = HashMap<ChannelId, ChannelDay>()
         for (s in scheduled) {
             val id = s.channel.id
-            val earlier = made[Where(account, libraries, id, s.n)] ?: continue
+            val earlier = made[Where(account, libraries, id, s.n)]
+            if (earlier == null || earlier.input != inputs[id]) continue
             val onAir = s.dayStartMs <= nowMs && s.dayStartMs <= earlier.builtAtMs
-            val takeable = earlier.generation == generation || onAir
-            if (takeable && earlier.input == inputs[id]) found[id] = earlier.day
+            if (earlier.generation == generation) {
+                found[id] = earlier.day
+            } else if (onAir) {
+                onAirBefore[id] = earlier.day
+            }
         }
+        // #1414: of another generation, only a build that had something to air.
+        if (!onAirBefore.values.nothingToAir()) found += onAirBefore
         return found
     }
 
@@ -113,6 +122,12 @@ internal class RememberedDays {
         const val INITIAL_SIZE = 64
     }
 }
+
+/**
+ * Whether these days of one build have nothing to air between them (#1414): every pool is empty, as a first build
+ * before the first sync makes them. One channel with nothing left to air (a leftovers channel) is no such build.
+ */
+internal fun Collection<ChannelDay>.nothingToAir(): Boolean = all { it.built && it.pool.isEmpty() }
 
 /**
  * The cuts a build must read a snapshot for: those of the days it builds, and all of them when it builds a leftovers

@@ -1131,6 +1131,8 @@ class BuiltInScheduleSource(
      * the library did since (#1214, D1): from this process's memory ([RememberedDays]), else, when the build [look]s
      * at the disk, from the file a build of another generation left ([PersistedDays.onAirOfAnyGeneration]). On air is
      * by the clock ([nowMs]), not by the moment asked for: a guide window into tomorrow does not pin tomorrow.
+     * Days of a build with nothing to air in any channel ([nothingToAir]) are not taken over from another generation
+     * (#1414).
      */
     @Suppress("LongParameterList") // The build's own state, passed down as it read it.
     private suspend fun reusedOf(

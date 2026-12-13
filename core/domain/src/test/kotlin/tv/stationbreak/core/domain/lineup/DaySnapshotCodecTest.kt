@@ -3,6 +3,7 @@ package tv.stationbreak.core.domain.lineup
 
 import kotlinx.coroutines.runBlocking
 import tv.stationbreak.core.engine.lineup.ChannelState
+import tv.stationbreak.core.model.RuleSnapshot
 import tv.stationbreak.core.model.schedule.TitleWeights
 import tv.stationbreak.core.rules.Source
 import kotlin.test.Test
@@ -240,6 +241,24 @@ class DaySnapshotCodecTest {
 
         // A file built before its day started gives nothing to another generation.
         assertTrue(runBlocking { persisted.save(ACCOUNT, builtAt.copy(builtAtMs = dayStart - 1), built) })
+        assertTrue(onAirFor(later, noon).isEmpty())
+    }
+
+    // #1414: a day with nothing to air (a first build before the first sync) showed the viewer nothing, so another
+    // generation does not take it over.
+    @Test
+    fun aBuildWithNothingToAirIsNotGivenToAnotherGeneration() {
+        val snapshots =
+            scheduled.map { it.cutoffMs }.distinct().associateWith {
+                RuleSnapshot(it, setOf(LIBRARY_ID), emptyList(), emptyMap(), emptyMap(), collectionsSynced = true)
+            }
+        val empty = days.days(lineup, scheduled, snapshots)
+        assertTrue(empty.all { it.pool.isEmpty() })
+        val builtAt =
+            persisted.keyOf(ACCOUNT, LIBRARIES, 1L, lineup.utcOffsetMinutes, key.inputs, 1, scheduled, builtAtMs = noon)
+        assertTrue(runBlocking { persisted.save(ACCOUNT, builtAt, empty) })
+
+        val later = key.copy(generation = 2L)
         assertTrue(onAirFor(later, noon).isEmpty())
     }
 
