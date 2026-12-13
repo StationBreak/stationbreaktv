@@ -25,14 +25,17 @@ class CeilingOracleAlignmentTest {
         for (raw in listOf("DE-ALL", "CA-12", "CA-6", "CA - 12", "GERMANY-ALL", "FR-FSK 12", "GB-AB 12")) {
             assertNull(CeilingOracle.rankOf(raw), raw)
         }
-        for (raw in listOf("FSK 12", "DE-FSK 12", "Germany:FSK12")) assertEquals(3, CeilingOracle.rankOf(raw), raw)
+        for (raw in listOf("FSK 12", "DE-FSK 12", "Germany:FSK12")) {
+            assertEquals(FSK_12_RANK, CeilingOracle.rankOf(raw), raw)
+        }
     }
 
     private companion object {
+        const val FSK_12_RANK = 3
         val COUNTRY_NAMES =
-            listOf("UNITED KINGDOM", "GREAT BRITAIN", "GERMANY", "DEUTSCHLAND", "JAPAN", "AUSTRALIA", "SINGAPORE", "FSK")
+            "UNITED KINGDOM|GREAT BRITAIN|GERMANY|DEUTSCHLAND|JAPAN|AUSTRALIA|SINGAPORE|FSK".split('|')
 
-        // A tab or no-break space beside a separator as well: the oracle must not read past one where the engine does not.
+        // A tab or no-break space beside a separator too: the oracle must not read past one the engine does not.
         val SEPARATORS = listOf("-", ":", "/", " - ", " : ", " / ", " -", "- ", "-\t", "\t-", "-\u00A0", "\u00A0:")
         val BOARD_LABELS =
             (
