@@ -1196,16 +1196,22 @@ jobs:
         with:
           cache-disabled: true
 
-      # The emulator job's dependency cache, read only: this job never writes one.
+      # This job's own dependency cache. The emulator job's entry is only a fallback: it holds the debug variants, and
+      # the benchmark build resolves release ones it never has (kotlin-logging-android), so with that entry alone every
+      # run downloaded them and Maven Central answered 429 (a1e92fa, #1420). Saved as in `emulator`: on main, when the
+      # build files change.
       - name: Restore Gradle caches
+        id: gradle-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
             !~/.gradle/caches/build-cache-1
-          key: gradle-emulator-v2-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: gradle-emulator-v2-${{ runner.os }}-
+          key: gradle-emulator-minified-v1-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-emulator-minified-v1-${{ runner.os }}-
+            gradle-emulator-v2-${{ runner.os }}-
 
       # As in `emulator`: the AVD needs about 7.4 GB free.
       - name: Free disk space
@@ -1227,6 +1233,24 @@ jobs:
         run: >-
           ./gradlew -Pstationbreak.minifiedSecurityTest=true :app:assembleGithubBenchmark
           :security-minified-test-hilt:assembleGithubBenchmark :security-minified-test-trust:assembleGithubBenchmark
+
+      # Before the emulator step, so a test failure doesn't lose it; the daemon is stopped so it isn't writing to the
+      # caches while they're archived, and the emulator step starts a new one.
+      - name: Stop Gradle
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.gradle-cache.outputs.cache-hit != 'true'
+        run: |
+          ./gradlew --stop
+          du -sh ~/.gradle/caches ~/.gradle/wrapper || true
+
+      - name: Save Gradle caches
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            !~/.gradle/caches/build-cache-1
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
 
       - name: Security tests on the minified build (API 25 Android TV)
         timeout-minutes: 18
