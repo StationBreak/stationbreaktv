@@ -131,4 +131,37 @@ class LiveChannelBuildingTest {
             assertEquals(looks, r.schedule.airingsCalls)
             assertEquals(1, r.tunes.size)
         }
+
+    @Test
+    fun repeatedRechecksWhileNothingAirsDoNotTuneOrPrimeAgain() =
+        runTest {
+            val r = Rig(this)
+            r.schedule.channel(CH7, 7, emptyList())
+            r.lastChannel.save(r.account, CH7, 7, itemOf(2))
+            r.start()
+            val primes = r.tune.calls.count { it is Call.Prime }
+
+            r.at(5 * LiveTimings().noChannelsRecheck.inWholeMilliseconds)
+
+            assertEquals(LiveState.NoChannels, r.state)
+            assertEquals("one prime per wait", primes, r.tune.calls.count { it is Call.Prime })
+            assertEquals(1, primes)
+            assertTrue(r.tunes.isEmpty())
+        }
+
+    @Test
+    fun aBuildingToSettledChangeStillChoosesAgainBeforeTheRecheck() =
+        runTest {
+            val r = Rig(this)
+            r.firstLineup.state.value = FirstLineupState.Building
+            r.schedule.channel(CH7, 7, emptyList())
+            r.start()
+            assertEquals(LiveState.BuildingChannels, r.state)
+
+            r.schedule.channel(CH7, 7, listOf(program(0, 60, 1)))
+            r.firstLineup.state.value = FirstLineupState.Settled
+            r.at(1_000)
+
+            assertEquals(itemOf(1), r.tunes.single().item)
+        }
 }

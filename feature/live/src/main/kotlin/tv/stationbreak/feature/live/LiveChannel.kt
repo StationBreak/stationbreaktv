@@ -17,7 +17,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectIndexed
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -30,6 +29,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
@@ -841,13 +841,25 @@ class LiveChannel(
                             emit(account to chosen)
                         } else {
                             // A change of the lineup state, or a recheck tick (#1417: today's days can fill in with the
-                            // channel list unchanged, and no port says so), looks again.
-                            val looks = combine(lineup, rechecks(timings.noChannelsRecheck)) { state, _ -> state }
-                            looks.collectIndexed { index, state ->
-                                // The first state is the one just chosen against: only a change looks again.
-                                val now = if (index == 0) null else choose(account)
-                                if (now != null) emit(account to now) else screen.value = nothingOn(state)
-                            }
+                            // channel list unchanged, and no port says so), looks again. Merged, so no lineup state is
+                            // lost to a tick; a tick does not prime the saved item again.
+                            var latest: FirstLineupState? = null
+                            var first = true
+                            merge(lineup.map { Look.Lineup(it) }, rechecks(timings.noChannelsRecheck).map { Look.Tick })
+                                .collect { look ->
+                                    val tick = look is Look.Tick
+                                    if (look is Look.Lineup) latest = look.state
+                                    // The first state is the one just chosen against: only a change looks again.
+                                    val again = tick || !first
+                                    if (!tick) first = false
+                                    val now = if (again) choose(account, prime = !tick) else null
+                                    val shown = latest
+                                    if (now != null) {
+                                        emit(account to now)
+                                    } else if (shown != null) {
+                                        screen.value = nothingOn(shown)
+                                    }
+                                }
                         }
                     }
                 }
@@ -923,11 +935,14 @@ class LiveChannel(
      * chosen yet and anyone may be in the room, so little kids' channels are not preferred. While Kids Mode is on and
      * the saved channel is hidden (#789), the first allowed channel in number order instead: no neighbour, no group.
      */
-    private suspend fun choose(account: LibraryAccount): ChannelOnAir? {
+    private suspend fun choose(
+        account: LibraryAccount,
+        prime: Boolean = true,
+    ): ChannelOnAir? {
         val saved = lastChannel.load(account)
         val remembered = lastChannel.loadItem(account)
         savedItem = remembered
-        primeSavedItem(remembered)
+        if (prime) primeSavedItem(remembered)
         firstVisit = saved == null
         tuned.expect(saved)
         val locked = kidsLock?.first()?.enabled == true
@@ -985,14 +1000,23 @@ private fun noChannelState(lineup: FirstLineupState): LiveState =
         FirstLineupState.Settled -> LiveState.NoChannels
     }
 
-// One tick now and one each [every] after it, for as long as it is collected.
+// One tick each [every], the first after one [every] (the wait began with a choose), for as long as it is collected.
 private fun rechecks(every: Duration): Flow<Unit> =
     flow {
         while (true) {
-            emit(Unit)
             delay(every)
+            emit(Unit)
         }
     }
+
+// What awaitChannel looks again at: a state of the first lineup, or a timed recheck.
+private sealed interface Look {
+    class Lineup(
+        val state: FirstLineupState,
+    ) : Look
+
+    data object Tick : Look
+}
 
 // [firstLineup]'s state until [deadline], then settled: after it, no channel is no channels. The port is asked only
 // when the flow is collected, that is only when no channel is on the air.
