@@ -150,8 +150,10 @@ class RenderTest(unittest.TestCase):
 
     def test_aRealTextSubtitleWithNoCueIsNoCueSeenNotNo(self):
         text = render.render([[meta(), result(section="real", subtitle="text-separate", subtitleOk=False)]])
-        self.assertIn("| no cue seen |", text)
-        self.assertNotIn("| no |", text.split("## real")[1].split("- Passed")[1].replace("| no | no", "x"))
+        header, _rule, row = [line for line in text.splitlines() if line.startswith("| ")][-3:]
+        cells = [cell.strip() for cell in row.strip("|").split(" | ")]
+        columns = [cell.strip() for cell in header.strip("|").split(" | ")]
+        self.assertEqual(cells[columns.index("Subtitle shown")], "no cue seen")
 
     def test_aSyntheticTextSubtitleWithNoCueIsStillNo(self):
         text = render.render([[meta(), result(section="synthetic", subtitle="text-in-stream", subtitleOk=False)]])
