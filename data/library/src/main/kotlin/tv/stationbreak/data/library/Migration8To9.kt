@@ -37,7 +37,7 @@ internal class Migration8To9(
             )
         }
         // An account with an `account_state` row and no `sync_meta` row reads generation 0, which a persisted day of
-        // its own may hold: make the row first, seeded as `LibraryDao.generationSeed` seeds one, so the bump below
+        // its own may hold: make the row first, seeded as `LibraryDao.ensureMetaRow` seeds one, so the bump below
         // takes it above every old value too (Migration7To8 makes its rows the same way).
         connection
             .prepare(

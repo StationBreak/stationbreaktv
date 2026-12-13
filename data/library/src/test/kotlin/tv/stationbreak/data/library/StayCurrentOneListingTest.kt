@@ -42,7 +42,7 @@ class StayCurrentOneListingTest {
     fun aRunWithTheStudiosReReadListsTheServerOnce() =
         runBlocking {
             rig.firstSyncDone()
-            rig.repository.dao.ensureMetaRow(ALICE.server.value, ALICE.user.value)
+            rig.repository.dao.ensureMetaRow(ALICE.server.value, ALICE.user.value, rig.clock.nowMs)
             rig.repository.dao.setBackfillPending(ALICE.server.value, ALICE.user.value, true)
             rig.clock.instant += 7.hours
 
