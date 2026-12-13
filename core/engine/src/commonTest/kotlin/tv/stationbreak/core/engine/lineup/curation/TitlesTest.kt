@@ -146,4 +146,82 @@ class TitlesTest {
         val rated = snapshot(items = eps, series = listOf(series(s, rating = "TV-14")))
         assertEquals("TV-14", Titles.of(rated, listOf(eps[0].item)).getValue(s).rating)
     }
+
+    // #1392: episodes rank on the RatingMap levels, as the tier reads them, so a country rating outranks a kid one.
+    @Test
+    fun aCountryRatedEpisodeOutranksAKidOneAndTakesTheKidSignal() {
+        val s = idOf(1)
+        val eps =
+            listOf(
+                episode(idOf(10), s, rating = "TV-Y", genres = listOf("Kids", "Animation")),
+                episode(idOf(11), s, rating = "DE-16"),
+            )
+        for (order in listOf(eps, eps.reversed())) {
+            val title = titlesOf(order, listOf(series(s))).getValue(s)
+            assertEquals("DE-16", title.rating)
+            assertFalse(title.hasKidSignal(listOf("kids", "animation")))
+            assertTrue(title.adultAnimation)
+        }
+    }
+
+    // #1392: an unknown or unrated episode rating ranks highest (fail up): it is the series' rating, and no kid signal.
+    @Test
+    fun anUnknownEpisodeRatingRanksHighest() {
+        val s = idOf(1)
+        for (unknown in listOf("Not a rating", "NR", "Approved")) {
+            val eps =
+                listOf(
+                    episode(idOf(10), s, rating = "TV-Y", genres = listOf("Kids", "Animation")),
+                    episode(idOf(11), s, rating = unknown),
+                    episode(idOf(12), s, rating = "TV-MA"),
+                )
+            for (order in listOf(eps, eps.reversed())) {
+                val title = titlesOf(order, listOf(series(s))).getValue(s)
+                assertEquals(unknown, title.rating)
+                assertFalse(title.hasKidSignal(listOf("kids")))
+                // The TV-MA episode is still a known adult level for the adult-animation tone.
+                assertTrue(title.adultAnimation)
+            }
+        }
+        // Two unknown ratings: the smaller string, whatever the order.
+        val two = listOf(episode(idOf(20), idOf(2), rating = "ZZ"), episode(idOf(21), idOf(2), rating = "NR"))
+        for (order in listOf(two, two.reversed())) {
+            assertEquals("NR", titlesOf(order, listOf(series(idOf(2)))).getValue(idOf(2)).rating)
+        }
+    }
+
+    @Test
+    fun aSeriesOfKidRatingsKeepsTheKidSignal() {
+        val s = idOf(1)
+        val eps = listOf(episode(idOf(10), s, rating = "TV-Y"), episode(idOf(11), s, rating = "DE-6"))
+        val title = titlesOf(eps, listOf(series(s, genres = listOf("Kids")))).getValue(s)
+        assertTrue(title.hasKidSignal(listOf("kids")))
+    }
+
+    @Test
+    fun aKidCountryRatingStillGivesTheKidSignal() {
+        val film = movie(idOf(1), rating = "DE-6", genres = listOf("Animation"))
+        val title = titlesOf(listOf(film)).getValue(idOf(1))
+        assertTrue(title.hasKidSignal(listOf("animation")))
+        assertFalse(title.adultAnimation)
+    }
+
+    // #1392: adult animation reads the highest known level, series first; an unknown or blank rating is not one.
+    @Test
+    fun adultAnimationNeedsAKnownAdultLevelSeriesFirst() {
+        val anim = listOf("Animation")
+        val unrated = idOf(1)
+        val unratedEps =
+            listOf(
+                episode(idOf(10), unrated, rating = "NR", genres = anim),
+                episode(idOf(11), unrated, genres = anim),
+                episode(idOf(12), unrated, rating = "", genres = anim),
+            )
+        val title = titlesOf(unratedEps, listOf(series(unrated))).getValue(unrated)
+        assertFalse(title.adultAnimation)
+        assertFalse(title.hasKidSignal(listOf("animation")))
+        val kidSeries = idOf(2)
+        val eps = listOf(episode(idOf(20), kidSeries, rating = "TV-MA", genres = anim))
+        assertFalse(titlesOf(eps, listOf(series(kidSeries, rating = "TV-Y"))).getValue(kidSeries).adultAnimation)
+    }
 }

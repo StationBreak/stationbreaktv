@@ -237,8 +237,12 @@ object StarterCatalog : StarterCatalogView {
      * Version 37 (#1162): no recipe changes. A made-for-kids title no longer comes into a recipe with
      * `adultSignalOnGenreEntry` (Cartoons After Dark, 516) by a tag, a theme studio or an anchor; only an adult rating
      * admits it. No rules format or hold version change.
+     *
+     * Version 38 (#1392): no recipe changes. A title's rating ranks on the `RatingMap` levels, as `RatingTier` reads
+     * them: in a series with no rating of its own, a country-rated episode outranks a kid one, and an unknown or
+     * unrated one ranks highest, so that series has no kid signal. No rules format or hold version change.
      */
-    const val VERSION = 37
+    const val VERSION = 38
 
     /** The catalog that moved the young bands: a lineup from before it has its numbers moved (`CatalogRenumbering`). */
     const val YOUNG_BANDS_VERSION = 8
