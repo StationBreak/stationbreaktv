@@ -172,6 +172,37 @@ class EmbyResumeRevokeTest {
         assertIs<MediaServerError.ServerMismatch>(resume(stored()).errorOrNull())
     }
 
+    private fun probes() = emby.requests("/emby/System/Info/Public").size
+
+    private fun revokeProbes(): Int {
+        emby.on("POST", "/emby/Sessions/Logout") { emby.status(204) }
+        val before = probes()
+        runBlocking { adapter.revoke(testSession(emby.address, token)) }
+        return probes() - before
+    }
+
+    @Test
+    fun aResumeThatFailsItsProfileCheckLeavesTheTokenUnbound() {
+        val answers =
+            mapOf(
+                "another user" to { emby.json("{\"Id\":\"someone-else\"}") },
+                "unparseable" to { emby.json("not json") },
+                "5xx" to { emby.status(500) },
+            )
+        for ((name, answer) in answers) {
+            emby.on("GET", "/emby/Users/user1") { answer() }
+            assertIs<MediaServerError>(resume(stored()).errorOrNull(), name)
+            assertEquals(1, revokeProbes(), name)
+        }
+    }
+
+    @Test
+    fun aSuccessfulResumeLeavesTheSessionBound() {
+        emby.on("GET", "/emby/Users/user1") { emby.json("{\"Id\":\"user1\",\"Policy\":{\"IsAdministrator\":true}}") }
+        assertTrue(resume(stored()).getOrNull()!!.isAdministrator)
+        assertEquals(0, revokeProbes())
+    }
+
     @Test
     fun theInterceptorTurnsAnUnbuildableHeaderIntoAnIoErrorWithoutTheToken() {
         val secret = "tö-" + fake("x")
