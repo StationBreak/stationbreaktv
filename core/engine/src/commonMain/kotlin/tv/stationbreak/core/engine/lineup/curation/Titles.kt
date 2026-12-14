@@ -70,8 +70,8 @@ internal fun Title.hasKidRating(): Boolean = rating?.let(RatingLadder::normalise
 // #1440: and not tagged adult animation, whatever the rest says.
 internal fun Title.hasKidSignal(genres: List<String>): Boolean {
     val rank = rankOf(rating)
-    if (rank > KID_SIGNAL_MAX_RANK || format == TitleFormat.Anime) return false
-    if (tags.any { foldNameAscii(it) == ADULT_ANIMATION_TAG }) return false
+    val vetoed = tags.any { foldNameAscii(it) == ADULT_ANIMATION_TAG }
+    if (rank > KID_SIGNAL_MAX_RANK || format == TitleFormat.Anime || vetoed) return false
     val animation = "animation" in genres
     val family = "family" in genres
     return "kids" in genres ||
