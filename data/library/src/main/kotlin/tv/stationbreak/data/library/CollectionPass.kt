@@ -76,6 +76,9 @@ private sealed interface Read<out T> {
  * page's total, an empty listing while collections are stored is suspect, and before a collection is tombstoned or a
  * non-empty member list emptied the list is read a second time and only what both reads lack is removed.
  *
+ * Seasons have no row to tombstone, so the end of a complete pass also lists the server's season IDs (ID-only, like the
+ * BoxSet ID listing) and ends the member rows of seasons that are gone (#291).
+ *
  * A failed pass writes nothing more and is not recorded in the account's sync state: it is returned for the caller to
  * keep, so a collection problem never shows as a failed library. Collection names are never logged here, and nothing
  * here logs at all.
