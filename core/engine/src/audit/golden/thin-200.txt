@@ -1,4 +1,4 @@
-LINEUP AUDIT (catalog 40, curation-3, extras-1)
+LINEUP AUDIT (catalog 41, curation-3, extras-1)
 SCOPE: The planner's view: LineupPlanner.plan and the curation, as the planner runs them, on the snapshot after the extras filter. Not a built day: no rating ceilings and no late-on pools (LineupDays.curationChannelOf). What a day airs is out of scope.
 
 LIBRARY: 1850 items, 200 titles (70 series, 130 films)
@@ -14,14 +14,14 @@ TOTALS
     not-airable                        0
     anime-rule                         0
     only-on-shelved-channels           3
-  channels per title: 1 channels: 138 titles, 2 channels: 62 titles
+  channels per title: 1 channels: 137 titles, 2 channels: 60 titles, 3 channels: 3 titles
   titles per channel that is on:
     saturday-morning                 8
     popcorn-matinee                  8
     level-up                         6
     laugh-track                     12
-    rabbit-ears                     70
-    shag-carpet                     40
+    rabbit-ears                     68
+    shag-carpet                     39
     neon-decade                     25
     dial-up                         19
     flip-phone                      14
@@ -32,9 +32,9 @@ TOTALS
     midnight-projector               4
     cartoons-after-dark              4
     leftovers:kids-odds-and-ends     0
-    leftovers:family-odds-and-ends     0
-    leftovers:teen-odds-and-ends     2
-    leftovers:odds-and-ends          3
+    leftovers:family-odds-and-ends     3
+    leftovers:teen-odds-and-ends     3
+    leftovers:odds-and-ends          6
 
 STARTERS (selection: homed over every candidate; on air: homed over the channels that are on)
   key                          num  state  reason    cand  selection                          on air
@@ -219,7 +219,7 @@ TITLES (scores in points; a term that is zero is left out)
   0000008c Kyxizu Brafaren [film, 1 items, 1.77h]
     NO HOME: only-on-shelved-channels (it is a candidate only on channels that are not on)
     candidate only on: fresh-cut (TooThin)
-    airs on: leftovers:teen-odds-and-ends, leftovers:odds-and-ends
+    airs on: leftovers:odds-and-ends
   0000008d Ololma Darpeol [film, 1 items, 1.78h]
     home rabbit-ears -75.79 = specificity 16.21 decade -150.00 tone 58.00
   0000008e Mazuvel Rensenxi [film, 1 items, 1.80h]
@@ -247,7 +247,7 @@ TITLES (scores in points; a term that is zero is left out)
   00000099 Fazuky Velrenzu [film, 1 items, 1.77h]
     NO HOME: only-on-shelved-channels (it is a candidate only on channels that are not on)
     candidate only on: fresh-cut (TooThin)
-    airs on: leftovers:teen-odds-and-ends, leftovers:odds-and-ends
+    airs on: leftovers:odds-and-ends
   0000009a Zuquinxi Quinbraol [film, 1 items, 1.78h]
     home rabbit-ears -75.79 = specificity 16.21 decade -150.00 tone 58.00
   0000009b Renmimi Kyquinpe [film, 1 items, 1.75h]

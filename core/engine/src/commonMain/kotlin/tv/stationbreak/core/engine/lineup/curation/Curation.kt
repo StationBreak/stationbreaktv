@@ -2,6 +2,7 @@
 package tv.stationbreak.core.engine.lineup.curation
 
 import tv.stationbreak.core.engine.lineup.Band
+import tv.stationbreak.core.engine.lineup.CatchAll
 import tv.stationbreak.core.engine.lineup.CurationTables
 import tv.stationbreak.core.engine.lineup.Recipe
 import tv.stationbreak.core.model.CanonicalId
@@ -196,6 +197,7 @@ private fun sortedChannels(channels: List<CurationChannel>): List<CurationChanne
 }
 
 /** One run of the curation over a fixed channel list: everything is worked out once, in plain loops. */
+@Suppress("TooManyFunctions") // The steps of one run, each small, over the same marks.
 private class CurationRun(
     private val built: LaneBuilder,
     private val afterPick: Boolean,
@@ -308,10 +310,56 @@ private class CurationRun(
 
     fun pools(): Map<ChannelId, CuratedPool> {
         placeGuests()
-        for (l in lanes.indices) if (!lanes[l].kid && !lanes[l].guestOnly) capGuests(l)
+        capAllGuests()
+        if (catchUp()) capAllGuests()
         val out = LinkedHashMap<ChannelId, CuratedPool>(lanes.size * 2)
         for (l in lanes.indices) out[lanes[l].channel.id] = poolOf(l)
         return out
+    }
+
+    private fun capAllGuests() {
+        for (l in lanes.indices) if (!lanes[l].kid && !lanes[l].guestOnly) capGuests(l)
+    }
+
+    // #1440 (c), evidence catch-up: a title with kid or teen evidence whose items are all family-legal (the highest
+    // item tier is one a catch-all takes) and that airs on 100+ channels only, not on any 1-99 channel, as home or
+    // guest, leaves them: it is a member nowhere, so no 100+ channel claims it and the catch-all that takes it does.
+    // That is a move, not a copy. Returns whether any title moved.
+    private fun catchUp(): Boolean {
+        var moved = false
+        for (t in titles.indices) {
+            if (!movesToCatchAll(t)) continue
+            clearMarks(t)
+            moved = true
+        }
+        return moved
+    }
+
+    // The cheap tests first: the highest tier of a title is only worked out for one that has evidence.
+    private fun movesToCatchAll(t: Int): Boolean {
+        val title = titles[t]
+        val evidenced = title.kidEvidence || title.teenEvidence
+        return evidenced && airsWhere(t, young = false) && !airsWhere(t, young = true) &&
+            CatchAll.destinationOf(built.maxTierOf(t), title.kidEvidence, title.teenEvidence) != null
+    }
+
+    private fun airsWhere(
+        t: Int,
+        young: Boolean,
+    ): Boolean {
+        for (e in titleStart[t] until titleStart[t + 1]) {
+            val l = entryLane[e]
+            val inYoungBand = Band.of(lanes[l].channel.number)?.young == true
+            if (inYoungBand == young && isMember(l, entryPos[e])) return true
+        }
+        return false
+    }
+
+    private fun clearMarks(t: Int) {
+        for (e in titleStart[t] until titleStart[t + 1]) {
+            home[entryLane[e]][entryPos[e]] = false
+            guest[entryLane[e]][entryPos[e]] = false
+        }
     }
 
     // Any title that is not made for kids (design §5) guests on at most MAX_GUESTS other grown-up channels where its

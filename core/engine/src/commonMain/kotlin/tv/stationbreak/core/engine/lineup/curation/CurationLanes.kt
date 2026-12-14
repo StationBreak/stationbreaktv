@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.engine.lineup.curation
 
+import tv.stationbreak.core.engine.RatingTier
 import tv.stationbreak.core.engine.SourceMatcher
 import tv.stationbreak.core.engine.lineup.AnchorKind
 import tv.stationbreak.core.engine.lineup.FormatPromise
@@ -40,6 +41,10 @@ internal class FoldedTitle(
      * A title tagged adult animation has neither: the veto cancels all kid evidence.
      */
     val youngHoming: Boolean = !title.hasAdultAnimationTag() && (kidSignal || title.hasKidRating())
+
+    /** Kid evidence ([hasKidEvidence]) and teen evidence ([hasTeenEvidence]): who the title is meant for (#1440). */
+    val kidEvidence: Boolean = title.hasKidEvidence()
+    val teenEvidence: Boolean = title.hasTeenEvidence()
 }
 
 /**
@@ -100,6 +105,22 @@ internal class LaneBuilder(
                 if (t >= 0) total[t] += item.runtimeMs
             }
         }
+
+    /**
+     * The highest [RatingTier] of any item of title [t] in the snapshot, airable or not (#1440), worked out on the
+     * first call for every title of [titles] in one pass.
+     */
+    fun maxTierOf(t: Int): RatingTier = maxTiers[t]
+
+    private val maxTiers: Array<RatingTier> by lazy {
+        val tiers = Array(titles.size) { RatingTier.Kids }
+        for (entry in snapshot.items) {
+            val t = titleIndex[entry.item.groupId] ?: continue
+            val seriesId = entry.item.seriesId
+            tiers[t] = maxOf(tiers[t], RatingTier.of(entry, if (seriesId == null) null else snapshot.series[seriesId]))
+        }
+        tiers
+    }
 
     // Indexed by title; each lane leaves them as it found them (0 and -1), so one pair serves every lane.
     private val scratchMs = LongArray(titles.size)

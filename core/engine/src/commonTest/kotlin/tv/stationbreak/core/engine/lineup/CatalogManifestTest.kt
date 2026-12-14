@@ -33,7 +33,7 @@ class CatalogManifestTest {
 
     private fun withFirst(change: (Recipe) -> Recipe) = shipped.map { if (it == first) change(it) else it }
 
-    private fun problems(catalog: StarterCatalogView) = manifestProblems(catalog, CATALOG_MANIFEST_V40)
+    private fun problems(catalog: StarterCatalogView) = manifestProblems(catalog, CATALOG_MANIFEST_V41)
 
     @Test
     fun theShippedCatalogKeepsEveryManifest() {
@@ -43,7 +43,7 @@ class CatalogManifestTest {
         val versions = CATALOG_MANIFESTS.map { it.version }
         assertEquals(versions.sorted().distinct(), versions, "manifests are oldest first, one per version")
         assertEquals(StarterCatalog.VERSION, CATALOG_MANIFESTS.last().version, "the current version is frozen too")
-        assertEquals(StarterCatalog.recipes.size, CATALOG_MANIFEST_V40.recipes.size)
+        assertEquals(StarterCatalog.recipes.size, CATALOG_MANIFEST_V41.recipes.size)
         assertEquals(1, CATALOG_MANIFEST_V1.version)
         assertEquals(2, CATALOG_MANIFEST_V2.version)
         assertEquals(3, CATALOG_MANIFEST_V3.version)
@@ -82,6 +82,7 @@ class CatalogManifestTest {
         assertEquals(38, CATALOG_MANIFEST_V38.version)
         assertEquals(39, CATALOG_MANIFEST_V39.version)
         assertEquals(40, CATALOG_MANIFEST_V40.version)
+        assertEquals(41, CATALOG_MANIFEST_V41.version)
     }
 
     // Catalog 8 (the young bands, #1002) changes no fingerprint: every recipe of catalog 7 airs what it aired. It moves
@@ -618,30 +619,30 @@ class CatalogManifestTest {
                 shipped + recipeOf("brand-new", 598),
             )
         for (recipes in changed) {
-            assertTrue(problems(catalog(recipes)).isNotEmpty(), "caught at version 41")
-            assertEquals(emptyList(), problems(catalog(recipes, version = 41)), "allowed at version 41")
+            assertTrue(problems(catalog(recipes)).isNotEmpty(), "caught at version 42")
+            assertEquals(emptyList(), problems(catalog(recipes, version = 42)), "allowed at version 42")
         }
         val stricter = StarterCatalog.leftovers.map { if (it.number == 33) it.copy(maxRating = "G") else it }
         assertTrue(problems(catalog(leftovers = stricter)).isNotEmpty())
-        assertEquals(emptyList(), problems(catalog(leftovers = stricter, version = 41)))
+        assertEquals(emptyList(), problems(catalog(leftovers = stricter, version = 42)))
     }
 
     @Test
     fun aShippedKeyStaysAtItsNumberOrIsRetiredWithIt() {
         val moved = withFirst { it.copy(number = it.number + 1) }
-        assertTrue(problems(catalog(moved, version = 41)).isNotEmpty(), "a shipped number never changes")
+        assertTrue(problems(catalog(moved, version = 42)).isNotEmpty(), "a shipped number never changes")
 
         val dropped = shipped.drop(1)
-        assertTrue(problems(catalog(dropped, version = 41)).isNotEmpty(), "dropped without retiring")
-        val keyOnly = catalog(dropped, version = 40, retiredKeys = setOf(first.key))
+        assertTrue(problems(catalog(dropped, version = 42)).isNotEmpty(), "dropped without retiring")
+        val keyOnly = catalog(dropped, version = 41, retiredKeys = setOf(first.key))
         assertTrue(problems(keyOnly).isNotEmpty(), "retired without its number")
-        val retired = catalog(dropped, 41, retiredKeys = setOf(first.key), retiredNumbers = setOf(first.number))
+        val retired = catalog(dropped, 42, retiredKeys = setOf(first.key), retiredNumbers = setOf(first.number))
         assertEquals(emptyList(), problems(retired))
 
         val noLeftovers = StarterCatalog.leftovers.filter { it.number != 199 }
-        assertTrue(problems(catalog(leftovers = noLeftovers, version = 41)).isNotEmpty())
+        assertTrue(problems(catalog(leftovers = noLeftovers, version = 42)).isNotEmpty())
         val movedLeftovers = StarterCatalog.leftovers.map { if (it.number == 199) it.copy(number = 198) else it }
-        assertTrue(problems(catalog(leftovers = movedLeftovers, version = 41)).isNotEmpty())
+        assertTrue(problems(catalog(leftovers = movedLeftovers, version = 42)).isNotEmpty())
     }
 
     private companion object {

@@ -1,4 +1,4 @@
-LINEUP AUDIT (catalog 40, curation-3, extras-1)
+LINEUP AUDIT (catalog 41, curation-3, extras-1)
 SCOPE: The planner's view: LineupPlanner.plan and the curation, as the planner runs them, on the snapshot after the extras filter. Not a built day: no rating ceilings and no late-on pools (LineupDays.curationChannelOf). What a day airs is out of scope.
 
 LIBRARY: 2194 items, 80 titles (52 series, 28 films)
@@ -14,17 +14,17 @@ TOTALS
     not-airable                        0
     anime-rule                         0
     only-on-shelved-channels           5
-  channels per title: 1 channels: 47 titles, 2 channels: 28 titles, 3 channels: 5 titles
+  channels per title: 1 channels: 46 titles, 2 channels: 28 titles, 3 channels: 6 titles
   titles per channel that is on:
     little-spirits                  14
     level-up                        58
-    binge-row                       17
+    binge-row                       16
     prestige                         8
     giant-robot-hour                 6
     leftovers:kids-odds-and-ends     0
-    leftovers:family-odds-and-ends     5
-    leftovers:teen-odds-and-ends     5
-    leftovers:odds-and-ends          5
+    leftovers:family-odds-and-ends     6
+    leftovers:teen-odds-and-ends     6
+    leftovers:odds-and-ends          6
 
 STARTERS (selection: homed over every candidate; on air: homed over the channels that are on)
   key                          num  state  reason    cand  selection                          on air

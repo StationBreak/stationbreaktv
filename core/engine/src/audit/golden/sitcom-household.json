@@ -2,7 +2,7 @@
   "format": "lineup-audit",
   "version": 1,
   "scope": "The planner's view: LineupPlanner.plan and the curation, as the planner runs them, on the snapshot after the extras filter. Not a built day: no rating ceilings and no late-on pools (LineupDays.curationChannelOf). What a day airs is out of scope.",
-  "catalogVersion": 40,
+  "catalogVersion": 41,
   "curation": "curation-3",
   "extras": "extras-1",
   "termOrder": ["specificity","genre","tag","studio","decade","anchor","kids","format","tone"],
@@ -125,7 +125,7 @@
     {"a":"dial-up","b":"date-night","titles":5,"centiHours":903},
     {"a":"flip-phone","b":"date-night","titles":3,"centiHours":570}
   ],
-  "totals": {"titles":57,"homed":53,"noHomeByCause":{"only-on-shelved-channels":4},"titlesPerChannel":{"saturday-morning":8,"laugh-track":20,"dial-up":16,"flip-phone":28,"date-night":8,"leftovers:kids-odds-and-ends":0,"leftovers:family-odds-and-ends":2,"leftovers:teen-odds-and-ends":2,"leftovers:odds-and-ends":4},"channelsPerTitle":{"1":28,"2":27,"3":2}},
+  "totals": {"titles":57,"homed":53,"noHomeByCause":{"only-on-shelved-channels":4},"titlesPerChannel":{"saturday-morning":8,"laugh-track":20,"dial-up":11,"flip-phone":27,"date-night":8,"leftovers:kids-odds-and-ends":0,"leftovers:family-odds-and-ends":8,"leftovers:teen-odds-and-ends":8,"leftovers:odds-and-ends":10},"channelsPerTitle":{"1":22,"2":27,"3":8}},
   "titles": [
     {"id":"000000000000000000000001000004f2","name":"Sendarol Mabrabra","kind":"film","items":1,"centiHours":167,"home":{"channel":"date-night","total":8381681,"terms":[1828081,2621440,0,0,0,0,0,0,3932160]},"runnerUp":{"channel":"dial-up","total":-4326604,"terms":[1571636,0,0,0,-9830400,0,0,0,3932160]},"guestSpots":["dial-up"],"cause":null,"closest":[],"shelvedLanes":[],"fallback":[]},
     {"id":"000000000000000000000001000004f3","name":"Dartorbra Torlotor","kind":"film","items":1,"centiHours":178,"home":{"channel":"date-night","total":8381681,"terms":[1828081,2621440,0,0,0,0,0,0,3932160]},"runnerUp":{"channel":"dial-up","total":-4326604,"terms":[1571636,0,0,0,-9830400,0,0,0,3932160]},"guestSpots":["dial-up"],"cause":null,"closest":[],"shelvedLanes":[],"fallback":[]},
