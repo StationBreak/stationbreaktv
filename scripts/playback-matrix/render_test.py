@@ -126,6 +126,30 @@ class RenderTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             render.render([[meta(), "RESULT " + json.dumps(row)]])
 
+    def _position_cells(self, text, section):
+        part = self._section(text, section)
+        header, _rule, *rows = [line for line in part.splitlines() if line.startswith("| ")]
+        columns = [cell.strip() for cell in header.strip("|").split(" | ")]
+        index = columns.index("Position error (ms)")
+        return [[cell.strip() for cell in row.strip("|").split(" | ")][index] for row in rows]
+
+    def test_anHlsRowWithNoPositionErrorSaysPlaylistClockNotADash(self):
+        rows = [
+            result(route="direct-play", positionErrorMs=None),
+            result(route="direct-stream", expectedRoute="direct-stream", positionErrorMs=None),
+            result(route="transcode", expectedRoute="transcode", positionErrorMs=None),
+        ]
+        cells = self._position_cells(render.render([[meta(), *rows]]), "synthetic")
+        self.assertEqual(cells, ["—", "n/a (playlist clock)", "n/a (playlist clock)"])
+
+    def test_aMeasuredPositionErrorIsKeptOnAnyRoute(self):
+        rows = [result(route="transcode", expectedRoute="transcode", positionErrorMs=5200)]
+        self.assertEqual(self._position_cells(render.render([[meta(), *rows]]), "synthetic"), ["5200"])
+
+    def test_theRealSectionAlsoSaysPlaylistClockOnHls(self):
+        rows = [result(section="real", route="transcode", expectedRoute="transcode", positionErrorMs=None)]
+        self.assertEqual(self._position_cells(render.render([[meta(), *rows]]), "real"), ["n/a (playlist clock)"])
+
     def test_theIntroNamesTheAccountSetting(self):
         text = render.render([[meta(), result()]])
         self.assertIn("default audio-track playback", text)
