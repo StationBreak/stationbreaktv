@@ -271,6 +271,8 @@ class GuideSettingsRowsTest {
         val hours = HoursSchedule(listOf(HoursPeriod(1, 60, 120, AudienceLevel.Kids)))
         assertEquals(true, SettingsRow.TurnOffFamily.isShown(SettingsValues(hours = hours)))
         assertEquals(false, SettingsRow.TurnOffFamily.isShown(SettingsValues(kidsPinSet = true, kidsExited = true)))
+        // The lock not yet read: kidsOn reads true and kidsPinSet false, so the row waits for the real answer.
+        assertEquals(false, SettingsRow.TurnOffFamily.isShown(SettingsValues(kidsOn = true, kidsKnown = false)))
     }
 
     @Test
@@ -296,6 +298,9 @@ class GuideSettingsRowsTest {
             ),
             inert,
         )
+        // Remove PIN and Turn off Family Mode are the way out, behind the PIN: never inert.
+        assertEquals(false, SettingsRow.RemovePin.isInert(on))
+        assertEquals(false, SettingsRow.TurnOffFamily.isInert(on))
         val pinOnly = SettingsValues(kidsPinSet = true)
         assertEquals(emptyList<SettingsRow>(), SettingsRow.entries.filter { it.isInert(pinOnly) })
         for (row in inert) {

@@ -69,7 +69,14 @@ class LineupPlannerViewerChoicesTest {
         assertEquals(FREE_ON + 3, on.size)
 
         val v2 = TestCatalog(catalog.recipes + recipeOf("nova", 270), version = 2)
-        for (next in listOf(replan(lineup, catalog), replan(lineup, v2), replan(lineup, v2, synced = false))) {
+        // Only the synced replan with the newer catalog must have "nova"; the others may not have it yet.
+        val replans =
+            listOf(
+                replan(lineup, catalog) to false,
+                replan(lineup, v2) to true,
+                replan(lineup, v2, synced = false) to false,
+            )
+        for ((next, novaPresent) in replans) {
             val nextOn =
                 next.channels
                     .filter { it.state == ChannelState.On }
@@ -79,6 +86,7 @@ class LineupPlannerViewerChoicesTest {
             assertEquals(on, nextOn - LineupIds.starter("nova"), "no shelf channel switches on")
             // An unsynced call holds the newer catalog back, so "nova" may not be on the lineup yet.
             val nova = next.channels.firstOrNull { it.id == LineupIds.starter("nova") }
+            if (novaPresent) assertNotNull(nova, "nova joins on a synced replan")
             assertTrue(nova == null || nova.state == ChannelState.Shelf)
         }
     }

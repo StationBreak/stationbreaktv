@@ -178,6 +178,26 @@ class PlaybackRunTest {
         }
 
     @Test
+    fun theFormatThatReachedTheSinkIsOnTheResult() =
+        runTest {
+            val late: List<Pair<Long, (Long) -> PlayerEvent>> =
+                listOf(
+                    500L to { g -> PlayerEvent.AudioDelivered("audio/true-hd", 8, 6, g) },
+                    1_000L to { g -> PlayerEvent.AudioAdvanced(1.seconds, g) },
+                    14_000L to { g -> PlayerEvent.AudioAdvanced(13.seconds, g) },
+                )
+            val (result, _) = run(late, playableMedia())
+            assertEquals("true-hd 8ch (sink 6ch)", result.audioDelivered)
+        }
+
+    @Test
+    fun aPlayThatOpenedNoSinkReportsADash() =
+        runTest {
+            val (result, _) = run(emptyList(), playableMedia())
+            assertEquals("—", result.audioDelivered)
+        }
+
+    @Test
     fun silentAudioFailsAudioOk() =
         runTest {
             val late: List<Pair<Long, (Long) -> PlayerEvent>> =

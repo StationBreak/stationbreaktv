@@ -64,6 +64,12 @@ enum class LineupEvent {
     LeftoversClaimedFromAnotherDay,
 
     /**
+     * One list of scheduled days held two move markers (never from one `scheduled` call). The first was used for the
+     * build, which went on.
+     */
+    MoveMarkersDiffered,
+
+    /**
      * The stored lineup's repair record (spec 26) could not be read. The lineup was loaded without it, and the days
      * are built as they would be with no repair; the next repair records afresh.
      */

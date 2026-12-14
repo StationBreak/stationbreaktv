@@ -40,7 +40,11 @@ enum class HiddenReason {
     /** Nothing in the library matches the channel's sources. For a leftovers channel: nothing is left over. */
     NoMatches,
 
-    /** A kid channel matched items but none is made for kids. */
+    /**
+     * A kid channel matched items but none is made for kids. Also the label of a strict catch-all leftovers channel
+     * (Kids' 66, Teens' 99, #1440) that kept nothing because no title left over has evidence of who it is for
+     * (`PoolCounts.heldOut` counts those too): the nearest label that exists, with no string of its own.
+     */
     NothingMadeForKids,
 
     /**

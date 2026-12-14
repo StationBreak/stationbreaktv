@@ -7,6 +7,9 @@ import tv.stationbreak.core.engine.Pool
 import tv.stationbreak.core.engine.PoolCounts
 import tv.stationbreak.core.engine.PoolPolicy
 import tv.stationbreak.core.engine.RatingTier
+import tv.stationbreak.core.engine.lineup.curation.Titles
+import tv.stationbreak.core.engine.lineup.curation.hasKidEvidence
+import tv.stationbreak.core.engine.lineup.curation.hasTeenEvidence
 import tv.stationbreak.core.engine.passesCeiling
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.RuleItem
@@ -15,6 +18,71 @@ import tv.stationbreak.core.model.RuleSnapshot
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.ScheduleItemKind
 import tv.stationbreak.core.rules.RatingLadder
+
+/**
+ * The catch-all leftovers channels of the young bands (#1440): Tots' 33, Kids' 66 and Teens' 99. An orphan item
+ * reaches 66 or 99 only when its title has evidence of who it is for; with none it goes to Odds & Ends 199. 66 takes
+ * kid evidence only (a Family-tier title with only teen evidence goes to 99); 99 takes kid or teen evidence.
+ *
+ * Strictness keys on the effective ceiling ([of]): a Teens' or Odds & Ends channel whose ceiling the user lowered to PG
+ * is a strict Family catch-all, as 66 is, and one lowered to G (or any other policy) is none. 33 is never strict
+ * ([strict] false): the kids tier is judged per item (a kid rating, `KidHold.isMadeForKids` on the item or its series),
+ * while [accepts] reads the evidence of the whole title, which can differ (a kids genre on an episode only, the Adult
+ * Swim rule, a Kids-tier title tagged adult animation). A strict 33 would send a Kids-tier item to a grown-up
+ * catch-all that drops the Kids tier, so it airs on 33 rather than nowhere.
+ */
+enum class CatchAll(
+    private val tiers: Set<RatingTier>,
+    private val kidEvidenceOnly: Boolean,
+    /** Whether the pool of this catch-all keeps only the items of a title with the evidence it asks for. */
+    val strict: Boolean,
+) {
+    /** 33: the kids tier. */
+    Tots(setOf(RatingTier.Kids), true, false),
+
+    /** 66: the family tier. */
+    Family(setOf(RatingTier.Family), true, true),
+
+    /** 99: the family and teen tiers. */
+    Teen(setOf(RatingTier.Family, RatingTier.Teen), false, true),
+    ;
+
+    /**
+     * Whether this evidence is enough for the catch-all: kid evidence, or teen evidence where it is not kid-only. A
+     * strict catch-all's pool applies it to every title; the evidence catch-up applies it to all three.
+     */
+    fun accepts(
+        kidEvidence: Boolean,
+        teenEvidence: Boolean,
+    ): Boolean = kidEvidence || (!kidEvidenceOnly && teenEvidence)
+
+    companion object {
+        /** The catch-all a leftovers channel under [policy] and [maxRating] is; null for Odds & Ends and the rest. */
+        fun of(
+            policy: PoolPolicy,
+            maxRating: String?,
+        ): CatchAll? =
+            when (policy) {
+                PoolPolicy.KidsOnly -> Tots
+                PoolPolicy.Custom, PoolPolicy.GrownUp -> grownUpOf(GrownUpHold.tierLimit(maxRating))
+                PoolPolicy.Open, PoolPolicy.ExplicitOnly -> null
+            }
+
+        private fun grownUpOf(limit: RatingTier): CatchAll? =
+            when (limit) {
+                RatingTier.Family -> Family
+                RatingTier.Teen -> Teen
+                else -> null
+            }
+
+        /** The catch-all that takes a title whose highest item tier is [tier], or null when none does (#1440). */
+        fun destinationOf(
+            tier: RatingTier,
+            kidEvidence: Boolean,
+            teenEvidence: Boolean,
+        ): CatchAll? = entries.firstOrNull { tier in it.tiers && it.accepts(kidEvidence, teenEvidence) }
+    }
+}
 
 /**
  * The pool of a leftovers channel: every snapshot item whose ID is not in `claimed`, under the rating ceiling exactly
@@ -32,6 +100,11 @@ import tv.stationbreak.core.rules.RatingLadder
  * snapshot lacks (`GrownUpHold.seriesMissing`); and under a young ceiling it keeps only
  * that band's tiers (`GrownUpHold.tierLimit`: Odds & Ends 66 the family tier, 99 family and teen). Under
  * `PoolPolicy.ExplicitOnly` it is a leftovers pool over the Explicit tier: anything else is `heldOut`.
+ *
+ * A strict catch-all channel ([CatchAll.of], [CatchAll.strict]: 66, 99) keeps, of what the policy and the ceiling
+ * admit, only the items of a title with evidence of who it is for ([CatchAll.accepts]: kid or teen evidence from the
+ * same `Titles.of` the curation reads), and counts the rest in `heldOut` (so an emptied one reads as
+ * `HiddenReason.NothingMadeForKids`). Odds & Ends takes them. Tots' 33 is not strict.
  */
 object Leftovers {
     private const val NOT_ON_LADDER = "The rating ceiling is not on the ladder"
@@ -55,8 +128,10 @@ object Leftovers {
             val seriesId = entry.item.seriesId
             tally.visit(entry, if (seriesId == null) null else snapshot.series[seriesId])
         }
+        val catchAll = CatchAll.of(policy, maxRating)
+        val aired = if (catchAll == null || !catchAll.strict) tally.kept else evidenced(snapshot, tally.kept, catchAll)
         return Pool(
-            items = tally.kept,
+            items = aired,
             counts =
                 PoolCounts(
                     matchedBySource = emptyList(),
@@ -66,14 +141,30 @@ object Leftovers {
                     unresolvedSources = emptyList(),
                     unresolvedExclusions = emptyList(),
                     collectionsSynced = snapshot.collectionsSynced,
-                    heldOut = tally.heldOut,
+                    heldOut = tally.heldOut + (tally.kept.size - aired.size),
                     madeForKidsOut = tally.madeForKidsOut,
                 ),
         )
     }
 
+    // The items of [kept] whose title has the evidence [catchAll] asks for, in order (#1440).
+    private fun evidenced(
+        snapshot: RuleSnapshot,
+        kept: List<ScheduleItem>,
+        catchAll: CatchAll,
+    ): List<ScheduleItem> {
+        val titles = Titles.of(snapshot, kept)
+        val admitted = HashMap<CanonicalId, Boolean>()
+        return kept.filter { item ->
+            admitted.getOrPut(item.groupId) {
+                val title = titles.getValue(item.groupId)
+                catchAll.accepts(title.hasKidEvidence(), title.hasTeenEvidence())
+            }
+        }
+    }
+
     // The counters of one pool: a plain class with no lambdas, as the evaluator's pass.
-    private class Tally(
+    internal class Tally(
         private val policy: PoolPolicy,
         private val maxRating: String?,
     ) {
@@ -83,6 +174,16 @@ object Leftovers {
         var unknownSeries = 0
         var heldOut = 0
         var madeForKidsOut = 0
+
+        /** Whether the pool keeps this one [entry] (before a catch-all's evidence test); the counts are not read. */
+        fun keeps(
+            entry: RuleItem,
+            series: RuleSeries?,
+        ): Boolean {
+            kept.clear()
+            visit(entry, series)
+            return kept.isNotEmpty()
+        }
 
         fun visit(
             entry: RuleItem,

@@ -188,6 +188,22 @@ class GuideKidsLockTest : GuideRig() {
         }
 
     @Test
+    fun turnOffFamily_whenTheHoursCannotBeCleared_saysSoAfterThePinIsGone_andARetryClearsThem() =
+        guideTest { vm ->
+            kidsLock.pin = "1234"
+            kidsLock.lock()
+            runCurrent()
+            hoursClearFails = true
+            assertEquals(PinResult.HoursNotCleared, vm.submitPin(PinSubmit.TurnOffFamily("1234", clearSettings = true)))
+            runCurrent()
+            assertEquals(true, vm.kidsState.value?.exited)
+            assertEquals(false, vm.kidsState.value?.pinSet)
+            hoursClearFails = false
+            assertEquals(PinResult.Ok, vm.submitPin(PinSubmit.TurnOffFamily("1234", clearSettings = true)))
+            assertEquals(2, hoursCleared)
+        }
+
+    @Test
     fun turnOffFamily_withAWrongPin_changesAndClearsNothing() =
         guideTest { vm ->
             kidsLock.pin = "1234"

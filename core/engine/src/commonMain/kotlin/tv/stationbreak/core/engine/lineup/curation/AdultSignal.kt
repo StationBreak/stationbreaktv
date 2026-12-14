@@ -63,13 +63,14 @@ private fun countryAge(key: String): Int {
 
 // A title the recipe's genre brings in shows an adult signal when every rated part of it is PG-13 / TV-14 or higher
 // (`Title.adultRated`; an unrated one has none), or when it reaches the channel another way: a tag source, a theme
-// studio or studio anchor, or an anchor.
+// studio or studio anchor, or an anchor. A made-for-kids title never comes in the other way (#1162): a tag, a studio
+// or a household collection that merely names a phrase must not carry it past the kids gate.
 internal fun hasAdultSignal(
     recipe: Recipe,
     title: Title,
     anchored: Set<CanonicalId>,
 ): Boolean {
-    if (title.adultRated || title.id in anchored) return true
+    if (title.adultRated) return true
     val theme = recipe.theme
     val tags = foldedDistinct(recipe.sources.filterIsInstance<Source.Tag>().map { it.name })
     val studioMatchers =
@@ -79,8 +80,12 @@ internal fun hasAdultSignal(
                 .orEmpty()
                 .filter { it.kind == AnchorKind.Studio }
                 .map { it.match }
-    return title.tags.any { foldNameAscii(it) in tags } ||
-        matchesAny(studioMatchers, title.studios.map(NameMatcher::fold))
+    return !title.madeForKids &&
+        (
+            title.id in anchored ||
+                title.tags.any { foldNameAscii(it) in tags } ||
+                matchesAny(studioMatchers, title.studios.map(NameMatcher::fold))
+        )
 }
 
 /**

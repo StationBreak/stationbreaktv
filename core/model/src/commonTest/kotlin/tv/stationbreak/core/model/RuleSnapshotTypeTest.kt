@@ -141,9 +141,9 @@ class RuleSnapshotTypeTest {
     // ADR-0026: the fold-2 keys sit beside the fold-1 ones; fold 1 is unchanged.
     @Test
     fun studiosHaveFoldTwoKeysBesideTheFoldOneKeys() {
-        val item = ruleItem(1).copy(studios = listOf("Walt\u00A0Disney", "Pix\u2065ar"))
-        assertEquals(listOf("walt\u00A0disney", "pix\u2065ar"), item.foldedStudios)
-        assertEquals(listOf("waltdisney", "pixar"), item.foldedStudios2)
+        val item = ruleItem(1).copy(studios = listOf("Amber\u00A0Lantern", "Quil\u2065lon"))
+        assertEquals(listOf("amber\u00A0lantern", "quil\u2065lon"), item.foldedStudios)
+        assertEquals(listOf("amberlantern", "quillon"), item.foldedStudios2)
         assertFalse(item.hasEmptyStudioKey2)
 
         val series = RuleSeries(id(7), null, emptyList(), emptyList(), studios = listOf("B\u3164Network"))
@@ -157,8 +157,8 @@ class RuleSnapshotTypeTest {
     // empty; such a name has no key in the list.
     @Test
     fun aStudioWhoseFoldTwoKeyIsEmptyIsRecorded() {
-        val item = ruleItem(1).copy(studios = listOf("Pixar", "\u2800\u3164"))
-        assertEquals(listOf("pixar"), item.foldedStudios2)
+        val item = ruleItem(1).copy(studios = listOf("Quillon", "\u2800\u3164"))
+        assertEquals(listOf("quillon"), item.foldedStudios2)
         assertTrue(item.hasEmptyStudioKey2)
         val series = RuleSeries(id(7), null, emptyList(), emptyList(), studios = listOf("\u3164"))
         assertEquals(listOf("\u3164"), series.foldedStudios)
@@ -168,15 +168,15 @@ class RuleSnapshotTypeTest {
     @Test
     fun primingFoldsAlsoPrimesFoldTwoKeysSharedAcrossTheSnapshot() {
         val folds = NameFolds()
-        val one = ruleItem(1).copy(studios = listOf("Walt Disney", "Pixar"))
-        val two = ruleItem(2).copy(studios = listOf("Walt Disney", "Pixar"))
-        val single = ruleItem(3).copy(studios = listOf("Pixar"))
-        val series = RuleSeries(id(7), null, emptyList(), emptyList(), studios = listOf("\u3164", "Walt  Disney"))
+        val one = ruleItem(1).copy(studios = listOf("Amber Lantern", "Quillon"))
+        val two = ruleItem(2).copy(studios = listOf("Amber Lantern", "Quillon"))
+        val single = ruleItem(3).copy(studios = listOf("Quillon"))
+        val series = RuleSeries(id(7), null, emptyList(), emptyList(), studios = listOf("\u3164", "Amber  Lantern"))
 
         listOf(one, two, single).forEach { it.primeFolds(folds) }
         series.primeFolds(folds)
 
-        assertEquals(listOf("waltdisney", "pixar"), one.foldedStudios2)
+        assertEquals(listOf("amberlantern", "quillon"), one.foldedStudios2)
         assertSame(one.foldedStudios2, two.foldedStudios2)
         assertSame(one.foldedStudios2[0], series.foldedStudios2[0])
         // A one-word list has the same keys under both folds: one list is held, not two.

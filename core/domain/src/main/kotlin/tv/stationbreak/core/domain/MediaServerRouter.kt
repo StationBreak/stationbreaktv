@@ -141,6 +141,12 @@ class MediaServerRouter(
         limit: Int,
     ) = via(session.kind) { it.collectionIds(session, startIndex, limit) }
 
+    override suspend fun seasonIds(
+        session: Session,
+        startIndex: Int,
+        limit: Int,
+    ) = via(session.kind) { it.seasonIds(session, startIndex, limit) }
+
     override suspend fun collectionMembers(
         session: Session,
         collection: ItemId,

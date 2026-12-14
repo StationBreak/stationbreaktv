@@ -27,8 +27,8 @@ import kotlin.test.assertTrue
  * The frozen files of the versions before `kid-hold-8` ([explicitIsAdult]) are read as `kid-hold-8` reads them: the
  * Explicit tier was part of their adult tier, and the one rating `kid-hold-8` moves ([MOVED_AT_8]) is held to its new
  * level. Their rows are never edited; the rows a later version supersedes ([SUPERSEDED_AT_9], [SUPERSEDED_AT_10],
- * [SUPERSEDED_AT_11], [SUPERSEDED_AT_12], [REVERSED_AT_13], [SUPERSEDED_AT_14], [SUPERSEDED_AT_15]) are held to
- * their new answer.
+ * [SUPERSEDED_AT_11], [SUPERSEDED_AT_12], [REVERSED_AT_13], [SUPERSEDED_AT_14], [SUPERSEDED_AT_15],
+ * [SUPERSEDED_AT_16]) are held to their new answer.
  *
  * The name is the first file it read, kept so the history of the callers stays readable: it runs every vector file
  * named above, `kid-hold-7.json` included, not `kid-hold-6.json` only.
@@ -101,6 +101,10 @@ internal object KidHold6VectorCheck {
 
     // The explicitRating row of `kid-hold-8.json` that `kid-hold-15` supersedes (#1143): `GBR-R18` is Explicit now.
     private val SUPERSEDED_AT_15: Set<String> = setOf("GBR-R18")
+
+    // The 'ratingMap' rows that `kid-hold-16` supersedes (#1391, `kid-hold-16.json` names them): a bare adult-only name
+    // of the boards' tables is level 7, as its spaced spelling already was, not unknown.
+    private val SUPERSEDED_AT_16: Set<String> = setOf("R18", "R18+", "X18+", "R-18")
 
     /**
      * The 'ratingMap' rows of earlier files that `kid-hold-13` supersedes (#987, `kid-hold-13.json` names them): a bare
@@ -217,7 +221,7 @@ internal object KidHold6VectorCheck {
             rating != null && SUPERSEDED_AT_14.matches(rating) -> LEVEL_ADULT
             rating in REVERSED_AT_13 && rating?.contains(' ') == false -> LEVEL_ADULT
             rating in SUPERSEDED_AT_13 -> SUPERSEDED_AT_13[rating]
-            rating in SUPERSEDED_AT_11 || rating in SUPERSEDED_AT_12 -> LEVEL_X
+            rating in SUPERSEDED_AT_11 || rating in SUPERSEDED_AT_12 || rating in SUPERSEDED_AT_16 -> LEVEL_X
             rating in SUPERSEDED_AT_10 -> SUPERSEDED_AT_10[rating]
             explicitIsAdult && rating in MOVED_AT_8 -> MOVED_AT_8[rating]
             else -> row.intOrNull("level")

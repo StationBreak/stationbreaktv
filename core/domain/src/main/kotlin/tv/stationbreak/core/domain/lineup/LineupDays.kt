@@ -22,6 +22,8 @@ import tv.stationbreak.core.engine.lineup.KidStatus.policyAcrossDaysOf
 import tv.stationbreak.core.engine.lineup.KidStatus.policyOf
 import tv.stationbreak.core.engine.lineup.Leftovers
 import tv.stationbreak.core.engine.lineup.LeftoversRecipe
+import tv.stationbreak.core.engine.lineup.LeftoversStep
+import tv.stationbreak.core.engine.lineup.LeftoversWalk
 import tv.stationbreak.core.engine.lineup.LibraryNames
 import tv.stationbreak.core.engine.lineup.Lineup
 import tv.stationbreak.core.engine.lineup.LineupChannel
@@ -400,6 +402,8 @@ internal class LineupDays(
     private val laidOut: (n: Long, ms: Long) -> Unit = { _, _ -> },
     // Told when a leftovers channel's day is not its curated starters' day (never with the shipped timings).
     private val claimsMismatch: () -> Unit = {},
+    // Told when one scheduled list holds two move markers (never from one `scheduled` call).
+    private val markersMismatch: () -> Unit = {},
 ) {
     private val ceilings = Ceilings(catalog)
     private val recipes: Map<String, Recipe> by lazy { catalog.recipes.associateBy { it.key } }
@@ -462,10 +466,11 @@ internal class LineupDays(
     }
 
     // The move marker the days of [scheduled] were worked out under (one `scheduled` call has one); none for no days.
-    // One marker per scheduled list (ADR-0034): checked, not implied.
+    // One marker per scheduled list (ADR-0034): checked, not implied. Two are reported and the first is used, so the
+    // build goes on rather than throwing in the lineup path.
     private fun markerOf(scheduled: List<Scheduled>): Long? {
         val marker = scheduled.firstOrNull()?.moveMarkerMs
-        require(scheduled.all { it.moveMarkerMs == marker }) { "scheduled days were worked out under two move markers" }
+        if (!scheduled.all { it.moveMarkerMs == marker }) markersMismatch()
         return marker
     }
 
@@ -762,7 +767,8 @@ internal class LineupDays(
      * - [settings], [n], [cut], [starting] and [curation] are the day's [Scheduled] itself.
      * - [recipes] are the recipes of a curated starter's or leftovers channel's curation members (the curation reads
      *   a recipe's number, theme and kid flag), the channel's own first.
-     * - [claims] is a leftovers channel's: what its day reads of every other channel (see [claimsOf]).
+     * - [claims] is a leftovers channel's, and a curated starter's (its curation reads the leftovers walk, #1440): what
+     *   its day reads of the other channels (see [claimsOf]).
      * - [record] is the digest of what the per-TV repair record holds for the day (`TodayRepairs.digestFor`, spec 26),
      *   empty when nothing: the record keeps the lineup's revision, so a change of it changes exactly this input.
      */
@@ -828,19 +834,22 @@ internal class LineupDays(
             val members = s.curation?.on.orEmpty()
             val recipes =
                 if (s.curation == null) emptyList() else (listOf(s.channel.id) + members).map { recipeOf(byId[it]) }
+            val leftoversDay = s.channel.source is ChannelSource.Leftovers
             val claims =
-                if (s.channel.source !is ChannelSource.Leftovers) {
+                if (!leftoversDay && !s.isCuratedDay()) {
                     null
                 } else {
-                    // What a leftovers day reads of a channel: one that airs, one the user hid, an opt-in recipe's, a
-                    // member of its curation, and every leftovers channel in the claim order (one that starts later
-                    // claims nothing today, which its [ClaimedChannel.starting] says). Not one that is off, on the
-                    // shelf, or starting later and none of those.
+                    // What a leftovers day reads of a channel: one that airs, one the user hid, an opt-in recipe's,
+                    // and every leftovers channel in the claim order (one that starts later claims nothing today,
+                    // which its [ClaimedChannel.starting] says). Not one that is off, on the shelf, or starting later
+                    // and none of those. A curated starter's curation releases a title only when the leftovers walk
+                    // airs it (#1440): it reads all of those but the channels that merely air. Its own members' rules
+                    // are already in the day's key.
                     val relevant =
                         lineup.channels.filter {
                             val on = onAir[it.id]
-                            (on != null && !on.starting) || it.state == ChannelState.UserHidden ||
-                                it.id in optInIds || it.id in members || it.id in claiming
+                            (leftoversDay && on != null && !on.starting) || it.state == ChannelState.UserHidden ||
+                                it.id in optInIds || it.id in claiming
                         }
                     claimsOf(lineup, s, relevant.sortedBy { it.id.value }, onAir, key, optIn)
                 }
@@ -1015,7 +1024,11 @@ internal class LineupDays(
         val taken =
             when {
                 day.isCuratedDay() && curation != null -> {
-                    val homed = { title: CanonicalId -> homes?.homeOf(title)?.let { it == id } ?: (id !in curation.on) }
+                    // A title the evidence catch-up released airs on no 100+ channel (#1440): never repaired onto one.
+                    val homed = { title: CanonicalId ->
+                        homes?.isReleased(title) != true &&
+                            (homes?.homeOf(title)?.let { it == id } ?: (id !in curation.on))
+                    }
                     added.filter { takes(it, homed) }
                 }
 
@@ -1611,12 +1624,25 @@ internal class LineupDays(
                 if (on.isEmpty()) {
                     DayCurated(emptyMap(), null, emptySet())
                 } else {
-                    val result = Curation.curate(snapshot, on)
+                    val result = Curation.curate(snapshot, on, leftoversWalk(cut))
                     val claimed = HashSet<CanonicalId>()
                     for (pool in result.pools.values) for (item in pool.claimed) claimed.add(item.id)
                     DayCurated(result.pools, result.homes, claimed)
                 }
             }
+
+        // The leftovers channels as the claim walk takes them on [cut]'s day, and what is withheld from all of them:
+        // what the curation asks before it releases a title to the catch-alls (#1440), so none is released to air
+        // nowhere. A channel that starts on a later day is no step (it claims nothing today); a hidden one is, and does
+        // not air.
+        private fun leftoversWalk(cut: Cut): LeftoversWalk {
+            val day = LineupDay.startingAt(cut.dayStartMs)
+            val steps =
+                leftovers
+                    .filterNot { it.state == ChannelState.On && it.startsAfter(day) }
+                    .map { LeftoversStep(policyOf(it, lineup, day), ceilings.of(it), it.state == ChannelState.On) }
+            return LeftoversWalk(steps, withheld(cut))
+        }
 
         // The curation's view of [channel] on [cut]'s day: its rules for the day (household applied) under its
         // scheduled ceiling and policy, its pool from the evaluation cache, and its recipe's number for the ties (a
@@ -1882,7 +1908,8 @@ internal fun hiddenReason(
 }
 
 // Why a pool that matched something has nothing airable: the ceiling wins, then the holds, then the filters, then the
-// exclusions.
+// exclusions. `heldOut` is the kid hold's, and for a strict catch-all leftovers channel (#1440) the items its evidence
+// test dropped: both read as NothingMadeForKids, which has a string in the app; a reason of its own would need one.
 private fun emptyPoolReason(counts: PoolCounts): HiddenReason =
     when {
         counts.blockedByCeiling > 0 -> HiddenReason.AllBlockedByCeiling

@@ -126,6 +126,8 @@ class JellyfinMediaServer internal constructor(
     private val adapterLog = log
     private val revokeTimeout = tuning.revokeTimeout
 
+    override val serverClockOffset: Duration? get() = transport.serverClockOffset
+
     override suspend fun discover(input: String): ServerResult<ResolvedServer> =
         when (val parsed = AddressParser.parse(input)) {
             is ServerResult.Success -> schemes.discover(parsed.value)
@@ -265,6 +267,12 @@ class JellyfinMediaServer internal constructor(
         startIndex: Int,
         limit: Int,
     ): ServerResult<ItemIdPage> = media.collectionIds(session, startIndex, limit)
+
+    override suspend fun seasonIds(
+        session: Session,
+        startIndex: Int,
+        limit: Int,
+    ): ServerResult<ItemIdPage> = media.seasonIds(session, startIndex, limit)
 
     override suspend fun collectionMembers(
         session: Session,

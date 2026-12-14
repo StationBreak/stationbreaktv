@@ -25,9 +25,9 @@ import tv.stationbreak.core.rules.Timing
  */
 internal object SeatHousehold {
     /**
-     * Five starters that fill but wait on the shelf behind the planner's 48 picks, which the viewer switched on. Not
-     * noir-nights: once three picks are hidden its place is a planner pick's (it is among the next in line), so
-     * switching it on is no addition. case-files stays on the shelf through the whole timeline.
+     * Five starters that fill but wait on the shelf behind the planner's 48 picks, which the viewer switched on. Each
+     * is off the planner's list, so switching it on is an addition. case-files stays on the shelf through the whole
+     * timeline. Re-read this list when a catalog bump moves a pick (noir-nights became one after #1161).
      */
     val SWITCHED_ON = listOf("case-files", "corsets-and-candlelight", "paradox", "masala-hour", "one-season-only")
 

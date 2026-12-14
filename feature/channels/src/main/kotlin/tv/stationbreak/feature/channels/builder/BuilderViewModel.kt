@@ -588,6 +588,7 @@ internal class BuilderViewModel
 
         // On starts at Tots, so a Tots channel is what the switch always made; off asks first.
         private fun toggleFamily() {
+            if (model.draft.tierLocked) return
             if (model.draft.tier != null) ask(BuilderConfirm.KidsOff) else setTier(FamilyTier.Tots)
         }
 

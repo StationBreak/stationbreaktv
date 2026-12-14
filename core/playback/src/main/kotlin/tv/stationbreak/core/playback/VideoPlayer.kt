@@ -76,6 +76,19 @@ sealed interface PlayerEvent {
     ) : PlayerEvent
 
     /**
+     * What reached the audio sink: the format the audio renderer was given ([mime] and [channels], after the server's
+     * route, so a transcode shows what it made) and the channel count the audio track opened with ([sinkChannels]).
+     * Sent when the sink opens, so a play that never opens one sends none. A null is a value the player did not know.
+     * It says what was delivered, not that it was audible.
+     */
+    data class AudioDelivered(
+        val mime: String?,
+        val channels: Int?,
+        val sinkChannels: Int?,
+        override val generation: Long,
+    ) : PlayerEvent
+
+    /**
      * [errorCode] is the stable name of the Media3 error code (`ERROR_CODE_...`), never a class name or a message.
      * [httpStatus] is set when a media load was answered with an HTTP error. [atMs], [positionMs] and [bufferedMs]
      * are as for [Stalled] (diagnostics only).

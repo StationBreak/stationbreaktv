@@ -478,6 +478,17 @@ internal abstract class CollectionDao {
         userId: String,
     ): List<CollectionNameRow>
 
+    // The seasons that are a current member of some collection of the account: what the season reconcile compares with
+    // the server's seasons.
+    @Query(
+        "SELECT DISTINCT memberId FROM collection_member WHERE serverId = :serverId AND userId = :userId " +
+            "AND memberKind = '${MemberKinds.SEASON}' AND supersededAtMs IS NULL ORDER BY memberId",
+    )
+    abstract suspend fun currentSeasonMemberIds(
+        serverId: String,
+        userId: String,
+    ): List<String>
+
     @Query(
         "SELECT COUNT(*) FROM collection_member WHERE serverId = :serverId AND userId = :userId " +
             "AND collectionId = :collectionId AND supersededAtMs IS NULL",

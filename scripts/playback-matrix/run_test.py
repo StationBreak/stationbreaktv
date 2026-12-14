@@ -4,13 +4,16 @@
 Run: python3 -I -m unittest discover -s scripts/playback-matrix -p '*_test.py'
 """
 
+import io
 import itertools
 import json
 import os
 import re
+import subprocess
 import tempfile
 import time
 import unittest
+from contextlib import redirect_stderr
 from unittest import mock
 
 import run
@@ -360,6 +363,28 @@ class DefaultsTest(unittest.TestCase):
                 self.assertEqual(handle.read(), "new")
 
 
+class StartCheckTest(unittest.TestCase):
+    def _started(self, stdout="", stderr=""):
+        return subprocess.CompletedProcess([], 0, stdout, stderr)
+
+    def test_aCleanStartPasses(self):
+        run.check_started(self._started("Starting: Intent { cmp=x }\n"))
+
+    def test_anErrorOnStdoutFails(self):
+        with self.assertRaises(RuntimeError):
+            run.check_started(self._started("Error type 3\nError: Activity class does not exist."))
+
+    def test_aRefusalOnStderrFailsFast(self):
+        for text in ("java.lang.SecurityException: starting Intent", "Permission Denial: not exported"):
+            with self.assertRaises(RuntimeError, msg=text):
+                run.check_started(self._started(stderr=text))
+
+    def test_theRefusalMessageNamesNoValue(self):
+        with self.assertRaises(RuntimeError) as caught:
+            run.check_started(self._started(stderr="SecurityException: secret-token-123"))
+        self.assertNotIn("secret-token-123", str(caught.exception))
+
+
 class SetupCommandTest(unittest.TestCase):
     def test_theSetupCommandUsesTheExtrasTheActivityReads(self):
         cmd = run.setup_command("SER", "setup", "https://media.example.invalid:8920/jf")
@@ -435,6 +460,17 @@ class FollowSetupTest(unittest.TestCase):
         status, message = run.follow_setup(iter(["QC 123456", "SETUP ERROR qc-expired"]), "setup", lambda code: None)
         self.assertEqual(status, 1)
         self.assertIn("qc-expired", message)
+
+    def test_aNotRevokedWarningIsShownOnStderrAndTheRunGoesOn(self):
+        err = io.StringIO()
+        with redirect_stderr(err):
+            status, message = run.follow_setup(
+                iter(["QC 123456", "SETUP WARN not-revoked", "SETUP ERROR cancelled"]), "setup", lambda code: None
+            )
+        self.assertEqual(status, 1)
+        self.assertIn("cancelled", message)
+        self.assertIn("could not be revoked", err.getvalue())
+        self.assertIsNone(run.parse_setup_line("SETUP WARN not-revoked", "signout"))
 
     def test_linesThatEndWithoutAnAnswerAreATimeout(self):
         status, message = run.follow_setup(iter(["QC 123456"]), "setup", lambda code: None)

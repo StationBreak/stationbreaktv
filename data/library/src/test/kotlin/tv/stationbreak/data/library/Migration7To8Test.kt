@@ -125,7 +125,7 @@ class Migration7To8Test {
             // The file opens through every migration to the current version: 8 to 9 moves each generation by one.
             assertEquals(GENERATION + 1, alices.contentGeneration)
             assertEquals(2, alices.failedPasses)
-            // Bob had no row: one is made, seeded as generationSeed seeds one, so the flag is not lost to a later
+            // Bob had no row: one is made, seeded as ensureMetaRow seeds one, so the flag is not lost to a later
             // row created with it off.
             val bobs = repository.dao.metaRow(bob.first, bob.second)!!
             assertTrue(bobs.backfillPending)

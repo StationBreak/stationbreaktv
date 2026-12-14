@@ -27,6 +27,7 @@ import tv.stationbreak.core.engine.lineup.LineupChannel
 import tv.stationbreak.core.engine.lineup.LineupEdit
 import tv.stationbreak.core.engine.lineup.LineupEdits
 import tv.stationbreak.core.engine.lineup.LineupIds
+import tv.stationbreak.core.engine.lineup.isKidKeyed
 import tv.stationbreak.core.engine.lineup.viewerCustomCount
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.rules.ChannelRules
@@ -115,7 +116,9 @@ class ChannelBuildManager(
         val draft = reader.draftOf(account, rules, channel.number)
         // The rules hold the channel's own name, not the built-in it was copied from, which is not stored: name nobody.
         val kept = draft.kept?.copy(fromName = null)
-        return draft.copy(origin = channel.id, kept = kept, tier = tierOf(channel)).tierNormalised()
+        return draft
+            .copy(origin = channel.id, kept = kept, tier = tierOf(channel), tierLocked = channel.isKidKeyed())
+            .tierNormalised()
     }
 
     private suspend fun openedCopy(

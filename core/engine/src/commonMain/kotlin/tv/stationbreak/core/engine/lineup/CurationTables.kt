@@ -50,10 +50,13 @@ object CurationTables {
             NameMatcher.Word("BS11"),
         )
 
+    /** The grown-up block of a network that also lists a kid studio: its title is not made for kids (catalog 39). */
+    val ADULT_SWIM: NameMatcher = NameMatcher.Contains("Adult Swim")
+
     /** Networks whose animation is for grown-ups. */
     val ADULT_ANIMATION_NETWORKS: List<NameMatcher> =
         listOf(
-            NameMatcher.Contains("Adult Swim"),
+            ADULT_SWIM,
             NameMatcher.Contains("Comedy Central"),
             NameMatcher.Word("FX"),
             NameMatcher.Word("FXX"),

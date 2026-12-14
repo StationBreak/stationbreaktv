@@ -235,6 +235,11 @@ object LineupEdits {
                 refused(EditRefusal.UnknownChannel)
             }
 
+            // Already at its default: only a stored override equal to the default is dropped, and that is no choice.
+            edit is LineupEdit.ClearNumber && channel.defaultNumber?.let { it == channel.number } == true -> {
+                applied(lineup, channel.copy(numberOverride = null))
+            }
+
             else -> {
                 val outcome = applyTo(lineup, channel, edit, nowMs, boundaryMs, catalog)
                 markChoice(lineup, edit, outcome, nowMs, boundaryMs, catalog)
@@ -414,7 +419,7 @@ object LineupEdits {
 
             is LineupEdit.ClearNumber -> {
                 val default = channel.defaultNumber
-                if (default == null || channel.number == default) {
+                if (default == null) {
                     EditOutcome.Applied(lineup)
                 } else {
                     setNumber(lineup, channel, default, edit.swapWith, catalog)

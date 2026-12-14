@@ -30,6 +30,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -754,7 +755,17 @@ class Media3VideoPlayer internal constructor(
         private fun frontTracks(tracks: Tracks) {
             if (!tracksReported && tracks.groups.isNotEmpty()) {
                 tracksReported = true
-                val stats = loadCounter.close(containerMime(tracks))
+                // A fault in the diagnostics must not skip the picks and the TracksReady below.
+                val stats =
+                    try {
+                        loadCounter.close(containerMime(tracks))
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (
+                        @Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception,
+                    ) {
+                        null
+                    }
                 if (primedGeneration != null && primedGeneration == active) primedLoads = stats
                 emit(PlayerEvent.TracksReady(clock(), active, stats))
             }
@@ -858,6 +869,14 @@ class Media3VideoPlayer internal constructor(
             audioTrackConfig: AudioSink.AudioTrackConfig,
         ) {
             av.audioTrack(eventGeneration(eventTime, active), clock())
+            emit(
+                PlayerEvent.AudioDelivered(
+                    audioMime,
+                    audioChannels,
+                    Integer.bitCount(audioTrackConfig.channelConfig).takeIf { it > 0 },
+                    active,
+                ),
+            )
             // Encoded audio sent straight to the sink never reaches the levelling processor (#1318).
             if (PlaybackLog.on && !Util.isEncodingLinearPcm(audioTrackConfig.encoding)) {
                 val reason = LevellingAudioProcessor.levellingReason(audioTrackConfig.encoding, true, audioMime ?: "?")
@@ -869,6 +888,7 @@ class Media3VideoPlayer internal constructor(
         }
 
         private var audioMime: String? = null
+        private var audioChannels: Int? = null
 
         override fun onAudioInputFormatChanged(
             eventTime: AnalyticsListener.EventTime,
@@ -876,6 +896,7 @@ class Media3VideoPlayer internal constructor(
             decoderReuseEvaluation: DecoderReuseEvaluation?,
         ) {
             audioMime = format.sampleMimeType
+            audioChannels = format.channelCount.takeIf { it != Format.NO_VALUE }
         }
 
         override fun onAudioUnderrun(

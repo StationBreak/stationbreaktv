@@ -7,7 +7,8 @@
   lists, the US-first scope after the licence check)
 - **Amended by:** [ADR-0029](0029-tier-moves-up.md) (`kid-hold-7`: moves up only, lists); the addendum of 2026-11-22
   (`kid-hold-8`: the Explicit tier, tiers on the young bands, #1078; `kid-hold-9`: input-noise tidy, #1088); the
-  addendum of 2026-12-01 (`grown-up-hold-16`: every app ceiling reads the series rating)
+  addendum of 2026-12-01 (`grown-up-hold-16`: every app ceiling reads the series rating); the addendum of 2026-12-12
+  (`kid-hold-16` / `grown-up-hold-17`: bare adult-only names and more Explicit spellings, #1391)
 - **Amends:** [ADR-0019](0019-kid-hold.md) (the kid hold: `kid-hold-6`), [ADR-0020](0020-grown-up-hold.md) (the grown-up
   hold: `grown-up-hold-5`)
 - **Builds on:** [ADR-0002](0002-determinism-scope.md) §2 as amended by ADR-0019 §8 (app-version limits only narrow)
@@ -494,3 +495,31 @@ exception was written for kid channels only because that was the conversation. I
   to Odds & Ends because its own rating is over a ceiling its series passes.
 - **Version.** `GrownUpHold.VERSION_NAME` is `grown-up-hold-16`, so every stored day is rebuilt once. No rating-map
   vector: the map did not change. `StarterCatalog.VERSION` is not bumped.
+
+## Addendum 2026-12-12 (12): bare adult-only names are level 7, and more spellings are Explicit, `kid-hold-16` / `grown-up-hold-17` ([#1391](https://github.com/StationBreak/stationbreaktv/issues/1391))
+
+Owner decision of 2026-12-12: one bump for the spellings left open in #1143 and the #1245 review. Stricter only: nothing
+that was Explicit stops being so, and every level that moves goes from unknown (adult) to 7. No band table, catalog or
+curation version moves, and the `CeilingOracle` is not touched.
+
+- **Level.** A bare adult-only name of the boards' tables (`R18`, `R18+`, `X18+`) reads level 7, as `R 18+` and `X18`
+  already did; Eirin's `R18` and `R-18` are added beside `R15` and `R-15`. Before, `CountryRatingTables` left the names
+  of `RatingMap.EXPLICIT` out of the spellings that need no prefix, so they were unknown. They were Explicit either way.
+- **Explicit check** (`ExplicitLabels`, read by `RatingMap.isExplicit`):
+  - a label of level 7 on its own is Explicit after any prefix, as an `EXPLICIT` name is (`SGP R21`, `Singapur R21`);
+  - after a country's ISO three-letter code or a local name, a level-7 label of that country's table is Explicit. Only AU
+    (`R`) and TH (`19`) have such a label that is not level 7 on its own, so only they are listed (`AUS R`,
+    `Australien R`, `THA 19`, `Thailande 19`);
+  - a list on `,` or `;` is Explicit when any part is, as on `/` (`USA:NC-17, UK:R18`, `R18+, sex`);
+  - a descriptor is dropped first: trailing groups in `()` or `[]`, nested ones whole, a trailing dot, and the text
+    after a colon (`R18 (sex (strong))`, `R18 [sex]`, `R18.`, `NC-17: sexual content`).
+- **Calls made (reversible).** The country list is the three-letter code and a few local names of AU and TH; a test pins
+  that those are the only two countries that need one. A part after a comma or before a colon is read on its own, so a
+  rating text that merely contains an adult-only label in a list reads Explicit (fail up). The local names are best
+  effort, not a full list. A rating over 64 characters once its descriptor is dropped is still not read by these rules.
+- **Ceilings.** A level that moves from unknown to 7 fails every ceiling below X, as unknown did. A custom channel whose
+  own ceiling is X now passes such a title on the ceiling, where unknown failed it; the kid and grown-up holds only
+  get stricter.
+- **Versions.** `kid-hold-16` and `grown-up-hold-17`, so every stored day is rebuilt once. Vectors: `kid-hold-16.json`, a
+  delta (`kid-hold-15.json` is now pinned by `FrozenHoldVectorsTest`). It supersedes the `R18`, `R18+` and `X18+`
+  `ratingMap` rows of earlier files (level 7, were unknown), and the checker holds those files to the new answer.

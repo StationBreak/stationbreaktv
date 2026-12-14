@@ -53,7 +53,10 @@ internal class AuditLanes(
 
     fun channelOf(lane: Lane): LineupChannel = starterOf.getValue(lane.channel.id)
 
-    fun homes(on: Set<ChannelId>?): Homes = homing.homes(on)
+    fun homes(
+        on: Set<ChannelId>?,
+        afterPick: Boolean = false,
+    ): Homes = homing.homes(on, afterPick)
 
     fun titleOf(
         lane: Lane,

@@ -141,6 +141,7 @@ class PortSignatureTest {
                 "seriesById",
                 "collections",
                 "collectionIds",
+                "seasonIds",
                 "collectionMembers",
             )
         // A method taking a value class (collectionMembers takes an ItemId) has a mangled name: "name-hash".

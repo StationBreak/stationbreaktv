@@ -27,6 +27,7 @@ class LineupTimingProbeTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     private val lines = mutableListOf<String>()
     private var calls = 0
+    private var counts: Pair<Int, Int>? = 3 to 1
 
     private val source =
         object : ScheduleSource {
@@ -54,34 +55,58 @@ class LineupTimingProbeTest {
             ): ScheduleWindow? = null
         }
 
+    private val epoch = Instant.fromEpochMilliseconds(0)
+
+    private fun probe() = LineupTimingProbe(scope, { source }, { epoch }, { counts }) { lines += it }
+
     @After
     fun stop() = scope.cancel()
 
     @Test
     fun logsTheTimeAndTheCountAsNumbersOnly() {
-        val probe = LineupTimingProbe(scope, { source }, { Instant.fromEpochMilliseconds(0) }) { lines += it }
+        val probe = probe()
+
+        probe.onRefreshed()
+
+        assertTrue(lines.first(), Regex("""AiringsTookMs=\d+ channels=0""").matches(lines.first()))
+    }
+
+    @Test
+    fun logsTheAiringNowhereCountsAsNumbersOnly() {
+        val probe = probe()
+
+        probe.onRefreshed()
+
+        assertEquals("AiringNowhere=3 grownUpDropped=1", lines.last())
+        assertEquals(2, lines.size)
+    }
+
+    @Test
+    fun logsNoCountWithNoAccount() {
+        counts = null
+        val probe = probe()
 
         probe.onRefreshed()
 
         assertEquals(1, lines.size)
-        assertTrue(lines.single(), Regex("""AiringsTookMs=\d+ channels=0""").matches(lines.single()))
     }
 
     @Test
     fun runsOnlyForTheFirstRefreshInTheProcess() {
-        val probe = LineupTimingProbe(scope, { source }, { Instant.fromEpochMilliseconds(0) }) { lines += it }
+        val probe = probe()
 
         probe.onRefreshed()
         probe.onRefreshed()
 
         assertEquals(1, calls)
-        assertEquals(1, lines.size)
+        assertEquals(2, lines.size)
     }
 
     @Test
     fun releaseBuildsGetNoProbe() {
-        assertNull(lineupTimingProbeFor(debug = false, scope, { source }) { lines += it })
-        assertNotNull(lineupTimingProbeFor(debug = true, scope, { source }) { lines += it })
+        assertNull(lineupTimingProbeFor(debug = false, scope, { source }, { counts }) { lines += it })
+        assertNotNull(lineupTimingProbeFor(debug = true, scope, { source }, { counts }) { lines += it })
         assertEquals(0, calls)
+        assertTrue(lines.isEmpty())
     }
 }

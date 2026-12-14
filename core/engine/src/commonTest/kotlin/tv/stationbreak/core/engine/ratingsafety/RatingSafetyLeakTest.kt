@@ -106,7 +106,7 @@ class RatingSafetyLeakTest {
         val genres = entry.genres.map { it.lowercase() }
         val tags = entry.tags.map { it.lowercase() }
         val evidence =
-            "kids" in genres || "kids" in tags || "children" in tags || "Nickelodeon" in entry.studios ||
+            "kids" in genres || "kids" in tags || "children" in tags || SyntheticLibrary.KID_STUDIO in entry.studios ||
                 ("animation" in genres && "family" in genres)
         val vetoTags = RatingTier.EXPLICIT_TAGS + RatingTier.GORE_TAGS + RatingTier.FAMILY_VETO_TAGS
         val vetoed = "adult" in genres || "horror" in genres || tags.any { it in vetoTags }

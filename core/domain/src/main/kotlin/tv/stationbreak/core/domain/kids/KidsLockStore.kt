@@ -71,7 +71,9 @@ interface KidsLockStore {
     /**
      * Forgets the PIN: the record with no PIN, the lock off, no wrong PINs counted and no lockout, and the cap kept. A
      * store that marks a PIN as once set (so that losing the record keeps the lock on) clears that mark as well, before
-     * the record (so an interrupted removal can be retried). Throws `java.io.IOException` as [update] does.
+     * the record (so an interrupted removal can be retried), and puts it back when the record cannot be written. Throws
+     * `java.io.IOException` as [update] does. Not safe to run alongside [update]: the caller serialises the two
+     * ([PinKidsLock] does, under its `turns` mutex).
      * [KidsPinReset] calls it, and a voluntary Remove PIN or Turn off Family Mode with the settings cleared (#1296):
      * those set [exited] and, with [resetCap], put the cap back to the default.
      */

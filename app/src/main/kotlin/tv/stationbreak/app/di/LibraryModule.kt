@@ -12,6 +12,7 @@ import tv.stationbreak.core.domain.AccountCache
 import tv.stationbreak.core.domain.AccountCaches
 import tv.stationbreak.core.domain.DayStore
 import tv.stationbreak.core.domain.LibraryRepository
+import tv.stationbreak.core.domain.lineup.InMemoryDays
 import tv.stationbreak.data.library.CollectionRelist
 import tv.stationbreak.data.library.HistoryRetention
 import tv.stationbreak.data.library.RoomLibraryRepository
@@ -42,14 +43,22 @@ internal object LibraryModule {
     fun libraryRepository(repository: RoomLibraryRepository): LibraryRepository = repository
 
     /**
-     * What sign-in and sign-out tell: the saved library first, then the built days on disk made from it (#480), so a
-     * signed-out or switched-away account's days go with its library.
+     * What sign-in and sign-out tell: the saved library first, then the built days made from it, in memory (#1416) and
+     * on disk (#480). A sign-out (forget) drops the account's days in both; a switch to another account (useAccount)
+     * does not drop the previous account's in-memory days. The lineup is not told: channel choices survive sign-out.
+     * Telling it never makes the schedule source: [InMemoryDays] only holds it once the lineup graph has made it.
      */
     @Provides
     fun accountCache(
-        repository: RoomLibraryRepository,
+        repository: LibraryRepository,
+        memory: InMemoryDays,
         days: DayStore,
-    ): AccountCache = AccountCaches(repository, days)
+    ): AccountCache = AccountCaches(repository, memory, days)
+
+    /** The schedule source's days in memory, held by `LineupModule` once it makes the source. */
+    @Provides
+    @Singleton
+    fun inMemoryDays(): InMemoryDays = InMemoryDays()
 
     private const val SYNC_TAG = "Sync"
 }

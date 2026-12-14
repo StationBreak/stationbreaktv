@@ -83,6 +83,10 @@ on each other or on `data:*`. `checkArchitecture` fails the build when an edge b
 - DRY. If the same logic exists, call it. No dead code: delete an unused function instead of leaving it.
 - Small pull requests, one change each, as CONTRIBUTING.md requires. Sign off every commit
   (`git commit -s`).
+- PR bodies are short (Phil's hard rule): under about 1,000 characters, in the
+  `.github/pull_request_template.md` sections. What changed (2 to 5 bullets), Proof (CI link, tests, logs or
+  screenshots; no claim without proof), and Needs Phil only when something needs him. No background, review
+  transcripts or future-work lists. Reread and cut before opening or editing a PR.
 - Risky logic needs tests: parsing untrusted input, crypto, schedule math, auth, playback offset, and
   on-disk durability. A comment that a write is atomic is not a test.
 

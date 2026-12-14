@@ -10,6 +10,8 @@ import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 
 // The value of one identity key in the `key=value;key=value` text of the provider ids column (the six characters of
 // ';key=' are skipped), or NULL when the key is not there (spec 26). Used by the re-id read to find a successor by id.
@@ -60,7 +62,21 @@ internal enum class PurgeSkip {
 
     /** `now` is more than the retention minus 72 h after the last successful sync: the clock jumped forward. */
     ClockFarAhead,
+
+    /** The server's clock and the device's differ by more than a day (#269). */
+    ClockDisagreesWithServer,
 }
+
+/** The most the device clock may differ from the server's before the purge trusts neither. */
+internal val MAX_SERVER_CLOCK_DISAGREEMENT = 24.hours
+
+/** [PurgeSkip.ClockDisagreesWithServer] when [offset] (server minus device clock) is past the limit; null: none. */
+internal fun serverClockSkip(offset: Duration?): PurgeSkip? =
+    if (offset != null && offset.absoluteValue > MAX_SERVER_CLOCK_DISAGREEMENT) {
+        PurgeSkip.ClockDisagreesWithServer
+    } else {
+        null
+    }
 
 /** An item row with its genre, tag and studio rows. */
 internal class ItemRows(
@@ -815,31 +831,30 @@ internal abstract class LibraryDao {
 
     /**
      * Raises the account's content generation by one. Call it inside the transaction of the write that changed rows,
-     * so a rollback takes the bump with it.
+     * so a rollback takes the bump with it. [nowMs] is the clock, in milliseconds, that seeds the row if it is new
+     * (see [ensureMetaRow]).
      */
     suspend fun bumpGeneration(
         serverId: String,
         userId: String,
+        nowMs: Long,
     ) {
-        ensureMetaRow(serverId, userId)
+        ensureMetaRow(serverId, userId, nowMs)
         raiseGeneration(serverId, userId)
     }
 
     /**
-     * Where a new `sync_meta` row starts counting: set by the repository to its clock in milliseconds shifted left by
-     * ten bits. A row that is deleted (sign-out, another account, a rebuild) and made again therefore starts above
-     * every value the old row reached, as long as it gained fewer than 1024 bumps per millisecond it lived, and so a
-     * generation stored with a lineup is never equalled by a different library state. A clock set far back could
-     * break that; the lineup is then at worst refreshed or, in a freak case, taken for current.
+     * Makes sure the account has a `sync_meta` row. A new row starts counting at [nowMs] (the clock in milliseconds)
+     * shifted left by ten bits. A row that is deleted (sign-out, another account, a rebuild) and made again therefore
+     * starts above every value the old row reached, as long as it gained fewer than 1024 bumps per millisecond it
+     * lived, and so a generation stored with a lineup is never equalled by a different library state. A clock set far
+     * back could break that; the lineup is then at worst refreshed or, in a freak case, taken for current.
      */
-    @Volatile
-    var generationSeed: () -> Long = seedFrom(Clock.System)
-
-    /** Makes sure the account has a `sync_meta` row, starting its generation at [generationSeed]. */
     suspend fun ensureMetaRow(
         serverId: String,
         userId: String,
-    ) = ensureMeta(SyncMetaEntity(serverId, userId, generationSeed()))
+        nowMs: Long,
+    ) = ensureMeta(SyncMetaEntity(serverId, userId, nowMs shl GENERATION_SHIFT))
 
     @Query("SELECT contentGeneration FROM sync_meta WHERE serverId = :serverId AND userId = :userId")
     abstract suspend fun generation(
@@ -1086,7 +1101,7 @@ internal abstract class LibraryDao {
                 )
             if (next != row) toUpdate += next
         }
-        if (bump) bumpGeneration(serverId, userId)
+        if (bump) bumpGeneration(serverId, userId, nowMs)
         // The rows that stay are written first, so the moves before the deletes see each library as it now is.
         rewalk.chunked(MAX_VARIABLES).forEach { deleteCheckpointsIn(serverId, userId, it) }
         if (toUpdate.isNotEmpty()) updateLibraries(toUpdate)
@@ -1322,10 +1337,11 @@ internal abstract class LibraryDao {
         userId: String,
         libraryId: String,
         stamp: Long,
+        nowMs: Long,
     ): Boolean {
         // An account that is not signed in lands nothing; nor does a stamp that is no longer the library's.
         val landed = activeCount(serverId, userId) > 0 && clearStamp(serverId, userId, libraryId, stamp) > 0
-        if (landed) bumpGeneration(serverId, userId)
+        if (landed) bumpGeneration(serverId, userId, nowMs)
         return landed
     }
 
@@ -1342,11 +1358,12 @@ internal abstract class LibraryDao {
         userId: String,
         libraryId: String,
         stamp: Long,
+        nowMs: Long,
     ): Boolean {
         val reverted = activeCount(serverId, userId) > 0 && revertStamp(serverId, userId, libraryId, stamp) > 0
         if (reverted) {
             deleteCheckpointsIn(serverId, userId, listOf(libraryId))
-            if (holdsRows(serverId, userId, libraryId)) bumpGeneration(serverId, userId)
+            if (holdsRows(serverId, userId, libraryId)) bumpGeneration(serverId, userId, nowMs)
         }
         return reverted
     }
@@ -1482,8 +1499,7 @@ internal abstract class LibraryDao {
 
         /**
          * Where a new `sync_meta` row starts counting, read from [clock] when the row is made: its milliseconds
-         * shifted left by [GENERATION_SHIFT] (see [generationSeed]). The repository and the 7 to 8 migration both seed
-         * this way.
+         * shifted left by [GENERATION_SHIFT]. The 7 to 10 migrations seed this way, as [ensureMetaRow] does.
          */
         fun seedFrom(clock: Clock): () -> Long = { clock.now().toEpochMilliseconds() shl GENERATION_SHIFT }
 

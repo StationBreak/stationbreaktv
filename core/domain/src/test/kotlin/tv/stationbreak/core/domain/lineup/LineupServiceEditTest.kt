@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.withTimeout
 import tv.stationbreak.core.domain.FakeProEntitlement
 import tv.stationbreak.core.domain.LibraryAccount
@@ -189,7 +190,8 @@ class LineupServiceEditTest {
         runBlocking<Unit> {
             service.refresh(ACCOUNT, LIBRARIES)
             val seen = mutableListOf<Revisioned?>()
-            val watcher = launch { service.lineup(ACCOUNT).collect { seen += it } }
+            // Unconfined: each set of the state resumes the collector at once, so a null set is seen.
+            val watcher = launch(UnconfinedTestDispatcher()) { service.lineup(ACCOUNT).collect { seen += it } }
             delay(50)
 
             val fresh = service.reset(ACCOUNT, LIBRARIES)

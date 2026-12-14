@@ -230,8 +230,32 @@ object StarterCatalog : StarterCatalogView {
      * Version 35 (#1298): Oddly Funny (key `satire-desk`, 190) airs episodes up to 45 minutes, not 35, so a long
      * half-hour episode stays on it; a 51 or 81 minute one still does not. Every other entry is as it was at 34. The
      * number does not move, so [ODDLY_FUNNY_VERSION] stays. No rules format or hold version change.
+     *
+     * Version 36 (#1302): no recipe changes. After the planner's picks, a title with a kid signal prefers a home on a
+     * 1 to 99 channel (`Curation`); the picking is as it was. No rules format or hold version change.
+     *
+     * Version 37 (#1162): no recipe changes. A made-for-kids title no longer comes into a recipe with
+     * `adultSignalOnGenreEntry` (Cartoons After Dark, 516) by a tag, a theme studio or an anchor; only an adult rating
+     * admits it. No rules format or hold version change.
+     *
+     * Version 38 (#1392): no recipe changes. A title's rating ranks on the `RatingMap` levels, as `RatingTier` reads
+     * them: in a series with no rating of its own, a country-rated episode outranks a kid one, and an unknown or
+     * unrated one ranks highest, so that series has no kid signal. No rules format or hold version change.
+     *
+     * Version 39: no recipe changes. A title with an Adult Swim studio is not made for kids in the curation, even when
+     * a kid studio such as Cartoon Network is also listed, so it can enter Cartoons After Dark (516) by its studio
+     * instead of homing on Odds & Ends (99). No rules format or hold version change.
+     *
+     * Version 40 (#1440): no recipe changes. A title tagged `adult animation` has no kid signal (#1302), whatever its
+     * genres and rating. After the planner's pick a title rated TV-Y, TV-Y7 or TV-Y7-FV prefers a 1-99 home as one
+     * with the kid signal does; G and TV-G do not. No rules format or hold version change.
+     *
+     * Version 41 (#1440): no recipe changes. The catch-alls 33, 66 and 99 take an orphan item only when its title has
+     * kid or teen evidence (`CatchAll`); with none it goes to Odds & Ends (199). A family-legal title with evidence
+     * that airs only on 100+ channels moves off them to the catch-all that takes it. No rules format or hold version
+     * change.
      */
-    const val VERSION = 35
+    const val VERSION = 41
 
     /** The catalog that moved the young bands: a lineup from before it has its numbers moved (`CatalogRenumbering`). */
     const val YOUNG_BANDS_VERSION = 8

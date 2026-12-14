@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.engine.lineup.curation
 
+import tv.stationbreak.core.engine.RatingTier
 import tv.stationbreak.core.engine.SourceMatcher
 import tv.stationbreak.core.engine.lineup.AnchorKind
 import tv.stationbreak.core.engine.lineup.FormatPromise
+import tv.stationbreak.core.engine.lineup.LeftoversWalk
 import tv.stationbreak.core.engine.lineup.NameMatcher
 import tv.stationbreak.core.engine.lineup.QualifyingBar
 import tv.stationbreak.core.engine.lineup.Recipe
@@ -31,7 +33,20 @@ internal class FoldedTitle(
     val tags: List<String>,
     val studios: List<String>,
     val tone: Int,
-)
+) {
+    /** The kid signal (#1302): a title clearly for kids or the family, which a 1-99 home is preferred for. */
+    val kidSignal: Boolean = title.hasKidSignal(genres)
+
+    /**
+     * H4 (#1440): the kid signal, or a TV-Y, TV-Y7 or TV-Y7-FV rating: a title the after-pick homing sends to 1-99.
+     * A title tagged adult animation has neither: the veto cancels all kid evidence.
+     */
+    val youngHoming: Boolean = !title.hasAdultAnimationTag() && (kidSignal || title.hasKidRating())
+
+    /** Kid evidence ([hasKidEvidence]) and teen evidence ([hasTeenEvidence]): who the title is meant for (#1440). */
+    val kidEvidence: Boolean by lazy(LazyThreadSafetyMode.NONE) { title.hasKidEvidence(kidSignal) }
+    val teenEvidence: Boolean by lazy(LazyThreadSafetyMode.NONE) { title.hasTeenEvidence() }
+}
 
 /**
  * One channel's candidates, worked out once and then only read. [cand] holds title indices, ascending; [ms], [score]
@@ -78,7 +93,12 @@ internal class LaneBuilder(
     /** The titles of every airable pool item the snapshot holds, ascending by ID. */
     val titles: Array<FoldedTitle> = foldTitles()
 
-    /** The airable hours of each title over every pool, each item once, before any channel's own filter (#1153). */
+    /**
+     * The airable hours of each title over every pool, each item once, before any channel's own filter (#1153). The
+     * pools are those of the channels passed in, so with fewer channels on, a title has fewer hours and an anchor's
+     * share of them ([Curation]'s anchor rule) is met more easily (#1160). An anchor too short to home a title can
+     * still take it as a guest, and the 3/7 guest cap can drop that guest when the channel's home hours are small.
+     */
     val titleMs =
         LongArray(titles.size).also { total ->
             for (item in distinctItems(pools)) {
@@ -86,6 +106,37 @@ internal class LaneBuilder(
                 if (t >= 0) total[t] += item.runtimeMs
             }
         }
+
+    /**
+     * The highest [RatingTier] of any item of title [t] in the snapshot, airable or not (#1440), worked out on the
+     * first call for every title of [titles] in one pass.
+     */
+    fun maxTierOf(t: Int): RatingTier = maxTiers[t]
+
+    /**
+     * Whether [item] (a pool item of title [t]) airs on a leftovers channel of [walk] once no 100+ channel claims it
+     * (#1440).
+     */
+    fun airsOnLeftovers(
+        item: ScheduleItem,
+        t: Int,
+        walk: LeftoversWalk,
+    ): Boolean {
+        val entry = entries[item.id] ?: return false
+        val seriesId = entry.item.seriesId
+        val series = if (seriesId == null) null else snapshot.series[seriesId]
+        return walk.airs(entry, series, titles[t].kidEvidence, titles[t].teenEvidence)
+    }
+
+    private val maxTiers: Array<RatingTier> by lazy {
+        val tiers = Array(titles.size) { RatingTier.Kids }
+        for (entry in snapshot.items) {
+            val t = titleIndex[entry.item.groupId] ?: continue
+            val seriesId = entry.item.seriesId
+            tiers[t] = maxOf(tiers[t], RatingTier.of(entry, if (seriesId == null) null else snapshot.series[seriesId]))
+        }
+        tiers
+    }
 
     // Indexed by title; each lane leaves them as it found them (0 and -1), so one pair serves every lane.
     private val scratchMs = LongArray(titles.size)

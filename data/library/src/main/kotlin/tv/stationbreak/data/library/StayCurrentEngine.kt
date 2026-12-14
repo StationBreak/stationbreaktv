@@ -65,10 +65,11 @@ internal data class StayResult<S>(
 )
 
 /**
- * The IDs a library lists but a walk of its item pages could not find (they would not decode, or are listed and never
- * returned), remembered in this process only. While a library's ID list is exactly as it was when they were given
- * up on, they are not looked for again, so one open never costs a full walk twice. A changed list forgets them. It is
- * not persisted: a new process tries once more.
+ * The IDs a library lists but a walk of its item pages, or of its series pages ([series]), could not find (they would
+ * not decode, or are listed and never returned), remembered in this process only. While that ID list is exactly as it
+ * was when they were given up on, they are not looked for again, so one open never costs a full walk twice. A changed
+ * list forgets them. It is not persisted: a new process tries once more. Items and series are remembered apart, each
+ * against its own list.
  */
 internal class UnfindableIds {
     private class Remembered(
@@ -76,23 +77,31 @@ internal class UnfindableIds {
         val ids: Set<ItemId>,
     )
 
-    private val byLibrary = ConcurrentHashMap<Pair<LibraryAccount, ItemId>, Remembered>()
+    private data class Key(
+        val account: LibraryAccount,
+        val library: ItemId,
+        val series: Boolean,
+    )
+
+    private val byLibrary = ConcurrentHashMap<Key, Remembered>()
 
     /** The IDs to leave out of the next walk of [library], given the [fingerprint] of the list it has now. */
     fun skip(
         account: LibraryAccount,
         library: ItemId,
+        series: Boolean,
         fingerprint: Int,
-    ): Set<ItemId> = byLibrary[account to library]?.takeIf { it.fingerprint == fingerprint }?.ids.orEmpty()
+    ): Set<ItemId> = byLibrary[Key(account, library, series)]?.takeIf { it.fingerprint == fingerprint }?.ids.orEmpty()
 
     /** Gives up on [ids] for as long as the list keeps [fingerprint]; an empty set forgets the library. */
     fun remember(
         account: LibraryAccount,
         library: ItemId,
+        series: Boolean,
         fingerprint: Int,
         ids: Set<ItemId>,
     ) {
-        val key = account to library
+        val key = Key(account, library, series)
         if (ids.isEmpty()) byLibrary.remove(key) else byLibrary[key] = Remembered(fingerprint, ids)
     }
 }
@@ -220,6 +229,9 @@ private class MalformedRun {
  * from now, and now is what is recorded. Pages are written with the same idempotent upsert the first sync uses, so an
  * item that comes back unchanged is not rewritten. Nothing here takes a token apart: the [Session] is only handed to
  * the [MediaServer].
+ *
+ * Within one pass, the items and series that will not decode share one budget of [maxSkippedItems], as in the first
+ * sync: a malformed series entry counts as one skip, the same as an item. The studios re-read has no such limit.
  */
 @Suppress("LongParameterList") // The same knobs the first-sync engine has, plus what a walk cannot find.
 internal class StayCurrentEngine(
@@ -319,7 +331,8 @@ internal class StayCurrentEngine(
     /**
      * Brings the saved collections in line with the server's (spec 10, Unit 2): see [CollectionPass]. It runs after the
      * item passes. A failure is returned and recorded nowhere in the account's sync state, so it never shows as a
-     * failed library. An account that stops being the signed-in one throws [AccountNotActiveException].
+     * failed library. An account that stops being the signed-in one throws [AccountNotActiveException], or returns
+     * [SyncOutcome.Cancelled] when the pass waited for another and the account changed meanwhile.
      */
     suspend fun collections(
         session: Session,
@@ -609,7 +622,8 @@ internal class StayCurrentEngine(
             // Only series no episode names are evidence of a faulty list (the others are read by ID above).
             if (emptyList && (seriesLive - referenced).isNotEmpty()) return suspect()
             val seriesKnown = repository.allSeriesIds(account).toSet()
-            return fetchMissingSeries(library, (series as Decision.Ready).list.ids - seriesKnown)
+            val seriesList = (series as Decision.Ready).list
+            return fetchMissingSeries(library, seriesList, seriesList.ids - seriesKnown)
         }
 
         // What the reconcile read of the cache before the server: the library's [live] items, the ones it lists that
@@ -775,7 +789,8 @@ internal class StayCurrentEngine(
             list: IdList,
             missing: Set<ItemId>,
         ): SyncOutcome? {
-            val wanted = (missing - unfindable.skip(account, library.id, list.fingerprint)).toMutableSet()
+            val givenUp = unfindable.skip(account, library.id, series = false, list.fingerprint)
+            val wanted = (missing - givenUp).toMutableSet()
             if (wanted.isEmpty()) return null
             val order = list.ids.toList()
             val given = mutableSetOf<ItemId>()
@@ -795,7 +810,9 @@ internal class StayCurrentEngine(
                     wanted.isNotEmpty()
                 }
             // A refused write ends the walk as Cancelled, so nothing is given up on.
-            if (failed == null) unfindable.remember(account, library.id, list.fingerprint, wanted + given)
+            if (failed == null) {
+                unfindable.remember(account, library.id, series = false, list.fingerprint, wanted + given)
+            }
             return failed
         }
 
@@ -837,17 +854,23 @@ internal class StayCurrentEngine(
         }
 
         // Walks the series of [library] from the start and saves only the [missing] ones, stopping at the last.
-        // The series the cache lacks were skipped in a walk, or came in a page that would not decode (Vimes M-1).
+        // The series the cache lacks were skipped in a walk, or came in a page that would not decode (Vimes M-1). What
+        // the walk cannot find is remembered against the series [list], as [fetchMissing] does for items (#281), so a
+        // series that stays malformed costs one walk, not one every reconcile.
         private suspend fun fetchMissingSeries(
             library: Library,
+            list: IdList,
             missing: Set<ItemId>,
         ): SyncOutcome? {
-            if (missing.isEmpty()) return null
-            val wanted = missing.toMutableSet()
+            val givenUp = unfindable.skip(account, library.id, series = true, list.fingerprint)
+            val wanted = (missing - givenUp).toMutableSet()
+            if (wanted.isEmpty()) return null
+            val order = list.ids.toList()
+            val given = mutableSetOf<ItemId>()
             val limit = PageLimit(pageSize)
             val run = MalformedRun()
             var next = 0
-            while (wanted.isNotEmpty()) {
+            walk@ while (wanted.isNotEmpty()) {
                 when (val fetched = server.fetchSeriesPage(session, library, next, null, limit)) {
                     is Fetched.Failed -> {
                         return fail(fetched.error)
@@ -855,12 +878,13 @@ internal class StayCurrentEngine(
 
                     Fetched.Malformed -> {
                         skip(run)?.let { return it }
+                        order.getOrNull(next)?.let { if (wanted.remove(it)) given += it }
                         next += 1
                     }
 
                     is Fetched.Page -> {
                         run.page(fetched.totalCount)
-                        if (fetched.items.isEmpty()) return null
+                        if (fetched.items.isEmpty()) break@walk
                         next += fetched.items.size
                         val found = fetched.items.filter { it.id in wanted }
                         if (found.isNotEmpty()) {
@@ -872,6 +896,7 @@ internal class StayCurrentEngine(
                     }
                 }
             }
+            unfindable.remember(account, library.id, series = true, list.fingerprint, wanted + given)
             return null
         }
 

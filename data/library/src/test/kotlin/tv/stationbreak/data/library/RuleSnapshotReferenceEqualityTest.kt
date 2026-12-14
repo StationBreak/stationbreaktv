@@ -28,7 +28,7 @@ import kotlin.time.Instant
  * - cut-offs exactly at, one millisecond before and one after every `seenFromMs`, `supersededAtMs` and
  *   `deletedAtMs` the history holds (the as-of rule's edges), beside the generator's own cut-offs; two or more
  *   cut-offs per library;
- * - ownership moves through [moveItems] (`ItemHistoryDao.planMove`), which versions an item under its old library
+ * - ownership moves through [moveItems] (`planItemMove`), which versions an item under its old library
  *   when it goes to another, beside the generator's own puts to another library;
  * - items edited, tombstoned and revived; the same ID in two spellings; series and collections as the generator
  *   makes them; episodes that name their series in another spelling (upper, dashed) than the series row is stored
@@ -74,7 +74,7 @@ class RuleSnapshotReferenceEqualityTest {
             setOf(a, ItemId(dashedUpper(b.value))),
         )
 
-    // Moves some items to the other library through `planMove`, as the owner change of a reconcile does.
+    // Moves some items to the other library through `planItemMove`, as the owner change of a reconcile does.
     private suspend fun moveSome(gen: SeededGen) {
         val rows = repository.currentRows(ALICE).filter { it.libraryId == a.value || it.libraryId == b.value }
         val targets = HashMap<String, String>()

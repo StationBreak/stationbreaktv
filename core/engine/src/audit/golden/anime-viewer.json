@@ -2,7 +2,7 @@
   "format": "lineup-audit",
   "version": 1,
   "scope": "The planner's view: LineupPlanner.plan and the curation, as the planner runs them, on the snapshot after the extras filter. Not a built day: no rating ceilings and no late-on pools (LineupDays.curationChannelOf). What a day airs is out of scope.",
-  "catalogVersion": 35,
+  "catalogVersion": 41,
   "curation": "curation-3",
   "extras": "extras-1",
   "termOrder": ["specificity","genre","tag","studio","decade","anchor","kids","format","tone"],
@@ -124,7 +124,7 @@
     {"a":"level-up","b":"giant-robot-hour","titles":6,"centiHours":6240},
     {"a":"little-spirits","b":"level-up","titles":14,"centiHours":2438}
   ],
-  "totals": {"titles":80,"homed":75,"noHomeByCause":{"only-on-shelved-channels":5},"titlesPerChannel":{"little-spirits":14,"level-up":58,"binge-row":17,"prestige":8,"giant-robot-hour":6,"leftovers:kids-odds-and-ends":0,"leftovers:family-odds-and-ends":5,"leftovers:teen-odds-and-ends":5,"leftovers:odds-and-ends":5},"channelsPerTitle":{"1":47,"2":28,"3":5}},
+  "totals": {"titles":80,"homed":75,"noHomeByCause":{"only-on-shelved-channels":5},"titlesPerChannel":{"little-spirits":14,"level-up":58,"binge-row":16,"prestige":8,"giant-robot-hour":6,"leftovers:kids-odds-and-ends":0,"leftovers:family-odds-and-ends":6,"leftovers:teen-odds-and-ends":6,"leftovers:odds-and-ends":6},"channelsPerTitle":{"1":46,"2":28,"3":6}},
   "titles": [
     {"id":"000000000000000000000001000005ac","name":"Xisenquin Senquinren","kind":"film","items":1,"centiHours":175,"home":{"channel":"level-up","total":9956846,"terms":[1109486,2621440,2293760,0,0,0,0,0,3932160]},"runnerUp":null,"guestSpots":[],"cause":null,"closest":[],"shelvedLanes":[],"fallback":[]},
     {"id":"000000000000000000000001000005ad","name":"Bratorren Zuolol","kind":"film","items":1,"centiHours":187,"home":{"channel":"level-up","total":9956846,"terms":[1109486,2621440,2293760,0,0,0,0,0,3932160]},"runnerUp":null,"guestSpots":[],"cause":null,"closest":[],"shelvedLanes":[],"fallback":[]},

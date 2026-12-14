@@ -115,7 +115,8 @@ internal enum class SettingsRow(
     /**
      * Whether the sheet shows this row for [values]: all but crash reports, which need a build with an endpoint,
      * Change PIN, which needs a PIN to change and Kids Mode off, Hours of operation, which is there only with Pro, and
-     * the Pro row, which needs a store to buy from, a Support page, or Pro owned.
+     * the Pro row, which needs a store to buy from, a Support page, or Pro owned. Turn off Family Mode waits for the
+     * lock to be read: until then the PIN reads as unset, and the turn-off would ask for none.
      * With Pro the sheet is one row taller than the free one; where that is more than the screen holds, it scrolls, as
      * the sheet already does at a large font.
      */
@@ -124,7 +125,7 @@ internal enum class SettingsRow(
             CrashReports -> values.crashReportsAvailable
             ChangePin -> values.kidsPinSet && !values.kidsOn
             RemovePin -> values.kidsPinSet
-            TurnOffFamily -> !values.kidsExited && values.familySetUp
+            TurnOffFamily -> values.kidsKnown && !values.kidsExited && values.familySetUp
             Hours -> values.pro
             Pro -> values.offer is ProOffer.Support || values.storeAvailable || values.pro
             else -> true

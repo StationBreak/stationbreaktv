@@ -11,6 +11,7 @@ import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.PagedMediaServer
 import tv.stationbreak.core.domain.SeriesSource
 import tv.stationbreak.core.domain.SyncFailure
+import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.SeriesInfo
 import tv.stationbreak.data.library.SyncWorld.session
 import tv.stationbreak.data.library.SyncWorld.shows
@@ -235,16 +236,37 @@ class SeriesReconcileTest {
         runBlocking {
             firstSyncDone()
             seriesSource.series += series("s999")
-            server.malformed =
-                setOf(
-                    tv.stationbreak.core.model
-                        .ItemId("s999"),
-                )
+            server.malformed = setOf(ItemId("s999"))
 
             val outcome = reconcile()
 
             // A malformed page is skipped item by item, as in the first sync; the pass still completes.
             assertEquals(SyncOutcome.Completed, outcome)
             assertEquals(250, repository.currentSeries(ALICE).size)
+        }
+
+    // Issue 281: the series recovery remembers what it could not fetch, as the item fetch does (UnfindableIds).
+    @Test
+    fun aMissingSeriesThatStaysMalformedIsWalkedForOnceWhileTheListIsUnchanged() =
+        runBlocking {
+            firstSyncDone()
+            seriesSource.series += series("s999")
+            server.malformed = setOf(ItemId("s999"))
+            val unfindable = UnfindableIds()
+            val engine = StayCurrentWorld.engine(repository, server, clock, unfindable = unfindable)
+
+            assertEquals(SyncOutcome.Completed, engine.reconcile(session, ALICE, setOf(SHOWS)).outcome)
+            assertTrue("the first reconcile walks", server.calls.any { it.series && !it.idsOnly })
+
+            server.calls.clear()
+            assertEquals(SyncOutcome.Completed, engine.reconcile(session, ALICE, setOf(SHOWS)).outcome)
+            assertTrue("no walk the second time", server.calls.none { it.series && !it.idsOnly })
+
+            // The list changes (another series appears): the malformed one is looked for again.
+            seriesSource.series += series("s998")
+            server.calls.clear()
+            assertEquals(SyncOutcome.Completed, engine.reconcile(session, ALICE, setOf(SHOWS)).outcome)
+            assertTrue("the changed list is walked", server.calls.any { it.series && !it.idsOnly })
+            assertEquals(251, repository.currentSeries(ALICE).size)
         }
 }

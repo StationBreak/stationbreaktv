@@ -44,10 +44,13 @@ import tv.stationbreak.core.model.studioKey2
  * dash-variant spelling such as `TV–Y` (en dash) was Family and is Kids, as plain `TV-Y` is.
  * `kid-hold-15` (#1143) reads an adult-only label as Explicit after a country name and a space, after any prefix of
  * letters, or with a trailing parenthesis ([ExplicitLabels]): the Explicit check only, no level and no band changes.
+ * `kid-hold-16` (#1391) reads a bare adult-only name (`R18`, `R18+`, `X18+`, `R-18`) as level 7, not unknown, and an
+ * adult-only label as Explicit after a country code or local name, in a list on `,` or `;`, and with a descriptor.
+ * Stricter only: an unknown that read adult now reads Explicit, which every hold already excluded.
  */
 object KidHold {
     /** The name of this version of the gate lists and the rating table. */
-    const val VERSION_NAME = "kid-hold-15"
+    const val VERSION_NAME = "kid-hold-16"
 
     /**
      * The genres that mean made for children, in their spellings. Family is not one of them. The starter catalog's

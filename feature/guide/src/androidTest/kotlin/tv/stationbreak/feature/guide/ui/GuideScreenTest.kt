@@ -623,6 +623,15 @@ class GuideScreenTest {
         assertEquals(1, exits)
     }
 
+    /** Waits until the screen shows [color] in the middle half of [tag]'s cell; fails with [what] if it never does. */
+    private fun awaitPixels(
+        what: String,
+        tag: String,
+        color: Color,
+    ) {
+        compose.waitUntil(what, TIMEOUT_MS) { pixelsNear(tag, color) > 0 }
+    }
+
     /** How many pixels in the middle half of [tag]'s cell are within a small distance of [color]. */
     private fun pixelsNear(
         tag: String,
@@ -671,15 +680,16 @@ class GuideScreenTest {
         // The text colour has an alpha: what is on screen is it composited over the card, over the page.
         val dark = GuideColors.Dark
         val seen = dark.programmeText.compositeOver(dark.card.compositeOver(dark.page))
+        // Positive control first: the screen can lag the idle composition by a frame, so wait until the card is on
+        // it. Then a blank cell is not a scan of a screen that has not been drawn yet.
+        awaitPixels("the card is drawn", short, dark.card.compositeOver(dark.page))
         assertEquals("no text drawn in the cell", 0, pixelsNear(short, seen))
-        // Positive control: the scan finds the card itself, so a blank cell is not a scan that sees nothing.
-        assertTrue("the card is drawn", pixelsNear(short, dark.card.compositeOver(dark.page)) > 0)
         assertEquals("no focus fill in an unfocused cell", 0, pixelsNear(short, dark.focusFill))
         press(Key.DirectionRight)
         cell(ch3, 70).assertIsSelected()
         compose.onNodeWithTag(GuideTags.cellText(ch3, min(70)), useUnmergedTree = true).assertDoesNotExist()
+        awaitPixels("the focus fill is drawn", short, dark.focusFill)
         assertEquals("no text drawn on the focus fill", 0, pixelsNear(short, GuideColors.Dark.focusText))
-        assertTrue("the focus fill is drawn", pixelsNear(short, dark.focusFill) > 0)
         assertEquals("Test Movie 401", text(GuideTags.PANEL_TITLE))
         compose.onAllNodesWithText("Test Movie 401", useUnmergedTree = true).assertCountEquals(1)
         cell(ch3, 70).assertContentDescriptionContains("Test Movie 401, ", substring = true)

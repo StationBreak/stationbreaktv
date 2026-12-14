@@ -443,6 +443,16 @@ class CustomEditsTest {
         assertEquals(EditRefusal.LastOn, refusal(lineup, LineupEdit.RemoveCustom(mine)))
     }
 
+    // #1147: a channel set to leave at the boundary does not count as On for the last-on rule.
+    @Test
+    fun removeTheLastChannelThatStaysIsRefusedWhenTheOtherOneIsLeaving() {
+        val leaving = custom("leaving", 651).copy(leavesAtMs = 99L + DAY_MS)
+        val lineup = lineupOf(custom("mine", 650), leaving)
+
+        assertEquals(EditRefusal.LastOn, refusal(lineup, LineupEdit.RemoveCustom(mine)))
+        assertEquals(listOf(mine), applied(lineup, LineupEdit.RemoveCustom(leaving.id)).channels.map { it.id })
+    }
+
     @Test
     fun removeAnUnusableCustomChannelIsRefusedBecauseItsDataCannotBeRead() {
         val unreadable = ChannelSource.Unusable("{}")

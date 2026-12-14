@@ -4,6 +4,7 @@
 package tv.stationbreak.core.engine.audit
 
 import tv.stationbreak.core.engine.ExtrasFilter
+import tv.stationbreak.core.engine.lineup.StarterCatalog
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.CollectionNames
 import kotlin.test.Test
@@ -11,20 +12,23 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Catalog 18 (#1031): Little Spirits airs family anime by its `family anime` tag, its Ghibli and Miyazaki collections
+ * Catalog 18 (#1031): Little Spirits airs family anime by its `family anime` tag, its two named collections
  * and its theme studios, not by the bare Anime genre or tag, so a long PG series does not flood it. The library is
  * synthetic.
  */
 class LittleSpiritsPoolTest {
     private val anime = listOf("Animation", "Anime")
+
+    // The recipe's theme studios (#1400): the first and second.
+    private val themeStudios = checkNotNull(StarterCatalog.recipe(KEY)?.theme).themeStudios.map { it.folded }
     private val library = LibraryBuilder(11)
     private val mecha = library.series(TitleSpec(anime, listOf("anime", "mecha"), emptyList(), "PG", 24), 4, 26)
     private val studioFilm =
-        library.film(TitleSpec(anime + "Fantasy", listOf("anime"), listOf("Studio Ghibli"), "PG", 110))
-    private val ponocFilm =
-        library.film(TitleSpec(anime + "Fantasy", listOf("anime"), listOf("Studio Ponoc"), "PG", 100))
+        library.film(TitleSpec(anime + "Fantasy", listOf("anime"), listOf(themeStudios[0]), "PG", 110))
+    private val secondStudioFilm =
+        library.film(TitleSpec(anime + "Fantasy", listOf("anime"), listOf(themeStudios[1]), "PG", 100))
     private val tagged = library.film(TitleSpec(anime, listOf("family anime"), emptyList(), "G", 95))
-    private val teen = library.series(TitleSpec(anime, listOf("anime"), listOf("Studio Ghibli"), "TV-14", 24), 1, 12)
+    private val teen = library.series(TitleSpec(anime, listOf("anime"), listOf(themeStudios[0]), "TV-14", 24), 1, 12)
     private val barePg = library.film(TitleSpec(anime, listOf("anime"), emptyList(), "PG", 98))
 
     init {
@@ -61,8 +65,8 @@ class LittleSpiritsPoolTest {
     }
 
     @Test
-    fun aGhibliStudioFilmWithNoCollectionAndAFamilyAnimeTagAreIn() {
-        for (name in listOf(studioFilm, ponocFilm, tagged)) assertTrue(inPool(name), "$name is out")
+    fun aThemeStudioFilmWithNoCollectionAndAFamilyAnimeTagAreIn() {
+        for (name in listOf(studioFilm, secondStudioFilm, tagged)) assertTrue(inPool(name), "$name is out")
         assertTrue(poolIds.isNotEmpty())
     }
 
