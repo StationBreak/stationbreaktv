@@ -69,9 +69,15 @@ class NetworkSecurityConfigChainTest {
         val intermediate = asset("intermediate_e8_by_x2")
         // E8 is the last frozen intermediate X2 signed directly (retired for new issuance, valid until 2027-03-12), and
         // the only X2-signed certificate that doesn't share a subject with a bundled anchor. Once it expires nothing
-        // valid is left to present, so this test ends there. After that no chain test exercises the X2 anchor, only
-        // the pin and key checks in TrustAnchorsTest (CONTRIBUTING.md, "Bundled Let's Encrypt roots").
-        if (Date().after(intermediate.notAfter)) return
+        // valid is left to present. Rather than end quietly then (which left nothing proving the X2 anchor), the test
+        // fails from EXPIRY_WARNING_DAYS before the date, so the owner has to refresh the chain or drop the X2 anchor
+        // on purpose (CONTRIBUTING.md, "Bundled Let's Encrypt roots").
+        val warnFrom = Date(intermediate.notAfter.time - EXPIRY_WARNING_DAYS * MILLIS_PER_DAY)
+        assertTrue(
+            "the frozen E8 intermediate expires ${intermediate.notAfter}: refresh it from a certificate Root X2 still " +
+                "signs, or decide to drop the X2 anchor. Until then nothing proves the X2 anchor on a device.",
+            Date().before(warnFrom),
+        )
         val validated = platformTrust().checkServerTrusted(arrayOf(intermediate), "ECDSA", host)
         assertEquals("E8", commonName(validated.first().subjectX500Principal))
         val last = validated.last()
@@ -98,5 +104,7 @@ class NetworkSecurityConfigChainTest {
 
     private companion object {
         const val MAX_CAUSES = 8
+        const val EXPIRY_WARNING_DAYS = 30L
+        const val MILLIS_PER_DAY = 24L * 60 * 60 * 1000
     }
 }
