@@ -4,6 +4,7 @@
 Run: python3 -I -m unittest discover -s scripts/playback-matrix -p '*_test.py'
 """
 
+import io
 import itertools
 import json
 import os
@@ -12,6 +13,7 @@ import subprocess
 import tempfile
 import time
 import unittest
+from contextlib import redirect_stderr
 from unittest import mock
 
 import run
@@ -460,9 +462,6 @@ class FollowSetupTest(unittest.TestCase):
         self.assertIn("qc-expired", message)
 
     def test_aNotRevokedWarningIsShownOnStderrAndTheRunGoesOn(self):
-        import io
-        from contextlib import redirect_stderr
-
         err = io.StringIO()
         with redirect_stderr(err):
             status, message = run.follow_setup(

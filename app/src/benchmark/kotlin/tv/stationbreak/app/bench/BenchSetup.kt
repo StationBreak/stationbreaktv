@@ -172,16 +172,17 @@ class BenchSetup(
 
     /**
      * The terminal Quick Connect state, or null on timeout. The session is noted the moment the flow hands it over, so
-     * a cancellation or timeout between that and store() (the return from the timeout block is one) cannot orphan its
-     * token on the server: any session not passed on is signed out here.
+     * a cancellation, a timeout or any other failure between that and store() cannot orphan its token on the server:
+     * any session that is not passed on as the result is revoked here.
      */
     private suspend fun awaitQuickConnect(
         address: ServerAddress,
         acknowledgement: CleartextAcknowledgement?,
     ): QuickConnectState? {
         var issued: Session? = null
-        val terminal =
-            try {
+        var terminal: QuickConnectState? = null
+        try {
+            terminal =
                 withTimeoutOrNull(waitLimit) {
                     server
                         .quickConnect(address, acknowledgement)
@@ -190,11 +191,9 @@ class BenchSetup(
                             if (it is QuickConnectState.SignedIn) issued = it.session
                         }.firstOrNull { it !is QuickConnectState.CodeIssued && it !is QuickConnectState.Waiting }
                 }
-            } catch (e: CancellationException) {
-                issued?.let { revoke(it) }
-                throw e
-            }
-        if (terminal !is QuickConnectState.SignedIn) issued?.let { revoke(it) }
+        } finally {
+            if (terminal !is QuickConnectState.SignedIn) issued?.let { revoke(it) }
+        }
         return terminal
     }
 

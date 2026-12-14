@@ -371,9 +371,6 @@ def stream_logcat(serial, pid, deadline):
         time.sleep(min(REATTACH_SECONDS, remaining))
 
 
-REFUSED_START_MARKERS = ("SecurityException", "Permission Denial")
-
-
 def check_started(started):
     """Raises if `am start` said it failed: "Error" on stdout (no such activity), or a refusal on stderr (the OS denied
     the start). Without the second, a refused start would only show as a timeout waiting for a process id."""
@@ -427,6 +424,8 @@ class SetupLine(NamedTuple):
     value: str  # the code, the revoke outcome, or the reason
 
 
+# `am start` stderr that means the OS refused the start (see check_started).
+REFUSED_START_MARKERS = ("SecurityException", "Permission Denial")
 QC_CODE = re.compile(r"^[A-Za-z0-9]{1,16}$")
 REASON = re.compile(r"^[a-z0-9-]{1,40}$")
 

@@ -71,6 +71,20 @@ class BenchSetupRollbackTest : SetupFixture() {
         }
 
     @Test
+    fun anExceptionRightAfterTheSignInWasHandedOverRevokesTheToken() =
+        runTest {
+            approvedSignIn()
+            waiting.afterLastState = { error("boom") }
+
+            val thrown = runCatching { setup.setup("https://media.example.invalid") }.exceptionOrNull()
+
+            assertTrue(thrown is IllegalStateException)
+            assertEquals("SETUP ERROR run-failed", lines.last())
+            assertNull(stored())
+            assertEquals(1, fake.revokeCalls.size)
+        }
+
+    @Test
     fun aRevokeTheServerDoesNotTakeAfterTheCancelWindowIsSaidSo() =
         runTest {
             approvedSignIn()
