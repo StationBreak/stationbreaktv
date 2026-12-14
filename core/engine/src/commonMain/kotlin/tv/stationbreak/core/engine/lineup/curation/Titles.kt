@@ -5,6 +5,7 @@ import tv.stationbreak.core.engine.KidHold
 import tv.stationbreak.core.engine.RatingMap
 import tv.stationbreak.core.engine.lineup.CurationTables
 import tv.stationbreak.core.engine.lineup.NameMatcher
+import tv.stationbreak.core.engine.lineup.TEEN_TAGS
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.RuleItem
 import tv.stationbreak.core.model.RuleSeries
@@ -84,6 +85,19 @@ internal fun Title.hasKidSignal(genres: List<String>): Boolean {
         (animation && (family || rank <= KID_SIGNAL_ANIMATION_MAX_RANK)) ||
         (family && !isSeries)
 }
+
+private val TEEN_TAG_SET: Set<String> = TEEN_TAGS.toSet()
+
+/**
+ * Kid evidence of a title (#1440): made for kids, the #1302 kid signal ([hasKidSignal], given as [kidSignal] when the
+ * caller has it already) or a TV-Y, TV-Y7 or TV-Y7-FV rating ([hasKidRating]). A title tagged adult animation has none
+ * of it: conflicting metadata fails toward adult.
+ */
+internal fun Title.hasKidEvidence(kidSignal: Boolean = hasKidSignal(genres.map(::foldNameAscii))): Boolean =
+    !hasAdultAnimationTag() && (madeForKids || kidSignal || hasKidRating())
+
+/** Teen evidence of a title (#1440): one of the exact [TEEN_TAGS] once folded. No studio or network counts. */
+internal fun Title.hasTeenEvidence(): Boolean = tags.any { foldNameAscii(it) in TEEN_TAG_SET }
 
 internal object Titles {
     /**

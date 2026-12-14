@@ -54,7 +54,8 @@ data class Pool(
  *   snapshot may only not have been listed yet.
  * @property heldOut items that matched a source (for leftovers, were unclaimed), survived the exclusions and were not
  *   in the kids tier ([KidHold.admits]: not made for kids, not kid-rated, or vetoed), on a kids-only channel; and for a
- *   leftovers pool under [PoolPolicy.ExplicitOnly], items not in the Explicit tier. Always 0 under any other policy.
+ *   leftovers pool under [PoolPolicy.ExplicitOnly], items not in the Explicit tier; and for a catch-all leftovers pool
+ *   (`CatchAll`, #1440), items whose title has no evidence of who it is for. Always 0 under any other policy.
  * @property filteredOut items that matched a source, survived the exclusions and the hold, and were dropped by the
  *   rules' `filters` (genres, years, kind), before the ceiling. Always 0 for rules with no filters.
  * @property madeForKidsOut items that matched a source (for leftovers, were unclaimed), survived the exclusions and

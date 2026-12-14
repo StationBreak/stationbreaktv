@@ -193,8 +193,17 @@ class LineupCeilingTest {
     }
 
     @Test
-    fun theGrownUpLeftoversMovedIntoTheFamilyBandAirsTheFamilyTierOnly() {
-        seedYoungAndGrownUp()
+    fun theGrownUpLeftoversMovedIntoTheFamilyBandAirsTheFamilyTierWithKidEvidenceOnly() {
+        // #1440: a catch-all takes a title only with evidence of who it is for; 1 and 2 are family films, 7 is plain.
+        library.seed(
+            movie(1, "Drama", "Family", rating = "PG"),
+            movie(2, "Drama", "Family", rating = "PG"),
+            movie(3, "Drama", rating = "R"),
+            movie(4, "Drama", rating = "TV-MA"),
+            movie(5, "Drama", rating = "PG-13"),
+            movie(6, "Drama", rating = "PG", tags = listOf("nudity")),
+            movie(7, "Drama", rating = "PG"),
+        )
         val moved = leftovers("odds-and-ends", 60, maxRating = null)
         assertEquals(setOf(id(1), id(2)), scheduledPool(lineupOf(moved), moved))
     }

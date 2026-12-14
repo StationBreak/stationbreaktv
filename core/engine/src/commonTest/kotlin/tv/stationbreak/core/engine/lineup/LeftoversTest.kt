@@ -27,7 +27,15 @@ class LeftoversTest {
         val source = ChannelSource.Leftovers("odds-and-ends", "G")
         val odds = LineupChannel(ChannelId("odds"), 199, null, null, ChannelState.On, source, 0L)
         val policy = KidStatus.policyAcrossDaysOf(odds, Lineup(SERVER, idOf(0xB0), 1, 0, true, listOf(odds)))
-        val snap = snapshot(items = listOf(movie(idOf(1), rating = "Approved"), movie(idOf(2), rating = "G")))
+        val kids = listOf("Kids")
+        val snap =
+            snapshot(
+                items =
+                    listOf(
+                        movie(idOf(1), rating = "Approved", genres = kids),
+                        movie(idOf(2), rating = "G", genres = kids),
+                    ),
+            )
         for (ceiling in listOf("G", "PG")) {
             val pool = Leftovers.pool(snap, emptySet(), ceiling, policy)
             assertEquals(listOf(idOf(2)), pool.items.map { it.id }, ceiling)

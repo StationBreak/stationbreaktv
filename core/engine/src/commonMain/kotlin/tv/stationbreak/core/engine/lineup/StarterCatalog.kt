@@ -249,8 +249,13 @@ object StarterCatalog : StarterCatalogView {
      * Version 40 (#1440): no recipe changes. A title tagged `adult animation` has no kid signal (#1302), whatever its
      * genres and rating. After the planner's pick a title rated TV-Y, TV-Y7 or TV-Y7-FV prefers a 1-99 home as one
      * with the kid signal does; G and TV-G do not. No rules format or hold version change.
+     *
+     * Version 41 (#1440): no recipe changes. The catch-alls 33, 66 and 99 take an orphan item only when its title has
+     * kid or teen evidence (`CatchAll`); with none it goes to Odds & Ends (199). A family-legal title with evidence
+     * that airs only on 100+ channels moves off them to the catch-all that takes it. No rules format or hold version
+     * change.
      */
-    const val VERSION = 40
+    const val VERSION = 41
 
     /** The catalog that moved the young bands: a lineup from before it has its numbers moved (`CatalogRenumbering`). */
     const val YOUNG_BANDS_VERSION = 8
