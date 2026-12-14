@@ -459,6 +459,20 @@ class FollowSetupTest(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertIn("qc-expired", message)
 
+    def test_aNotRevokedWarningIsShownOnStderrAndTheRunGoesOn(self):
+        import io
+        from contextlib import redirect_stderr
+
+        err = io.StringIO()
+        with redirect_stderr(err):
+            status, message = run.follow_setup(
+                iter(["QC 123456", "SETUP WARN not-revoked", "SETUP ERROR cancelled"]), "setup", lambda code: None
+            )
+        self.assertEqual(status, 1)
+        self.assertIn("cancelled", message)
+        self.assertIn("could not be revoked", err.getvalue())
+        self.assertIsNone(run.parse_setup_line("SETUP WARN not-revoked", "signout"))
+
     def test_linesThatEndWithoutAnAnswerAreATimeout(self):
         status, message = run.follow_setup(iter(["QC 123456"]), "setup", lambda code: None)
         self.assertEqual(status, 1)

@@ -71,6 +71,20 @@ class BenchSetupRollbackTest : SetupFixture() {
         }
 
     @Test
+    fun aRevokeTheServerDoesNotTakeAfterTheCancelWindowIsSaidSo() =
+        runTest {
+            approvedSignIn()
+            fake.revokeResult = ServerResult.Failure(MediaServerError.Timeout())
+            val job = launch { setup.setup("https://media.example.invalid") }
+            waiting.afterLastState = { job.cancel() }
+
+            job.join()
+
+            assertTrue(lines.toString(), "SETUP WARN not-revoked" in lines)
+            assertEquals("SETUP ERROR cancelled", lines.last())
+        }
+
+    @Test
     fun anExceptionWhileStoringRollsTheSignInBack() =
         runTest {
             approvedSignIn()

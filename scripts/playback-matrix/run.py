@@ -445,6 +445,8 @@ def parse_setup_line(raw, action):
         return SetupLine("error", words[2])
     if len(words) == 2 and words[0] == "ERROR" and REASON.match(words[1]):
         return SetupLine("error", words[1])
+    if action == "setup" and words == ["SETUP", "WARN", "not-revoked"]:
+        return SetupLine("warn", words[2])
     if action == "setup" and words == ["SETUP", "OK"]:
         return SetupLine("ok", "")
     if action == "signout" and words[:2] == ["SIGNOUT", "OK"] and words[2:] in (["revoked"], ["not-revoked"]):
@@ -462,6 +464,8 @@ def follow_setup(lines, action, on_code=print):
             continue
         if parsed.kind == "qc":
             on_code(parsed.value)
+        elif parsed.kind == "warn":
+            print("run.py: a token was issued and could not be revoked; check Dashboard > Devices", file=sys.stderr)
         elif parsed.kind == "error":
             return 1, f"{action} failed: {parsed.value}"
         else:

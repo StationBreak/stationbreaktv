@@ -36,7 +36,8 @@ import kotlin.time.Duration.Companion.minutes
  * screens do, through the same domain calls: `discover` for the address, `quickConnect` for the sign-in,
  * [SessionRepository.save], the server record, and [LibraryDefaults] for the library choice the picker's Done stores
  * when its defaults are accepted (through [LibrarySetup], as the picker does). Every line it emits is one of
- * `QC <code>`, `SETUP OK`, `SETUP ERROR <reason>`, `SIGNOUT OK revoked|not-revoked` or `SIGNOUT ERROR <reason>`.
+ * `QC <code>`, `SETUP OK`, `SETUP ERROR <reason>`, `SETUP WARN not-revoked`, `SIGNOUT OK revoked|not-revoked` or
+ * `SIGNOUT ERROR <reason>`.
  * Reasons are short fixed codes: never an address, a token, a user, a library name or a message that could hold one.
  */
 @Suppress("LongParameterList") // The stores the screens use, one for one, the line sink and the wait limit.
@@ -197,9 +198,11 @@ class BenchSetup(
         return terminal
     }
 
-    // Not cancellable: a caller that is already going away must still get the token revoked.
+    // Not cancellable: a caller that is already going away must still get the token revoked. A revoke the server did
+    // not take leaves the token and device entry behind, so it is said (the run's own answer line follows).
     private suspend fun revoke(session: Session) {
-        withContext(NonCancellable) { sessions.signOut(session) }
+        val outcome = withContext(NonCancellable) { sessions.signOut(session) }
+        if (outcome != RevokeOutcome.Revoked) emit("SETUP WARN not-revoked")
     }
 
     /**
