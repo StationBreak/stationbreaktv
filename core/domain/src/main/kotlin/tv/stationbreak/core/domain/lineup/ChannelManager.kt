@@ -160,7 +160,7 @@ class ChannelManager(
             }
         }
 
-    private fun resultOf(saved: Saved<EditOutcome>?): ChangeResult =
+    private fun resultOf(saved: EditSaved<EditOutcome>?): ChangeResult =
         saved.mapped(
             done = { ChangeResult.Done },
             refused = { ChangeResult.Refused(it.toRefusal()) },
@@ -248,8 +248,8 @@ class ChannelManager(
             }
         return when (saved) {
             null -> ResetResult.NotEditable
-            Saved.Failed, Saved.Invalid -> ResetResult.SaveFailed
-            Saved.Unavailable -> ResetResult.LibrariesUnavailable
+            Saved.Failed -> ResetResult.SaveFailed
+            ResetSaved.Unavailable -> ResetResult.LibrariesUnavailable
             Saved.Denied -> ResetResult.NeedsPro
             is Saved.Ok -> if (saved.value.hasOn()) ResetResult.Chosen else ResetResult.NotChosenYet
         }
@@ -304,7 +304,7 @@ internal enum class Unsaved { NotEditable, SaveFailed, Invalid, Denied }
  * nothing), [refused] with the engine's reason, [other] when it was not made for any other reason. The one mapping of
  * `Saved`, shared by the channel and the builder managers.
  */
-internal inline fun <R> Saved<EditOutcome>?.mapped(
+internal inline fun <R> EditSaved<EditOutcome>?.mapped(
     done: () -> R,
     refused: (EditRefusal) -> R,
     other: (Unsaved) -> R,
@@ -314,11 +314,11 @@ internal inline fun <R> Saved<EditOutcome>?.mapped(
             other(Unsaved.NotEditable)
         }
 
-        Saved.Failed, Saved.Unavailable -> {
+        Saved.Failed -> {
             other(Unsaved.SaveFailed)
         }
 
-        Saved.Invalid -> {
+        EditSaved.Invalid -> {
             other(Unsaved.Invalid)
         }
 

@@ -633,18 +633,19 @@ class LineupService internal constructor(
      * this session published writable, else from the stored one ([startOf]): a lineup planned while the file could
      * not be read is never saved over the real one. Like [refresh] it may set an unreadable or foreign file aside
      * first. An applied edit is saved and then published with a new revision; one that changes nothing, and a
-     * refusal, publish no edit. [Saved.Failed]: the save failed or was rejected. [Saved.Invalid]: the edit would break
-     * the lineup's rules. Null: there is no lineup, or the file may not be written (a newer app's, say). In none of
-     * these, nor in a refusal, is the edit made, though a reconcile with the stored lineup ([reconciled]) may already
-     * have been published, so that memory matches disk. [allowed] is the caller's own check (the Pro lock, #1063), run
-     * in the lock on the lineup the edit would change; false is [Saved.Denied], and nothing is made.
+     * refusal, publish no edit. [Saved.Failed]: the save failed or was rejected. [EditSaved.Invalid]: the edit
+     * would break the lineup's rules. Null: there is no lineup, or the file may not be written (a newer app's,
+     * say). In none of these, nor in a refusal, is the edit made, though a reconcile with the stored lineup
+     * ([reconciled]) may already have been published, so that memory matches disk. [allowed] is the caller's own
+     * check (the Pro lock, #1063), run in the lock on the lineup the edit would change; false is [Saved.Denied],
+     * and nothing is made.
      */
     internal suspend fun edit(
         account: LibraryAccount,
         edit: LineupEdit,
         libraries: Set<ItemId>? = null,
         allowed: (Lineup) -> Boolean = { true },
-    ): Saved<EditOutcome>? {
+    ): EditSaved<EditOutcome>? {
         val owner = ownerOf(account) ?: return null
         val entry = entryOf(owner)
         val savedSeq = savedSeqNow()
@@ -675,7 +676,7 @@ class LineupService internal constructor(
         allowed: (Lineup) -> Boolean,
         savedSeq: SavedSeqs?,
         loaded: Loaded,
-    ): Saved<EditOutcome>? {
+    ): EditSaved<EditOutcome>? {
         val (start, held, lineup) = loaded
         if (!entry.writable || lineup == null) {
             noteWritable(entry)
@@ -691,7 +692,7 @@ class LineupService internal constructor(
 
             outcome == null -> {
                 noteWritable(entry)
-                Saved.Invalid
+                EditSaved.Invalid
             }
 
             // A refusal, or an edit that changes nothing: no save and no new revision (no schedule rebuild).
@@ -775,19 +776,18 @@ class LineupService internal constructor(
      * unreadable or foreign file aside first. The old lineup stays until the new one is
      * planned and saved; the save, the forgetting of what was built from the old one and the publishing then finish
      * even if the caller is cancelled, so the lineup is never left forgotten or half replaced. [Saved.Failed]: the
-     * save failed or was rejected, and nothing changed. [Saved.Unavailable]: the library could not be read, and nothing
-     * changed. Null: the
-     * file may not be written, and nothing changes. [Saved.Denied]: [allowed], the caller's own check (Pro, or a refund
-     * still standing: #1063), asked in the lock just before the save, said no, and nothing changed. Never throws for
-     * stored data; other failures (the planner's, say) propagate, and `ChannelManager` turns them into
-     * `ResetResult.Failed`.
+     * save failed or was rejected, and nothing changed. [ResetSaved.Unavailable]: the library could not be read,
+     * and nothing changed. Null: the file may not be written, and nothing changes. [Saved.Denied]: [allowed], the
+     * caller's own check (Pro, or a refund still standing: #1063), asked in the lock just before the save, said
+     * no, and nothing changed. Never throws for stored data; other failures (the planner's, say) propagate, and
+     * `ChannelManager` turns them into `ResetResult.Failed`.
      */
     @Suppress("TooGenericExceptionCaught") // Any failure to read the library: nothing is written and it is reported.
     internal suspend fun reset(
         account: LibraryAccount,
         libraries: Set<ItemId>,
         allowed: () -> Boolean = { true },
-    ): Saved<Lineup>? {
+    ): ResetSaved<Lineup>? {
         val owner = ownerOf(account) ?: return null
         val entry = entryOf(owner)
         return entry.mutex.withLock {
@@ -804,7 +804,7 @@ class LineupService internal constructor(
                     throw cancelled
                 } catch (_: Exception) {
                     report(LineupEvent.ResetLibrariesUnavailable)
-                    return@withLock Saved.Unavailable
+                    return@withLock ResetSaved.Unavailable
                 }
             // What `edit` reads, so a lineup planned while the file could not be read is never what is kept.
             val previous = reconciled(entry, start)
@@ -2031,21 +2031,32 @@ internal fun upgradeCopyTag(
     return if (toBase || toRepairs) "v$from" else "v$from-to$to"
 }
 
-/** What an edit or reset did at the service: it [Ok], or its save failed ([Failed]) or the edit was invalid. */
+/**
+ * What an edit or reset did at the service: it [Ok], or its save failed ([Failed]) or the caller's check said no
+ * ([Denied]). An [EditSaved] adds [Invalid]; a [ResetSaved] adds [Unavailable]. Each is exhaustive for its own call.
+ */
 internal sealed interface Saved<out T> {
     class Ok<T>(
         val value: T,
-    ) : Saved<T>
+    ) : EditSaved<T>,
+        ResetSaved<T>
 
-    data object Failed : Saved<Nothing>
-
-    data object Invalid : Saved<Nothing>
-
-    /** A reset could not read the library; nothing changed. */
-    data object Unavailable : Saved<Nothing>
+    data object Failed : EditSaved<Nothing>, ResetSaved<Nothing>
 
     /** The caller's own check, asked in the lock, refused the change (the Pro lock, #1063); nothing changed. */
-    data object Denied : Saved<Nothing>
+    data object Denied : EditSaved<Nothing>, ResetSaved<Nothing>
+}
+
+/** What [LineupService.edit] did. */
+internal sealed interface EditSaved<out T> : Saved<T> {
+    /** The edit would break the lineup's rules; nothing changed. */
+    data object Invalid : EditSaved<Nothing>
+}
+
+/** What [LineupService.reset] did. */
+internal sealed interface ResetSaved<out T> : Saved<T> {
+    /** A reset could not read the library; nothing changed. */
+    data object Unavailable : ResetSaved<Nothing>
 }
 
 /**
