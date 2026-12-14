@@ -4,6 +4,7 @@ package tv.stationbreak.core.engine
 import tv.stationbreak.core.model.RuleItem
 import tv.stationbreak.core.model.RuleSeries
 import tv.stationbreak.core.model.studioKey2
+import tv.stationbreak.core.rules.RatingLadder
 
 /**
  * The kid hold (spec 18, "The kid hold"): what a held channel will air. A held channel airs only what is made for
@@ -16,7 +17,8 @@ import tv.stationbreak.core.model.studioKey2
  * ([EpisodeRating.decisive]; ADR-0019 addendum 2026-11-13).
  * `kid-hold-6` (ADR-0028, #576) puts every title in one of four tiers ([RatingTier]) and holds kid channels to the
  * kids tier ([admits]): a kid rating (level ALL or 7 on [RatingMap]) plus made-for-kids evidence, with no veto. A
- * children's rating is no longer evidence on its own; a kids tag is, next to a kid rating.
+ * children's rating is not evidence on its own; a kids tag is, next to a kid rating (`kid-hold-17`, #1440, adds the
+ * young ratings TV-Y, TV-Y7 and TV-Y7-FV as evidence, with the adult animation veto).
  * `kid-hold-7` (ADR-0029) moves titles only up: a family title with a violence-heavy tag or the Horror genre is teen
  * ([RatingTier.FAMILY_VETO_TAGS], [RatingTier.FAMILY_VETO_GENRES]), and a series on the hand-kept bump list
  * ([KidBumpList]) is family, not kids. The kid-studio list is unchanged (TV Tokyo was never on it).
@@ -47,10 +49,14 @@ import tv.stationbreak.core.model.studioKey2
  * `kid-hold-16` (#1391) reads a bare adult-only name (`R18`, `R18+`, `X18+`, `R-18`) as level 7, not unknown, and an
  * adult-only label as Explicit after a country code or local name, in a list on `,` or `;`, and with a descriptor.
  * Stricter only: an unknown that read adult now reads Explicit, which every hold already excluded.
+ * `kid-hold-17` (#1440, ADR-0028 addendum 2026-12-13) reverses the "TV-Y alone" rule of `kid-hold-6`: a TV-Y, TV-Y7 or
+ * TV-Y7-FV decisive rating is made-for-kids evidence on its own ([hasYoungRating]), unless the title is tagged adult
+ * animation or the family veto holds on it (the Horror genre, a violence-heavy tag), so a TV-Y or TV-Y7 title with
+ * no other evidence is kids, not family.
  */
 object KidHold {
     /** The name of this version of the gate lists and the rating table. */
-    const val VERSION_NAME = "kid-hold-16"
+    const val VERSION_NAME = "kid-hold-17"
 
     /**
      * The genres that mean made for children, in their spellings. Family is not one of them. The starter catalog's
@@ -154,6 +160,11 @@ object KidHold {
 
     private const val KID_LEVEL = 1
 
+    /** The tag (a TMDb keyword stored as a Jellyfin tag, folded) that vetoes all kid evidence of a title (#1440). */
+    internal const val ADULT_ANIMATION_TAG = "adult animation"
+
+    private val YOUNG_RATINGS = setOf("TV-Y", "TV-Y7", "TV-Y7-FV")
+
     private val genreSet = NameSet(KIDS_GENRES, IntArray(KIDS_GENRES.size))
     private val studioSet = NameSet(KID_STUDIOS.map(::studioKey2), IntArray(KID_STUDIOS.size))
 
@@ -167,7 +178,9 @@ object KidHold {
      * Whether [entry] is made for children (the evidence of the kids tier): one of its genres is in [KIDS_GENRES], or
      * one of its studios is in [KID_STUDIOS], and so, when [series] is not null, is one of the series'; or it is an
      * animated family title ([isAnimatedFamily]); or one of its or the series' tags is a [KIDS_GENRES] spelling and its
-     * decisive rating is a kid one. A null [series] (a movie, an episode with no series, or one whose series the
+     * decisive rating is a kid one; or its decisive rating is TV-Y, TV-Y7 or TV-Y7-FV ([hasYoungRating]) and neither it
+     * nor its series is tagged adult animation or has a family veto ([RatingTier.familyVeto]: the Horror genre or a
+     * violence-heavy tag). A null [series] (a movie, an episode with no series, or one whose series the
      * snapshot lacks) contributes nothing, so such an episode matches on its own names only.
      */
     fun isMadeForKids(
@@ -187,12 +200,42 @@ object KidHold {
             (
                 (anyMatch(genreSet, entry.foldedTags) || (series != null && anyMatch(genreSet, series.foldedTags))) &&
                     RatingTier.isKidRated(entry, series)
+            ) ||
+            (
+                hasYoungRating(entry, series) &&
+                    !anyAdultAnimationTag(entry.foldedTags, series?.foldedTags.orEmpty()) &&
+                    !RatingTier.familyVeto(entry, series)
             )
 
     /**
-     * Whether [series] is made for children on its own names and rating, by the same lists as [isMadeForKids]: a kids
-     * genre, a kid studio, the animated-family signal on the series alone, or a kids tag next to a kid series rating.
-     * It is not a hold of its own; the curation reads it for the tone of a series (spec 23).
+     * Whether the decisive rating of [entry] ([ceilingRatingOf]: the series' for an episode of a rated series) is
+     * TV-Y, TV-Y7 or TV-Y7-FV once normalised (#1440). G and TV-G, which share the ladder tier of TV-Y, are not.
+     */
+    internal fun hasYoungRating(
+        entry: RuleItem,
+        series: RuleSeries?,
+    ): Boolean = isYoungRating(ceilingRatingOf(entry, series))
+
+    /**
+     * Whether [rating] is TV-Y, TV-Y7 or TV-Y7-FV once tidied as [RatingMap] tidies (a dash variant is `-`) and
+     * normalised ([RatingLadder.normalise]; #1440).
+     */
+    internal fun isYoungRating(rating: String?): Boolean =
+        rating?.let { RatingLadder.normalise(NoiseTidy.tidy(it, anySpace = false)) } in YOUNG_RATINGS
+
+    /**
+     * Whether any tag of the folded [tagLists] (the item's and its series') is [ADULT_ANIMATION_TAG] once tidied
+     * ([NoiseTidy], as [RatingTier] tidies tags, #1088): a no-break space or a doubled space does not hide it. The tag
+     * cancels every kid evidence of the title (#1440): conflicting metadata fails toward adult.
+     */
+    internal fun anyAdultAnimationTag(vararg tagLists: List<String>): Boolean =
+        tagLists.any { tags -> tags.any { NoiseTidy.tidy(it) == ADULT_ANIMATION_TAG } }
+
+    /**
+     * Whether [series] is made for children on its own names and rating: a kids genre, a kid studio, the
+     * animated-family signal on the series alone, or a kids tag next to a kid series rating. It has no young-rating
+     * leg (TV-Y, TV-Y7, TV-Y7-FV as evidence, #1440) and no adult animation veto, intentionally: the curation tone of
+     * a title (`Title.madeForKids`, spec 23) is unchanged by #1440. It is not a hold of its own.
      */
     fun isSeriesMadeForKids(series: RuleSeries): Boolean =
         anyMatch(genreSet, series.foldedGenres) ||

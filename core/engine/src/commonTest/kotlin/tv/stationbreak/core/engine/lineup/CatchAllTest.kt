@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.engine.lineup
 
+import tv.stationbreak.core.engine.KidHold
 import tv.stationbreak.core.engine.PoolPolicy
 import tv.stationbreak.core.engine.RatingTier
 import tv.stationbreak.core.engine.idOf
@@ -45,14 +46,33 @@ class CatchAllTest {
 
     @Test
     fun theFamilyCatchAllTakesOnlyTitlesWithKidEvidence() {
-        assertEquals(setOf(kidRated, kidSignal), pool("PG"), "TV-Y and the kid signal, not the plain PG film")
+        assertEquals(setOf(kidSignal), pool("PG"), "the kid signal, not the plain PG film")
+    }
+
+    // #1440 (d): a TV-Y title with no other evidence is Kids tier, so only Tots' 33 takes it, no grown-up catch-all.
+    @Test
+    fun aTitleWithOnlyAKidRatingIsOnTheTotsCatchAllOnly() {
+        assertEquals(RatingTier.Kids, RatingTier.of(library.items.first { it.item.id == kidRated }, null))
+        assertEquals(setOf(kidRated), pool("PG", PoolPolicy.KidsOnly))
+        for (ceiling in listOf("PG", "TV-14", null)) assertTrue(kidRated !in pool(ceiling), "catch-all $ceiling")
+    }
+
+    // #1440: the Horror cap sends a B-only title to Teen, so no Tots (33 or below) pool or catch-all admits it.
+    @Test
+    fun aHorrorTitleWithOnlyAKidRatingIsOnNoTotsPoolAndLandsInTeen() {
+        val horror = idOf(22)
+        val horrorLibrary = snapshot(items = listOf(movie(horror, rating = "TV-Y", genres = listOf("Horror"))))
+        val entry = horrorLibrary.items.single()
+        assertEquals(RatingTier.Teen, RatingTier.of(entry, null))
+        assertTrue(!KidHold.admits(entry, null))
+        assertEquals(emptyList(), Leftovers.pool(horrorLibrary, emptySet(), "PG", PoolPolicy.KidsOnly).items)
     }
 
     @Test
     fun theTeenCatchAllTakesKidOrTeenEvidenceAtFamilyAndTeenTiers() {
-        val expected = setOf(kidRated, kidSignal, teenTagged, familyTeenTagged, teenKidSignal)
+        val expected = setOf(kidSignal, teenTagged, familyTeenTagged, teenKidSignal)
         assertEquals(expected, pool("TV-14"))
-        assertEquals(expected, pool("TV-14", PoolPolicy.Custom), "as with no kids leftovers on")
+        assertEquals(expected + kidRated, pool("TV-14", PoolPolicy.Custom), "no kids leftovers: no Kids-tier drop")
     }
 
     @Test
@@ -114,8 +134,9 @@ class CatchAllTest {
     @Test
     fun aStrictCatchAllCountsWhatItDropsAsHeldOut() {
         val pool = Leftovers.pool(library, emptySet(), "PG", PoolPolicy.GrownUp)
-        assertEquals(2, pool.items.size)
+        assertEquals(1, pool.items.size)
         assertEquals(3, pool.counts.heldOut, "the plain PG film, the vetoed one and the teen-tagged PG one")
+        assertEquals(1, pool.counts.madeForKidsOut, "the TV-Y film is Kids tier")
     }
 
     @Test
