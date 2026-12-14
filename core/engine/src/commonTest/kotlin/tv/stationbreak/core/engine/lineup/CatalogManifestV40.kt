@@ -5,7 +5,8 @@ package tv.stationbreak.core.engine.lineup
  * The starter catalog as it shipped at version 40 (#1440: a title tagged `adult animation` has no kid signal, and a
  * TV-Y, TV-Y7 or TV-Y7-FV title homes in 1-99 after the pick; no recipe changes). Never edit it: a key or number that
  * shipped here is kept or retired, and any change to what a recipe airs or needs needs a newer catalog version (see
- * `CatalogManifestTest`). Every fingerprint is as in [CATALOG_MANIFEST_V39]. It needs no new rules format or hold version.
+ * `CatalogManifestTest`). Every fingerprint is as in [CATALOG_MANIFEST_V39]. It needs no new rules format or hold
+ * version.
  */
 internal val CATALOG_MANIFEST_V40: CatalogManifest =
     CatalogManifest(
