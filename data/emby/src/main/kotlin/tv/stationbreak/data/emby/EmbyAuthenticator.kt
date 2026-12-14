@@ -75,16 +75,20 @@ internal class EmbyAuthenticator(
         val session =
             Session(stored.userId, stored.token, resolved.server, resolved.address, ack, isAdministrator = false)
         calls.remember(session)
-        return calls.send(session, EmbyEndpoint.get("Users", stored.userId.value)).flatMap { text ->
-            EmbyWire.parse(text, EmbyUserDto.serializer()).flatMap {
-                // The profile must be the stored user's own: the token is not a licence to become someone else.
-                if (it.id == stored.userId.value) {
-                    ServerResult.Success(session.copy(isAdministrator = it.policy?.isAdministrator == true))
-                } else {
-                    ServerResult.Failure(MediaServerError.ServerMismatch())
+        val result =
+            calls.send(session, EmbyEndpoint.get("Users", stored.userId.value)).flatMap { text ->
+                EmbyWire.parse(text, EmbyUserDto.serializer()).flatMap {
+                    // The profile must be the stored user's own: the token is not a licence to become someone else.
+                    if (it.id == stored.userId.value) {
+                        ServerResult.Success(session.copy(isAdministrator = it.policy?.isAdministrator == true))
+                    } else {
+                        ServerResult.Failure(MediaServerError.ServerMismatch())
+                    }
                 }
             }
-        }
+        // A token that did not confirm must not stay bound: its next call is verified against the server again.
+        if (result is ServerResult.Failure) calls.forget(session)
+        return result
     }
 
     private fun sessionFrom(
