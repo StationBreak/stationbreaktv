@@ -17,7 +17,8 @@ import tv.stationbreak.core.rules.RatingLadder
  * ([EpisodeRating.decisive]; ADR-0019 addendum 2026-11-13).
  * `kid-hold-6` (ADR-0028, #576) puts every title in one of four tiers ([RatingTier]) and holds kid channels to the
  * kids tier ([admits]): a kid rating (level ALL or 7 on [RatingMap]) plus made-for-kids evidence, with no veto. A
- * children's rating is no longer evidence on its own; a kids tag is, next to a kid rating.
+ * children's rating is not evidence on its own; a kids tag is, next to a kid rating (`kid-hold-17`, #1440, adds the
+ * young ratings TV-Y, TV-Y7 and TV-Y7-FV as evidence, with the adult animation veto).
  * `kid-hold-7` (ADR-0029) moves titles only up: a family title with a violence-heavy tag or the Horror genre is teen
  * ([RatingTier.FAMILY_VETO_TAGS], [RatingTier.FAMILY_VETO_GENRES]), and a series on the hand-kept bump list
  * ([KidBumpList]) is family, not kids. The kid-studio list is unchanged (TV Tokyo was never on it).
@@ -202,7 +203,7 @@ object KidHold {
             ) ||
             (
                 hasYoungRating(entry, series) &&
-                    !adultAnimationTagged(entry, series) &&
+                    !anyAdultAnimationTag(entry.foldedTags, series?.foldedTags.orEmpty()) &&
                     !RatingTier.familyVeto(entry, series)
             )
 
@@ -223,18 +224,18 @@ object KidHold {
         rating?.let { RatingLadder.normalise(NoiseTidy.tidy(it, anySpace = false)) } in YOUNG_RATINGS
 
     /**
-     * Whether [entry] or its series is tagged [ADULT_ANIMATION_TAG], which cancels every kid evidence of the title
-     * (#1440): conflicting metadata fails toward adult.
+     * Whether any tag of the folded [tagLists] (the item's and its series') is [ADULT_ANIMATION_TAG] once tidied
+     * ([NoiseTidy], as [RatingTier] tidies tags, #1088): a no-break space or a doubled space does not hide it. The tag
+     * cancels every kid evidence of the title (#1440): conflicting metadata fails toward adult.
      */
-    private fun adultAnimationTagged(
-        entry: RuleItem,
-        series: RuleSeries?,
-    ): Boolean = ADULT_ANIMATION_TAG in entry.foldedTags || (series != null && ADULT_ANIMATION_TAG in series.foldedTags)
+    internal fun anyAdultAnimationTag(vararg tagLists: List<String>): Boolean =
+        tagLists.any { tags -> tags.any { NoiseTidy.tidy(it) == ADULT_ANIMATION_TAG } }
 
     /**
-     * Whether [series] is made for children on its own names and rating, by the same lists as [isMadeForKids]: a kids
-     * genre, a kid studio, the animated-family signal on the series alone, or a kids tag next to a kid series rating.
-     * It is not a hold of its own; the curation reads it for the tone of a series (spec 23).
+     * Whether [series] is made for children on its own names and rating: a kids genre, a kid studio, the
+     * animated-family signal on the series alone, or a kids tag next to a kid series rating. It has no young-rating
+     * leg (TV-Y, TV-Y7, TV-Y7-FV as evidence, #1440) and no adult animation veto, intentionally: the curation tone of
+     * a title (`Title.madeForKids`, spec 23) is unchanged by #1440. It is not a hold of its own.
      */
     fun isSeriesMadeForKids(series: RuleSeries): Boolean =
         anyMatch(genreSet, series.foldedGenres) ||

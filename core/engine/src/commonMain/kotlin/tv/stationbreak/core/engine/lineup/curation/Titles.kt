@@ -61,7 +61,7 @@ private fun rankOf(rating: String?): Int = RatingMap.levelOf(rating) ?: UNKNOWN_
 // trigger and made-for-kids rating evidence alike. Conflicting metadata fails toward adult.
 
 /** Whether any tag of the title (its series' and its episodes' included) is `adult animation` once folded (#1440). */
-internal fun Title.hasAdultAnimationTag(): Boolean = tags.any { foldNameAscii(it) == KidHold.ADULT_ANIMATION_TAG }
+internal fun Title.hasAdultAnimationTag(): Boolean = KidHold.anyAdultAnimationTag(tags.map(::foldNameAscii))
 
 /**
  * Whether the title's rating (the series' for a series) is TV-Y, TV-Y7 or TV-Y7-FV once normalised (#1440): not G or

@@ -448,6 +448,28 @@ class KidHoldTest {
         assertTrue(KidHold.isMadeForKids(film("TV-Y7", tags = listOf("animation")), null))
     }
 
+    // #1088: the tag is tidied as every tier tag is, so a no-break space, a doubled space or a tab does not hide it.
+    @Test
+    fun aNoisySpellingOfTheAdultAnimationTagStillCancelsTheRatingEvidence() {
+        for (tag in listOf("adult\u00A0animation", "adult  animation", " Adult\u2009Animation ", "adult\tanimation")) {
+            val tagged = film("TV-Y7", tags = listOf(tag))
+            assertFalse(KidHold.isMadeForKids(tagged, null), tag)
+            assertEquals(RatingTier.Family, RatingTier.of(tagged, null), tag)
+            val episode = episodeOf("")
+            val seriesTagged = show("TV-Y7").copy(tags = listOf(tag))
+            assertFalse(KidHold.isMadeForKids(episode, seriesTagged), "series $tag")
+            assertFalse(KidHold.admits(episode, seriesTagged), "series $tag")
+        }
+    }
+
+    // A B-only title (the rating is its only kid evidence) with Horror is Teen: no Tots (33 or below) takes it.
+    @Test
+    fun aHorrorTitleWithOnlyAChildrensRatingIsTeenAndAdmittedByNoKidChannel() {
+        val horror = film("TV-Y", genres = listOf("Horror"))
+        assertFalse(KidHold.admits(horror, null))
+        assertEquals(RatingTier.Teen, RatingTier.of(horror, null))
+    }
+
     // Other kid evidence is not touched by the cap or the veto: it never was rating evidence.
     @Test
     fun theHorrorCapAndTheVetoLeaveOtherEvidenceAlone() {

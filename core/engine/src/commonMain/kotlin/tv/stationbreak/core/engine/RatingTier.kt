@@ -11,7 +11,11 @@ import tv.stationbreak.core.model.RuleSeries
  * Frozen, with its lists, under `KidHold.VERSION_NAME`.
  */
 enum class RatingTier {
-    /** A kid rating (level ALL or 7) plus made-for-kids evidence (`KidHold.isMadeForKids`), and no veto. */
+    /**
+     * A kid rating (level ALL or 7) plus made-for-kids evidence (`KidHold.isMadeForKids`: a kids genre or studio, the
+     * animated-family signal, a kids tag, or since `kid-hold-17` a TV-Y, TV-Y7 or TV-Y7-FV rating on its own), and no
+     * veto.
+     */
     Kids,
 
     /**

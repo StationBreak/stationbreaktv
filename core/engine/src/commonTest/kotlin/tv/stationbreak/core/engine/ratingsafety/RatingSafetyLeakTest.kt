@@ -278,7 +278,7 @@ class RatingSafetyLeakTest {
     // kid-hold-13 (#987) moves 1632 titles, every one down from adult: the BBFC `U` (bare, Family at most) 265 to
     // family and `12A` 1367 to teen. `FSK 16`, `MA15+` and `gb/15` read 16 and stay adult; no rating of 15 or older
     // moves.
-    // kid-hold-17 (#1440) moves 246 titles from Family to Kids: a TV-Y, TV-Y7 or TV-Y7-FV rating alone. A Horror genre
+    // kid-hold-17 (#1440) moves 246 items from Family to Kids: a TV-Y, TV-Y7 or TV-Y7-FV rating alone. A Horror genre
     // or violence-heavy tag keeps such a title in Teen, so Teen, Adult and Explicit do not move.
     @Test
     fun theSyntheticLibraryTierCounts() {

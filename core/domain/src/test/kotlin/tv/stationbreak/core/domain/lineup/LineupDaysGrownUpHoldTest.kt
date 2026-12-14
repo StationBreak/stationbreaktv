@@ -20,8 +20,8 @@ import kotlin.time.Instant
 
 /**
  * A grown-up starter and the grown-up leftovers drop what is made for kids (ADR-0020, grown-up-hold-4); a custom
- * channel does not. Each test has a TV-Y7 item and a PG item, both matching a genre. Under `kid-hold-6` (ADR-0028) a
- * kid rating alone is family, so the kid items carry a kids tag, which counts next to a kid rating.
+ * channel does not. Each test has a TV-Y7 item and a PG item, both matching a genre. The kid items carry a kids tag
+ * as well as the kid rating.
  */
 class LineupDaysGrownUpHoldTest {
     private val library = CountingLibrary()

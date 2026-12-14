@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.engine.lineup
 
+import tv.stationbreak.core.engine.KidHold
 import tv.stationbreak.core.engine.PoolPolicy
 import tv.stationbreak.core.engine.RatingTier
 import tv.stationbreak.core.engine.idOf
@@ -54,6 +55,17 @@ class CatchAllTest {
         assertEquals(RatingTier.Kids, RatingTier.of(library.items.first { it.item.id == kidRated }, null))
         assertEquals(setOf(kidRated), pool("PG", PoolPolicy.KidsOnly))
         for (ceiling in listOf("PG", "TV-14", null)) assertTrue(kidRated !in pool(ceiling), "catch-all $ceiling")
+    }
+
+    // #1440: the Horror cap sends a B-only title to Teen, so no Tots (33 or below) pool or catch-all admits it.
+    @Test
+    fun aHorrorTitleWithOnlyAKidRatingIsOnNoTotsPoolAndLandsInTeen() {
+        val horror = idOf(22)
+        val horrorLibrary = snapshot(items = listOf(movie(horror, rating = "TV-Y", genres = listOf("Horror"))))
+        val entry = horrorLibrary.items.single()
+        assertEquals(RatingTier.Teen, RatingTier.of(entry, null))
+        assertTrue(!KidHold.admits(entry, null))
+        assertEquals(emptyList(), Leftovers.pool(horrorLibrary, emptySet(), "PG", PoolPolicy.KidsOnly).items)
     }
 
     @Test
