@@ -33,7 +33,7 @@ class CatalogManifestTest {
 
     private fun withFirst(change: (Recipe) -> Recipe) = shipped.map { if (it == first) change(it) else it }
 
-    private fun problems(catalog: StarterCatalogView) = manifestProblems(catalog, CATALOG_MANIFEST_V42)
+    private fun problems(catalog: StarterCatalogView) = manifestProblems(catalog, CATALOG_MANIFEST_V43)
 
     @Test
     fun theShippedCatalogKeepsEveryManifest() {
@@ -84,6 +84,7 @@ class CatalogManifestTest {
         assertEquals(40, CATALOG_MANIFEST_V40.version)
         assertEquals(41, CATALOG_MANIFEST_V41.version)
         assertEquals(42, CATALOG_MANIFEST_V42.version)
+        assertEquals(43, CATALOG_MANIFEST_V43.version)
     }
 
     // Catalog 8 (the young bands, #1002) changes no fingerprint: every recipe of catalog 7 airs what it aired. It moves
@@ -620,30 +621,45 @@ class CatalogManifestTest {
                 shipped + recipeOf("brand-new", 598),
             )
         for (recipes in changed) {
-            assertTrue(problems(catalog(recipes)).isNotEmpty(), "caught at version 43")
-            assertEquals(emptyList(), problems(catalog(recipes, version = 43)), "allowed at version 43")
+            assertTrue(problems(catalog(recipes)).isNotEmpty(), "caught at version 44")
+            assertEquals(emptyList(), problems(catalog(recipes, version = 44)), "allowed at version 44")
         }
         val stricter = StarterCatalog.leftovers.map { if (it.number == 33) it.copy(maxRating = "G") else it }
         assertTrue(problems(catalog(leftovers = stricter)).isNotEmpty())
-        assertEquals(emptyList(), problems(catalog(leftovers = stricter, version = 43)))
+        assertEquals(emptyList(), problems(catalog(leftovers = stricter, version = 44)))
+    }
+
+    // Catalog 43 (#1438) changes only Homeroom: its new sources and filters. Every key, number, band, opt-in flag,
+    // ceiling and leftovers entry, and every other fingerprint, is as it was at 42.
+    @Test
+    fun versionFortyThreeChangesOnlyHomeroom() {
+        assertEquals(CATALOG_MANIFEST_V42.leftovers, CATALOG_MANIFEST_V43.leftovers)
+        assertEquals(CATALOG_MANIFEST_V42.recipes.keys, CATALOG_MANIFEST_V43.recipes.keys)
+        val before = CATALOG_MANIFEST_V42.recipes
+        val after = CATALOG_MANIFEST_V43.recipes
+        for ((key, old) in before) {
+            val now = after.getValue(key)
+            assertEquals(old.copy(fingerprint = now.fingerprint), now, key)
+            assertEquals(key == "homeroom", old.fingerprint != now.fingerprint, key)
+        }
     }
 
     @Test
     fun aShippedKeyStaysAtItsNumberOrIsRetiredWithIt() {
         val moved = withFirst { it.copy(number = it.number + 1) }
-        assertTrue(problems(catalog(moved, version = 43)).isNotEmpty(), "a shipped number never changes")
+        assertTrue(problems(catalog(moved, version = 44)).isNotEmpty(), "a shipped number never changes")
 
         val dropped = shipped.drop(1)
-        assertTrue(problems(catalog(dropped, version = 43)).isNotEmpty(), "dropped without retiring")
-        val keyOnly = catalog(dropped, version = 42, retiredKeys = setOf(first.key))
+        assertTrue(problems(catalog(dropped, version = 44)).isNotEmpty(), "dropped without retiring")
+        val keyOnly = catalog(dropped, version = 43, retiredKeys = setOf(first.key))
         assertTrue(problems(keyOnly).isNotEmpty(), "retired without its number")
-        val retired = catalog(dropped, 43, retiredKeys = setOf(first.key), retiredNumbers = setOf(first.number))
+        val retired = catalog(dropped, 44, retiredKeys = setOf(first.key), retiredNumbers = setOf(first.number))
         assertEquals(emptyList(), problems(retired))
 
         val noLeftovers = StarterCatalog.leftovers.filter { it.number != 199 }
-        assertTrue(problems(catalog(leftovers = noLeftovers, version = 43)).isNotEmpty())
+        assertTrue(problems(catalog(leftovers = noLeftovers, version = 44)).isNotEmpty())
         val movedLeftovers = StarterCatalog.leftovers.map { if (it.number == 199) it.copy(number = 198) else it }
-        assertTrue(problems(catalog(leftovers = movedLeftovers, version = 43)).isNotEmpty())
+        assertTrue(problems(catalog(leftovers = movedLeftovers, version = 44)).isNotEmpty())
     }
 
     private companion object {

@@ -1,7 +1,7 @@
 {
   "description": "A published reference fixture for implementers of the rules format (docs/rules-format.md, \"Verify your client\"). A synthetic library (versions.generator; nothing real) is given to the lineup planner at first setup, and the days of every switched-on channel are built from the lineup it plans. snapshot is the planner's input: items, series and collections as the engine reads them; the library's other kinds (videos, music videos) and every item with no runtime are left out, as the app's own snapshot leaves them out. lineup is what the planner chose: per channel its id, number, source, state and seed (decimal text), and for a starter or custom channel its rules in the exact text RulesWriter writes. A leftovers channel has no rules: its pool is the engine's, from the other channels. days[i] is the broadcast day i of every switched-on channel: the day that holds inputs.nowMs is day 0. A channel's blocks tile [epochStartMs, epochEndMs) and are half-open; a block is {startMs, endMs, itemId, mediaStartOffsetMs} for a program or {startMs, endMs, slate: true}. Every millisecond count is decimal text. A mismatch of versions (catalog, kid hold, grown-up hold, curation) means the files are not comparable.",
   "fixtureFormat": 1,
-  "versions": {"generator": "SyntheticLibrary size 3000 seed 0", "catalog": 42, "rulesFormat": 7, "kidHold": "kid-hold-17", "grownUpHold": "grown-up-hold-18", "curation": "curation-3", "extras": "extras-1"},
+  "versions": {"generator": "SyntheticLibrary size 3000 seed 0", "catalog": 43, "rulesFormat": 7, "kidHold": "kid-hold-17", "grownUpHold": "grown-up-hold-18", "curation": "curation-3", "extras": "extras-1"},
   "inputs": {
     "serverId": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
     "userId": "b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
@@ -9,7 +9,7 @@
     "standardOffsetMinutes": 0,
     "nowMs": "1792411200000",
     "days": 3,
-    "planner": {"current": null, "useMyCollections": true, "withoutCollections": false, "kept": [], "catalog": 42}
+    "planner": {"current": null, "useMyCollections": true, "withoutCollections": false, "kept": [], "catalog": 43}
   },
   "snapshot": {
     "libraryId": "c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0",
@@ -2630,7 +2630,7 @@
   "lineup": {
     "serverId": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
     "userId": "b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
-    "catalogVersion": 42,
+    "catalogVersion": 43,
     "utcOffsetMinutes": 0,
     "finalised": true,
     "useMyCollections": true,
@@ -2918,7 +2918,7 @@
         "shelfReason": "Empty",
         "onSinceMs": "1792411200000",
         "seed": "8871490767753461214",
-        "rules": "{\n  \"formatVersion\": 7,\n  \"name\": \"Homeroom\",\n  \"seed\": \"8871490767753461214\",\n  \"sources\": [\n    {\n      \"type\": \"tag\",\n      \"name\": \"coming of age\"\n    },\n    {\n      \"type\": \"tag\",\n      \"name\": \"high school\"\n    },\n    {\n      \"type\": \"tag\",\n      \"name\": \"teenager\"\n    }\n  ],\n  \"exclusions\": [\n    {\n      \"type\": \"genre\",\n      \"name\": \"Children\"\n    },\n    {\n      \"type\": \"genre\",\n      \"name\": \"Children's\"\n    },\n    {\n      \"type\": \"genre\",\n      \"name\": \"Children’s\"\n    },\n    {\n      \"type\": \"genre\",\n      \"name\": \"Childrens\"\n    },\n    {\n      \"type\": \"genre\",\n      \"name\": \"Kids\"\n    },\n    {\n      \"type\": \"genre\",\n      \"name\": \"Kid\"\n    },\n    {\n      \"type\": \"genre\",\n      \"name\": \"Preschool\"\n    },\n    {\n      \"type\": \"genre\",\n      \"name\": \"Pre-school\"\n    },\n    {\n      \"type\": \"genre\",\n      \"name\": \"Anime\"\n    },\n    {\n      \"type\": \"tag\",\n      \"name\": \"anime\"\n    }\n  ],\n  \"maxRating\": \"TV-14\",\n  \"ordering\": {\n    \"mode\": \"curated\"\n  },\n  \"timing\": {\n    \"alignToGrid\": false,\n    \"broadcastDay\": {\n      \"utcOffsetMinutes\": 0,\n      \"start\": \"06:00\"\n    }\n  }\n}\n",
+        "rules": "{\n  \"formatVersion\": 7,\n  \"name\": \"Homeroom\",\n  \"seed\": \"8871490767753461214\",\n  \"sources\": [\n    {\n      \"type\": \"tag\",\n      \"name\": \"teenager\"\n    },\n    {\n      \"type\": \"tag\",\n      \"name\": \"high school\"\n    },\n    {\n      \"type\": \"tag\",\n      \"name\": \"coming of age\"\n    },\n    {\n      \"type\": \"tag\",\n      \"name\": \"adolescence\"\n    },\n    {\n      \"type\": \"tag\",\n      \"name\": \"teen drama\"\n    },\n    {\n      \"type\": \"tag\",\n      \"name\": \"teenage girl\"\n    },\n    {\n      \"type\": \"tag\",\n      \"name\": \"teenage boy\"\n    },\n    {\n      \"type\": \"tag\",\n      \"name\": \"teenage crush\"\n    },\n    {\n      \"type\": \"tag\",\n      \"name\": \"teen comedy\"\n    },\n    {\n      \"type\": \"tag\",\n      \"name\": \"teenage romance\"\n    },\n    {\n      \"type\": \"tag\",\n      \"name\": \"high school student\"\n    },\n    {\n      \"type\": \"tag\",\n      \"name\": \"school life\"\n    },\n    {\n      \"type\": \"tag\",\n      \"name\": \"high school romance\"\n    },\n    {\n      \"type\": \"tag\",\n      \"name\": \"middle school\"\n    },\n    {\n      \"type\": \"tag\",\n      \"name\": \"lgbt teen\"\n    },\n    {\n      \"type\": \"tag\",\n      \"name\": \"teen superhero\"\n    },\n    {\n      \"type\": \"tag\",\n      \"name\": \"junior high school\"\n    },\n    {\n      \"type\": \"tag\",\n      \"name\": \"teenage love\"\n    },\n    {\n      \"type\": \"tag\",\n      \"name\": \"troubled teen\"\n    },\n    {\n      \"type\": \"tag\",\n      \"name\": \"high school friends\"\n    },\n    {\n      \"type\": \"tag\",\n      \"name\": \"teenage life\"\n    },\n    {\n      \"type\": \"tag\",\n      \"name\": \"teen spy\"\n    },\n    {\n      \"type\": \"tag\",\n      \"name\": \"high school sports\"\n    }\n  ],\n  \"exclusions\": [\n    {\n      \"type\": \"genre\",\n      \"name\": \"Children\"\n    },\n    {\n      \"type\": \"genre\",\n      \"name\": \"Children's\"\n    },\n    {\n      \"type\": \"genre\",\n      \"name\": \"Children’s\"\n    },\n    {\n      \"type\": \"genre\",\n      \"name\": \"Childrens\"\n    },\n    {\n      \"type\": \"genre\",\n      \"name\": \"Kids\"\n    },\n    {\n      \"type\": \"genre\",\n      \"name\": \"Kid\"\n    },\n    {\n      \"type\": \"genre\",\n      \"name\": \"Preschool\"\n    },\n    {\n      \"type\": \"genre\",\n      \"name\": \"Pre-school\"\n    },\n    {\n      \"type\": \"genre\",\n      \"name\": \"Anime\"\n    },\n    {\n      \"type\": \"tag\",\n      \"name\": \"anime\"\n    }\n  ],\n  \"maxRating\": \"TV-14\",\n  \"ordering\": {\n    \"mode\": \"curated\"\n  },\n  \"filters\": {\n    \"genres\": [\n      \"Drama\",\n      \"Soap\",\n      \"Reality\",\n      \"Comedy\"\n    ],\n    \"notGenres\": [\n      \"Animation\",\n      \"Documentary\"\n    ],\n    \"kind\": \"episode\"\n  },\n  \"timing\": {\n    \"alignToGrid\": false,\n    \"broadcastDay\": {\n      \"utcOffsetMinutes\": 0,\n      \"start\": \"06:00\"\n    }\n  }\n}\n",
         "previousRules": null
       },
       {

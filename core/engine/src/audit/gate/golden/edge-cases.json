@@ -43,7 +43,7 @@
     {"key":"starship-sunday","number":57,"ceiling":"PG","policy":"GrownUp","titles":0,"homes":0,"hours":0.0},
     {"key":"prime-time-pals","number":60,"ceiling":"PG","policy":"GrownUp","titles":0,"homes":0,"hours":0.0},
     {"key":"fireside","number":63,"ceiling":"PG","policy":"GrownUp","titles":0,"homes":0,"hours":0.0},
-    {"key":"homeroom","number":70,"ceiling":"TV-14","policy":"GrownUp","titles":1,"homes":1,"hours":0.5},
+    {"key":"homeroom","number":70,"ceiling":"TV-14","policy":"GrownUp","titles":0,"homes":0,"hours":0.0},
     {"key":"mask-and-mantle","number":73,"ceiling":"TV-14","policy":"GrownUp","titles":0,"homes":0,"hours":0.0},
     {"key":"level-up","number":76,"ceiling":"TV-14","policy":"GrownUp","titles":8,"homes":8,"hours":34.1},
     {"key":"popcorn-epic","number":79,"ceiling":"TV-14","policy":"GrownUp","titles":0,"homes":0,"hours":0.0},
@@ -130,7 +130,7 @@
     {"key":"jack-o-lantern-lounge","number":910,"ceiling":null,"policy":"GrownUp","titles":0,"homes":0,"hours":0.0},
     {"key":"leftovers:kids-odds-and-ends","number":33,"ceiling":"PG","policy":"KidsOnly","titles":0,"homes":0,"hours":0.0},
     {"key":"leftovers:family-odds-and-ends","number":66,"ceiling":"PG","policy":"GrownUp","titles":0,"homes":0,"hours":0.0},
-    {"key":"leftovers:teen-odds-and-ends","number":99,"ceiling":"TV-14","policy":"GrownUp","titles":0,"homes":0,"hours":0.0},
+    {"key":"leftovers:teen-odds-and-ends","number":99,"ceiling":"TV-14","policy":"GrownUp","titles":1,"homes":0,"hours":0.5},
     {"key":"leftovers:odds-and-ends","number":199,"ceiling":null,"policy":"GrownUp","titles":8,"homes":0,"hours":10.8}
   ],
   "everything.off": ["after-hours"],

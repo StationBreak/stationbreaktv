@@ -259,8 +259,12 @@ object StarterCatalog : StarterCatalogView {
      * (`KidHold.isMadeForKids`), so such a title is Kids tier unless it is tagged adult animation or the family veto
      * (Horror, a violence-heavy tag) holds on it. Hold versions `kid-hold-17` and `grown-up-hold-18`; no rules format
      * change.
+     *
+     * Version 43 (#1438): Homeroom (70) airs episodes of 23 exact teen tags ([HOMEROOM_TAGS], a subset of [TEEN_TAGS] that fits the rules budget) in Drama, Soap, Reality or
+     * Comedy, never Animation or Documentary, as a short series, with no studio source (MTV is dropped). It was three
+     * tags with no filter. Every other entry is as it was at 42. No rules format or hold version change.
      */
-    const val VERSION = 42
+    const val VERSION = 43
 
     /** The catalog that moved the young bands: a lineup from before it has its numbers moved (`CatalogRenumbering`). */
     const val YOUNG_BANDS_VERSION = 8

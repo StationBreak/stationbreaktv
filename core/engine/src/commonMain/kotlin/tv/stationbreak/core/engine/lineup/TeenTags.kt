@@ -5,7 +5,8 @@ package tv.stationbreak.core.engine.lineup
  * The teen tags: TMDb keywords that Jellyfin's TMDb plugin stores as Tags and that name a teen audience (#1438,
  * #1440). Every entry is folded (ASCII lower case, as every tag match of the curation folds: `foldNameAscii`) and
  * matched exactly against a folded tag, never as a prefix. They are teen evidence for the catch-all channels and the
- * evidence catch-up, and are to be used by the Homeroom recipe (#1438). No studio or network is teen evidence. Frozen
+ * evidence catch-up (all 50). The Homeroom recipe reads only [HOMEROOM_TAGS], a subset that fits the starter rules
+ * budget. No studio or network is teen evidence. Frozen
  * with the catalog that reads it: a change is a catalog bump.
  */
 val TEEN_TAGS: List<String> =
@@ -60,4 +61,36 @@ val TEEN_TAGS: List<String> =
         "adolescence",
         "lgbt teen",
         "troubled teen",
+    )
+
+/**
+ * The sources of Homeroom (70, #1438): 23 of the [TEEN_TAGS], in this order. All 50 do not fit the starter rules
+ * budget (`RecipeResolver.withinBudget` keeps only the leading sources), so Phil chose these 23 (about 3,073 bytes).
+ * Frozen with the catalog that reads it.
+ */
+val HOMEROOM_TAGS: List<String> =
+    listOf(
+        "teenager",
+        "high school",
+        "coming of age",
+        "adolescence",
+        "teen drama",
+        "teenage girl",
+        "teenage boy",
+        "teenage crush",
+        "teen comedy",
+        "teenage romance",
+        "high school student",
+        "school life",
+        "high school romance",
+        "middle school",
+        "lgbt teen",
+        "teen superhero",
+        "junior high school",
+        "teenage love",
+        "troubled teen",
+        "high school friends",
+        "teenage life",
+        "teen spy",
+        "high school sports",
     )

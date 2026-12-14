@@ -449,8 +449,15 @@ private val teenBand: List<Recipe> =
             key = "homeroom",
             name = "Homeroom",
             says = "Lockers, first loves and growing up, one bell at a time.",
-            sources = tags("coming of age", "high school", "teenager"),
+            sources = tags(*HOMEROOM_TAGS.toTypedArray()),
             rating = "TV-14",
+            filters =
+                filters(
+                    genres = listOf("Drama", "Soap", "Reality", "Comedy"),
+                    notGenres = listOf("Animation", "Documentary"),
+                    kind = FilterKind.Episode,
+                ),
+            format = FormatPromise.ShortSeries,
         ),
         recipe(
             Band.Teen,
