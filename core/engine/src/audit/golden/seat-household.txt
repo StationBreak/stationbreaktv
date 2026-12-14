@@ -1,4 +1,4 @@
-LINEUP AUDIT (catalog 42, curation-3, extras-1)
+LINEUP AUDIT (catalog 43, curation-3, extras-1)
 SCOPE: The planner's view: LineupPlanner.plan and the curation, as the planner runs them, on the snapshot after the extras filter. Not a built day: no rating ceilings and no late-on pools (LineupDays.curationChannelOf). What a day airs is out of scope.
 
 LIBRARY: 31104 items, 864 titles (864 series, 0 films)
@@ -14,7 +14,7 @@ TOTALS
     not-airable                        0
     anime-rule                         0
     only-on-shelved-channels           0
-  channels per title: 1 channels: 440 titles, 2 channels: 379 titles, 3 channels: 39 titles, 4 channels: 6 titles
+  channels per title: 1 channels: 440 titles, 2 channels: 376 titles, 3 channels: 39 titles, 4 channels: 9 titles
   titles per channel that is on:
     little-farm                      8
     sing-along-station               8
@@ -39,13 +39,13 @@ TOTALS
     shag-carpet                      8
     neon-decade                      8
     dial-up                          8
-    flip-phone                     648
+    flip-phone                     640
     binge-row                        8
     fresh-cut                        8
-    glass-house                      8
+    glass-house                     11
     game-night                       8
     couch-talk                       8
-    matinee-tears                    8
+    matinee-tears                   11
     sideline                         8
     spoof-central                    8
     date-night                       8
@@ -74,7 +74,7 @@ TOTALS
     deep-space-drift                16
     masala-hour                      8
     one-season-only                  8
-    custom:1                        32
+    custom:1                        40
     leftovers:kids-odds-and-ends     8
     leftovers:family-odds-and-ends    16
     leftovers:teen-odds-and-ends    16
@@ -119,10 +119,10 @@ STARTERS (selection: homed over every candidate; on air: homed over the channels
   flip-phone                    126  on(p)              688  688t 18163.20h 0a score 11000      688t 18163.20h 0a
   binge-row                     130  on(p)                8  8t 211.20h 0a score  8800          8t 211.20h 0a
   fresh-cut                     134  on(p)                8  8t 211.20h 0a score  8800          8t 211.20h 0a
-  glass-house                   138  on(p)                8  8t 211.20h 0a score  8800          8t 211.20h 0a
+  glass-house                   138  on(p)               16  8t 211.20h 0a score  8800          8t 211.20h 0a
   game-night                    142  on(p)                8  8t 211.20h 0a score  8800          8t 211.20h 0a
   couch-talk                    146  on(p)                8  8t 211.20h 0a score  8800          8t 211.20h 0a
-  matinee-tears                 150  on(p)                8  8t 211.20h 0a score  8800          8t 211.20h 0a
+  matinee-tears                 150  on(p)               16  8t 211.20h 0a score  8800          8t 211.20h 0a
   sideline                      154  on(p)                8  8t 211.20h 0a score  8800          8t 211.20h 0a
   spoof-central                 158  on(p)                8  8t 211.20h 0a score  8800          8t 211.20h 0a
   date-night                    162  on(p)                8  8t 211.20h 0a score  8800          8t 211.20h 0a
@@ -229,11 +229,11 @@ OVERLAP: pairs of channels that are on and air the same titles (most hours first
   flip-phone                   spoof-central                8 titles, 211.20h
   flip-phone                   wild-hours                   8 titles, 211.20h
   flip-phone                   wrong-side                   8 titles, 211.20h
-  homeroom                     flip-phone                   8 titles, 211.20h
+  homeroom                     custom:1                     8 titles, 211.20h
   nervous-laughter             big-rumble                   8 titles, 211.20h
   once-upon                    flip-phone                   8 titles, 211.20h
   punchline                    flip-phone                   8 titles, 211.20h
-  ... and 11 more pairs (all in the JSON)
+  ... and 16 more pairs (all in the JSON)
 
 TITLES (scores in points; a term that is zero is left out)
   00000000 Velmami Pefator [series, 36 items, 13.20h]
@@ -709,37 +709,37 @@ TITLES (scores in points; a term that is zero is left out)
   000000b7 Famipe Velolfa [series, 36 items, 26.40h]
     home flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
   000000b8 Zubrator Quintorky [series, 36 items, 26.40h]
-    home homeroom 160.10 = specificity 30.10 tag 70.00 tone 60.00
-    runner-up flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
-    guest spots: flip-phone
+    home homeroom 400.10 = specificity 30.10 genre 160.00 tag 70.00 format 80.00 tone 60.00
+    runner-up glass-house 123.98 = specificity 23.98 genre 40.00 tone 60.00
+    guest spots: glass-house, matinee-tears, custom:1
   000000b9 Renmadar Kyfama [series, 36 items, 26.40h]
-    home homeroom 160.10 = specificity 30.10 tag 70.00 tone 60.00
-    runner-up flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
-    guest spots: flip-phone
+    home homeroom 400.10 = specificity 30.10 genre 160.00 tag 70.00 format 80.00 tone 60.00
+    runner-up glass-house 123.98 = specificity 23.98 genre 40.00 tone 60.00
+    guest spots: glass-house, matinee-tears, custom:1
   000000ba Kyrenzu Braxixi [series, 36 items, 26.40h]
-    home homeroom 160.10 = specificity 30.10 tag 70.00 tone 60.00
-    runner-up flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
-    guest spots: flip-phone
+    home homeroom 400.10 = specificity 30.10 genre 160.00 tag 70.00 format 80.00 tone 60.00
+    runner-up glass-house 123.98 = specificity 23.98 genre 40.00 tone 60.00
+    guest spots: glass-house, matinee-tears, custom:1
   000000bb Olloma Dardartor [series, 36 items, 26.40h]
-    home homeroom 160.10 = specificity 30.10 tag 70.00 tone 60.00
-    runner-up flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
-    guest spots: flip-phone
+    home homeroom 400.10 = specificity 30.10 genre 160.00 tag 70.00 format 80.00 tone 60.00
+    runner-up glass-house 123.98 = specificity 23.98 genre 40.00 tone 60.00
+    guest spots: custom:1
   000000bc Masenvel Renkysen [series, 36 items, 26.40h]
-    home homeroom 160.10 = specificity 30.10 tag 70.00 tone 60.00
-    runner-up flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
-    guest spots: flip-phone
+    home homeroom 400.10 = specificity 30.10 genre 160.00 tag 70.00 format 80.00 tone 60.00
+    runner-up glass-house 123.98 = specificity 23.98 genre 40.00 tone 60.00
+    guest spots: custom:1
   000000bd Peveldar Xivello [series, 36 items, 26.40h]
-    home homeroom 160.10 = specificity 30.10 tag 70.00 tone 60.00
-    runner-up flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
-    guest spots: flip-phone
+    home homeroom 400.10 = specificity 30.10 genre 160.00 tag 70.00 format 80.00 tone 60.00
+    runner-up glass-house 123.98 = specificity 23.98 genre 40.00 tone 60.00
+    guest spots: custom:1
   000000be Xipefa Senfazu [series, 36 items, 26.40h]
-    home homeroom 160.10 = specificity 30.10 tag 70.00 tone 60.00
-    runner-up flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
-    guest spots: flip-phone
+    home homeroom 400.10 = specificity 30.10 genre 160.00 tag 70.00 format 80.00 tone 60.00
+    runner-up glass-house 123.98 = specificity 23.98 genre 40.00 tone 60.00
+    guest spots: custom:1
   000000bf Braolol Zupeky [series, 36 items, 26.40h]
-    home homeroom 160.10 = specificity 30.10 tag 70.00 tone 60.00
-    runner-up flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
-    guest spots: flip-phone
+    home homeroom 400.10 = specificity 30.10 genre 160.00 tag 70.00 format 80.00 tone 60.00
+    runner-up glass-house 123.98 = specificity 23.98 genre 40.00 tone 60.00
+    guest spots: custom:1
   000000c0 Velzubra Pesenpe [series, 36 items, 26.40h]
     home mask-and-mantle 153.98 = specificity 23.98 tag 70.00 tone 60.00
     runner-up flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
@@ -1021,35 +1021,35 @@ TITLES (scores in points; a term that is zero is left out)
   00000127 Farenzu Velxisen [series, 36 items, 26.40h]
     home fresh-cut -59.90 = specificity 30.10 decade -150.00 tone 60.00
   00000128 Zuloma Quindarlo [series, 36 items, 26.40h]
-    home glass-house 200.10 = specificity 30.10 genre 40.00 tag 70.00 tone 60.00
+    home glass-house 193.98 = specificity 23.98 genre 40.00 tag 70.00 tone 60.00
     runner-up flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
     guest spots: flip-phone
   00000129 Rensenvel Kykyzu [series, 36 items, 26.40h]
-    home glass-house 200.10 = specificity 30.10 genre 40.00 tag 70.00 tone 60.00
+    home glass-house 193.98 = specificity 23.98 genre 40.00 tag 70.00 tone 60.00
     runner-up flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
     guest spots: flip-phone
   0000012a Kyveldar Bratorol [series, 36 items, 26.40h]
-    home glass-house 200.10 = specificity 30.10 genre 40.00 tag 70.00 tone 60.00
+    home glass-house 193.98 = specificity 23.98 genre 40.00 tag 70.00 tone 60.00
     runner-up flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
     guest spots: flip-phone
   0000012b Olpefa Darfape [series, 36 items, 26.40h]
-    home glass-house 200.10 = specificity 30.10 genre 40.00 tag 70.00 tone 60.00
+    home glass-house 193.98 = specificity 23.98 genre 40.00 tag 70.00 tone 60.00
     runner-up flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
     guest spots: flip-phone
   0000012c Makyol Renpebra [series, 36 items, 26.40h]
-    home glass-house 200.10 = specificity 30.10 genre 40.00 tag 70.00 tone 60.00
+    home glass-house 193.98 = specificity 23.98 genre 40.00 tag 70.00 tone 60.00
     runner-up flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
     guest spots: flip-phone
   0000012d Pefabra Xisenmi [series, 36 items, 26.40h]
-    home glass-house 200.10 = specificity 30.10 genre 40.00 tag 70.00 tone 60.00
+    home glass-house 193.98 = specificity 23.98 genre 40.00 tag 70.00 tone 60.00
     runner-up flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
     guest spots: flip-phone
   0000012e Xidarsen Senkydar [series, 36 items, 26.40h]
-    home glass-house 200.10 = specificity 30.10 genre 40.00 tag 70.00 tone 60.00
+    home glass-house 193.98 = specificity 23.98 genre 40.00 tag 70.00 tone 60.00
     runner-up flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
     guest spots: flip-phone
   0000012f Bramifa Zuvelfa [series, 36 items, 26.40h]
-    home glass-house 200.10 = specificity 30.10 genre 40.00 tag 70.00 tone 60.00
+    home glass-house 193.98 = specificity 23.98 genre 40.00 tag 70.00 tone 60.00
     runner-up flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
     guest spots: flip-phone
   00000130 Velbraol Peloren [series, 36 items, 26.40h]
@@ -1117,35 +1117,35 @@ TITLES (scores in points; a term that is zero is left out)
     runner-up flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
     guest spots: flip-phone
   00000140 Velvelzu Peolbra [series, 36 items, 26.40h]
-    home matinee-tears 165.10 = specificity 30.10 genre 40.00 tag 35.00 tone 60.00
+    home matinee-tears 158.98 = specificity 23.98 genre 40.00 tag 35.00 tone 60.00
     runner-up flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
     guest spots: flip-phone
   00000141 Torpeol Mimimi [series, 36 items, 26.40h]
-    home matinee-tears 165.10 = specificity 30.10 genre 40.00 tag 35.00 tone 60.00
+    home matinee-tears 158.98 = specificity 23.98 genre 40.00 tag 35.00 tone 60.00
     runner-up flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
     guest spots: flip-phone
   00000142 Mikybra Fazudar [series, 36 items, 26.40h]
-    home matinee-tears 165.10 = specificity 30.10 genre 40.00 tag 35.00 tone 60.00
+    home matinee-tears 158.98 = specificity 23.98 genre 40.00 tag 35.00 tone 60.00
     runner-up flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
     guest spots: flip-phone
   00000143 Senfasen Maxilo [series, 36 items, 26.40h]
-    home matinee-tears 165.10 = specificity 30.10 genre 40.00 tag 35.00 tone 60.00
+    home matinee-tears 158.98 = specificity 23.98 genre 40.00 tag 35.00 tone 60.00
     runner-up flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
     guest spots: flip-phone
   00000144 Dardarfa Torquinren [series, 36 items, 26.40h]
-    home matinee-tears 165.10 = specificity 30.10 genre 40.00 tag 35.00 tone 60.00
+    home matinee-tears 158.98 = specificity 23.98 genre 40.00 tag 35.00 tone 60.00
     runner-up flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
     guest spots: flip-phone
   00000145 Quintorol Loolol [series, 36 items, 26.40h]
-    home matinee-tears 165.10 = specificity 30.10 genre 40.00 tag 35.00 tone 60.00
+    home matinee-tears 158.98 = specificity 23.98 genre 40.00 tag 35.00 tone 60.00
     runner-up flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
     guest spots: flip-phone
   00000146 Loxixi Oltorxi [series, 36 items, 26.40h]
-    home matinee-tears 165.10 = specificity 30.10 genre 40.00 tag 35.00 tone 60.00
+    home matinee-tears 158.98 = specificity 23.98 genre 40.00 tag 35.00 tone 60.00
     runner-up flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
     guest spots: flip-phone
   00000147 Faolmi Velzuvel [series, 36 items, 26.40h]
-    home matinee-tears 165.10 = specificity 30.10 genre 40.00 tag 35.00 tone 60.00
+    home matinee-tears 158.98 = specificity 23.98 genre 40.00 tag 35.00 tone 60.00
     runner-up flip-phone -82.40 = specificity 10.60 decade -150.00 tone 57.00
     guest spots: flip-phone
   00000148 Zuzulo Quinximi [series, 36 items, 26.40h]

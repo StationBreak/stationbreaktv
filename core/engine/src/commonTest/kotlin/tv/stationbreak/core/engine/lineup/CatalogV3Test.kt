@@ -157,14 +157,14 @@ class CatalogV3Test {
         val matinee = recipe("rainy-day-matinee")
         assertNull(matinee.theme?.format, "no format bonus: it would out-home the Popcorn and Toons channels (#1002)")
         assertEquals(FilterKind.Movie, matinee.filters?.kind)
-        for (key in listOf("laugh-track", "satire-desk")) {
+        for (key in listOf("laugh-track", "satire-desk", "homeroom")) {
             val r = recipe(key)
             assertEquals(FormatPromise.ShortSeries, r.theme?.format, key)
             assertEquals(FilterKind.Episode, r.filters?.kind, key)
             assertTrue("Animation" in r.filters?.notGenres.orEmpty(), key)
         }
         val promised = v3.filter { it.theme?.format != null }.map { it.key }.toSet()
-        assertEquals(setOf("laugh-track", "satire-desk"), promised)
+        assertEquals(setOf("laugh-track", "satire-desk", "homeroom"), promised)
     }
 
     @Test
