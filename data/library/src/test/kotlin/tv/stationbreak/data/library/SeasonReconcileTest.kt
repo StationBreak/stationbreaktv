@@ -38,8 +38,6 @@ class SeasonReconcileTest {
         rig.clock.stepMs(60_000)
     }
 
-    private suspend fun members(n: Int) = repository.currentMembers(ALICE, rig.box(n).value).map { it.substringBefore(':') }
-
     private fun seasonCalls() = rig.server.collectionCalls.count { it.kind == CollectionCallKind.Seasons }
 
     @Test
@@ -53,8 +51,8 @@ class SeasonReconcileTest {
             assertEquals(SyncOutcome.Completed, result.outcome)
             assertEquals(false, result.summary.relisted)
             assertEquals(1, result.summary.seasonsEnded)
-            assertEquals(listOf(hexId(1), kept.id.value), members(1).sorted())
-            assertEquals(listOf(hexId(1)), members(2))
+            assertEquals(listOf(hexId(1), kept.id.value), rig.current(1).sorted())
+            assertEquals(listOf(hexId(1)), rig.current(2))
             repository.assertMemberIntervalsSound(ALICE)
         }
 
@@ -66,8 +64,8 @@ class SeasonReconcileTest {
             val result = rig.run()
 
             assertEquals(0, result.summary.seasonsEnded)
-            assertEquals(3, members(1).size)
-            assertEquals(2, members(2).size)
+            assertEquals(3, rig.current(1).size)
+            assertEquals(2, rig.current(2).size)
         }
 
     @Test
