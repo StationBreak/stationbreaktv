@@ -245,8 +245,12 @@ object StarterCatalog : StarterCatalogView {
      * Version 39: no recipe changes. A title with an Adult Swim studio is not made for kids in the curation, even when
      * a kid studio such as Cartoon Network is also listed, so it can enter Cartoons After Dark (516) by its studio
      * instead of homing on Odds & Ends (99). No rules format or hold version change.
+     *
+     * Version 40 (#1440): no recipe changes. A title tagged `adult animation` has no kid signal (#1302), whatever its
+     * genres and rating. After the planner's pick a title rated TV-Y, TV-Y7 or TV-Y7-FV prefers a 1-99 home as one
+     * with the kid signal does; G and TV-G do not. No rules format or hold version change.
      */
-    const val VERSION = 39
+    const val VERSION = 40
 
     /** The catalog that moved the young bands: a lineup from before it has its numbers moved (`CatalogRenumbering`). */
     const val YOUNG_BANDS_VERSION = 8

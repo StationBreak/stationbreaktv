@@ -90,8 +90,8 @@ object Curation {
     const val VERSION_NAME: String = CurationTables.VERSION_NAME
 
     /**
-     * Homes every candidate title onto [channels] (the picked channels: kid-signal titles prefer a 1-99 home) and
-     * gives each channel's stats.
+     * Homes every candidate title onto [channels] (the picked channels: kid-signal and TV-Y-rated titles prefer a
+     * 1-99 home) and gives each channel's stats.
      */
     fun homes(
         snapshot: RuleSnapshot,
@@ -149,7 +149,8 @@ class Curated(
 internal interface Homing {
     /**
      * The homes over [channels], or over every channel when null. Channels it was not built over are ignored.
-     * [afterPick] is for the homes of the picked channels: kid-signal titles prefer a 1-99 home (#1302). The picking
+     * [afterPick] is for the homes of the picked channels: kid-signal and TV-Y-rated titles prefer a 1-99 home (#1302,
+     * #1440), unless tagged adult animation. The picking
      * itself (scoring, choosing the 48) leaves it off.
      */
     fun homes(
@@ -235,13 +236,14 @@ private class CurationRun(
 
     // The best fit among the title's candidate channels, guest-only ones left out while any other fits, and so are
     // anchors that cannot air a quarter of the title (#1153): they stay guest candidates. After the pick a title with
-    // a kid signal first looks for the best fit among the young-band channels (1-99, #1302). With no one left, the rule
+    // a kid signal or a TV-Y, TV-Y7 or TV-Y7-FV rating, and no adult animation tag (#1440), first looks for the best
+    // fit among the young-band channels (1-99, #1302). With no one left, the rule
     // before #1153 stands. Ties go to the lower number: lanes are in number order and only a strictly higher score
     // replaces the best so far.
     private fun placeHome(t: Int) {
         var anyRegular = false
         for (e in titleStart[t] until titleStart[t + 1]) anyRegular = anyRegular || !lanes[entryLane[e]].guestOnly
-        val young = if (afterPick && titles[t].kidSignal) bestHome(t, anyRegular, true, youngOnly = true) else -1
+        val young = if (afterPick && titles[t].youngHoming) bestHome(t, anyRegular, true, youngOnly = true) else -1
         val fit = bestHome(t, anyRegular, true).takeIf { it >= 0 } ?: bestHome(t, anyRegular, false)
         val best = young.takeIf { it >= 0 } ?: fit
         homeLane[t] = if (best < 0) -1 else entryLane[best]

@@ -91,8 +91,9 @@ internal class Library {
         seriesId: CanonicalId,
         genres: List<String>,
         rating: String? = null,
+        tags: List<String> = emptyList(),
     ): ScheduleItem {
-        val ep = episodeOf(idOf(next++), seriesId, rating = rating, genres = genres).lasting(HOUR)
+        val ep = episodeOf(idOf(next++), seriesId, rating = rating, genres = genres, tags = tags).lasting(HOUR)
         items += ep
         byTitle.getValue(seriesId) += ep.item
         return ep.item

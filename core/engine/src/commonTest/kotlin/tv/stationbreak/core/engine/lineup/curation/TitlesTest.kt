@@ -207,6 +207,49 @@ class TitlesTest {
         assertFalse(title.adultAnimation)
     }
 
+    // #1440: the adult animation tag vetoes the kid signal on every leg, folded as tags are; an untagged one keeps it.
+    @Test
+    fun anAdultAnimationTagRemovesTheKidSignalOnEveryLeg() {
+        val legs =
+            listOf(
+                "Kids genre" to Pair("PG", listOf("kids")),
+                "Animation and Family" to Pair("TV-14", listOf("animation", "family")),
+                "Animation at PG" to Pair("PG", listOf("animation")),
+                "Family film" to Pair("PG", listOf("family")),
+            )
+        for ((name, leg) in legs) {
+            val (rating, genres) = leg
+            val plain = titlesOf(listOf(movie(idOf(1), rating = rating, genres = genres))).getValue(idOf(1))
+            assertTrue(plain.hasKidSignal(genres), "control $name")
+            for (tag in listOf("adult animation", "Adult Animation", "ADULT ANIMATION")) {
+                val tagged = movie(idOf(2), rating = rating, genres = genres, tags = listOf("other", tag))
+                assertFalse(titlesOf(listOf(tagged)).getValue(idOf(2)).hasKidSignal(genres), "$name $tag")
+            }
+        }
+    }
+
+    // The fold is ASCII case only: a differently spaced or longer tag is another tag.
+    @Test
+    fun onlyTheExactFoldedTagVetoesTheSignal() {
+        for (tag in listOf("adult  animation", "adult animations", "adult-animation", "animation")) {
+            val film = movie(idOf(1), rating = "PG", genres = listOf("kids"), tags = listOf(tag))
+            assertTrue(titlesOf(listOf(film)).getValue(idOf(1)).hasKidSignal(listOf("kids")), tag)
+        }
+    }
+
+    // #1440: the TV-Y* rating names, normalised; G and TV-G are not among them.
+    @Test
+    fun aKidRatingIsTvYTvY7OrTvY7Fv() {
+        for (rating in listOf("TV-Y", "tv-y7", "TV-Y7-FV", " TV-Y7 ")) {
+            val title = titlesOf(listOf(movie(idOf(1), rating = rating))).getValue(idOf(1))
+            assertTrue(title.hasKidRating(), rating)
+        }
+        for (rating in listOf("G", "TV-G", "PG", "TV-PG", "Approved", "NR", "TV-14")) {
+            assertFalse(titlesOf(listOf(movie(idOf(1), rating = rating))).getValue(idOf(1)).hasKidRating(), rating)
+        }
+        assertFalse(titlesOf(listOf(movie(idOf(1), rating = null))).getValue(idOf(1)).hasKidRating())
+    }
+
     // #1392: adult animation reads the highest known level, series first; an unknown or blank rating is not one.
     @Test
     fun adultAnimationNeedsAKnownAdultLevelSeriesFirst() {
