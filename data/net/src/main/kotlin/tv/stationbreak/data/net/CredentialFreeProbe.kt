@@ -32,6 +32,14 @@ fun interface AddressProbe {
     suspend fun probe(address: ServerAddress): ServerResult<ResolvedServer>
 }
 
+/** What differs per adapter: the endpoint, the largest body read, the body check and the transport error mapping. */
+class ProbeSpec(
+    val endpoint: String,
+    val maxBodyBytes: Int,
+    val check: (String) -> ServerResult<ServerInfo>,
+    val mapError: (error: IOException, secure: Boolean) -> MediaServerError,
+)
+
 /**
  * `GET {base}/{endpoint}`: asks an address who it is, with no credentials of any kind. Each adapter supplies its
  * endpoint, its body check and its error mapping; everything else is shared.
@@ -39,14 +47,11 @@ fun interface AddressProbe {
  * The client is derived from the injected one (`newBuilder()` keeps its trust configuration), speaks only modern TLS or
  * cleartext, and never lets OkHttp follow a redirect itself: this class follows at most [RedirectPolicy.MAX_REDIRECTS],
  * each only if [RedirectPolicy] adopts it, so a redirect can't leave the server it started from. The answer is
- * size-limited to [maxBodyBytes] before [check] parses it.
+ * size-limited to [ProbeSpec.maxBodyBytes] before [ProbeSpec.check] parses it.
  */
 class CredentialFreeProbe(
     source: HttpClientSource,
-    private val endpoint: String,
-    private val maxBodyBytes: Int,
-    private val check: (String) -> ServerResult<ServerInfo>,
-    private val mapError: (error: IOException, secure: Boolean) -> MediaServerError,
+    private val spec: ProbeSpec,
     private val timeouts: ProbeTimeouts = ProbeTimeouts(),
     private val testInterceptors: List<Interceptor> = emptyList(),
     private val io: CoroutineDispatcher = Dispatchers.IO,
@@ -85,7 +90,7 @@ class CredentialFreeProbe(
     ): ServerResult<ResolvedServer> =
         when (val answer = fetch(current)) {
             is Answer.Body -> {
-                when (val checked = check(answer.text)) {
+                when (val checked = spec.check(answer.text)) {
                     is ServerResult.Success -> ServerResult.Success(ResolvedServer(current, checked.value))
                     is ServerResult.Failure -> checked
                 }
@@ -96,7 +101,7 @@ class CredentialFreeProbe(
             }
 
             is Answer.Redirect -> {
-                val decision = answer.target?.let { RedirectPolicy.decide(original, it, endpoint, current) }
+                val decision = answer.target?.let { RedirectPolicy.decide(original, it, spec.endpoint, current) }
                 if (decision is RedirectDecision.Adopt && redirectsLeft > 0) {
                     follow(original, decision.address, redirectsLeft - 1)
                 } else {
@@ -125,7 +130,7 @@ class CredentialFreeProbe(
             address.baseUrl
                 .toHttpUrlOrNull()
                 ?.newBuilder()
-                ?.addPathSegments(endpoint)
+                ?.addPathSegments(spec.endpoint)
                 ?.build()
                 ?: return Answer.Failed(MediaServerError.InvalidAddress())
         val request =
@@ -146,7 +151,7 @@ class CredentialFreeProbe(
                     .use(::read)
             }
         } catch (error: IOException) {
-            Answer.Failed(mapError(error, address.scheme == Scheme.Https))
+            Answer.Failed(spec.mapError(error, address.scheme == Scheme.Https))
         }
     }
 
@@ -164,8 +169,8 @@ class CredentialFreeProbe(
 
     private fun readLimited(response: Response): Answer {
         val source = response.body.source()
-        source.request(maxBodyBytes + 1L)
-        return if (source.buffer.size > maxBodyBytes) {
+        source.request(spec.maxBodyBytes + 1L)
+        return if (source.buffer.size > spec.maxBodyBytes) {
             Answer.Failed(MediaServerError.NotAMediaServer())
         } else {
             Answer.Body(source.buffer.readUtf8())

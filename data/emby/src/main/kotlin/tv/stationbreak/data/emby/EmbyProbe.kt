@@ -10,6 +10,7 @@ import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.data.net.AddressProbe
 import tv.stationbreak.data.net.CredentialFreeProbe
 import tv.stationbreak.data.net.HttpClientSource
+import tv.stationbreak.data.net.ProbeSpec
 import tv.stationbreak.data.net.ProbeTimeouts
 import tv.stationbreak.data.net.TransportErrors
 
@@ -27,10 +28,12 @@ internal class EmbyProbe(
     private val shared =
         CredentialFreeProbe(
             source,
-            ENDPOINT,
-            EmbyProbeChecks.MAX_BODY_BYTES,
-            EmbyProbeChecks::check,
-            { error, secure -> TransportErrors.map(error, secure = secure) },
+            ProbeSpec(
+                ENDPOINT,
+                EmbyProbeChecks.MAX_BODY_BYTES,
+                EmbyProbeChecks::check,
+                { error, secure -> TransportErrors.map(error, secure = secure) },
+            ),
             timeouts,
             testInterceptors,
             io,

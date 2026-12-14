@@ -11,6 +11,7 @@ import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.data.net.AddressProbe
 import tv.stationbreak.data.net.CredentialFreeProbe
 import tv.stationbreak.data.net.HttpClientSource
+import tv.stationbreak.data.net.ProbeSpec
 import tv.stationbreak.data.net.ProbeTimeouts
 
 /**
@@ -33,10 +34,12 @@ internal class ServerProbe(
     private val shared =
         CredentialFreeProbe(
             source,
-            ENDPOINT,
-            ProbeChecks.MAX_BODY_BYTES,
-            ProbeChecks::check,
-            { error, secure -> ErrorMapper.map(error, secure = secure) },
+            ProbeSpec(
+                ENDPOINT,
+                ProbeChecks.MAX_BODY_BYTES,
+                ProbeChecks::check,
+                { error, secure -> ErrorMapper.map(error, secure = secure) },
+            ),
             timeouts,
             testInterceptors,
             io,
