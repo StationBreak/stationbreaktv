@@ -190,11 +190,16 @@ class BenchSetup(
                         }.firstOrNull { it !is QuickConnectState.CodeIssued && it !is QuickConnectState.Waiting }
                 }
             } catch (e: CancellationException) {
-                issued?.let { withContext(NonCancellable) { sessions.signOut(it) } }
+                issued?.let { revoke(it) }
                 throw e
             }
-        if (terminal !is QuickConnectState.SignedIn) issued?.let { sessions.signOut(it) }
+        if (terminal !is QuickConnectState.SignedIn) issued?.let { revoke(it) }
         return terminal
+    }
+
+    // Not cancellable: a caller that is already going away must still get the token revoked.
+    private suspend fun revoke(session: Session) {
+        withContext(NonCancellable) { sessions.signOut(session) }
     }
 
     /**
