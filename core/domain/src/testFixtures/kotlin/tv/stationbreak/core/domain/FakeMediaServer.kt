@@ -62,6 +62,7 @@ class FakeMediaServer : MediaServer {
     var seriesByIdResult: ServerResult<SeriesInfo?> = ServerResult.Failure(MediaServerError.Unknown())
     var collectionsResult: ServerResult<CollectionPage> = ServerResult.Failure(MediaServerError.Unknown())
     var collectionIdsResult: ServerResult<ItemIdPage> = ServerResult.Failure(MediaServerError.Unknown())
+    var seasonIdsResult: ServerResult<ItemIdPage> = ServerResult.Failure(MediaServerError.Unknown())
     var collectionMembersResult: ServerResult<CollectionMemberPage> = ServerResult.Failure(MediaServerError.Unknown())
     var playbackInfoResult: ServerResult<PlaybackInfo> = ServerResult.Failure(MediaServerError.Unknown())
     var stopEncodingResult: ServerResult<Unit> = ServerResult.Success(Unit)
@@ -135,6 +136,9 @@ class FakeMediaServer : MediaServer {
 
     /** The start index and limit of each [collectionIds] call. */
     val collectionIdsCalls = mutableListOf<Pair<Int, Int>>()
+
+    /** The start index and limit of each [seasonIds] call. */
+    val seasonIdsCalls = mutableListOf<Pair<Int, Int>>()
 
     /** The collection, start index and limit of each [collectionMembers] call. */
     val collectionMembersCalls = mutableListOf<Triple<ItemId, Int, Int>>()
@@ -314,6 +318,16 @@ class FakeMediaServer : MediaServer {
         require(startIndex >= 0 && limit in 1..MediaServer.MAX_PAGE_SIZE) { "Bad page request" }
         collectionIdsCalls += startIndex to limit
         return collectionIdsResult
+    }
+
+    override suspend fun seasonIds(
+        session: Session,
+        startIndex: Int,
+        limit: Int,
+    ): ServerResult<ItemIdPage> {
+        require(startIndex >= 0 && limit in 1..MediaServer.MAX_PAGE_SIZE) { "Bad page request" }
+        seasonIdsCalls += startIndex to limit
+        return seasonIdsResult
     }
 
     override suspend fun collectionMembers(

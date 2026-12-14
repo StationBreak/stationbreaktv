@@ -1114,6 +1114,24 @@ class RoomLibraryRepository internal constructor(
         return collectionDao.liveIds(server, user).map(::ItemId)
     }
 
+    /** The IDs of the seasons that are a current member of a collection: what the season reconcile checks. */
+    internal suspend fun currentSeasonMemberIds(account: LibraryAccount): List<ItemId> {
+        val (server, user) = account.keys()
+        return collectionDao.currentSeasonMemberIds(server, user).map(::ItemId)
+    }
+
+    /**
+     * Ends the collection-member rows of the seasons [ids], deleted on the server, as of now. A season has no item row,
+     * so of what [CacheTransactionDao.tombstoneItems] does only its member cascade (ADR-0015) applies.
+     */
+    internal suspend fun supersedeSeasonMembers(
+        account: LibraryAccount,
+        ids: Collection<ItemId>,
+    ) {
+        val (server, user) = account.keys()
+        transactions.tombstoneItems(server, user, ids.map { it.value }, clock.now().toEpochMilliseconds())
+    }
+
     /** The IDs of the account's tombstoned collections: deleted on the server, not yet purged. */
     internal suspend fun tombstonedCollectionIds(account: LibraryAccount): List<ItemId> {
         val (server, user) = account.keys()

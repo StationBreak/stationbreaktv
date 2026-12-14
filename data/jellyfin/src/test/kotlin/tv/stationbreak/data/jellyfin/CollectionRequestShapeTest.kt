@@ -52,6 +52,17 @@ class CollectionRequestShapeTest {
         return jellyfin.requests("/Items").last().url
     }
 
+    private fun seasonIds(
+        startIndex: Int = 0,
+        limit: Int = 50,
+    ): HttpUrl {
+        runBlocking {
+            jellyfin.on("GET", "/Items") { jellyfin.json(empty) }
+            testAdapter().seasonIds(testSession(jellyfin.address), startIndex, limit)
+        }
+        return jellyfin.requests("/Items").last().url
+    }
+
     private fun members(
         startIndex: Int = 0,
         limit: Int = 50,
@@ -65,7 +76,7 @@ class CollectionRequestShapeTest {
 
     private fun HttpUrl.listOf(name: String): List<String> = queryParameter(name).orEmpty().split(',')
 
-    private fun everyCall() = listOf(listing(), ids(), members())
+    private fun everyCall() = listOf(listing(), ids(), seasonIds(), members())
 
     @Test
     fun theBoxSetListingIsRecursiveForBoxSetsWithNoParent() {
@@ -82,6 +93,16 @@ class CollectionRequestShapeTest {
 
         assertEquals("true", url.queryParameter("recursive"))
         assertEquals(listOf("BoxSet"), url.listOf("includeItemTypes"))
+        assertNull(url.queryParameter("parentId"))
+        assertNull(url.queryParameter("minDateLastSaved"))
+    }
+
+    @Test
+    fun theSeasonIdListingIsRecursiveForSeasonsInAnyLibrary() {
+        val url = seasonIds()
+
+        assertEquals("true", url.queryParameter("recursive"))
+        assertEquals(listOf("Season"), url.listOf("includeItemTypes"))
         assertNull(url.queryParameter("parentId"))
         assertNull(url.queryParameter("minDateLastSaved"))
     }

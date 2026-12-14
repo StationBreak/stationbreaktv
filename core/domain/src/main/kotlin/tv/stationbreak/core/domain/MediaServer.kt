@@ -256,6 +256,18 @@ interface MediaServer {
     ): ServerResult<ItemIdPage>
 
     /**
+     * One page of the IDs of every season the account can see, in any library, with nothing else, for finding the
+     * seasons the server no longer has (a deleted season is never tombstoned, so a collection member that is one can
+     * only be found gone this way). Paging and the total count work as for [libraryItemIds], and the argument rules
+     * are the same.
+     */
+    suspend fun seasonIds(
+        session: Session,
+        startIndex: Int,
+        limit: Int,
+    ): ServerResult<ItemIdPage>
+
+    /**
      * One page of the direct members of [collection] (`ParentId`, never recursive: a recursive call would flatten
      * nested collections), each as its ID and kind. Images and user data are not asked for. Paging, the stable order,
      * the total count on the first page only and the argument rules are those of [libraryItems]. Throws
