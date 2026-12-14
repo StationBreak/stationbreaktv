@@ -32,6 +32,11 @@ import kotlin.time.TimeSource
  * takes the server's direct stream (or a transcode) instead. The app passes the device's budget
  * ([Mp4HeaderCost.budgetFor]); the default, [Mp4HeaderCost.NO_GUARD], refuses nothing, so the route never depends on
  * the heap of the JVM a test runs in.
+ *
+ * [capabilities] is called on the caller's thread by [resolve], and so by `TuneController.tune`. The app's supplier
+ * (`DeviceCapabilitiesCache.get`) runs the slow device probe on its first call, which `StationBreakApp` makes off the
+ * main thread at start; after that it is a read. A resolver built over a supplier that is not warmed must not be
+ * called on the main thread.
  */
 @Suppress("TooManyFunctions") // The resolve calls and the per-source decisions; the pure helpers are below.
 class PlaybackResolver(
