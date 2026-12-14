@@ -35,6 +35,7 @@ import tv.stationbreak.data.net.AddressParser
 import tv.stationbreak.data.net.ClientFactory
 import tv.stationbreak.data.net.HttpClientSource
 import tv.stationbreak.data.net.ProbeTimeouts
+import tv.stationbreak.data.net.SchemeResolver
 import tv.stationbreak.data.net.trust.PinRegistry
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -75,7 +76,7 @@ class EmbyMediaServer internal constructor(
     private val notYet = ServerResult.Failure(MediaServerError.NotAMediaServer())
 
     private val probe = EmbyProbe(source, tuning.timeouts, tuning.testInterceptors)
-    private val schemes = EmbySchemeResolver(probe)
+    private val schemes = SchemeResolver(probe)
     private val clients =
         ClientFactory(source, EmbyAuthInterceptor(EmbyAuthHeaders(identity)), tuning.timeouts, tuning.testInterceptors)
     private val transport = EmbyTransport(clients, deviceIds)
