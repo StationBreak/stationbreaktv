@@ -224,7 +224,13 @@ internal class SelectionRepairLanesTest {
     private val control: Pair<Int, CanonicalId> by lazy {
         val library = seededLibrary(untickScenario.libs)
         val steps = runWith(untickScenario, planningDispatcher(RepairConfig(planThreads = 1)), library)
-        library.currentIdsSizes.max() to tailItems(steps.last()).minBy { it.value }
+        // The victim is a tail program with a row of its own (a film or an episode, not a series), and the highest one:
+        // the lowest can be an item that also airs on the days already pinned, which the walk's own read has asked
+        // about and keeps the answer of (only the early read's answers are primed, and dropped), so the home rule
+        // (#1462) moving one title was enough to make it the victim and the test miss.
+        val tail = tailItems(steps.last())
+        val rows = runBlocking { library.delegate.currentIds(ACCOUNT, tail) }
+        library.currentIdsSizes.max() to rows.maxBy { it.value }
     }
 
     @Test
