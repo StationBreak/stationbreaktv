@@ -69,7 +69,7 @@ class SeasonReconcileTest {
         }
 
     @Test
-    fun anEmptySeasonListingWhileSeasonMembersAreStoredIsSuspectAndChangesNothing() =
+    fun anEmptySeasonListingWhileSeasonMembersAreStoredIsSkippedAndDoesNotHoldBackThePass() =
         runBlocking {
             seed()
             val before = repository.collectionMembers(ALICE)
@@ -77,7 +77,8 @@ class SeasonReconcileTest {
 
             val result = rig.run()
 
-            assertEquals(SyncOutcome.Failed(SyncFailure.Suspect), result.outcome)
+            assertEquals(SyncOutcome.Completed, result.outcome)
+            assertEquals(1, result.summary.seasonsSkipped)
             assertEquals(before, repository.collectionMembers(ALICE))
         }
 
@@ -103,7 +104,7 @@ class SeasonReconcileTest {
         }
 
     @Test
-    fun aFailedSeasonListingStopsThePassAndChangesNothing() =
+    fun aFailedSeasonListingIsSkippedAndChangesNothing() =
         runBlocking {
             seed()
             val before = repository.collectionMembers(ALICE)
@@ -114,8 +115,38 @@ class SeasonReconcileTest {
 
             val result = rig.run()
 
-            assertEquals(SyncOutcome.Failed(SyncFailure.Server), result.outcome)
+            assertEquals(SyncOutcome.Completed, result.outcome)
+            assertEquals(1, result.summary.seasonsSkipped)
             assertEquals(before, repository.collectionMembers(ALICE))
+        }
+
+    @Test
+    fun anExpiredSessionOnTheSeasonListingStopsThePass() =
+        runBlocking {
+            seed()
+            rig.server.respondToCollections = { call ->
+                MediaServerError.SessionExpired().takeIf { call.kind == CollectionCallKind.Seasons }
+            }
+
+            assertEquals(SyncOutcome.Failed(SyncFailure.SessionExpired), rig.run().outcome)
+        }
+
+    @Test
+    fun serverIdsInAnotherSpellingMatchTheStoredOnesAndOverManyPages() =
+        runBlocking {
+            val paged = CollectionRig(pageSize = 1)
+            paged.serve(1, *paged.movies(1), kept, deleted)
+            assertEquals(SyncOutcome.Completed, paged.run().outcome)
+            paged.age()
+            paged.clock.stepMs(60_000)
+            val hex = kept.id.value
+            val dashed = listOf(0..7, 8..11, 12..15, 16..19, 20..31).joinToString("-") { hex.slice(it) }
+            paged.source.seasons = listOf(ItemId(dashed.uppercase()), ItemId("not-an-id"))
+
+            val result = paged.run()
+
+            assertEquals(1, result.summary.seasonsEnded)
+            assertEquals(listOf(hexId(1), kept.id.value), paged.current(1).sorted())
         }
 
     @Test

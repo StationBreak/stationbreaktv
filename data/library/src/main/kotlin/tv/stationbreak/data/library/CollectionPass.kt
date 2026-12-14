@@ -30,6 +30,7 @@ internal data class CollectionSummary(
     val unchanged: Int = 0,
     val tombstoned: Int = 0,
     val seasonsEnded: Int = 0,
+    val seasonsSkipped: Int = 0,
     val skippedNested: Int = 0,
     val skippedOther: Int = 0,
     val skippedIds: Int = 0,
@@ -246,22 +247,32 @@ internal class CollectionPass(
         // Seasons have no row to tombstone, so a deleted season stays a collection member until its BoxSet is re-read.
         // This ends those member rows (the cascade a deleted item gets) by comparing the seasons that are members with
         // the server's season listing, under the guards the BoxSet listing has. A cache with no season member reads
-        // nothing. Null when it is done, else why the pass stops (#291).
+        // nothing. A listing that fails or is suspect (empty while seasons are stored, as after the last TV library is
+        // removed) is skipped and counted, not a failed pass: the full re-list still removes those members, and a
+        // reconcile that cannot decide must not hold the cursor back. An auth or transport failure stops the pass
+        // (#291).
         private suspend fun reconcileSeasons(): SyncOutcome? {
             val live = repository.currentSeasonMemberIds(account).toSet()
             if (live.isEmpty()) return null
             val ids =
                 when (val read = readSeasonIds()) {
-                    is Read.Stopped -> return read.outcome
+                    is Read.Stopped -> return skipSeasons(read.outcome)
                     is Read.Complete -> read.items.toSet()
                 }
             val gone =
                 when (val decided = decideGone(live, ids, ::readSeasonIds)) {
-                    is Gone.Stopped -> return decided.outcome
+                    is Gone.Stopped -> return skipSeasons(decided.outcome)
                     is Gone.Ids -> decided.ids
                 }
             if (gone.isNotEmpty()) repository.supersedeSeasonMembers(account, gone)
             summary = summary.copy(seasonsEnded = gone.size)
+            return null
+        }
+
+        private fun skipSeasons(outcome: SyncOutcome): SyncOutcome? {
+            val failure = (outcome as? SyncOutcome.Failed)?.failure
+            if (failure != SyncFailure.Server && failure != SyncFailure.Suspect) return outcome
+            summary = summary.copy(seasonsSkipped = summary.seasonsSkipped + 1)
             return null
         }
 
