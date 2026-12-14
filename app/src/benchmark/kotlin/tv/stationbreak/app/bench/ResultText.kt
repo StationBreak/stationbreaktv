@@ -35,7 +35,11 @@ internal fun describeAudio(stream: MediaStreamInfo): String =
  * or path) and channels the renderer was given, and the channels the sink opened with. "?" is a value not known.
  */
 internal fun describeDelivered(delivered: PlayerEvent.AudioDelivered): String {
-    val codec = delivered.mime?.substringAfter('/')?.lowercase()?.replace('.', '-') ?: "?"
+    val codec =
+        delivered.mime
+            ?.substringAfter('/')
+            ?.lowercase()
+            ?.replace('.', '-') ?: "?"
     val input = delivered.channels?.let { "${it}ch" } ?: "?"
     val sink = delivered.sinkChannels?.let { "${it}ch" } ?: "?"
     return "$codec $input (sink $sink)"
