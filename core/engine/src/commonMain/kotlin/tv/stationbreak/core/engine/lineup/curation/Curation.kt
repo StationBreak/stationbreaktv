@@ -241,7 +241,7 @@ private class CurationRun(
     private fun placeHome(t: Int) {
         var anyRegular = false
         for (e in titleStart[t] until titleStart[t + 1]) anyRegular = anyRegular || !lanes[entryLane[e]].guestOnly
-        val young = if (afterPick && titles[t].kidSignal) bestHome(t, anyRegular, true, youngOnly = true) else -1
+        val young = if (afterPick && titles[t].youngHoming) bestHome(t, anyRegular, true, youngOnly = true) else -1
         val fit = bestHome(t, anyRegular, true).takeIf { it >= 0 } ?: bestHome(t, anyRegular, false)
         val best = young.takeIf { it >= 0 } ?: fit
         homeLane[t] = if (best < 0) -1 else entryLane[best]

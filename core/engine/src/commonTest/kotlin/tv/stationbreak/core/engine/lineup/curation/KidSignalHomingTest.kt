@@ -166,4 +166,46 @@ class KidSignalHomingTest {
             assertEquals(x.adult.id, Curation.homes(x.snapshot, x.all).homeOf(title), "$name title $title")
         }
     }
+
+    // #1440 H4: a TV-Y, TV-Y7 or TV-Y7-FV title homes young after the pick with no kid signal; G and TV-G do not.
+    @Test
+    fun afterThePickAKidRatedTitleWithNoSignalHomesOnTheYoungChannel() {
+        for (rating in listOf("TV-Y", "TV-Y7", "TV-Y7-FV")) {
+            val title = show(rating, "Comedy", "Fantasy")
+            assertFalse(signalOf(title), rating)
+            val x = Fit(lib, title)
+            assertEquals(x.adult.id, Curation.homing(x.snapshot, x.all).homes(null).homeOf(title), "planner $rating")
+            assertEquals(x.young.id, Curation.homes(x.snapshot, x.all).homeOf(title), "after the pick $rating")
+        }
+    }
+
+    @Test
+    fun aGOrTvGTitleDoesNotGetThePreference() {
+        for (rating in listOf("G", "TV-G")) {
+            val title = film(rating, "Comedy", "Fantasy")
+            val x = Fit(lib, title)
+            assertEquals(x.adult.id, Curation.homes(x.snapshot, x.all).homeOf(title), rating)
+        }
+    }
+
+    // The veto removes only the #1302 signal: a kid rating is its own trigger.
+    @Test
+    fun anAdultAnimationTagVetoesTheSignalButNotTheKidRating() {
+        val familyFilm = listOf("Comedy", "Fantasy", "Family")
+        val signalOnly = lib.film(genres = familyFilm, rating = "PG", tags = listOf("adult animation"))
+        val rated = lib.show(2, genres = listOf("Comedy", "Fantasy"), rating = "TV-Y", tags = listOf("Adult Animation"))
+        assertFalse(signalOf(signalOnly))
+        val vetoed = Fit(lib, signalOnly)
+        assertEquals(vetoed.adult.id, Curation.homes(vetoed.snapshot, vetoed.all).homeOf(signalOnly))
+        val kept = Fit(lib, rated)
+        assertEquals(kept.young.id, Curation.homes(kept.snapshot, kept.all).homeOf(rated))
+    }
+
+    @Test
+    fun thePlannerPickIsUnaffectedByAKidRating() {
+        val title = show("TV-Y7", "Comedy", "Fantasy")
+        val x = Fit(lib, title)
+        val picked = Curation.homing(x.snapshot, x.all).homes(null, afterPick = false)
+        assertEquals(x.adult.id, picked.homeOf(title))
+    }
 }
