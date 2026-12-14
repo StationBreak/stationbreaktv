@@ -275,8 +275,7 @@ private class CurationRun(
     // before #1153 stands. Ties go to the lower number: lanes are in number order and only a strictly higher score
     // replaces the best so far.
     private fun placeHome(t: Int) {
-        var anyRegular = false
-        for (e in titleStart[t] until titleStart[t + 1]) anyRegular = anyRegular || !lanes[entryLane[e]].guestOnly
+        val anyRegular = anyRegular(t)
         val young = if (afterPick && titles[t].youngHoming) bestHome(t, anyRegular, true, youngOnly = true) else -1
         val fit = bestHome(t, anyRegular, true).takeIf { it >= 0 } ?: bestHome(t, anyRegular, false)
         val best = withEnoughShare(t, young.takeIf { it >= 0 } ?: fit)
@@ -293,17 +292,13 @@ private class CurationRun(
         chosen: Int,
     ): Int {
         if (chosen < 0 || hasEnoughShare(t, chosen)) return chosen
-        val young = lanes[entryLane[chosen]].channel.inYoungBand
-        var anyRegular = false
-        for (e in titleStart[t] until titleStart[t + 1]) anyRegular = anyRegular || !lanes[entryLane[e]].guestOnly
-        var best = -1
-        for (e in titleStart[t] until titleStart[t + 1]) {
-            val lane = lanes[entryLane[e]]
-            val short = lane.anchor[entryPos[e]] && lane.ms[entryPos[e]] * ANCHOR_SHARE_DEN < built.titleMs[t]
-            val eligible = (!anyRegular || !lane.guestOnly) && !short && lane.channel.inYoungBand == young
-            if (eligible && hasEnoughShare(t, e) && (best < 0 || entryScore[e] > entryScore[best])) best = e
-        }
-        return if (best >= 0) best else chosen
+        val band = lanes[entryLane[chosen]].channel.inYoungBand
+        return bestHome(t, anyRegular(t), true, band = band, enoughShare = true).takeIf { it >= 0 } ?: chosen
+    }
+
+    private fun anyRegular(t: Int): Boolean {
+        for (e in titleStart[t] until titleStart[t + 1]) if (!lanes[entryLane[e]].guestOnly) return true
+        return false
     }
 
     private fun hasEnoughShare(
@@ -316,13 +311,17 @@ private class CurationRun(
         anyRegular: Boolean,
         shareRule: Boolean,
         youngOnly: Boolean = false,
+        band: Boolean? = null,
+        enoughShare: Boolean = false,
     ): Int {
         var best = -1
         for (e in titleStart[t] until titleStart[t + 1]) {
             val lane = lanes[entryLane[e]]
             val short = shareRule && lane.anchor[entryPos[e]] && lane.ms[entryPos[e]] * ANCHOR_SHARE_DEN < built.titleMs[t]
             val young = !youngOnly || lane.channel.inYoungBand
-            val eligible = (!anyRegular || !lane.guestOnly) && !short && young
+            val inBand = band == null || lane.channel.inYoungBand == band
+            val shareOk = !enoughShare || hasEnoughShare(t, e)
+            val eligible = (!anyRegular || !lane.guestOnly) && !short && young && inBand && shareOk
             if (eligible && (best < 0 || entryScore[e] > entryScore[best])) best = e
         }
         return best
