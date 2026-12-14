@@ -202,9 +202,9 @@ add one):
 
 `NetworkSecurityConfigChainTest` exercises the X2 anchor with a frozen Let's Encrypt intermediate that Root X2 signed
 (E8, valid until 2027-03-12); the cross-signed Root YE test says nothing about X2, because a certificate that shares
-its subject and key with a bundled anchor is that anchor. After that date the test ends early and no chain test
-exercises the X2 anchor any more: only the fingerprint pin and the key and signature checks in `TrustAnchorsTest`
-remain. Before it expires, refresh the frozen chain from a certificate X2 still signs, or decide to drop the X2 anchor.
+its subject and key with a bundled anchor is that anchor. The test fails from 30 days before that date (and after it),
+so it cannot be forgotten: refresh the frozen chain from a certificate X2 still signs, or decide to drop the X2 anchor.
+Without a chain test, only the fingerprint pin and the key and signature checks in `TrustAnchorsTest` remain.
 
 A bundled root also comes out, not only gets refreshed, when it is distrusted: if a root program (Mozilla, Chrome,
 Apple, Microsoft) or the CA announces a distrusted or compromised root, a mis-issuance involving it, or a key
