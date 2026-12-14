@@ -264,8 +264,12 @@ object StarterCatalog : StarterCatalogView {
      * that fits the rules budget) in Drama, Soap, Reality or Comedy, never Animation or Documentary, as a short series,
      * with no studio source (MTV is dropped). It was three tags with no filter. Every other entry is as it was at 42.
      * No rules format or hold version change.
+     *
+     * Version 44 (#1439): a new Teen channel, Sunday Funnies (88): episodes of Animation and Comedy up to TV-14 as a
+     * short series, with an Adult Swim studio excluded. Every other entry is as it was at 43. No rules format or hold
+     * version change.
      */
-    const val VERSION = 43
+    const val VERSION = 44
 
     /** The catalog that moved the young bands: a lineup from before it has its numbers moved (`CatalogRenumbering`). */
     const val YOUNG_BANDS_VERSION = 8

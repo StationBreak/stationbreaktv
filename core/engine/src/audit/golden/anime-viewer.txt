@@ -1,4 +1,4 @@
-LINEUP AUDIT (catalog 43, curation-3, extras-1)
+LINEUP AUDIT (catalog 44, curation-3, extras-1)
 SCOPE: The planner's view: LineupPlanner.plan and the curation, as the planner runs them, on the snapshot after the extras filter. Not a built day: no rating ceilings and no late-on pools (LineupDays.curationChannelOf). What a day airs is out of scope.
 
 LIBRARY: 2194 items, 80 titles (52 series, 28 films)
@@ -56,6 +56,7 @@ STARTERS (selection: homed over every candidate; on air: homed over the channels
   level-up                       76  on(p)               58  38t 537.92h 0a score 11000         38t 537.92h 0a
   popcorn-epic                   79  off    Empty         0  0t 0.00h 0a score     0 THIN       -
   nervous-laughter               82  off    Empty         0  0t 0.00h 0a score     0 THIN       -
+  sunday-funnies                 88  off    Empty         0  0t 0.00h 0a score     0 THIN       -
   laugh-track                   102  off    Empty         0  0t 0.00h 0a score     0 THIN       -
   punchline                     106  off    Empty         0  0t 0.00h 0a score     0 THIN       -
   rabbit-ears                   110  off    Empty         0  0t 0.00h 0a score     0 THIN       -

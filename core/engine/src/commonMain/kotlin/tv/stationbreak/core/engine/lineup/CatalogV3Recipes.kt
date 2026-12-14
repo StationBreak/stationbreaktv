@@ -497,6 +497,21 @@ private val teenBand: List<Recipe> =
             sources = genres("Horror"),
             rating = "TV-14",
         ),
+        // Catalog 44 (#1439): animated comedy for grown-ups short of TV-MA. Episodes of Animation and Comedy up to
+        // TV-14; an Adult Swim studio (an exact name under the studio fold, as a rules exclusion) stays out. The Kids
+        // tier and anime stay off a teen recipe through `recipe`'s exclusions and the grown-up pool.
+        recipe(
+            Band.Teen,
+            n = 88,
+            key = "sunday-funnies",
+            name = "Sunday Funnies",
+            says = "Cartoon families, deadpan dads and animated mischief, no kids allowed.",
+            sources = genres("Animation"),
+            rating = "TV-14",
+            filters = filters(genres = listOf("Comedy"), kind = FilterKind.Episode),
+            format = FormatPromise.ShortSeries,
+            alsoOut = listOf(Source.Studio("Adult Swim")),
+        ),
     )
 
 /**
