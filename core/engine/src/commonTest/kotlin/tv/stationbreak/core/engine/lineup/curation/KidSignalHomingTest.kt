@@ -188,17 +188,39 @@ class KidSignalHomingTest {
         }
     }
 
-    // The veto removes only the #1302 signal: a kid rating is its own trigger.
+    // #1440: the veto cancels all kid evidence for homing, the TV-Y* rating trigger included (conflict fails adult).
     @Test
-    fun anAdultAnimationTagVetoesTheSignalButNotTheKidRating() {
+    fun anAdultAnimationTagCancelsTheSignalAndTheKidRating() {
         val familyFilm = listOf("Comedy", "Fantasy", "Family")
         val signalOnly = lib.film(genres = familyFilm, rating = "PG", tags = listOf("adult animation"))
-        val rated = lib.show(2, genres = listOf("Comedy", "Fantasy"), rating = "TV-Y", tags = listOf("Adult Animation"))
         assertFalse(signalOf(signalOnly))
         val vetoed = Fit(lib, signalOnly)
         assertEquals(vetoed.adult.id, Curation.homes(vetoed.snapshot, vetoed.all).homeOf(signalOnly))
-        val kept = Fit(lib, rated)
-        assertEquals(kept.young.id, Curation.homes(kept.snapshot, kept.all).homeOf(rated))
+        for (rating in listOf("TV-Y", "TV-Y7", "TV-Y7-FV")) {
+            val genres = listOf("Comedy", "Fantasy")
+            val tagged = lib.show(2, genres = genres, rating = rating, tags = listOf("Adult Animation"))
+            val x = Fit(lib, tagged)
+            assertEquals(x.adult.id, Curation.homes(x.snapshot, x.all).homeOf(tagged), "tagged $rating")
+            val plain = lib.show(2, genres = genres, rating = rating)
+            val control = Fit(lib, plain)
+            val homed = Curation.homes(control.snapshot, control.all).homeOf(plain)
+            assertEquals(control.young.id, homed, "untagged $rating")
+        }
+    }
+
+    @Test
+    fun anEpisodeTagAloneCancelsTheKidRating() {
+        val series = lib.show(1, genres = listOf("Comedy", "Fantasy"), rating = "TV-Y")
+        lib.addEpisode(series, listOf("Comedy", "Fantasy"), rating = "TV-Y", tags = listOf("adult animation"))
+        val x = Fit(lib, series)
+        assertEquals(x.adult.id, Curation.homes(x.snapshot, x.all).homeOf(series))
+    }
+
+    @Test
+    fun aSeriesWithNoRatingTakesTheKidRatingOfItsEpisodes() {
+        val title = lib.show(2, genres = listOf("Comedy", "Fantasy"), rating = null, epRatings = listOf("TV-Y7"))
+        val x = Fit(lib, title)
+        assertEquals(x.young.id, Curation.homes(x.snapshot, x.all).homeOf(title))
     }
 
     @Test

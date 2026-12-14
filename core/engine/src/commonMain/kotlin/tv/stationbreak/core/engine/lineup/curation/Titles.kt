@@ -56,10 +56,16 @@ private val UNKNOWN_RANK = RatingMap.LEVELS.size
 
 private fun rankOf(rating: String?): Int = RatingMap.levelOf(rating) ?: UNKNOWN_RANK
 
-// #1440: a title tagged this (a TMDb keyword, folded as tags are everywhere) is for grown-ups whatever its genres.
+// #1440: a title tagged this (a TMDb keyword, folded as tags are everywhere) is for grown-ups whatever its genres or
+// rating. The veto cancels all kid evidence for homing: the #1302 signal and the TV-Y rating trigger alike. Conflicting
+// metadata fails toward adult.
 private const val ADULT_ANIMATION_TAG = "adult animation"
 
-// #1440 H4: the children's ratings (not G or TV-G, which share their ladder tier) that send a title to a young band.
+/** Whether any tag of the title (its series' and its episodes' included) is `adult animation` once folded (#1440). */
+internal fun Title.hasAdultAnimationTag(): Boolean = tags.any { foldNameAscii(it) == ADULT_ANIMATION_TAG }
+
+// #1440 H4: the children's ratings (not G or TV-G, which share their ladder tier) that send a title to a young band,
+// unless the adult animation veto cancels them (CurationLanes.youngHoming).
 private val YOUNG_RATINGS = setOf("TV-Y", "TV-Y7", "TV-Y7-FV")
 
 /** Whether the title's rating (the series' for a series) is TV-Y, TV-Y7 or TV-Y7-FV once normalised (#1440). */
@@ -70,8 +76,7 @@ internal fun Title.hasKidRating(): Boolean = rating?.let(RatingLadder::normalise
 // #1440: and not tagged adult animation, whatever the rest says.
 internal fun Title.hasKidSignal(genres: List<String>): Boolean {
     val rank = rankOf(rating)
-    val vetoed = tags.any { foldNameAscii(it) == ADULT_ANIMATION_TAG }
-    if (rank > KID_SIGNAL_MAX_RANK || format == TitleFormat.Anime || vetoed) return false
+    if (rank > KID_SIGNAL_MAX_RANK || format == TitleFormat.Anime || hasAdultAnimationTag()) return false
     val animation = "animation" in genres
     val family = "family" in genres
     return "kids" in genres ||

@@ -35,8 +35,11 @@ internal class FoldedTitle(
     /** The kid signal (#1302): a title clearly for kids or the family, which a 1-99 home is preferred for. */
     val kidSignal: Boolean = title.hasKidSignal(genres)
 
-    /** H4 (#1440): the kid signal, or a TV-Y, TV-Y7 or TV-Y7-FV rating: a title the after-pick homing sends to 1-99. */
-    val youngHoming: Boolean = kidSignal || title.hasKidRating()
+    /**
+     * H4 (#1440): the kid signal, or a TV-Y, TV-Y7 or TV-Y7-FV rating: a title the after-pick homing sends to 1-99.
+     * A title tagged adult animation has neither: the veto cancels all kid evidence.
+     */
+    val youngHoming: Boolean = !title.hasAdultAnimationTag() && (kidSignal || title.hasKidRating())
 }
 
 /**
