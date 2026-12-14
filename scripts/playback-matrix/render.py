@@ -43,6 +43,7 @@ COLUMNS = (
     ("Container", "container"),
     ("Video", "video"),
     ("Audio", "audio"),
+    ("Delivered audio", "audioDelivered"),
     ("Subtitle", "subtitle"),
     ("Route", "route"),
     ("Expected", "expectedRoute"),
@@ -101,8 +102,10 @@ Start (synthetic section only) is where playback was asked to begin. Position er
 from that point (a dash when a direct play landed within tolerance). On an HLS route (direct stream or transcode) the
 check reads the player's own playlist clock, so the cell says "n/a (playlist clock)" instead; whether the segment
 there holds the picture for that time is checked by the contract suite with ffprobe (ADR-0016). Audio heard means the
-media clock advanced during a 15 s watch. Subtitle is how the player received the subtitle it chose, which can differ
-by route for the same file. Subtitle shown means text cues arrived or the server burned the subtitle in; real items
+media clock advanced during a 15 s watch; it cannot tell sound from silence, so a route that runs the clock and plays
+nothing still reads yes. Delivered audio is what reached the audio sink: the codec and channels the player was given
+after the server's route, and the channels the sink opened with. Subtitle is how the player received the subtitle it
+chose, which can differ by route for the same file. Subtitle shown means text cues arrived or the server burned the subtitle in; real items
 start at a random point, so a text subtitle with no line in the 15 s window is reported ("no cue seen") but not
 graded. Transcode reasons is a dash while the server reports its reasons only inside a transcoding URL the player does
 not use. A dash elsewhere means the column does not apply or nothing was reported.

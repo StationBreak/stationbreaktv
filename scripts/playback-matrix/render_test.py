@@ -30,6 +30,7 @@ def result(**over):
         "container": "mkv",
         "video": "h264 320x240",
         "audio": "aac 2ch",
+        "audioDelivered": "mp4a-latm 2ch (sink 2ch)",
         "subtitle": "none",
         "route": "direct-play",
         "expectedRoute": "direct-play",
@@ -55,6 +56,18 @@ class RenderTest(unittest.TestCase):
         text = render.render([[meta(), result(), result(container="mp4"), result(container="avi")]])
         rows = [line for line in text.splitlines() if line.startswith("| ") and "direct-play" in line]
         self.assertEqual(len(rows), 3)
+
+    def test_theDeliveredAudioIsAColumnNextToTheAudio(self):
+        text = render.render([[meta(), result(audioDelivered="true-hd 8ch (sink 6ch)")]])
+        header = next(line for line in text.splitlines() if line.startswith("| Container"))
+        self.assertIn("| Audio | Delivered audio | Subtitle |", header)
+        self.assertIn("true-hd 8ch (sink 6ch)", text)
+
+    def test_aRowFromAnOlderRunWithoutItShowsADash(self):
+        older = json.loads(result()[len("RESULT "):])
+        del older["audioDelivered"]
+        text = render.render([[meta(), "RESULT " + json.dumps(older)]])
+        self.assertIn("| aac 2ch | — | none |", text)
 
     def test_theRealSectionHasNoStartColumnButTheSyntheticOneDoes(self):
         text = render.render([[meta(), result(section="synthetic"), result(section="real", requestedMs=1234567)]])
