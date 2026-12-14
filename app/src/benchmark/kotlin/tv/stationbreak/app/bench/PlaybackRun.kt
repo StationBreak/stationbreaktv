@@ -42,6 +42,7 @@ class PlaybackRun(
         var cues = 0
         var firstAudio: Duration? = null
         var lastAudio: Duration? = null
+        var delivered: PlayerEvent.AudioDelivered? = null
 
         fun add(event: PlayerEvent) {
             when (event) {
@@ -58,6 +59,10 @@ class PlaybackRun(
                     lastAudio = event.position
                 }
 
+                is PlayerEvent.AudioDelivered -> {
+                    delivered = event
+                }
+
                 else -> {
                     Unit
                 }
@@ -66,7 +71,7 @@ class PlaybackRun(
 
         fun watch(): Watch {
             val advanced = (lastAudio ?: Duration.ZERO) - (firstAudio ?: Duration.ZERO)
-            return Watch(stalls, cues, advanced.inWholeMilliseconds)
+            return Watch(stalls, cues, advanced.inWholeMilliseconds, delivered?.let(::describeDelivered))
         }
     }
 

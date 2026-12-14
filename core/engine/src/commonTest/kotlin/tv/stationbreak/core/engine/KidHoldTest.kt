@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.engine
 
+import tv.stationbreak.core.engine.lineup.CurationTables
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.RuleItem
 import tv.stationbreak.core.model.RuleSeries
@@ -138,14 +139,14 @@ class KidHoldTest {
     @Test
     fun anEpisodeTakesAKnownSeriesGenreOrStudio() {
         assertTrue(KidHold.isMadeForKids(episodeOf(), show(genres = listOf("Kids"))))
-        assertTrue(KidHold.isMadeForKids(episodeOf(), show(studios = listOf("Noggin"))))
+        assertTrue(KidHold.isMadeForKids(episodeOf(), show(studios = listOf(CHANNEL_STUDIO))))
         assertFalse(KidHold.isMadeForKids(episodeOf(), show(genres = listOf("Drama"))))
     }
 
     @Test
     fun anEpisodeWhoseSeriesIsMissingMatchesOnItsOwnNamesOnly() {
         assertFalse(KidHold.isMadeForKids(episodeOf(), null))
-        assertTrue(KidHold.isMadeForKids(episodeOf(studios = listOf("Noggin")), null))
+        assertTrue(KidHold.isMadeForKids(episodeOf(studios = listOf(CHANNEL_STUDIO)), null))
         assertTrue(KidHold.isMadeForKids(episodeOf(genres = listOf("Kids")), null))
     }
 
@@ -180,8 +181,8 @@ class KidHoldTest {
 
     @Test
     fun anAnimationStudioMakesItMadeForKidsExceptTheOneLeftOff() {
-        assertTrue(KidHold.isMadeForKids(film(studios = listOf("Pixar")), null))
-        assertTrue(KidHold.isMadeForKids(film(studios = listOf("dreamworks animation")), null))
+        assertTrue(KidHold.isMadeForKids(film(studios = listOf(ANIMATION_STUDIO)), null))
+        assertTrue(KidHold.isMadeForKids(film(studios = listOf(ANIMATION_STUDIO.lowercase())), null))
         assertFalse(KidHold.isMadeForKids(film(studios = listOf("Studio Ghibli")), null))
         assertFalse(KidHold.isMadeForKids(film(studios = listOf("Nelvana")), null))
         assertFalse(KidHold.isMadeForKids(film(studios = listOf("DreamWorks Pictures")), null))
@@ -191,23 +192,31 @@ class KidHoldTest {
     // Code points are built from numbers so the source holds no invisible character.
     private fun chars(vararg codes: Int) = codes.joinToString("") { Char(it).toString() }
 
+    private fun spliced(
+        name: String,
+        at: Int,
+        char: Char,
+    ) = name.take(at) + char + name.drop(at)
+
     @Test
     fun aStudioWithEmbeddedControlOrFormatCharactersStillMatchesItsListedStudio() {
         val override = Char(0x202E)
         val zeroWidth = Char(0x200B)
-        assertTrue(KidHold.isMadeForKids(film(studios = listOf("Pix${override}ar Animation Studios")), null))
-        assertTrue(KidHold.isMadeForKids(film(studios = listOf("Nick${zeroWidth}elodeon")), null))
-        assertTrue(KidHold.isMadeForKids(film(studios = listOf(chars(9) + "Pixar" + chars(0x2029))), null))
-        assertTrue(KidHold.isMadeForKids(episodeOf(), show(studios = listOf("No${override}ggin"))))
+        assertTrue(KidHold.isMadeForKids(film(studios = listOf(spliced(ANIMATION_STUDIO, 3, override))), null))
+        assertTrue(KidHold.isMadeForKids(film(studios = listOf(spliced(CHANNEL_STUDIO, 4, zeroWidth))), null))
+        assertTrue(KidHold.isMadeForKids(film(studios = listOf(chars(9) + ANIMATION_STUDIO + chars(0x2029))), null))
+        assertTrue(KidHold.isMadeForKids(episodeOf(), show(studios = listOf(spliced(CHANNEL_STUDIO, 2, override)))))
     }
 
     // kid-hold-4 (ADR-0026): the studio fold 2 key has no spaces, so spacing between words no longer matters. Under
-    // kid-hold-3 the fused "NetworkStudios" did not match.
+    // kid-hold-3 a name with its later words fused did not match.
     @Test
     fun spacingBetweenWordsDoesNotMatter() {
-        assertTrue(KidHold.isMadeForKids(film(studios = listOf("Cartoon" + chars(9) + "Network Studios")), null))
-        assertTrue(KidHold.isMadeForKids(film(studios = listOf("Cartoon" + chars(0x200B) + "NetworkStudios")), null))
-        assertTrue(KidHold.isMadeForKids(film(studios = listOf("Cartoon" + chars(0xA0, 0x3000) + "Network")), null))
+        val words = ANIMATION_STUDIO.split(' ')
+        val fused = words.first() + chars(0x200B) + words.drop(1).joinToString("")
+        assertTrue(KidHold.isMadeForKids(film(studios = listOf(words.joinToString(chars(9)))), null))
+        assertTrue(KidHold.isMadeForKids(film(studios = listOf(fused)), null))
+        assertTrue(KidHold.isMadeForKids(film(studios = listOf(words.joinToString(chars(0xA0, 0x3000)))), null))
     }
 
     @Test
@@ -288,7 +297,7 @@ class KidHoldTest {
     @Test
     fun seriesLevelMatchesTheSameLists() {
         assertTrue(KidHold.isSeriesMadeForKids(show(genres = listOf("Kids"))))
-        assertTrue(KidHold.isSeriesMadeForKids(show(studios = listOf("Noggin"))))
+        assertTrue(KidHold.isSeriesMadeForKids(show(studios = listOf(CHANNEL_STUDIO))))
         assertFalse(KidHold.isSeriesMadeForKids(show("TV-Y7")))
         assertTrue(KidHold.isSeriesMadeForKids(show("TV-Y7").copy(tags = listOf("Kids"))))
         assertFalse(KidHold.isSeriesMadeForKids(show("PG").copy(tags = listOf("Kids"))))
@@ -301,8 +310,8 @@ class KidHoldTest {
     }
 
     @Test
-    fun theVersionIsKidHoldFourteen() {
-        assertEquals("kid-hold-15", KidHold.VERSION_NAME)
+    fun theVersionIsKidHoldSixteen() {
+        assertEquals("kid-hold-16", KidHold.VERSION_NAME)
     }
 
     // --- the frozen manifest ---
@@ -310,7 +319,7 @@ class KidHoldTest {
     // A change to either list is a new version name: the hold's behaviour is versioned by it.
     @Test
     fun theManifestIsFrozenUnderItsVersionName() {
-        assertEquals("kid-hold-15", KidHold.VERSION_NAME)
+        assertEquals("kid-hold-16", KidHold.VERSION_NAME)
         assertEquals(
             listOf("Children", "Children's", "Children’s", "Childrens", "Kids", "Kid", "Preschool", "Pre-school"),
             KidHold.KIDS_GENRES,
@@ -397,6 +406,11 @@ class KidHoldTest {
     private companion object {
         /** The studios `kid-hold-1` already had; the animation studios of `kid-hold-2` come after them. */
         const val CHANNEL_AND_LABEL_STUDIOS = 38
+
+        // Kid studios taken from the table, so the cases name no real studio (#584): a channel or label, and an
+        // animation studio.
+        val CHANNEL_STUDIO = KidHold.KID_STUDIOS.first()
+        val ANIMATION_STUDIO = KidHold.KID_STUDIOS[CHANNEL_AND_LABEL_STUDIOS]
     }
 
     // --- kid-hold-6: a children's rating alone is no longer evidence (ADR-0028) ---
@@ -413,8 +427,8 @@ class KidHoldTest {
     // The signal's lists are frozen under both hold versions: a change is a new version name of each.
     @Test
     fun theAnimatedFamilyListsAreFrozenUnderBothHoldVersions() {
-        assertEquals("kid-hold-15", KidHold.VERSION_NAME)
-        assertEquals("grown-up-hold-16", GrownUpHold.VERSION_NAME)
+        assertEquals("kid-hold-16", KidHold.VERSION_NAME)
+        assertEquals("grown-up-hold-17", GrownUpHold.VERSION_NAME)
         assertEquals("animation", AnimatedFamilySignal.GENRE_ANIMATION)
         assertEquals("family", AnimatedFamilySignal.GENRE_FAMILY)
         assertEquals(setOf("G", "TV-G", "TV-Y", "TV-Y7", "TV-Y7-FV", "Approved"), AnimatedFamilySignal.RATINGS)
@@ -426,11 +440,12 @@ class KidHoldTest {
     // #987 moved both (kid-hold-10, grown-up-hold-10), and so did #1124 (kid-hold-11, grown-up-hold-11),
     // #1128 (kid-hold-12, grown-up-hold-12), #987 (kid-hold-13, grown-up-hold-13) and
     // #1006 (kid-hold-14, grown-up-hold-14), #1143 (kid-hold-15, grown-up-hold-15) and the 2026-12-01 ceiling
-    // (grown-up-hold-16 moves alone: kid-hold-15 already judged a rated series by the series rating).
+    // (grown-up-hold-16 moves alone: kid-hold-15 already judged a rated series by the series rating), and #1391
+    // (kid-hold-16, grown-up-hold-17).
     @Test
     fun theCurrentHoldVersionNamesArePinnedAsAPair() {
         assertEquals(
-            mapOf("kid-hold-15" to "grown-up-hold-16"),
+            mapOf("kid-hold-16" to "grown-up-hold-17"),
             mapOf(KidHold.VERSION_NAME to GrownUpHold.VERSION_NAME),
         )
     }
@@ -438,21 +453,22 @@ class KidHoldTest {
     // The gate's behaviour is pinned under both version names: a change to any vector is a new version of each hold.
     @Test
     fun theGrownUpGateIsPinnedUnderBothHoldVersions() {
-        assertEquals("kid-hold-15", KidHold.VERSION_NAME)
-        assertEquals("grown-up-hold-16", GrownUpHold.VERSION_NAME)
+        assertEquals("kid-hold-16", KidHold.VERSION_NAME)
+        assertEquals("grown-up-hold-17", GrownUpHold.VERSION_NAME)
         val animated = listOf("Animation", "Family")
         val drops =
             mapOf(
                 "G animated family" to (film(rating = "G", genres = animated) to true),
                 "TV-Y alone" to (film(rating = "TV-Y") to false),
                 "TV-Y kids genre" to (film(rating = "TV-Y", genres = listOf("Kids")) to true),
-                "G kid studio" to (film(rating = "G", studios = listOf("Pixar")) to true),
-                "G kid studio, nudity tag" to (film("G", tags = listOf("nudity"), studios = listOf("Pixar")) to false),
+                "G kid studio" to (film(rating = "G", studios = listOf(ANIMATION_STUDIO)) to true),
+                "G kid studio, nudity tag" to
+                    (film("G", tags = listOf("nudity"), studios = listOf(ANIMATION_STUDIO)) to false),
                 "PG kids genre" to (film(rating = "PG", genres = listOf("Kids")) to false),
-                "PG kid studio" to (film(rating = "PG", studios = listOf("Pixar")) to false),
+                "PG kid studio" to (film(rating = "PG", studios = listOf(ANIMATION_STUDIO)) to false),
                 "unrated animated family" to (film(rating = null, genres = animated) to false),
                 "NR animated family" to (film(rating = "NR", genres = animated) to false),
-                "TV-PG kid studio" to (film(rating = "TV-PG", studios = listOf("Pixar")) to false),
+                "TV-PG kid studio" to (film(rating = "TV-PG", studios = listOf(ANIMATION_STUDIO)) to false),
                 "R kids genre" to (film(rating = "R", genres = listOf("Kids")) to false),
                 "live-action family PG" to (film(rating = "PG", genres = listOf("Family")) to false),
                 "R drama" to (film(rating = "R") to false),
@@ -466,6 +482,14 @@ class KidHoldTest {
         assertFalse(GrownUpHold.dropsFromGrownUp(episodeOf(rating = "TV-Y7", genres = listOf("Kids")), null))
         // kid-hold-5: the series rating decides, so an off-rated episode of a TV-Y7 series drops too.
         assertTrue(GrownUpHold.dropsFromGrownUp(episodeOf(rating = "TV-PG"), kidsShow))
+    }
+
+    // Catalog 39 changes only the curation: a TV-Y7 title credited to Adult Swim and a kid studio is still in the kids
+    // tier, so a grown-up pool drops it.
+    @Test
+    fun aKidRatedAdultSwimTitleBesideAKidStudioIsStillDroppedFromGrownUp() {
+        val studios = listOf(KidHold.KID_STUDIOS.first(), CurationTables.ADULT_SWIM.folded)
+        assertTrue(GrownUpHold.dropsFromGrownUp(film(rating = "TV-Y7", studios = studios), null))
     }
 
     @Test

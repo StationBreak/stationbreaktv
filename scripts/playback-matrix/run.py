@@ -371,6 +371,15 @@ def stream_logcat(serial, pid, deadline):
         time.sleep(min(REATTACH_SECONDS, remaining))
 
 
+def check_started(started):
+    """Raises if `am start` said it failed: "Error" on stdout (no such activity), or a refusal on stderr (the OS denied
+    the start). Without the second, a refused start would only show as a timeout waiting for a process id."""
+    if "Error" in started.stdout:
+        raise RuntimeError("the activity did not start (is the benchmark APK installed?)")
+    if any(marker in started.stderr for marker in REFUSED_START_MARKERS):
+        raise RuntimeError("the device refused to start the activity (check the app's exported flags)")
+
+
 def _force_stop(serial):
     """Ends any process of the benchmark app, so a stale BenchSetupActivity (still waiting on an earlier run) cannot
     answer the one about to start."""
@@ -383,8 +392,7 @@ def _run_batch(serial, batch, section, run_id, override):
     started = subprocess.run(
         start_command(serial, batch, section, run_id, override), capture_output=True, text=True, check=True
     )
-    if "Error" in started.stdout:
-        raise RuntimeError("the activity did not start (is the benchmark APK installed?)")
+    check_started(started)
     # Only this process's lines count; the buffer is dumped from the clear, then followed (and followed again if the
     # stream ends early).
     pid = _wait_for_pid(serial)
@@ -416,6 +424,8 @@ class SetupLine(NamedTuple):
     value: str  # the code, the revoke outcome, or the reason
 
 
+# `am start` stderr that means the OS refused the start (see check_started).
+REFUSED_START_MARKERS = ("SecurityException", "Permission Denial")
 QC_CODE = re.compile(r"^[A-Za-z0-9]{1,16}$")
 REASON = re.compile(r"^[a-z0-9-]{1,40}$")
 
@@ -434,6 +444,8 @@ def parse_setup_line(raw, action):
         return SetupLine("error", words[2])
     if len(words) == 2 and words[0] == "ERROR" and REASON.match(words[1]):
         return SetupLine("error", words[1])
+    if action == "setup" and words == ["SETUP", "WARN", "not-revoked"]:
+        return SetupLine("warn", words[2])
     if action == "setup" and words == ["SETUP", "OK"]:
         return SetupLine("ok", "")
     if action == "signout" and words[:2] == ["SIGNOUT", "OK"] and words[2:] in (["revoked"], ["not-revoked"]):
@@ -451,6 +463,8 @@ def follow_setup(lines, action, on_code=print):
             continue
         if parsed.kind == "qc":
             on_code(parsed.value)
+        elif parsed.kind == "warn":
+            print("run.py: a token was issued and could not be revoked; check Dashboard > Devices", file=sys.stderr)
         elif parsed.kind == "error":
             return 1, f"{action} failed: {parsed.value}"
         else:
@@ -524,8 +538,7 @@ def command_setup(args):
     _force_stop(args.serial)
     subprocess.run(["adb", "-s", args.serial, "logcat", "-c"], check=True, capture_output=True)
     started = subprocess.run(command, capture_output=True, text=True, check=True)
-    if "Error" in started.stdout:
-        raise RuntimeError("the activity did not start (is the benchmark APK installed?)")
+    check_started(started)
     seconds = SETUP_SECONDS if action == "setup" else SIGNOUT_SECONDS
     pid = _wait_for_pid(args.serial)
     deadline = time.monotonic() + seconds

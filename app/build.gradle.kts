@@ -238,6 +238,10 @@ android {
         testInstrumentationRunner = "tv.stationbreak.app.HiltTestRunner"
     }
 
+    // The providers log timings through android.util.Log and read Process and Debug (LineupModule); a wiring test that
+    // builds through them gets their defaults, as in :data:library and :core:playback.
+    testOptions.unitTests.isReturnDefaultValues = true
+
     // BuildConfig.DEBUG guards the debug-only lineup timing probe (LineupTimingProbe).
     buildFeatures {
         buildConfig = true

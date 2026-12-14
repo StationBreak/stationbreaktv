@@ -24,7 +24,7 @@ object ManifestRules {
     // Namespace-aware, so any prefix bound to the tools namespace counts and comments don't. No DTDs or external
     // entities: a manifest is never allowed to make the build read other files. Rejecting the DOCTYPE is enough on
     // its own; the rest is defence in depth should a different parser ignore it.
-    private fun parser() =
+    internal fun parser() =
         DocumentBuilderFactory.newInstance().apply {
             isNamespaceAware = true
             setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)

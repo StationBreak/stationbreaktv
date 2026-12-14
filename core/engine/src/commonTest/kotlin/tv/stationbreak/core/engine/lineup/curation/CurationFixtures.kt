@@ -6,6 +6,7 @@ import tv.stationbreak.core.engine.lineup.FormatPromise
 import tv.stationbreak.core.engine.lineup.QualifyingBar
 import tv.stationbreak.core.engine.lineup.Recipe
 import tv.stationbreak.core.engine.lineup.Theme
+import tv.stationbreak.core.engine.lineup.ceilingLimit
 import tv.stationbreak.core.engine.rules
 import tv.stationbreak.core.engine.toSchedulerSettings
 import tv.stationbreak.core.model.CanonicalId
@@ -90,8 +91,9 @@ internal class Library {
         seriesId: CanonicalId,
         genres: List<String>,
         rating: String? = null,
+        tags: List<String> = emptyList(),
     ): ScheduleItem {
-        val ep = episodeOf(idOf(next++), seriesId, rating = rating, genres = genres).lasting(HOUR)
+        val ep = episodeOf(idOf(next++), seriesId, rating = rating, genres = genres, tags = tags).lasting(HOUR)
         items += ep
         byTitle.getValue(seriesId) += ep.item
         return ep.item
@@ -121,6 +123,14 @@ internal fun channel(
     bar: QualifyingBar = QualifyingBar.Standard,
 ): CurationChannel {
     val band = if (kid) Band.Kids else checkNotNull(Band.of(number))
+    val ceiling =
+        if (kid) {
+            "G"
+        } else if (band.young) {
+            band.ceilingLimit()
+        } else {
+            null
+        }
     val recipe =
         Recipe(
             key = id,
@@ -131,7 +141,7 @@ internal fun channel(
             optIn = false,
             sources = genres.map { Source.Genre(it) } + extraSources,
             exclusions = emptyList(),
-            maxRating = if (kid) "G" else null,
+            maxRating = ceiling,
             ordering = OrderingMode.Curated,
             collectionHints = emptyList(),
             theme = theme,

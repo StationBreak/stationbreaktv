@@ -2,12 +2,14 @@
 package tv.stationbreak.core.domain.lineup
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.domain.ProEntitlement
 import tv.stationbreak.core.engine.lineup.ChannelState
@@ -34,11 +36,15 @@ class ChannelManager(
     private val switchOns: ChannelSwitchOns,
     private val libraries: suspend () -> Set<ItemId>?,
 ) : ChannelEditor {
-    // A failure to load (a store that throws, though none should) is shown as ReadOnly: nothing can be changed then.
+    // A failure to load (a store that throws, though none should) is tried again twice, a second apart, so a passing
+    // fault does not leave the screen read-only until it re-collects; then it is shown as ReadOnly: nothing can be
+    // changed then.
     override fun access(account: LibraryAccount): Flow<LineupAccess> =
         flow {
             service.loaded(account)
             emitAll(service.lineup(account))
+        }.retryWhen { failure, attempt ->
+            (failure !is CancellationException && attempt < ACCESS_RETRIES).also { if (it) delay(ACCESS_RETRY_MS) }
         }.map {
             when {
                 it == null -> LineupAccess.Loading
@@ -327,3 +333,6 @@ internal inline fun <R> Saved<EditOutcome>?.mapped(
             }
         }
     }
+
+private const val ACCESS_RETRIES = 2L
+private const val ACCESS_RETRY_MS = 1_000L

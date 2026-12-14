@@ -15,6 +15,7 @@ data class Watch(
     val stalls: Int,
     val cues: Int,
     val audioAdvancedMs: Long,
+    val audioDelivered: String? = null,
 )
 
 /**
@@ -29,6 +30,7 @@ data class PlaybackResult(
     val container: String,
     val video: String,
     val audio: String,
+    val audioDelivered: String,
     val subtitle: String,
     val route: String,
     val expectedRoute: String,
@@ -59,6 +61,7 @@ data class PlaybackResult(
             "container" to container,
             "video" to video,
             "audio" to audio,
+            "audioDelivered" to audioDelivered,
             "subtitle" to subtitle,
             "route" to route,
             "expectedRoute" to expectedRoute,
@@ -123,6 +126,7 @@ data class PlaybackResult(
                 container = resolved?.media?.container ?: NONE,
                 video = videoOf(resolved),
                 audio = resolved?.chosenAudio?.let(::describeAudio) ?: NONE,
+                audioDelivered = deliveredOf(watch),
                 subtitle = subtitleClass(chosen),
                 route = route?.wire() ?: NONE,
                 expectedRoute = expected?.wire() ?: NONE,
@@ -141,7 +145,10 @@ data class PlaybackResult(
             )
         }
 
-        /** An item with no audio track has nothing to hear. */
+        /**
+         * An item with no audio track has nothing to hear. This is the media clock, not the level: a route that runs
+         * the clock and plays nothing passes, which is why [audioDelivered] is on the line (#355).
+         */
         private fun audioHeard(
             resolved: ResolvedPlayback?,
             watch: Watch,
@@ -228,3 +235,6 @@ private fun subtitleFails(
     chosen: MediaStreamInfo?,
     subtitleOk: Boolean?,
 ): Boolean = subtitleOk == false && !(section == PlaybackResult.REAL_SECTION && chosen != null && !isImage(chosen))
+
+/** What reached the audio sink, or a dash when no sink opened (#355). */
+private fun deliveredOf(watch: Watch): String = watch.audioDelivered ?: "—"

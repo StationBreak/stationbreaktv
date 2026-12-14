@@ -8,9 +8,9 @@ package tv.stationbreak.core.engine
  * ages of JuSchG section 14 (gesetze-im-internet.de/juschg/__14.html, fsk.de/altersstufen), Eirin's categories
  * (eirin.jp/english/008.html) and the Australian Classification ratings (classification.gov.au). Fail up where two
  * tiers meet: 12A, FSK 12 and PG12 are 13, not 10; AU M is 16, not 14; BBFC 15 is 16. An adult-only label (BBFC R18,
- * AU X18+, R18+ and R, JP R18+) is level 7, Explicit, as the `AU-R` of `kid-hold-11` is. A label a board does not
- * define is not here, so it is unknown. [CountryRatingTables] reads this over the XML, so these win. Frozen under
- * `KidHold.VERSION_NAME`. Pure.
+ * AU X18+, R18+ and R, JP R18+) is level 7, Explicit, as the `AU-R` of `kid-hold-11` is; `kid-hold-16` (#1391) adds
+ * JP R18 and R-18, spelt as its R15 and R-15 are. A label a board does not define is not here, so it is unknown.
+ * [CountryRatingTables] reads this over the XML, so these win. Frozen under `KidHold.VERSION_NAME`. Pure.
  */
 @Suppress("MagicNumber")
 internal object BoardRatings {
@@ -44,6 +44,8 @@ internal object BoardRatings {
                     "R 15+" to 5,
                     "R15" to 5,
                     "R-15" to 5,
+                    "R18" to 7,
+                    "R-18" to 7,
                     "R18+" to 7,
                     "R 18+" to 7,
                 ),

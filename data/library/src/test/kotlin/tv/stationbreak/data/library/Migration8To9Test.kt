@@ -251,7 +251,7 @@ class Migration8To9Test {
             val repository = migrated(file)
 
             // Bob had an account_state row and no sync_meta row, so a persisted day of his was keyed on generation 0
-            // (an absent row reads 0). A row is made, seeded as generationSeed seeds one, and moved like the others.
+            // (an absent row reads 0). A row is made, seeded as ensureMetaRow seeds one, and moved like the others.
             val bobs = repository.dao.metaRow("server-1", "bob")!!
             val seeded = (clock.nowMs shl LibraryDao.GENERATION_SHIFT) + 1
             assertEquals(seeded, bobs.contentGeneration)

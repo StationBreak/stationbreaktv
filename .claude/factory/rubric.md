@@ -1,4 +1,4 @@
-<!-- generated from StationBreak/Factory@1b38e6331c997ef025d58b258088b08da2c25c0d; edit it in Factory, not here -->
+<!-- generated from StationBreak/Factory@d0d0f0896f21698d34cb8ec7e3e4363a00c4f5bf; edit it in Factory, not here -->
 # Review rubric
 
 What good looks like. Every reviewer applies this, plus the repo's `CLAUDE.md`. Each finding is BLOCK, CONCERN or minor.
@@ -12,6 +12,6 @@ What good looks like. Every reviewer applies this, plus the repo's `CLAUDE.md`. 
 - No secrets, keys, tokens, private hostnames or personal details in code, docs, tests or commit text. Any is BLOCK.
 - Matches the repo's `CLAUDE.md` and its ADRs. A broken rule is BLOCK when it is a hard rule, else CONCERN.
 - Held paths (listed in `.claude/factory.config`) are not changed without the owner's approval. BLOCK.
-- Commits are signed off (DCO) and the PR body follows the report format in `workflow.md`. CONCERN.
+- Commits are signed off (DCO) and the PR body follows the report format in `workflow.md`: its sections only, under about 1,000 characters, every claim backed by proof. CONCERN.
 
 A review ends with exactly one line: `VERDICT: BLOCK | CONCERN | OK`.

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.engine.lineup.curation
 
+import tv.stationbreak.core.engine.KidHold
+import tv.stationbreak.core.engine.lineup.CurationTables
 import tv.stationbreak.core.engine.lineup.NameMatcher
 import tv.stationbreak.core.engine.lineup.Theme
 import tv.stationbreak.core.model.CanonicalId
@@ -10,8 +12,9 @@ import kotlin.test.assertEquals
 
 /**
  * A recipe with `adultSignalOnGenreEntry` (catalog 17, #1154) admits a title that comes in on its genre only with a
- * rating of PG-13 / TV-14 or higher. A title that reaches the channel by a tag source, a theme studio or an anchor is
- * admitted as before, and a recipe without the flag admits what it did.
+ * rating of PG-13 / TV-14 or higher. A title that reaches the channel by a tag source, a theme studio or an anchor
+ * needs no rating, unless it is made for kids, which keeps it out (#1162). A recipe without the flag admits what it
+ * did.
  */
 class AdultSignalTest {
     private val cartoon = listOf("Animation")
@@ -123,6 +126,37 @@ class AdultSignalTest {
             admitted(lib, listOf(tagged, fromStudio, anchored, loose), anchors = listOf(Source.Collection(idOf(1)))),
             "the tag, the studio and the anchor are in; the loose title is an unrated genre entry",
         )
+    }
+
+    @Test
+    fun aMadeForKidsTitleDoesNotEnterByTagStudioOrAnchor() {
+        val lib = Library()
+        val kidGenres = cartoon + "Family"
+        val tagged = lib.show(eps = 2, genres = kidGenres, tags = listOf("Adult Animation"))
+        val fromStudio = lib.show(eps = 2, genres = kidGenres, studios = listOf("Quillion Studios"))
+        val anchored = lib.film(genres = kidGenres)
+        val adult = lib.show(eps = 2, genres = cartoon, tags = listOf("Adult Animation"))
+        lib.collections += collection(idOf(1), movies = setOf(anchored))
+        assertEquals(
+            setOf(adult),
+            admitted(lib, listOf(tagged, fromStudio, anchored, adult), anchors = listOf(Source.Collection(idOf(1)))),
+        )
+    }
+
+    // Catalog 39: Aqua Teen Hunger Force lists Adult Swim and a kid studio, with TV-PG to TV-MA episodes. It enters by
+    // the Adult Swim theme studio, which the kid studio no longer blocks; a kid studio alone still does.
+    @Test
+    fun anAdultSwimTitleBesideAKidStudioEntersByTheStudio() {
+        val lib = Library()
+        val kidStudio = KidHold.KID_STUDIOS.first()
+        val swim = CurationTables.ADULT_SWIM.folded
+        val genres = listOf("Comedy") + cartoon
+        val eps = listOf("TV-PG", "TV-14", "TV-MA")
+        val both = lib.show(3, genres = genres, rating = "TV-14", studios = listOf(swim, kidStudio), epRatings = eps)
+        val kidOnly = lib.show(3, genres = genres, rating = "TV-14", studios = listOf(kidStudio), epRatings = eps)
+        val swimStudios = listOf(CurationTables.ADULT_SWIM)
+        val swimTheme = Theme(emptyList(), swimStudios, null, false, adultSignalOnGenreEntry = true)
+        assertEquals(setOf(both), admitted(lib, listOf(both, kidOnly), theme = swimTheme))
     }
 
     @Test

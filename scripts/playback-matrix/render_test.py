@@ -30,6 +30,7 @@ def result(**over):
         "container": "mkv",
         "video": "h264 320x240",
         "audio": "aac 2ch",
+        "audioDelivered": "mp4a-latm 2ch (sink 2ch)",
         "subtitle": "none",
         "route": "direct-play",
         "expectedRoute": "direct-play",
@@ -55,6 +56,18 @@ class RenderTest(unittest.TestCase):
         text = render.render([[meta(), result(), result(container="mp4"), result(container="avi")]])
         rows = [line for line in text.splitlines() if line.startswith("| ") and "direct-play" in line]
         self.assertEqual(len(rows), 3)
+
+    def test_theDeliveredAudioIsAColumnNextToTheAudio(self):
+        text = render.render([[meta(), result(audioDelivered="true-hd 8ch (sink 6ch)")]])
+        header = next(line for line in text.splitlines() if line.startswith("| Container"))
+        self.assertIn("| Audio | Delivered audio | Subtitle |", header)
+        self.assertIn("true-hd 8ch (sink 6ch)", text)
+
+    def test_aRowFromAnOlderRunWithoutItShowsADash(self):
+        older = json.loads(result()[len("RESULT "):])
+        del older["audioDelivered"]
+        text = render.render([[meta(), "RESULT " + json.dumps(older)]])
+        self.assertIn("| aac 2ch | — | none |", text)
 
     def test_theRealSectionHasNoStartColumnButTheSyntheticOneDoes(self):
         text = render.render([[meta(), result(section="synthetic"), result(section="real", requestedMs=1234567)]])
@@ -126,6 +139,30 @@ class RenderTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             render.render([[meta(), "RESULT " + json.dumps(row)]])
 
+    def _position_cells(self, text, section):
+        part = self._section(text, section)
+        header, _rule, *rows = [line for line in part.splitlines() if line.startswith("| ")]
+        columns = [cell.strip() for cell in header.strip("|").split(" | ")]
+        index = columns.index("Position error (ms)")
+        return [[cell.strip() for cell in row.strip("|").split(" | ")][index] for row in rows]
+
+    def test_anHlsRowWithNoPositionErrorSaysPlaylistClockNotADash(self):
+        rows = [
+            result(route="direct-play", positionErrorMs=None),
+            result(route="direct-stream", expectedRoute="direct-stream", positionErrorMs=None),
+            result(route="transcode", expectedRoute="transcode", positionErrorMs=None),
+        ]
+        cells = self._position_cells(render.render([[meta(), *rows]]), "synthetic")
+        self.assertEqual(cells, ["—", "n/a (playlist clock)", "n/a (playlist clock)"])
+
+    def test_aMeasuredPositionErrorIsKeptOnAnyRoute(self):
+        rows = [result(route="transcode", expectedRoute="transcode", positionErrorMs=5200)]
+        self.assertEqual(self._position_cells(render.render([[meta(), *rows]]), "synthetic"), ["5200"])
+
+    def test_theRealSectionAlsoSaysPlaylistClockOnHls(self):
+        rows = [result(section="real", route="transcode", expectedRoute="transcode", positionErrorMs=None)]
+        self.assertEqual(self._position_cells(render.render([[meta(), *rows]]), "real"), ["n/a (playlist clock)"])
+
     def test_theIntroNamesTheAccountSetting(self):
         text = render.render([[meta(), result()]])
         self.assertIn("default audio-track playback", text)
@@ -150,8 +187,10 @@ class RenderTest(unittest.TestCase):
 
     def test_aRealTextSubtitleWithNoCueIsNoCueSeenNotNo(self):
         text = render.render([[meta(), result(section="real", subtitle="text-separate", subtitleOk=False)]])
-        self.assertIn("| no cue seen |", text)
-        self.assertNotIn("| no |", text.split("## real")[1].split("- Passed")[1].replace("| no | no", "x"))
+        header, _rule, row = [line for line in text.splitlines() if line.startswith("| ")][-3:]
+        cells = [cell.strip() for cell in row.strip("|").split(" | ")]
+        columns = [cell.strip() for cell in header.strip("|").split(" | ")]
+        self.assertEqual(cells[columns.index("Subtitle shown")], "no cue seen")
 
     def test_aSyntheticTextSubtitleWithNoCueIsStillNo(self):
         text = render.render([[meta(), result(section="synthetic", subtitle="text-in-stream", subtitleOk=False)]])

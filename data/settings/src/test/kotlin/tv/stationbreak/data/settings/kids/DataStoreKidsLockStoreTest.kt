@@ -5,12 +5,7 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -27,16 +22,16 @@ import tv.stationbreak.core.domain.kids.PinHash
 import tv.stationbreak.core.domain.kids.PinHasher
 import tv.stationbreak.core.domain.kids.PinKidsLock
 import tv.stationbreak.core.domain.kids.PinResult
+import tv.stationbreak.data.settings.DataStoreScopes
 import java.io.File
 import kotlin.time.Clock
 import kotlin.time.Instant
 
 /** The Kids Mode lock's file on a real DataStore in a temporary folder, reopened to read back what reached the disk. */
-@Suppress("InjectDispatcher") // Real files on the real IO dispatcher, as the app's store uses.
 class DataStoreKidsLockStoreTest {
     @get:Rule val folder = TemporaryFolder()
 
-    private val scopes = mutableListOf<CoroutineScope>()
+    private val scopes = DataStoreScopes()
     private val warnings = mutableListOf<String>()
 
     private val file: File get() = File(folder.root, DataStoreKidsLockStore.FILE_NAME)
@@ -44,22 +39,20 @@ class DataStoreKidsLockStoreTest {
 
     /** A fresh store over the same file, as after a relaunch: the scope of the one before is closed first. */
     private fun open(syncDirectory: (File) -> Unit = {}): DataStoreKidsLockStore {
-        close()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { scopes += it }
-        return DataStoreKidsLockStore(
-            DataStoreKidsLockStore.dataStore(scope) { file },
-            armedFile,
-            { warnings += it },
-            syncDirectory = syncDirectory,
-        )
+        scopes.close()
+        return scopes.open { scope ->
+            DataStoreKidsLockStore(
+                DataStoreKidsLockStore.dataStore(scope) { file },
+                armedFile,
+                { warnings += it },
+                syncDirectory = syncDirectory,
+            )
+        }
     }
 
+    /** Cancels every open store and waits until each has let go of its file ([DataStoreScopes]). */
     @After
-    fun close() =
-        runBlocking {
-            scopes.forEach { it.coroutineContext.job.cancelAndJoin() }
-            scopes.clear()
-        }
+    fun close() = scopes.close()
 
     private val clock =
         object : Clock {
@@ -269,6 +262,25 @@ class DataStoreKidsLockStoreTest {
         }
 
     @Test
+    fun recoveryAfterADurableExitWithAPin_dropsTheMarkerBeforeTheRecord_andEndsTheExit() =
+        runBlocking {
+            lockOver(open()).apply {
+                setPin("1234")
+                enable()
+                setCap(KidsCap.Teen, "1234")
+                assertEquals(PinResult.Ok, exitFamilyMode("1234", clearSettings = false))
+            }
+            assertTrue(open().record.first().exited)
+            val seen = mutableListOf<Boolean>()
+            lateinit var store: DataStoreKidsLockStore
+            store = open { seen += !armedFile.exists() && runBlocking { store.record.first() }.pin != null }
+            assertTrue(PinKidsLock(store, clock, monotonic, hasher = hasher).resetPin())
+            assertEquals(listOf(true), seen) // synced with the marker gone and the PIN still in the record
+            // The recovery is a fresh start, not an exit: `exited` is false again (off with no PIN, so inert).
+            assertEquals(KidsLockRecord(cap = KidsCap.Teen), open().record.first())
+        }
+
+    @Test
     fun aRemovalStoppedAfterTheMarkerWentReadsNormallyAndRetriesToTheEnd() =
         runBlocking {
             lockOver(open()).setPin("1234")
@@ -278,6 +290,18 @@ class DataStoreKidsLockStoreTest {
             assertEquals(PinResult.Ok, lock.removePin("1234"))
             assertEquals(KidsLockRecord(exited = true), open().record.first())
             assertEquals(PinResult.Ok, lockOver(open()).setPin("4321"))
+        }
+
+    @Test
+    fun aRemovalWhoseRecordCannotBeWrittenPutsTheMarkerBack() =
+        runBlocking {
+            lockOver(open()).setPin("1234")
+            close()
+            assertTrue(file.delete())
+            file.mkdirs() // the record can no longer be read or written, after the marker is gone
+            val store = open()
+            assertTrue(runCatching { store.forgetPin(exited = true) }.exceptionOrNull() is java.io.IOException)
+            assertTrue(armedFile.exists())
         }
 
     @Test

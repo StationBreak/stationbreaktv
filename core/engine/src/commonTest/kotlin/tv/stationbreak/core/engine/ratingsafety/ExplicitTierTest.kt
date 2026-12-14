@@ -209,8 +209,9 @@ class ExplicitTierTest {
             assertEquals(7, RatingMap.levelOf(rating), rating)
         }
         assertEquals(6, RatingMap.levelOf("NC-17"), "NC-17 keeps its level; it is Explicit by the list")
-        for (rating in listOf("R18", "R18+", "X18+", "NC17")) {
-            assertEquals(null, RatingMap.levelOf(rating), rating)
+        assertEquals(null, RatingMap.levelOf("NC17"), "NC17")
+        for (rating in listOf("R18", "R18+", "X18+", "R-18")) {
+            assertEquals(7, RatingMap.levelOf(rating), "kid-hold-16: a bare adult-only name is level 7 (#1391)")
         }
         assertEquals(7, RatingMap.levelOf("GB-R18"), "kid-hold-13: BBFC R18 is level 7 with its prefix (#987)")
         for (rating in explicitRatings) assertTrue(RatingMap.isExplicit(rating), rating)

@@ -26,6 +26,7 @@ import tv.stationbreak.core.engine.lineup.ChannelState
 import tv.stationbreak.core.engine.lineup.KidStatus
 import tv.stationbreak.core.engine.lineup.Lineup
 import tv.stationbreak.core.engine.lineup.LineupChannel
+import tv.stationbreak.core.engine.lineup.StarterCatalog
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.Seed
 import tv.stationbreak.core.rules.Source
@@ -187,6 +188,114 @@ class ChannelBuildTierTest {
             assertEquals(BuildResult.Refused(teensFull), builder.create(ACCOUNT, teens))
             // The Tots band is the one with room.
             assertIs<BuildResult.Done>(builder.create(ACCOUNT, named(builder.blank(ACCOUNT, FamilyTier.Tots))))
+        }
+
+    // #1052: only a channel that is kid by key locks the Family switch; a viewer's own in the Kids band does not.
+    @Test
+    fun aRetiredKidKeyedChannelOpensWithTheFamilySwitchLockedAndAViewersOwnDoesNot() =
+        runBlocking<Unit> {
+            val key = (StarterCatalog.EVER_KID_SAFE_KEYS - StarterCatalog.KIDS_KEYS_NOW_FAMILY).first()
+            val retired =
+                channel(
+                    "starter:$key",
+                    null,
+                    ChannelState.On,
+                    ChannelSource.Custom(rules("Once", Source.Genre("Animation")).copy(seed = Seed(7uL))),
+                ).copy(numberOverride = 150)
+            seed(retired, custom("Low", 5))
+
+            suspend fun opened(id: String): ChannelDraft =
+                assertIs<OpenResult.Opened>(builder.open(ACCOUNT, ChannelId(id), copy = false)).draft
+
+            val locked = opened("starter:$key")
+            assertTrue(locked.tierLocked)
+            assertEquals(FamilyTier.Tots, locked.tier)
+            assertFalse(opened("custom:Low").tierLocked)
+        }
+
+    // #1360: the domain holds the lock even if a caller clears the tier.
+    @Test
+    fun aLockedDraftWithNoTierSavesAsTotsAndAnUnlockedOneStaysOpen() {
+        val draft = ChannelDraft("Mine", emptyList(), emptyList(), DraftFilters(), tier = null, seed = Seed(1uL))
+        assertEquals(FamilyTier.Tots, draft.copy(tierLocked = true).tierNormalised().tier)
+        assertNull(draft.tierNormalised().tier)
+    }
+
+    // #1363: the lock is held by the manager's create and save, not only by the draft's own method.
+    private fun lockedDraft(
+        tier: FamilyTier?,
+        rating: String?,
+    ) = named(
+        ChannelDraft("", emptyList(), emptyList(), DraftFilters(maxRating = rating), tier = tier, seed = Seed(1uL)),
+    ).copy(tierLocked = true)
+
+    @Test
+    fun aLockedDraftWithNoTierIsCreatedInTheTotsBandWithAClampedCeiling() =
+        runBlocking<Unit> {
+            seed()
+
+            val id = assertIs<BuildResult.Done>(builder.create(ACCOUNT, lockedDraft(null, "R"))).id
+
+            assertEquals(FamilyTier.Tots, FamilyTier.of(stored().channel(id).number))
+            assertEquals("PG", stored().customRules(id).maxRating)
+            assertTrue(KidStatus.isKidChannel(stored().channel(id)))
+        }
+
+    @Test
+    fun aLockedDraftWithNoTierIsSavedInTheTotsBandWithAClampedCeiling() =
+        runBlocking<Unit> {
+            seed(custom("Mine", 5))
+            val id = ChannelId("custom:Mine")
+
+            assertEquals(BuildResult.Done(id), builder.save(ACCOUNT, id, lockedDraft(null, "R")))
+
+            assertEquals(FamilyTier.Tots, FamilyTier.of(stored().channel(id).number))
+            assertEquals("PG", stored().customRules(id).maxRating)
+        }
+
+    @Test
+    fun aLockedDraftThatAlreadyHasATierIsCreatedAndSavedAsItIs() =
+        runBlocking<Unit> {
+            seed(custom("Mine", 40))
+            val saved = ChannelId("custom:Mine")
+
+            val created = assertIs<BuildResult.Done>(builder.create(ACCOUNT, lockedDraft(FamilyTier.Kids, "PG"))).id
+            assertEquals(BuildResult.Done(saved), builder.save(ACCOUNT, saved, lockedDraft(FamilyTier.Kids, "PG")))
+
+            for (id in listOf(created, saved)) {
+                assertEquals(FamilyTier.Kids, FamilyTier.of(stored().channel(id).number), "$id")
+                assertEquals("PG", stored().customRules(id).maxRating, "$id")
+            }
+        }
+
+    // #1363: a number the viewer chose outside the Tots band is refused as a Tots channel, and nothing is stored.
+    @Test
+    fun aLockedDraftWithNoTierAndAChosenNumberOutsideTheTotsBandIsRefusedByCreateAndSave() =
+        runBlocking<Unit> {
+            seed(custom("Mine", 5))
+            val id = ChannelId("custom:Mine")
+            val before = stored()
+            val outside = lockedDraft(null, "R").copy(number = 70, numberChosen = true)
+            val refused = BuildResult.Refused(BuildRefusal.Invalid(DraftProblem.KidsNumberOutsideBand))
+
+            assertEquals(refused, builder.create(ACCOUNT, outside))
+            assertEquals(refused, builder.save(ACCOUNT, id, outside))
+
+            assertEquals(before, stored())
+        }
+
+    @Test
+    fun aLockedDraftWithNoTierAndAChosenNumberInTheTotsBandKeepsIt() =
+        runBlocking<Unit> {
+            seed(custom("Mine", 5))
+            val id = ChannelId("custom:Mine")
+            val inside = lockedDraft(null, "R").copy(number = 7, numberChosen = true)
+
+            val created = assertIs<BuildResult.Done>(builder.create(ACCOUNT, inside)).id
+            assertEquals(7, stored().channel(created).number)
+
+            assertEquals(BuildResult.Done(id), builder.save(ACCOUNT, id, inside.copy(number = 8)))
+            assertEquals(8, stored().channel(id).number)
         }
 
     @Test

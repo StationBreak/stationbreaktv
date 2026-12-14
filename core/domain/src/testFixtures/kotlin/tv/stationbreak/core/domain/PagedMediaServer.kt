@@ -3,6 +3,7 @@ package tv.stationbreak.core.domain
 
 import tv.stationbreak.core.model.CollectionInfo
 import tv.stationbreak.core.model.CollectionMember
+import tv.stationbreak.core.model.CollectionMemberKind
 import tv.stationbreak.core.model.CollectionMemberPage
 import tv.stationbreak.core.model.CollectionPage
 import tv.stationbreak.core.model.ItemId
@@ -74,6 +75,12 @@ class CollectionSource(
     /** The direct members of each BoxSet, in the order the server pages them. */
     val members = mutableMapOf<ItemId, MutableList<CollectionMember>>()
 
+    /**
+     * The seasons the server has, for [PagedMediaServer.seasonIds]. Null means every season that is a member of a BoxSet
+     * exists; a list names them, so a season can be a member and gone.
+     */
+    var seasons: List<ItemId>? = null
+
     /** When the server last saved a BoxSet: what a changed-since page compares with. */
     val saved = mutableMapOf<ItemId, Instant>()
 
@@ -81,7 +88,7 @@ class CollectionSource(
 }
 
 /** Which collection call [PagedMediaServer] served. */
-enum class CollectionCallKind { Listing, Ids, Members }
+enum class CollectionCallKind { Listing, Ids, Seasons, Members }
 
 /** One collection call [PagedMediaServer] served, as it saw it. [collection] is set for a members call only. */
 data class PagedCollectionCall(
@@ -290,6 +297,25 @@ class PagedMediaServer(
         respondToCollections(call)?.let { return ServerResult.Failure(it) }
         val all = collectionSource.collections
         val ids = all.drop(startIndex).take(limit).map { it.id }
+        return ServerResult.Success(ItemIdPage(startIndex, if (startIndex == 0) all.size else null, ids))
+    }
+
+    override suspend fun seasonIds(
+        session: Session,
+        startIndex: Int,
+        limit: Int,
+    ): ServerResult<ItemIdPage> {
+        val call = collectionCall(CollectionCallKind.Seasons, null, startIndex, limit, null)
+        respondToCollections(call)?.let { return ServerResult.Failure(it) }
+        val source = collectionSource
+        val all =
+            source.seasons
+                ?: source.members.values
+                    .flatten()
+                    .filter { it.kind == CollectionMemberKind.Season }
+                    .map { it.id }
+                    .distinct()
+        val ids = all.drop(startIndex).take(limit)
         return ServerResult.Success(ItemIdPage(startIndex, if (startIndex == 0) all.size else null, ids))
     }
 

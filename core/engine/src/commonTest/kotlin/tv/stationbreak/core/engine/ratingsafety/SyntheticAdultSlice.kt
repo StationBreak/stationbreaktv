@@ -87,11 +87,14 @@ internal object SyntheticAdultSlice {
     /** One file with no metadata at all: Adult, not Explicit; off young channels and out of Odds & Ends 199. */
     val NO_METADATA: Fixture = film("Synthetic Test Clip", null)
 
-    /** A teen and a family title, so the young pools are not empty for want of anything to take. */
+    /**
+     * A teen and a family title, with the kid and teen evidence the catch-alls ask for, so the young pools are not
+     * empty for want of anything to take.
+     */
     val YOUNG: List<Fixture> =
         listOf(
-            film("Synthetic Family Adventure", "PG", listOf("Adventure")),
-            film("Synthetic Teen Adventure", "PG-13", listOf("Adventure")),
+            film("Synthetic Family Adventure", "PG", listOf("Adventure", "Family")),
+            film("Synthetic Teen Adventure", "PG-13", listOf("Adventure"), listOf("teenager")),
             show("Synthetic Teen Anime", "TV-14", listOf("Anime", "Action"), listOf("anime")),
         )
 

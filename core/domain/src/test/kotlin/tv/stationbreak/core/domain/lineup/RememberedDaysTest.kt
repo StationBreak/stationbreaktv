@@ -25,7 +25,10 @@ class RememberedDaysTest {
         val scheduled: List<Scheduled>,
         val inputs: Map<ChannelId, LineupDays.DayInput>,
         val days: List<ChannelDay>,
-    )
+    ) {
+        /** A moment before any of these days has started. */
+        val beforeStart: Long get() = scheduled.minOf { it.dayStartMs } - 1
+    }
 
     private fun madeAt(atMs: Long): Made {
         val scheduled = days.scheduled(lineup, atMs, null)
@@ -36,15 +39,27 @@ class RememberedDaysTest {
         return Made(scheduled, days.dayInputsOf(lineup, scheduled, atMs), days.days(lineup, scheduled, snapshots))
     }
 
+    // A build from a library that has not synced yet: every day empty (#1414).
+    private fun emptyAt(atMs: Long): Made {
+        val scheduled = days.scheduled(lineup, atMs, null)
+        val snapshots =
+            scheduled.map { it.cutoffMs }.distinct().associateWith {
+                RuleSnapshot(it, setOf(LIBRARY_ID), emptyList(), emptyMap(), emptyMap(), collectionsSynced = true)
+            }
+        return Made(scheduled, days.dayInputsOf(lineup, scheduled, atMs), days.days(lineup, scheduled, snapshots))
+    }
+
     private fun RememberedDays.take(
         made: Made,
         generation: Long,
-    ) = reusable(ACCOUNT, LIBRARIES, generation, made.scheduled, made.inputs)
+        nowMs: Long = made.beforeStart,
+    ) = reusable(ACCOUNT, LIBRARIES, generation, made.scheduled, made.inputs, nowMs)
 
     private fun RememberedDays.file(
         made: Made,
         generation: Long,
-    ) = remember(ACCOUNT, LIBRARIES, generation, made.inputs, made.days)
+        nowMs: Long = made.beforeStart,
+    ) = remember(ACCOUNT, LIBRARIES, generation, made.inputs, made.days, nowMs)
 
     @Test
     fun aDayIsTakenOverFromTheSameGenerationOnly() {
@@ -63,6 +78,58 @@ class RememberedDaysTest {
         remembered.file(today, 2)
         assertEquals(today.days.size, remembered.size, "the days of generation 1 can never match again")
         assertTrue(remembered.take(today, 1).isEmpty())
+    }
+
+    // #1214: the day on air is taken over whatever the library did since it was built.
+    @Test
+    fun aDayThatHasStartedIsTakenOverFromAnyGeneration() {
+        val today = madeAt(noon)
+        val remembered = RememberedDays()
+        remembered.file(today, 1, nowMs = noon)
+        assertEquals(today.days.map { it.channel.id }.toSet(), remembered.take(today, 2, nowMs = noon).keys)
+        assertTrue(remembered.take(today, 2).isEmpty(), "before it starts, a day follows the library")
+    }
+
+    // #1414: an on-air day with nothing to air showed the viewer nothing, so it follows the library.
+    @Test
+    fun anEmptyBuildThatWasOnAirIsNotTakenOverFromAnotherGeneration() {
+        val today = emptyAt(noon)
+        assertTrue(today.days.all { it.pool.isEmpty() })
+        val remembered = RememberedDays()
+        remembered.file(today, 1, nowMs = noon)
+        assertTrue(remembered.take(today, 2, nowMs = noon).isEmpty())
+        assertEquals(today.days.size, remembered.take(today, 1, nowMs = noon).size, "the same library state still is")
+    }
+
+    @Test
+    fun aBuildWithTitlesThatWasOnAirIsStillTakenOverFromAnotherGeneration() {
+        val today = madeAt(noon)
+        assertTrue(today.days.any { it.pool.isNotEmpty() })
+        val remembered = RememberedDays()
+        remembered.file(today, 1, nowMs = noon)
+        assertEquals(today.days.map { it.channel.id }.toSet(), remembered.take(today, 2, nowMs = noon).keys)
+    }
+
+    @Test
+    fun anotherGenerationKeepsTheDaysThatHaveStartedAndDropsTheRest() {
+        val today = madeAt(noon)
+        val tomorrow = madeAt(noon + 24 * hour)
+        val remembered = RememberedDays()
+        remembered.file(today, 1, nowMs = noon)
+        remembered.file(tomorrow, 1, nowMs = noon)
+        remembered.file(today, 2, nowMs = noon)
+        assertEquals(today.days.size, remembered.size, "tomorrow of generation 1 can never match again")
+        assertEquals(today.days.size, remembered.take(today, 3, nowMs = noon).size, "today stays")
+    }
+
+    @Test
+    fun aDayBuiltBeforeItStartedFollowsTheLibraryOnceItStarts() {
+        val tomorrow = madeAt(noon + 24 * hour)
+        val remembered = RememberedDays()
+        remembered.file(tomorrow, 1, nowMs = noon)
+        val itsNoon = noon + 24 * hour
+        assertTrue(remembered.take(tomorrow, 2, nowMs = itsNoon).isEmpty(), "the library moved before it started")
+        assertEquals(tomorrow.days.size, remembered.take(tomorrow, 1, nowMs = itsNoon).size)
     }
 
     @Test

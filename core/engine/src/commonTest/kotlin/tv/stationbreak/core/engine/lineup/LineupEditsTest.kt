@@ -42,6 +42,7 @@ class LineupEditsTest {
         id: ChannelId = LineupIds.starter(key),
     ) = LineupChannel(id, number, override, null, state, ChannelSource.Starter(key, false, someRules), 5L)
 
+    // A custom channel has no default number, so [number] is its stored override.
     private fun custom(
         name: String,
         number: Int?,
@@ -495,6 +496,14 @@ class LineupEditsTest {
     }
 
     @Test
+    fun clearNumberDropsAStoredOverrideEqualToTheDefaultWithoutMarking() {
+        val lineup = lineupOf(starter("western", 310, override = 310))
+        val after = applied(lineup, LineupEdit.ClearNumber(western)).byId(western)
+        assertNull(after.numberOverride)
+        assertEquals(lineup.byId(western).viewerChoice, after.viewerChoice)
+    }
+
+    @Test
     fun clearNumberGoesBackToTheDefault() {
         val lineup = lineupOf(starter("western", 310, override = 700))
         val after = applied(lineup, LineupEdit.ClearNumber(western))
@@ -541,6 +550,7 @@ class LineupEditsTest {
                             else -> assertEquals(ids, after, "$edit")
                         }
                         assertCustomEdit(lineup, edit, outcome.lineup)
+                        assertOnAndBands(lineup, outcome.lineup, "$edit")
                         lineup = outcome.lineup
                         applied++
                     }
@@ -622,6 +632,23 @@ class LineupEditsTest {
             else -> {
                 LineupEdit.RemoveCustom(id)
             }
+        }
+    }
+
+    // An edit never switches the last channel off, and never puts a channel that is not a kid channel into 1-99 (one
+    // that was already there stays where it was).
+    private fun assertOnAndBands(
+        before: Lineup,
+        after: Lineup,
+        what: String,
+    ) {
+        fun Lineup.onCount() = channels.count { it.state == ChannelState.On }
+        if (before.onCount() > 0) assertTrue(after.onCount() > 0, "no channel left on by $what")
+        val old = before.channels.associateBy { it.id }
+        for (c in after.channels) {
+            val n = c.number ?: continue
+            val moved = old[c.id]?.number != n
+            if (moved && n in Band.Kids.numbers) assertTrue(KidStatus.isKidChannel(c), "${c.id} put at $n by $what")
         }
     }
 

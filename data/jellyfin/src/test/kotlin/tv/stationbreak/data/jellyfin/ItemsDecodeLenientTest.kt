@@ -190,16 +190,16 @@ class ItemsDecodeLenientTest {
 
     @Test
     fun aStudioNameLosesControlBidiAndZeroWidthCharactersButStillReadsAsItsName() {
-        val studios = named("Pix${esc(0x202E)}ar", "Ani${esc(0x200B)}mation${esc(7)}", "${esc(0x85)}Ghi${esc(0x9F)}bli")
+        val studios = named("Ow${esc(0x202E)}l", "Ani${esc(0x200B)}mation${esc(7)}", "${esc(0x85)}El${esc(0x9F)}m")
 
-        assertEquals(listOf("Pixar", "Animation", "Ghibli"), studiosOfItem(studios))
+        assertEquals(listOf("Owl", "Animation", "Elm"), studiosOfItem(studios))
     }
 
     @Test
     fun aTabOrNewLineInAStudioNameBecomesASpaceNotAFusion() {
-        val studios = named("Cartoon${esc(9)}Network", "Nick${esc(10)}Jr", "A${esc(0x2028)}B${esc(0x2029)}C")
+        val studios = named("Paper${esc(9)}Kite", "Moss${esc(10)}Hollow", "A${esc(0x2028)}B${esc(0x2029)}C")
 
-        assertEquals(listOf("Cartoon Network", "Nick Jr", "A B C"), studiosOfItem(studios))
+        assertEquals(listOf("Paper Kite", "Moss Hollow", "A B C"), studiosOfItem(studios))
     }
 
     @Test

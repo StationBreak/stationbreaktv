@@ -36,6 +36,9 @@ import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.UserId
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import java.util.IdentityHashMap
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -100,16 +103,34 @@ class RoomLibraryRepository internal constructor(
     val holdClockGuard: Duration = DEFAULT_HOLD_CLOCK_GUARD,
     private val report: (String) -> Unit = {},
 ) : LibraryRepository {
-    internal val dao =
-        db.dao().also { dao ->
-            dao.generationSeed = LibraryDao.seedFrom(clock)
-        }
+    /** Reads (one per call) with a cut-off older than [HistoryRetention.SAFE_LOOKBACK_MS], since start. Exact. */
+    private val outsideSafeRangeReads = AtomicInteger()
+
+    internal val outsideSafeRangeReadCount: Int get() = outsideSafeRangeReads.get()
+
+    internal val dao = db.dao()
 
     /**
      * Held for the length of a collection pass, so the first sync's pass and a stay-current run's never overlap: one
      * would otherwise see the other's pass, still marked running, as a pass that died.
      */
     internal val collectionPassLock = Mutex()
+
+    /** The passes begun and completed for one account, in the order they took the lock (see [CollectionPass]). */
+    internal class PassCounts {
+        val began = AtomicLong()
+        val completed = AtomicLong()
+    }
+
+    private val byAccount = ConcurrentHashMap<LibraryAccount, PassCounts>()
+
+    internal fun passCounts(account: LibraryAccount): PassCounts = byAccount.getOrPut(account) { PassCounts() }
+
+    /** True when [account] is the signed-in one. */
+    internal suspend fun isActive(account: LibraryAccount): Boolean {
+        val (server, user) = account.keys()
+        return dao.activeAccounts() == listOf(ActiveAccountEntity(server, user))
+    }
 
     internal val history = db.itemHistoryDao()
     private val seriesDao = db.seriesDao()
@@ -292,6 +313,7 @@ class RoomLibraryRepository internal constructor(
         if (selections.isEmpty()) return emptyList()
         val (server, user) = account.keys()
         val cutoffMs = cutoff.ceilingMillis()
+        noteIfOutsideSafeRange(cutoffMs)
         val wanted = selections.map { selection -> selection.mapTo(HashSet()) { it.value } }
         val walkClock = currentCoroutineContext()[WalkClock]
         val began = System.nanoTime()
@@ -338,6 +360,7 @@ class RoomLibraryRepository internal constructor(
         cutoffMs: Long,
     ): List<ScheduleItem> {
         if (ids.isEmpty()) return emptyList()
+        noteIfOutsideSafeRange(cutoffMs)
         val (server, user) = account.keys()
         val rows = history.heldAsOfIds(server, user, cutoffMs, ids.map { it.value }, LibraryDao.MAX_VARIABLES)
         return ScheduleInputs.read(rows).accepted.map { it.item }
@@ -357,6 +380,17 @@ class RoomLibraryRepository internal constructor(
     }
 
     /**
+     * Counts a read whose cut-off is older than the safe range (`now - SAFE_LOOKBACK_MS`, #270) and logs the first one,
+     * then every [OUTSIDE_RANGE_LOG_EVERY]th (a number only; the counter stays exact). Never throws: a wrong device
+     * clock must not crash a read, which goes ahead as asked.
+     */
+    private fun noteIfOutsideSafeRange(cutoffMs: Long) {
+        if (cutoffMs >= clock.now().toEpochMilliseconds() - HistoryRetention.SAFE_LOOKBACK_MS) return
+        val total = outsideSafeRangeReads.incrementAndGet()
+        if (total % OUTSIDE_RANGE_LOG_EVERY == 1) runCatching { report("ScheduleReadOutsideSafeRange total=$total") }
+    }
+
+    /**
      * [scheduleItems] with the count of what it left out, by reason (spec 09: "count what it dropped, by reason, for
      * diagnostics"). Internal on purpose (Granny L3): the port returns the items alone, because the scheduler needs
      * nothing else and the port has to stay plain Kotlin. It widens when diagnostics or F1.2 need the counts; until
@@ -371,6 +405,7 @@ class RoomLibraryRepository internal constructor(
         cutoff: Instant,
     ): ScheduleRead {
         val (server, user) = account.keys()
+        noteIfOutsideSafeRange(cutoff.ceilingMillis())
         val read = ScheduleInputs.read(heldRows(server, user, cutoff.ceilingMillis(), libraries))
         return ScheduleRead(read.accepted.map { it.item }, read.dropped)
     }
@@ -417,7 +452,7 @@ class RoomLibraryRepository internal constructor(
         stamp: Long,
     ): Boolean {
         val (server, user) = account.keys()
-        return dao.landAdd(server, user, library.value, stamp)
+        return dao.landAdd(server, user, library.value, stamp, clock.now().toEpochMilliseconds())
     }
 
     override suspend fun pendingLibraries(account: LibraryAccount): Set<ItemId> {
@@ -447,7 +482,7 @@ class RoomLibraryRepository internal constructor(
         stamp: Long,
     ): Boolean {
         val (server, user) = account.keys()
-        return dao.revertUnproven(server, user, library.value, stamp)
+        return dao.revertUnproven(server, user, library.value, stamp, clock.now().toEpochMilliseconds())
     }
 
     override suspend fun successors(
@@ -1079,6 +1114,24 @@ class RoomLibraryRepository internal constructor(
         return collectionDao.liveIds(server, user).map(::ItemId)
     }
 
+    /** The IDs of the seasons that are a current member of a collection: what the season reconcile checks. */
+    internal suspend fun currentSeasonMemberIds(account: LibraryAccount): List<ItemId> {
+        val (server, user) = account.keys()
+        return collectionDao.currentSeasonMemberIds(server, user).map(::ItemId)
+    }
+
+    /**
+     * Ends the collection-member rows of the seasons [ids], deleted on the server, as of now. A season has no item row,
+     * so of what [CacheTransactionDao.tombstoneItems] does only its member cascade (ADR-0015) applies.
+     */
+    internal suspend fun supersedeSeasonMembers(
+        account: LibraryAccount,
+        ids: Collection<ItemId>,
+    ) {
+        val (server, user) = account.keys()
+        transactions.tombstoneItems(server, user, ids.map { it.value }, clock.now().toEpochMilliseconds())
+    }
+
     /** The IDs of the account's tombstoned collections: deleted on the server, not yet purged. */
     internal suspend fun tombstonedCollectionIds(account: LibraryAccount): List<ItemId> {
         val (server, user) = account.keys()
@@ -1111,7 +1164,7 @@ class RoomLibraryRepository internal constructor(
     internal suspend fun beginCollectionPass(account: LibraryAccount) {
         val (server, user) = account.keys()
         try {
-            transactions.beginCollectionPass(server, user)
+            transactions.beginCollectionPass(server, user, clock.now().toEpochMilliseconds())
         } catch (_: AccountNotActiveException) {
             // Not signed in any more; nothing to count for.
         }
@@ -1138,7 +1191,13 @@ class RoomLibraryRepository internal constructor(
         relisted: Boolean,
     ) {
         val (server, user) = account.keys()
-        transactions.recordCollectionPass(server, user, started.toEpochMilliseconds(), relisted)
+        transactions.recordCollectionPass(
+            server,
+            user,
+            started.toEpochMilliseconds(),
+            relisted,
+            clock.now().toEpochMilliseconds(),
+        )
     }
 
     /** The account's collection rows as they are on disk (the current lifecycle), by collection ID. */
@@ -1206,6 +1265,7 @@ class RoomLibraryRepository internal constructor(
 
         /** The as-of read walks the account's items this many at a time (spec 09, Vimes M2). */
         private const val AS_OF_CHUNK = 500
+        private const val OUTSIDE_RANGE_LOG_EVERY = 100
 
         /** The saved library in the app's database file, over the platform SQLite. */
         fun create(

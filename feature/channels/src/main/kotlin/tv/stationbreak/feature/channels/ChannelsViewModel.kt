@@ -19,10 +19,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.domain.LibraryRepository
 import tv.stationbreak.core.domain.ProEntitlement
-import tv.stationbreak.core.domain.lineup.ChangeRefusal
 import tv.stationbreak.core.domain.lineup.ChangeResult
 import tv.stationbreak.core.domain.lineup.ChannelChange
 import tv.stationbreak.core.domain.lineup.ChannelEditor
@@ -31,15 +29,10 @@ import tv.stationbreak.core.domain.lineup.ChannelProperties
 import tv.stationbreak.core.domain.lineup.ChannelPropertiesReader
 import tv.stationbreak.core.domain.lineup.ChannelReadiness
 import tv.stationbreak.core.domain.lineup.ChannelRepository
-import tv.stationbreak.core.domain.lineup.ChannelStatus
-import tv.stationbreak.core.domain.lineup.ChannelSummary
-import tv.stationbreak.core.domain.lineup.HiddenReason
 import tv.stationbreak.core.domain.lineup.HouseholdSetting
 import tv.stationbreak.core.domain.lineup.LineupAccess
-import tv.stationbreak.core.domain.lineup.ResetResult
 import tv.stationbreak.core.domain.lineup.ScheduleSource
 import tv.stationbreak.core.domain.lineup.builder.ChannelBuilder
-import tv.stationbreak.core.domain.lineup.neighbourOf
 import tv.stationbreak.core.domain.store.StoreEntitlement
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.feature.channels.builder.BuilderMode
@@ -67,7 +60,6 @@ internal val ACCESS_WAIT = 10.seconds
 @Suppress(
     "TooManyFunctions", // One screen's actions, each small.
     "LongParameterList", // Its ports, one each.
-    "LargeClass", // The list, its dialogs, the sheet and the builder's entry share one state and one lock.
 )
 @HiltViewModel
 internal class ChannelsViewModel
@@ -114,72 +106,9 @@ internal class ChannelsViewModel
             store.available,
         )
 
-        /** What one visit to the screen knows beyond what [ChannelsUi] shows. */
-        private data class Model(
-            val generation: Int = 0,
-            val account: LibraryAccount? = null,
-            val channels: List<ChannelSummary> = emptyList(),
-            val reasons: Map<ChannelId, HiddenReason?> = emptyMap(),
-            /** The channels the viewer switched on whose day is still being built (#776). */
-            val gettingReady: Set<ChannelId> = emptySet(),
-            /** The first read of [reasons] has landed, or failed. */
-            val reasonsRead: Boolean = false,
-            /** [channels] and [reasons] as rows, made only when one of them changes. */
-            val rows: List<ChannelRow> = emptyList(),
-            val access: LineupAccess = LineupAccess.Loading,
-            val useMyCollections: Boolean = true,
-            val changesStartAtMs: Long? = null,
-            /** The entitlement and the custom-channel cap, as last seen (#793). */
-            val isPro: Boolean = false,
-            /** The store is available, so Pro is on offer (#99). */
-            val proOffered: Boolean = false,
-            /** Null until the cap's flow has emitted: a new channel is not opened on a guess (#805). */
-            val canAddCustom: Boolean? = null,
-            /** The value the viewer last asked "Use my collections" to take, until the change that sends it is done. */
-            val householdWant: Boolean? = null,
-            val focus: ChannelsFocus? = null,
-            /** The channel to focus when the list first arrives. */
-            val wantFocus: ChannelId? = null,
-            val panel: ChannelsPanel? = null,
-            /** The channel that holds the number a [ChannelsPanel.Swap] offers to take. */
-            val holder: ChannelId? = null,
-            val message: ChannelsMessage? = null,
-            val confirmingReset: Boolean = false,
-            val choice: Int = 0,
-            val picker: PickerState? = null,
-            val choosing: Boolean = false,
-            val reset: ResetResult? = null,
-            /** Lists that arrived while a reset ran: one of them is the lineup the reset made. */
-            val listsDuringReset: Int = 0,
-            /** A reset chose channels and the list it made has not arrived yet. */
-            val awaitingList: Boolean = false,
-            /** A change is out, so a second press sends nothing. */
-            val pending: Boolean = false,
-            val current: ChannelId? = null,
-            val currentNumber: Int? = null,
-            /** The builder is showing; the focus stays where it left from, so Back lands there. */
-            val builder: BuilderMode? = null,
-            /** A channel the builder just made, to focus when its row arrives. */
-            val pendingFocus: ChannelId? = null,
-            /** The first list of this visit has arrived: a wanted channel not in it no longer holds the focus back. */
-            val listed: Boolean = false,
-            /** The builder was asked for while the lineup's access was still loading: opened once it is known. */
-            val wantBuilder: BuilderMode? = null,
-            /** The channel whose properties sheet is open, and what was read for it (null while being read). */
-            val about: ChannelId? = null,
-            val properties: ChannelProperties? = null,
-            /** The purchase screen shows over the list (#99). */
-            val seeingPro: Boolean = false,
-        ) {
-            /** Whether [want] can be decided: the access is known and, for a new channel, so is the cap (#805). */
-            fun settledFor(want: BuilderMode): Boolean =
-                access != LineupAccess.Loading &&
-                    (access != LineupAccess.Editable || want is BuilderMode.Edit || canAddCustom != null)
-        }
-
         private val scope = CoroutineScope(SupervisorJob() + dispatcher)
         private val lock = Any()
-        private var model = Model()
+        private var model = ChannelsModel()
         private var session: Job? = null
         private var waiting: Job? = null
         private var reading: Job? = null
@@ -189,6 +118,9 @@ internal class ChannelsViewModel
         private val shown = MutableStateFlow(ChannelsUi.Empty)
 
         val ui: StateFlow<ChannelsUi> = shown.asStateFlow()
+
+        /** What to tune when the screen closes, or null to leave the picture as it is. */
+        fun closing(): ChannelId? = synchronized(lock) { closingOf(model) }
 
         override fun onCleared() {
             scope.cancel()
@@ -205,7 +137,7 @@ internal class ChannelsViewModel
                 // an account or a list; a channel to start on is waited for (until the first list, see onList).
                 val start = if (current == null) ChannelsFocus.New else null
                 model =
-                    Model(
+                    ChannelsModel(
                         generation = generation,
                         current = current,
                         wantFocus = current,
@@ -214,7 +146,7 @@ internal class ChannelsViewModel
                         proOffered = storeAvailable.value,
                     )
                 visible = true
-                shown.value = derive(model)
+                shown.value = uiOf(model)
             }
             session = scope.launch { run(generation) }
         }
@@ -316,37 +248,10 @@ internal class ChannelsViewModel
             change(generation) { it.copy(reasons = reasons, reasonsRead = true) }
         }
 
-        /** A new list: it is kept, and a dialog about a channel that changed or went is closed. */
-        private fun onList(
-            m: Model,
-            list: List<ChannelSummary>,
-        ): Model {
-            val panel = m.panel
-            val before = panel?.let { p -> m.channels.firstOrNull { it.id == p.id } }
-            val after = panel?.let { p -> list.firstOrNull { it.id == p.id } }
-            val keep = panel == null || before == null || before == after
-            val currentNumber =
-                list.firstOrNull { it.id == m.current && it.state == ChannelStatus.On }?.number ?: m.currentNumber
-            return m.copy(
-                channels = list,
-                panel = if (keep) panel else null,
-                holder = if (keep) m.holder else null,
-                // The sheet reflects a change to its channel and closes only when the channel is gone.
-                about = m.about?.takeIf { id -> list.any { it.id == id } },
-                currentNumber = currentNumber,
-                listsDuringReset = m.listsDuringReset + 1,
-                listed = true,
-                // A wanted channel the first list lacks may still arrive (the lineup is read in steps): it takes the
-                // focus from New when it does, unless the viewer has moved by then.
-                pendingFocus = m.pendingFocus ?: m.wantFocus.takeIf { !m.listed && it !in list.map { c -> c.id } },
-                awaitingList = false,
-            )
-        }
-
         /** Applies [f] to the model of [generation], mends the focus, and publishes. */
         private fun change(
             generation: Int,
-            f: (Model) -> Model,
+            f: (ChannelsModel) -> ChannelsModel,
         ) {
             synchronized(lock) {
                 if (model.generation != generation) return
@@ -354,7 +259,7 @@ internal class ChannelsViewModel
             }
         }
 
-        private fun apply(f: (Model) -> Model) {
+        private fun apply(f: (ChannelsModel) -> ChannelsModel) {
             val old = model
             var next = f(old)
             // The rows are sorted only when the channels or their reasons changed: a key press does no sorting.
@@ -380,14 +285,14 @@ internal class ChannelsViewModel
                     next
                 }
             model = next.copy(focus = mended(next, old.rows.map { it.id }, ids))
-            if (visible) shown.value = derive(model)
+            if (visible) shown.value = uiOf(model)
         }
 
         // The sheet's rules are read when it opens and again when its channel (or why it has nothing to air) changes.
         private fun aboutRead(
-            old: Model,
-            next: Model,
-        ): Model {
+            old: ChannelsModel,
+            next: ChannelsModel,
+        ): ChannelsModel {
             val id = next.about
             if (id == null) {
                 reading?.cancel()
@@ -416,28 +321,6 @@ internal class ChannelsViewModel
                 null
             }
 
-        // A builder asked for while the access loaded opens when it is Editable, or says so when it is ReadOnly.
-        private fun builderWhenKnown(m: Model): Model {
-            val want = m.wantBuilder?.takeIf { m.settledFor(it) } ?: return m
-            return when (m.access) {
-                LineupAccess.Editable -> {
-                    if (want !is BuilderMode.Edit && m.canAddCustom != true) {
-                        capReached(m.copy(wantBuilder = null))
-                    } else {
-                        m.copy(builder = want, wantBuilder = null)
-                    }
-                }
-
-                LineupAccess.ReadOnly -> {
-                    m.copy(wantBuilder = null, message = ChannelsMessage.NotEditable)
-                }
-
-                LineupAccess.Loading -> {
-                    m
-                }
-            }
-        }
-
         /** A D-pad key inside the open panel: the choice moves, or the number picker's digit or position does. */
         fun panelMove(move: PanelMove) {
             synchronized(lock) {
@@ -456,7 +339,7 @@ internal class ChannelsViewModel
                         )
                     }
                 } else if (model.panel != null || model.confirmingReset || model.about != null) {
-                    val last = choicesOf(derive(model)).lastIndex
+                    val last = choicesOf(uiOf(model)).lastIndex
                     val step = if (move == PanelMove.Up || move == PanelMove.Left) -1 else 1
                     apply { it.copy(choice = (it.choice + step).coerceIn(0, last.coerceAtLeast(0))) }
                 }
@@ -469,7 +352,7 @@ internal class ChannelsViewModel
          * a channel number: Select on it does nothing.
          */
         fun panelSelect(): ChannelId? {
-            val ui = synchronized(lock) { derive(model) }
+            val ui = synchronized(lock) { uiOf(model) }
             if (ui.builder != null) return null
             val panel = ui.panel
             val picker = ui.picker
@@ -559,67 +442,7 @@ internal class ChannelsViewModel
             }
         }
 
-        private fun mended(
-            m: Model,
-            oldIds: List<ChannelId>,
-            ids: List<ChannelId>,
-        ): ChannelsFocus? {
-            val focus = m.focus
-            return when {
-                focus == null -> firstFocus(m, ids)
-                focus == ChannelsFocus.Reset -> focus
-                focus == ChannelsFocus.New || focus == ChannelsFocus.Household -> focus
-                focus.id in ids -> focus
-                ids.isEmpty() -> ChannelsFocus.Reset
-                else -> ChannelsFocus.Row(ids[oldIds.indexOf(focus.id).coerceIn(0, ids.lastIndex)])
-            }
-        }
-
-        private fun firstFocus(
-            m: Model,
-            ids: List<ChannelId>,
-        ): ChannelsFocus? =
-            when {
-                m.wantFocus != null && m.wantFocus in ids -> ChannelsFocus.Row(m.wantFocus)
-
-                // A channel to start on is waited for until the first list arrives; after it, or with none, the list
-                // starts on New (a wanted channel that comes later takes the focus: see onList).
-                !m.listed && m.wantFocus != null -> null
-
-                else -> ChannelsFocus.New
-            }
-
-        private val ChannelsFocus.id: ChannelId?
-            get() = (this as? ChannelsFocus.Row)?.id
-
-        private fun derive(m: Model): ChannelsUi =
-            ChannelsUi(
-                rows = m.rows,
-                focus = m.focus,
-                access = m.access,
-                choosing = m.choosing,
-                panel = m.panel,
-                message = m.message,
-                confirmingReset = m.confirmingReset,
-                choice = m.choice,
-                picker = m.picker,
-                reasonsRead = m.reasonsRead,
-                builder = m.builder,
-                gettingReady = m.wantBuilder != null,
-                useMyCollections = m.householdWant ?: m.useMyCollections,
-                changesStartAtMs = m.changesStartAtMs,
-                isPro = m.isPro,
-                // A cap not known yet counts as no cap; the builder itself waits for the answer (#805).
-                canAddCustom = m.canAddCustom != false,
-                holder = m.holder,
-                about = m.about,
-                properties = m.properties,
-                listed = m.listed,
-                seeingPro = m.seeingPro,
-                proOffered = m.proOffered,
-            )
-
-        private fun rowsOf(m: Model): List<ChannelRow> =
+        private fun rowsOf(m: ChannelsModel): List<ChannelRow> =
             channelRows(m.channels, m.reasons, m.gettingReady, clock.now().toEpochMilliseconds())
 
         /** Focus to the row above or below; the "Use my collections" switch is the first stop and Reset the last. */
@@ -705,21 +528,6 @@ internal class ChannelsViewModel
             apply { capReached(it).copy(holder = null) }
             return true
         }
-
-        // A new channel was refused for the free cap: the Pro note says so (#1071).
-        // Pro arriving another way (a restore, a purchase on the purchase screen, the store catching up) leaves a Pro
-        // note with nothing left to say, so it closes; the purchase screen over it, if it shows, stays until Back.
-        private fun proChanged(
-            m: Model,
-            isPro: Boolean,
-        ): Model =
-            if (isPro && m.panel is ChannelsPanel.NeedsPro) {
-                m.copy(isPro = true, panel = null)
-            } else {
-                m.copy(isPro = isPro)
-            }
-
-        private fun capReached(m: Model): Model = m.copy(panel = ChannelsPanel.NeedsPro(ProNeed.CustomLimit))
 
         // A wait that is still on after ACCESS_WAIT is dropped and says so; one that resolved (or was cancelled by a
         // key) is left alone, and a newer wait is not cut short by an older timer.
@@ -903,96 +711,6 @@ internal class ChannelsViewModel
             }
         }
 
-        private fun applyResult(
-            m: Model,
-            change: ChannelChange,
-            result: ChangeResult,
-        ): Model {
-            val own = change.channelId != null && m.panel?.id == change.channelId
-            val closed =
-                if (own) m.copy(panel = null, holder = null, pending = false) else m.copy(pending = false)
-            val settled = if (change is ChannelChange.UseMyCollections) settledWant(closed, change, result) else closed
-            return when (result) {
-                ChangeResult.Done -> settled.copy(message = null)
-                is ChangeResult.Refused -> refused(m, settled, change, result.reason)
-                ChangeResult.NotEditable -> settled.copy(message = ChannelsMessage.NotEditable)
-                ChangeResult.SaveFailed -> settled.copy(message = ChannelsMessage.SaveFailed)
-                ChangeResult.Failed -> settled.copy(message = ChannelsMessage.Failed)
-            }
-        }
-
-        // The asked-for value stands only while a later press differs from what was just sent and the send worked.
-        private fun settledWant(
-            closed: Model,
-            change: ChannelChange.UseMyCollections,
-            result: ChangeResult,
-        ): Model {
-            val want = closed.householdWant
-            val again = result == ChangeResult.Done && want != null && want != change.on
-            return if (again) closed else closed.copy(householdWant = null)
-        }
-
-        private fun refused(
-            m: Model,
-            closed: Model,
-            change: ChannelChange,
-            reason: ChangeRefusal,
-        ): Model =
-            when (reason) {
-                is ChangeRefusal.NumberTaken -> {
-                    swapPanel(m, closed, change, reason.holder)
-                }
-
-                ChangeRefusal.KidsBandOnly -> {
-                    closed.copy(message = ChannelsMessage.KidsBand)
-                }
-
-                is ChangeRefusal.BelowBand -> {
-                    closed.copy(message = belowBandMessage(reason.needs))
-                }
-
-                ChangeRefusal.LastOn -> {
-                    closed.copy(message = ChannelsMessage.LastOn)
-                }
-
-                ChangeRefusal.NoFreeNumber -> {
-                    closed.copy(message = ChannelsMessage.NoNumber)
-                }
-
-                // Pro lapsed between the choice and the change: the same note as at the list.
-                ChangeRefusal.NeedsPro -> {
-                    closed.copy(panel = ChannelsPanel.NeedsPro(ProNeed.Reshape, change.channelId), holder = null)
-                }
-
-                else -> {
-                    closed.copy(message = ChannelsMessage.Failed)
-                }
-            }
-
-        private fun swapPanel(
-            m: Model,
-            closed: Model,
-            change: ChannelChange,
-            holder: ChannelId,
-        ): Model {
-            val panel = swapPanelFor(change, m.channels, holder)
-            return if (panel == null) {
-                closed.copy(message = ChannelsMessage.Failed)
-            } else if (!swapOffered(m.isPro, m.rows, holder)) {
-                // Free: a custom channel takes a number that is free or another custom channel's, never a built-in
-                // channel's, so there is no swap to offer (#804).
-                val taken =
-                    if (change is ChannelChange.ClearNumber) {
-                        ChannelsMessage.DefaultNumberTaken
-                    } else {
-                        ChannelsMessage.NumberTaken
-                    }
-                closed.copy(message = taken)
-            } else {
-                closed.copy(panel = panel, holder = holder, message = null)
-            }
-        }
-
         fun askReset() {
             synchronized(lock) {
                 when {
@@ -1025,60 +743,4 @@ internal class ChannelsViewModel
                 change(generation) { resetDone(it, result) }
             }
         }
-
-        private fun resetDone(
-            m: Model,
-            result: ResetResult,
-        ): Model {
-            val done = m.copy(choosing = false)
-            return when (result) {
-                ResetResult.Chosen -> done.copy(reset = result, awaitingList = m.listsDuringReset == 0)
-
-                ResetResult.NotChosenYet -> done.copy(reset = result, message = ChannelsMessage.NotChosenYet)
-
-                ResetResult.NotEditable -> done.copy(message = ChannelsMessage.NotEditable)
-
-                ResetResult.SaveFailed -> done.copy(message = ChannelsMessage.SaveFailed)
-
-                // Reset is asked only with Pro (askReset gates it), so this is Pro lost while it ran: the same note as
-                // at the list.
-                ResetResult.NeedsPro -> done.copy(panel = ChannelsPanel.NeedsPro(ProNeed.Reset))
-
-                ResetResult.Failed -> done.copy(message = ChannelsMessage.Failed)
-
-                ResetResult.LibrariesUnavailable -> done.copy(message = ChannelsMessage.LibrariesUnavailable)
-            }
-        }
-
-        /** What to tune when the screen closes, or null to leave the picture as it is. */
-        fun closing(): ChannelId? =
-            synchronized(lock) {
-                val on =
-                    model.channels
-                        .filter { it.state == ChannelStatus.On && it.number != null }
-                        .sortedBy { it.number }
-                val current = model.current
-                when {
-                    // The lowest On of the list the reset made; until that list arrives there is nothing to name.
-                    model.reset == ResetResult.Chosen -> {
-                        if (model.awaitingList) null else on.firstOrNull()?.id
-                    }
-
-                    model.reset == ResetResult.NotChosenYet -> {
-                        null
-                    }
-
-                    current == null || on.any { it.id == current } -> {
-                        null
-                    }
-
-                    else -> {
-                        // The domain's rule, as cable does: the next higher, else the next lower; never the lowest.
-                        val gone = model.currentNumber
-                        // The lowest On is the fallback only when the gone channel's number was never known (it was
-                        // never On while this screen showed): there is no neighbour to name then.
-                        if (gone == null) on.firstOrNull()?.id else on.map { it.id to it.number }.neighbourOf(gone)
-                    }
-                }
-            }
     }

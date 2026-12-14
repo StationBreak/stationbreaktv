@@ -122,7 +122,7 @@ internal abstract class CacheTransactionDao(
         val routed = routePage(server, user, libraryId, stamp, items, existing, addingOwners)
         // The old genres, tags and studios are read here, inside the transaction and before they are deleted below.
         val old = library.sideNames(server, user, existing.keys)
-        val plan = history.planPage(routed.items, existing, old, nowMs)
+        val plan = planItemPage(routed.items, existing, old, nowMs)
         library.insertItems(plan.toInsert)
         library.updateItems(plan.toUpdate)
         writeListed(server, user, libraryId, routed)
@@ -150,7 +150,7 @@ internal abstract class CacheTransactionDao(
         val seriesWrite = writeSeries(server, user, seriesRows, nowMs, stamp, addingOwners)
         // Inside this transaction, so a write that rolls back leaves the generation as it was.
         val moves = itemsMoveTheDay(plan, routed.items, stamped) || seriesWrite.movesTheDay
-        if (moves) library.bumpGeneration(server, user)
+        if (moves) library.bumpGeneration(server, user, nowMs)
         betweenItemsAndCheckpoint?.invoke()
         checkpoint?.let { library.saveCheckpoint(it) }
         return PageResult.Written(PageWrite(plan.toInsert.size, plan.toUpdate.size, plan.unchanged), seriesWrite.write)
@@ -229,7 +229,7 @@ internal abstract class CacheTransactionDao(
                 .chunked(LibraryDao.MAX_VARIABLES)
                 .flatMap { series.byIds(server, user, it) }
                 .associateBy { it.seriesId }
-        val plan = series.planPage(rows, existing, nowMs)
+        val plan = planSeriesPage(rows, existing, nowMs)
         series.insert(plan.toInsert)
         series.update(plan.toUpdate)
         series.insertVersions(plan.versions)
@@ -327,7 +327,7 @@ internal abstract class CacheTransactionDao(
     ) {
         library.requireActive(serverId, userId)
         val changed = tombstoneSeriesIn(serverId, userId, ids, atMs) + supersedeMembersIn(serverId, userId, ids, atMs)
-        if (changed > 0) library.bumpGeneration(serverId, userId)
+        if (changed > 0) library.bumpGeneration(serverId, userId, atMs)
     }
 
     /**
@@ -345,7 +345,7 @@ internal abstract class CacheTransactionDao(
     ) {
         library.requireActive(serverId, userId)
         val changed = tombstoneItemsIn(serverId, userId, ids, atMs) + supersedeMembersIn(serverId, userId, ids, atMs)
-        if (changed > 0) library.bumpGeneration(serverId, userId)
+        if (changed > 0) library.bumpGeneration(serverId, userId, atMs)
     }
 
     // The items of [ids] that were live, now tombstoned at [atMs]: how many.
@@ -387,7 +387,7 @@ internal abstract class CacheTransactionDao(
         nowMs: Long,
     ) {
         library.requireActive(serverId, userId)
-        if (reviveSeriesIn(serverId, userId, ids, nowMs) > 0) library.bumpGeneration(serverId, userId)
+        if (reviveSeriesIn(serverId, userId, ids, nowMs) > 0) library.bumpGeneration(serverId, userId, nowMs)
     }
 
     private suspend fun tombstoneSeriesIn(
@@ -411,7 +411,7 @@ internal abstract class CacheTransactionDao(
         for (chunk in ids.chunked(LibraryDao.MAX_VARIABLES)) {
             val rows = series.byIds(serverId, userId, chunk).filter { it.deletedAtMs != null }
             if (rows.isEmpty()) continue
-            val plan = series.planRevival(rows, nowMs)
+            val plan = planSeriesRevival(rows, nowMs)
             series.insertVersions(plan.versions)
             series.update(plan.revived)
             revived += plan.revived.size
@@ -432,7 +432,8 @@ internal abstract class CacheTransactionDao(
         nowMs: Long,
     ) {
         library.requireActive(serverId, userId)
-        if (reviveItemsIn(serverId, userId, ids, nowMs, ownedBy = null) > 0) library.bumpGeneration(serverId, userId)
+        val revived = reviveItemsIn(serverId, userId, ids, nowMs, ownedBy = null)
+        if (revived > 0) library.bumpGeneration(serverId, userId, nowMs)
     }
 
     // The tombstones among [ids] revived at [nowMs]; with [ownedBy], only those that library owns (a reconcile revives
@@ -453,7 +454,7 @@ internal abstract class CacheTransactionDao(
             if (rows.isEmpty()) continue
             val rowIds = rows.map { it.itemId }
             val names = library.sideNames(serverId, userId, rowIds)
-            val plan = history.planRevival(rows, names, nowMs)
+            val plan = planItemRevival(rows, names, nowMs)
             history.insertVersions(plan.versions)
             library.updateItems(plan.revived)
             revived += plan.revived.size
@@ -506,7 +507,7 @@ internal abstract class CacheTransactionDao(
             library.addAlsoListed(serverId, userId, libraryId, chunk)
         }
         // Only rows that changed count: a decision already in place (another pass got there first) moves nothing.
-        if (changed + takenOver > 0) library.bumpGeneration(serverId, userId)
+        if (changed + takenOver > 0) library.bumpGeneration(serverId, userId, nowMs)
         return ReconcileApplied.Written(dropped.tombstoned, dropped.moved, revived, takenOver)
     }
 
@@ -540,7 +541,7 @@ internal abstract class CacheTransactionDao(
         }
         changed += tombstoned + tombstoneSeriesIn(serverId, userId, series, nowMs)
         changed += supersedeMembersIn(serverId, userId, ended + series, nowMs)
-        if (changed > 0) library.bumpGeneration(serverId, userId)
+        if (changed > 0) library.bumpGeneration(serverId, userId, nowMs)
         return ReconcileApplied.Written(tombstoned, 0, 0, 0)
     }
 
@@ -628,7 +629,7 @@ internal abstract class CacheTransactionDao(
             collections.insertMembers(plan.add)
         }
         // A write that found the collection as stored (no stamp) changed no row.
-        if (stamp != null || plan.insert != null || plan.revived) library.bumpGeneration(serverId, userId)
+        if (stamp != null || plan.insert != null || plan.revived) library.bumpGeneration(serverId, userId, nowMs)
         return CollectionWrite(stamp, plan.insert != null, plan.revived, plan.add.size, plan.removed.size)
     }
 
@@ -645,7 +646,7 @@ internal abstract class CacheTransactionDao(
         for (chunk in ids.chunked(LibraryDao.MAX_VARIABLES)) {
             changed += collections.tombstone(serverId, userId, chunk, atMs)
         }
-        if (changed > 0) library.bumpGeneration(serverId, userId)
+        if (changed > 0) library.bumpGeneration(serverId, userId, atMs)
     }
 
     /**
@@ -656,9 +657,10 @@ internal abstract class CacheTransactionDao(
     open suspend fun beginCollectionPass(
         serverId: String,
         userId: String,
+        nowMs: Long,
     ) {
         library.requireActive(serverId, userId)
-        library.ensureMetaRow(serverId, userId)
+        library.ensureMetaRow(serverId, userId, nowMs)
         val row = library.metaRow(serverId, userId)
         val failed = (row?.failedPasses ?: 0) + if (row?.passRunning == true) 1 else 0
         library.setPassState(serverId, userId, failed, running = true)
@@ -686,9 +688,10 @@ internal abstract class CacheTransactionDao(
         userId: String,
         startedMs: Long,
         relisted: Boolean,
+        nowMs: Long,
     ) {
         library.requireActive(serverId, userId)
-        library.ensureMetaRow(serverId, userId)
+        library.ensureMetaRow(serverId, userId, nowMs)
         library.setPassState(serverId, userId, failed = 0, running = false)
         val before = collections.syncRow(serverId, userId)
         // One row: `collectionsSinceMs` (the pass signal) and `lastRelistMs` (`ruleSnapshot`'s collectionsSynced) move
@@ -697,7 +700,7 @@ internal abstract class CacheTransactionDao(
         collections.saveSyncRow(CollectionSyncEntity(serverId, userId, startedMs, relistMs))
         // The first full re-list turns collectionsSynced true, which changes every snapshot with no row written: it is
         // a change of content, so the generation alone keys a snapshot (#480). A later pass leaves it true.
-        if (before?.lastRelistMs == null && relistMs != null) library.bumpGeneration(serverId, userId)
+        if (before?.lastRelistMs == null && relistMs != null) library.bumpGeneration(serverId, userId, nowMs)
     }
 
     /**

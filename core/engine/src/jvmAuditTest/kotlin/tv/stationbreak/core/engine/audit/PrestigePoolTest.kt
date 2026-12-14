@@ -4,6 +4,7 @@
 package tv.stationbreak.core.engine.audit
 
 import tv.stationbreak.core.engine.ExtrasFilter
+import tv.stationbreak.core.engine.lineup.StarterCatalog
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.CollectionNames
 import kotlin.test.Test
@@ -12,23 +13,34 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Catalog 20 (#1033): Prestige airs drama from the Apple TV, HBO, AMC and FX networks (with a Drama filter) and the
+ * Catalog 20 (#1033): Prestige airs drama from the listed networks (with a Drama filter) and the
  * `prestige` and `drama series` tags, not the bare Drama genre. The library is synthetic: the network names are
- * matcher strings only, the rest is invented.
+ * taken from the recipe's own theme studios (#1400), the rest is invented.
  */
 class PrestigePoolTest {
     private val drama = listOf("Drama")
     private val library = LibraryBuilder(20)
     private val long =
         library.series(TitleSpec(drama + "Science Fiction", listOf("space"), emptyList(), "TV-14", 44), 8, 24)
+
+    // The recipe's theme studios, in order. Index 1 is an exact name, index 7 a short exact name that a longer one
+    // must not match, and the first is a Contains needle that a "+" suffix still matches.
+    private val listed = checkNotNull(StarterCatalog.recipe(KEY)?.theme).themeStudios.map { it.folded }
+    private val exactNetwork = listed[1]
+    private val shortNetwork = listed[7]
     private val networks =
-        listOf("HBO", "Apple TV", "Apple TV+", "AMC", "FX").map {
+        (listed + (listed[0] + "+")).map {
             library.series(TitleSpec(drama, emptyList(), listOf(it), "TV-MA", 55), 3, 10)
         }
-    private val comedy = library.series(TitleSpec(listOf("Comedy"), emptyList(), listOf("HBO"), "TV-MA", 30), 3, 10)
+    private val comedy =
+        library.series(TitleSpec(listOf("Comedy"), emptyList(), listOf(exactNetwork), "TV-MA", 30), 3, 10)
     private val tagged = library.series(TitleSpec(drama, listOf("prestige"), emptyList(), "TV-MA", 50), 3, 10)
-    private val british = library.series(TitleSpec(drama, emptyList(), listOf("BBC One"), "TV-14", 50), 3, 10)
-    private val fxOther = library.series(TitleSpec(drama, emptyList(), listOf("FX Networks Asia"), "TV-14", 50), 3, 10)
+
+    // A Tea Time network (its first theme studio, a prefix) with a channel suffix: British drama stays on Tea Time.
+    private val britishNetwork = checkNotNull(StarterCatalog.recipe("tea-time")?.theme).themeStudios[0].folded + " one"
+    private val british = library.series(TitleSpec(drama, emptyList(), listOf(britishNetwork), "TV-14", 50), 3, 10)
+    private val fxOther =
+        library.series(TitleSpec(drama, emptyList(), listOf("$shortNetwork networks asia"), "TV-14", 50), 3, 10)
 
     init {
         library.shows(10, listOf("Comedy"), "TV-PG", 22, listOf("sitcom"), 2, 6, 1994)

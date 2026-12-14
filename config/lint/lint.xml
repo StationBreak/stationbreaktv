@@ -3,8 +3,9 @@
   Every issue in Android Lint's Security category is fatal (spec 01, Unit 1).
 
   The Lint DSL's `fatal += "Security"` doesn't raise a category (shown by the task 1.10 failing PR), so each
-  issue ID is listed. The list is every built-in issue whose category is Security in Lint 32.4.1 (AGP 9.4.1),
-  read from com.android.tools.lint.checks.BuiltinIssueRegistry. Re-check it when AGP is updated.
+  issue ID is listed. The list is every built-in issue whose category is Security in the Lint that matches AGP,
+  read from com.android.tools.lint.checks.BuiltinIssueRegistry. The `checkLintSecurity` task (part of `check`) fails
+  with the missing IDs when a Lint update adds a Security issue that is not listed here.
 -->
 <lint>
     <issue id="AcceptsUserCertificates" severity="fatal" />

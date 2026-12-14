@@ -431,7 +431,7 @@ class StayCurrentRunner(
     ) {
         lastPurge =
             try {
-                purge(account, reference)
+                serverClockSkip(server.serverClockOffset)?.let { PurgeOutcome.Skipped(it) } ?: purge(account, reference)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (signedOut: AccountNotActiveException) {

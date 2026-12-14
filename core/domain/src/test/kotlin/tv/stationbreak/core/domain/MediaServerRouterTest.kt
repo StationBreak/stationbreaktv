@@ -131,6 +131,12 @@ private class RecordingServer(
         limit: Int,
     ) = record("collectionIds")
 
+    override suspend fun seasonIds(
+        session: Session,
+        startIndex: Int,
+        limit: Int,
+    ) = record("seasonIds")
+
     override suspend fun collectionMembers(
         session: Session,
         collection: ItemId,
@@ -230,6 +236,7 @@ class MediaServerRouterTest {
             "seriesById" to { s -> router.seriesById(s, item) },
             "collections" to { s -> router.collections(s, 0, 1, null) },
             "collectionIds" to { s -> router.collectionIds(s, 0, 1) },
+            "seasonIds" to { s -> router.seasonIds(s, 0, 1) },
             "collectionMembers" to { s -> router.collectionMembers(s, item, 0, 1) },
             "playbackInfo" to { s -> router.playbackInfo(s, item, request) },
             "stopEncoding" to { s -> router.stopEncoding(s, PlaySessionId("p1")) },

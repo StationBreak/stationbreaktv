@@ -10,6 +10,7 @@ import org.junit.Test
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerRecord
 import tv.stationbreak.core.domain.ServerResult
+import tv.stationbreak.core.domain.SessionRepository
 
 class BenchSignOutTest : SetupFixture() {
     @Test
@@ -90,5 +91,28 @@ class BenchSignOutTest : SetupFixture() {
             setup.signOut(force = true)
             assertEquals("SIGNOUT OK not-revoked", lines.last())
             assertNull(stored())
+        }
+
+    @Test
+    fun forceReportsAnUndecodableSessionBlobAsClearedNotAsNoSession() =
+        runTest {
+            settings.save(ServerRecord(address))
+            store.save(SessionRepository.SESSION_KEY, "not a session")
+
+            setup.signOut(force = true)
+
+            assertEquals(listOf("SIGNOUT OK not-revoked"), lines)
+            assertNull(stored())
+        }
+
+    @Test
+    fun withoutForceAnUndecodableSessionBlobStillReportsNoSession() =
+        runTest {
+            settings.save(ServerRecord(address))
+            store.save(SessionRepository.SESSION_KEY, "not a session")
+
+            setup.signOut()
+
+            assertEquals(listOf("SIGNOUT ERROR no-session"), lines)
         }
 }

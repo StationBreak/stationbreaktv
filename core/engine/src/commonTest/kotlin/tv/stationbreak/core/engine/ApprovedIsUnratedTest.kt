@@ -8,12 +8,14 @@ import kotlin.test.assertEquals
 
 /** Under `kid-hold-6` (ADR-0028) every app channel reads `Approved` as unrated under a ceiling; Open is unchanged. */
 class ApprovedIsUnratedTest {
+    // Each has teen evidence, so the catch-all leftovers (99, under PG-13) keep the ones the ceiling lets through.
+    private val teen = listOf("teenager")
     private val items =
         listOf(
-            movie(idOf(1), rating = "Approved"),
-            movie(idOf(2), rating = "Passed"),
-            movie(idOf(3), rating = "G"),
-            movie(idOf(4), rating = "PG-13"),
+            movie(idOf(1), rating = "Approved", tags = teen),
+            movie(idOf(2), rating = "Passed", tags = teen),
+            movie(idOf(3), rating = "G", tags = teen),
+            movie(idOf(4), rating = "PG-13", tags = teen),
         )
 
     private fun ids(

@@ -15,7 +15,7 @@ import androidx.sqlite.execSQL
  *   none is held and none is being added.
  * - `sync_meta.backfillPending` is set on every row, so the studios re-read (`StayCurrentEngine.backfill`) reads every
  *   item and series again and writes their provider ids. A row is made first, seeded at [seed] as
- *   `LibraryDao.generationSeed` seeds one, for every account that has an `account_state` row and no `sync_meta` row
+ *   `LibraryDao.ensureMetaRow` seeds one, for every account that has an `account_state` row and no `sync_meta` row
  *   (as 7 to 8 and 8 to 9 do), so the flag reaches every account with a saved library. A row tombstoned before now is
  *   never read again, so it keeps `''`.
  * - The content generation does not move: provider ids were no part of what a day is built from. (From version 13 a

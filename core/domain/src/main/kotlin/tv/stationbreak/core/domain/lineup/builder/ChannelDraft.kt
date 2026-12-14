@@ -204,6 +204,8 @@ data class ChannelDraft(
     val origin: ChannelId? = null,
     val seed: Seed,
     val adult: Boolean = false,
+    /** True for an edit of a channel that is kid by key: the Family channel switch stays on (#1052). */
+    val tierLocked: Boolean = false,
 ) {
     /** The first thing wrong with the draft, or null when it can be saved. */
     fun problem(): DraftProblem? {
@@ -320,11 +322,16 @@ data class ChannelDraft(
         number: Int?,
     ): ChannelDraft = copy(tier = tier, number = number, numberChosen = false).tierNormalised()
 
-    /** [this] with a family channel's ceiling made one its tier allows; a grown-up draft is returned as it is. */
+    /**
+     * [this] with a family channel's ceiling made one its tier allows; a grown-up draft is returned as it is. A
+     * [tierLocked] draft never saves without a tier: a cleared one falls back to Tots, the tightest hold (#1360).
+     */
     internal fun tierNormalised(): ChannelDraft {
-        val held = tier
-        if (held == null || DraftChoices.allows(filters.maxRating, held)) return this
-        return copy(filters = filters.copy(maxRating = DraftChoices.ceilingFor(filters.maxRating, held)))
+        val held = tier ?: FamilyTier.Tots.takeIf { tierLocked }
+        if (held == null) return this
+        val now = filters.maxRating
+        val rating = if (DraftChoices.allows(now, held)) now else DraftChoices.ceilingFor(now, held)
+        return copy(tier = held, filters = filters.copy(maxRating = rating))
     }
 
     // Caps matter only where they are written; one given without the other is incomplete.

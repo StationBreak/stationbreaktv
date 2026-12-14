@@ -103,66 +103,57 @@ internal class SelectionRepairEqualityTest {
         // Catalog 35 (#1298, Oddly Funny airs episodes up to 45 minutes) moved the same nine catalog scenarios once
         // more: `catalogVersion` (34 to 35) in the stored file and the `satire-desk` starter's runtime ceiling in its
         // rules (35 to 45). The hand scenarios are unchanged.
+        // Catalog 36 (#1302, kid-signal titles prefer a 1 to 99 home after the pick) moved the nine catalog scenarios
+        // again: `catalogVersion` (35 to 36) in the stored file. The hand scenarios are unchanged.
+        // Catalog 37 (#1162, no recipe change) moved them once more: `catalogVersion` (36 to 37) in the stored file.
+        // Catalog 38 (#1392, no recipe change) moved them again: `catalogVersion` (37 to 38) in the stored file.
+        // Catalog 39 (no recipe change) moved them again: `catalogVersion` (38 to 39) in the stored file.
+        // Catalog 40 (#1440, no recipe change) moved them again: `catalogVersion` (39 to 40) in the stored file.
+        // Catalog 41 (#1440, no recipe change) moved them again: `catalogVersion` (40 to 41) and the leftovers days.
         val GOLDEN: Map<String, List<String>> =
             mapOf(
                 "catalog: untick the 250-item library, days laid out" to
-                    listOf("10addae7cf7018de6c01cff540dacdcef60064c7399cc54197392a0d8b304e26"),
+                    listOf("74ebde14144020dd3fc6ec02ee016791149e1b1be6baa6d854d90a39d6f266c3"),
                 "catalog: untick the 250-item library, days not laid out" to
-                    listOf("10addae7cf7018de6c01cff540dacdcef60064c7399cc54197392a0d8b304e26"),
+                    listOf("74ebde14144020dd3fc6ec02ee016791149e1b1be6baa6d854d90a39d6f266c3"),
                 "catalog: second untick on repaired days" to
                     listOf(
-                        "10addae7cf7018de6c01cff540dacdcef60064c7399cc54197392a0d8b304e26",
-                        "9cd292b16342b652fc3ac38d8a9c6bb891fe286de28ce7e0a8a3390c0dd1ccd8",
+                        "74ebde14144020dd3fc6ec02ee016791149e1b1be6baa6d854d90a39d6f266c3",
+                        "776027b8876cd9c3e1e63d4c872dcc8a8a0280f1dff5365869bc11c1cdae6ccc",
                     ),
                 "catalog: untick right after an add" to
-                    listOf("4d7bd2e1ff0b8f64f44109dc68e07784ede46f60fd933c4a33e4c85694cd63e4"),
+                    listOf("4acdfe48ef2d19acee487bddbd8cbca345858675d5e65936fe9e2cb33c992aed"),
                 "catalog: untick the one-genre library" to
-                    listOf("d30f7a03d1c7d71676fd3fd7b4726176f00cf9b48fd5e591456b0b9bf4390ffe"),
+                    listOf("dbc6b56c85c9950e981c221ade44353c57d2a93e8e66224724661b5b698c6aa5"),
                 "catalog: untick the biggest library, whose series another shares" to
-                    listOf("8f53a11188328a235c1873fcf8fc322b2fd2bd83da5b2ca7f56364b54929f12c"),
+                    listOf("ece7debe581b0f55d7fd36255f6a00852f07dbc46f5f66ef21ca5e9f46dc2fe2"),
                 "catalog: untick the library that shares a series" to
-                    listOf("aa35270c09972310b627982784870fcd2a14ad59ca74b707387fe82dbbce3c7e"),
+                    listOf("1b7b3643a9455b51f563ebb13eea3aacef24eeee4ced19f8f9c9fe12f6c80c70"),
                 "catalog: an add that lands with a remove" to
-                    listOf("dab26af7ba291042f59bab012bef0f722b2e888fde64ebd0d54b6fb5fe0372aa"),
+                    listOf("4ec4234d4c32d4bbee3a8df001ad0897819239c7e1faa84c58c5843889a87d09"),
                 "catalog: tiny libraries, untick two at once" to
-                    listOf("d8774d0a20c4e05a1932a135757cac325cb7194b65f032106742cef4d571e0e7"),
+                    listOf("06a07f398b6d57adba208130e10e9b073e8b26d024e6cf6e252376dd3bf51ecc"),
                 "hand: no extras filter, untick the 50-item library" to
-                    listOf(
-                        "72bfdded481f4c2764fc216a1b08f4b618c9f82ea6da34c478f3025b5ce74e0a",
-                    ),
+                    listOf("72bfdded481f4c2764fc216a1b08f4b618c9f82ea6da34c478f3025b5ce74e0a"),
                 "hand: extras filter from the start of time" to
-                    listOf(
-                        "176a89acd8d27c95933744c14d69724e96569b133c1929bbfb068611c256d2cf",
-                    ),
+                    listOf("176a89acd8d27c95933744c14d69724e96569b133c1929bbfb068611c256d2cf"),
                 "hand: extras cut inside the day, two cut-offs" to
-                    listOf(
-                        "a9dfdf877b1e097a563ce86d65553d80d1e84d8b0ed9141824cf0388602f8d00",
-                    ),
+                    listOf("a9dfdf877b1e097a563ce86d65553d80d1e84d8b0ed9141824cf0388602f8d00"),
                 "hand: two cut-offs, items change between them" to
-                    listOf(
-                        "3b091996f9eacb83793469f02f58dc885b3ff595cd616be2de991119c4999e2c",
-                    ),
+                    listOf("3b091996f9eacb83793469f02f58dc885b3ff595cd616be2de991119c4999e2c"),
                 "hand: items deleted after the cut-off, then an untick" to
-                    listOf(
-                        "70f5964cee367f33cfbac3fa12e800f62516be3aad002314b02ae0f1609c5770",
-                    ),
+                    listOf("70f5964cee367f33cfbac3fa12e800f62516be3aad002314b02ae0f1609c5770"),
                 "hand: items deleted, a second untick on the repaired days" to
                     listOf(
                         "a9dfdf877b1e097a563ce86d65553d80d1e84d8b0ed9141824cf0388602f8d00",
                         "0a99a2217d63e324f46dba101a8477d64ca4837c65736b3d04b5ed7453bb0165",
                     ),
                 "hand: untick down to one library" to
-                    listOf(
-                        "36b30a0149cfaaef9e9a1accbc220e82e2b12f0dc645b7ca4247319547a7c7e8",
-                    ),
+                    listOf("36b30a0149cfaaef9e9a1accbc220e82e2b12f0dc645b7ca4247319547a7c7e8"),
                 "hand: an empty selection after (S - R = {})" to
-                    listOf(
-                        "47e6e6b46a8c268bff54da9a9bb0c8aef72c7928decbf3283930b095376e5b29",
-                    ),
+                    listOf("47e6e6b46a8c268bff54da9a9bb0c8aef72c7928decbf3283930b095376e5b29"),
                 "hand: days not laid out, untick the biggest" to
-                    listOf(
-                        "da4fa632bf9b5bd19f697c5d3386a8daa6ca5e27edea51e0b8f6d87d23391927",
-                    ),
+                    listOf("da4fa632bf9b5bd19f697c5d3386a8daa6ca5e27edea51e0b8f6d87d23391927"),
             )
     }
 }

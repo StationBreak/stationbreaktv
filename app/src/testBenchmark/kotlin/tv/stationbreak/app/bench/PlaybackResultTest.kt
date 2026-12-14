@@ -113,6 +113,19 @@ class PlaybackResultTest {
     }
 
     @Test
+    fun aRealTextSubtitleWithNoCueStillFailsOnAPositionError() {
+        val r =
+            result(
+                subtitle = BenchTestData.textSubtitle(),
+                watch = Watch(0, 0, 12_000),
+                section = PlaybackResult.REAL_SECTION,
+                positionError = 5.seconds,
+            )
+        assertEquals(false, r.subtitleOk)
+        assertFalse(r.pass)
+    }
+
+    @Test
     fun aRealImageSubtitleThatWasNotBurnedInStillFails() {
         val notBurned = BenchTestData.subtitleOf("pgssub", SubtitleDelivery.IN_STREAM)
         val r = result(subtitle = notBurned, watch = Watch(0, 5, 12_000), section = PlaybackResult.REAL_SECTION)

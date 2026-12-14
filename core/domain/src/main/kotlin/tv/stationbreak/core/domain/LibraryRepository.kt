@@ -368,10 +368,11 @@ interface LibraryRepository : AccountCache {
      * another account's writes never move it. Because it is durable it can be compared across process
      * restarts: a reader keeps the value it planned from and finds the library changed since when the two differ,
      * even if the process died before it could act. When the account's saved data is dropped (a sign-out, another
-     * account, a cache rebuild) the number starts again from the clock, shifted so that it lies above anything the
-     * old data reached, so a value a reader kept never matches a different library state. It says the library
-     * differs, never how. A suspend read and not a flow, since the reader decides at a trigger or at start. It is the
-     * key a cached [ruleSnapshot] stands on (see there).
+     * account, a cache rebuild) the number starts again above anything the old data reached, so a value a reader kept
+     * never matches a different library state. That holds while the device clock does not go backwards: a clock that
+     * does can cost one extra refresh or, in a freak case, one missed. It says the library differs,
+     * never how. A suspend read and not a flow, since the reader decides at a trigger or at start. It is the key a
+     * cached [ruleSnapshot] stands on (see there).
      */
     suspend fun contentGeneration(account: LibraryAccount): Long
 

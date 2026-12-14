@@ -61,7 +61,7 @@ class BuiltInScheduleSourceReuseTest {
 
     private fun refresh() = runBlocking { service.refresh(ACCOUNT, LIBRARIES) }
 
-    private fun days() = runBlocking { source.channelDays(ACCOUNT, chosen, NOON) }
+    private fun days(at: Instant = NOON) = runBlocking { source.channelDays(ACCOUNT, chosen, at) }
 
     private fun switchOff(key: String) {
         assertIs<Saved.Ok<*>>(runBlocking { service.edit(ACCOUNT, LineupEdit.SwitchOff(LineupIds.starter(key))) })
@@ -93,17 +93,48 @@ class BuiltInScheduleSourceReuseTest {
         }
     }
 
+    // #1416: a sign-out told to the source's account cache leaves nothing of the account's days in memory, and keeps
+    // the lineup. The edit alone leaves days to take over (the first test), so the difference is the forget.
     @Test
-    fun aChangeToTheLibraryTakesNothingOver() {
+    fun aBuildAfterASignOutTakesNothingOverAndTheLineupIsKept() {
         holdingOlder()
         refresh()
         days()
-        counting.seed(movie(900, "Comedy", rating = "R"))
-        refresh()
+        val before = runBlocking { service.loaded(ACCOUNT) }?.lineup
+        runBlocking { InMemoryDays().also { it.held(source) }.forget(ACCOUNT) }
+        assertEquals(before, runBlocking { service.loaded(ACCOUNT) }?.lineup, "the forget leaves the lineup as it was")
         switchOff("laughs")
         days()
 
-        assertEquals(0, builds.last().reused, "the content generation moved: every day is built")
+        assertEquals(2, builds.size, "a build for each lineup")
+        assertEquals(0, builds.last().reused, "nothing of the signed-out account's days is taken over")
+        assertTrue(builds.last().evaluations >= builds.first().evaluations, "every channel is built again")
+    }
+
+    @Test
+    fun aSignInTellsTheSourceNothingAndTheDaysAreTakenOver() {
+        holdingOlder()
+        refresh()
+        days()
+        runBlocking { InMemoryDays().also { it.held(source) }.useAccount(ACCOUNT) }
+        switchOff("laughs")
+        days()
+
+        assertTrue(builds.last().reused > 0, "a sign-in keeps the days of the account: ${builds.last().reused}")
+    }
+
+    @Test
+    fun aChangeToTheLibraryTakesNothingOverForADayNotYetOnAir() {
+        val tomorrow = Instant.fromEpochMilliseconds(NOON.toEpochMilliseconds() + 86_400_000L)
+        holdingOlder()
+        refresh()
+        days(tomorrow)
+        counting.seed(movie(900, "Comedy", rating = "R"))
+        refresh()
+        switchOff("laughs")
+        days(tomorrow)
+
+        assertEquals(0, builds.last().reused, "the content generation moved: every day not on air is built")
     }
 
     // The upgrade launch of #589: the days are built for the installed catalog, the refresh then swaps in catalog 3,

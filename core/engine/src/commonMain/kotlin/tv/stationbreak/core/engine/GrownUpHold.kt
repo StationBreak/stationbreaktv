@@ -33,10 +33,12 @@ import tv.stationbreak.core.model.RuleSeries
  * `grown-up-hold-16` moves alone (kid-hold-15 stays): every app channel's ceiling, this hold's included, reads
  * [ceilingRatingOf]. An episode of a known rated series is placed by the series rating alone (ADR-0028 addendum
  * 2026-12-01). [PoolPolicy.Open] keeps rules-format rule 4.
+ * `grown-up-hold-17` moves with `kid-hold-16` (#1391): bare adult-only names are level 7, and more spellings of the
+ * adult-only labels are Explicit.
  */
 object GrownUpHold {
     /** The name of this version of the grown-up gate. */
-    const val VERSION_NAME = "grown-up-hold-16"
+    const val VERSION_NAME = "grown-up-hold-17"
 
     /**
      * Whether a grown-up pool drops [entry]: it is in the kids tier ([KidHold.admits]), so some kid channel can take

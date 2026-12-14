@@ -2,12 +2,15 @@
 package tv.stationbreak.core.engine.lineup.curation
 
 import tv.stationbreak.core.engine.KidHold
+import tv.stationbreak.core.engine.RatingMap
 import tv.stationbreak.core.engine.lineup.CurationTables
 import tv.stationbreak.core.engine.lineup.NameMatcher
+import tv.stationbreak.core.engine.lineup.TEEN_TAGS
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.RuleItem
 import tv.stationbreak.core.model.RuleSeries
 import tv.stationbreak.core.model.RuleSnapshot
+import tv.stationbreak.core.model.foldNameAscii
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.ScheduleItemKind
 import tv.stationbreak.core.rules.RatingLadder
@@ -37,7 +40,64 @@ internal class Title(
 )
 
 private const val ADULT_RANK = 4
-private const val UNKNOWN_RANK = -1
+
+// RatingMap level of PG / TV-PG: the lowest rating at which an Adult Swim studio makes a title grown-up. Below it
+// (TV-Y, TV-Y7, G) a title stays made for kids, because this app runs against any server and a kid show can credit
+// that studio beside a kid one.
+private const val ADULT_SWIM_MIN_RANK = 2
+
+// RatingMap levels: 4 is TV-14, 2 is PG / TV-PG.
+private const val KID_SIGNAL_MAX_RANK = 4
+private const val KID_SIGNAL_ANIMATION_MAX_RANK = 2
+
+// #1392: a rating's rank is its RatingMap level, as RatingTier reads it, so a country rating ranks as the holds rank
+// it. Absent, unrated and unknown ratings rank above every level (fail up): such an episode decides an unrated
+// series' rating, and a title so rated has no kid signal.
+private val UNKNOWN_RANK = RatingMap.LEVELS.size
+
+private fun rankOf(rating: String?): Int = RatingMap.levelOf(rating) ?: UNKNOWN_RANK
+
+// #1440: a title tagged this (a TMDb keyword, folded as tags are everywhere) is for grown-ups whatever its genres or
+// rating. The veto cancels all kid evidence for homing: the #1302 signal and the TV-Y rating trigger alike. Conflicting
+// metadata fails toward adult.
+private const val ADULT_ANIMATION_TAG = "adult animation"
+
+/** Whether any tag of the title (its series' and its episodes' included) is `adult animation` once folded (#1440). */
+internal fun Title.hasAdultAnimationTag(): Boolean = tags.any { foldNameAscii(it) == ADULT_ANIMATION_TAG }
+
+// #1440 H4: the children's ratings (not G or TV-G, which share their ladder tier) that send a title to a young band,
+// unless the adult animation veto cancels them (CurationLanes.youngHoming).
+private val YOUNG_RATINGS = setOf("TV-Y", "TV-Y7", "TV-Y7-FV")
+
+/** Whether the title's rating (the series' for a series) is TV-Y, TV-Y7 or TV-Y7-FV once normalised (#1440). */
+internal fun Title.hasKidRating(): Boolean = rating?.let(RatingLadder::normalise) in YOUNG_RATINGS
+
+// #1302: a known rating at TV-14 / PG-13 or under, not anime, and a Kids or Children genre, Animation with Family,
+// Animation at PG / TV-PG or lower, or Family on a film (a series with only Family does not count). Unrated never.
+// #1440: and not tagged adult animation, whatever the rest says.
+internal fun Title.hasKidSignal(genres: List<String>): Boolean {
+    val rank = rankOf(rating)
+    if (rank > KID_SIGNAL_MAX_RANK || format == TitleFormat.Anime || hasAdultAnimationTag()) return false
+    val animation = "animation" in genres
+    val family = "family" in genres
+    return "kids" in genres ||
+        "children" in genres ||
+        (animation && (family || rank <= KID_SIGNAL_ANIMATION_MAX_RANK)) ||
+        (family && !isSeries)
+}
+
+private val TEEN_TAG_SET: Set<String> = TEEN_TAGS.toSet()
+
+/**
+ * Kid evidence of a title (#1440): made for kids, the #1302 kid signal ([hasKidSignal], given as [kidSignal] when the
+ * caller has it already) or a TV-Y, TV-Y7 or TV-Y7-FV rating ([hasKidRating]). A title tagged adult animation has none
+ * of it: conflicting metadata fails toward adult.
+ */
+internal fun Title.hasKidEvidence(kidSignal: Boolean = hasKidSignal(genres.map(::foldNameAscii))): Boolean =
+    !hasAdultAnimationTag() && (madeForKids || kidSignal || hasKidRating())
+
+/** Teen evidence of a title (#1440): one of the exact [TEEN_TAGS] once folded. No studio or network counts. */
+internal fun Title.hasTeenEvidence(): Boolean = tags.any { foldNameAscii(it) in TEEN_TAG_SET }
 
 internal object Titles {
     /**
@@ -90,10 +150,12 @@ internal object Titles {
         val rating: String? = series?.officialRating ?: highestRating(entries)
         val folded = Folded(entries, series)
         val format = formatOf(folded)
-        val rank = RatingLadder.rankOf(rating) ?: UNKNOWN_RANK
+        // Adult animation is a tone, not a hold: it reads the highest known level (series first), so an unrated
+        // cartoon keeps its tone and a TV-MA episode still counts beside an unrated one.
+        val adultLevel = highestKnownLevel(series, entries) >= ADULT_RANK
         val adult =
             format == TitleFormat.Animation &&
-                (rank >= ADULT_RANK || matchesAny(CurationTables.ADULT_ANIMATION_NETWORKS, folded.studios))
+                (adultLevel || matchesAny(CurationTables.ADULT_ANIMATION_NETWORKS, folded.studios))
         return Title(
             id = id,
             isSeries = isSeries,
@@ -102,7 +164,7 @@ internal object Titles {
             studios = studios.toList(),
             rating = rating,
             format = format,
-            madeForKids = madeForKids(series, entries),
+            madeForKids = !isAdultSwimGrownUp(folded, series, entries) && madeForKids(series, entries),
             adultAnimation = adult,
             adultRated = allAdultRated(series, entries),
             names = namesOf(series, entries),
@@ -139,14 +201,14 @@ internal object Titles {
         }
     }
 
-    // The highest-ranked episode rating, ties (and ratings off the ladder) by the smaller string, so neither the order
-    // nor the subset of episodes decides it. Null when no episode has one.
+    // The highest-ranked episode rating (an unknown one ranks highest), ties by the smaller string, so neither the
+    // order nor the subset of episodes decides it. Null when no episode has one.
     private fun highestRating(entries: List<RuleItem>): String? {
         var best: String? = null
-        var bestRank = UNKNOWN_RANK
+        var bestRank = -1
         for (entry in entries) {
             val rating = entry.officialRating ?: continue
-            val rank = RatingLadder.rankOf(rating) ?: UNKNOWN_RANK
+            val rank = rankOf(rating)
             val better = rank > bestRank || (rank == bestRank && rating < best.orEmpty())
             if (best == null || better) {
                 best = rating
@@ -155,6 +217,29 @@ internal object Titles {
         }
         return best
     }
+
+    // The series' known level, else the highest known level of its episodes; -1 when none is known.
+    private fun highestKnownLevel(
+        series: RuleSeries?,
+        entries: List<RuleItem>,
+    ): Int {
+        if (series?.officialRating != null) return RatingMap.levelOf(series.officialRating) ?: -1
+        var best = -1
+        for (entry in entries) best = maxOf(best, RatingMap.levelOf(entry.officialRating) ?: -1)
+        return best
+    }
+
+    // Catalog 39: a title credited to a kid studio and to Adult Swim, the series' or any episode's, is made for kids
+    // in the studio sense and was refused entry to Cartoons After Dark (#1162). It is grown-up here when its rating is
+    // known on RatingMap levels (a country rating too) and PG / TV-PG or higher; an unrated or kid-rated one stays
+    // kid. Only the curation reads this: the kid hold and the grown-up hold are unchanged.
+    private fun isAdultSwimGrownUp(
+        folded: Folded,
+        series: RuleSeries?,
+        entries: List<RuleItem>,
+    ): Boolean =
+        highestKnownLevel(series, entries) >= ADULT_SWIM_MIN_RANK &&
+            folded.studios.any { CurationTables.ADULT_SWIM.matches(it) }
 
     private fun madeForKids(
         series: RuleSeries?,

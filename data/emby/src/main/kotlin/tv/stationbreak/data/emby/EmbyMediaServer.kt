@@ -224,6 +224,12 @@ class EmbyMediaServer internal constructor(
         limit: Int,
     ) = notYet
 
+    override suspend fun seasonIds(
+        session: Session,
+        startIndex: Int,
+        limit: Int,
+    ) = notYet
+
     override suspend fun collectionMembers(
         session: Session,
         collection: ItemId,

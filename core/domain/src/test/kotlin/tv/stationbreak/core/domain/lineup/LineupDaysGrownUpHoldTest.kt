@@ -2,6 +2,7 @@
 package tv.stationbreak.core.domain.lineup
 
 import kotlinx.coroutines.runBlocking
+import tv.stationbreak.core.engine.KidHold
 import tv.stationbreak.core.engine.lineup.ChannelSource
 import tv.stationbreak.core.engine.lineup.ChannelState
 import tv.stationbreak.core.engine.lineup.Lineup
@@ -24,6 +25,10 @@ import kotlin.time.Instant
  */
 class LineupDaysGrownUpHoldTest {
     private val library = CountingLibrary()
+
+    // Kid studios taken from the table, so the cases name no real studio (#1400).
+    private val kidStudio = KidHold.KID_STUDIOS.first()
+    private val kidStudio2Words = KidHold.KID_STUDIOS.first { name -> name.count { it == ' ' } == 1 }
     private val store = RecordingStore()
     private val clock =
         object : Clock {
@@ -72,7 +77,7 @@ class LineupDaysGrownUpHoldTest {
     @Test
     fun aGrownUpStarterDropsAKidStudioSpelledWithAHangulFiller() {
         library.seed(
-            movie(1, "Drama", rating = "G").copy(studios = listOf("Cartoon\u3164Network")),
+            movie(1, "Drama", rating = "G").copy(studios = listOf(kidStudio2Words.replace(' ', '\u3164'))),
             movie(2, "Drama", rating = "G").copy(studios = listOf("Other Co")),
         )
         val drama = starterAt("drama", 150)
@@ -193,7 +198,7 @@ class LineupDaysGrownUpHoldTest {
         runBlocking<Unit> {
             library.seed(
                 movie(1, "Drama", "Animation", "Family", rating = null),
-                movie(2, "Drama", rating = "TV-PG").copy(studios = listOf("Pixar")),
+                movie(2, "Drama", rating = "TV-PG").copy(studios = listOf(kidStudio)),
             )
             val drama = starterAt("drama", 150)
             val kids = leftovers("kids-odds-and-ends", 99, "PG")
