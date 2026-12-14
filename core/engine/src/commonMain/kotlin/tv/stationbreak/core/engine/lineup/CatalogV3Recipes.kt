@@ -449,7 +449,7 @@ private val teenBand: List<Recipe> =
             key = "homeroom",
             name = "Homeroom",
             says = "Lockers, first loves and growing up, one bell at a time.",
-            sources = tags(*HOMEROOM_TAGS.toTypedArray()),
+            sources = HOMEROOM_TAGS.map { Source.Tag(it) },
             rating = "TV-14",
             filters =
                 filters(
