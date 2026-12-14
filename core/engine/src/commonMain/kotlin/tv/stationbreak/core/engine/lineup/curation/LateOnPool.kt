@@ -23,6 +23,7 @@ class LateOnPool internal constructor(
  * - every title a basis channel homes, as a guest, at the weight of a guest (no entry: weight 1), unless a title made
  *   for kids would guest on a grown-up channel. (A kid channel airs every title of its pool, as a curated one does:
  *   its pool is already held to kid content.)
+ * A title the evidence catch-up released ([Homes.isReleased]) is airable on no 100+ channel, as an own title or a guest.
  * The anime rule holds for every title, as in the curation (an anime-only channel keeps only anime, any other grown-up
  * channel but After Hours drops it).
  *
@@ -47,6 +48,8 @@ internal fun lateOnPool(
         // A title the snapshot does not hold cannot be judged: it stays, as it did before the guests, unless the
         // channel asks for an adult signal, which it cannot show (fail closed).
         if (!kept(channel, title, anchored)) continue
+        // A title the evidence catch-up released airs on no 100+ channel: the catch-all has it (#1440). Not a copy here.
+        if (homes?.isReleased(group) == true && !channel.inYoungBand) continue
         if (homes?.homeOf(group) == null) {
             items.add(item)
             homed.add(group)

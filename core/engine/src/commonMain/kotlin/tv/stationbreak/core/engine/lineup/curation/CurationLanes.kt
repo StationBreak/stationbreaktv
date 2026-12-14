@@ -5,6 +5,7 @@ import tv.stationbreak.core.engine.RatingTier
 import tv.stationbreak.core.engine.SourceMatcher
 import tv.stationbreak.core.engine.lineup.AnchorKind
 import tv.stationbreak.core.engine.lineup.FormatPromise
+import tv.stationbreak.core.engine.lineup.LeftoversWalk
 import tv.stationbreak.core.engine.lineup.NameMatcher
 import tv.stationbreak.core.engine.lineup.QualifyingBar
 import tv.stationbreak.core.engine.lineup.Recipe
@@ -43,7 +44,7 @@ internal class FoldedTitle(
     val youngHoming: Boolean = !title.hasAdultAnimationTag() && (kidSignal || title.hasKidRating())
 
     /** Kid evidence ([hasKidEvidence]) and teen evidence ([hasTeenEvidence]): who the title is meant for (#1440). */
-    val kidEvidence: Boolean = title.hasKidEvidence()
+    val kidEvidence: Boolean = title.hasKidEvidence(kidSignal)
     val teenEvidence: Boolean = title.hasTeenEvidence()
 }
 
@@ -111,6 +112,21 @@ internal class LaneBuilder(
      * first call for every title of [titles] in one pass.
      */
     fun maxTierOf(t: Int): RatingTier = maxTiers[t]
+
+    /**
+     * Whether [item] (a pool item of title [t]) airs on a leftovers channel of [walk] once no 100+ channel claims it
+     * (#1440).
+     */
+    fun airsOnLeftovers(
+        item: ScheduleItem,
+        t: Int,
+        walk: LeftoversWalk,
+    ): Boolean {
+        val entry = entries[item.id] ?: return false
+        val seriesId = entry.item.seriesId
+        val series = if (seriesId == null) null else snapshot.series[seriesId]
+        return walk.airs(entry, series, titles[t].kidEvidence, titles[t].teenEvidence)
+    }
 
     private val maxTiers: Array<RatingTier> by lazy {
         val tiers = Array(titles.size) { RatingTier.Kids }

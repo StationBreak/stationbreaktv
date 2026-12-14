@@ -105,7 +105,9 @@ internal object HouseholdViews {
         val onSet = lineup.curatedOn(day, planned.planning.recipeKeys)
         val curationChannels =
             lineup.channels.filter { it.id in onSet }.mapNotNull { curationChannelOf(it, planned, household, policyOf) }
-        val curated = if (curationChannels.isEmpty()) null else Curation.curate(snapshot, curationChannels)
+        val withheld = withheld(planned, household)
+        val walk = leftoversWalkOf(planned, withheld, policyOverride)
+        val curated = if (curationChannels.isEmpty()) null else Curation.curate(snapshot, curationChannels, walk)
         val claimed = HashSet<CanonicalId>()
         val channels = ArrayList<GateChannel>()
         for (c in curationChannels.sortedBy { it.number }) {
@@ -124,7 +126,7 @@ internal object HouseholdViews {
             view.items.mapTo(claimed) { it.id }
             channels += view
         }
-        claimed += withheld(planned, household)
+        claimed += withheld
         val ceilinged = { c: LineupChannel -> ChannelCeilings.of(c, planned.catalog) == null }
         val order = compareBy<LineupChannel>(ceilinged).thenBy { it.number }.thenBy { it.id.value }
         val claiming = lineup.channels.filter { it.source is ChannelSource.Leftovers && it.state != ChannelState.Shelf }

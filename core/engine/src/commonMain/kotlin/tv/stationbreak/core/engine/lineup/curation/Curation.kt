@@ -4,6 +4,7 @@ package tv.stationbreak.core.engine.lineup.curation
 import tv.stationbreak.core.engine.lineup.Band
 import tv.stationbreak.core.engine.lineup.CatchAll
 import tv.stationbreak.core.engine.lineup.CurationTables
+import tv.stationbreak.core.engine.lineup.LeftoversWalk
 import tv.stationbreak.core.engine.lineup.Recipe
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ChannelId
@@ -30,6 +31,9 @@ class CurationChannel(
     val pool: List<ScheduleItem>,
 )
 
+/** Whether the channel is in a young band (1-99): its number, as the recipe's, decides. */
+internal val CurationChannel.inYoungBand: Boolean get() = Band.of(number)?.young == true
+
 /**
  * A channel's pool after curation. [items] are its members' airable items in canonical-ID order; [claimed] is the
  * same list (trimming is the scheduler's, from [keeps], so a trimmed item is still claimed). [keeps] holds the share
@@ -51,13 +55,26 @@ data class ChannelStats(
     val qualifies: Boolean,
 )
 
-/** Where every title lives, and what each channel holds when homed. */
+/**
+ * Where every title lives, and what each channel holds when homed. The stats are those of the homing, before the
+ * evidence catch-up (#1440): a title it released still has its home and its hours here, so the channels that qualified
+ * and the picked 48 do not move with it.
+ */
 class Homes internal constructor(
     private val titleIndex: Map<CanonicalId, Int>,
     private val homeOfTitle: Array<ChannelId?>,
     private val statsOf: Map<ChannelId, ChannelStats>,
     private val candidatesOf: Map<ChannelId, Int>,
+    private val released: Set<CanonicalId> = emptySet(),
 ) {
+    internal fun releasing(titles: Set<CanonicalId>): Homes = Homes(titleIndex, homeOfTitle, statsOf, candidatesOf, titles)
+
+    /**
+     * Whether the evidence catch-up released [title] (#1440): it airs on no 100+ channel, and the catch-all leftovers
+     * take it. It keeps its home; a channel switched on later must not air it as a guest ([lateOnPool]).
+     */
+    fun isReleased(title: CanonicalId): Boolean = title in released
+
     /** The home channel of [title], or null when no channel has it as a candidate. */
     fun homeOf(title: CanonicalId): ChannelId? {
         val index = titleIndex[title] ?: return null
@@ -119,20 +136,29 @@ object Curation {
     fun pools(
         snapshot: RuleSnapshot,
         on: List<CurationChannel>,
-    ): Map<ChannelId, CuratedPool> = curate(snapshot, on).pools
+        leftovers: LeftoversWalk = LeftoversWalk.NONE,
+    ): Map<ChannelId, CuratedPool> = curate(snapshot, on, leftovers).pools
 
     /**
      * [pools] and the [homes] over [on] they were made from, in one run: the day build reads both (a channel switched
      * on in the middle of a day airs what the basis channels do not home as its own and the rest as guests, [lateOn]).
+     * [leftovers] is the claim walk of the leftovers channels, which decides what the evidence catch-up may release
+     * (#1440).
+     *
+     * The channels' stats ([Homes.stats], so which channels qualify) are worked out before the catch-up: a 100+ channel
+     * whose titles are mostly released can qualify on them and then air less. The pick is not changed for it (#1440).
      */
     fun curate(
         snapshot: RuleSnapshot,
         on: List<CurationChannel>,
+        leftovers: LeftoversWalk = LeftoversWalk.NONE,
     ): Curated {
-        val run = CurationRun(LaneBuilder(snapshot, sortedChannels(on)), afterPick = true)
-        // The homes first: the guests and their cap, which pools() places, never move a home.
+        val run = CurationRun(LaneBuilder(snapshot, sortedChannels(on)), afterPick = true, leftovers)
+        // The homes first: the guests and their cap, which pools() places, never move a home. The stats are worked out
+        // here too, before the evidence catch-up, as the picking reads them.
         val homes = run.homes()
-        return Curated(run.pools(), homes)
+        val pools = run.pools()
+        return Curated(pools, homes.releasing(run.released()))
     }
 }
 
@@ -172,7 +198,7 @@ private class CurationHoming(
     ): Homes {
         val lanes =
             if (channels == null) built.lanes else built.lanes.filter { it.channel.id in channels }.toTypedArray()
-        return CurationRun(built, afterPick, lanes).homes()
+        return CurationRun(built, afterPick, lanes = lanes).homes()
     }
 }
 
@@ -201,6 +227,7 @@ private fun sortedChannels(channels: List<CurationChannel>): List<CurationChanne
 private class CurationRun(
     private val built: LaneBuilder,
     private val afterPick: Boolean,
+    private val leftovers: LeftoversWalk? = null,
     private val lanes: Array<Lane> = built.lanes,
 ) {
     private val titles = built.titles
@@ -262,7 +289,7 @@ private class CurationRun(
         for (e in titleStart[t] until titleStart[t + 1]) {
             val lane = lanes[entryLane[e]]
             val short = shareRule && lane.anchor[entryPos[e]] && lane.ms[entryPos[e]] * ANCHOR_SHARE_DEN < built.titleMs[t]
-            val young = !youngOnly || Band.of(lane.channel.number)?.young == true
+            val young = !youngOnly || lane.channel.inYoungBand
             val eligible = (!anyRegular || !lane.guestOnly) && !short && young
             if (eligible && (best < 0 || entryScore[e] > entryScore[best])) best = e
         }
@@ -324,16 +351,40 @@ private class CurationRun(
     // #1440 (c), evidence catch-up: a title with kid or teen evidence whose items are all family-legal (the highest
     // item tier is one a catch-all takes) and that airs on 100+ channels only, not on any 1-99 channel, as home or
     // guest, leaves them: it is a member nowhere, so no 100+ channel claims it and the catch-all that takes it does.
-    // That is a move, not a copy. Returns whether any title moved.
+    // That is a move, not a copy, and only when the leftovers walk really airs every item the title has on a 100+
+    // channel ([LeftoversWalk]): none withheld (an opt-in or hidden channel's pool), none dropped by the walk's
+    // policies, ceilings or evidence tests, none taken first by a leftovers channel that is off or hidden. Else the
+    // title stays, as it did before. Returns whether any title moved.
     private fun catchUp(): Boolean {
-        var moved = false
+        val walk = leftovers ?: return false
+        val release = BooleanArray(titles.size)
+        var any = false
         for (t in titles.indices) {
-            if (!movesToCatchAll(t)) continue
-            clearMarks(t)
-            moved = true
+            release[t] = movesToCatchAll(t)
+            any = any || release[t]
         }
-        return moved
+        if (!any) return false
+        for (l in lanes.indices) {
+            val lane = lanes[l]
+            for (i in lane.pool.indices) {
+                val pos = lane.itemPos[i]
+                if (pos < 0 || !isMember(l, pos)) continue
+                val t = lane.cand[pos]
+                if (release[t] && !built.airsOnLeftovers(lane.pool[i], t, walk)) release[t] = false
+            }
+        }
+        for (t in titles.indices) {
+            if (!release[t]) continue
+            clearMarks(t)
+            releasedIds.add(titles[t].title.id)
+        }
+        return releasedIds.isNotEmpty()
     }
+
+    private val releasedIds = HashSet<CanonicalId>()
+
+    /** The titles the evidence catch-up released: members of no 100+ channel any more (after [pools]). */
+    fun released(): Set<CanonicalId> = releasedIds
 
     // The cheap tests first: the highest tier of a title is only worked out for one that has evidence.
     private fun movesToCatchAll(t: Int): Boolean {
@@ -349,8 +400,7 @@ private class CurationRun(
     ): Boolean {
         for (e in titleStart[t] until titleStart[t + 1]) {
             val l = entryLane[e]
-            val inYoungBand = Band.of(lanes[l].channel.number)?.young == true
-            if (inYoungBand == young && isMember(l, entryPos[e])) return true
+            if (lanes[l].channel.inYoungBand == young && isMember(l, entryPos[e])) return true
         }
         return false
     }

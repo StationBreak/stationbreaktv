@@ -51,7 +51,11 @@ internal class OnAir(
         val lineup = planned.lineup
         val onSet = lineup.curatedOn(planned.day, planned.planning.recipeKeys)
         curatedChannels = lanes.channels.filter { it.id in onSet }
-        curated = if (curatedChannels.isEmpty()) null else Curation.curate(planned.snapshot, curatedChannels)
+        // What the day build withholds from the leftovers: an opt-in starter keeps its pool, on or off.
+        val withheld = HashSet<CanonicalId>()
+        for (lane in lanes.lanes) if (lane.channel.recipe.optIn) for (item in lane.channel.pool) withheld += item.id
+        val walk = leftoversWalkOf(planned, withheld)
+        curated = if (curatedChannels.isEmpty()) null else Curation.curate(planned.snapshot, curatedChannels, walk)
         val starters =
             curatedChannels.map { c ->
                 val items =
@@ -65,11 +69,7 @@ internal class OnAir(
         val customs = customChannels(lineup.channels.filter { it.isOnAirOn(planned.day) })
         val claimed = HashSet<CanonicalId>()
         for (c in starters + customs) claimed += c.items
-        // What the day build withholds from the leftovers too: an opt-in starter that is off keeps its pool.
-        for (lane in lanes.lanes) {
-            val off = lane.channel.id !in onSet && lane.channel.recipe.optIn
-            if (off) for (item in lane.channel.pool) claimed += item.id
-        }
+        claimed += withheld
         channels = starters + customs + leftovers(lineup.channels, claimed)
     }
 

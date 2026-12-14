@@ -89,11 +89,12 @@ internal fun Title.hasKidSignal(genres: List<String>): Boolean {
 private val TEEN_TAG_SET: Set<String> = TEEN_TAGS.toSet()
 
 /**
- * Kid evidence of a title (#1440): made for kids, the #1302 kid signal ([hasKidSignal]) or a TV-Y, TV-Y7 or TV-Y7-FV
- * rating ([hasKidRating]). A title tagged adult animation has none of it: conflicting metadata fails toward adult.
+ * Kid evidence of a title (#1440): made for kids, the #1302 kid signal ([hasKidSignal], given as [kidSignal] when the
+ * caller has it already) or a TV-Y, TV-Y7 or TV-Y7-FV rating ([hasKidRating]). A title tagged adult animation has none
+ * of it: conflicting metadata fails toward adult.
  */
-internal fun Title.hasKidEvidence(): Boolean =
-    !hasAdultAnimationTag() && (madeForKids || hasKidSignal(genres.map(::foldNameAscii)) || hasKidRating())
+internal fun Title.hasKidEvidence(kidSignal: Boolean = hasKidSignal(genres.map(::foldNameAscii))): Boolean =
+    !hasAdultAnimationTag() && (madeForKids || kidSignal || hasKidRating())
 
 /** Teen evidence of a title (#1440): one of the exact [TEEN_TAGS] once folded. No studio or network counts. */
 internal fun Title.hasTeenEvidence(): Boolean = tags.any { foldNameAscii(it) in TEEN_TAG_SET }

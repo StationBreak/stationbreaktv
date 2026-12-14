@@ -89,6 +89,25 @@ class CatchAllTest {
         assertEquals(listOf(kidsTier), pool.items.map { it.id })
     }
 
+    // The Kids tier implies kid evidence (the hold), so Tots' 33 is not strict: a Kids-tier title tagged adult animation
+    // has no kid evidence by the veto, is dropped by every grown-up channel (the kids tier), and airs on 33 or nowhere.
+    @Test
+    fun theTotsCatchAllIsNotStrictSoAKidsTierTitleTaggedAdultAnimationAirsThere() {
+        val tagged = idOf(21)
+        val kidsLibrary =
+            snapshot(
+                items =
+                    listOf(movie(tagged, rating = "TV-Y", genres = listOf("Kids"), tags = listOf("Adult Animation"))),
+            )
+        assertEquals(RatingTier.Kids, RatingTier.of(kidsLibrary.items.single(), null))
+        assertEquals(listOf(tagged), Leftovers.pool(kidsLibrary, emptySet(), "PG", PoolPolicy.KidsOnly).items.map { it.id })
+        assertTrue(!CatchAll.Tots.strict)
+        assertTrue(CatchAll.Family.strict && CatchAll.Teen.strict)
+        for (ceiling in listOf("PG", "TV-14", null)) {
+            assertEquals(emptyList(), Leftovers.pool(kidsLibrary, emptySet(), ceiling, PoolPolicy.GrownUp).items, "$ceiling")
+        }
+    }
+
     @Test
     fun aStrictCatchAllCountsWhatItDropsAsHeldOut() {
         val pool = Leftovers.pool(library, emptySet(), "PG", PoolPolicy.GrownUp)

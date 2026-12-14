@@ -3,9 +3,10 @@ package tv.stationbreak.core.engine.lineup
 
 /**
  * The teen tags: TMDb keywords that Jellyfin's TMDb plugin stores as Tags and that name a teen audience (#1438,
- * #1440). Every entry is folded (ASCII lower case) and matched exactly against a folded tag, never as a prefix. They
- * are teen evidence for the catch-all channels and the evidence catch-up, and the sources of the Homeroom recipe. No
- * studio or network is teen evidence. Frozen with the catalog that reads it: a change is a catalog bump.
+ * #1440). Every entry is folded (ASCII lower case, as every tag match of the curation folds: `foldNameAscii`) and
+ * matched exactly against a folded tag, never as a prefix. They are teen evidence for the catch-all channels and the
+ * evidence catch-up, and are to be used by the Homeroom recipe (#1438). No studio or network is teen evidence. Frozen
+ * with the catalog that reads it: a change is a catalog bump.
  */
 val TEEN_TAGS: List<String> =
     listOf(
