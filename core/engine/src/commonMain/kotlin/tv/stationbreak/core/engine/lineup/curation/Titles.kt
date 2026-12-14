@@ -13,7 +13,6 @@ import tv.stationbreak.core.model.RuleSnapshot
 import tv.stationbreak.core.model.foldNameAscii
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.ScheduleItemKind
-import tv.stationbreak.core.rules.RatingLadder
 
 /** How a title is made: live action, animation, or anime. */
 internal enum class TitleFormat { Live, Animation, Anime }
@@ -57,20 +56,19 @@ private val UNKNOWN_RANK = RatingMap.LEVELS.size
 
 private fun rankOf(rating: String?): Int = RatingMap.levelOf(rating) ?: UNKNOWN_RANK
 
-// #1440: a title tagged this (a TMDb keyword, folded as tags are everywhere) is for grown-ups whatever its genres or
-// rating. The veto cancels all kid evidence for homing: the #1302 signal and the TV-Y rating trigger alike. Conflicting
-// metadata fails toward adult.
-private const val ADULT_ANIMATION_TAG = "adult animation"
+// #1440: a title tagged adult animation (KidHold.ADULT_ANIMATION_TAG, a TMDb keyword folded as tags are everywhere) is
+// for grown-ups whatever its genres or rating. The veto cancels all kid evidence: the #1302 signal, the TV-Y rating
+// trigger and made-for-kids rating evidence alike. Conflicting metadata fails toward adult.
 
 /** Whether any tag of the title (its series' and its episodes' included) is `adult animation` once folded (#1440). */
-internal fun Title.hasAdultAnimationTag(): Boolean = tags.any { foldNameAscii(it) == ADULT_ANIMATION_TAG }
+internal fun Title.hasAdultAnimationTag(): Boolean = tags.any { foldNameAscii(it) == KidHold.ADULT_ANIMATION_TAG }
 
-// #1440 H4: the children's ratings (not G or TV-G, which share their ladder tier) that send a title to a young band,
-// unless the adult animation veto cancels them (CurationLanes.youngHoming).
-private val YOUNG_RATINGS = setOf("TV-Y", "TV-Y7", "TV-Y7-FV")
-
-/** Whether the title's rating (the series' for a series) is TV-Y, TV-Y7 or TV-Y7-FV once normalised (#1440). */
-internal fun Title.hasKidRating(): Boolean = rating?.let(RatingLadder::normalise) in YOUNG_RATINGS
+/**
+ * Whether the title's rating (the series' for a series) is TV-Y, TV-Y7 or TV-Y7-FV once normalised (#1440): not G or
+ * TV-G, which share their ladder tier. It sends a title to a young band (H4), unless the adult animation veto cancels
+ * it.
+ */
+internal fun Title.hasKidRating(): Boolean = KidHold.isYoungRating(rating)
 
 // #1302: a known rating at TV-14 / PG-13 or under, not anime, and a Kids or Children genre, Animation with Family,
 // Animation at PG / TV-PG or lower, or Family on a film (a series with only Family does not count). Unrated never.

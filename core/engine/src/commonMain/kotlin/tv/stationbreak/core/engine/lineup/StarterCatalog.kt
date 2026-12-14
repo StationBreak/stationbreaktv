@@ -254,8 +254,13 @@ object StarterCatalog : StarterCatalogView {
      * kid or teen evidence (`CatchAll`); with none it goes to Odds & Ends (199). A family-legal title with evidence
      * that airs only on 100+ channels moves off them to the catch-all that takes it. No rules format or hold version
      * change.
+     *
+     * Version 42 (#1440): no recipe changes. A TV-Y, TV-Y7 or TV-Y7-FV rating is made-for-kids evidence on its own
+     * (`KidHold.isMadeForKids`), so such a title is Kids tier unless it is tagged adult animation or the family veto
+     * (Horror, a violence-heavy tag) holds on it. Hold versions `kid-hold-17` and `grown-up-hold-18`; no rules format
+     * change.
      */
-    const val VERSION = 41
+    const val VERSION = 42
 
     /** The catalog that moved the young bands: a lineup from before it has its numbers moved (`CatalogRenumbering`). */
     const val YOUNG_BANDS_VERSION = 8

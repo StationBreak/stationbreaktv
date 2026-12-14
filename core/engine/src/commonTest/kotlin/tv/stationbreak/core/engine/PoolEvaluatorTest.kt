@@ -517,12 +517,12 @@ class PoolEvaluatorTest {
                     episode(idOf(3), kidShow, rating = "TV-PG"),
                     movie(idOf(4), rating = "Approved", genres = listOf("Kids")),
                     episode(idOf(5), goneShow, rating = "G", genres = listOf("Drama")),
-                    episode(idOf(6), grownShow, rating = "TV-Y"),
+                    episode(idOf(6), grownShow, rating = "TV-G"),
                 ),
             series =
                 listOf(
                     series(kidShow, rating = "TV-PG", genres = listOf("Kids")),
-                    series(grownShow, rating = "TV-Y", genres = listOf("Drama")),
+                    series(grownShow, rating = "TV-G", genres = listOf("Drama")),
                 ),
         )
 
@@ -546,7 +546,7 @@ class PoolEvaluatorTest {
     @Test
     fun aHeldPgChannelKeepsOnlyKidsContentUnderTheKidTable() {
         val pool = PoolEvaluator.evaluate(libraryRules(maxRating = "PG"), heldSnapshot(), policy = PoolPolicy.KidsOnly)
-        // kid-hold-6: only the G kids movie is in the kids tier. The TV-Y Drama episode has a kid rating but no
+        // kid-hold-6: only the G kids movie is in the kids tier. The TV-G Drama episode has a kid rating but no
         // evidence (family); the TV-PG kids episode is family; the Approved kids movie is unrated (adult); the Fantasy
         // movie and the episode of an unknown series are not kids either. All five are held out, none blocked.
         assertEquals(listOf(idOf(1)), pool.items.map { it.id })
@@ -583,7 +583,7 @@ class PoolEvaluatorTest {
         val pool = PoolEvaluator.evaluate(r, heldSnapshot(), policy = PoolPolicy.KidsOnly)
         // The Fantasy movie, and the episode whose series is missing (a genre exclusion fails closed on it).
         assertEquals(2, pool.counts.excluded)
-        // kid-hold-6: the TV-PG kids episode (family), the Approved movie (unrated) and the TV-Y Drama episode (no
+        // kid-hold-6: the TV-PG kids episode (family), the Approved movie (unrated) and the TV-G Drama episode (no
         // evidence) are held out.
         assertEquals(3, pool.counts.heldOut)
     }

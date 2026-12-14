@@ -227,7 +227,12 @@ enum class RatingTier {
             series: RuleSeries?,
         ): Boolean = anyIn(goreTags, entry.foldedTags) || (series != null && anyIn(goreTags, series.foldedTags))
 
-        private fun familyVeto(
+        /**
+         * Whether the family veto ([FAMILY_VETO_TAGS], [FAMILY_VETO_GENRES]) holds for [entry] or its series. It sends
+         * a family title to [Teen], and it cancels a children's rating as the only kid evidence (#1440, the Horror cap
+         * and the violence-heavy tags with it): such a title falls to that path instead of the kids tier.
+         */
+        internal fun familyVeto(
             entry: RuleItem,
             series: RuleSeries?,
         ): Boolean =

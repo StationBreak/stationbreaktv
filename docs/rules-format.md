@@ -2221,7 +2221,7 @@ and Australia, read from each board's published definition (`GB-12A`, `12A`, `FS
 like a bare age. A rating that table lacks (`GB-12PG`, `FSK-7`, `AU-MA16+`, a single letter without a
 country, and the like) stays unknown, which means adult ([ADR-0028](adr/0028-rating-tiers.md), vectors `kid-hold-6.json`,
 `kid-hold-10.json` and `kid-hold-13.json`). A client that matches StationBreak's tiers uses that table, not one of its own, and reports the
-hold names `kid-hold-16` and `grown-up-hold-17`. Who reads that level: the tier of a title, a kid channel's
+hold names `kid-hold-17` and `grown-up-hold-18`. Who reads that level: the tier of a title, a kid channel's
 ceiling (the app's kid channel uses the level in place of rule 4), and, since `grown-up-hold-11` (#1124), every
 ceiling of a grown-up, custom or After Hours channel (a PG family channel, a TV-14 teen channel, or a channel's own
 `maxRating`). Since `grown-up-hold-16` that ceiling reads one rating, the series rating when the known series has one
@@ -2588,7 +2588,7 @@ whole path from a library to a day's blocks, and shows which versions of the cat
 
 - `description` and `fixtureFormat` (`1`: it goes up when the shape of this file changes);
 - `versions`: `generator` (the synthetic library, with its size and seed), `catalog` (the starter catalog's version, `4`: catalog 3's recipes, with every starter at `formatVersion` 5),
-  `rulesFormat` (the highest `formatVersion` the app reads), `kidHold` (`kid-hold-16`), `grownUpHold` (`grown-up-hold-17`),
+  `rulesFormat` (the highest `formatVersion` the app reads), `kidHold` (`kid-hold-17`), `grownUpHold` (`grown-up-hold-18`),
   `curation` (`curation-3`) and `extras` (`extras-1`). A version of yours that differs from one of these is not expected to
   give the same lineup or the same days;
 - `inputs`: what the planner was given. `serverId`, `userId` (made-up IDs), `libraries` (one made-up library ID),
@@ -2793,6 +2793,11 @@ Everything below is in this repository, under `docs/`:
   and TH level-7 labels are Explicit after the country's three-letter code or a local name (`AUS R`, `Thailande 19`); a
   list on `,` or `;` is Explicit when any part is; and a descriptor (`R18 [sex]`, `NC-17: sexual content`, `R18.`) is
   dropped first. It supersedes the `R18`, `R18+` and `X18+` `ratingMap` rows of earlier files (level 7, were unknown).
+  `kid-hold-17.json` (#1440, `kid-hold-17` / `grown-up-hold-18`) is a delta of `tier` rows: a decisive rating of `TV-Y`,
+  `TV-Y7` or `TV-Y7-FV` (tidied, an episode inherits the series' rating) is made-for-kids evidence on its own, so the title
+  is Kids; `G`, `TV-G` and `PG` are not. A tag `adult animation`, the Horror genre or a violence-heavy tag on the item or its
+  series cancels that rating evidence (the title is Family or Teen as before) and no other evidence. It supersedes the tier rows
+  `TV-Y alone is not kid evidence` (`kid-hold-6.json`) and `TV-Y7 film from TV Tokyo alone` (`kid-hold-7.json`): kids, were family.
 
 Examples in `docs/rules-format/examples/`, with what they show:
 

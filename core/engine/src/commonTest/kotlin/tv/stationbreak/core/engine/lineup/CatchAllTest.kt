@@ -45,14 +45,22 @@ class CatchAllTest {
 
     @Test
     fun theFamilyCatchAllTakesOnlyTitlesWithKidEvidence() {
-        assertEquals(setOf(kidRated, kidSignal), pool("PG"), "TV-Y and the kid signal, not the plain PG film")
+        assertEquals(setOf(kidSignal), pool("PG"), "the kid signal, not the plain PG film")
+    }
+
+    // #1440 (d): a TV-Y title with no other evidence is Kids tier, so only Tots' 33 takes it, no grown-up catch-all.
+    @Test
+    fun aTitleWithOnlyAKidRatingIsOnTheTotsCatchAllOnly() {
+        assertEquals(RatingTier.Kids, RatingTier.of(library.items.first { it.item.id == kidRated }, null))
+        assertEquals(setOf(kidRated), pool("PG", PoolPolicy.KidsOnly))
+        for (ceiling in listOf("PG", "TV-14", null)) assertTrue(kidRated !in pool(ceiling), "catch-all $ceiling")
     }
 
     @Test
     fun theTeenCatchAllTakesKidOrTeenEvidenceAtFamilyAndTeenTiers() {
-        val expected = setOf(kidRated, kidSignal, teenTagged, familyTeenTagged, teenKidSignal)
+        val expected = setOf(kidSignal, teenTagged, familyTeenTagged, teenKidSignal)
         assertEquals(expected, pool("TV-14"))
-        assertEquals(expected, pool("TV-14", PoolPolicy.Custom), "as with no kids leftovers on")
+        assertEquals(expected + kidRated, pool("TV-14", PoolPolicy.Custom), "no kids leftovers: no Kids-tier drop")
     }
 
     @Test
@@ -114,8 +122,9 @@ class CatchAllTest {
     @Test
     fun aStrictCatchAllCountsWhatItDropsAsHeldOut() {
         val pool = Leftovers.pool(library, emptySet(), "PG", PoolPolicy.GrownUp)
-        assertEquals(2, pool.items.size)
+        assertEquals(1, pool.items.size)
         assertEquals(3, pool.counts.heldOut, "the plain PG film, the vetoed one and the teen-tagged PG one")
+        assertEquals(1, pool.counts.madeForKidsOut, "the TV-Y film is Kids tier")
     }
 
     @Test
