@@ -10,8 +10,9 @@ import kotlin.time.Duration.Companion.hours
  * the rules, like [HistoryRetention]. The default is the incremental interval; raising it is allowed only after the
  * member-deletion cascade has shipped and its contract test passes (Vimes M5). Seasons are never tombstoned, so that
  * cascade cannot remove a deleted Season member; every collection pass therefore also runs the season reconcile
- * (listing the server's season IDs and ending the member rows of those gone), so the interval no longer bounds how
- * long a deleted season stays in a collection (Vimes L3, #291).
+ * (listing the server's season IDs and ending the member rows of those gone), so the interval does not bound how
+ * long a deleted season stays in a collection, except while that listing fails or is suspect and is skipped: then
+ * only this re-list removes it (Vimes L3, #291).
  */
 data class CollectionRelist(
     val interval: Duration = DEFAULT_INTERVAL,
