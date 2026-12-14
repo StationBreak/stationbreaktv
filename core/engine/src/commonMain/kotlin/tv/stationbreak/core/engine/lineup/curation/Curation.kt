@@ -67,7 +67,7 @@ class Homes internal constructor(
     private val candidatesOf: Map<ChannelId, Int>,
     private val released: Set<CanonicalId> = emptySet(),
 ) {
-    internal fun releasing(titles: Set<CanonicalId>): Homes = Homes(titleIndex, homeOfTitle, statsOf, candidatesOf, titles)
+    internal fun releasing(ids: Set<CanonicalId>): Homes = Homes(titleIndex, homeOfTitle, statsOf, candidatesOf, ids)
 
     /**
      * Whether the evidence catch-up released [title] (#1440): it airs on no 100+ channel, and the catch-all leftovers
@@ -356,29 +356,29 @@ private class CurationRun(
     // policies, ceilings or evidence tests, none taken first by a leftovers channel that is off or hidden. Else the
     // title stays, as it did before. Returns whether any title moved.
     private fun catchUp(): Boolean {
-        val walk = leftovers ?: return false
-        val release = BooleanArray(titles.size)
-        var any = false
-        for (t in titles.indices) {
-            release[t] = movesToCatchAll(t)
-            any = any || release[t]
-        }
-        if (!any) return false
-        for (l in lanes.indices) {
-            val lane = lanes[l]
-            for (i in lane.pool.indices) {
-                val pos = lane.itemPos[i]
-                if (pos < 0 || !isMember(l, pos)) continue
-                val t = lane.cand[pos]
-                if (release[t] && !built.airsOnLeftovers(lane.pool[i], t, walk)) release[t] = false
-            }
-        }
+        val release = releasable() ?: return false
         for (t in titles.indices) {
             if (!release[t]) continue
             clearMarks(t)
             releasedIds.add(titles[t].title.id)
         }
         return releasedIds.isNotEmpty()
+    }
+
+    // The titles the catch-up may release: those that move by evidence, minus any whose member item the leftovers walk
+    // does not air. Null when none moves by evidence.
+    private fun releasable(): BooleanArray? {
+        val walk = leftovers ?: return null
+        val release = BooleanArray(titles.size) { movesToCatchAll(it) }
+        for (l in lanes.indices) {
+            val lane = lanes[l]
+            for (i in lane.pool.indices) {
+                val pos = lane.itemPos[i]
+                val t = if (pos >= 0 && isMember(l, pos)) lane.cand[pos] else -1
+                if (t >= 0 && release[t] && !built.airsOnLeftovers(lane.pool[i], t, walk)) release[t] = false
+            }
+        }
+        return release.takeIf { r -> r.any { it } }
     }
 
     private val releasedIds = HashSet<CanonicalId>()
