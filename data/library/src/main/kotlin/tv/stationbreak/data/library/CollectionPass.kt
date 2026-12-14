@@ -29,6 +29,7 @@ internal data class CollectionSummary(
     val changed: Int = 0,
     val unchanged: Int = 0,
     val tombstoned: Int = 0,
+    val seasonsEnded: Int = 0,
     val skippedNested: Int = 0,
     val skippedOther: Int = 0,
     val skippedIds: Int = 0,
@@ -161,7 +162,7 @@ internal class CollectionPass(
                     is Read.Complete -> read.items
                 }
             val ids =
-                when (val read = readAll({ it.value }) { start -> idsPage(start) }) {
+                when (val read = readCollectionIds()) {
                     is Read.Stopped -> return read.outcome
                     is Read.Complete -> read.items.toSet()
                 }
@@ -169,7 +170,7 @@ internal class CollectionPass(
             val live = repository.liveCollectionIds(account).toSet()
             val tombstoned = repository.tombstonedCollectionIds(account).toSet()
             val gone =
-                when (val decided = decideGone(live, ids)) {
+                when (val decided = decideGone(live, ids, ::readCollectionIds)) {
                     is Gone.Stopped -> return decided.outcome
                     is Gone.Ids -> decided.ids
                 }
@@ -184,6 +185,8 @@ internal class CollectionPass(
             }
             if (gone.isNotEmpty()) repository.tombstoneCollections(account, gone)
             summary = summary.copy(tombstoned = gone.size)
+            currentCoroutineContext().ensureActive()
+            reconcileSeasons()?.let { return it }
             currentCoroutineContext().ensureActive()
             // A BoxSet that could not be read leaves the cursor and the re-list, so the next pass asks again.
             if (summary.failed > 0) return SyncOutcome.Failed(SyncFailure.Server)
@@ -231,22 +234,59 @@ internal class CollectionPass(
             return last > now || now - last >= relistInterval
         }
 
+        // Seasons have no row to tombstone, so a deleted season stays a collection member until its BoxSet is re-read.
+        // This ends those member rows (the cascade a deleted item gets) by comparing the seasons that are members with
+        // the server's season listing, under the guards the BoxSet listing has. A cache with no season member reads
+        // nothing. Null when it is done, else why the pass stops (#291).
+        private suspend fun reconcileSeasons(): SyncOutcome? {
+            val live = repository.currentSeasonMemberIds(account).toSet()
+            if (live.isEmpty()) return null
+            val ids =
+                when (val read = readSeasonIds()) {
+                    is Read.Stopped -> return read.outcome
+                    is Read.Complete -> read.items.toSet()
+                }
+            val gone =
+                when (val decided = decideGone(live, ids, ::readSeasonIds)) {
+                    is Gone.Stopped -> return decided.outcome
+                    is Gone.Ids -> decided.ids
+                }
+            if (gone.isNotEmpty()) repository.supersedeSeasonMembers(account, gone)
+            summary = summary.copy(seasonsEnded = gone.size)
+            return null
+        }
+
+        // The server's season IDs in the stored (canonical) form: members are stored that way (Vimes M1).
+        private suspend fun readSeasonIds(): Read<ItemId> =
+            when (val read = readAll({ it.value }) { start -> seasonsPage(start) }) {
+                is Read.Stopped -> read
+                is Read.Complete -> Read.Complete(read.items.mapNotNull(::canonicalOrNull).distinct())
+            }
+
+        private suspend fun readCollectionIds(): Read<ItemId> = readAll({ it.value }) { start -> idsPage(start) }
+
+        private fun canonicalOrNull(id: ItemId): ItemId? = CanonicalId.parseOrNull(id.value)?.let { ItemId(it.value) }
+
         // Nothing at all, while collections are stored, is more likely a server fault than every BoxSet deleted.
         private suspend fun decideGone(
             live: Set<ItemId>,
             ids: Set<ItemId>,
+            reread: suspend () -> Read<ItemId>,
         ): Gone =
             if (ids.isEmpty() && live.isNotEmpty()) {
                 Gone.Stopped(SyncOutcome.Failed(SyncFailure.Suspect))
             } else {
-                confirmGone(live - ids)
+                confirmGone(live - ids, reread)
             }
 
         // What a second read of the ID listing still lacks: a shift that leaves the size right looks sound once.
-        private suspend fun confirmGone(first: Set<ItemId>): Gone {
+        private suspend fun confirmGone(
+            first: Set<ItemId>,
+            reread: suspend () -> Read<ItemId>,
+        ): Gone {
             if (first.isEmpty()) return Gone.Ids(emptySet())
             val again =
-                when (val read = readAll({ it.value }) { start -> idsPage(start) }) {
+                when (val read = reread()) {
                     is Read.Stopped -> return Gone.Stopped(read.outcome)
                     is Read.Complete -> read.items.toSet()
                 }
@@ -323,6 +363,9 @@ internal class CollectionPass(
 
         private suspend fun idsPage(start: Int): ServerResult<ListPage<ItemId>> =
             server.collectionIds(session, start, pageSize).map { ListPage(it.totalCount, it.ids) }
+
+        private suspend fun seasonsPage(start: Int): ServerResult<ListPage<ItemId>> =
+            server.seasonIds(session, start, pageSize).map { ListPage(it.totalCount, it.ids) }
 
         private suspend fun membersPage(
             id: ItemId,

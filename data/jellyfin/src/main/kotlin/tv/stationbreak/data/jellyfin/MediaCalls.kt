@@ -235,6 +235,18 @@ internal class MediaCalls(
         limit: Int,
     ): ServerResult<ItemIdPage> = idPage(session, boxSetQuery(startIndex, limit), startIndex)
 
+    /** Every season the account can see, in any library: the IDs a deleted season is missing from. */
+    suspend fun seasonIds(
+        session: Session,
+        startIndex: Int,
+        limit: Int,
+    ): ServerResult<ItemIdPage> =
+        idPage(
+            session,
+            listOf("recursive" to "true", "includeItemTypes" to SEASON_TYPE) + pagedQuery(startIndex, limit) + NO_EXTRAS,
+            startIndex,
+        )
+
     suspend fun collectionMembers(
         session: Session,
         collection: ItemId,
@@ -576,6 +588,7 @@ internal class MediaCalls(
 
         /** The collection calls (spec 10, Unit 2): BoxSets, listed and read by their members. */
         const val BOX_SET_TYPE = "BoxSet"
+        const val SEASON_TYPE = "Season"
 
         /**
          * What the ID listing leaves out. Images and user data are most of an item's bytes and the ID check reads

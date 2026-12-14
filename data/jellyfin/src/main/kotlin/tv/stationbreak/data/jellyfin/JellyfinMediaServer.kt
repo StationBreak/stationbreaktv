@@ -246,6 +246,12 @@ class JellyfinMediaServer internal constructor(
         limit: Int,
     ): ServerResult<ItemIdPage> = media.collectionIds(session, startIndex, limit)
 
+    override suspend fun seasonIds(
+        session: Session,
+        startIndex: Int,
+        limit: Int,
+    ): ServerResult<ItemIdPage> = media.seasonIds(session, startIndex, limit)
+
     override suspend fun collectionMembers(
         session: Session,
         collection: ItemId,
