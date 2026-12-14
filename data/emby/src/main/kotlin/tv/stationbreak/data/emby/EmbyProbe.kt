@@ -42,7 +42,7 @@ internal class EmbyProbe(
     override suspend fun probe(address: ServerAddress): ServerResult<ResolvedServer> = shared.probe(address)
 
     companion object {
-        /** Under `/emby` as the docs say (UNVERIFIED: the no-prefix form also answers on a real Emby). */
+        /** Under `/emby` as the docs say. Verified on Emby 4.11.0.24: the no-prefix form answers too, same body. */
         const val ENDPOINT = "emby/System/Info/Public"
     }
 }

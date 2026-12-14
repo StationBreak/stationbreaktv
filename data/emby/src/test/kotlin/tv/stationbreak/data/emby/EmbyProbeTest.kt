@@ -25,8 +25,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The credential-free probe of `/emby/System/Info/Public`. Every Emby fact here is from public docs and UNVERIFIED
- * against a real server; the names and ids are invented.
+ * The credential-free probe of `/emby/System/Info/Public`. The real-server fixtures are scrubbed answers from Emby
+ * 4.11.0.24 and Jellyfin 12.4.0 (2026-12-14, #1347); the other names and ids are invented.
  */
 private val CREDENTIAL_HEADERS = setOf("authorization", "x-emby-authorization", "x-emby-token", "cookie")
 
@@ -61,8 +61,20 @@ class EmbyProbeTest {
     }
 
     @Test
+    fun theRealEmby411AnswerIsEmbyAndTheRealJellyfin124AnswerIsNot() {
+        val emby = fake()
+        emby.on("GET", "/emby/System/Info/Public") { emby.json(REAL_EMBY_4_11) }
+        val resolved = connect(emby).getOrNull()!!
+        assertEquals(ServerKind.Emby, resolved.server.kind)
+        assertEquals("StationBreakDemo", resolved.server.name)
+        assertEquals(ServerVersion(4, 11, 0), resolved.server.version)
+        emby.on("GET", "/emby/System/Info/Public") { emby.json(REAL_JELLYFIN_12_4) }
+        assertIs<MediaServerError.NotAMediaServer>(connect(emby).errorOrNull())
+    }
+
+    @Test
     fun aProductNameIsUsedOnlyIfPresent() {
-        // UNVERIFIED: the docs list no ProductName for Emby; one that is there must say Emby.
+        // A real Emby sends no ProductName; one that is there must say Emby.
         val emby = fake()
         emby.on("GET", "/emby/System/Info/Public") { emby.json(publicInfo(extra = ",\"ProductName\":\"Emby Server\"")) }
         assertEquals(ServerKind.Emby, connect(emby).getOrNull()!!.server.kind)
@@ -74,7 +86,7 @@ class EmbyProbeTest {
 
     @Test
     fun aJellyfinAnswerUnderEmbyIsNotEmbyByVersion() {
-        // UNVERIFIED: a Jellyfin server also answers under /emby; Emby is 4.x and Jellyfin 10.x or 12.x.
+        // Emby is 4.x and Jellyfin 10.x or 12.x. A real Jellyfin 12.4 answers 404 under /emby, so this is the belt.
         val emby = fake()
         for (version in listOf("10.10.7", "12.0.0", "12.4.1")) {
             emby.on("GET", "/emby/System/Info/Public") { emby.json(publicInfo(version = version)) }
@@ -242,3 +254,14 @@ class EmbyProbeTest {
         assertEquals(listOf("http"), scheme.schemes.toList())
     }
 }
+
+/** A real Emby 4.11.0.24 public info (the Id is replaced). No ProductName and no StartupWizardCompleted. */
+private const val REAL_EMBY_4_11 =
+    "{\"LocalAddresses\":[],\"RemoteAddresses\":[],\"ServerName\":\"StationBreakDemo\"," +
+        "\"Version\":\"4.11.0.24\",\"Id\":\"00000000000000000000000000000001\"}"
+
+/** A real Jellyfin 12.4.0 public info (the Id is replaced). */
+private const val REAL_JELLYFIN_12_4 =
+    "{\"LocalAddress\":\"https://jellyfin.example\",\"ServerName\":\"Demo\",\"Version\":\"12.4.0\"," +
+        "\"ProductName\":\"Jellyfin Server\",\"OperatingSystem\":\"\",\"Id\":\"00000000000000000000000000000002\"," +
+        "\"StartupWizardCompleted\":true}"
