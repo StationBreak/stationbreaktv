@@ -74,8 +74,8 @@ class NetworkSecurityConfigChainTest {
         // on purpose (CONTRIBUTING.md, "Bundled Let's Encrypt roots").
         val warnFrom = Date(intermediate.notAfter.time - EXPIRY_WARNING_DAYS * MILLIS_PER_DAY)
         assertTrue(
-            "the frozen E8 intermediate expires ${intermediate.notAfter}: refresh it from a certificate Root X2 still " +
-                "signs, or decide to drop the X2 anchor. Until then nothing proves the X2 anchor on a device.",
+            "the frozen E8 intermediate expires ${intermediate.notAfter}: refresh it from a certificate Root X2 " +
+                "still signs, or decide to drop the X2 anchor. Until then nothing proves the X2 anchor on a device.",
             Date().before(warnFrom),
         )
         val validated = platformTrust().checkServerTrusted(arrayOf(intermediate), "ECDSA", host)
