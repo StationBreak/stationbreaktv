@@ -38,8 +38,7 @@ class SeasonReconcileTest {
         rig.clock.stepMs(60_000)
     }
 
-    private suspend fun members(n: Int) =
-        repository.currentMembers(ALICE, rig.box(n).value).map { it.substringBefore(':') }
+    private suspend fun members(n: Int) = repository.currentMembers(ALICE, rig.box(n).value).map { it.substringBefore(':') }
 
     private fun seasonCalls() = rig.server.collectionCalls.count { it.kind == CollectionCallKind.Seasons }
 
