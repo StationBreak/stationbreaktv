@@ -183,6 +183,15 @@ internal class CollectionPass(
                 currentCoroutineContext().ensureActive()
                 writeOne(target)?.let { return it }
             }
+            return finish(gone, started, relist)
+        }
+
+        // The end of a pass that read everything: the tombstones, the season reconcile, and the cursor.
+        private suspend fun finish(
+            gone: Set<ItemId>,
+            started: Instant,
+            relist: Boolean,
+        ): SyncOutcome {
             if (gone.isNotEmpty()) repository.tombstoneCollections(account, gone)
             summary = summary.copy(tombstoned = gone.size)
             currentCoroutineContext().ensureActive()

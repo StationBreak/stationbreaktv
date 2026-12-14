@@ -633,22 +633,6 @@ internal abstract class CacheTransactionDao(
         return CollectionWrite(stamp, plan.insert != null, plan.revived, plan.add.size, plan.removed.size)
     }
 
-    /**
-     * Ends the current collection-member rows of the seasons [ids] at [atMs]: the seasons are gone from the server.
-     * Seasons have no row of their own to tombstone, so this is their whole cascade (as [tombstoneItems] ends an item's
-     * member rows). Bumps the content generation when a row ended.
-     */
-    @Transaction
-    open suspend fun supersedeSeasonMembers(
-        serverId: String,
-        userId: String,
-        ids: List<String>,
-        atMs: Long,
-    ) {
-        library.requireActive(serverId, userId)
-        if (supersedeMembersIn(serverId, userId, ids, atMs) > 0) library.bumpGeneration(serverId, userId, atMs)
-    }
-
     /** Marks the collections [ids] deleted at [atMs] (an existing tombstone keeps its time). No version is added. */
     @Transaction
     open suspend fun tombstoneCollections(
