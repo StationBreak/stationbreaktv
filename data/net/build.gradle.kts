@@ -19,7 +19,6 @@ dependencies {
     // The shared probe's `await` and dispatcher.
     implementation(libs.kotlinx.coroutines.core)
 
-    testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.okhttp.tls)
 }
