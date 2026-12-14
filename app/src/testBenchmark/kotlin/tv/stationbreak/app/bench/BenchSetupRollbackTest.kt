@@ -54,6 +54,50 @@ class BenchSetupRollbackTest : SetupFixture() {
             assertEquals(1, fake.revokeCalls.size)
         }
 
+    // The window between the server issuing the token and store() starting: the caller goes away right after the
+    // sign-in was handed over, before the store steps run. The token must still be revoked.
+    @Test
+    fun cancellationRightAfterTheSignInWasHandedOverRevokesTheToken() =
+        runTest {
+            approvedSignIn()
+            val job = launch { setup.setup("https://media.example.invalid") }
+            waiting.afterLastState = { job.cancel() }
+
+            job.join()
+
+            assertEquals("SETUP ERROR cancelled", lines.last())
+            assertNull(stored())
+            assertEquals(1, fake.revokeCalls.size)
+        }
+
+    @Test
+    fun anExceptionRightAfterTheSignInWasHandedOverRevokesTheToken() =
+        runTest {
+            approvedSignIn()
+            waiting.afterLastState = { error("boom") }
+
+            val thrown = runCatching { setup.setup("https://media.example.invalid") }.exceptionOrNull()
+
+            assertTrue(thrown is IllegalStateException)
+            assertEquals("SETUP ERROR run-failed", lines.last())
+            assertNull(stored())
+            assertEquals(1, fake.revokeCalls.size)
+        }
+
+    @Test
+    fun aRevokeTheServerDoesNotTakeAfterTheCancelWindowIsSaidSo() =
+        runTest {
+            approvedSignIn()
+            fake.revokeResult = ServerResult.Failure(MediaServerError.Timeout())
+            val job = launch { setup.setup("https://media.example.invalid") }
+            waiting.afterLastState = { job.cancel() }
+
+            job.join()
+
+            assertTrue(lines.toString(), "SETUP WARN not-revoked" in lines)
+            assertEquals("SETUP ERROR cancelled", lines.last())
+        }
+
     @Test
     fun anExceptionWhileStoringRollsTheSignInBack() =
         runTest {

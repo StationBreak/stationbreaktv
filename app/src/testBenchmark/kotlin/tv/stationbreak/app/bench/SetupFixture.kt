@@ -4,6 +4,7 @@ package tv.stationbreak.app.bench
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onCompletion
 import tv.stationbreak.core.domain.FakeMediaServer
 import tv.stationbreak.core.domain.InMemoryLibrarySetup
 import tv.stationbreak.core.domain.InMemorySecretStore
@@ -28,17 +29,28 @@ class WaitingServer(
 ) : MediaServer by inner {
     var waits = false
 
+    /** Runs when the stream ends, which is just after its last state was handed over (the sign-in). */
+    var afterLastState: (() -> Unit)? = null
+
     override fun quickConnect(
         address: ServerAddress,
         acknowledgement: CleartextAcknowledgement?,
     ): Flow<QuickConnectState> =
-        if (waits) {
-            flow {
-                emit(QuickConnectState.CodeIssued("111111"))
-                awaitCancellation()
+        when {
+            afterLastState != null -> {
+                inner.quickConnect(address, acknowledgement).onCompletion { afterLastState?.invoke() }
             }
-        } else {
-            inner.quickConnect(address, acknowledgement)
+
+            waits -> {
+                flow {
+                    emit(QuickConnectState.CodeIssued("111111"))
+                    awaitCancellation()
+                }
+            }
+
+            else -> {
+                inner.quickConnect(address, acknowledgement)
+            }
         }
 }
 
