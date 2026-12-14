@@ -44,8 +44,8 @@ internal class FoldedTitle(
     val youngHoming: Boolean = !title.hasAdultAnimationTag() && (kidSignal || title.hasKidRating())
 
     /** Kid evidence ([hasKidEvidence]) and teen evidence ([hasTeenEvidence]): who the title is meant for (#1440). */
-    val kidEvidence: Boolean = title.hasKidEvidence(kidSignal)
-    val teenEvidence: Boolean = title.hasTeenEvidence()
+    val kidEvidence: Boolean by lazy(LazyThreadSafetyMode.NONE) { title.hasKidEvidence(kidSignal) }
+    val teenEvidence: Boolean by lazy(LazyThreadSafetyMode.NONE) { title.hasTeenEvidence() }
 }
 
 /**

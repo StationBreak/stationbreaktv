@@ -120,4 +120,22 @@ class ReleasedTitlesDaysTest {
         assertFalse(aired.airing(plain).isEmpty())
         assertTrue(aired.getValue(laughs).isNotEmpty())
     }
+
+    @Test
+    fun aRepairNeverCopiesAReleasedTitleBackOntoItsHundredsChannel() {
+        val lineup = lineup()
+        val scheduled = days.scheduled(lineup, noon, null)
+        val s = scheduled.single { it.channel.id.value == laughs }
+        val snapshot =
+            RuleSnapshot(s.cutoffMs, setOf(LIBRARY_ID), library(), emptyMap(), emptyMap(), collectionsSynced = true)
+        val built = days.days(lineup, scheduled, mapOf(s.cutoffMs to snapshot))
+        val item = built.single { it.channel.id.value == familyOdds }.pool.single { it.groupId == family }
+        val homes = checkNotNull(days.homesFor(lineup, s, snapshot))
+        assertTrue(homes.isReleased(family), "the catch-up released it")
+
+        val none = emptySet<CanonicalId>()
+        val pool = days.tailPoolOf(s, emptyList(), none, listOf(item), homes, none, none)
+
+        assertEquals(emptyList(), pool, "released: not repaired onto its home")
+    }
 }

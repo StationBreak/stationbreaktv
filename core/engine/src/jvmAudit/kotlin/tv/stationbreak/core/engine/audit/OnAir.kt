@@ -52,6 +52,7 @@ internal class OnAir(
         val onSet = lineup.curatedOn(planned.day, planned.planning.recipeKeys)
         curatedChannels = lanes.channels.filter { it.id in onSet }
         // What the day build withholds from the leftovers: an opt-in starter keeps its pool, on or off.
+        // Opt-in starters only: an audit lineup holds no UserHidden channel, the day build's other withholder.
         val withheld = HashSet<CanonicalId>()
         for (lane in lanes.lanes) if (lane.channel.recipe.optIn) for (item in lane.channel.pool) withheld += item.id
         val walk = leftoversWalkOf(planned, withheld)

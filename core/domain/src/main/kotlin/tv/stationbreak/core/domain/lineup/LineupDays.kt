@@ -839,16 +839,17 @@ internal class LineupDays(
                 if (!leftoversDay && !s.isCuratedDay()) {
                     null
                 } else {
-                    // What a leftovers day reads of a channel: one that airs, one the user hid, an opt-in recipe's, a
-                    // member of its curation, and every leftovers channel in the claim order (one that starts later
-                    // claims nothing today, which its [ClaimedChannel.starting] says). Not one that is off, on the
-                    // shelf, or starting later and none of those. A curated starter's curation releases a title only
-                    // when the leftovers walk airs it (#1440): it reads all of those but the channels that merely air.
+                    // What a leftovers day reads of a channel: one that airs, one the user hid, an opt-in recipe's,
+                    // and every leftovers channel in the claim order (one that starts later claims nothing today,
+                    // which its [ClaimedChannel.starting] says). Not one that is off, on the shelf, or starting later
+                    // and none of those. A curated starter's curation releases a title only when the leftovers walk
+                    // airs it (#1440): it reads all of those but the channels that merely air. Its own members' rules
+                    // are already in the day's key.
                     val relevant =
                         lineup.channels.filter {
                             val on = onAir[it.id]
                             (leftoversDay && on != null && !on.starting) || it.state == ChannelState.UserHidden ||
-                                it.id in optInIds || it.id in members || it.id in claiming
+                                it.id in optInIds || it.id in claiming
                         }
                     claimsOf(lineup, s, relevant.sortedBy { it.id.value }, onAir, key, optIn)
                 }
@@ -1023,7 +1024,11 @@ internal class LineupDays(
         val taken =
             when {
                 day.isCuratedDay() && curation != null -> {
-                    val homed = { title: CanonicalId -> homes?.homeOf(title)?.let { it == id } ?: (id !in curation.on) }
+                    // A title the evidence catch-up released airs on no 100+ channel (#1440): never repaired onto one.
+                    val homed = { title: CanonicalId ->
+                        homes?.isReleased(title) != true &&
+                            (homes?.homeOf(title)?.let { it == id } ?: (id !in curation.on))
+                    }
                     added.filter { takes(it, homed) }
                 }
 

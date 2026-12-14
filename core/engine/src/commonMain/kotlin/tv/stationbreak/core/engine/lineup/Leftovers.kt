@@ -26,8 +26,10 @@ import tv.stationbreak.core.rules.RatingLadder
  *
  * Strictness keys on the effective ceiling ([of]): a Teens' or Odds & Ends channel whose ceiling the user lowered to PG
  * is a strict Family catch-all, as 66 is, and one lowered to G (or any other policy) is none. 33 is never strict
- * ([strict] false): an item in the kids tier already has kid evidence (`KidHold.admits`), and a Kids-tier title tagged
- * adult animation, which has none by [accepts], still airs there rather than nowhere.
+ * ([strict] false): the kids tier is judged per item (a kid rating, `KidHold.isMadeForKids` on the item or its series),
+ * while [accepts] reads the evidence of the whole title, which can differ (a kids genre on an episode only, the Adult
+ * Swim rule, a Kids-tier title tagged adult animation). A strict 33 would send a Kids-tier item to a grown-up
+ * catch-all that drops the Kids tier, so it airs on 33 rather than nowhere.
  */
 enum class CatchAll(
     private val tiers: Set<RatingTier>,
