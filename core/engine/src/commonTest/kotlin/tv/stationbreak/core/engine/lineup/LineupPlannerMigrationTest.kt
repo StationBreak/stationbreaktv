@@ -211,6 +211,7 @@ class LineupPlannerMigrationTest {
                 "level-up",
                 "popcorn-epic",
                 "nervous-laughter",
+                "sunday-funnies",
                 "couch-premiere",
                 "banners-and-battlements",
                 "ink-and-paint",

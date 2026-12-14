@@ -163,8 +163,13 @@ class CatalogV3Test {
             assertEquals(FilterKind.Episode, r.filters?.kind, key)
             assertTrue("Animation" in r.filters?.notGenres.orEmpty(), key)
         }
+        // Sunday Funnies (#1439) is the animated one: it reads Animation as its source and keeps it, with Comedy.
+        val funnies = recipe("sunday-funnies")
+        assertEquals(FormatPromise.ShortSeries, funnies.theme?.format)
+        assertEquals(FilterKind.Episode, funnies.filters?.kind)
+        assertEquals(listOf(Source.Genre("Animation")), funnies.sources)
         val promised = v3.filter { it.theme?.format != null }.map { it.key }.toSet()
-        assertEquals(setOf("laugh-track", "satire-desk", "homeroom"), promised)
+        assertEquals(setOf("laugh-track", "satire-desk", "homeroom", "sunday-funnies"), promised)
     }
 
     @Test
@@ -418,7 +423,7 @@ class CatalogV3Test {
         val NEW_SINCE_2 =
             NEW_YOUNG_AT_8 + "couch-premiere" + "banners-and-battlements" + "ink-and-paint" + "wrong-side" +
                 "smoke-filled-room" + "short-stack" + "out-and-about" + "festival-circuit" +
-                "wild-hours" + "fjord-and-fog" + "fireside"
+                "wild-hours" + "fjord-and-fog" + "fireside" + "sunday-funnies"
 
         // Catalog 26 (#1021), 28 (#1024): `Short` and `Indie` are IMDb / TVDb genres, not TMDB ones; only Short Stack
         // and Festival Circuit read them.
