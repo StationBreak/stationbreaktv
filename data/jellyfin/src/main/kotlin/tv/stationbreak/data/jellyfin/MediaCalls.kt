@@ -240,12 +240,10 @@ internal class MediaCalls(
         session: Session,
         startIndex: Int,
         limit: Int,
-    ): ServerResult<ItemIdPage> =
-        idPage(
-            session,
-            listOf("recursive" to "true", "includeItemTypes" to SEASON_TYPE) + pagedQuery(startIndex, limit) + NO_EXTRAS,
-            startIndex,
-        )
+    ): ServerResult<ItemIdPage> {
+        val types = listOf("recursive" to "true", "includeItemTypes" to SEASON_TYPE)
+        return idPage(session, types + pagedQuery(startIndex, limit) + NO_EXTRAS, startIndex)
+    }
 
     suspend fun collectionMembers(
         session: Session,
