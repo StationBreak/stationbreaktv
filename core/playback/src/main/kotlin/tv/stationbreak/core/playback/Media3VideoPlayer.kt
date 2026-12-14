@@ -869,6 +869,14 @@ class Media3VideoPlayer internal constructor(
             audioTrackConfig: AudioSink.AudioTrackConfig,
         ) {
             av.audioTrack(eventGeneration(eventTime, active), clock())
+            emit(
+                PlayerEvent.AudioDelivered(
+                    audioMime,
+                    audioChannels,
+                    Integer.bitCount(audioTrackConfig.channelConfig).takeIf { it > 0 },
+                    active,
+                ),
+            )
             // Encoded audio sent straight to the sink never reaches the levelling processor (#1318).
             if (PlaybackLog.on && !Util.isEncodingLinearPcm(audioTrackConfig.encoding)) {
                 val reason = LevellingAudioProcessor.levellingReason(audioTrackConfig.encoding, true, audioMime ?: "?")
@@ -880,6 +888,7 @@ class Media3VideoPlayer internal constructor(
         }
 
         private var audioMime: String? = null
+        private var audioChannels: Int? = null
 
         override fun onAudioInputFormatChanged(
             eventTime: AnalyticsListener.EventTime,
@@ -887,6 +896,7 @@ class Media3VideoPlayer internal constructor(
             decoderReuseEvaluation: DecoderReuseEvaluation?,
         ) {
             audioMime = format.sampleMimeType
+            audioChannels = format.channelCount.takeIf { it != Format.NO_VALUE }
         }
 
         override fun onAudioUnderrun(

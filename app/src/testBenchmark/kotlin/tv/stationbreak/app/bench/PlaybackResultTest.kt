@@ -44,6 +44,21 @@ class PlaybackResultTest {
     }
 
     @Test
+    fun theLineSaysWhatReachedTheSinkAndADashWhenNothingDid() {
+        val delivered = Watch(0, 0, 12_000, "true-hd 8ch (sink 6ch)")
+        val line = result(watch = delivered).toJsonLine()
+        assertTrue(line, line.contains("\"audioDelivered\":\"true-hd 8ch (sink 6ch)\""))
+        assertEquals("—", result().audioDelivered)
+    }
+
+    @Test
+    fun whatWasDeliveredDoesNotDecideAudioOk() {
+        // The clock is the only audio test there is (#355): the delivered format is a fact on the line, not a verdict.
+        assertTrue(result(watch = Watch(0, 0, 12_000, "true-hd 8ch (sink 6ch)")).audioOk)
+        assertFalse(result(watch = Watch(0, 0, 2_000, "true-hd 8ch (sink 6ch)")).audioOk)
+    }
+
+    @Test
     fun theLineNamesItsRunAndItsOrdinalInTheBatch() {
         val line = result().toJsonLine("r1", 3)
         assertTrue(line, line.startsWith("{\"run_id\":\"r1\",\"n\":3,"))
