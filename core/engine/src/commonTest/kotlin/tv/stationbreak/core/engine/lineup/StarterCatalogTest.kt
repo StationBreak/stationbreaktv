@@ -72,6 +72,14 @@ class StarterCatalogTest {
         assertEquals((LineupLimits.MAX_FILE_BYTES / 2) / copies, RecipeResolver.STARTER_RULES_BUDGET_BYTES)
     }
 
+    // #1299: the sheet line of Teens' Odds & Ends names its TV-14 ceiling, not only PG-13.
+    @Test
+    fun theTeenLeftoversLineNamesItsCeiling() {
+        val teen = leftovers.single { it.number == 99 }
+        assertEquals("TV-14", teen.maxRating)
+        assertTrue("TV-14" in teen.personality && "PG-13" in teen.personality, teen.personality)
+    }
+
     @Test
     fun theCatalogHasSeventyToAHundredRecipes() {
         assertTrue(recipes.size in 70..110, "size was ${recipes.size}")

@@ -307,7 +307,7 @@ object StarterCatalog : StarterCatalogView {
             LeftoversRecipe(
                 key = "teen-odds-and-ends",
                 name = "Teens' Odds & Ends",
-                personality = "Whatever the other Teens' channels didn't take, nothing past PG-13.",
+                personality = "Whatever the other Teens' channels didn't take, nothing past PG-13 or TV-14.",
                 number = 99,
                 maxRating = "TV-14",
             ),
