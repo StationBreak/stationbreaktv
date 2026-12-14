@@ -37,7 +37,6 @@ class ReleasedTitlesDaysTest {
     private val days = LineupDays(catalog)
     private val family = id(1)
     private val plain = id(2)
-    private val crime = id(3)
     private val familyOdds = LineupIds.leftovers("family-odds-and-ends").value
     private val odds = LineupIds.leftovers("odds-and-ends").value
     private val laughs = LineupIds.starter("laughs").value
