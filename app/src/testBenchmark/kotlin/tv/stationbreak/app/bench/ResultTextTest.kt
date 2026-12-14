@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
+@file:Suppress("MagicNumber") // Sample channel counts; detekt skips only src/test.
+
 package tv.stationbreak.app.bench
 
 import org.junit.Assert.assertEquals

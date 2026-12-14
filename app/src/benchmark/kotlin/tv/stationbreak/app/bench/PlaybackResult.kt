@@ -126,7 +126,7 @@ data class PlaybackResult(
                 container = resolved?.media?.container ?: NONE,
                 video = videoOf(resolved),
                 audio = resolved?.chosenAudio?.let(::describeAudio) ?: NONE,
-                audioDelivered = watch.audioDelivered ?: NONE,
+                audioDelivered = deliveredOf(watch),
                 subtitle = subtitleClass(chosen),
                 route = route?.wire() ?: NONE,
                 expectedRoute = expected?.wire() ?: NONE,
@@ -146,8 +146,8 @@ data class PlaybackResult(
         }
 
         /**
-         * An item with no audio track has nothing to hear. This is the media clock, not the level: a route that runs the
-         * clock and plays nothing passes, which is why [audioDelivered] is on the line (#355).
+         * An item with no audio track has nothing to hear. This is the media clock, not the level: a route that runs
+         * the clock and plays nothing passes, which is why [audioDelivered] is on the line (#355).
          */
         private fun audioHeard(
             resolved: ResolvedPlayback?,
@@ -235,3 +235,6 @@ private fun subtitleFails(
     chosen: MediaStreamInfo?,
     subtitleOk: Boolean?,
 ): Boolean = subtitleOk == false && !(section == PlaybackResult.REAL_SECTION && chosen != null && !isImage(chosen))
+
+/** What reached the audio sink, or a dash when no sink opened (#355). */
+private fun deliveredOf(watch: Watch): String = watch.audioDelivered ?: "—"
