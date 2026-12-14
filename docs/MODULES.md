@@ -653,7 +653,7 @@ Also allowed (not drawn above):
   a Media3 `DataSource.Factory`, inside the `VideoPlayerFactory` it binds; a host gets the player from that factory and
   needs no Media3 dependency (ADR-0016).
 - `data:*` → `core:model`. `data:settings` → `core:rules` too, because it stores channels as rules JSON.
-- `data:jellyfin` → `data:net`, the shared client plumbing (TLS pinning, address and redirect rules, error wording, logging) (`data:net` → `core:model` and `core:domain` only, and OkHttp; from `core:domain` it may use only `MediaServerError`, `ServerResult` and `logName`, checked by `CoreDomainUseTest`). No `core:*` or `feature:*` module
+- `data:jellyfin` → `data:net`, the shared client plumbing (TLS pinning, address and redirect rules, error wording, logging) (`data:net` → `core:model` and `core:domain` only, and OkHttp; from `core:domain` it may use only `MediaServerError`, `ResolvedServer`, `ServerResult` and `logName`, checked by `CoreDomainUseTest`; `ResolvedServer` is the shared server probe's answer). No `core:*` or `feature:*` module
   depends on `data:net`; `app` binds it. The Jellyfin SDK stays in `data:jellyfin`, and `data:net` never names it.
 - `data:emby` → `core:domain`, `core:model` and `data:net`, and nothing else: not the Jellyfin SDK, not `data:jellyfin`. Only `app`
   depends on it, and wires it behind the default-off `stationbreak.emby` flag (`BuildConfig.EMBY_ENABLED`, debug builds only).

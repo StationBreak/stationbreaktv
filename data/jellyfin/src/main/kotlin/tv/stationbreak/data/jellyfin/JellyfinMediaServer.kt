@@ -49,6 +49,7 @@ import tv.stationbreak.data.net.HttpClientSource
 import tv.stationbreak.data.net.MediaClientSource
 import tv.stationbreak.data.net.ProbeTimeouts
 import tv.stationbreak.data.net.RedirectPolicy
+import tv.stationbreak.data.net.SchemeResolver
 import tv.stationbreak.data.net.trust.PinRegistry
 import javax.inject.Inject
 import javax.inject.Singleton

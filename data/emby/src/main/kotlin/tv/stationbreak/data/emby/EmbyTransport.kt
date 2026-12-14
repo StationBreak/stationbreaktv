@@ -17,6 +17,7 @@ import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.data.net.ClientFactory
 import tv.stationbreak.data.net.TransportErrors
+import tv.stationbreak.data.net.await
 import java.io.IOException
 
 /** The most of an answer the adapter reads (1 MiB): more is a server error, never an out-of-memory. */

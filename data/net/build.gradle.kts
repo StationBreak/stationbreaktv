@@ -16,7 +16,10 @@ dependencies {
     // only the allowlisted modules may declare OkHttp, so each adapter (data:jellyfin, data:emby) declares it itself,
     // and a new adapter module needs adding to OKHTTP_MODULES in ArchitectureRules.
     implementation(libs.okhttp)
+    // The shared probe's `await` and dispatcher.
+    implementation(libs.kotlinx.coroutines.core)
 
+    testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.okhttp.tls)
 }
