@@ -131,4 +131,37 @@ class Migration13To14Test {
             dump(file, "SELECT seriesId || '|' || seenFromMs FROM series_version ORDER BY seriesId"),
         )
     }
+
+    @Test
+    fun twoNonCanonicalSpellingsOfOneSeriesLeaveOneCanonicalRowWithItsOwnVersions() {
+        val file = File(folder.root, "two-spellings.db")
+        SchemaFile.create(file, 13) {
+            it.fill()
+            it.series(dashed.lowercase())
+        }
+
+        migrate(file).close()
+
+        assertEquals(listOf(canonical, "not-a-guid"), dump(file, "SELECT seriesId FROM series ORDER BY seriesId"))
+        assertEquals(
+            "one version each, none left over",
+            listOf(canonical, "not-a-guid"),
+            dump(file, "SELECT seriesId FROM series_version ORDER BY seriesId"),
+        )
+        assertEquals(emptyList<String?>(), dump(file, "PRAGMA foreign_key_check"))
+    }
+
+    @Test
+    fun aVersionWhoseSeriesIsMissingIsDeleted() {
+        val file = File(folder.root, "orphan.db")
+        SchemaFile.create(file, 13) {
+            it.fill()
+            it.execSQL("DELETE FROM series WHERE seriesId = 'not-a-guid'")
+        }
+
+        migrate(file).close()
+
+        assertEquals(listOf(canonical), dump(file, "SELECT seriesId FROM series_version"))
+        assertEquals(emptyList<String?>(), dump(file, "PRAGMA foreign_key_check"))
+    }
 }

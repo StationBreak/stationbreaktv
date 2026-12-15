@@ -4,6 +4,7 @@ package tv.stationbreak.data.library
 import androidx.room.Dao
 import androidx.room.Transaction
 import tv.stationbreak.core.model.CanonicalId
+import tv.stationbreak.core.model.canonicalIdText
 import java.util.TreeSet
 
 /**
@@ -256,7 +257,7 @@ internal abstract class CacheTransactionDao(
         seriesIds: List<String>,
         adding: Set<String>,
     ): Boolean {
-        val keys = seriesIds.map(::seriesKey).distinct()
+        val keys = seriesIds.map(::canonicalIdText).distinct()
         val outside = adding.toList()
         val size = (LibraryDao.MAX_VARIABLES - outside.size).coerceAtLeast(1)
         for (chunk in keys.chunked(size)) if (library.seriesNamedOutside(server, user, chunk, outside)) return true
@@ -787,7 +788,7 @@ internal abstract class CacheTransactionDao(
             val seriesIds = TreeSet<String>()
             for (row in items) {
                 val seriesId = row.seriesId
-                if (row.kind == EPISODE_KIND && seriesId != null) seriesIds.add(seriesKey(seriesId))
+                if (row.kind == EPISODE_KIND && seriesId != null) seriesIds.add(canonicalIdText(seriesId))
             }
             trace?.invoke("series")
             val heldSeries = series.heldAsOf(serverId, userId, cutoffMs, seriesIds.toList(), strings)

@@ -23,9 +23,3 @@ internal fun idSpellings(raw: String): List<String> {
         ).joinToString("-")
     return listOf(raw, canonical, canonical.uppercase(), dashed, dashed.uppercase())
 }
-
-/**
- * The one spelling a series is stored and looked up under (#288): its canonical ID, or [raw] when it is not a GUID.
- * The Jellyfin adapter hands every series ID over in this form and a migration rewrote the rows stored before.
- */
-internal fun seriesKey(raw: String): String = CanonicalId.parseOrNull(raw)?.value ?: raw

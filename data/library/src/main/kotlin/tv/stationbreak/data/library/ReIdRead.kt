@@ -2,6 +2,7 @@
 package tv.stationbreak.data.library
 
 import tv.stationbreak.core.model.CanonicalId
+import tv.stationbreak.core.model.canonicalIdText
 import tv.stationbreak.core.model.foldNameAscii
 
 // Ids per read: an item id is bound under up to MAX_SPELLINGS spellings (a series under one), with the account's
@@ -72,7 +73,7 @@ internal suspend fun reIdRows(
     val wantedSeries = goneItems.mapNotNullTo(LinkedHashSet()) { it.seriesId?.value }
     for (chunk in wantedSeries.chunked(GONE_CHUNK)) {
         series
-            .goneSeriesSignalRows(server, user, sinceMs, chunk.map(::seriesKey))
+            .goneSeriesSignalRows(server, user, sinceMs, chunk.map(::canonicalIdText))
             .mapNotNullTo(goneSeries) { it.toSignals() }
     }
     val liveSeries = ArrayList<SeriesSignals>()
@@ -86,10 +87,10 @@ internal suspend fun reIdRows(
     val terms = Terms()
     for (item in goneItems) {
         terms.idsOf(item.providerIds)
-        item.seriesId?.let { terms.seriesIds += seriesKey(it.value) }
+        item.seriesId?.let { terms.seriesIds += canonicalIdText(it.value) }
         if (item.kind == "Movie" && item.foldedName.isNotBlank()) terms.names += item.foldedName
     }
-    for (moved in ReIdMatch.movedSeries(goneSeries, liveSeries)) terms.seriesIds += seriesKey(moved.value)
+    for (moved in ReIdMatch.movedSeries(goneSeries, liveSeries)) terms.seriesIds += canonicalIdText(moved.value)
     val live = readLive(items, server, user, libraries, terms, trace)
     return ReIdRows(goneItems, live, liveSeries, goneSeries)
 }
