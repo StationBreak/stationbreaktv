@@ -394,6 +394,8 @@ jobs:
       apk-name: ${{ steps.apk.outputs.name }}
       # The benchmark APK's file name (main only; empty otherwise), for `sign-debug`.
       benchmark-apk-name: ${{ steps.apk.outputs.benchmark-name }}
+      # The playback matrix APK's file name (main only; empty otherwise), for `sign-debug` (#1454).
+      matrix-apk-name: ${{ steps.apk.outputs.matrix-name }}
       # The benchmark R8 mapping's artifact name (main only; empty otherwise), for `publish`.
       mapping-name: ${{ steps.apk.outputs.mapping-name }}
     steps:
@@ -471,7 +473,7 @@ jobs:
             tasks+=(assembleAmazonRelease assembleGithubRelease)
           fi
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
-            tasks+=(assembleGithubBenchmark)
+            tasks+=(assembleGithubBenchmark assembleGithubMatrix)
           fi
           ./gradlew "${tasks[@]}" --continue
 
@@ -522,7 +524,11 @@ jobs:
             benchmark="stationbreak-github-benchmark-main-${shortsha}.apk"
             mkdir -p dist-benchmark
             cp app/build/outputs/apk/github/benchmark/app-github-benchmark.apk "dist-benchmark/${benchmark}"
+            matrix="stationbreak-github-matrix-main-${shortsha}.apk"
+            cp app/build/outputs/apk/github/matrix/app-github-matrix.apk "dist-benchmark/${matrix}"
             {
+              echo "matrix-name=${matrix}"
+              echo "matrix-path=dist-benchmark/${matrix}"
               echo "benchmark-name=${benchmark}"
               echo "benchmark-path=dist-benchmark/${benchmark}"
               echo "mapping-name=${benchmark%.apk}-mapping"
@@ -536,6 +542,7 @@ jobs:
           DEBUG_APK: ${{ steps.apk.outputs.path }}
           # Empty except on main.
           BENCHMARK_APK: ${{ steps.apk.outputs.benchmark-path }}
+          MATRIX_APK: ${{ steps.apk.outputs.matrix-path }}
           # What the debug and benchmark APKs must carry as versionCode (#146).
           EXPECTED_VERSION_CODE: ${{ github.run_number }}
           # One release APK per flavor (amazon, github). Update when a flavor is added (play, F4.3). None when the
@@ -597,6 +604,23 @@ jobs:
               exit 1
             fi
           fi
+          # The playback matrix APK (#1454) is the benchmark code under its own ID: same checks, its own package.
+          if [ -n "$MATRIX_APK" ]; then
+            badging="$("$BUILD_TOOLS/aapt2" dump badging "$MATRIX_APK")"
+            echo "::group::aapt2 dump badging (github matrix)"
+            grep -E "$BADGING_FIELDS" <<<"$badging"
+            echo "::endgroup::"
+            check_version_code matrix "$badging"
+            check_version_name matrix "$badging"
+            if grep -q "^application-debuggable" <<<"$badging"; then
+              echo "::error::matrix APK is debuggable: $MATRIX_APK"
+              exit 1
+            fi
+            if ! grep -q "^package: name='tv\.stationbreak\.app\.matrix'" <<<"$badging"; then
+              echo "::error::matrix APK's package is not tv.stationbreak.app.matrix: $MATRIX_APK"
+              exit 1
+            fi
+          fi
           # ADR-0011 condition 3: a release build is never debuggable. Check every flavor's release APK.
           shopt -s nullglob
           release_apks=(app/build/outputs/apk/*/release/*.apk)
@@ -618,7 +642,7 @@ jobs:
           # #748: every APK built here carries every bundled channel mark, byte for byte (core/ui/channelmarks.sha256),
           # so a packaging or shrinker change can't drop them without CI noticing.
           bash .github/scripts/apk-channelmarks.sh core/ui/channelmarks.sha256 \
-            "$DEBUG_APK" ${BENCHMARK_APK:+"$BENCHMARK_APK"} "${release_apks[@]}"
+            "$DEBUG_APK" ${BENCHMARK_APK:+"$BENCHMARK_APK"} ${MATRIX_APK:+"$MATRIX_APK"} "${release_apks[@]}"
 
       # Handed to `sign-debug`, which re-signs it with the CI debug key. Kept a day: only that job reads it. Main and
       # same-repo PRs only: fork PRs and Renovate's PRs build and test but never get an APK (ADR-0011).
@@ -638,6 +662,16 @@ jobs:
         with:
           name: benchmark-apk-runner-key
           path: ${{ steps.apk.outputs.benchmark-path }}
+          retention-days: 1
+          if-no-files-found: error
+
+      # Main only. Handed to `sign-debug` like the benchmark APK (#1454).
+      - name: Upload the matrix APK for signing
+        if: steps.apk.outputs.matrix-path != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: matrix-apk-runner-key
+          path: ${{ steps.apk.outputs.matrix-path }}
           retention-days: 1
           if-no-files-found: error
 
@@ -682,6 +716,13 @@ jobs:
           name: benchmark-apk-runner-key
           path: ${{ runner.temp }}/in
 
+      - name: Download the matrix APK
+        if: needs.assemble.outputs.matrix-apk-name != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: matrix-apk-runner-key
+          path: ${{ runner.temp }}/in
+
       - name: Sign the debug APK with the CI debug key
         id: sign
         env:
@@ -690,6 +731,7 @@ jobs:
           APK_NAME: ${{ needs.assemble.outputs.apk-name }}
           # Main only; empty otherwise. Signed with the same key (#392).
           BENCHMARK_APK_NAME: ${{ needs.assemble.outputs.benchmark-apk-name }}
+          MATRIX_APK_NAME: ${{ needs.assemble.outputs.matrix-apk-name }}
           KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
           KEYSTORE_PASSWORD: ${{ secrets.DEBUG_KEYSTORE_PASSWORD }}
         run: |
@@ -727,6 +769,14 @@ jobs:
               --out "dist/${BENCHMARK_APK_NAME}" "$RUNNER_TEMP/in/${BENCHMARK_APK_NAME}"
             echo "benchmark-path=dist/${BENCHMARK_APK_NAME}" >> "$GITHUB_OUTPUT"
           fi
+          if [ -n "$MATRIX_APK_NAME" ]; then
+            "$BUILD_TOOLS/apksigner" sign \
+              --ks "$store" --ks-type PKCS12 --ks-key-alias stationbreak-debug \
+              --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD \
+              --v4-signing-enabled false \
+              --out "dist/${MATRIX_APK_NAME}" "$RUNNER_TEMP/in/${MATRIX_APK_NAME}"
+            echo "matrix-path=dist/${MATRIX_APK_NAME}" >> "$GITHUB_OUTPUT"
+          fi
           {
             echo "path=dist/${APK_NAME}"
             echo "sha256=$sha256"
@@ -738,10 +788,12 @@ jobs:
           BUILD_TOOLS_VERSION: 36.0.0
           DEBUG_APK: ${{ steps.sign.outputs.path }}
           BENCHMARK_APK: ${{ steps.sign.outputs.benchmark-path }}
+          MATRIX_APK: ${{ steps.sign.outputs.matrix-path }}
           DEBUG_CERT_SHA256: ${{ steps.sign.outputs.sha256 }}
         run: |
           apks=("$DEBUG_APK")
           if [ -n "$BENCHMARK_APK" ]; then apks+=("$BENCHMARK_APK"); fi
+          if [ -n "$MATRIX_APK" ]; then apks+=("$MATRIX_APK"); fi
           for apk in "${apks[@]}"; do
             certs="$("$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/apksigner" verify --print-certs "$apk")"
             echo "$certs"
@@ -821,6 +873,16 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: ${{ runner.temp }}/signed/${{ needs.assemble.outputs.benchmark-apk-name }}
+          archive: false
+          retention-days: 30
+          if-no-files-found: error
+
+      # Main only. The playback matrix's own install (#1454); never published.
+      - name: Upload main matrix APK
+        if: needs.assemble.outputs.matrix-apk-name != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ runner.temp }}/signed/${{ needs.assemble.outputs.matrix-apk-name }}
           archive: false
           retention-days: 30
           if-no-files-found: error
