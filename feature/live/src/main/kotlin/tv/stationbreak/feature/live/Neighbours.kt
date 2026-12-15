@@ -55,6 +55,9 @@ internal class Neighbours(
     /** The direction of the last committed flip; the neighbour that way is the one warmed. */
     private var direction = FlipDirection.Down
 
+    /** The channel the held handles are neighbours of, null when none are held. */
+    private var around: ChannelId? = null
+
     /** The handle a standby was last requested for, so a later pass does not ask again for the same one. */
     private var warmed: Resolved? = null
 
@@ -76,6 +79,7 @@ internal class Neighbours(
         order: FlipOrder,
         picture: () -> Boolean = { false },
     ) {
+        around = current.id
         val wanted =
             listOfNotNull(order.step(current.number, FlipDirection.Up), order.step(current.number, FlipDirection.Down))
                 .filter { it.id != current.id }
@@ -152,20 +156,22 @@ internal class Neighbours(
      * [Pending.Retarget]: the tune plays it from the position at that time, not the one it was resolved for), or, with
      * a station break on air, for the programme past the breaks at its start (a [Pending.AtBoundary], held through the
      * break, so the resolve and the warm standby are kept). Any other handle is discarded and null returned. Every
-     * other channel's handle is ended too: the viewer is leaving the channel they were neighbours of.
+     * other channel's handle is ended too: the viewer is leaving the channel they were neighbours of. The same channel
+     * chosen again (after a lost picture, say) keeps its neighbours' handles: they are still its neighbours (#389).
      */
     suspend fun take(
         channel: ChannelId,
         onAir: ChannelOnAir,
     ): Pending? {
-        val mine = held.remove(channel)
         warmed = null
+        if (channel == around) return null
+        val mine = held.remove(channel)
         val rest = held.values.toList()
         held.clear()
+        around = null
         rest.forEach { discard(it) }
-        if (mine == null) return null
-        val lead = leadOf(mine, onAir)
-        if (lead == null) discard(mine)
+        val lead = mine?.let { leadOf(it, onAir) }
+        if (mine != null && lead == null) discard(mine)
         return lead
     }
 
@@ -191,6 +197,7 @@ internal class Neighbours(
     suspend fun release() {
         val all = held.values.toList()
         held.clear()
+        around = null
         all.forEach { discard(it) }
     }
 

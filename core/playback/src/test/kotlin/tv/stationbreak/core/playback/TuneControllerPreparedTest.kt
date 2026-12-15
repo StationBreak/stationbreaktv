@@ -133,14 +133,14 @@ class TuneControllerPreparedTest {
         }
 
     @Test
-    fun discardStopsThePreparedEncode() =
+    fun discardOfAHandleThatNeverStreamedMakesNoStopCall() =
         runTest {
             answer(transcode)
             val prepared = checkNotNull(controller.preResolve(session, item, Duration.ZERO))
-            controller.discard(session, prepared)
-            assertEquals(listOf(PlaySessionId("ps1")), server.stoppedEncodes)
-            controller.discard(session, prepared)
-            assertEquals("a second discard is a no-op", 1, server.stoppedEncodes.size)
+            controller.discard(prepared)
+            controller.discard(prepared)
+            assertTrue("no encode was started, so none is stopped (#389)", server.stoppedEncodes.isEmpty())
+            assertEquals("a discarded handle is gone", 1, server.playbackInfoCalls.size)
         }
 
     @Test
@@ -150,7 +150,7 @@ class TuneControllerPreparedTest {
             player.script = listOf(playing(1_300, Duration.ZERO))
             val prepared = checkNotNull(controller.preResolve(session, item, Duration.ZERO))
             controller.tune(session, prepared, null)
-            controller.discard(session, prepared)
+            controller.discard(prepared)
             assertTrue(server.stoppedEncodes.isEmpty())
         }
 
@@ -161,7 +161,7 @@ class TuneControllerPreparedTest {
             checkNotNull(controller.preResolve(session, item, Duration.ZERO))
             checkNotNull(controller.preResolve(session, item, 5.seconds))
             controller.close(session)
-            assertEquals(2, server.stoppedEncodes.size)
+            assertTrue("a pre-resolve started no encode", server.stoppedEncodes.isEmpty())
         }
 
     @Test
@@ -175,18 +175,18 @@ class TuneControllerPreparedTest {
             gatedController.close(session)
             gated.gate.complete(Unit)
             assertNull(preparing.await())
-            assertEquals(listOf(PlaySessionId("ps1")), server.stoppedEncodes)
+            assertTrue("a pre-resolve started no encode (#389)", server.stoppedEncodes.isEmpty())
         }
 
     @Test
-    fun aPreparedTuneAfterCloseNeverPlaysAndStopsItsEncode() =
+    fun aPreparedTuneAfterCloseNeverPlays() =
         runTest {
             answer(transcode)
             val prepared = checkNotNull(controller.preResolve(session, item, Duration.ZERO))
             controller.close(session)
             assertEquals(TuneResult.Stopped, controller.tune(session, prepared, null))
             assertTrue(player.played.isEmpty())
-            assertEquals(1, server.stoppedEncodes.size)
+            assertTrue("it never streamed, so nothing is stopped", server.stoppedEncodes.isEmpty())
         }
 
     @Test

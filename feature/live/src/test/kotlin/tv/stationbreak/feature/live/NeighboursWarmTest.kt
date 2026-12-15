@@ -217,4 +217,37 @@ class NeighboursWarmTest {
             assertTrue("the card is still up", r.state !is LiveState.Watching)
             assertEquals(listOf(itemOf(2)), r.warms())
         }
+
+    private fun Rig.discards() = tune.calls.filterIsInstance<Call.Discard>()
+
+    // #389: the same channel chosen again (a re-anchor, a lost picture) still has the same two neighbours.
+    @Test
+    fun theSameChannelChosenAgainKeepsBothNeighbours() =
+        runTest {
+            val r = rig()
+            val order = r.order()
+            val n = r.neighbours()
+            val current = checkNotNull(order.byId(CH5))
+            n.prepareAround(current, order, picture = { true })
+
+            val lead = n.take(CH5, checkNotNull(r.schedule.onAir(CH5, r.clock.now(), 0)))
+            n.prepareAround(current, order, picture = { true })
+
+            assertEquals(null, lead)
+            assertTrue("no handle is dropped", r.discards().isEmpty())
+            assertEquals("no handle is made again", 2, r.preResolves().size)
+        }
+
+    @Test
+    fun aFlipToAnotherChannelStillEndsTheOtherNeighbour() =
+        runTest {
+            val r = rig()
+            val order = r.order()
+            val n = r.neighbours()
+            n.prepareAround(checkNotNull(order.byId(CH5)), order, picture = { true })
+
+            n.take(CH9, checkNotNull(r.schedule.onAir(CH9, r.clock.now(), 0)))
+
+            assertEquals(1, r.discards().size)
+        }
 }

@@ -123,7 +123,7 @@ class TuneControllerWarmTest {
             answer(source())
             val rig = Rig()
             val a = rig.prepare("a")
-            rig.controller.discard(session, a)
+            rig.controller.discard(a)
             assertFalse(rig.controller.warmNext(a))
             assertTrue(rig.player.warmed.isEmpty())
         }
@@ -135,7 +135,7 @@ class TuneControllerWarmTest {
             val rig = Rig(player = FakeVideoPlayer().also { it.warmAnswer = VideoPlayer.NO_WARM_HANDLE })
             val a = rig.prepare("a")
             assertFalse(rig.controller.warmNext(a))
-            rig.controller.discard(session, a)
+            rig.controller.discard(a)
             assertTrue(rig.player.calls.none { it.startsWith("dropWarm") })
         }
 
@@ -287,7 +287,7 @@ class TuneControllerWarmTest {
             val a = rig.prepare("a")
             rig.controller.warmNext(a)
             rig.tune(a)
-            rig.controller.discard(session, a)
+            rig.controller.discard(a)
             rig.controller.close(session)
             assertTrue(rig.player.calls.none { it.startsWith("dropWarm") })
         }
@@ -299,8 +299,8 @@ class TuneControllerWarmTest {
             val rig = Rig()
             val a = rig.prepare("a")
             rig.controller.warmNext(a)
-            rig.controller.discard(session, a)
-            rig.controller.discard(session, a)
+            rig.controller.discard(a)
+            rig.controller.discard(a)
             assertEquals(listOf("warm", "dropWarm:w1"), rig.player.calls)
         }
 
