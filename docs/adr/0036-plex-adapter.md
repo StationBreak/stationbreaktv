@@ -1,0 +1,123 @@
+# ADR-0036: Plex adapter behind the `MediaServer` port
+
+- **Status:** Proposed 2026-12-15
+- **Date:** 2026-12-15
+- **Decided by:** Phil Critchfield (to confirm; the calls marked "default" are reversible)
+- **Issue:** [#44](https://github.com/StationBreak/stationbreaktv/issues/44) (F5.7)
+- **Builds on:** [ADR-0005](0005-jellyfin-client.md) (the port, one pinned OkHttp client), [ADR-0028](0028-rating-tiers.md)
+  (rating map and tiers), the Emby adapter (#43, `:data:emby`, `:data:net`)
+
+## Context
+
+`ServerKind` already has `Plex`. A Plex adapter is a third `MediaServer` implementation, `:data:plex`, registered by the
+router only when a default-off switch is on, the same rule as Emby. Plex differs from Jellyfin and Emby in four ways that
+the port must absorb: sign-in goes through plex.tv, not the server; one account reaches many servers by several
+addresses; the API is XML-first with JSON on request; and the user's token is not the server's token.
+
+Plex's reference is [developer.plex.tv/pms](https://developer.plex.tv/pms/) (Plex Media Server API, with its
+"Authenticating with Plex" and "Talking to PMS" sections) and the Plex staff post
+[Authenticating with Plex](https://forums.plex.tv/t/authenticating-with-plex/609370). No call here comes from memory or
+from a third-party library. Every endpoint below is confirmed in those two pages on 2026-12-15, or is marked **to verify
+on a real server** and is not built until it is.
+
+## Decision
+
+**1. Module.** `:data:plex` implements `MediaServer` and reuses `:data:net` (pinned client, scheme and probe helpers,
+`KindRoutedMediaCalls`). No Plex SDK and no new HTTP stack (ADR-0005): Plex has no official Kotlin SDK, and the
+endpoints are few. JSON only (`Accept: application/json`), through kotlinx.serialization. Every request carries the
+documented client headers (`X-Plex-Client-Identifier`, `X-Plex-Product`, `X-Plex-Version`, `X-Plex-Platform`,
+`X-Plex-Device`), and the token in `X-Plex-Token` as a header, never in a URL we build (the port's R2 rule). The client
+identifier is generated once per install and stored with the server record.
+
+**2. Sign-in: plex.tv PIN link.** There is no password sign-in and no Quick Connect; this maps to the port's
+`quickConnect` flow (`CodeIssued`, `Waiting`, `SignedIn`, `Expired`, `Denied`). `signIn` with a password returns a typed
+"not supported on Plex" error, and the Kids PIN recovery that needs a server password is off, as on Emby.
+- Create a PIN: `POST https://plex.tv/api/v2/pins` with `X-Plex-Client-Identifier` and `X-Plex-Product`. The answer's
+  `id` and `code` are kept. A TV has no browser, so the **4-character** PIN (no `strong=true`) is shown on screen and the
+  user enters it at `https://plex.tv/link/?pin=<code>` on a phone (the docs: "For 4-digit pins, you need to use the link
+  page"). The `strong=true` PIN is for apps that open `https://app.plex.tv/auth#?clientID=...&code=...`; we do not use it.
+- Poll `GET https://plex.tv/api/v2/pins/<id>` about once a second (the docs' polling rate). A non-null `authToken` is
+  the user token. The client-side limit is the port's 5 minutes; PIN lifetime is not documented, so `Expired` also
+  covers a poll that says the PIN is gone (**to verify**).
+- Check a stored token with `GET https://plex.tv/api/v2/user`: 200 valid, 401 invalid, anything else (or no network)
+  is not "invalid" and must not discard the token. This is `resume`.
+- Plex also documents JWT tokens (a signed device key exchanged for a token). Not used in v1: default is the plain user
+  token, stored where `MediaServer` sessions store theirs. Revisit if Plex retires long-lived tokens.
+- `revoke` is best effort (the token is deleted from the device either way); the endpoint to sign a device out is **to
+  verify**. The `StoredSession` and the token follow the existing secret store; nothing is logged.
+
+**3. Server discovery.** After sign-in, `GET https://clients.plex.tv/api/v2/resources?includeHttps=1&includeRelay=1&includeIPv6=1`
+(with `X-Plex-Token`) lists the account's servers: each with its own `accessToken` and a list of connections. The adapter
+keeps only entries that are servers. `discover(input)` for Plex means "the account's servers" (no typed address in the
+normal case); typing an address stays possible for a server reached directly, probed by `GET /identity`
+(`machineIdentifier`, `version`, no auth). The server ID of `ServerInfo` is `machineIdentifier`.
+- Connection choice follows the docs: prefer connections marked local, then remote, and `relay` only as a last resort
+  (bandwidth is limited). Each candidate is probed with `GET /identity` before it is stored; the `*.plex.direct`
+  hostnames are plain HTTPS and chain to a public CA, so the system trust store works and no pin is needed (**to verify
+  on a real server**). A relay connection is flagged so the UI can say so (default: allowed, shown as "relayed").
+- **Two tokens.** The user token goes to plex.tv only. The server's `accessToken` goes to that server only. A session
+  holds the server token; the user token is kept only to re-read `resources`. The cross-origin credential stripper in
+  `:data:net` already enforces "token only to its own host".
+- If the account has several servers the user picks one (default: if exactly one is reachable, use it).
+
+**4. Libraries.** `GET /library/sections` lists sections; `type` is `movie` or `show` (others are skipped: music,
+photo, live TV). `GET /library/sections/{id}/all` pages with the documented `X-Plex-Container-Start` and
+`X-Plex-Container-Size` headers (size 0 returns the total only). The response must be checked for being paginated at all,
+as the docs say. Stable total order: sort by `titleSort` then `ratingKey` (**to verify** the exact `sort` argument).
+`type=` filters pick movies (1) and episodes (4) for `libraryItems`, shows (2) for `librarySeries` (**to verify**
+numeric type ids). `existingLibraryIds` lists sections and intersects. A `changedSince` pass uses `updatedAt` / `addedAt`
+(**to verify** the filter, `updatedAt>=`).
+
+**5. Metadata mapped to `MediaItem`.** `ratingKey` is `ItemId`; `title`, `duration` (ms), `year`,
+`originallyAvailableAt`, `addedAt` (epoch seconds), `Genre[].tag`, `Label[].tag` (our tags), `Studio` (a string) and
+`Guid[].id` (provider ids such as `tmdb://`, `imdb://`, `tvdb://`, cleaned by the existing provider-id rule). An episode
+carries `grandparentRatingKey` (series), `parentRatingKey` (season), `parentIndex` and `index`. Every field optional; a
+missing one never fails a page. Text is untrusted and goes through the same cleaning as the other adapters.
+
+**6. Ratings and the Family Mode bands.** Plex's `contentRating` is the string the rating map reads, so no new map is
+written. The docs say a non-US rating is prefixed with a two-letter country code and a slash (`za/15`), and the existing
+`RatingMap` already reads `CC/…` prefixes (ADR-0028 rule 6), so the adapter passes `contentRating` through unchanged as
+`officialRating`; `PG`, `TV-14` and `gb/15` land in the same tiers as on Jellyfin and Emby. Unrated, blank and unknown
+stay adult (fail upward, rule 3). A series' rating is the series' own `contentRating`, read through `seriesById` or
+the show listing (rule 4). Tags that drive the vetoes come from `Label`; genres from `Genre`. A Plex "content rating"
+the user set per library or per user (Plex's own restrictions) is applied server side and only narrows what we can see:
+we do not read it as a StationBreak band.
+
+**7. Playback: direct play, direct stream, transcode.** Ask the server with
+`GET /{transcodeType}/:/transcode/universal/decision` (`transcodeType` is `video`), passing the documented `path=/library/metadata/{ratingKey}`,
+`mediaIndex`, `partIndex`, `protocol`, `directPlay`, `directStream`, `directStreamAudio`, `videoBitrate`,
+`videoResolution`, `subtitles` and `transcodeSessionId`, plus the client headers. The
+answer carries `directPlayDecisionCode` / `generalDecisionCode` and text, and the `Metadata` with `Media` and `Part`
+(the file path is dropped, R2). From it: direct play maps to `supportsDirectPlay`, the stored file at the part `key`
+(`/library/parts/{id}/file.{ext}`); a transcode maps to the documented `…/transcode/universal/start.m3u8` (HLS) URL. `forceTranscode`
+sets `directPlay=0&directStream=0`. Stream indexes map to Plex's stream ids, chosen with the documented
+`PUT /library/parts/{partId}?audioStreamID=&subtitleStreamID=` (0 means no subtitles); sidecar text subtitles are fetched
+from the stream `key` and burn-in uses the `subtitles` argument (**to verify** its values on a real server).
+`stopEncoding` ends the transcode session by its `transcodeSessionId` (**to verify** the stop call: the docs list
+`/transcode/sessions` but not a stop path). URLs
+never carry a credential: the token rides in the header of the shared call factory (`KindRoutedMediaCalls`), as with
+Emby. Only HTTPS or the user's explicitly acknowledged cleartext address is used.
+
+**8. Progress and watched state.** `reportStart` / `reportProgress` / `reportStopped` all call `PUT|GET /:/timeline` with
+`ratingKey`, `key`, `state` (`playing`, `paused`, `buffering`, `stopped`), `time` and `duration` in ms. The docs require a
+call on every state change and otherwise at a regular interval (generally every 10 seconds on a LAN or WAN), so the
+existing report cadence is kept at or under 10 s. A stop sends `state=stopped` at the final position, which stores the
+resume point. `markPlayed` is `PUT /:/scrobble` with `identifier=com.plexapp.plugins.library` and `key=<ratingKey>`
+(the docs' own words: it sets the state only, with no view history). `userData` reads `viewOffset`, `viewCount` and
+`lastViewedAt` from the item. Plex marks an item watched itself near the end; we do not scrobble on top of it.
+
+**9. Off by default.** `BuildConfig.PLEX_ENABLED`, off, behind `-Pstationbreak.plex=true`, debug only, and stripped from
+`amazonRelease` and `githubRelease` like Emby (check from #1344). Plex goes to `main` only after it passes against the
+owner's Plex server, and only then is the switch turned on by the owner.
+
+**10. Tests.** Fixtures are copied or derived from the documented samples and are labelled as doc-derived until a real
+server's answers replace them. Real-server answers go on a record issue, as #1347 did for Emby. No real plex.tv account
+or server is used until the owner provides one.
+
+## Consequences
+
+- One more adapter, and a second sign-in shape, but the port, the router and the rules do not change.
+- The two-token model and the relay case are new security surface: guardians review the sign-in and token items.
+- Plex-specific limits (no password sign-in, no Quick Connect, Kids PIN recovery off) are shown in the UI copy, which the
+  owner approves in the PR that adds it.
+- Every "to verify" above becomes an acceptance criterion of the issue that needs it; an unverified call is not shipped.
