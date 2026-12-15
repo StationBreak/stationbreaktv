@@ -57,6 +57,12 @@ class EmbyDexScanTest {
         assertFailsWith<IllegalArgumentException> { EmbyDexScan.definedClasses(ByteArray(200)) }
     }
 
+    @Test
+    fun aTruncatedDexIsRefusedNotPassed() {
+        val dex = dexDefining(defined = listOf("a/B"), onlyReferenced = "x/Y")
+        assertFailsWith<IllegalArgumentException> { EmbyDexScan.definedClasses(dex.copyOf(dex.size - 12)) }
+    }
+
     // A minimal dex: header, string_ids, type_ids, class_defs, then the string data. Only the fields the scan reads are set.
     private fun dexDefining(
         defined: List<String>,

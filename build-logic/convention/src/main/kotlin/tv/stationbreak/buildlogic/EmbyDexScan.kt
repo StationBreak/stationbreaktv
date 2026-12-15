@@ -8,6 +8,11 @@ import java.nio.ByteOrder
  * The release check for #1344: no Emby adapter class may be defined in the dex of a variant that ships. The flag
  * (`EmbyFlagPolicy`) keeps the adapter unreferenced and R8 drops it; this reads the result, so a keep rule or a stray
  * reference that holds a class shows up as a failed build instead of a shipped adapter.
+ *
+ * Why a small reader and not a library: AGP exposes no public dex reader, the dex tools (`d8`, `dexdump`) are not on
+ * build-logic's classpath, and all this needs is the class_defs table of the app's own build output. It reads names, so
+ * it relies on the release build keeping them (`-dontobfuscate`, guarded by `R8ConfigRules`); a truncated file is an
+ * `IllegalArgumentException`, never a pass. Look at a library again if AGP ever exposes a dex reader.
  */
 object EmbyDexScan {
     private const val ADAPTER_PACKAGE = "tv.stationbreak.data.emby."
@@ -23,12 +28,20 @@ object EmbyDexScan {
      * The names (`a.b.C`) of the classes a dex file defines, from its class_defs table. Types a class only refers to are
      * not listed: a reference alone does not put the class in the app.
      */
-    fun definedClasses(dex: ByteArray): List<String> {
+    fun definedClasses(dex: ByteArray): List<String> =
+        try {
+            readDefinedClasses(dex)
+        } catch (e: IndexOutOfBoundsException) {
+            throw IllegalArgumentException("truncated or malformed dex", e)
+        }
+
+    private fun readDefinedClasses(dex: ByteArray): List<String> {
         val buf = ByteBuffer.wrap(dex).order(ByteOrder.LITTLE_ENDIAN)
         require(dex.size >= HEADER && String(dex, 0, 3, Charsets.US_ASCII) == "dex") { "not a dex file" }
         val stringIds = buf.getInt(STRING_IDS_OFF)
         val typeIds = buf.getInt(TYPE_IDS_OFF)
         val classDefsSize = buf.getInt(CLASS_DEFS_SIZE)
+        require(classDefsSize >= 0) { "malformed dex" }
         val classDefs = buf.getInt(CLASS_DEFS_OFF)
         return (0 until classDefsSize).map { i ->
             val typeIdx = buf.getInt(classDefs + i * CLASS_DEF_BYTES)
