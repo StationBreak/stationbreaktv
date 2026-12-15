@@ -23,7 +23,10 @@ import kotlinx.coroutines.delay
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.ui.screenBody
 import tv.stationbreak.core.ui.screenDetail
+import tv.stationbreak.feature.onboarding.LocalServerKind
 import tv.stationbreak.feature.onboarding.R
+import tv.stationbreak.feature.onboarding.ServerProduct
+import tv.stationbreak.feature.onboarding.serverProductName
 
 private const val SPINNER_DELAY_MS = 400L
 
@@ -102,7 +105,7 @@ internal fun ConnectedPanel(
                 text =
                     stringResource(
                         R.string.server_connected_version,
-                        stringResource(R.string.server_product_name),
+                        serverProductName(),
                         phase.server.server.version
                             .toString(),
                     ),
@@ -207,7 +210,7 @@ internal fun messageText(
     copy: ErrorCopy,
 ): String {
     // The product name is the first argument of every message that takes any; the others ignore it.
-    val args = ErrorCopyTable.messageFormatArgs(error, stringResource(R.string.server_product_name))
+    val args = ErrorCopyTable.messageFormatArgs(error, serverProductName())
     return stringResource(copy.message, *args.toTypedArray())
 }
 
@@ -215,6 +218,6 @@ internal fun messageText(
 @Suppress("SpreadOperator")
 @Composable
 internal fun detailsText(copy: ErrorCopy): String {
-    val args = ErrorCopyTable.detailsArgs(stringResource(R.string.server_product_name))
-    return stringResource(copy.details, *args.toTypedArray())
+    val args = ErrorCopyTable.detailsArgs(serverProductName())
+    return stringResource(ServerProduct.detailsRes(copy, LocalServerKind.current), *args.toTypedArray())
 }

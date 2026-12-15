@@ -4,8 +4,10 @@ package tv.stationbreak.feature.onboarding.server
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import tv.stationbreak.core.domain.MediaServerError
+import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.ServerVersion
 import tv.stationbreak.feature.onboarding.R
+import tv.stationbreak.feature.onboarding.ServerProduct
 import tv.stationbreak.feature.onboarding.signin.SignInCopy
 import java.io.File
 import java.util.Locale
@@ -28,16 +30,57 @@ class ErrorCopyFormatTest {
 
     @Suppress("SpreadOperator") // String.format takes its arguments as a vararg.
     @Test
-    fun everyMessageAndDetailsLineIsFullyFormatted() {
+    fun everyMessageAndDetailsLineIsFullyFormattedForBothProducts() {
         val unformatted = mutableListOf<String>()
-        for ((type, copy) in ErrorCopyTable.entries) {
-            val messageArgs = ErrorCopyTable.messageFormatArgs(errorOf(type), PRODUCT).toTypedArray()
-            val message = String.format(Locale.ROOT, template(copy.message), *messageArgs)
-            val detailsArgs = ErrorCopyTable.detailsArgs(PRODUCT).toTypedArray()
-            val details = String.format(Locale.ROOT, template(copy.details), *detailsArgs)
-            if ('%' in message || '%' in details) unformatted += "${type.simpleName}: $message | $details"
+        for (kind in listOf(ServerKind.Jellyfin, ServerKind.Emby)) {
+            val product = templates.getValue(names.getValue(ServerProduct.nameRes(kind)))
+            for ((type, copy) in ErrorCopyTable.entries) {
+                val messageArgs = ErrorCopyTable.messageFormatArgs(errorOf(type), product).toTypedArray()
+                val message = String.format(Locale.ROOT, template(copy.message), *messageArgs)
+                val detailsArgs = ErrorCopyTable.detailsArgs(product).toTypedArray()
+                val detailsRes = ServerProduct.detailsRes(copy, kind)
+                val details = String.format(Locale.ROOT, template(detailsRes), *detailsArgs)
+                if ('%' in message || '%' in details) unformatted += "${type.simpleName}: $message | $details"
+            }
         }
         assertEquals(emptyList<String>(), unformatted)
+    }
+
+    // The approved wording (#1351), word for word, with Jellyfin's unchanged.
+    @Suppress("SpreadOperator")
+    @Test
+    fun theApprovedEmbyWordsAndJellyfinsUnchangedWords() {
+        fun say(
+            kind: ServerKind,
+            error: MediaServerError,
+        ): Pair<String, String> {
+            val product = templates.getValue(names.getValue(ServerProduct.nameRes(kind)))
+            val copy = ErrorCopyTable.copyFor(error)
+            val message = ErrorCopyTable.messageFormatArgs(error, product).toTypedArray()
+            val details = ErrorCopyTable.detailsArgs(product).toTypedArray()
+            return String.format(Locale.ROOT, template(copy.message), *message) to
+                String.format(Locale.ROOT, template(ServerProduct.detailsRes(copy, kind)), *details)
+        }
+        val notOne = MediaServerError.NotAMediaServer()
+        val embyMessage = "Something answered, but it doesn’t look like Emby. Check the address and the port."
+        assertEquals(embyMessage to "Not an Emby server", say(ServerKind.Emby, notOne))
+        assertEquals(
+            "Something answered, but it doesn’t look like Jellyfin. Check the address and the port." to
+                "Not a Jellyfin server",
+            say(ServerKind.Jellyfin, notOne),
+        )
+        assertEquals(
+            "This Emby server is version 4.7.14. StationBreak needs 4.8 or newer, so the server needs updating.",
+            say(ServerKind.Emby, MediaServerError.UnsupportedVersion(ServerVersion(4, 7, 14), 4, 8)).first,
+        )
+        assertEquals(
+            "This Jellyfin server is version 11.0.0. StationBreak needs 12.0 or newer, so the server needs updating.",
+            say(ServerKind.Jellyfin, MediaServerError.UnsupportedVersion(ServerVersion(11, 0, 0), 12)).first,
+        )
+        assertEquals(
+            "This Emby server hasn’t finished its first-time setup. Finish setup in a web browser, then try again.",
+            say(ServerKind.Emby, MediaServerError.ServerNotSetUp()).first,
+        )
     }
 
     /**
@@ -70,8 +113,4 @@ class ErrorCopyFormatTest {
         } else {
             type.getDeclaredConstructor().newInstance() as MediaServerError
         }
-
-    private companion object {
-        const val PRODUCT = "Jellyfin"
-    }
 }

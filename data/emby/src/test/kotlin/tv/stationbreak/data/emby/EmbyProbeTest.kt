@@ -100,7 +100,11 @@ class EmbyProbeTest {
         emby.on("GET", "/emby/System/Info/Public") { emby.json(publicInfo(version = "4.7.14.0")) }
         val error = connect(emby).errorOrNull()
         assertEquals(
-            MediaServerError.UnsupportedVersion(ServerVersion(4, 7, 14), EmbyProbeChecks.MIN_VERSION.major),
+            MediaServerError.UnsupportedVersion(
+                ServerVersion(4, 7, 14),
+                EmbyProbeChecks.MIN_VERSION.major,
+                EmbyProbeChecks.MIN_VERSION.minor,
+            ),
             error,
         )
         emby.on("GET", "/emby/System/Info/Public") { emby.json(publicInfo(version = "3.9.0.0")) }

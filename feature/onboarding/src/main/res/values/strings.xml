@@ -9,6 +9,7 @@
 <resources>
     <!-- The server's product name: the one place it is spelled. Only the strings that ask the viewer to act on the server itself take it. -->
     <string name="server_product_name" translatable="false">Jellyfin</string>
+    <string name="server_product_name_emby" translatable="false">Emby</string>
 
     <!-- The welcome screen (#94): shown when nothing is stored. Text only until the brand work (#118). -->
     <string name="welcome_title">Welcome to StationBreak</string>
@@ -64,6 +65,7 @@
     <!-- Error table: the server answered but is not a usable Jellyfin. -->
     <string name="error_not_jellyfin_message">Something answered, but it doesn’t look like %1$s. Check the address and the port.</string>
     <string name="error_not_jellyfin_details">Not a %1$s server</string>
+    <string name="error_not_emby_details">Not an %1$s server</string>
     <string name="error_unsupported_version_message">This %1$s server is version %2$s. StationBreak needs %3$s or newer, so the server needs updating.</string>
     <string name="error_unsupported_version_details">Server version too old</string>
     <string name="error_not_set_up_message">This %1$s server hasn’t finished its first-time setup. Finish setup in a web browser, then try again.</string>
