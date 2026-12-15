@@ -42,9 +42,17 @@ class CurationAnchorShareTest {
         }
     }
 
+    // #1462: a quarter is enough to be a candidate home, but a channel that airs at least half takes it from one that
+    // airs less (see CurationHomeShareTest); an anchor airing half or more still wins.
     @Test
-    fun anAnchorThatAirsAQuarterOfATitleStillWinsTheHome() {
+    fun anAnchorThatAirsAQuarterOfATitleLosesTheHomeToAChannelAiringHalf() {
         val x = SmallAnchor(5)
+        assertEquals(x.big.id, Curation.homes(x.lib.snapshot(), listOf(x.small, x.big)).homeOf(x.series))
+    }
+
+    @Test
+    fun anAnchorThatAirsHalfOfATitleStillWinsTheHome() {
+        val x = SmallAnchor(10)
         assertEquals(x.small.id, Curation.homes(x.lib.snapshot(), listOf(x.small, x.big)).homeOf(x.series))
     }
 

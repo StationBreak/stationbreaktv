@@ -268,8 +268,13 @@ object StarterCatalog : StarterCatalogView {
      * Version 44 (#1439): a new Teen channel, Sunday Funnies (88): episodes of Animation and Comedy up to TV-14 as a
      * short series, with an Adult Swim studio excluded. Every other entry is as it was at 43. No rules format or hold
      * version change.
+     *
+     * Version 45 (#1462): no recipe changes. A channel is a title's home only where it can air at least
+     * `HOME_SHARE_MIN_PERCENT` (50) per cent of the title's airable hours, inside the band the choice already made, so
+     * a few short episodes of a long-episode series do not give a runtime-capped channel the whole series. No rules
+     * format or hold version change.
      */
-    const val VERSION = 44
+    const val VERSION = 45
 
     /** The catalog that moved the young bands: a lineup from before it has its numbers moved (`CatalogRenumbering`). */
     const val YOUNG_BANDS_VERSION = 8
