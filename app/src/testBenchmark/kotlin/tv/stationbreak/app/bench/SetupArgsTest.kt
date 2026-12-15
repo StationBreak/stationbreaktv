@@ -36,6 +36,15 @@ class SetupArgsTest {
     }
 
     @Test
+    fun pickTakesASeedAndASampleInRange() {
+        assertEquals(SetupArgs.Pick(1, SetupArgs.DEFAULT_SAMPLE), SetupArgs.parse("pick", null))
+        assertEquals(SetupArgs.Pick(SEED, SAMPLE), SetupArgs.parse("pick", null, seed = SEED, sample = SAMPLE))
+        assertThrows(IllegalArgumentException::class.java) { SetupArgs.parse("pick", null, sample = 0) }
+        val tooMany = SetupArgs.MAX_SAMPLE + 1
+        assertThrows(IllegalArgumentException::class.java) { SetupArgs.parse("pick", null, sample = tooMany) }
+    }
+
+    @Test
     fun anUnknownOrMissingActionIsRejected() {
         assertThrows(IllegalArgumentException::class.java) { SetupArgs.parse(null, "https://media.example.invalid") }
         assertThrows(IllegalArgumentException::class.java) { SetupArgs.parse("wipe", null) }
@@ -44,5 +53,10 @@ class SetupArgsTest {
     @Test
     fun theServerIsNotPrinted() {
         assertFalse(SetupArgs.Setup("https://media.example.invalid").toString().contains("example"))
+    }
+
+    private companion object {
+        const val SEED = 9L
+        const val SAMPLE = 40
     }
 }
