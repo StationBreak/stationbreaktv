@@ -202,4 +202,33 @@ class SeriesMappingTest {
             assertNull(second?.totalCount)
         }
     }
+
+    // #288: whatever spelling the server uses, a series is handed over by its canonical ID, so one spelling is stored.
+    @Test
+    fun aDashedUpperCaseSeriesIdIsHandedOverInCanonicalForm() {
+        val dashed = "0123ABCD-4567-89EF-0123-456789ABCDEF"
+        val canonical = ItemId("0123abcd456789ef0123456789abcdef")
+        val body =
+            """{"Items":[{"Id":"$dashed","Name":"Night Shift","Type":"Series"},{"Id":"s1","Name":"Odd","Type":"Series"}],
+            "TotalRecordCount":2,"StartIndex":0}"""
+
+        val page = series(body).getOrNull()
+
+        assertEquals(listOf(canonical, ItemId("s1")), page?.series?.map { it.id })
+    }
+
+    @Test
+    fun aDashedUpperCaseSeriesIdInTheIdListingIsCanonical() {
+        runBlocking {
+            jellyfin.on("GET", "/Items") {
+                jellyfin.json(
+                    """{"Items":[{"Id":"0123ABCD-4567-89EF-0123-456789ABCDEF"}],"TotalRecordCount":1,"StartIndex":0}""",
+                )
+            }
+
+            val page = testAdapter().librarySeriesIds(testSession(jellyfin.address), library, 0, 3).getOrNull()
+
+            assertEquals(listOf(ItemId("0123abcd456789ef0123456789abcdef")), page?.ids)
+        }
+    }
 }

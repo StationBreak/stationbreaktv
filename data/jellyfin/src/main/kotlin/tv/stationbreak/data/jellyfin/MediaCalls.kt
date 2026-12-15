@@ -45,6 +45,7 @@ import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.StreamKind
 import tv.stationbreak.core.model.SubtitleDelivery
 import tv.stationbreak.core.model.UserItemState
+import tv.stationbreak.core.model.canonicalItemId
 import java.time.DateTimeException
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
@@ -182,7 +183,13 @@ internal class MediaCalls(
         library: Library,
         startIndex: Int,
         limit: Int,
-    ): ServerResult<ItemIdPage> = idListing(session, library, startIndex, limit, SERIES_TYPE)
+    ): ServerResult<ItemIdPage> =
+        idPage(
+            session,
+            recursiveQuery(library, startIndex, limit, SERIES_TYPE) + ID_ONLY,
+            startIndex,
+            ::canonicalItemId,
+        )
 
     /**
      * One series by its id as the signed-in user (`GET /Items/{id}?userId=`, as `itemDetails` asks). A by-id read
@@ -284,11 +291,12 @@ internal class MediaCalls(
         session: Session,
         query: List<Pair<String, String>>,
         startIndex: Int,
+        toId: (String) -> ItemId = ::ItemId,
     ): ServerResult<ItemIdPage> =
         calls.send(session, Endpoint.get("Items", query)).flatMap { text ->
             Wire.parse(text, ItemIdsDto.serializer()).flatMap { page ->
                 firstPageTotal(startIndex, page.totalRecordCount).flatMap { total ->
-                    convert { ItemIdPage(startIndex, total, page.items.map { ItemId(it.id) }) }
+                    convert { ItemIdPage(startIndex, total, page.items.map { toId(it.id) }) }
                 }
             }
         }
@@ -650,7 +658,7 @@ internal fun toMediaItem(dto: ItemDto): MediaItem =
         tags = dto.tags.orEmpty(),
         studios = studiosOf(dto.studios),
         providerIds = providerIdsOf(dto.providerIds),
-        seriesId = dto.seriesId?.let(::ItemId),
+        seriesId = dto.seriesId?.let(::canonicalItemId),
         seasonId = dto.seasonId?.let(::ItemId),
         seriesName = dto.seriesName,
         seasonNumber = dto.seasonNumber,
@@ -667,7 +675,7 @@ internal fun toCollectionMember(dto: CollectionMemberDto): CollectionMember =
 /** One series of a page. The rating is passed on exactly as the server sent it: never trimmed, never blank-to-null. */
 internal fun toSeriesInfo(dto: SeriesDto): SeriesInfo =
     SeriesInfo(
-        id = ItemId(dto.id),
+        id = canonicalItemId(dto.id),
         name = dto.name,
         officialRating = dto.officialRating,
         genres = dto.genres.orEmpty(),
