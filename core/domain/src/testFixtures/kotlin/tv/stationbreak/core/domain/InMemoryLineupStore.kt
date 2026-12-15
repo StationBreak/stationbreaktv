@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.domain
 
+import tv.stationbreak.core.domain.lineup.LineupStore
+import tv.stationbreak.core.domain.lineup.MoveMarkerClock
+import tv.stationbreak.core.domain.lineup.StoredBytes
+
 /** A [LineupStore] in memory for tests (ADR-0004). It can be told to fail writes; faults never throw. */
 class InMemoryLineupStore : LineupStore {
     private val held = mutableMapOf<LibraryAccount, ByteArray>()

@@ -26,7 +26,6 @@ import tv.stationbreak.core.domain.DayStore
 import tv.stationbreak.core.domain.FirstSync
 import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.domain.LibraryRepository
-import tv.stationbreak.core.domain.LineupStore
 import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.ProEntitlement
 import tv.stationbreak.core.domain.SelectionStore
@@ -56,6 +55,7 @@ import tv.stationbreak.core.domain.lineup.InMemoryDays
 import tv.stationbreak.core.domain.lineup.LineupEvent
 import tv.stationbreak.core.domain.lineup.LineupRefresher
 import tv.stationbreak.core.domain.lineup.LineupService
+import tv.stationbreak.core.domain.lineup.LineupStore
 import tv.stationbreak.core.domain.lineup.PersistedDays
 import tv.stationbreak.core.domain.lineup.ProLockedChannelRepository
 import tv.stationbreak.core.domain.lineup.ProLockedHoldings
