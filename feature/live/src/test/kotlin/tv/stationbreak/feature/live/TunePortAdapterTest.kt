@@ -476,13 +476,13 @@ class TunePortAdapterTest {
         }
 
     @Test
-    fun aDiscardedHandleEndsItsEncode() =
+    fun aDiscardedHandleThatNeverStreamedMakesNoStopCall() =
         kotlinx.coroutines.test.runTest {
             val rig = Rig(this)
             rig.answer(playable.copy(supportsDirectPlay = false, supportsDirectStream = false))
             val handle = checkNotNull(rig.port.preResolve(session, item, Duration.ZERO))
             rig.port.discard(session, handle)
-            assertEquals(listOf(PlaySessionId("ps1")), rig.fake.stoppedEncodes)
+            assertEquals("a pre-resolve started no encode (#389)", emptyList<PlaySessionId>(), rig.fake.stoppedEncodes)
         }
 
     @Test

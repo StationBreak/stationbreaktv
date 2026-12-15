@@ -314,8 +314,8 @@ class TuneController(
         }
         // Taken, or still held for another item. A tune with nothing primed must not touch the player.
         val forget = ready != null || opening.get() != null
-        if (ready != null) discard(session, ready)
-        dropOpening(session)
+        if (ready != null) discard(ready)
+        dropOpening()
         if (forget) player.dropPrime()
         return tuneWith(session, item, start, Ask(choice, preferences), null)
     }
@@ -334,7 +334,7 @@ class TuneController(
     ) {
         if (closed.get() || opening.get() != null || inFlight.get() != null) return
         val prepared = preResolve(session, item, Duration.ZERO, preferences, choice)
-        if (prepared == null || !keepOpening(prepared)) discardOpening(session, prepared)
+        if (prepared == null || !keepOpening(prepared)) discardOpening(prepared)
     }
 
     /** Holds [prepared] and starts the player on it. False when it must be discarded instead. */
@@ -348,11 +348,8 @@ class TuneController(
         return usable
     }
 
-    private fun discardOpening(
-        session: Session,
-        prepared: Prepared?,
-    ) {
-        if (prepared != null) discard(session, prepared)
+    private fun discardOpening(prepared: Prepared?) {
+        if (prepared != null) discard(prepared)
     }
 
     /** The held opening prime when it is [item]; null, and the prime stays held, when it is another item or none. */
@@ -362,9 +359,9 @@ class TuneController(
         return if (matches) held else null
     }
 
-    /** Drops a held opening prime, ending its encode. */
-    private fun dropOpening(session: Session) {
-        opening.getAndSet(null)?.let { discard(session, it) }
+    /** Drops a held opening prime. */
+    private fun dropOpening() {
+        opening.getAndSet(null)?.let { discard(it) }
     }
 
     /** What one tune asks of the tracks: the viewer's [choice], and the carried [preferences] beneath it. */
@@ -436,7 +433,7 @@ class TuneController(
         if (prepared != null) {
             outstanding.add(prepared)
             // Added before this check and close() sets the flag before it reads the set: one of the two sees the other.
-            if (closed.get()) discard(session, prepared)
+            if (closed.get()) discard(prepared)
         }
         return prepared?.takeUnless { closed.get() }
     }
@@ -574,17 +571,12 @@ class TuneController(
     }
 
     /**
-     * Gives up [prepared]: ends its server encode if it has one. Idempotent. A handle already passed to [tune] is gone,
-     * so this does nothing for it.
+     * Gives up [prepared]. Idempotent. A handle already passed to [tune] is gone, so this does nothing for it. A
+     * pre-resolve is one PlaybackInfo call and starts no encode, so nothing is stopped on the server: the stop would
+     * only answer 404 (#389).
      */
-    fun discard(
-        session: Session,
-        prepared: Prepared,
-    ) {
-        if (outstanding.remove(prepared)) {
-            dropHeld(prepared)
-            stopEncode(session, prepared.resolved)
-        }
+    fun discard(prepared: Prepared) {
+        if (outstanding.remove(prepared)) dropHeld(prepared)
     }
 
     /**
@@ -711,7 +703,7 @@ class TuneController(
     suspend fun close(session: Session) {
         closed.set(true)
         withContext(NonCancellable) {
-            outstanding.toList().forEach { discard(session, it) }
+            outstanding.toList().forEach { discard(it) }
             stop(session)
             // Every encode stop issued in the background is done before this returns (ADR-0016, 5).
             while (true) {

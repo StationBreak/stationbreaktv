@@ -106,7 +106,7 @@ class TunePortAdapter(
     override suspend fun discard(
         session: Session,
         next: NextHandle,
-    ) = controller.discard(session, next.prepared())
+    ) = controller.discard(next.prepared())
 
     override suspend fun stop(session: Session) = controller.stop(session)
 
