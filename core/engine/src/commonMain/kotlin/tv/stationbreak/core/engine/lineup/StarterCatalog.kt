@@ -273,8 +273,12 @@ object StarterCatalog : StarterCatalogView {
      * `HOME_SHARE_MIN_PERCENT` (50) per cent of the title's airable hours, inside the band the choice already made, so
      * a few short episodes of a long-episode series do not give a runtime-capped channel the whole series. No rules
      * format or hold version change.
+     *
+     * Version 46 (#1297): Laugh Track (102) takes episodes up to 50 minutes, not 35, so a sitcom two-parter stays on
+     * its home channel (Golden Girls' 45 to 48 minute episodes) and not on a leftovers channel. Every other entry is as
+     * it was at 45. No rules format or hold version change.
      */
-    const val VERSION = 45
+    const val VERSION = 46
 
     /** The catalog that moved the young bands: a lineup from before it has its numbers moved (`CatalogRenumbering`). */
     const val YOUNG_BANDS_VERSION = 8

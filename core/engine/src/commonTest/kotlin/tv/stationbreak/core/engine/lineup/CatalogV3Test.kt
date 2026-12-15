@@ -135,7 +135,7 @@ class CatalogV3Test {
 
     @Test
     fun theHalfHourChannelsKeepTheirRuntimeCeilings() {
-        assertEquals(35, recipe("laugh-track").filters?.maxRuntimeMinutes)
+        assertEquals(50, recipe("laugh-track").filters?.maxRuntimeMinutes)
         assertEquals(45, recipe("satire-desk").filters?.maxRuntimeMinutes)
     }
 
@@ -148,6 +148,19 @@ class CatalogV3Test {
             assertTrue(settings.isAirable(minutes * MS_PER_MINUTE, ScheduleItemKind.Episode), "$minutes min airs")
         }
         for (minutes in listOf(46L, 51L, 81L)) {
+            assertFalse(settings.isAirable(minutes * MS_PER_MINUTE, ScheduleItemKind.Episode), "$minutes min stays out")
+        }
+    }
+
+    // Catalog 46 (#1297): a 45 to 50 minute sitcom two-parter stays on Laugh Track; an hour-long show does not.
+    @Test
+    fun laughTrackAirsSitcomTwoPartersUpTo50MinutesAndNoLonger() {
+        val rules = RecipeResolver.resolve(recipe("laugh-track"), SERVER, 0, NO_NAMES, NO_LIBRARY)
+        val settings = rules.toSchedulerSettings()
+        for (minutes in listOf(22L, 35L, 45L, 48L, 50L)) {
+            assertTrue(settings.isAirable(minutes * MS_PER_MINUTE, ScheduleItemKind.Episode), "$minutes min airs")
+        }
+        for (minutes in listOf(51L, 60L, 81L)) {
             assertFalse(settings.isAirable(minutes * MS_PER_MINUTE, ScheduleItemKind.Episode), "$minutes min stays out")
         }
     }
