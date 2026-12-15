@@ -221,7 +221,9 @@ internal class LibrariesViewModel
         private suspend fun store(current: LibrariesUiState): Boolean {
             val ids = current.selected
             val held = session
-            if (held != null && settings.load() == null) settings.save(ServerRecord(held.address))
+            if (held != null && settings.load() == null) {
+                settings.save(ServerRecord(held.address, kind = held.server.kind))
+            }
             // Before the choice: the first lineup is planned once the choice is stored, and reads the flag then.
             val who = account
             val changed = current.collections != current.collectionsAtStart

@@ -262,9 +262,14 @@ internal class ServerViewModel
             viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
                 withContext(NonCancellable) {
                     val address = server.server.address
-                    val old = settings.load()?.address
-                    if (old != address) {
-                        settings.save(ServerRecord(address))
+                    val kind = server.server.server.kind
+                    val record = settings.load()
+                    val old = record?.address
+                    if (old == address && record.kind != kind) {
+                        // The same server, found to be another kind: the kind changes, the pin stays.
+                        settings.save(record.copy(kind = kind))
+                    } else if (old != address) {
+                        settings.save(ServerRecord(address, kind = kind))
                         // The stored session belongs to the old server. It would be refused at the next restore
                         // anyway (a token is only ever sent to the server that issued it), but the user has now chosen
                         // another server, so it goes now rather than lingering.
