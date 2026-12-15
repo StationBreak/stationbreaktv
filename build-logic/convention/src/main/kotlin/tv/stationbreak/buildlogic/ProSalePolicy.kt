@@ -18,6 +18,7 @@ object ProSalePolicy {
         mapOf(
             ("debug" to "amazon") to true,
             ("benchmark" to "amazon") to true,
+            ("matrix" to "amazon") to true,
             // OWNER SWITCH: true since 2026-11-25 (beta.3). False closes the store release again.
             ("release" to "amazon") to true,
         )

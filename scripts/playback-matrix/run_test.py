@@ -91,7 +91,7 @@ class CommandTest(unittest.TestCase):
         ]
         cmd = run.start_command("SER", batch, section="real", run_id="r1", override=False)
         self.assertEqual(cmd[:3], ["adb", "-s", "SER"])
-        self.assertIn("tv.stationbreak.app.benchmark/tv.stationbreak.app.bench.PlaybackTestActivity", cmd)
+        self.assertIn("tv.stationbreak.app.matrix/tv.stationbreak.app.bench.PlaybackTestActivity", cmd)
         text = " ".join(cmd)
         self.assertIn("--esa items aaa,bbb", text)
         self.assertIn("--ela starts_ms 5,0", text)
@@ -184,7 +184,7 @@ class ForgeryTest(unittest.TestCase):
         self.assertIsNone(run.parse_pid("not a pid"))
 
     def test_theCommandThatAsksForThePidNamesTheBenchmarkApp(self):
-        self.assertEqual(run.pid_command("S"), ["adb", "-s", "S", "shell", "pidof", "tv.stationbreak.app.benchmark"])
+        self.assertEqual(run.pid_command("S"), ["adb", "-s", "S", "shell", "pidof", "tv.stationbreak.app.matrix"])
 
 
 class LogTest(unittest.TestCase):
@@ -389,7 +389,7 @@ class SetupCommandTest(unittest.TestCase):
     def test_theSetupCommandUsesTheExtrasTheActivityReads(self):
         cmd = run.setup_command("SER", "setup", "https://media.example.invalid:8920/jf")
         self.assertEqual(cmd[:6], ["adb", "-s", "SER", "shell", "am", "start"])
-        self.assertIn("tv.stationbreak.app.benchmark/tv.stationbreak.app.bench.BenchSetupActivity", cmd)
+        self.assertIn("tv.stationbreak.app.matrix/tv.stationbreak.app.bench.BenchSetupActivity", cmd)
         text = " ".join(cmd)
         self.assertIn("--es action setup", text)
         self.assertIn("--es server https://media.example.invalid:8920/jf", text)
