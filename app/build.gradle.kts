@@ -245,7 +245,9 @@ androidComponents.onVariants { variant ->
         tasks.named("check") { dependsOn(verify) }
         // After the release APK is built, not in `check`: the CI and release workflows both run `assemble<Variant>Release`,
         // and putting it in `check` would build both release variants (R8) in every pull request's `check` (#1344).
-        tasks.matching { it.name == "assemble$cap" }.configureEach { finalizedBy(noEmby) }
+        // The bundle and package tasks too: a pipeline that builds an AAB or only packages must not skip it (ADR-0036).
+        val shipping = setOf("assemble$cap", "bundle$cap", "package$cap")
+        tasks.matching { it.name in shipping }.configureEach { finalizedBy(noEmby) }
     }
 }
 

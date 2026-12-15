@@ -9,7 +9,7 @@ import java.nio.ByteOrder
  * (`EmbyFlagPolicy`) keeps the adapter unreferenced and R8 drops it; this reads the result, so a keep rule or a stray
  * reference that holds a class shows up as a failed build instead of a shipped adapter.
  *
- * Why a small reader and not a library: AGP exposes no public dex reader, the dex tools (`d8`, `dexdump`) are not on
+ * Why a small reader and not a library (ADR-0036): AGP exposes no public dex reader, the dex tools (`d8`, `dexdump`) are not on
  * build-logic's classpath, and all this needs is the class_defs table of the app's own build output. It reads names, so
  * it relies on the release build keeping them (`-dontobfuscate`, guarded by `R8ConfigRules`); a truncated file is an
  * `IllegalArgumentException`, never a pass. Look at a library again if AGP ever exposes a dex reader.
