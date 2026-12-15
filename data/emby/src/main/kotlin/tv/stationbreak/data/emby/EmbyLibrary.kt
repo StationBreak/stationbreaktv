@@ -52,6 +52,9 @@ internal class EmbyLibrary(
         val query =
             listOf(
                 "Ids" to candidates.joinToString(",") { it.value },
+                // A real Emby (4.11) answers nothing for a library's id unless its type is asked for (found by the
+                // contract suite): without this every library looks deleted.
+                "IncludeItemTypes" to "CollectionFolder",
                 "Limit" to candidates.size.toString(),
                 "EnableTotalRecordCount" to "false",
                 "EnableImages" to "false",
