@@ -27,7 +27,7 @@ on a real server** and is not built until it is. The pages are documentation, no
 documented client headers (`X-Plex-Client-Identifier`, `X-Plex-Product`, `X-Plex-Version`, `X-Plex-Platform`,
 `X-Plex-Device`), and the token in `X-Plex-Token` as a header (never on a credential-free probe such as `GET /identity`, which goes to
 candidate hosts before one is chosen), never in a URL we build (the port's R2 rule). The client
-identifier is generated once per install, is global (plex.tv sign-in needs it before any server record), and is stored
+identifier (not a credential, but a stable id sent to every candidate host) is generated once per install, is global (plex.tv sign-in needs it before any server record), and is stored
 with the app's settings.
 
 **2. Sign-in: plex.tv PIN link.** There is no password sign-in and no Quick Connect; this maps to the port's
@@ -43,7 +43,7 @@ with the app's settings.
 - Check the stored **user** token with `GET https://plex.tv/api/v2/user`: 200 valid, 401 invalid, anything else (or no network)
   is not "invalid" and must not discard the token. This is `resume`.
 - Plex also documents JWT tokens (a signed device key exchanged for a token). Not used in v1: default is the plain user
-  token, stored where `MediaServer` sessions store theirs. Revisit if Plex retires long-lived tokens.
+  token, stored in the install's secret store (one record for the user token, one per server for its server token). Revisit if Plex retires long-lived tokens.
 - `revoke` is best effort (the token is deleted from the device either way); the endpoint to sign a device out is **to
   verify**. The `StoredSession` and the token follow the existing secret store; nothing is logged.
 
@@ -55,14 +55,18 @@ normal case); typing an address stays possible for a server reached directly, pr
 - Connection choice follows the docs: prefer connections marked local, then remote, and `relay` only as a last resort
   (bandwidth is limited). Each candidate is probed with a credential-free `GET /identity` before it is stored; the `*.plex.direct`
   hostnames are plain HTTPS and chain to a public CA, so the system trust store works and no pin is needed (**to verify
-  on a real server**). A local `http://` connection is used only when the user acknowledges cleartext for that address (decision 7); otherwise the
+  on a real server**). A local `http://` connection is used only when the user acknowledges cleartext for that address (decision 7: the user acknowledges cleartext for that exact address, as for Jellyfin; the answer is kept per address and
+  asked again if the address changes); otherwise the
   HTTPS `*.plex.direct` form of it is used. A relay connection is flagged so the UI can say so (default: allowed, shown as "relayed").
 - **Two tokens.** The user token goes to plex.tv only. The server's `accessToken` goes to that server only. A session
-  holds the server token; the user token is kept in the same secret store, under the install's settings, only to
-  re-read `resources`, and is what `resume` validates (a server token is never sent to plex.tv). `revoke` and sign-out
+  holds the server token; the user token is the other record above, used only to re-read `resources`, and is what `resume` validates (a server token is never sent to plex.tv). `revoke` and sign-out
   delete both. The server token may go only to the host of the connection chosen for that server (a `*.plex.direct` address, a
   direct address, or Plex's relay host); the cross-origin credential stripper in `:data:net` drops it for any other host,
-  and its allow-list for Plex is exactly that chosen connection's origin.
+  and its allow-list for Plex is exactly that chosen connection's origin (for a relay, the one relay origin `resources`
+  gave for that connection). The user token goes only to `plex.tv` and `clients.plex.tv`, and any redirect to another
+  host drops it. If a server answers 401, the adapter re-reads `resources` with the user token for a fresh server token
+  once, then fails as `SessionExpired`. A typed direct address has no server token from the PIN flow: it is accepted only
+  when `resources` lists that server and supplies its token (default; an unlisted server is out of v1).
 - If the account has several servers the user picks one (default: if exactly one is reachable, use it).
 
 **4. Libraries.** `GET /library/sections` lists sections; `type` is `movie` or `show` (others are skipped: music,
