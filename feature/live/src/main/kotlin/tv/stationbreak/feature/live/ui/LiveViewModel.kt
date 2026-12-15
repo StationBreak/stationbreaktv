@@ -128,6 +128,7 @@ internal class ControllerTunerFactory
                     player,
                     warm = warm,
                     warmSwitches = warmSwitches,
+                    onStopFailed = { Log.i(LOG_TAG, TuneReport.EncodeStopFailed(it).line()) },
                     clock = SystemClock::elapsedRealtime,
                 ),
                 keep = { who, what -> keepChoice(trackChoices, LibraryAccount(who.server.id, who.userId), what) },

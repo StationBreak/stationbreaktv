@@ -63,12 +63,19 @@ class TuneControllerEncodeStopTest {
         watch?.cancel()
     }
 
-    private fun TestScope.controller(): TuneController {
+    private val stopFailures = mutableListOf<String>()
+
+    private fun TestScope.controller(over: MediaServer = numbering): TuneController {
         val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
         watch = scope
-        return TuneController(PlaybackResolver(numbering) { insigniaLike() }, numbering, player, watchScope = scope) {
-            1_000L
-        }
+        return TuneController(
+            PlaybackResolver(over) { insigniaLike() },
+            over,
+            player,
+            watchScope = scope,
+            onStopFailed = { stopFailures += it },
+            clock = { 1_000L },
+        )
     }
 
     private fun playing() =
@@ -80,7 +87,7 @@ class TuneControllerEncodeStopTest {
     @Test
     fun aFlipAwayFromATranscodeDoesNotWaitForTheEncodeStop() =
         runTest {
-            server.stopEncodingDelay = 5.seconds
+            server.stopEncodingDelay = 2.seconds
             player.script = listOf(playing(), playing())
             var secondPlayAt = -1L
             player.onPlay = { if (it == 1) secondPlayAt = currentTime }
@@ -97,7 +104,7 @@ class TuneControllerEncodeStopTest {
     @Test
     fun closeWaitsForPendingEncodeStops() =
         runTest {
-            server.stopEncodingDelay = 5.seconds
+            server.stopEncodingDelay = 2.seconds
             player.script = listOf(playing())
             val controller = controller()
             assertTrue(controller.tune(session, item, Duration.ZERO, null) is TuneResult.Played)
@@ -111,14 +118,14 @@ class TuneControllerEncodeStopTest {
             assertFalse("close returned while the encode stop was running", closed)
             assertTrue(server.stoppedEncodes.isEmpty())
             closing.await()
-            assertEquals(5_000L, currentTime)
+            assertEquals(2_000L, currentTime)
             assertEquals(listOf(PlaySessionId("ps1")), server.stoppedEncodes)
         }
 
     @Test
     fun everyEncodeIsStoppedOnceAfterRapidFlips() =
         runTest {
-            server.stopEncodingDelay = 5.seconds
+            server.stopEncodingDelay = 2.seconds
             player.script = List(4) { playing() }
             val controller = controller()
             repeat(4) { assertTrue(controller.tune(session, item, Duration.ZERO, null) is TuneResult.Played) }
@@ -128,5 +135,33 @@ class TuneControllerEncodeStopTest {
                 server.stoppedEncodes.toSet(),
             )
             assertEquals("each encode is stopped once", 4, server.stoppedEncodes.size)
+        }
+
+    @Test
+    fun closeGivesUpOnAnEncodeStopThatTakesTooLong() =
+        runTest {
+            server.stopEncodingDelay = 60.seconds
+            player.script = listOf(playing())
+            val controller = controller()
+            assertTrue(controller.tune(session, item, Duration.ZERO, null) is TuneResult.Played)
+            controller.close(session)
+            assertEquals("close waited only up to its cap", 3_000L, currentTime)
+        }
+
+    @Test
+    fun aStopThatThrowsIsReportedByClassNameOnly() =
+        runTest {
+            val broken =
+                object : MediaServer by numbering {
+                    override suspend fun stopEncoding(
+                        session: Session,
+                        playSession: PlaySessionId,
+                    ): ServerResult<Unit> = throw UnsupportedOperationException("secret-token-123")
+                }
+            player.script = listOf(playing())
+            val controller = controller(broken)
+            assertTrue(controller.tune(session, item, Duration.ZERO, null) is TuneResult.Played)
+            controller.close(session)
+            assertEquals(listOf("UnsupportedOperationException"), stopFailures)
         }
 }

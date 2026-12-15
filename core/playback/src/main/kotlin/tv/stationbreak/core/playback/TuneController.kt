@@ -30,6 +30,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
+import tv.stationbreak.core.domain.logName
 import tv.stationbreak.core.domain.tracks.TrackPreferences
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.MediaSourceId
@@ -250,6 +251,8 @@ class TuneController(
     watchScope: CoroutineScope? = null,
     private val warm: WarmConfig = WarmConfig(),
     private val warmSwitches: WarmSwitches = WarmSwitches.None,
+    /** Told the exception's class name (never its message) when a background encode stop failed (#393). */
+    private val onStopFailed: (errorClass: String) -> Unit = {},
     private val clock: () -> Long,
 ) {
     private val ownsScope = watchScope == null
@@ -289,8 +292,8 @@ class TuneController(
 
     /**
      * Runs the encode stops, apart from the watch scope. Never cancelled: a stop ends by itself and [close] awaits its
-     * children. It borrows only the dispatcher of the watch scope (so a test's virtual time covers it), or
-     * Dispatchers.Default when the controller made its own scope.
+     * children (up to its cap). It borrows only the dispatcher of the watch scope (so a test's virtual time covers
+     * it), or Dispatchers.Default when the controller made its own scope.
      */
     private val stopScope =
         CoroutineScope(SupervisorJob() + (scope.coroutineContext[ContinuationInterceptor] ?: EmptyCoroutineContext))
@@ -695,8 +698,9 @@ class TuneController(
      * Ends the controller for good: what [stop] does, but it runs to the end even when the caller's scope is already
      * cancelled, and every [tune] after it returns [TuneResult.Stopped] without playing. A host calls it when it is
      * done (a screen closing), so a scope that is cancelled after [TuneResult.Played] still stops the player and the
-     * server's encode (ADR-0016, 5). It returns only when every encode stop still running in the background has
-     * finished, so none is left running when the screen closes. It does not release the player: the host that created
+     * server's encode (ADR-0016, 5). It waits for the encode stops still running in the background, but for at most
+     * [CLOSE_STOP_WAIT]: with an unreachable server the screen must not hang on them, and the server's idle reaper
+     * ends what is left. It does not release the player: the host that created
      * it does, and only after this returns (close, then release), so the stop it makes is never sent to a released
      * player.
      */
@@ -705,13 +709,15 @@ class TuneController(
         withContext(NonCancellable) {
             outstanding.toList().forEach { discard(it) }
             stop(session)
-            // Every encode stop issued in the background is done before this returns (ADR-0016, 5).
-            while (true) {
-                val waiting =
-                    stopScope.coroutineContext.job.children
-                        .toList()
-                if (waiting.isEmpty()) break
-                waiting.joinAll()
+            // The encode stops issued in the background are done before this returns (ADR-0016, 5), or the cap is up.
+            withTimeoutOrNull(CLOSE_STOP_WAIT) {
+                while (true) {
+                    val waiting =
+                        stopScope.coroutineContext.job.children
+                            .toList()
+                    if (waiting.isEmpty()) break
+                    waiting.joinAll()
+                }
             }
             if (ownsScope) scope.cancel()
         }
@@ -1295,13 +1301,15 @@ class TuneController(
             } catch (
                 @Suppress("SwallowedException") e: Exception,
             ) {
-                // Nothing more can be done for an encode the server would not stop.
+                // Nothing more can be done for an encode the server would not stop: it is only counted (#393).
+                onStopFailed(e.javaClass.logName().ifEmpty { UNEXPECTED })
             }
         }
     }
 
     private companion object {
         const val NO_TIME = Long.MIN_VALUE
+        val CLOSE_STOP_WAIT = 3.seconds
         val PLAYING_TIMEOUT = 20.seconds
         val COLD_PLAYING_TIMEOUT = 45.seconds
         val FIRST_FRAME_WAIT = 2.seconds

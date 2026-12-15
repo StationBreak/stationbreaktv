@@ -139,6 +139,13 @@ sealed interface TuneReport {
         override fun line() = "sitting failed error=$error"
     }
 
+    /** A background encode stop threw: [error] is the exception's class name, never its message (#393). */
+    data class EncodeStopFailed(
+        val error: String,
+    ) : TuneReport {
+        override fun line() = "encode stop failed error=$error"
+    }
+
     /**
      * One flip, timed from the viewer's last key press (spec 15): [toFirstFrameMs] and [toPlayingMs] include the
      * [settleMs] wait, so they are what the viewer waited. A null time is logged as [NOT_SEPARATE]. [elapsedMs] is
