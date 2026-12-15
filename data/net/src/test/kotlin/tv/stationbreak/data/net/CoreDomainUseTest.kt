@@ -9,14 +9,16 @@ import kotlin.test.assertEquals
 class CoreDomainUseTest {
     private val allowed =
         setOf(
+            "tv.stationbreak.core.domain.CleartextGate",
             "tv.stationbreak.core.domain.MediaServerError",
             "tv.stationbreak.core.domain.ResolvedServer",
             "tv.stationbreak.core.domain.ServerResult",
+            "tv.stationbreak.core.domain.flatMap",
             "tv.stationbreak.core.domain.logName",
         )
 
     @Test
-    fun mainCodeImportsOnlyTheFourAllowedNamesFromCoreDomain() {
+    fun mainCodeImportsOnlyTheAllowedNamesFromCoreDomain() {
         val used =
             File("src/main")
                 .walkTopDown()
@@ -25,6 +27,6 @@ class CoreDomainUseTest {
                 .filter { it.startsWith("import tv.stationbreak.core.domain.") }
                 .map { it.removePrefix("import ").substringBefore(" as ") }
                 .toSet()
-        assertEquals(emptySet(), used - allowed, "an import from core:domain outside the allowed four")
+        assertEquals(emptySet(), used - allowed, "an import from core:domain outside the allowed set")
     }
 }

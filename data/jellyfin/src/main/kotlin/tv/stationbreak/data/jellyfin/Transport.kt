@@ -3,30 +3,23 @@ package tv.stationbreak.data.jellyfin
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import okhttp3.Headers
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
-import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.data.net.ClientFactory
-import tv.stationbreak.data.net.TransportErrors
-import tv.stationbreak.data.net.await
-import java.io.IOException
+import tv.stationbreak.data.net.CredentialedSender
+import tv.stationbreak.data.net.SenderCall
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 /** The most of an answer the adapter reads (1 MiB): more is a server error, never an out-of-memory. */
-internal const val MAX_BODY_BYTES = 1 shl 20
+internal const val MAX_BODY_BYTES = CredentialedSender.MAX_BODY_BYTES
 
 /** One call to the server: its method, its path under the base address, and what it carries. */
 internal class Endpoint(
@@ -49,16 +42,24 @@ internal class Endpoint(
 }
 
 /**
- * Sends one request on the no-redirect client and reads the answer as text. It adds the `Authorization` header through
- * the request's tag, never puts a credential in a URL, and turns every failure into a [MediaServerError] with no URL
- * in it. A 3xx is `Redirected`; a 401 on a call that sent a token is `SessionExpired`.
+ * Sends one request and reads the answer as text or bytes. The request path is data:net's [CredentialedSender]; this
+ * supplies Jellyfin's endpoint shape, its `Authorization` tag ([AuthTag]), the SDK-aware error mapping and the clock
+ * reading. A credential never goes in a URL.
  */
 internal class Transport(
-    private val clients: ClientFactory,
+    clients: ClientFactory,
     private val deviceIds: DeviceIdProvider,
-    private val io: CoroutineDispatcher = Dispatchers.IO,
+    io: CoroutineDispatcher = Dispatchers.IO,
     private val clock: Clock = Clock.System,
 ) {
+    private val sender =
+        CredentialedSender(
+            clients,
+            mapError = { error, secure, tokenBearing -> ErrorMapper.map(error, tokenBearing, secure) },
+            io = io,
+            onResponse = ::noteServerClock,
+        )
+
     /**
      * The server clock minus the device's at the latest answer of any status; null if that had no usable `Date`.
      * One per transport: device-wide, not per account.
@@ -67,11 +68,15 @@ internal class Transport(
     var serverClockOffset: Duration? = null
         private set
 
+    private fun noteServerClock(response: Response) {
+        serverClockOffset = serverClockOffset(response.headers, clock.now().toEpochMilliseconds())
+    }
+
     suspend fun send(
         address: ServerAddress,
         endpoint: Endpoint,
         token: AccessToken? = null,
-    ): ServerResult<String> = execute(address, endpoint, token, "application/json", ::readLimited)
+    ): ServerResult<String> = execute(address, endpoint, token, "application/json", CredentialedSender::readLimited)
 
     /**
      * Sends one request for an image and reads the answer as bytes: at most [MAX_LOGO_BYTES], and only when the server
@@ -91,52 +96,23 @@ internal class Transport(
         accept: String,
         body: (Response) -> ServerResult<T>,
     ): ServerResult<T> {
-        val url =
-            address.baseUrl
-                .toHttpUrlOrNull()
-                ?.newBuilder()
-                ?.addPathSegments(endpoint.path)
-                ?.apply { endpoint.query.forEach { (name, value) -> addQueryParameter(name, value) } }
-                ?.build()
-                ?: return ServerResult.Failure(MediaServerError.InvalidAddress())
-        val request =
-            Request
-                .Builder()
-                .url(url)
-                .header("Accept", accept)
-                .tag(AuthTag::class.java, AuthTag(deviceIds.deviceId(), token))
-                .method(endpoint.method, requestBody(endpoint))
-                .build()
-        return try {
-            // Main-safe: the call and the body read run on `io`, not on the caller's dispatcher `await` resumes on.
-            withContext(io) {
-                clients.credentialed
-                    .newCall(request)
-                    .await()
-                    .use {
-                        serverClockOffset = serverClockOffset(it.headers, clock.now().toEpochMilliseconds())
-                        read(it, tokenBearing = token != null, body)
-                    }
-            }
-        } catch (error: IOException) {
-            val secure = address.scheme == Scheme.Https
-            ServerResult.Failure(ErrorMapper.map(error, tokenBearing = token != null, secure = secure))
-        }
+        val deviceId = deviceIds.deviceId()
+        return sender.send(
+            address,
+            token,
+            SenderCall(
+                method = endpoint.method,
+                body = endpoint.body,
+                accept = accept,
+                path = { url ->
+                    url.addPathSegments(endpoint.path)
+                    endpoint.query.forEach { (name, value) -> url.addQueryParameter(name, value) }
+                },
+                tag = { it.tag(AuthTag::class.java, AuthTag(deviceId, token)) },
+                read = body,
+            ),
+        )
     }
-
-    private fun requestBody(endpoint: Endpoint) =
-        if (endpoint.method == "GET") null else (endpoint.body ?: ByteArray(0)).toRequestBody(JSON)
-
-    private fun <T> read(
-        response: Response,
-        tokenBearing: Boolean,
-        body: (Response) -> ServerResult<T>,
-    ): ServerResult<T> =
-        when {
-            response.code in REDIRECTS -> ServerResult.Failure(MediaServerError.Redirected())
-            !response.isSuccessful -> ServerResult.Failure(TransportErrors.fromStatus(response.code, tokenBearing))
-            else -> body(response)
-        }
 
     private fun readImage(response: Response): ServerResult<ByteArray> {
         if (response.body.contentType()?.type != "image") return ServerResult.Failure(MediaServerError.ServerError())
@@ -147,21 +123,6 @@ internal class Transport(
         } else {
             ServerResult.Success(source.buffer.readByteArray())
         }
-    }
-
-    private fun readLimited(response: Response): ServerResult<String> {
-        val source = response.body.source()
-        source.request(MAX_BODY_BYTES + 1L)
-        return if (source.buffer.size > MAX_BODY_BYTES) {
-            ServerResult.Failure(MediaServerError.ServerError())
-        } else {
-            ServerResult.Success(source.buffer.readUtf8())
-        }
-    }
-
-    private companion object {
-        val JSON = "application/json; charset=utf-8".toMediaType()
-        val REDIRECTS = 300..399
     }
 }
 

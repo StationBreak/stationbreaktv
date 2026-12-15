@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.data.jellyfin
 
-import tv.stationbreak.core.domain.CleartextGate
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ResolvedServer
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.flatMap
-import tv.stationbreak.core.domain.logName
 import tv.stationbreak.core.domain.map
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.CleartextAcknowledgement
@@ -17,68 +15,45 @@ import tv.stationbreak.core.model.SignInRequest
 import tv.stationbreak.core.model.StoredSession
 import tv.stationbreak.core.model.UserId
 import tv.stationbreak.data.net.AdapterLog
+import tv.stationbreak.data.net.SessionAuthenticator
+import tv.stationbreak.data.net.SignInSteps
 
 /**
- * Password sign-in and resuming a stored session. Credentials go only to the address a credential-free probe ended
- * at, after the cleartext gate, on the no-redirect client.
+ * Password sign-in and resuming a stored session. The flow is data:net's [SessionAuthenticator]; this supplies
+ * Jellyfin's endpoints, wire types and its `Users/Me` profile check.
  */
 internal class Authenticator(
-    private val probe: ServerProbe,
+    probe: ServerProbe,
     private val transport: Transport,
     private val calls: AuthorizedCall,
-    private val log: AdapterLog,
-) {
-    /** Gate, then probe. Nothing is sent to an address that needs confirmation and has none. */
+    log: AdapterLog,
+) : SignInSteps {
+    private val flow = SessionAuthenticator(probe, calls.gate, log, this)
+
     suspend fun reach(
         address: ServerAddress,
         acknowledgement: CleartextAcknowledgement?,
-    ): ServerResult<ResolvedServer> =
-        CleartextGate.check(address, acknowledgement)?.let { ServerResult.Failure(it) } ?: probe.probe(address)
+    ): ServerResult<ResolvedServer> = flow.reach(address, acknowledgement)
 
-    suspend fun signIn(request: SignInRequest): ServerResult<Session> {
-        val body = PasswordBody.encode(request.username, request.password)
-        return try {
-            reach(request.address, request.acknowledgement)
-                .flatMap { resolved ->
-                    // Again on the address the probe settled on, before the password goes: the probe follows no
-                    // redirect today, and this keeps a later change to that from sending it in cleartext (#209).
-                    CleartextGate.check(resolved.address, request.acknowledgement)?.let { ServerResult.Failure(it) }
-                        ?: transport
-                            .send(resolved.address, Endpoint.post("Users/AuthenticateByName", body))
-                            .flatMap { sessionFrom(it, resolved, request.acknowledgement) }
-                }.also { logOutcome("signIn", it) }
-        } finally {
-            body.fill(0)
-        }
-    }
+    suspend fun signIn(request: SignInRequest): ServerResult<Session> = flow.signIn(request)
 
-    suspend fun resume(stored: StoredSession): ServerResult<Session> =
-        reach(stored.address, stored.acknowledgement)
-            .flatMap { resolved ->
-                if (resolved.server.id != stored.serverId || !resolved.address.bindsTo(stored.address)) {
-                    ServerResult.Failure(MediaServerError.ServerMismatch())
-                } else {
-                    confirm(stored, resolved)
-                }
-            }.also { logOutcome("resume", it) }
-
-    private suspend fun confirm(
-        stored: StoredSession,
-        resolved: ResolvedServer,
-    ): ServerResult<Session> {
-        val ack = stored.acknowledgement?.takeIf { it.matches(resolved.address) }
-        val session =
-            Session(stored.userId, stored.token, resolved.server, resolved.address, ack, isAdministrator = false)
-        calls.remember(session)
-        return calls.send(session, Endpoint.get("Users/Me")).flatMap { text ->
-            Wire.parse(text, UserDto.serializer()).map {
-                session.copy(isAdministrator = it.policy?.isAdministrator == true)
-            }
-        }
-    }
+    suspend fun resume(stored: StoredSession): ServerResult<Session> = flow.resume(stored)
 
     /** Reads an `AuthenticationResult` into a [Session] for the server at [resolved], and remembers it as bound. */
     fun sessionFrom(
+        text: String,
+        resolved: ResolvedServer,
+        acknowledgement: CleartextAcknowledgement?,
+    ): ServerResult<Session> = flow.sessionFrom(text, resolved, acknowledgement)
+
+    override fun passwordBody(request: SignInRequest) = PasswordBody.encode(request.username, request.password)
+
+    override suspend fun postCredentials(
+        address: ServerAddress,
+        body: ByteArray,
+    ): ServerResult<String> = transport.send(address, Endpoint.post("Users/AuthenticateByName", body))
+
+    override fun readSession(
         text: String,
         resolved: ResolvedServer,
         acknowledgement: CleartextAcknowledgement?,
@@ -87,7 +62,7 @@ internal class Authenticator(
             if (ServerId(dto.serverId) != resolved.server.id) {
                 ServerResult.Failure(MediaServerError.ServerMismatch())
             } else {
-                val session =
+                ServerResult.Success(
                     Session(
                         UserId(dto.user.id),
                         AccessToken(dto.accessToken),
@@ -95,19 +70,18 @@ internal class Authenticator(
                         resolved.address,
                         acknowledgement?.takeIf { it.matches(resolved.address) },
                         dto.user.policy?.isAdministrator == true,
-                    )
-                calls.remember(session)
-                ServerResult.Success(session)
+                    ),
+                )
             }
         }
 
-    private fun logOutcome(
-        what: String,
-        result: ServerResult<*>,
-    ) = log.log(
-        when (result) {
-            is ServerResult.Success -> "$what ok"
-            is ServerResult.Failure -> "$what failed: ${result.error.javaClass.logName()}"
-        },
-    )
+    override suspend fun profile(
+        session: Session,
+        stored: StoredSession,
+    ): ServerResult<Session> =
+        calls.send(session, Endpoint.get("Users/Me")).flatMap { text ->
+            Wire.parse(text, UserDto.serializer()).map {
+                session.copy(isAdministrator = it.policy?.isAdministrator == true)
+            }
+        }
 }

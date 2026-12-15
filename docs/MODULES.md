@@ -74,11 +74,12 @@ stationbreaktv/
 │   │                            derives its clients from (with the `@BaseHttpClient` qualifier), address parsing (`AddressParser`),
 │   │                            the redirect rule (`RedirectPolicy`), the mapping of a thrown failure to a `MediaServerError` (`TransportErrors`,
 │   │                            with `PlaintextTlsMarkers` and the cause-chain helpers), the credentialed-client factory
-│   │                            (`ClientFactory`, which takes the adapter's header interceptor), the redacting `AdapterLog` and `ServerText`
+│   │                            (`ClientFactory`, which takes the adapter's header interceptor), the one credentialed request path (`CredentialedSender`),
+│   │                            the token binding choke point (`TokenGate`), the sign-in/resume flow (`SessionAuthenticator`), the redacting `AdapterLog` and `ServerText`
 │   │                            (untrusted text made safe to draw). OkHttp, `core:model` and `core:domain`; no SDK, no Android, no Hilt.
 │   ├── jellyfin/       [JVM]    Jellyfin adapter (jellyfin-sdk-kotlin sealed inside, per ADR-0005):
 │   │                            auth, the Jellyfin requests and their answers, library paging, stream URLs, playback reporting,
-│   │                            the token binding, the auth-header interceptor and the SDK-specific error cases. Built on `data:net`. Implements MediaServer.
+│   │                            the auth-header interceptor and the SDK-specific error cases. Built on `data:net`. Implements MediaServer.
 │   ├── emby/           [JVM]    Emby adapter, growing on the long-lived `feat/emby` spike branch (#43). So far: the credential-free
 │   │                            probe of `/emby/System/Info/Public` (Emby told from Jellyfin by version, minimum 4.8 as policy), password
 │   │                            sign-in, `resume` and `revoke`, with the same credential rules as `data:jellyfin` (its probe, scheme
