@@ -68,14 +68,6 @@ internal interface MediaServerModule {
             )
 
         /**
-         * The one selection of which adapter the calls before a session go to (#1350). The router reads it, detection
-         * writes it, and the stored server record sets it at launch (see `PinSyncingServerSettings`).
-         */
-        @Provides
-        @Singleton
-        fun serverKindSelection(): ServerKindSelection = ServerKindSelection()
-
-        /**
          * The one pinned client (S0.5.2, Angua (Security)): system trust through the Network Security Config's trust
          * manager, plus an exact-host SPKI pin when the user has trusted a self-signed certificate. The adapter drops
          * its interceptors, cookie jar and authenticators and keeps its trust configuration. It is replaced whenever a
