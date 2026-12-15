@@ -109,11 +109,7 @@ class PressDroppedTest {
             assertTrue(dropped.toString(), "menu-previous-off-air" in dropped)
             assertTrue(dropped.toString(), "superseded-by-menu" !in dropped)
             // The press that waited for the lineup was applied, not lost.
-            assertTrue(
-                f.r.tunes
-                    .last()
-                    .item != itemOf(9),
-            )
+            assertEquals(listOf(itemOf(5), itemOf(9), itemOf(2)), f.r.tunes.map { it.item })
             // And Menu's own flip line says how it ended.
             assertTrue(f.r.reports.any { it is TuneReport.Flip && it.outcome == "off-air" })
         }
