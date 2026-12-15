@@ -715,7 +715,13 @@ class LiveChannel(
         val kept = asked?.resume
         // A kept place goes with the first sitting of its run only: any other landing settles it.
         if (kept == null) pendingResume = null
-        asked?.first?.let { return Landing(checkNotNull(account), it, null) }
+        // A flip's sitting reads the active account afresh, as a sitting at start does; the one read when `run`
+        // began is the fallback for a moment with none.
+        asked?.first?.let {
+            val acct = library.activeAccount().first() ?: checkNotNull(account)
+            account = acct
+            return Landing(acct, it, null)
+        }
         val (acct, onAir) = kept?.let { onAirFor(it) } ?: awaitChannel()
         account = acct
         val place = kept?.takeIf { it.channel == onAir.channel.id && stillScheduled(it, onAir) }
