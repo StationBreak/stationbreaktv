@@ -44,6 +44,12 @@ value class ItemId(
     }
 }
 
+/**
+ * [raw] as an [ItemId] in canonical form ([CanonicalId]) when it is a GUID in any spelling the server may use, else
+ * as it came. Series IDs are stored and compared in this form (#288), so one spelling is looked up.
+ */
+fun canonicalItemId(raw: String): ItemId = ItemId(CanonicalId.parseOrNull(raw)?.value ?: raw)
+
 /** Identifies one playable version of an item (a file). Never blank; it travels as a query value, so it is encoded. */
 @Serializable
 @JvmInline

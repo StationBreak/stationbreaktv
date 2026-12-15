@@ -249,17 +249,17 @@ internal abstract class CacheTransactionDao(
     }
 
     // D8: whether an episode of a library outside [adding] (held ones included) names one of [seriesIds], under any
-    // of the spellings it may be stored as (idSpellings), bound in chunks that keep the statement under the limit.
+    // its stored (canonical) ID, bound in chunks that keep the statement under the limit.
     private suspend fun namedOutside(
         server: String,
         user: String,
         seriesIds: List<String>,
         adding: Set<String>,
     ): Boolean {
-        val spellings = seriesIds.flatMap { idSpellings(it) }.distinct()
+        val keys = seriesIds.map(::seriesKey).distinct()
         val outside = adding.toList()
-        val size = (LibraryDao.MAX_VARIABLES - outside.size).coerceAtLeast(MAX_SPELLINGS)
-        for (chunk in spellings.chunked(size)) if (library.seriesNamedOutside(server, user, chunk, outside)) return true
+        val size = (LibraryDao.MAX_VARIABLES - outside.size).coerceAtLeast(1)
+        for (chunk in keys.chunked(size)) if (library.seriesNamedOutside(server, user, chunk, outside)) return true
         return false
     }
 
@@ -787,7 +787,7 @@ internal abstract class CacheTransactionDao(
             val seriesIds = TreeSet<String>()
             for (row in items) {
                 val seriesId = row.seriesId
-                if (row.kind == EPISODE_KIND && seriesId != null) seriesIds.addAll(idSpellings(seriesId))
+                if (row.kind == EPISODE_KIND && seriesId != null) seriesIds.add(seriesKey(seriesId))
             }
             trace?.invoke("series")
             val heldSeries = series.heldAsOf(serverId, userId, cutoffMs, seriesIds.toList(), strings)

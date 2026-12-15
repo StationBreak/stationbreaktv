@@ -7,7 +7,7 @@ import tv.stationbreak.core.model.CanonicalId
 internal const val MAX_SPELLINGS = 5
 
 /**
- * The spellings an item or series may be stored under for [raw]: the one it names, the canonical one and the dashed
+ * The spellings an item may be stored under for [raw]: the one it names, the canonical one and the dashed
  * one, each in lower and upper case. SQL cannot compare canonical forms and a row is stored as the server spelled it;
  * the caller matches the rows it gets back by canonical ID (spec 10, Vimes L).
  */
@@ -23,3 +23,9 @@ internal fun idSpellings(raw: String): List<String> {
         ).joinToString("-")
     return listOf(raw, canonical, canonical.uppercase(), dashed, dashed.uppercase())
 }
+
+/**
+ * The one spelling a series is stored and looked up under (#288): its canonical ID, or [raw] when it is not a GUID.
+ * The Jellyfin adapter hands every series ID over in this form and a migration rewrote the rows stored before.
+ */
+internal fun seriesKey(raw: String): String = CanonicalId.parseOrNull(raw)?.value ?: raw

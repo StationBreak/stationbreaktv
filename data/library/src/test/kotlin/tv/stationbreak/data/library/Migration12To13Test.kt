@@ -77,7 +77,7 @@ class Migration12To13Test {
             assertEquals(listOf(listOf<String?>("")), db.dump("SELECT providerIds FROM series_version"))
             assertEquals(listOf(listOf<String?>("tvdb=1")), db.dump("SELECT providerIds FROM series"))
             assertEquals(listOf(listOf<String?>("TV-Y")), db.dump("SELECT officialRating FROM series_version"))
-            assertEquals(listOf(listOf<String?>("13")), db.dump("PRAGMA user_version"))
+            assertEquals(listOf(listOf<String?>("${LibraryDatabase.VERSION}")), db.dump("PRAGMA user_version"))
         }
     }
 
@@ -114,13 +114,13 @@ class Migration12To13Test {
     }
 
     @Test
-    fun theSchemaMatchesTheExportedThirteen() {
+    fun theSchemaMatchesTheExportedCurrentVersion() {
         val file = File(folder.root, "schema.db")
         SchemaFile.create(file, 12) { it.fill() }
         migrate(file).close()
 
         val exported = SchemaFile.text()
-        assertTrue(exported.contains("\"version\": 13"))
+        assertTrue(exported.contains("\"version\": ${LibraryDatabase.VERSION}"))
         val hash = Regex("\"identityHash\":\\s*\"([0-9a-f]+)\"").find(exported)!!.groupValues[1]
         raw(file) { db ->
             assertEquals(listOf(listOf<String?>(hash)), db.dump("SELECT identity_hash FROM room_master_table"))

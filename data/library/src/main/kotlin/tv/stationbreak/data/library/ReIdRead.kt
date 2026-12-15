@@ -71,7 +71,7 @@ internal suspend fun reIdRows(
     val wantedSeries = goneItems.mapNotNullTo(LinkedHashSet()) { it.seriesId?.value }
     for (chunk in wantedSeries.chunked(GONE_CHUNK)) {
         series
-            .goneSeriesSignalRows(server, user, sinceMs, chunk.flatMap(::idSpellings))
+            .goneSeriesSignalRows(server, user, sinceMs, chunk.map(::seriesKey))
             .mapNotNullTo(goneSeries) { it.toSignals() }
     }
     val liveSeries = ArrayList<SeriesSignals>()
@@ -85,10 +85,10 @@ internal suspend fun reIdRows(
     val terms = Terms()
     for (item in goneItems) {
         terms.idsOf(item.providerIds)
-        item.seriesId?.let { terms.seriesIds += idSpellings(it.value) }
+        item.seriesId?.let { terms.seriesIds += seriesKey(it.value) }
         if (item.kind == "Movie" && item.foldedName.isNotBlank()) terms.names += item.foldedName
     }
-    for (moved in ReIdMatch.movedSeries(goneSeries, liveSeries)) terms.seriesIds += idSpellings(moved.value)
+    for (moved in ReIdMatch.movedSeries(goneSeries, liveSeries)) terms.seriesIds += seriesKey(moved.value)
     val live = readLive(items, server, user, libraries, terms, trace)
     return ReIdRows(goneItems, live, liveSeries, goneSeries)
 }

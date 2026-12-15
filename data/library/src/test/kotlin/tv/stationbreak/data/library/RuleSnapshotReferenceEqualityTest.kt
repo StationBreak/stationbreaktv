@@ -199,7 +199,7 @@ class RuleSnapshotReferenceEqualityTest {
 
         // The SHA-256 of what the reference read over the fixed seeds (rendered by `render`), at the repository chunk.
         // It pins the frozen reference against drift in the live DAO code it calls; moving it is the oracle changing.
-        const val REFERENCE_FINGERPRINT = "cee67c1665570f72f25cf8c8a36f6575f53e75da86ef2264935e87d8bb941dd7"
+        const val REFERENCE_FINGERPRINT = "0a004908db48b47037c4520673f64dc29f8bed36866d3f2ce7dfad0ed498bafe"
         const val SEED_BASE = 0x684UL
         const val MOVE_PERCENT = 30
         const val MOVE_STEP_MS = 3_600_000L
