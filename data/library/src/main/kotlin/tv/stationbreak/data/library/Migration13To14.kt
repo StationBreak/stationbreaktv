@@ -10,12 +10,14 @@ import androidx.sqlite.execSQL
  * `series.seriesId`, `series_version.seriesId`, `item.seriesId` and `item_version.seriesId`, so a lookup binds one
  * spelling instead of five. The schema does not change; only rows do. A value that is not a GUID is left as it is.
  *
- * A series stored under two spellings (the server once spelled one series two ways) keeps the canonical row: the other
- * row and its versions are deleted, because `UPDATE OR IGNORE` cannot rename onto it and a lookup finds only the
- * canonical one. A braced ID is not a server spelling (an [tv.stationbreak.core.model.ItemId] has no braces), so the
- * migration does not unwrap it. A version row left without its series is deleted, which no write can produce but a
- * deferred foreign-key check would fail on. No backfill is set and the content generation does not move, as no
- * schedule field changes. There is no way down: a downgrade drops and rebuilds the cache ([LibraryDatabases]).
+ * A series stored under two spellings (the server once spelled one series two ways) keeps one row: the canonical
+ * one when there is one, else whichever the rename reaches first. The other row and its versions are deleted,
+ * because a lookup finds only the canonical ID and the next sync rewrites the survivor from the server. Such a twin
+ * is a duplicate no write makes today, so the content generation is not moved for it. A braced ID is not a server
+ * spelling (an [tv.stationbreak.core.model.ItemId] has no braces), so the migration does not unwrap it. A version
+ * row left without its series is deleted, which no write can produce but a deferred foreign-key check would fail
+ * on. No backfill is set, and for every other row the content generation does not move, as no schedule field
+ * changes. There is no way down: a downgrade drops and rebuilds the cache ([LibraryDatabases]).
  */
 internal class Migration13To14 : Migration(FROM, TO) {
     override fun migrate(connection: SQLiteConnection) {

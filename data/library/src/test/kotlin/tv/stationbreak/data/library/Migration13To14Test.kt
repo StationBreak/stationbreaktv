@@ -56,6 +56,11 @@ class Migration13To14Test {
         series("not-a-guid")
         episode("e1", dashed)
         episode("e2", "not-a-guid")
+        execSQL(
+            "INSERT INTO item_version (serverId, userId, itemId, seenFromMs, supersededAtMs, libraryId, kind, " +
+                "seriesId, genres, tags) VALUES ($alice, 'e1', 1000, 2000, '${SHOWS.value}', 'Episode', " +
+                "'$dashed', '', '')",
+        )
     }
 
     private fun migrate(file: File) =
@@ -97,6 +102,12 @@ class Migration13To14Test {
         )
         assertEquals(listOf(canonical, "not-a-guid"), dump(file, "SELECT seriesId FROM item ORDER BY itemId"))
         assertEquals(listOf("${LibraryDatabase.VERSION}"), dump(file, "PRAGMA user_version"))
+        assertEquals("no foreign key is broken", emptyList<String?>(), dump(file, "PRAGMA foreign_key_check"))
+        assertEquals(
+            "item_version follows",
+            listOf(canonical),
+            dump(file, "SELECT DISTINCT seriesId FROM item_version WHERE seriesId LIKE '0123%'"),
+        )
     }
 
     @Test

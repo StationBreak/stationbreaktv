@@ -248,8 +248,8 @@ internal abstract class CacheTransactionDao(
         return SeriesWrite(PageWrite(plan.toInsert.size, plan.toUpdate.size, plan.unchanged), moves)
     }
 
-    // D8: whether an episode of a library outside [adding] (held ones included) names one of [seriesIds], under any
-    // its stored (canonical) ID, bound in chunks that keep the statement under the limit.
+    // D8: whether an episode of a library outside [adding] (held ones included) names one of [seriesIds], by its
+    // stored (canonical) ID, bound in chunks that keep the statement under the limit.
     private suspend fun namedOutside(
         server: String,
         user: String,
