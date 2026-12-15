@@ -4,7 +4,8 @@ package tv.stationbreak.data.library
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.foldNameAscii
 
-// Ids per read: each is bound under up to MAX_SPELLINGS spellings, with the account's keys and the time beside them.
+// Ids per read: an item id is bound under up to MAX_SPELLINGS spellings (a series under one), with the account's
+// keys and the time beside them.
 private const val GONE_CHUNK = (LibraryDao.MAX_VARIABLES - 3) / MAX_SPELLINGS
 
 // More term chunks than this and the narrowed reads would each scan the libraries again: one read of all is cheaper.
