@@ -117,29 +117,31 @@ internal class SelectionRepairEqualityTest {
         // `catalogVersion` (43 to 44) and the new starter in the stored file. The hand scenarios are unchanged.
         // Catalog 45 (#1462, the home share rule: no recipe change) moved the nine catalog scenarios once more:
         // `catalogVersion` (44 to 45) in the stored file. The hand scenarios are unchanged.
+        // Catalog 46 (#1297: Laugh Track airs episodes up to 50 minutes) moved the nine catalog scenarios once more:
+        // `catalogVersion` (45 to 46) in the stored file and the `laugh-track` starter's runtime ceiling (35 to 50).
         val GOLDEN: Map<String, List<String>> =
             mapOf(
                 "catalog: untick the 250-item library, days laid out" to
-                    listOf("5eafc83f7b52ab0da318ace4e8959628fe42832d53afced291b8bfc51d4c0a7b"),
+                    listOf("d28b83f8b3a3259adfb9c8c5a43fc3c539c1c133a262d1d35421f7aeb388719c"),
                 "catalog: untick the 250-item library, days not laid out" to
-                    listOf("5eafc83f7b52ab0da318ace4e8959628fe42832d53afced291b8bfc51d4c0a7b"),
+                    listOf("d28b83f8b3a3259adfb9c8c5a43fc3c539c1c133a262d1d35421f7aeb388719c"),
                 "catalog: second untick on repaired days" to
                     listOf(
-                        "5eafc83f7b52ab0da318ace4e8959628fe42832d53afced291b8bfc51d4c0a7b",
-                        "362f0cd1419cd3ea00b0c55def87e2f1b6edf48d2dd0e6e1b956f54d2c0fdd73",
+                        "d28b83f8b3a3259adfb9c8c5a43fc3c539c1c133a262d1d35421f7aeb388719c",
+                        "1f0005940df77757800789a3454c7c3091e71fb8bd54fbe89e2263f3375575a9",
                     ),
                 "catalog: untick right after an add" to
-                    listOf("4dd1010d8cd038966d4bdc6bb71ca5359f71ff2a4fbdb42158c4298b377412b0"),
+                    listOf("8b23a6b8da0064ef07b090760812ef768f09cd739f14ac300693425614838bd4"),
                 "catalog: untick the one-genre library" to
-                    listOf("363bc2cc054211e161af90b8018786c5b01338c4de5da984af989d82b61b1a68"),
+                    listOf("3699b5189853d693632ad59dc14409a88af1e3d3e7441950b4bb15766c8ccaf8"),
                 "catalog: untick the biggest library, whose series another shares" to
-                    listOf("094e4a2aadc2cfa88f12b1aeb366293a21d76bb57273dabe40f9eda14f81a2ff"),
+                    listOf("e4bb8881839416e9995af61f11ac2618ab9c69ef60451ccd33dc1b5c66cb88bf"),
                 "catalog: untick the library that shares a series" to
-                    listOf("dbcef59578cabd24d7693684c36ff74dba6ab5a0a69e81d44dc4b422a0eb2051"),
+                    listOf("ed96de3f7a8a6462c5314c927f9444b9ab1913ae71518795d0ba4cfdd3f84201"),
                 "catalog: an add that lands with a remove" to
-                    listOf("a6369600b94a45759ea1ec0eaf931785efdb54881a2cfe31e23c0384a0857a50"),
+                    listOf("354c6000efd52111c1b343ef714f1e5738146e9f5baca76db1e5dcc3d636b353"),
                 "catalog: tiny libraries, untick two at once" to
-                    listOf("76e1a038600cb4b3e7d0375aac0569b53d7575378634c261a9e88f2b7c3e5c26"),
+                    listOf("e93679662b9ddd730f451904353ab52c9e4c8aa2b8d3eb627b12ec27aa44e8a8"),
                 "hand: no extras filter, untick the 50-item library" to
                     listOf("72bfdded481f4c2764fc216a1b08f4b618c9f82ea6da34c478f3025b5ce74e0a"),
                 "hand: extras filter from the start of time" to

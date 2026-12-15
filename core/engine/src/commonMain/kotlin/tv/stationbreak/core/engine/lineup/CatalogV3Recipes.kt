@@ -554,7 +554,7 @@ private val generalBand: List<Recipe> =
             filters =
                 filters(
                     kind = FilterKind.Episode,
-                    maxRuntime = 35,
+                    maxRuntime = 50,
                     notGenres = NOT_A_SITCOM_GENRES,
                 ),
             format = FormatPromise.ShortSeries,
