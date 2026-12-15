@@ -20,8 +20,8 @@ there holds the picture for that time is checked by the contract suite with ffpr
 media clock advanced during a 15 s watch; it cannot tell sound from silence, so a route that runs the clock and plays
 nothing still reads yes. Delivered audio is what reached the audio sink: the codec and channels the player was given
 after the server's route, and the channels the sink opened with. Subtitle is how the player received the subtitle it
-chose, which can differ by route for the same file. Subtitle shown means text cues arrived or the server burned the subtitle in; real items
-start at a random point, so a text subtitle with no line in the 15 s window is reported ("no cue seen") but not
+chose, which can differ by route for the same file. Subtitle shown means text cues arrived or the server burned the
+subtitle in; real items start at a random point, so a text subtitle with no line in the 15 s window is reported ("no cue seen") but not
 graded. Transcode reasons is a dash while the server reports its reasons only inside a transcoding URL the player does
 not use. A dash elsewhere means the column does not apply or nothing was reported.
 
@@ -38,10 +38,13 @@ file is untested and the matrix has no HDR column.
 ## This run
 
 Both devices were measured on 2026-12-14 with one build, at commit d1532a4 (version 1.0.1-dev.2230, APK sha256
-`456b6e63bf82c3538f1304b5145316f16f3e42ca49c089df540cdfd03948e083`), plan seed 1.
+`456b6e63bf82c3538f1304b5145316f16f3e42ca49c089df540cdfd03948e083`), plan seed 1. The synthetic sections ran against
+a throwaway Jellyfin 12.2.0 and the real sections against the owner's Jellyfin 12.4.0, so a route difference from an
+earlier run can come from the server as well as the app. The real items were picked again from the owner's library, so
+their sizes differ from the earlier run's and rows do not compare one to one.
 
 - AFTJMST12 is the Insignia Fire TV Edition (API 25), the gate device.
-- AFTKRT is a Fire TV 4K Max (API 30).
+- AFTKRT is a Fire TV 4K Max (API 30); earlier runs called it a Fire TV Stick.
 - The synthetic set is 18 clips, made by [`synthetic-media.sh`](../../scripts/playback-matrix/synthetic-media.sh). Rows
   that look alike are different clips, differing in ways the columns do not show:
   - the three MP4 rows with no subtitle: index at the front, index at the end, and fragmented MP4;
@@ -54,7 +57,9 @@ Both devices were measured on 2026-12-14 with one build, at commit d1532a4 (vers
 - Known failures and findings:
   - AFTJMST12 synthetic: the three DTS clips and the AVI clip transcode where the player expected direct stream, with
     sound heard and no load error. The earlier run passed all 18 on this device, so this is a change since then
-    (not diagnosed).
+    (not diagnosed; [#1470](https://github.com/StationBreak/stationbreaktv/issues/1470)).
+  - AFTKRT synthetic: the AVI clip also transcodes where direct stream was expected, and the real H.264/FLAC and AVI
+    rows now transcode where the earlier run direct played them (that run passed 8 of 9 real rows, this one 6).
   - AFTJMST12 and AFTKRT real: the AVI (MPEG-4 Part 2) row is transcoded where direct stream was expected
     ([#340](https://github.com/StationBreak/stationbreaktv/issues/340)).
   - AFTKRT: the three DTS synthetic clips fail the passthrough start (ERROR_CODE_AUDIO_TRACK_INIT_FAILED) and play
@@ -65,6 +70,9 @@ Both devices were measured on 2026-12-14 with one build, at commit d1532a4 (vers
   - The Delivered audio column shows what reached the audio sink. On the HEVC/TrueHD row it is 6-channel AAC on both
     devices, and a person listening at each TV heard sound, so the earlier silent TrueHD transcode on AFTKRT did not
     repeat in this run ([#355](https://github.com/StationBreak/stationbreaktv/issues/355)).
+  - The earlier finding of HEVC with DTS taking 3.7 s to a first frame behind a direct-stream label
+    ([#351](https://github.com/StationBreak/stationbreaktv/issues/351)) is not shown here: that clip now transcodes, so
+    the row no longer measures it.
 
 ## synthetic: AFTJMST12
 
