@@ -114,7 +114,9 @@ class Migration13To14OnDeviceTest {
                 fill()
                 series(canonical)
                 // The twin has a version of its own at another time; the dashed row's version must not move onto it.
-                execSQL("UPDATE series_version SET seenFromMs = 500, supersededAtMs = 1000 WHERE seriesId = '$canonical'")
+                execSQL(
+                    "UPDATE series_version SET seenFromMs = 500, supersededAtMs = 1000 WHERE seriesId = '$canonical'",
+                )
             }
 
         assertEquals(
