@@ -568,25 +568,27 @@ internal class Flipper(
         }
         val before = recalls.lastOrNull()
         lateinit var job: Job
+        var nowhere = false
         job =
             scope.launch(start = CoroutineStart.LAZY) {
                 try {
                     // Cancelled here (a press came first) it has no timing yet, so there is no flip line to write.
                     before?.join()
-                    if (previous()) dropHeld(held) else restoreHeld(held)
+                    nowhere = previous()
+                    if (nowhere) restoreHeld(held)
                 } catch (e: CancellationException) {
-                    dropHeld(held)
                     throw e
                 } catch (
                     @Suppress("TooGenericExceptionCaught") e: Exception,
                 ) {
                     // Cancelled meanwhile, the failure belongs to a flip a newer press replaced: it is not reported.
-                    dropHeld(held)
                     if (currentCoroutineContext().isActive) failed(e)
                 } finally {
                     recalls.remove(job)
                 }
             }
+        // However it ends (even cancelled before it began), a press held aside that was not given back leaves its line.
+        job.invokeOnCompletion { if (!nowhere) dropHeld(held) }
         recalls += job
         job.start()
     }
@@ -603,7 +605,8 @@ internal class Flipper(
 
     /**
      * Goes to the channel before this one. Nothing happens when there is no previous channel, or it is gone or off the
-     * air. True when it landed there.
+     * air. True when it had nowhere to go for that reason (gone or off the air): the presses held aside for it are
+     * still wanted. Every other end (it landed, a commit beat it, it failed) is the newer intent's.
      */
     @Suppress("ReturnCount") // One way out per outcome, each with its line.
     private suspend fun previous(): Boolean {
@@ -617,7 +620,7 @@ internal class Flipper(
                     else -> "menu-no-previous"
                 },
             )
-            return false
+            return true
         }
         // Menu is a commit: from here it owes a flip line, `superseded` if a newer press replaces it.
         val timing = FlipTiming(now, 0)
@@ -630,7 +633,7 @@ internal class Flipper(
             if (onAir == null) {
                 dropped("menu-previous-off-air")
                 close(timing, "off-air")
-                return false
+                return true
             }
             timing.lookupMs = (clock.now() - lookedAt).inWholeMilliseconds
             settling?.cancelAndJoin()
@@ -642,7 +645,7 @@ internal class Flipper(
                 return false
             }
             land(onAir, onAir.channel, timing)
-            return true
+            return false
         } catch (e: CancellationException) {
             unresolved(timing)
             throw e
