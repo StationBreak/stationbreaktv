@@ -12,6 +12,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import tv.stationbreak.core.domain.lineup.HiddenReason
+import tv.stationbreak.core.domain.lineup.ScheduleFixtures.CH5
+import tv.stationbreak.core.domain.lineup.ScheduleFixtures.itemOf
 import tv.stationbreak.feature.live.ui.OverlayUp
 import tv.stationbreak.feature.live.ui.drainStalePresses
 import tv.stationbreak.feature.live.ui.keyLogLine
@@ -83,6 +86,32 @@ class PressDroppedTest {
             advanceTimeBy(30.seconds)
             runCurrent()
             assertEquals(listOf("superseded-by-menu"), f.r.dropped())
+        }
+
+    @Test
+    fun aMenuWithNothingToGoToLeavesAQueuedPressAlone() =
+        runTest {
+            val f = flipping { schedule.airingsFailOn = setOf(2, 5) }
+            f.up()
+            advanceTimeBy(2.seconds)
+            runCurrent()
+            // The channel before is off the air by now, and the lineup read the next press waits on is slow.
+            f.r.schedule.channels
+                .getValue(CH5)
+                .hidden = HiddenReason.CollectionsNotSynced
+            f.r.schedule.airingsDelayMs = 5_000
+            f.up()
+            advanceTimeBy(1.seconds)
+            f.send(LiveCommand.Previous)
+            advanceTimeBy(30.seconds)
+            runCurrent()
+            val dropped = f.r.dropped()
+            assertTrue(dropped.toString(), "menu-previous-off-air" in dropped)
+            assertTrue(dropped.toString(), "superseded-by-menu" !in dropped)
+            // The press that waited for the lineup was applied, not lost.
+            assertEquals(listOf(itemOf(5), itemOf(9), itemOf(2)), f.r.tunes.map { it.item })
+            // And Menu's own flip line says how it ended.
+            assertTrue(f.r.reports.any { it is TuneReport.Flip && it.outcome == "off-air" })
         }
 
     @Test
