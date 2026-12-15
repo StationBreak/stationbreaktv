@@ -47,6 +47,7 @@ internal interface MediaServerModule {
     @Binds
     fun serverSettings(store: SelectionStore): ServerSettings
 
+    @Suppress("TooManyFunctions") // One provider each for the port's collaborators.
     companion object {
         /**
          * The port: the router, with only Jellyfin registered unless the Emby spike flag is on (#43). It is one
@@ -58,11 +59,21 @@ internal interface MediaServerModule {
         fun mediaServer(
             adapter: JellyfinMediaServer,
             emby: EmbyServerFactory,
+            selection: ServerKindSelection,
         ): MediaServer =
             MediaServerRouter(
                 registeredServers(adapter, BuildConfig.EMBY_ENABLED) { emby.create() },
-                ServerKindSelection(),
+                selection,
+                detectKind = BuildConfig.EMBY_ENABLED,
             )
+
+        /**
+         * The one selection of which adapter the calls before a session go to (#1350). The router reads it, detection
+         * writes it, and the stored server record sets it at launch (see `PinSyncingServerSettings`).
+         */
+        @Provides
+        @Singleton
+        fun serverKindSelection(): ServerKindSelection = ServerKindSelection()
 
         /**
          * The one pinned client (S0.5.2, Angua (Security)): system trust through the Network Security Config's trust
@@ -90,7 +101,8 @@ internal interface MediaServerModule {
         fun selectionStore(
             @ApplicationContext context: Context,
             clients: PinnedHttpClients,
-        ): SelectionStore = PinSyncingServerSettings(FileServerSettings(context), clients)
+            selection: ServerKindSelection,
+        ): SelectionStore = PinSyncingServerSettings(FileServerSettings(context), clients, selection)
 
         @Provides
         fun clock(): Clock = Clock.System

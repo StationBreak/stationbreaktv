@@ -26,6 +26,9 @@ import tv.stationbreak.core.model.StoredSession
 import tv.stationbreak.core.model.UserItemState
 import kotlin.time.Instant
 
+/** A call that asks one adapter who a server is (`discover` or `trust`). */
+private typealias Probe = suspend (MediaServer) -> ServerResult<ResolvedServer>
+
 /**
  * The [MediaServer] the app uses: one adapter per [ServerKind], picked per call. A call that carries a [Session] or a
  * [StoredSession] goes to the adapter for that session's kind; the calls made before a session exists go to the
@@ -36,6 +39,8 @@ import kotlin.time.Instant
 class MediaServerRouter(
     private val adapters: Map<ServerKind, MediaServer>,
     private val selection: ServerKindSelection,
+    /** Whether `discover` and `trust` find the server's adapter (see [detect]); off follows [selection]. */
+    private val detectKind: Boolean = false,
 ) : MediaServer {
     private inline fun <T> via(
         kind: ServerKind,
@@ -45,7 +50,25 @@ class MediaServerRouter(
         return call(adapter)
     }
 
-    override suspend fun discover(input: String) = via(selection.kind) { it.discover(input) }
+    /**
+     * Detection (#1350): when asked for and more than one adapter is registered, the one that accepts the answer is the
+     * server's kind, and the selection is set to it before this returns, so `connect`, `trust` and `signIn` follow.
+     * Adapters are tried in [ServerKind] order (Jellyfin first); only `NotAMediaServer` moves on to the next, and any
+     * other failure (no network, a bad certificate, an old version) is the answer. Off (every shipped build), or with
+     * one adapter, nothing is detected: the call goes to the selected adapter alone.
+     */
+    private suspend fun detect(call: Probe): ServerResult<ResolvedServer> {
+        if (!detectKind || adapters.size <= 1) return via(selection.kind) { call(it) }
+        var answer: ServerResult<ResolvedServer> = ServerResult.Failure(MediaServerError.NotAMediaServer())
+        for ((kind, adapter) in adapters.toSortedMap()) {
+            answer = call(adapter)
+            if (answer is ServerResult.Success) selection.kind = kind
+            if (!(answer is ServerResult.Failure && answer.error is MediaServerError.NotAMediaServer)) break
+        }
+        return answer
+    }
+
+    override suspend fun discover(input: String) = detect { it.discover(input) }
 
     override suspend fun connect(
         address: ServerAddress,
@@ -56,7 +79,7 @@ class MediaServerRouter(
         input: String,
         pin: SpkiPin,
         kind: PinKind,
-    ) = via(selection.kind) { it.trust(input, pin, kind) }
+    ) = detect { it.trust(input, pin, kind) }
 
     override suspend fun signIn(request: SignInRequest): ServerResult<Session> {
         val result = via(selection.kind) { it.signIn(request) }

@@ -38,11 +38,17 @@ private class RecordingServer(
     override val capabilities: ServerCapabilities,
 ) : MediaServer {
     val calls = mutableListOf<String>()
+
+    /** What `discover` and `trust` answer; the default is a failure that says nothing about the server's type. */
+    var identity: ServerResult<ResolvedServer>? = null
     private val unknown = ServerResult.Failure(MediaServerError.Unknown())
 
     private fun record(name: String) = unknown.also { calls += name }
 
-    override suspend fun discover(input: String) = record("discover")
+    override suspend fun discover(input: String): ServerResult<ResolvedServer> {
+        record("discover")
+        return identity ?: unknown
+    }
 
     override suspend fun connect(
         address: ServerAddress,
@@ -53,7 +59,10 @@ private class RecordingServer(
         input: String,
         pin: SpkiPin,
         kind: PinKind,
-    ) = record("trust")
+    ): ServerResult<ResolvedServer> {
+        record("trust")
+        return identity ?: unknown
+    }
 
     override suspend fun signIn(request: SignInRequest) = record("signIn")
 
@@ -364,5 +373,76 @@ class MediaServerRouterTest {
         val password = "pw".toCharArray()
         runBlocking { router.signIn(SignInRequest(address, "u", password, null)) }
         assertTrue(password.all { it == '\u0000' })
+    }
+
+    // Detection (#1350): off unless asked for; Jellyfin is asked first, and only "not a media server" moves on.
+    private val embyInfo = ServerInfo("Home", ServerId("abc"), ServerVersion(4, 8, 0), ServerKind.Emby)
+    private val resolved = ServerResult.Success(ResolvedServer(address, embyInfo))
+    private val notOne = ServerResult.Failure(MediaServerError.NotAMediaServer())
+    private val detecting =
+        MediaServerRouter(mapOf(ServerKind.Jellyfin to jellyfin, ServerKind.Emby to emby), selection, detectKind = true)
+
+    @Test
+    fun anEmbyAnswerSelectsEmbyAndTheCallsAfterItFollow() {
+        jellyfin.identity = notOne
+        emby.identity = resolved
+        assertEquals(resolved, runBlocking { detecting.discover("media.example.com") })
+        assertEquals(ServerKind.Emby, selection.kind)
+        jellyfin.calls.clear()
+        emby.calls.clear()
+        runBlocking { detecting.connect(address, null) }
+        runBlocking { detecting.signIn(SignInRequest(address, "u", "pw".toCharArray(), null)) }
+        assertEquals(listOf("connect", "signIn"), emby.calls)
+        assertEquals(emptyList<String>(), jellyfin.calls)
+    }
+
+    @Test
+    fun aJellyfinAnswerSelectsJellyfinAndEmbyIsNeverAsked() {
+        selection.kind = ServerKind.Emby
+        jellyfin.identity = resolved
+        runBlocking { detecting.discover("media.example.com") }
+        assertEquals(ServerKind.Jellyfin, selection.kind)
+        assertEquals(emptyList<String>(), emby.calls)
+    }
+
+    @Test
+    fun whenNeitherAcceptsItIsNotAMediaServerAndTheSelectionStays() {
+        jellyfin.identity = notOne
+        emby.identity = notOne
+        assertEquals(notOne, runBlocking { detecting.discover("media.example.com") })
+        assertEquals(ServerKind.Jellyfin, selection.kind)
+        assertEquals(listOf("discover"), jellyfin.calls)
+        assertEquals(listOf("discover"), emby.calls)
+    }
+
+    @Test
+    fun anyOtherFailureEndsDetectionWithoutAskingTheNextAdapter() {
+        val timeout = ServerResult.Failure(MediaServerError.Timeout())
+        jellyfin.identity = timeout
+        assertEquals(timeout, runBlocking { detecting.discover("media.example.com") })
+        assertEquals(emptyList<String>(), emby.calls)
+    }
+
+    @Test
+    fun trustDetectsTheSameWay() {
+        jellyfin.identity = notOne
+        emby.identity = resolved
+        runBlocking { detecting.trust("media.example.com", SpkiPin(ByteArray(32)), PinKind.Leaf) }
+        assertEquals(ServerKind.Emby, selection.kind)
+    }
+
+    @Test
+    fun withDetectionOffDiscoverAsksOnlyTheSelectedAdapter() {
+        emby.identity = resolved
+        runBlocking { router.discover("media.example.com") }
+        assertOnly(jellyfin, "discover")
+        assertEquals(ServerKind.Jellyfin, selection.kind)
+    }
+
+    @Test
+    fun withOnlyJellyfinRegisteredDetectionNeverAsksAnythingElse() {
+        val only = MediaServerRouter(mapOf(ServerKind.Jellyfin to jellyfin), selection, detectKind = true)
+        runBlocking { only.discover("media.example.com") }
+        assertOnly(jellyfin, "discover")
     }
 }

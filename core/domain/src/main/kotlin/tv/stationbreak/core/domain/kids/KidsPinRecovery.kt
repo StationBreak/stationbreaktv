@@ -11,6 +11,7 @@ import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.QuickConnectState
 import tv.stationbreak.core.domain.SessionRepository
+import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.Session
 
 /**
@@ -72,6 +73,12 @@ class KidsPinRecovery(
             val signedIn = sessions.current.value
             if (signedIn == null) {
                 emit(PinRecovery.NoServer)
+                return@flow
+            }
+            // No Quick Connect on an Emby server (#1350): no request is started, and the reset is not offered.
+            // By the signed-in session's own kind, not the selection a later Test on the server screen may have moved.
+            if (signedIn.server.kind == ServerKind.Emby) {
+                emit(PinRecovery.Disabled)
                 return@flow
             }
             val steps =

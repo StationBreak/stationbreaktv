@@ -42,6 +42,7 @@ import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.ServerInfo
+import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.ServerVersion
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.SpkiPin
@@ -821,6 +822,38 @@ class ServerViewModelTest {
 
         assertEquals(ServerRecord(https), settings.current)
     }
+
+    private fun connected(kind: ServerKind) = ConnectedServer(ResolvedServer(https, info.copy(kind = kind)), null)
+
+    @Test
+    fun continuingOnAnEmbyServerStoresItsKind() {
+        val vm = viewModel()
+
+        vm.onContinue(connected(ServerKind.Emby))
+
+        assertEquals(ServerRecord(https, kind = ServerKind.Emby), settings.current)
+    }
+
+    @Test
+    fun aJellyfinServerIsStoredAsJellyfin() {
+        val vm = viewModel()
+
+        vm.onContinue(connected(ServerKind.Jellyfin))
+
+        assertEquals(ServerKind.Jellyfin, settings.current?.kind)
+    }
+
+    @Test
+    fun theSameAddressFoundToBeAnotherKindChangesTheKindAndKeepsThePin() =
+        runBlocking {
+            val pin = SpkiPin(ByteArray(SpkiPin.SIZE) { 7 })
+            settings.save(ServerRecord(https, pin))
+            val vm = viewModel()
+
+            vm.onContinue(connected(ServerKind.Emby))
+
+            assertEquals(ServerRecord(https, pin, kind = ServerKind.Emby), settings.current)
+        }
 
     @Test
     fun continuingKeepsThePinTheTrustScreenStoredForTheSameAddress() =
