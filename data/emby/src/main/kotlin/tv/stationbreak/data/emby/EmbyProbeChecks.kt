@@ -12,13 +12,15 @@ import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.ServerVersion
 
 /**
- * What `GET /emby/System/Info/Public` must say for the server to be a usable Emby. Every Emby fact here is from public
- * docs only and is UNVERIFIED against a real server (spike #43).
+ * What `GET /emby/System/Info/Public` must say for the server to be a usable Emby.
  *
- * The public info has no documented `ProductName` (UNVERIFIED), so Emby is told from Jellyfin by the version: Emby is
- * 4.x and Jellyfin 10.x or 12.x, and a Jellyfin server also answers under `/emby` (UNVERIFIED, from memory). A
- * `ProductName` is used only if present: one that does not say "Emby" is not Emby (a Jellyfin answers "Jellyfin
- * Server"). A major of [FIRST_JELLYFIN_MAJOR] or more is read as Jellyfin (UNVERIFIED: Emby has stayed on 4.x).
+ * Verified against a real Emby 4.11.0.24 (embydemo, 2026-12-14; record in #1347): the public info is `LocalAddresses`
+ * and `RemoteAddresses` (arrays), `ServerName`, `Version` (four parts) and `Id`, with no `ProductName`, no
+ * `OperatingSystem` and no `StartupWizardCompleted`. So Emby is told from Jellyfin by the version: Emby is 4.x and
+ * Jellyfin 10.x or 12.x (a real Jellyfin 12.4.0 answers `ProductName` "Jellyfin Server" and answers 404 under `/emby`).
+ * A `ProductName` is used only if present: one that does not say "Emby" is not Emby. A major of [FIRST_JELLYFIN_MAJOR]
+ * or more is read as Jellyfin. Still UNVERIFIED: the shape on Emby versions other than 4.11, and whether a Jellyfin
+ * older than 12 answers under `/emby`; both are covered by the checks above, not by a recorded sample.
  */
 internal object EmbyProbeChecks {
     /** Public system info is a few hundred bytes. Anything past this isn't one, and is never parsed. */
