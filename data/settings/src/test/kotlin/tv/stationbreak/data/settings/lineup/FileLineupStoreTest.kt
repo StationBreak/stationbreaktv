@@ -10,15 +10,15 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.stationbreak.core.domain.LibraryAccount
-import tv.stationbreak.core.domain.MoveMarkerClock
-import tv.stationbreak.core.domain.StoredBytes
+import tv.stationbreak.core.domain.lineup.MoveMarkerClock
+import tv.stationbreak.core.domain.lineup.StoredBytes
 import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.UserId
 import java.io.IOException
 import java.nio.file.Files
 import java.util.concurrent.Executor
 
-/** The stored lineup behind the [tv.stationbreak.core.domain.LineupStore] port, with the files faked. */
+/** The stored lineup behind the [tv.stationbreak.core.domain.lineup.LineupStore] port, with the files faked. */
 class FileLineupStoreTest {
     private class MemoryFiles : LineupFiles {
         val held = linkedMapOf<String, ByteArray>()

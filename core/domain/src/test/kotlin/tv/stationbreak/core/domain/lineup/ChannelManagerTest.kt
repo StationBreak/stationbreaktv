@@ -7,8 +7,6 @@ import kotlinx.coroutines.test.runTest
 import tv.stationbreak.core.domain.FakeProEntitlement
 import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.domain.LibraryRepository
-import tv.stationbreak.core.domain.LineupStore
-import tv.stationbreak.core.domain.StoredBytes
 import tv.stationbreak.core.domain.kids.FakeKidsLock
 import tv.stationbreak.core.domain.kids.KidsCap
 import tv.stationbreak.core.domain.kids.KidsLockedChannelRepository

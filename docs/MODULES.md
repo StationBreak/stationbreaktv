@@ -254,8 +254,8 @@ the guide theme) are kept by `core:ui`'s `ViewerPreference` in DataStore files o
 SharedPreferences stores before, they are read by the screens that draw with them, and they never reach a server or the
 schedule. `core:ui` exports DataStore (`api`) for that one helper.
 
-Since spec 12, `data:settings` also holds `FileLineupStore` (the `LineupStore` implementation in `core:domain`): one file per
-account, `lineup/<server>/<user>.json` under `filesDir`, replaced atomically. It keeps opaque bytes and knows nothing of
+Since spec 12, `data:settings` also holds `FileLineupStore` (the `LineupStore` implementation, a port in `core:domain`'s `lineup`
+package): one file per account, `lineup/<server>/<user>.json` under `filesDir`, replaced atomically. It keeps opaque bytes and knows nothing of
 their format; the codec is in `core:domain`. A path is built only from canonical IDs, a file over 1 MiB reads as a fault, and
 an unreadable file is moved to `<name>.unreadable.<timestamp>`, of which the newest three are kept.
 

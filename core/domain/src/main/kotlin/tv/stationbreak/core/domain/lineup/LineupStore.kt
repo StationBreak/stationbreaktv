@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
-package tv.stationbreak.core.domain
+package tv.stationbreak.core.domain.lineup
+
+import tv.stationbreak.core.domain.LibraryAccount
 
 /**
  * The port to the stored channel lineup, one opaque byte blob per account (spec 12). It knows nothing of the lineup

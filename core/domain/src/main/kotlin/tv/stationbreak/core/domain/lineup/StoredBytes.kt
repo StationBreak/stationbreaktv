@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
-package tv.stationbreak.core.domain
+package tv.stationbreak.core.domain.lineup
+
+import tv.stationbreak.core.domain.DayStore
 
 /**
  * What a byte store ([LineupStore], [DayStore]) holds under one name: nothing, the bytes exactly as they were saved, or
