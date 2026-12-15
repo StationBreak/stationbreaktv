@@ -615,7 +615,13 @@ internal class Flipper(
             timing.lookupMs = (clock.now() - lookedAt).inWholeMilliseconds
             settling?.cancelAndJoin()
             // A settle that finished while this looked would have moved the channel on: leave that commit be.
-            if (tuned.previous == wanted) land(onAir, onAir.channel, timing)
+            if (tuned.previous == wanted) {
+                land(onAir, onAir.channel, timing)
+            } else {
+                // The commit that landed meanwhile owns the screen: Menu has nothing left to do, and says so.
+                dropped("menu-superseded-by-commit")
+                close(timing, "superseded")
+            }
         } catch (e: CancellationException) {
             unresolved(timing)
             throw e
@@ -756,7 +762,7 @@ internal class Flipper(
         order = null
         target = null
         if (onAir != null && onAir.channel.id == tuned.playing?.id) {
-            screen.drop()
+            screen.wrapBack()
             return
         }
         onAir?.let { tuned.moveTo(it.channel) }
