@@ -100,12 +100,23 @@ python3 -I scripts/playback-matrix/run.py setup -s SERIAL
 #   prints "Quick Connect code: NNNNNN": approve it in a signed-in Jellyfin client (its Quick Connect page)
 #   exits 0 on "SETUP OK", non-zero on "SETUP ERROR <reason>" or after 480 s without an answer
 
+# Optional: have the signed-in app choose the real items itself (replaces the hand-written "real" list in
+# items.local.json; the synthetic list there stays). Prints the slots no item fitted.
+python3 -I scripts/playback-matrix/run.py pick -s SERIAL --seed 1 [--sample 150]
+python3 -I scripts/playback-matrix/run.py plan --seed 1 --items scripts/playback-matrix/items.local.json --out scripts/playback-matrix/plan.json
+
 python3 -I scripts/playback-matrix/run.py run -s SERIAL --plan scripts/playback-matrix/plan.json --section real
 
 python3 -I scripts/playback-matrix/run.py signout -s SERIAL [--force]
 #   exits 0 on "SIGNOUT OK revoked" or "SIGNOUT OK not-revoked", non-zero on "SIGNOUT ERROR <reason>"
 ```
 
+- `pick` samples windows of every library at seeded offsets, asks the server how each of `--sample` items would play,
+  and fills ten slots from that: HEVC with TrueHD (its TrueHD track as the audio override), H.264 with stereo AAC,
+  H.264 with AC3 or E-AC3, DTS, HEVC 1080p, HEVC 4K, a text subtitle, an image subtitle, an old container or codec,
+  and a film over two hours. A slot nothing fits is printed (`no item fitted: ...`) and left out; a larger `--sample`
+  or another `--seed` looks wider. The same seed over the same library repeats the picks. The IDs reach only
+  `items.local.json` (mode 0600, gitignored) and the device's log; it plays nothing and changes nothing on the server.
 - Both activities demand the `DUMP` permission, which the shell behind `adb shell am start` holds and ordinary apps
   cannot get, on top of the USB-debugging check.
 - Only one `setup` or `signout` runs at a time; a second gets `busy`. Before it starts, `run.py` runs
