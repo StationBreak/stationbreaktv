@@ -11,7 +11,7 @@
 
 # Prints the Gradle tasks for steps 3 and 4 on one line, or nothing for a change that needs no Gradle.
 factory_check_tasks() { # <base> <tip>
-  local base="$1" tip="$2" files path dir module plugins build_wide=false amazon=false
+  local base="$1" tip="$2" files path dir module plugins build_wide=false amazon=false benchmark=false
   # Three dots: the branch's own changes. --no-renames lists a moved file's old path too, so its old module is checked.
   files="$(git -c core.quotePath=false diff --name-only --no-renames "$base...$tip")"
   local modules=()
@@ -21,6 +21,7 @@ factory_check_tasks() { # <base> <tip>
       build-logic/* | gradle/* | config/* | gradle.properties | *.kts) build_wide=true ;;
     esac
     case "$path" in app/src/amazon*/* | app/src/testAmazon*/*) amazon=true ;; esac
+    case "$path" in app/src/benchmark/* | app/src/testBenchmark/*) benchmark=true ;; esac
     # Dot-directories (.github fixtures carry their own build files) are not modules.
     case "$path" in .*) continue ;; esac
     dir="$(dirname "$path")"
@@ -41,11 +42,15 @@ factory_check_tasks() { # <base> <tip>
     plugins="$(git show "$tip:$dir/build.gradle.kts")"
     case "$plugins" in
       *stationbreak.android-lib*) tasks+=("$module:detektDebug" "$module:detektDebugUnitTest" "$module:testDebugUnitTest") ;;
-      # The app has the amazon and github flavors; github (the debug build CI's device tests use) always runs, amazon when its sources change.
+      # The app has the amazon and github flavors; github (the debug build CI's device tests use) always runs, amazon when its sources change, and the benchmark variant's detekt when its sources change.
       *stationbreak.android-app*)
         tasks+=("$module:detektGithubDebug" "$module:detektGithubDebugUnitTest" "$module:testGithubDebugUnitTest")
         if [ "$amazon" = true ]; then
           tasks+=("$module:detektAmazonDebug" "$module:detektAmazonDebugUnitTest" "$module:testAmazonDebugUnitTest")
+        fi
+        # The benchmark variant has its own detekt tasks, which CI runs and the debug ones do not cover (#1455).
+        if [ "$benchmark" = true ]; then
+          tasks+=("$module:detektGithubBenchmark" "$module:detektGithubBenchmarkUnitTest")
         fi
         ;;
       *stationbreak.kmp-lib*) tasks+=("$module:jvmTest" "$module:detekt" "$module:detektMainJvm" "$module:detektTestJvm") ;;

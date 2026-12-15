@@ -22,14 +22,14 @@ cd "$repo"
 git init -q .
 git config user.email t@example.test
 git config user.name t
-mkdir -p app/src/amazon core/ui/src core/model/src core/domain/src app/src build-logic/convention docs gradle
+mkdir -p app/src/amazon app/src/benchmark app/src/testBenchmark core/ui/src core/model/src core/domain/src app/src build-logic/convention docs gradle
 echo 'plugins { id("stationbreak.android-lib") }' >core/ui/build.gradle.kts
 echo 'plugins { id("stationbreak.kmp-lib") }' >core/model/build.gradle.kts
 echo 'plugins { id("stationbreak.jvm-lib") }' >core/domain/build.gradle.kts
 echo 'plugins { id("stationbreak.android-app") }' >app/build.gradle.kts
 echo 'plugins {}' >build.gradle.kts
 echo 'plugins {}' >build-logic/convention/build.gradle.kts
-for f in core/ui/src/A.kt core/model/src/B.kt core/domain/src/C.kt app/src/D.kt app/src/amazon/G.kt build-logic/convention/E.kt docs/F.md; do echo x >"$f"; done
+for f in core/ui/src/A.kt core/model/src/B.kt core/domain/src/C.kt app/src/D.kt app/src/amazon/G.kt app/src/benchmark/H.kt app/src/testBenchmark/I.kt build-logic/convention/E.kt docs/F.md; do echo x >"$f"; done
 git add -A
 git commit -q -m base
 git tag base
@@ -63,6 +63,9 @@ expect_tasks tasks_for_kmp_change \
   "spotlessCheck $spotless :core:model:jvmTest :core:model:detekt :core:model:detektMainJvm :core:model:detektTestJvm" core/model/src/B.kt
 expect_tasks tasks_for_app_change_is_github_only "spotlessCheck $spotless $app_github" app/src/D.kt
 expect_tasks tasks_for_amazon_flavor_change "spotlessCheck $spotless $app_github $app_amazon" app/src/amazon/G.kt
+app_benchmark=":app:detektGithubBenchmark :app:detektGithubBenchmarkUnitTest"
+expect_tasks tasks_for_benchmark_source_change "spotlessCheck $spotless $app_github $app_benchmark" app/src/benchmark/H.kt
+expect_tasks tasks_for_benchmark_test_change "spotlessCheck $spotless $app_github $app_benchmark" app/src/testBenchmark/I.kt
 expect_tasks tasks_for_non_ascii_path_maps_to_its_module \
   "spotlessCheck $spotless :core:ui:detektDebug :core:ui:detektDebugUnitTest :core:ui:testDebugUnitTest" "$(printf 'core/ui/src/caf\303\251.kt')"
 expect_tasks docs_only_has_no_gradle_tasks "" docs/F.md
