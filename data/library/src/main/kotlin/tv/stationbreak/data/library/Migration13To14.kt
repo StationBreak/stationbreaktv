@@ -10,10 +10,12 @@ import androidx.sqlite.execSQL
  * `series.seriesId`, `series_version.seriesId`, `item.seriesId` and `item_version.seriesId`, so a lookup binds one
  * spelling instead of five. The schema does not change; only rows do. A value that is not a GUID is left as it is.
  *
- * A row that has a canonical twin already (the server once spelled one series two ways) keeps its own spelling:
- * `UPDATE OR IGNORE` skips it, and the lookup finds the twin. A version row left without its series is deleted, which
- * no write can produce. No backfill is set and the content generation does not move, as no schedule field changes.
- * There is no way down: a downgrade drops and rebuilds the cache ([LibraryDatabases]).
+ * A series stored under two spellings (the server once spelled one series two ways) keeps the canonical row: the other
+ * row and its versions are deleted, because `UPDATE OR IGNORE` cannot rename onto it and a lookup finds only the
+ * canonical one. A braced ID is not a server spelling (an [tv.stationbreak.core.model.ItemId] has no braces), so the
+ * migration does not unwrap it. A version row left without its series is deleted, which no write can produce but a
+ * deferred foreign-key check would fail on. No backfill is set and the content generation does not move, as no
+ * schedule field changes. There is no way down: a downgrade drops and rebuilds the cache ([LibraryDatabases]).
  */
 internal class Migration13To14 : Migration(FROM, TO) {
     override fun migrate(connection: SQLiteConnection) {
@@ -40,9 +42,12 @@ internal class Migration13To14 : Migration(FROM, TO) {
                 // The version rows name their series: the keys move together, so the check waits for the commit.
                 "PRAGMA defer_foreign_keys = ON",
                 "UPDATE OR IGNORE `series` SET `seriesId` = ${canon("`seriesId`")} WHERE ${rewritable("`seriesId`")}",
+                // A series row still in another spelling now has a canonical twin: it and its versions go.
+                "DELETE FROM `series_version` WHERE ${rewritable("`seriesId`")} AND EXISTS " +
+                    "(SELECT 1 FROM `series` p WHERE $SAME_SERIES AND p.seriesId = series_version.seriesId)",
+                "DELETE FROM `series` WHERE ${rewritable("`seriesId`")}",
                 "UPDATE OR IGNORE `series_version` SET `seriesId` = ${canon("`seriesId`")} " +
-                    "WHERE ${rewritable("`seriesId`")} AND EXISTS (SELECT 1 FROM `series` p WHERE $SAME_SERIES " +
-                    "AND p.seriesId = ${canon("series_version.seriesId")})",
+                    "WHERE ${rewritable("`seriesId`")}",
                 "DELETE FROM `series_version` WHERE NOT EXISTS (SELECT 1 FROM `series` p WHERE $SAME_SERIES " +
                     "AND p.seriesId = series_version.seriesId)",
                 "UPDATE `item` SET `seriesId` = ${canon("`seriesId`")} WHERE ${rewritable("`seriesId`")}",

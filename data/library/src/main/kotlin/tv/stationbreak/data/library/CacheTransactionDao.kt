@@ -366,7 +366,7 @@ internal abstract class CacheTransactionDao(
         memberIds: List<String>,
         stamp: Long,
     ): Int {
-        // Items and series are stored as the server sent their IDs, members in canonical form (Vimes M1).
+        // Items are stored as the server sent their IDs, series and members in canonical form (Vimes M1, #288).
         val canonical = memberIds.mapNotNull { CanonicalId.parseOrNull(it)?.value }.distinct()
         var ended = 0
         for (chunk in canonical.chunked(LibraryDao.MAX_VARIABLES)) {

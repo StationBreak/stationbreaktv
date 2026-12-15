@@ -100,27 +100,24 @@ class Migration13To14Test {
     }
 
     @Test
-    fun aSeriesStoredUnderTwoSpellingsKeepsBothRowsAndTheirVersions() {
+    fun aSeriesStoredUnderTwoSpellingsKeepsTheCanonicalRowAndItsOwnVersionsOnly() {
         val file = File(folder.root, "twins.db")
         SchemaFile.create(file, 13) {
             it.fill()
             it.series(canonical)
+            // The twin has a version of its own at another time; the dashed row's version must not move onto it.
+            it.execSQL(
+                "UPDATE series_version SET seenFromMs = 500, supersededAtMs = 1000 WHERE seriesId = '$canonical'",
+            )
         }
 
         migrate(file).close()
 
+        assertEquals(listOf(canonical, "not-a-guid"), dump(file, "SELECT seriesId FROM series ORDER BY seriesId"))
         assertEquals(
-            listOf(dashed, canonical, "not-a-guid"),
-            dump(file, "SELECT seriesId FROM series ORDER BY seriesId"),
-        )
-        assertEquals(
-            "no version is left without its series",
-            listOf("0"),
-            dump(
-                file,
-                "SELECT count(*) FROM series_version v WHERE NOT EXISTS " +
-                    "(SELECT 1 FROM series s WHERE s.seriesId = v.seriesId)",
-            ),
+            "only the canonical row's own version is left",
+            listOf("$canonical|500", "not-a-guid|1000"),
+            dump(file, "SELECT seriesId || '|' || seenFromMs FROM series_version ORDER BY seriesId"),
         )
     }
 }
