@@ -242,7 +242,10 @@ androidComponents.onVariants { variant ->
                 apkDir.set(variant.artifacts.get(SingleArtifact.APK))
                 loader.set(variant.artifacts.getBuiltArtifactsLoader())
             }
-        tasks.named("check") { dependsOn(verify, noEmby) }
+        tasks.named("check") { dependsOn(verify) }
+        // After the release APK is built, not in `check`: the CI and release workflows both run `assemble<Variant>Release`,
+        // and putting it in `check` would build both release variants (R8) in every pull request's `check` (#1344).
+        tasks.matching { it.name == "assemble$cap" }.configureEach { finalizedBy(noEmby) }
     }
 }
 
