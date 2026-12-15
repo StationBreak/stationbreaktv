@@ -16,7 +16,7 @@ class ScreenWrapBackTest {
         val s = screen()
         s.commit(LiveState.Choosing(new, overPicture = false))
         s.choose(LiveState.Choosing(ChannelTag(2, "Test Channel 2"), overPicture = false))
-        s.drop()
+        s.wrapBack()
         assertEquals(LiveState.Choosing(new, overPicture = false), s.flow.value)
     }
 
@@ -25,7 +25,7 @@ class ScreenWrapBackTest {
         val s = screen()
         s.commit(LiveState.Choosing(new, overPicture = false))
         s.choose(LiveState.Choosing(old, overPicture = false))
-        s.drop()
+        s.wrapBack()
         s.handOver()
         s.value = LiveState.NoChannels
         assertEquals(LiveState.NoChannels, s.flow.value)
@@ -37,7 +37,7 @@ class ScreenWrapBackTest {
         s.commit(LiveState.Choosing(new, overPicture = false))
         s.handOver()
         s.choose(LiveState.Choosing(old, overPicture = false))
-        s.drop()
+        s.wrapBack()
         assertEquals(LiveState.Choosing(new, overPicture = false), s.flow.value)
         s.value = LiveState.NoChannels
         assertEquals(LiveState.NoChannels, s.flow.value)
@@ -47,6 +47,25 @@ class ScreenWrapBackTest {
     fun aDropWithNoCommitWaitingShowsWhatTheSittingShows() {
         val s = screen()
         s.choose(LiveState.Choosing(new, overPicture = true))
+        s.wrapBack()
+        assertEquals(LiveState.Watching(null), s.flow.value)
+    }
+
+    @Test
+    fun aWrapAfterTheFirstStateIsAPlainDrop() {
+        val s = screen()
+        s.commit(LiveState.Choosing(new, overPicture = false))
+        s.handOver()
+        s.value = LiveState.NoChannels
+        s.choose(LiveState.Choosing(old, overPicture = false))
+        s.wrapBack()
+        assertEquals(LiveState.NoChannels, s.flow.value)
+    }
+
+    @Test
+    fun theEndOfTheRunClearsAPendingCommit() {
+        val s = screen()
+        s.commit(LiveState.Choosing(new, overPicture = false))
         s.drop()
         assertEquals(LiveState.Watching(null), s.flow.value)
     }

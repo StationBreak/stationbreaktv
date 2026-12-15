@@ -762,7 +762,7 @@ internal class Flipper(
         order = null
         target = null
         if (onAir != null && onAir.channel.id == tuned.playing?.id) {
-            screen.drop()
+            screen.wrapBack()
             return
         }
         onAir?.let { tuned.moveTo(it.channel) }

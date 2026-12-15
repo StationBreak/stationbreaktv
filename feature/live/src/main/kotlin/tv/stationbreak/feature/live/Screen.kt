@@ -241,11 +241,20 @@ internal class Screen(
             }
         }
 
-    /**
-     * Back to what the sitting shows (a full wrap, or the end of the run). While a commit still waits for its new
-     * sitting the picture shown is the old channel's, so the commit's number goes back up over snow instead.
-     */
+    /** Back to what the sitting shows (the end of the run, or a flip that went nowhere). */
     fun drop() =
+        synchronized(this) {
+            choosing = null
+            committed = false
+            publish(shown)
+        }
+
+    /**
+     * A full wrap back to the channel a commit chose. While that commit still waits for its new sitting the picture
+     * shown is the old channel's, so the commit's number goes back up over snow instead. Once the sitting has written
+     * a state ([stale] is false, which also makes the kept [held] harmless) it is a plain [drop].
+     */
+    fun wrapBack() =
         synchronized(this) {
             val hold = held.takeIf { stale }
             choosing = hold
