@@ -17,12 +17,12 @@ addresses; the API is XML-first with JSON on request; and the user's token is no
 Plex's reference is [developer.plex.tv/pms](https://developer.plex.tv/pms/) (Plex Media Server API, with its
 "Authenticating with Plex" and "Talking to PMS" sections) and the Plex staff post
 [Authenticating with Plex](https://forums.plex.tv/t/authenticating-with-plex/609370). No call here comes from memory or
-from a third-party library. Every endpoint below is confirmed in those two pages on 2026-12-15, or is marked **to verify
-on a real server** and is not built until it is.
+from a third-party library. Every endpoint below was read in those two pages on 2026-12-15, or is marked **to verify
+on a real server** and is not built until it is. The pages are documentation, not a record of a real server's answers.
 
 ## Decision
 
-**1. Module.** `:data:plex` implements `MediaServer` and reuses `:data:net` (pinned client, scheme and probe helpers,
+**1. Module.** `:data:plex` implements `MediaServer` and reuses `:data:net`, which lives on `feat/emby` until Emby reaches main (pinned client, scheme and probe helpers,
 `KindRoutedMediaCalls`). No Plex SDK and no new HTTP stack (ADR-0005): Plex has no official Kotlin SDK, and the
 endpoints are few. JSON only (`Accept: application/json`), through kotlinx.serialization. Every request carries the
 documented client headers (`X-Plex-Client-Identifier`, `X-Plex-Product`, `X-Plex-Version`, `X-Plex-Platform`,
@@ -33,7 +33,7 @@ identifier is generated once per install and stored with the server record.
 `quickConnect` flow (`CodeIssued`, `Waiting`, `SignedIn`, `Expired`, `Denied`). `signIn` with a password returns a typed
 "not supported on Plex" error, and the Kids PIN recovery that needs a server password is off, as on Emby.
 - Create a PIN: `POST https://plex.tv/api/v2/pins` with `X-Plex-Client-Identifier` and `X-Plex-Product`. The answer's
-  `id` and `code` are kept. A TV has no browser, so the **4-character** PIN (no `strong=true`) is shown on screen and the
+  `id` and `code` are kept. A TV has no browser, so the **4-digit** PIN (the docs' term) (no `strong=true`) is shown on screen and the
   user enters it at `https://plex.tv/link/?pin=<code>` on a phone (the docs: "For 4-digit pins, you need to use the link
   page"). The `strong=true` PIN is for apps that open `https://app.plex.tv/auth#?clientID=...&code=...`; we do not use it.
 - Poll `GET https://plex.tv/api/v2/pins/<id>` about once a second (the docs' polling rate). A non-null `authToken` is
@@ -56,8 +56,9 @@ normal case); typing an address stays possible for a server reached directly, pr
   hostnames are plain HTTPS and chain to a public CA, so the system trust store works and no pin is needed (**to verify
   on a real server**). A relay connection is flagged so the UI can say so (default: allowed, shown as "relayed").
 - **Two tokens.** The user token goes to plex.tv only. The server's `accessToken` goes to that server only. A session
-  holds the server token; the user token is kept only to re-read `resources`. The cross-origin credential stripper in
-  `:data:net` already enforces "token only to its own host".
+  holds the server token; the user token is kept only to re-read `resources`. The server token may go only to the host of the connection chosen for that server (a `*.plex.direct` address, a
+  direct address, or Plex's relay host); the cross-origin credential stripper in `:data:net` drops it for any other host,
+  and its allow-list for Plex is exactly that chosen connection's origin.
 - If the account has several servers the user picks one (default: if exactly one is reachable, use it).
 
 **4. Libraries.** `GET /library/sections` lists sections; `type` is `movie` or `show` (others are skipped: music,
@@ -77,7 +78,8 @@ missing one never fails a page. Text is untrusted and goes through the same clea
 **6. Ratings and the Family Mode bands.** Plex's `contentRating` is the string the rating map reads, so no new map is
 written. The docs say a non-US rating is prefixed with a two-letter country code and a slash (`za/15`), and the existing
 `RatingMap` already reads `CC/…` prefixes (ADR-0028 rule 6), so the adapter passes `contentRating` through unchanged as
-`officialRating`; `PG`, `TV-14` and `gb/15` land in the same tiers as on Jellyfin and Emby. Unrated, blank and unknown
+`officialRating`; `PG`, `TV-14` and `gb/15` land in the same tiers as on Jellyfin and Emby. Plex sends lowercase prefixes; `RatingMap` upper-cases before it
+reads them, and #1497 pins lowercase vectors. Unrated, blank and unknown
 stay adult (fail upward, rule 3). A series' rating is the series' own `contentRating`, read through `seriesById` or
 the show listing (rule 4). Tags that drive the vetoes come from `Label`; genres from `Genre`. A Plex "content rating"
 the user set per library or per user (Plex's own restrictions) is applied server side and only narrows what we can see:
@@ -96,7 +98,7 @@ from the stream `key` and burn-in uses the `subtitles` argument (**to verify** i
 `stopEncoding` ends the transcode session by its `transcodeSessionId` (**to verify** the stop call: the docs list
 `/transcode/sessions` but not a stop path). URLs
 never carry a credential: the token rides in the header of the shared call factory (`KindRoutedMediaCalls`), as with
-Emby. Only HTTPS or the user's explicitly acknowledged cleartext address is used.
+Emby; the player's data source already uses that factory (ADR-0016), so no URL carries it. Only HTTPS or the user's explicitly acknowledged cleartext address is used.
 
 **8. Progress and watched state.** `reportStart` / `reportProgress` / `reportStopped` all call `PUT|GET /:/timeline` with
 `ratingKey`, `key`, `state` (`playing`, `paused`, `buffering`, `stopped`), `time` and `duration` in ms. The docs require a
