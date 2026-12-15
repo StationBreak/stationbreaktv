@@ -63,7 +63,7 @@ sealed interface TuneReport {
         val positionErrorMs: Long?,
         val fallback: String?,
         val lagMs: Long,
-        val route: String? = null,
+        val route: String?,
         val from: String? = null,
         val tracksMs: Long? = null,
         val skippedFrames: Long? = null,

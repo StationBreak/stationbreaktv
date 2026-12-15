@@ -34,7 +34,8 @@ class LiveChannelReportTest {
             r.at(2_000)
 
             // Tuned at 10:00 into the show; the picture came 2 s later, so it is 2 s behind the schedule.
-            val expected = TuneReport.Tune(TuneKind.Fresh, -1, 1_800, 2_000, 300, "seekMiss", lagMs = 2_000)
+            val expected =
+                TuneReport.Tune(TuneKind.Fresh, -1, 1_800, 2_000, 300, "seekMiss", lagMs = 2_000, route = null)
             assertEquals(listOf<TuneReport>(expected), r.reports)
         }
 
@@ -63,7 +64,7 @@ class LiveChannelReportTest {
             val tail = r.reports.drop(1)
             assertEquals(
                 listOf<TuneReport>(
-                    TuneReport.Tune(TuneKind.Prepared, 0, 250, 280, null, null, lagMs = 300),
+                    TuneReport.Tune(TuneKind.Prepared, 0, 250, 280, null, null, lagMs = 300, route = null),
                     TuneReport.Cut(gapMs = 300, resolveMs = 0, toFirstFrameMs = 250),
                 ),
                 tail,

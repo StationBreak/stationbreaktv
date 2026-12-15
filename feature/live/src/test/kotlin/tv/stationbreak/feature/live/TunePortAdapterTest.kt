@@ -316,22 +316,28 @@ class TunePortAdapterTest {
             assertEquals(straight.route, straight.from)
         }
 
+    private suspend fun TestScope.routeOf(source: MediaSource): String? {
+        val rig = Rig(this)
+        rig.answer(source)
+        rig.player.answerAt = Duration.ZERO
+        return (rig.port.tune(session, item, Duration.ZERO) as TuneOutcome.Playing).timings.route
+    }
+
     @Test
-    fun theRouteTheServerChoseIsCarriedInTheTimings() =
+    fun aDirectPlayTuneCarriesTheDirectRoute() =
         kotlinx.coroutines.test.runTest {
-            val cases =
-                listOf(
-                    playable to "direct",
-                    playable.copy(supportsDirectPlay = false) to "stream",
-                    playable.copy(supportsDirectPlay = false, supportsDirectStream = false) to "transcode",
-                )
-            for ((source, route) in cases) {
-                val rig = Rig(this)
-                rig.answer(source)
-                rig.player.answerAt = Duration.ZERO
-                val playing = rig.port.tune(session, item, Duration.ZERO) as TuneOutcome.Playing
-                assertEquals(route, playing.timings.route)
-            }
+            assertEquals("direct", routeOf(playable))
+        }
+
+    @Test
+    fun aDirectStreamTuneCarriesTheStreamRoute() =
+        kotlinx.coroutines.test.runTest { assertEquals("stream", routeOf(playable.copy(supportsDirectPlay = false))) }
+
+    @Test
+    fun aTranscodeTuneCarriesTheTranscodeRoute() =
+        kotlinx.coroutines.test.runTest {
+            val transcode = playable.copy(supportsDirectPlay = false, supportsDirectStream = false)
+            assertEquals("transcode", routeOf(transcode))
         }
 
     @Test
@@ -386,6 +392,12 @@ class TunePortAdapterTest {
                 "loadFailed:ERROR_CODE_IO_BAD_HTTP_STATUS_(HTTP_404)",
                 loadFailedTiming("ERROR_CODE_IO_BAD_HTTP_STATUS", 404),
             )
+        }
+
+    @Test
+    fun aLoadFailureNameHasNoWhitespaceOfAnyKind() =
+        kotlinx.coroutines.test.runTest {
+            assertEquals("loadFailed:A_B_C_D", loadFailedTiming("A\tB\nC \r\nD", null))
         }
 
     @Test
