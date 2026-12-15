@@ -40,11 +40,11 @@ to write only the 10 s clips. They are generated test media only: nothing here t
 
 ## A device run
 
-You need the **benchmark** APK, the device on adb, docker, curl and jq on the laptop, and the device on the same LAN.
+You need the **matrix** APK, the device on adb, docker, curl and jq on the laptop, and the device on the same LAN.
 
-Build the APK locally, from a commit whose CI run is fully green, with `./gradlew assembleGithubBenchmark`. CI does not
-assemble it (it is never published); `scripts/preflight.sh` does, so it at least compiles. Record the APK's `sha256sum`
-with the run, and install it with a plain `adb install` (its application ID is `tv.stationbreak.app.benchmark`).
+Build the APK locally, from a commit whose CI run is fully green, with `./gradlew assembleGithubMatrix`. CI does not
+assemble it (it is never published). Record the APK's `sha256sum`
+with the run, and install it with a plain `adb install` (its application ID is `tv.stationbreak.app.matrix`). The matrix app is its own install, with its own sign-in: a run never touches the benchmark app the family uses, so there is no sign-out of theirs and no uninstall of theirs.
 
 **The benchmark app is a test entry point.** Its `PlaybackTestActivity` is exported, so any app on the device can start
 it, and it plays with whatever account the app is signed in to. It refuses to run unless USB debugging is on (it logs
@@ -63,7 +63,7 @@ python3 -I scripts/playback-matrix/run.py plan --seed 1 --items scripts/playback
 python3 -I scripts/playback-matrix/run.py run -s SERIAL --plan scripts/playback-matrix/plan.json --section synthetic
 
 # 4. Remove the app, then the server (on the throwaway server there is no session worth revoking):
-adb -s SERIAL uninstall tv.stationbreak.app.benchmark
+adb -s SERIAL uninstall tv.stationbreak.app.matrix
 scripts/playback-matrix/temp-server.sh down
 
 # 5. Real items: put 8 to 10 of the owner's items into items.local.json under "real" (id, runtimeMs, and optionally
@@ -75,7 +75,7 @@ python3 -I scripts/playback-matrix/run.py run -s SERIAL --plan scripts/playback-
 
 #    Then uninstall it, and revoke its session on the owner's server: uninstalling deletes the token on the device,
 #    but the server keeps the session until its device entry is removed (Dashboard > Devices, "StationBreak").
-adb -s SERIAL uninstall tv.stationbreak.app.benchmark
+adb -s SERIAL uninstall tv.stationbreak.app.matrix
 
 # 6. Render (exits 1 and prints nothing if any value could leak a path, ID, address or key)
 python3 -I scripts/playback-matrix/render.py scripts/playback-matrix/results/*.jsonl > docs/compatibility/playback-matrix.md
@@ -134,7 +134,7 @@ python3 -I scripts/playback-matrix/run.py signout -s SERIAL [--force]
 
 ## Safety notes
 
-- **The benchmark app stays installed only for a run.** `adb uninstall tv.stationbreak.app.benchmark` after each run
+- **The matrix app stays installed only for a run.** `adb uninstall tv.stationbreak.app.matrix` after each run
   (the exported activity is not worth keeping). After a run against the owner's server, run `run.py signout` first
   (it revokes the token) and check the dashboard for a leftover device entry. Its launcher label is "StationBreak
   benchmark".

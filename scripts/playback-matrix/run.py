@@ -37,7 +37,7 @@ import sys
 import time
 from typing import NamedTuple, Optional
 
-APP_ID = "tv.stationbreak.app.benchmark"
+APP_ID = "tv.stationbreak.app.matrix"
 COMPONENT = f"{APP_ID}/tv.stationbreak.app.bench.PlaybackTestActivity"
 SETUP_COMPONENT = f"{APP_ID}/tv.stationbreak.app.bench.BenchSetupActivity"
 SERVER_ENV = "SB_MATRIX_SERVER"
