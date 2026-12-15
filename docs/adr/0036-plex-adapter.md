@@ -53,9 +53,11 @@ keeps only entries that are servers. `discover(input)` for Plex means "the accou
 normal case); typing an address stays possible for a server reached directly, probed by `GET /identity`
 (`machineIdentifier`, `version`, no auth). The server ID of `ServerInfo` is `machineIdentifier`.
 - Connection choice follows the docs: prefer connections marked local, then remote, and `relay` only as a last resort
-  (bandwidth is limited). Each candidate is probed with a credential-free `GET /identity` before it is stored; the `*.plex.direct`
+  (bandwidth is limited). Each candidate is probed with a credential-free `GET /identity` before it is stored, and the probe's `machineIdentifier`
+  must equal the `resources` entry's, else the connection is rejected before any token is sent (a typed address is
+  matched to a listed server by this same check only); the `*.plex.direct`
   hostnames are plain HTTPS and chain to a public CA, so the system trust store works and no pin is needed (**to verify
-  on a real server**). A local `http://` connection is used only when the user acknowledges cleartext for that address (decision 7: the user acknowledges cleartext for that exact address, as for Jellyfin; the answer is kept per address and
+  on a real server**). A local `http://` connection is used only when the user acknowledges cleartext for that address (the user acknowledges cleartext for that exact address, the existing rule of ADR-0005 and the port; the answer is kept per address and
   asked again if the address changes); otherwise the
   HTTPS `*.plex.direct` form of it is used. A relay connection is flagged so the UI can say so (default: allowed, shown as "relayed").
 - **Two tokens.** The user token goes to plex.tv only. The server's `accessToken` goes to that server only. A session
