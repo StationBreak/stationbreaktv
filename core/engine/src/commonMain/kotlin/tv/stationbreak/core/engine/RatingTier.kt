@@ -11,7 +11,11 @@ import tv.stationbreak.core.model.RuleSeries
  * Frozen, with its lists, under `KidHold.VERSION_NAME`.
  */
 enum class RatingTier {
-    /** A kid rating (level ALL or 7) plus made-for-kids evidence (`KidHold.isMadeForKids`), and no veto. */
+    /**
+     * A kid rating (level ALL or 7) plus made-for-kids evidence (`KidHold.isMadeForKids`: a kids genre or studio, the
+     * animated-family signal, a kids tag, or since `kid-hold-17` a TV-Y, TV-Y7 or TV-Y7-FV rating on its own), and no
+     * veto.
+     */
     Kids,
 
     /**
@@ -227,7 +231,12 @@ enum class RatingTier {
             series: RuleSeries?,
         ): Boolean = anyIn(goreTags, entry.foldedTags) || (series != null && anyIn(goreTags, series.foldedTags))
 
-        private fun familyVeto(
+        /**
+         * Whether the family veto ([FAMILY_VETO_TAGS], [FAMILY_VETO_GENRES]) holds for [entry] or its series. It sends
+         * a family title to [Teen], and it cancels a children's rating as the only kid evidence (#1440, the Horror cap
+         * and the violence-heavy tags with it): such a title falls to that path instead of the kids tier.
+         */
+        internal fun familyVeto(
             entry: RuleItem,
             series: RuleSeries?,
         ): Boolean =

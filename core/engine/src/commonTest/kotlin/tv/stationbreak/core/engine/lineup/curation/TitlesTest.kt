@@ -228,10 +228,22 @@ class TitlesTest {
         }
     }
 
-    // The fold is ASCII case only: a differently spaced or longer tag is another tag.
+    // #1088: a no-break space or a doubled space does not hide the tag.
+    @Test
+    fun aNoisySpellingOfTheTagStillVetoesTheSignalAndTheKidEvidence() {
+        for (tag in listOf("adult\u00A0animation", "adult  animation", " Adult\u2009Animation ")) {
+            val film = movie(idOf(1), rating = "TV-Y", genres = listOf("kids"), tags = listOf(tag))
+            val title = titlesOf(listOf(film)).getValue(idOf(1))
+            assertTrue(title.hasAdultAnimationTag(), tag)
+            assertFalse(title.hasKidSignal(listOf("kids")), tag)
+            assertFalse(title.hasKidEvidence(), tag)
+        }
+    }
+
+    // The fold is ASCII case only: a longer or dashed tag is another tag.
     @Test
     fun onlyTheExactFoldedTagVetoesTheSignal() {
-        for (tag in listOf("adult  animation", "adult animations", "adult-animation", "animation")) {
+        for (tag in listOf("adult animations", "adult-animation", "animation")) {
             val film = movie(idOf(1), rating = "PG", genres = listOf("kids"), tags = listOf(tag))
             assertTrue(titlesOf(listOf(film)).getValue(idOf(1)).hasKidSignal(listOf("kids")), tag)
         }

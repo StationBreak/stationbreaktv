@@ -135,7 +135,7 @@ class CatalogV3Test {
 
     @Test
     fun theHalfHourChannelsKeepTheirRuntimeCeilings() {
-        assertEquals(35, recipe("laugh-track").filters?.maxRuntimeMinutes)
+        assertEquals(50, recipe("laugh-track").filters?.maxRuntimeMinutes)
         assertEquals(45, recipe("satire-desk").filters?.maxRuntimeMinutes)
     }
 
@@ -152,19 +152,37 @@ class CatalogV3Test {
         }
     }
 
+    // Catalog 46 (#1297): a 45 to 50 minute sitcom two-parter stays on Laugh Track; an hour-long show does not.
+    @Test
+    fun laughTrackAirsSitcomTwoPartersUpTo50MinutesAndNoLonger() {
+        val rules = RecipeResolver.resolve(recipe("laugh-track"), SERVER, 0, NO_NAMES, NO_LIBRARY)
+        val settings = rules.toSchedulerSettings()
+        for (minutes in listOf(22L, 35L, 45L, 48L, 50L)) {
+            assertTrue(settings.isAirable(minutes * MS_PER_MINUTE, ScheduleItemKind.Episode), "$minutes min airs")
+        }
+        for (minutes in listOf(51L, 60L, 81L)) {
+            assertFalse(settings.isAirable(minutes * MS_PER_MINUTE, ScheduleItemKind.Episode), "$minutes min stays out")
+        }
+    }
+
     @Test
     fun theFormatPromisesAreWhereTheyShouldBe() {
         val matinee = recipe("rainy-day-matinee")
         assertNull(matinee.theme?.format, "no format bonus: it would out-home the Popcorn and Toons channels (#1002)")
         assertEquals(FilterKind.Movie, matinee.filters?.kind)
-        for (key in listOf("laugh-track", "satire-desk")) {
+        for (key in listOf("laugh-track", "satire-desk", "homeroom")) {
             val r = recipe(key)
             assertEquals(FormatPromise.ShortSeries, r.theme?.format, key)
             assertEquals(FilterKind.Episode, r.filters?.kind, key)
             assertTrue("Animation" in r.filters?.notGenres.orEmpty(), key)
         }
+        // Sunday Funnies (#1439) is the animated one: it reads Animation as its source and keeps it, with Comedy.
+        val funnies = recipe("sunday-funnies")
+        assertEquals(FormatPromise.ShortSeries, funnies.theme?.format)
+        assertEquals(FilterKind.Episode, funnies.filters?.kind)
+        assertEquals(listOf(Source.Genre("Animation")), funnies.sources)
         val promised = v3.filter { it.theme?.format != null }.map { it.key }.toSet()
-        assertEquals(setOf("laugh-track", "satire-desk"), promised)
+        assertEquals(setOf("laugh-track", "satire-desk", "homeroom", "sunday-funnies"), promised)
     }
 
     @Test
@@ -418,7 +436,7 @@ class CatalogV3Test {
         val NEW_SINCE_2 =
             NEW_YOUNG_AT_8 + "couch-premiere" + "banners-and-battlements" + "ink-and-paint" + "wrong-side" +
                 "smoke-filled-room" + "short-stack" + "out-and-about" + "festival-circuit" +
-                "wild-hours" + "fjord-and-fog" + "fireside"
+                "wild-hours" + "fjord-and-fog" + "fireside" + "sunday-funnies"
 
         // Catalog 26 (#1021), 28 (#1024): `Short` and `Indie` are IMDb / TVDb genres, not TMDB ones; only Short Stack
         // and Festival Circuit read them.

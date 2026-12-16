@@ -8,7 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The vector files of the hold versions before `kid-hold-16` are frozen byte for byte (#987, #1124, #1128, #1006): a
+ * The vector files of the hold versions before `kid-hold-17` are frozen byte for byte (#987, #1124, #1128, #1006): a
  * later version adds a delta file and names the rows it supersedes, it never edits an earlier file.
  */
 class FrozenHoldVectorsTest {
@@ -38,6 +38,7 @@ class FrozenHoldVectorsTest {
                 "kid-hold-13.json" to "780ad090ace146f2729fda6fbb374924dc791e7205a1632660d47848a3a666cf",
                 "kid-hold-14.json" to "4e6dc1983755d7a745363863686d9944934db0706e804467c3309e375f337617",
                 "kid-hold-15.json" to "2b891520e1f210bbd9b28cc14de1ac4a43f97301b67c86f35ac4c70dc36048be",
+                "kid-hold-16.json" to "4cbc078c63451559177c76d94437c6840dc75b431f4484ed26c44524184f0080",
                 "grown-up-hold-9.json" to "34af6084afa59a62264f0b53cb3f6f26f5a21719484251461cb5563f98154fbd",
             )
     }

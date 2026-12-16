@@ -25,7 +25,18 @@ class TuneReportWarmTest {
     private val swapped = WarmUse(warm = true, reason = WarmReason.None, ageMs = 1_500, readyMs = 40)
     private val cold = WarmUse(warm = false, reason = WarmReason.WrongDirection, ageMs = 0, readyMs = 0)
 
-    private fun tune(warm: WarmUse?) = TuneReport.Tune(TuneKind.Neighbour, 0, 250, 280, null, null, 0, warm = warm)
+    private fun tune(warm: WarmUse?) =
+        TuneReport.Tune(
+            kind = TuneKind.Neighbour,
+            resolveMs = 0,
+            firstFrameMs = 250,
+            playingMs = 280,
+            positionErrorMs = null,
+            fallback = null,
+            lagMs = 0,
+            route = null,
+            warm = warm,
+        )
 
     private fun flip(warm: WarmUse?) = TuneReport.Flip(300, 320, 200, 320, "playing", "direct", null, warm = warm)
 

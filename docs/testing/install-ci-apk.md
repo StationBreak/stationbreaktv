@@ -13,6 +13,7 @@ CI uploads these device-facing APKs ([CONTRIBUTING.md](../../CONTRIBUTING.md#ci-
 | `stationbreak-github-debug-pr<N>-<shortsha>.apk` | Pull request `<N>`, at commit `<shortsha>` | 7 days | `tv.stationbreak.app.debug` |
 | `stationbreak-github-debug-main-<shortsha>.apk` | A push to `main` | 30 days | `tv.stationbreak.app.debug` |
 | `stationbreak-github-benchmark-main-<shortsha>.apk` | A push to `main`. Release code, not debuggable, for timing runs | 30 days | `tv.stationbreak.app.benchmark` |
+| `stationbreak-github-matrix-main-<shortsha>.apk` | A push to `main`. The benchmark code under its own ID, for the playback matrix (#1454) | 30 days | `tv.stationbreak.app.matrix` |
 
 - Install only from a run whose conclusion is **success**. A red run has no APK, but a green attempt followed by a red
   re-run keeps the first attempt's APK.

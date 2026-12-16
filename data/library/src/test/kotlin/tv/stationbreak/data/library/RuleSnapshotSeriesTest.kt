@@ -307,6 +307,19 @@ class RuleSnapshotSeriesTest {
             assertEquals(mapOf(canon(show) to held(show, "PG").copy(name = "Show A")), seriesAt(start + 1))
         }
 
+    // #288: a dashed, upper-case series ID from the server is stored canonical, on the series and on its episodes.
+    @Test
+    fun aDashedUpperCaseSeriesIdIsStoredCanonicalAndLookedUpByTheCanonicalIdAlone() =
+        runBlocking {
+            open()
+            val upper = dashedUpper(hexId(show))
+            repository.put(ALICE, RULE_LIBRARY, episodeOf(1, null).copy(seriesId = ItemId(upper)))
+            repository.putSeries(ALICE, RULE_LIBRARY, series(upper, "PG", name = "Show A"))
+
+            assertEquals(listOf(hexId(show)), repository.currentSeries(ALICE).map { it.seriesId })
+            assertEquals(mapOf(canon(show) to held(show, "PG").copy(name = "Show A")), seriesAt(start + 1))
+        }
+
     @Test
     fun theSeriesAreInCanonicalIdOrderWithOneEntryEach() =
         runBlocking {

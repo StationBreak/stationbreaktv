@@ -3,7 +3,6 @@ package tv.stationbreak.core.domain.lineup
 
 import tv.stationbreak.core.domain.DayStore
 import tv.stationbreak.core.domain.LibraryAccount
-import tv.stationbreak.core.domain.StoredBytes
 import java.util.concurrent.ConcurrentHashMap
 
 /** A [DayStore] in memory, with faults to switch on. */

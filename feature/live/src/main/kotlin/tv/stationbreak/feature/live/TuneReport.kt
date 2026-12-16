@@ -63,7 +63,7 @@ sealed interface TuneReport {
         val positionErrorMs: Long?,
         val fallback: String?,
         val lagMs: Long,
-        val route: String? = null,
+        val route: String?,
         val from: String? = null,
         val tracksMs: Long? = null,
         val skippedFrames: Long? = null,
@@ -137,6 +137,13 @@ sealed interface TuneReport {
         val error: String,
     ) : TuneReport {
         override fun line() = "sitting failed error=$error"
+    }
+
+    /** A background encode stop threw: [error] is the exception's class name, never its message (#393). */
+    data class EncodeStopFailed(
+        val error: String,
+    ) : TuneReport {
+        override fun line() = "encode stop failed error=$error"
     }
 
     /**

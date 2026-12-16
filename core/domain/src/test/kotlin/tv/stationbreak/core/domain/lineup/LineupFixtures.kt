@@ -228,6 +228,9 @@ internal class CountingLibrary(
 
     /** The size of each `currentIds` read, in the order they started. */
     val currentIdsSizes: MutableList<Int> = java.util.Collections.synchronizedList(mutableListOf())
+
+    /** The ids each `currentIds` read asked about, in the order they started. */
+    val currentIdsReads: MutableList<Set<CanonicalId>> = java.util.Collections.synchronizedList(mutableListOf())
     var scheduleItemsOfCalls = 0
 
     /** Run after each `ruleSnapshot` read returns: a test lands a sync while a read is in flight. */
@@ -307,6 +310,7 @@ internal class CountingLibrary(
         currentIdsCallCount.incrementAndGet()
         currentIdsAskedCount.addAndGet(ids.size)
         currentIdsSizes += ids.size
+        currentIdsReads += ids
         beforeCurrentIds()
         currentIdsLatency(ids.size)
         return delegate.currentIds(account, ids).also { afterCurrentIds(ids.size) }

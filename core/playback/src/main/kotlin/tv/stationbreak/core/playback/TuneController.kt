@@ -30,6 +30,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
+import tv.stationbreak.core.domain.logName
 import tv.stationbreak.core.domain.tracks.TrackPreferences
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.MediaSourceId
@@ -250,6 +251,8 @@ class TuneController(
     watchScope: CoroutineScope? = null,
     private val warm: WarmConfig = WarmConfig(),
     private val warmSwitches: WarmSwitches = WarmSwitches.None,
+    /** Told the exception's class name (never its message) when a background encode stop failed (#393). */
+    private val onStopFailed: (errorClass: String) -> Unit = {},
     private val clock: () -> Long,
 ) {
     private val ownsScope = watchScope == null
@@ -289,8 +292,8 @@ class TuneController(
 
     /**
      * Runs the encode stops, apart from the watch scope. Never cancelled: a stop ends by itself and [close] awaits its
-     * children. It borrows only the dispatcher of the watch scope (so a test's virtual time covers it), or
-     * Dispatchers.Default when the controller made its own scope.
+     * children (up to its cap). It borrows only the dispatcher of the watch scope (so a test's virtual time covers
+     * it), or Dispatchers.Default when the controller made its own scope.
      */
     private val stopScope =
         CoroutineScope(SupervisorJob() + (scope.coroutineContext[ContinuationInterceptor] ?: EmptyCoroutineContext))
@@ -314,8 +317,8 @@ class TuneController(
         }
         // Taken, or still held for another item. A tune with nothing primed must not touch the player.
         val forget = ready != null || opening.get() != null
-        if (ready != null) discard(session, ready)
-        dropOpening(session)
+        if (ready != null) discard(ready)
+        dropOpening()
         if (forget) player.dropPrime()
         return tuneWith(session, item, start, Ask(choice, preferences), null)
     }
@@ -334,7 +337,7 @@ class TuneController(
     ) {
         if (closed.get() || opening.get() != null || inFlight.get() != null) return
         val prepared = preResolve(session, item, Duration.ZERO, preferences, choice)
-        if (prepared == null || !keepOpening(prepared)) discardOpening(session, prepared)
+        if (prepared == null || !keepOpening(prepared)) discardOpening(prepared)
     }
 
     /** Holds [prepared] and starts the player on it. False when it must be discarded instead. */
@@ -348,11 +351,8 @@ class TuneController(
         return usable
     }
 
-    private fun discardOpening(
-        session: Session,
-        prepared: Prepared?,
-    ) {
-        if (prepared != null) discard(session, prepared)
+    private fun discardOpening(prepared: Prepared?) {
+        if (prepared != null) discard(prepared)
     }
 
     /** The held opening prime when it is [item]; null, and the prime stays held, when it is another item or none. */
@@ -362,9 +362,9 @@ class TuneController(
         return if (matches) held else null
     }
 
-    /** Drops a held opening prime, ending its encode. */
-    private fun dropOpening(session: Session) {
-        opening.getAndSet(null)?.let { discard(session, it) }
+    /** Drops a held opening prime. */
+    private fun dropOpening() {
+        opening.getAndSet(null)?.let { discard(it) }
     }
 
     /** What one tune asks of the tracks: the viewer's [choice], and the carried [preferences] beneath it. */
@@ -436,7 +436,7 @@ class TuneController(
         if (prepared != null) {
             outstanding.add(prepared)
             // Added before this check and close() sets the flag before it reads the set: one of the two sees the other.
-            if (closed.get()) discard(session, prepared)
+            if (closed.get()) discard(prepared)
         }
         return prepared?.takeUnless { closed.get() }
     }
@@ -574,17 +574,12 @@ class TuneController(
     }
 
     /**
-     * Gives up [prepared]: ends its server encode if it has one. Idempotent. A handle already passed to [tune] is gone,
-     * so this does nothing for it.
+     * Gives up [prepared]. Idempotent. A handle already passed to [tune] is gone, so this does nothing for it. A
+     * pre-resolve is one PlaybackInfo call and starts no encode, so nothing is stopped on the server: the stop would
+     * only answer 404 (#389).
      */
-    fun discard(
-        session: Session,
-        prepared: Prepared,
-    ) {
-        if (outstanding.remove(prepared)) {
-            dropHeld(prepared)
-            stopEncode(session, prepared.resolved)
-        }
+    fun discard(prepared: Prepared) {
+        if (outstanding.remove(prepared)) dropHeld(prepared)
     }
 
     /**
@@ -703,23 +698,26 @@ class TuneController(
      * Ends the controller for good: what [stop] does, but it runs to the end even when the caller's scope is already
      * cancelled, and every [tune] after it returns [TuneResult.Stopped] without playing. A host calls it when it is
      * done (a screen closing), so a scope that is cancelled after [TuneResult.Played] still stops the player and the
-     * server's encode (ADR-0016, 5). It returns only when every encode stop still running in the background has
-     * finished, so none is left running when the screen closes. It does not release the player: the host that created
+     * server's encode (ADR-0016, 5). It waits for the encode stops still running in the background, but for at most
+     * [CLOSE_STOP_WAIT]: with an unreachable server the screen must not hang on them, and the server's idle reaper
+     * ends what is left. It does not release the player: the host that created
      * it does, and only after this returns (close, then release), so the stop it makes is never sent to a released
      * player.
      */
     suspend fun close(session: Session) {
         closed.set(true)
         withContext(NonCancellable) {
-            outstanding.toList().forEach { discard(session, it) }
+            outstanding.toList().forEach { discard(it) }
             stop(session)
-            // Every encode stop issued in the background is done before this returns (ADR-0016, 5).
-            while (true) {
-                val waiting =
-                    stopScope.coroutineContext.job.children
-                        .toList()
-                if (waiting.isEmpty()) break
-                waiting.joinAll()
+            // The encode stops issued in the background are done before this returns (ADR-0016, 5), or the cap is up.
+            withTimeoutOrNull(CLOSE_STOP_WAIT) {
+                while (true) {
+                    val waiting =
+                        stopScope.coroutineContext.job.children
+                            .toList()
+                    if (waiting.isEmpty()) break
+                    waiting.joinAll()
+                }
             }
             if (ownsScope) scope.cancel()
         }
@@ -1303,13 +1301,15 @@ class TuneController(
             } catch (
                 @Suppress("SwallowedException") e: Exception,
             ) {
-                // Nothing more can be done for an encode the server would not stop.
+                // Nothing more can be done for an encode the server would not stop: it is only counted (#393).
+                onStopFailed(e.javaClass.logName().ifEmpty { UNEXPECTED })
             }
         }
     }
 
     private companion object {
         const val NO_TIME = Long.MIN_VALUE
+        val CLOSE_STOP_WAIT = 3.seconds
         val PLAYING_TIMEOUT = 20.seconds
         val COLD_PLAYING_TIMEOUT = 45.seconds
         val FIRST_FRAME_WAIT = 2.seconds

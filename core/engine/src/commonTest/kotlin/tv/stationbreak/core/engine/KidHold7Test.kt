@@ -75,12 +75,12 @@ class KidHold7Test {
         for (name in listOf("TV Tokyo", "TV Tokyo Corporation", "TVTokyo", "TV-Tokyo", "tv tokyo", "TV TOKYO")) {
             assertFalse(studioKey2(name) in keys, name)
             assertFalse(
-                KidHold.isMadeForKids(movie(idOf(1), rating = "TV-Y7", studios = listOf(name)), null),
+                KidHold.isMadeForKids(movie(idOf(1), rating = "TV-PG", studios = listOf(name)), null),
                 name,
             )
         }
         assertFalse(KidHold.KID_STUDIOS.any { it.contains("Tokyo", ignoreCase = true) })
-        assertEquals(RatingTier.Family, tier("TV-Y7", studios = listOf("TV Tokyo")))
+        assertEquals(RatingTier.Family, tier("TV-PG", studios = listOf("TV Tokyo")))
     }
 
     // --- #990: the bump-to-family list ---

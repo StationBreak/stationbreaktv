@@ -15,6 +15,8 @@ object ProUnlockPolicy {
             ("debug" to "github") to true,
             ("benchmark" to "amazon") to true,
             ("benchmark" to "github") to true,
+            ("matrix" to "amazon") to true,
+            ("matrix" to "github") to true,
             ("release" to "amazon") to false,
             ("release" to "github") to true,
         )

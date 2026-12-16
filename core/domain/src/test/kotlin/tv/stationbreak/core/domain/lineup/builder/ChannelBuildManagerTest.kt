@@ -585,7 +585,7 @@ class ChannelBuildManagerTest {
             seed()
             val broken =
                 LineupService(
-                    object : tv.stationbreak.core.domain.LineupStore by store {
+                    object : tv.stationbreak.core.domain.lineup.LineupStore by store {
                         override suspend fun load(account: tv.stationbreak.core.domain.LibraryAccount) = error("boom")
                     },
                     library,
@@ -614,7 +614,7 @@ class ChannelBuildManagerTest {
         runBlocking<Unit> {
             val broken =
                 LineupService(
-                    object : tv.stationbreak.core.domain.LineupStore by store {
+                    object : tv.stationbreak.core.domain.lineup.LineupStore by store {
                         override suspend fun load(account: tv.stationbreak.core.domain.LibraryAccount) = error("boom")
                     },
                     library,

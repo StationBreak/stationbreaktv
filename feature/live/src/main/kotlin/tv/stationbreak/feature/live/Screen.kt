@@ -40,6 +40,7 @@ internal class Screen(
 
     // After a commit the old picture is gone (the tuner stops) until the new sitting writes its first state.
     private var stale = false
+    private var held: LiveState.Choosing? = null
     private var handedOver = false
     private var playing: Playing? = null
     private val infoOut = MutableStateFlow<LiveInfo?>(null)
@@ -82,6 +83,11 @@ internal class Screen(
                 if (handedOver) {
                     stale = false
                     handedOver = false
+                    // A hold put back by [drop] ends with the first state the new sitting writes.
+                    if (committed) {
+                        choosing = null
+                        committed = false
+                    }
                 }
                 if (choosing == null) publish(next)
             }
@@ -218,6 +224,7 @@ internal class Screen(
         synchronized(this) {
             choosing = state
             committed = true
+            held = state
             infoOut.value = null
             stale = true
             handedOver = false
@@ -234,11 +241,24 @@ internal class Screen(
             }
         }
 
-    /** Back to what the sitting shows (a full wrap, or the end of the run). */
+    /** Back to what the sitting shows (the end of the run, or a flip that went nowhere). */
     fun drop() =
         synchronized(this) {
             choosing = null
             committed = false
             publish(shown)
+        }
+
+    /**
+     * A full wrap back to the channel a commit chose. While that commit still waits for its new sitting the picture
+     * shown is the old channel's, so the commit's number goes back up over snow instead. Once the sitting has written
+     * a state ([stale] is false, which also makes the kept [held] harmless) it is a plain [drop].
+     */
+    fun wrapBack() =
+        synchronized(this) {
+            val hold = held.takeIf { stale }
+            choosing = hold
+            committed = hold != null
+            publish(hold ?: shown)
         }
 }

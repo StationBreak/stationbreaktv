@@ -9,9 +9,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import tv.stationbreak.core.domain.LibraryAccount
-import tv.stationbreak.core.domain.LineupStore
-import tv.stationbreak.core.domain.MoveMarkerClock
-import tv.stationbreak.core.domain.StoredBytes
+import tv.stationbreak.core.domain.lineup.LineupStore
+import tv.stationbreak.core.domain.lineup.MoveMarkerClock
+import tv.stationbreak.core.domain.lineup.StoredBytes
 import tv.stationbreak.core.model.CanonicalId
 import java.io.File
 import java.io.IOException

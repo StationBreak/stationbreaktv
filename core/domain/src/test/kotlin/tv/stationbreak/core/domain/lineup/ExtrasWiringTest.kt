@@ -373,7 +373,7 @@ class ExtrasWiringTest {
 
     private class CopyStore(
         val inner: InMemoryLineupStore = InMemoryLineupStore(),
-    ) : tv.stationbreak.core.domain.LineupStore by inner {
+    ) : tv.stationbreak.core.domain.lineup.LineupStore by inner {
         val calls = mutableListOf<String>()
         var failCopy = false
 

@@ -58,7 +58,8 @@ internal object SeatHousehold {
         val sourced = recipe.sources.filterIsInstance<Source.Genre>().map { it.name }
         val genres = sourced + recipe.filters?.genres.orEmpty()
         val kids = recipe.kidSafe
-        // kid-hold-6 (ADR-0028): a TV-Y rating alone is family, so a kid shelf carries a kids tag as its evidence.
+        // A kid shelf carries a kids tag: a TV-Y rating is evidence on its own (kid-hold-17), but a Horror genre or
+        // violence tag caps that and not the tag.
         val kidsTag = if (kids) listOf("kids") else emptyList()
         val tags = recipe.sources.filterIsInstance<Source.Tag>().map { it.name } + kidsTag
         val studios = recipe.sources.filterIsInstance<Source.Studio>().map { it.name }

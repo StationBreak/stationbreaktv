@@ -522,7 +522,7 @@ or 4. The consequences, plainly:
   leaves the `-to` backups behind (a downgraded build's `forget` does not know their names). Restoring a `-to` backup by
   hand is possible and can be stale.
 - **What a reset costs:** every starter renumber, hide and switch-on is lost; only custom channels are kept. A reset
-  returns `Saved.Unavailable`, and changes nothing, when the library cannot be read.
+  returns `ResetSaved.Unavailable`, and changes nothing, when the library cannot be read.
 
 **Determinism.** The mark is stored, so an identical lineup file, selection and library still give identical homes and
 days (ADR-0002). The mark is not a day input: it changes no on-set by itself, so it never discards built days, and the

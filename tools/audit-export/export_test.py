@@ -315,6 +315,14 @@ class HostileServerTest(unittest.TestCase):
         row = acceptance.held_row({"Id": "x", "Type": "Movie", "Name": name}, "l", acceptance.Counts())
         self.assertEqual("a" * (acceptance.MAX_TEXT - 1), row["name"])
 
+    def test_aDashedUpperCaseSeriesIdIsWrittenCanonicalAsTheAppStoresIt(self):
+        dashed = "0123ABCD-4567-89EF-0123-456789ABCDEF"
+        canonical = "0123abcd456789ef0123456789abcdef"
+        episode = acceptance.held_row({"Id": "x", "Type": "Episode", "SeriesId": dashed}, "l", acceptance.Counts())
+        series = acceptance.series_row({"Id": dashed, "Name": "S"}, acceptance.Counts())
+        self.assertEqual(canonical, episode["seriesId"])
+        self.assertEqual(canonical, series["seriesId"])
+
 
 class EnvironmentTest(unittest.TestCase):
     def test_theServerAndTheKeyComeFromTheEnvironmentOnly(self):

@@ -4,6 +4,7 @@ package tv.stationbreak.data.library
 import androidx.room.Dao
 import androidx.room.Transaction
 import tv.stationbreak.core.model.CanonicalId
+import tv.stationbreak.core.model.canonicalIdText
 import java.util.TreeSet
 
 /**
@@ -248,18 +249,18 @@ internal abstract class CacheTransactionDao(
         return SeriesWrite(PageWrite(plan.toInsert.size, plan.toUpdate.size, plan.unchanged), moves)
     }
 
-    // D8: whether an episode of a library outside [adding] (held ones included) names one of [seriesIds], under any
-    // of the spellings it may be stored as (idSpellings), bound in chunks that keep the statement under the limit.
+    // D8: whether an episode of a library outside [adding] (held ones included) names one of [seriesIds], by its
+    // stored (canonical) ID, bound in chunks that keep the statement under the limit.
     private suspend fun namedOutside(
         server: String,
         user: String,
         seriesIds: List<String>,
         adding: Set<String>,
     ): Boolean {
-        val spellings = seriesIds.flatMap { idSpellings(it) }.distinct()
+        val keys = seriesIds.map(::canonicalIdText).distinct()
         val outside = adding.toList()
-        val size = (LibraryDao.MAX_VARIABLES - outside.size).coerceAtLeast(MAX_SPELLINGS)
-        for (chunk in spellings.chunked(size)) if (library.seriesNamedOutside(server, user, chunk, outside)) return true
+        val size = (LibraryDao.MAX_VARIABLES - outside.size).coerceAtLeast(1)
+        for (chunk in keys.chunked(size)) if (library.seriesNamedOutside(server, user, chunk, outside)) return true
         return false
     }
 
@@ -366,7 +367,7 @@ internal abstract class CacheTransactionDao(
         memberIds: List<String>,
         stamp: Long,
     ): Int {
-        // Items and series are stored as the server sent their IDs, members in canonical form (Vimes M1).
+        // Items are stored as the server sent their IDs, series and members in canonical form (Vimes M1, #288).
         val canonical = memberIds.mapNotNull { CanonicalId.parseOrNull(it)?.value }.distinct()
         var ended = 0
         for (chunk in canonical.chunked(LibraryDao.MAX_VARIABLES)) {
@@ -787,7 +788,7 @@ internal abstract class CacheTransactionDao(
             val seriesIds = TreeSet<String>()
             for (row in items) {
                 val seriesId = row.seriesId
-                if (row.kind == EPISODE_KIND && seriesId != null) seriesIds.addAll(idSpellings(seriesId))
+                if (row.kind == EPISODE_KIND && seriesId != null) seriesIds.add(canonicalIdText(seriesId))
             }
             trace?.invoke("series")
             val heldSeries = series.heldAsOf(serverId, userId, cutoffMs, seriesIds.toList(), strings)

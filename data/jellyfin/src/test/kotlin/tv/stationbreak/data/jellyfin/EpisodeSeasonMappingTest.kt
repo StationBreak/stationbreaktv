@@ -45,6 +45,15 @@ class EpisodeSeasonMappingTest {
         assertEquals(ItemId("series1"), item.seriesId)
     }
 
+    // #288: the series an episode names is stored in canonical form, as the series row itself is.
+    @Test
+    fun anEpisodesDashedUpperCaseSeriesIdIsCanonical() {
+        val dashed = "0123ABCD-4567-89EF-0123-456789ABCDEF"
+        val item = one("""{"Id":"e1","Name":"Pilot","Type":"Episode","SeriesId":"$dashed"}""")
+
+        assertEquals(ItemId("0123abcd456789ef0123456789abcdef"), item.seriesId)
+    }
+
     @Test
     fun anEpisodesSeriesNameMapsToTheItemsSeriesName() {
         val item = one("""{"Id":"e1","Name":"Pilot","Type":"Episode","SeriesId":"series1","SeriesName":"Test Show"}""")

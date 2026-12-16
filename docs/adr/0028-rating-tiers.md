@@ -8,7 +8,8 @@
 - **Amended by:** [ADR-0029](0029-tier-moves-up.md) (`kid-hold-7`: moves up only, lists); the addendum of 2026-11-22
   (`kid-hold-8`: the Explicit tier, tiers on the young bands, #1078; `kid-hold-9`: input-noise tidy, #1088); the
   addendum of 2026-12-01 (`grown-up-hold-16`: every app ceiling reads the series rating); the addendum of 2026-12-12
-  (`kid-hold-16` / `grown-up-hold-17`: bare adult-only names and more Explicit spellings, #1391)
+  (`kid-hold-16` / `grown-up-hold-17`: bare adult-only names and more Explicit spellings, #1391); the addendum of
+  2026-12-13 (`kid-hold-17` / `grown-up-hold-18`: a children's rating is evidence again, #1440, reversing #576)
 - **Amends:** [ADR-0019](0019-kid-hold.md) (the kid hold: `kid-hold-6`), [ADR-0020](0020-grown-up-hold.md) (the grown-up
   hold: `grown-up-hold-5`)
 - **Builds on:** [ADR-0002](0002-determinism-scope.md) §2 as amended by ADR-0019 §8 (app-version limits only narrow)
@@ -523,3 +524,31 @@ curation version moves, and the `CeilingOracle` is not touched.
 - **Versions.** `kid-hold-16` and `grown-up-hold-17`, so every stored day is rebuilt once. Vectors: `kid-hold-16.json`, a
   delta (`kid-hold-15.json` is now pinned by `FrozenHoldVectorsTest`). It supersedes the `R18`, `R18+` and `X18+`
   `ratingMap` rows of earlier files (level 7, were unknown), and the checker holds those files to the new answer.
+
+## Addendum 2026-12-13 (13): a children's rating is made-for-kids evidence again, `kid-hold-17` / `grown-up-hold-18` ([#1440](https://github.com/StationBreak/stationbreaktv/issues/1440))
+
+Owner decision of 2026-12-13 (Phil, rule B of #1440). It **reverses** two statements above: Decision 1 ("A children's
+rating is no longer evidence on its own: the 'TV-Y alone' tweak in #576 was not approved, so a TV-Y show with no other
+evidence is family") and the alternative "Count TV-Y alone as kid evidence. Not approved by the owner (#576)".
+[#576](https://github.com/StationBreak/stationbreaktv/issues/576) is closed, and its outcome stands as the history
+here. The reason: content legal for tots must not home above 100 and be locked out of family mode, which shows
+channels 1 to 99 only.
+
+- **Evidence.** A decisive rating ([`RatingTier.decisiveLevel`], so the series rating for an episode of a rated series)
+  of `TV-Y`, `TV-Y7` or `TV-Y7-FV`, after the input tidy and `RatingLadder.normalise`, is made-for-kids evidence on its
+  own (`KidHold.isMadeForKids`). A title with it and no veto is Kids tier. `G`, `TV-G` and `Approved` are not evidence:
+  they share the ladder tier of `TV-Y`, but a general-audience film is not made for children.
+- **Veto.** A title tagged `adult animation` on the item or its series has no rating evidence: conflicting metadata
+  fails toward adult. It cancels the rating evidence only; a kids genre or a kid studio still counts.
+- **Horror cap.** The family veto (the Horror genre, or a violence-heavy tag of `FAMILY_VETO_TAGS`) on the item or its
+  series also cancels the rating evidence. A title whose only kid evidence is its rating then takes the path it had
+  before, the family veto, and is **Teen**, so it never reaches the Tots band (33 and below). Other evidence is not
+  capped: a title with a kids genre or a kid studio stays Kids with a Horror genre, as under `kid-hold-7`. The issue
+  named the Horror genre; the violence-heavy tags are included because the veto is one rule, and a children's rating
+  with a tag such as `mass murder` is conflicting metadata too. (Reversible: drop `familyVeto` for a genre-only test.)
+- **Grown-up hold.** A grown-up pool drops every Kids-tier title (`GrownUpHold.dropsFromGrownUp`), so it now drops a
+  title with only a children's rating: that is why `grown-up-hold-18` moves with `kid-hold-17`.
+- **Versions.** `kid-hold-17` and `grown-up-hold-18`, starter catalog 42 (no recipe change), so every stored day is
+  rebuilt once. Vectors: `kid-hold-17.json`, a delta (`kid-hold-16.json` is now pinned by `FrozenHoldVectorsTest`). It
+  supersedes the tier rows `TV-Y alone is not kid evidence` (`kid-hold-6.json`) and `TV-Y7 film from TV Tokyo alone`
+  (`kid-hold-7.json`), which are kids now, and the checker holds those files to the new answer.
