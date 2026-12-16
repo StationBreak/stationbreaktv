@@ -4,6 +4,7 @@ plugins {
     id("stationbreak.jvm-lib")
     // The Plex adapter's licenses are checked from the first PR, as for every shipped JVM module.
     id("stationbreak.licensee")
+    alias(libs.plugins.kotlin.serialization)
 }
 
 dependencies {
@@ -14,6 +15,9 @@ dependencies {
 
     // The media client hands out an OkHttp Call.Factory: the adapters and data:net may declare it.
     implementation(libs.okhttp)
+    implementation(libs.kotlinx.coroutines.core)
+    // The PIN answers are decoded here (kotlinx.serialization).
+    implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)

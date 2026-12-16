@@ -14,7 +14,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class CrossOriginCredentialStripperTest {
-    private val credentials = listOf("Authorization", "X-Emby-Token", "X-Emby-Authorization", "X-MediaBrowser-Token")
+    private val credentials =
+        listOf("Authorization", "X-Emby-Token", "X-Emby-Authorization", "X-MediaBrowser-Token", "X-Plex-Token")
 
     private val start = MockWebServer().apply { start() }
     private val otherPort = MockWebServer().apply { start() }
