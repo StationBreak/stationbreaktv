@@ -20,8 +20,9 @@ import tv.stationbreak.core.model.SubtitleDelivery
  * server's `TranscodingUrl`, `DirectStreamUrl`, `DeliveryUrl` or file path (R2), and no credential in the query or
  * userinfo (`X-Emby-Token` is added by [EmbyMediaCallFactory]). Emby answers the same shapes as Jellyfin under its
  * `emby` root (checked on embydemo, Emby 4.11): `Videos/{id}/stream?static=true`, `Videos/{id}/master.m3u8` and
- * `Videos/{id}/{source}/Subtitles/{n}/0/Stream.vtt`. COPIED from data:jellyfin's `HlsUrls` (#43, dedupe later); the
- * parameters Emby does not read are ignored by it.
+ * `Videos/{id}/{source}/Subtitles/{n}/0/Stream.vtt`. Modelled on data:jellyfin's `HlsUrls` but not shared with it on
+ * purpose (#1515): the root, the path order and the parameters each server reads differ, so one builder would be all
+ * switches.
  */
 internal class EmbyHlsUrls(
     private val address: ServerAddress,

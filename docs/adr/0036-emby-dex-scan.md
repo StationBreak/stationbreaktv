@@ -1,0 +1,29 @@
+# ADR-0036: A small dex reader for the no-Emby release check
+
+- **Status:** Accepted 2026-12-15
+- **Date:** 2026-12-15
+- **Decided by:** the team lead (a technical call inside the issue's scope)
+- **Issue:** [#1344](https://github.com/StationBreak/stationbreaktv/issues/1344)
+
+## Context
+
+Emby must not ship until the owner enables it for a release (#43). The flag keeps the adapter unreferenced and R8 drops
+it, but nothing checked the result. #1344 asks for a build step that fails when an Emby class is defined in a shipping
+variant's dex.
+
+## Decision
+
+`EmbyDexScan` (build-logic) reads the class_defs table of each `classes*.dex` in the release APK, about 70 lines.
+AGP exposes no public dex reader, and the dex tools (`d8`, `dexdump`, dexlib2) are not on build-logic's classpath; adding
+one to the build classpath for one name check costs more than the reader. The reader fails on a truncated or malformed
+file, and the task also requires `MainActivity` among the classes read, so a scan that read nothing cannot pass.
+It matches names, so it relies on the release build keeping them (`-dontobfuscate`, guarded by `R8ConfigRules`).
+
+The task runs after `assemble`, `bundle` and `package` of each release variant, not in `check`: `check` would build both
+release variants (R8) in every pull request, about ten minutes more. Every pipeline that produces a shipping artifact
+runs one of those tasks.
+
+## Consequences
+
+- Look at a library again if AGP ever exposes a dex reader (then delete `EmbyDexScan`).
+- A new tool or package task that skips `assemble`, `bundle` and `package` would skip the scan.

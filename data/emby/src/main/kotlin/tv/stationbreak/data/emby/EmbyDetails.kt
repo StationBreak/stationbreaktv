@@ -3,12 +3,6 @@ package tv.stationbreak.data.emby
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.doubleOrNull
-import kotlinx.serialization.json.intOrNull
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.flatMap
@@ -16,11 +10,11 @@ import tv.stationbreak.core.domain.map
 import tv.stationbreak.core.model.ItemDetails
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.ItemLogo
-import tv.stationbreak.core.model.MediaSummary
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.UserItemState
-import tv.stationbreak.data.net.ServerText
-import kotlin.math.roundToInt
+import tv.stationbreak.data.net.ItemDetailsDto
+import tv.stationbreak.data.net.ItemDetailsMapper
+import tv.stationbreak.data.net.ticksToDuration
 import kotlin.time.Duration
 
 /**
@@ -34,9 +28,10 @@ import kotlin.time.Duration
  * - `GET /emby/Items/{item}/Images/Logo?tag=&maxHeight=` answers the PNG with the header token alone, and 404 for an
  *   item with no logo. A logo is the item's own, else the nearest parent's (`ParentLogoItemId`, as Jellyfin does).
  *
- * The DTOs and the mapper are COPIED from data:jellyfin (#43, dedupe later); the text cleaning is data:net's
- * [ServerText]. Everything here is untrusted server input: the scores, tracks and image tags are read as JSON values so
- * an odd one drops its own detail; a wrong type in the plain fields (year, genres, runtime) fails the answer.
+ * The details DTOs and mapper are shared with data:jellyfin ([ItemDetailsMapper], #1515). Everything here is
+ * untrusted server input: the scores, tracks and image tags are read as JSON values so an odd one drops its own
+ * detail; a wrong type in the plain fields (year, genres, runtime) fails the answer. [userData] reads only the item's
+ * `UserData`, so nothing else in the item can fail it.
  */
 internal class EmbyDetails(
     private val calls: EmbyAuthorizedCall,
@@ -46,7 +41,9 @@ internal class EmbyDetails(
         itemId: ItemId,
     ): ServerResult<ItemDetails> =
         item(session, itemId, listOf("Fields" to "Overview,Genres,MediaSources")).flatMap { text ->
-            EmbyWire.parse(text, EmbyDetailsDto.serializer()).map { dto -> EmbyDetailsMapper.map(itemId, dto) }
+            EmbyWire.parse(text, ItemDetailsDto.serializer()).map { dto ->
+                ItemDetailsMapper.map(itemId, dto, ::ticksToDuration)
+            }
         }
 
     suspend fun userData(
@@ -54,9 +51,10 @@ internal class EmbyDetails(
         itemId: ItemId,
     ): ServerResult<UserItemState> =
         item(session, itemId, listOf("EnableImages" to "false")).flatMap { text ->
-            EmbyWire.parse(text, EmbyDetailsDto.serializer()).map { dto ->
+            EmbyWire.parse(text, EmbyUserDataItemDto.serializer()).map { dto ->
                 val data = dto.userData
-                UserItemState(data?.playbackPositionTicks?.let(::embyDuration) ?: Duration.ZERO, data?.played == true)
+                val position = data?.playbackPositionTicks?.let(::ticksToDuration) ?: Duration.ZERO
+                UserItemState(position, data?.played == true)
             }
         }
 
@@ -94,114 +92,10 @@ internal class EmbyDetails(
     }
 }
 
-/** Turns the details answer into [ItemDetails]: scores, tracks and image tags are checked, an odd one is dropped. */
-internal object EmbyDetailsMapper {
-    fun map(
-        itemId: ItemId,
-        dto: EmbyDetailsDto,
-    ): ItemDetails =
-        ItemDetails(
-            id = itemId,
-            overview = ServerText.overview(dto.overview),
-            year = dto.productionYear,
-            genres = ServerText.genres(dto.genres),
-            runtime = dto.runTimeTicks?.let(::embyDuration),
-            officialRating = ServerText.rating(dto.officialRating),
-            criticRating = number(dto.criticRating, CRITIC_MAX)?.roundToInt(),
-            communityRating = number(dto.communityRating, COMMUNITY_MAX),
-            logo = logo(itemId, dto),
-            media = media(dto),
-        )
-
-    /** [element] as a number from 0 to [max], or null: a score outside that, or not a number, is not shown. */
-    private fun number(
-        element: JsonElement?,
-        max: Double,
-    ): Double? = (element as? JsonPrimitive)?.doubleOrNull?.takeIf { it in 0.0..max }
-
-    // The item's own logo, else the nearest parent's (an episode has its series'). A blank or unsafe id or tag is none.
-    private fun logo(
-        itemId: ItemId,
-        dto: EmbyDetailsDto,
-    ): ItemLogo? {
-        val own = (dto.imageTags as? JsonObject)?.get("Logo")?.let { it as? JsonPrimitive }?.takeIf { it.isString }
-        return runCatching {
-            when {
-                own != null -> {
-                    ItemLogo(itemId, safeTag(own.content))
-                }
-
-                dto.parentLogoItemId != null && dto.parentLogoImageTag != null -> {
-                    ItemLogo(ItemId(dto.parentLogoItemId), safeTag(dto.parentLogoImageTag))
-                }
-
-                else -> {
-                    null
-                }
-            }
-        }.getOrNull()
-    }
-
-    // The tag travels as a query value: a short run of the characters a tag is made of, or no logo.
-    private fun safeTag(tag: String): String = tag.also { require(TAG.matches(it)) { "Not an image tag" } }
-
-    // The first media source's tracks: the first picture, the audio the player would pick, and any subtitles.
-    private fun media(dto: EmbyDetailsDto): MediaSummary? {
-        val streams = dto.mediaSources?.firstOrNull()?.mediaStreams ?: return null
-        val video = streams.firstOrNull { it.type.equals("Video", ignoreCase = true) }
-        val audio = streams.filter { it.type.equals("Audio", ignoreCase = true) }
-        val picked = audio.firstOrNull { isDefault(it) } ?: audio.firstOrNull()
-        return MediaSummary(
-            videoWidth = whole(video?.width),
-            videoHeight = whole(video?.height),
-            audioChannels = whole(picked?.channels),
-            hasSubtitles = streams.any { it.type.equals("Subtitle", ignoreCase = true) },
-        )
-    }
-
-    private fun isDefault(stream: EmbyDetailsStreamDto) = (stream.isDefault as? JsonPrimitive)?.booleanOrNull == true
-
-    private fun whole(element: JsonElement?): Int? = (element as? JsonPrimitive)?.intOrNull?.takeIf { it > 0 }
-
-    private const val CRITIC_MAX = 100.0
-    private const val COMMUNITY_MAX = 10.0
-
-    private val TAG = Regex("[A-Za-z0-9_-]{1,64}")
-}
-
-/** The part of an item the details panel and the watched state read; every other field is ignored. */
+/** Only the item's own watched state; the rest of the item can't fail a user-data read. */
 @Serializable
-@Suppress("LongParameterList") // One property per wire field.
-internal class EmbyDetailsDto(
-    @SerialName("Overview") val overview: String? = null,
-    @SerialName("ProductionYear") val productionYear: Int? = null,
-    @SerialName("Genres") val genres: List<String>? = null,
-    @SerialName("RunTimeTicks") val runTimeTicks: Long? = null,
-    @SerialName("OfficialRating") val officialRating: String? = null,
-    @SerialName("CriticRating") val criticRating: JsonElement? = null,
-    @SerialName("CommunityRating") val communityRating: JsonElement? = null,
-    // A dictionary of image kind to tag; only "Logo" is read.
-    @SerialName("ImageTags") val imageTags: JsonElement? = null,
-    // On an episode, the logo of the series (the nearest parent that has one).
-    @SerialName("ParentLogoItemId") val parentLogoItemId: String? = null,
-    @SerialName("ParentLogoImageTag") val parentLogoImageTag: String? = null,
-    @SerialName("MediaSources") val mediaSources: List<EmbyDetailsSourceDto>? = null,
+internal class EmbyUserDataItemDto(
     @SerialName("UserData") val userData: EmbyUserDataDto? = null,
-)
-
-@Serializable
-internal class EmbyDetailsSourceDto(
-    @SerialName("MediaStreams") val mediaStreams: List<EmbyDetailsStreamDto>? = null,
-)
-
-/** One track: its kind, and the numbers the tags use, each read as a JSON value so one odd value can't fail all. */
-@Serializable
-internal class EmbyDetailsStreamDto(
-    @SerialName("Type") val type: String? = null,
-    @SerialName("Width") val width: JsonElement? = null,
-    @SerialName("Height") val height: JsonElement? = null,
-    @SerialName("Channels") val channels: JsonElement? = null,
-    @SerialName("IsDefault") val isDefault: JsonElement? = null,
 )
 
 @Serializable
