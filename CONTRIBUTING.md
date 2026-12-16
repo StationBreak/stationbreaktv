@@ -185,17 +185,19 @@ in the same pull request. The Caddy image in
 `Authorization: MediaBrowser ...` header, and its failures print the assertion and test output only: it never prints a
 request body or reads a container log.
 
-There is no Emby contract job. `data/emby/` is not a path on the Jellyfin workflow: that would start the Jellyfin
-suite for an Emby-only pull request and still would not test Emby. The official image is `emby/embyserver` on Docker
-Hub. On 1 Dec 2026 its `latest` tag was 4.10.2.0 (the tag digest Docker Hub reported was
-`sha256:7082c63b10a2fcb3805a7eaebba407d5723bc57c085c9f0b29b7d0a702765cc1`, last pushed 20 Oct 2026) and 4.11.0.21 was
-the `beta` tag, not stable. The image was not pulled, and `docker buildx imagetools inspect` was not run. Emby's
-terms (16 Aug 2026) grant a personal, non-commercial, non-transferable, non-sublicensable licence and forbid copying
-the software; the 2016 download terms also accept telemetry (version, operating system, and technical environment)
-sent to Emby. Whether GitHub Actions may pull and run that image is the owner's decision. An unofficial image is not
-a substitute. The same ADR-0012 reason that keeps this Jellyfin job off the required-check list would apply to an
-Emby job: a path filter makes the check absent on other pull requests, and a digest in the check name goes stale on
-every pin bump.
+The `emby-contract` job in the same workflow runs `:data:emby:contractTest --tests '*EmbyContractTest'` (probe, sign-in,
+library paging, the adapter log) against a throwaway Emby server it starts from `.github/scripts/emby-contract-server.sh`
+(#1355). Phil approved it on 10 Dec 2026, accepting the licence risk under these rules, which the job and script keep:
+the official `emby/embyserver` image is pulled from Docker Hub at a pinned version and digest (the matrix holds the
+current stable and beta lines; resolve a tag with `docker buildx imagetools inspect emby/embyserver:<tag>`); it is never
+cached, mirrored or uploaded as an artifact; each run starts from a fresh config with one ffmpeg-generated clip and uses
+no Emby Connect and no Premiere key; port 8096 is bound to loopback and the container is removed in a step that always
+runs; Emby is named only as a compatibility reference. Emby's terms (16 Aug 2026) grant a personal, non-commercial,
+non-transferable licence and forbid copying the software, and the 2016 download terms accept telemetry sent to Emby. The
+rest of the Emby contract suite (episodes, collections, details) needs the hosted demo server's larger library and runs
+by hand with `EMBY_CONTRACT_URL`, `EMBY_CONTRACT_USER` and `EMBY_CONTRACT_PASSWORD`. The same ADR-0012 reason that keeps
+the Jellyfin job off the required-check list applies to this one: a path filter makes the check absent on other pull
+requests, and a digest in the check name goes stale on every pin bump.
 
 ## Bundled Let's Encrypt roots
 
