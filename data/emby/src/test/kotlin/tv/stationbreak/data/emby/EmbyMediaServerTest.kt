@@ -8,11 +8,8 @@ import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.QuickConnectState
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
-import tv.stationbreak.core.model.DeviceCapabilities
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.ItemLogo
-import tv.stationbreak.core.model.PlaySessionId
-import tv.stationbreak.core.model.PlaybackRequest
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.ServerId
@@ -24,7 +21,6 @@ import tv.stationbreak.core.model.UserId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.time.Duration.Companion.seconds
 
 class EmbyMediaServerTest {
     private val emby = testAdapter()
@@ -39,22 +35,12 @@ class EmbyMediaServerTest {
             false,
         )
     private val item = ItemId("i1")
-    private val request =
-        PlaybackRequest(
-            DeviceCapabilities(setOf("mp4"), emptyList(), setOf("aac"), emptySet(), 2),
-            90.seconds,
-            audioIndex = null,
-            subtitleIndex = null,
-            forceTranscode = false,
-        )
 
     private val calls: List<Pair<String, suspend () -> ServerResult<*>>> =
         listOf(
             "collections" to { emby.collections(session, 0, 1, null) },
             "collectionIds" to { emby.collectionIds(session, 0, 1) },
             "collectionMembers" to { emby.collectionMembers(session, item, 0, 1) },
-            "playbackInfo" to { emby.playbackInfo(session, item, request) },
-            "stopEncoding" to { emby.stopEncoding(session, PlaySessionId("p1")) },
             "userData" to { emby.userData(session, item) },
             "itemDetails" to { emby.itemDetails(session, item) },
             "logo" to { emby.logo(session, ItemLogo(item, "t"), 100) },

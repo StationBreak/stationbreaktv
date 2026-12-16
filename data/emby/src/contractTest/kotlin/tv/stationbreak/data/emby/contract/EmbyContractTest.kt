@@ -3,6 +3,7 @@ package tv.stationbreak.data.emby.contract
 
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -12,6 +13,9 @@ import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ResolvedServer
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.ClientIdentity
+import tv.stationbreak.core.model.DeviceCapabilities
+import tv.stationbreak.core.model.ItemKind
+import tv.stationbreak.core.model.PlaybackRequest
 import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.SignInRequest
@@ -27,6 +31,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 
 /**
  * The contract suite: the Emby adapter against a real, running Emby (the hosted test server, `EMBY_CONTRACT_URL`),
@@ -35,7 +40,8 @@ import kotlin.test.assertTrue
  * is skipped, and the task fails on a skip. Messages carry a step name only: never a request, body, password or token
  * (ADR-0009), and no case prints the login.
  *
- * It covers what the adapter implements today (probe, sign-in, resume, libraries and item paging, revoke). Each case
+ * It covers what the adapter implements today (probe, sign-in, resume, libraries and item paging, playback info and
+ * the header-only stream read, revoke). Each case
  * uses a fresh adapter and device id. Every case that signs in revokes its token at the end.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -134,6 +140,39 @@ class EmbyContractTest {
         }
 
     @Test
+    fun aMovieAndAnEpisodeGivePlaybackInfoAndTheHeaderAloneReadsTheirStream() =
+        withSession { server, session ->
+            val libraries = (call { server.libraries(session) } as ServerResult.Success).value
+            val items =
+                libraries.flatMap { library ->
+                    (call { server.libraryItems(session, library, 0, PAGE, null) } as? ServerResult.Success)
+                        ?.value
+                        ?.items
+                        .orEmpty()
+                }
+            val playable = listOf(ItemKind.Movie, ItemKind.Episode).mapNotNull { kind -> items.firstOrNull { it.kind == kind } }
+            assertTrue(playable.isNotEmpty(), "the demo has a movie or an episode")
+            val request = PlaybackRequest(CAPABILITIES, Duration.ZERO, null, null, forceTranscode = false)
+            val media = server.mediaCallFactory { session }
+            playable.forEach { item ->
+                val info =
+                    (call { server.playbackInfo(session, item.id, request) } as? ServerResult.Success)?.value
+                        ?: error("step 'playbackInfo ${item.kind}'")
+                assertTrue(info.sources.isNotEmpty() && info.playSessionId != null, "sources and a play session")
+                val source = info.sources.first()
+                val master = info.streams.hls(source, null, null, CAPABILITIES, forceTranscode = false)
+                media.newCall(Request.Builder().url(master).build()).execute().use {
+                    assertEquals(200, it.code, "step 'master playlist ${item.kind}'")
+                    assertTrue(it.body.string().startsWith("#EXTM3U"), "a playlist")
+                }
+                assertIs<ServerResult.Success<Unit>>(
+                    call { server.stopEncoding(session, info.playSessionId!!) },
+                    "step 'stopEncoding'",
+                )
+            }
+        }
+
+    @Test
     fun nothingButOutcomesReachesTheAdapterLog() =
         withSession { _, _ ->
             val text = logged.joinToString("\n")
@@ -143,6 +182,7 @@ class EmbyContractTest {
 
     private companion object {
         const val PAGE = 25
+        val CAPABILITIES = DeviceCapabilities(setOf("mp4"), emptyList(), setOf("aac"), emptySet(), 2)
         val OUTCOME = Regex("^[A-Za-z ]+ (ok|failed: \\w+)( \\(.*\\))?$")
     }
 }
