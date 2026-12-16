@@ -4,6 +4,7 @@ package tv.stationbreak.data.emby
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import okio.Buffer
+import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.errorOrNull
 import tv.stationbreak.core.domain.getOrNull
@@ -130,6 +131,15 @@ class EmbyDetailsTest {
         emby.on("GET", "/emby/Items/147/Images/Logo") { emby.status(404) }
         val missing = runBlocking { adapter.logo(session, ItemLogo(ItemId("147"), "t"), 100) }.errorOrNull()
         assertIs<MediaServerError.NotFound>(missing)
+    }
+
+    @Test
+    fun aLogoOverTheSizeCapIsRefusedAndOneAtTheCapIsKept() {
+        val logo = ItemLogo(ItemId("147"), "t")
+        emby.on("GET", "/emby/Items/147/Images/Logo") { image(ByteArray(MediaServer.MAX_LOGO_BYTES + 1)) }
+        assertIs<MediaServerError.ServerError>(runBlocking { adapter.logo(session, logo, 100) }.errorOrNull())
+        emby.on("GET", "/emby/Items/147/Images/Logo") { image(ByteArray(MediaServer.MAX_LOGO_BYTES)) }
+        assertEquals(MediaServer.MAX_LOGO_BYTES, runBlocking { adapter.logo(session, logo, 100) }.getOrNull()?.size)
     }
 
     @Test
