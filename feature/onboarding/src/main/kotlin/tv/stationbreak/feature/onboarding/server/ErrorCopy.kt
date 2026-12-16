@@ -147,12 +147,14 @@ internal object ErrorCopyTable {
     /** The arguments the error's message needs: only [MediaServerError.UnsupportedVersion] has any (found, minimum). */
     fun messageArgs(error: MediaServerError): List<Any> =
         when (error) {
-            is MediaServerError.UnsupportedVersion -> listOf(error.found.toString(), "${error.minimumMajor}.0")
-            else -> emptyList()
-        }
+            is MediaServerError.UnsupportedVersion -> {
+                listOf(error.found.toString(), "${error.minimumMajor}.${error.minimumMinor}")
+            }
 
-    /** The arguments of [ErrorCopy.details]: the product name, for the one that names it. */
-    fun detailsArgs(productName: String): List<Any> = listOf(productName)
+            else -> {
+                emptyList()
+            }
+        }
 
     /** The arguments of [ErrorCopy.message]: the product name first, then [messageArgs]. */
     fun messageFormatArgs(

@@ -23,10 +23,11 @@ class NamingTest {
             .associate { it.attributes.getNamedItem("name").nodeValue to it.textContent }
 
     @Test
-    fun theProductNameIsOneStringAndNoOtherStringSpellsIt() {
+    fun eachProductNameIsOneStringAndNoOtherStringSpellsIt() {
         assertEquals("Jellyfin", strings["server_product_name"])
-        val others = strings - "server_product_name"
-        val spellsIt = others.filterValues { it.contains("jellyfin", ignoreCase = true) }
+        assertEquals("Emby", strings["server_product_name_emby"])
+        val others = strings - setOf("server_product_name", "server_product_name_emby")
+        val spellsIt = others.filterValues { it.contains("jellyfin", true) || it.contains("emby", true) }
         assertEquals("These strings spell the product name: ${spellsIt.keys}", emptyMap<String, String>(), spellsIt)
     }
 
@@ -39,8 +40,6 @@ class NamingTest {
                 "server_connected_version",
                 "welcome_body",
                 "error_refused_message",
-                "error_not_jellyfin_message",
-                "error_not_jellyfin_details",
                 "error_unsupported_version_message",
                 "error_not_set_up_message",
                 "libraries_none_message",
