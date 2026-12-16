@@ -416,7 +416,7 @@ class ArchitectureRulesTest {
 
     @Test
     fun onlyTheAdaptersAndDataNetMayDeclareOkHttpOfTheJvmModules() {
-        for (module in listOf(":data:jellyfin", ":data:emby", ":data:net")) {
+        for (module in listOf(":data:jellyfin", ":data:emby", ":data:plex", ":data:net")) {
             assertEquals(
                 emptyList(),
                 rulesBroken(module, artifact("implementation", "com.squareup.okhttp3:okhttp")),
@@ -458,6 +458,30 @@ class ArchitectureRulesTest {
         assertEquals(emptyList(), rulesBroken(":app", project("implementation", ":data:emby")))
     }
 
+    // The Plex skeleton (#1492): same shape as data:emby.
+    @Test
+    fun dataPlexMayNotDeclareTheJellyfinSdk() {
+        assertEquals(
+            listOf(Rule.SDK_CONFINED),
+            rulesBroken(":data:plex", artifact("implementation", "org.jellyfin.sdk:jellyfin-core")),
+        )
+    }
+
+    @Test
+    fun dataPlexDependsOnTheDomainModelAndNetOnlyAndOnlyAppDependsOnIt() {
+        for (target in listOf(":core:domain", ":core:model", ":data:net")) {
+            assertEquals(emptyList(), rulesBroken(":data:plex", project("implementation", target)), target)
+        }
+        for (other in listOf(":data:jellyfin", ":data:emby")) {
+            assertEquals(listOf(Rule.NOT_ALLOWLISTED), rulesBroken(":data:plex", project("implementation", other)), other)
+            assertEquals(listOf(Rule.NOT_ALLOWLISTED), rulesBroken(other, project("implementation", ":data:plex")), other)
+        }
+        assertEquals(listOf(Rule.NOT_ALLOWLISTED), rulesBroken(":data:net", project("implementation", ":data:plex")))
+        assertEquals(listOf(Rule.NOT_ALLOWLISTED), rulesBroken(":core:domain", project("implementation", ":data:plex")))
+        assertEquals(listOf(Rule.FEATURE_ISOLATION), rulesBroken(":feature:live", project("implementation", ":data:plex")))
+        assertEquals(emptyList(), rulesBroken(":app", project("implementation", ":data:plex")))
+    }
+
     @Test
     fun aLookalikeModuleNameIsAnUnknownModule() {
         // It fails the module check before any OkHttp rule runs; the allowlist itself is pinned below.
@@ -469,10 +493,10 @@ class ArchitectureRulesTest {
 
     @Test
     fun theOkHttpAllowlistIsAnExactSetNotAPrefix() {
-        listOf(":data:net", ":data:jellyfin", ":data:emby").forEach {
+        listOf(":data:net", ":data:jellyfin", ":data:emby", ":data:plex").forEach {
             assertTrue(ArchitectureRules.mayDeclareOkHttp(it), it)
         }
-        listOf(":data:network", ":data:netx", ":data:jellyfin2", ":data:emby-extra", ":data", ":app").forEach {
+        listOf(":data:network", ":data:netx", ":data:jellyfin2", ":data:emby-extra", ":data:plex-extra", ":data", ":app").forEach {
             assertFalse(ArchitectureRules.mayDeclareOkHttp(it), it)
         }
     }

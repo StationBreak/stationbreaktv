@@ -44,6 +44,13 @@ class TrustSurfaceRulesTest {
     }
 
     @Test
+    fun aTrustAllPatternInDataPlexIsRefused() {
+        val path = "src/main/kotlin/tv/stationbreak/data/plex/PlexMediaServer.kt"
+        assertEquals(1, violations("val m = TrustAllCerts()", ":data:plex", path).size)
+        assertEquals(1, violations("val c = SSLContext.getInstance(\"TLS\")", ":data:plex", path).size)
+    }
+
+    @Test
     fun theTrustPackagePathInDataJellyfinIsNoLongerTheTrustPackage() {
         val path = "src/main/kotlin/tv/stationbreak/data/jellyfin/trust/PinningTrustManager.kt"
         assertEquals(1, violations("val c = SSLContext.getInstance(\"TLS\")", ":data:jellyfin", path).size)

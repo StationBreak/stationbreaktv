@@ -16,10 +16,10 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.process.CommandLineArgumentProvider
-import tv.stationbreak.buildlogic.EmbyFlagPolicy
 import tv.stationbreak.buildlogic.ProSalePolicy
 import tv.stationbreak.buildlogic.ProUnlockPolicy
 import tv.stationbreak.buildlogic.ReleaseVersion
+import tv.stationbreak.buildlogic.SpikeFlagPolicy
 
 plugins {
     // SDK levels, flavors, desugaring, toolchain, Lint, Spotless and detekt: build-logic's AndroidAppPlugin.
@@ -74,6 +74,9 @@ val crashReportUrl: String =
 // di/PlayerModule). Off by default and in CI; a build that ships (anything but debug) ignores it, so no artifact carries it.
 val embyEnabled: Boolean = providers.gradleProperty("stationbreak.emby").map { it.toBoolean() }.getOrElse(false)
 
+// The Plex skeleton (#1492) flag: `-Pstationbreak.plex=true`, off by default and ignored by every build but debug, as above.
+val plexEnabled: Boolean = providers.gradleProperty("stationbreak.plex").map { it.toBoolean() }.getOrElse(false)
+
 // The build types the Baseline Profile plugin generates (#416): (nonMinified, benchmark) x (release, benchmark).
 val profileBuildTypes: Set<String> =
     setOf("nonMinifiedRelease", "benchmarkRelease", "nonMinifiedBenchmark", "benchmarkBenchmark", "nonMinifiedMatrix", "benchmarkMatrix")
@@ -120,8 +123,16 @@ androidComponents {
             "EMBY_ENABLED",
             BuildConfigField(
                 "boolean",
-                EmbyFlagPolicy.enabled(variant.buildType, embyEnabled),
+                SpikeFlagPolicy.enabled(variant.buildType, embyEnabled),
                 "Emby spike (#43): -Pstationbreak.emby=true, debug builds only",
+            ),
+        )
+        variant.buildConfigFields?.put(
+            "PLEX_ENABLED",
+            BuildConfigField(
+                "boolean",
+                SpikeFlagPolicy.enabled(variant.buildType, plexEnabled),
+                "Plex skeleton (#1492): -Pstationbreak.plex=true, debug builds only",
             ),
         )
         // Fail closed on the application ID (#416). The Baseline Profile plugin adds a nonMinified* and a benchmark* build
@@ -334,6 +345,8 @@ dependencies {
     implementation(project(":data:jellyfin"))
     // The Emby spike's adapter (#43): registered only when the default-off stationbreak.emby flag is on.
     implementation(project(":data:emby"))
+    // The Plex skeleton's adapter (#1492): registered only when the default-off stationbreak.plex flag is on.
+    implementation(project(":data:plex"))
     // The TLS pinning (PinnedHttpClients, PinRegistry, SystemTrust), bound in di/MediaServerModule.
     implementation(project(":data:net"))
     // The Keystore-backed SecretStore, bound in di/MediaServerModule. Nothing else imports it.
