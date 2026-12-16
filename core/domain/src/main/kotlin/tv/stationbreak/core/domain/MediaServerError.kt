@@ -126,6 +126,11 @@ sealed interface MediaServerError {
         override val causes: List<String> = emptyList(),
     ) : MediaServerError
 
+    /** This server type has no such call (Plex has no password sign-in). Not a failure of the server or the network. */
+    data class NotSupported(
+        override val causes: List<String> = emptyList(),
+    ) : MediaServerError
+
     data class QuickConnectDisabled(
         override val causes: List<String> = emptyList(),
     ) : MediaServerError

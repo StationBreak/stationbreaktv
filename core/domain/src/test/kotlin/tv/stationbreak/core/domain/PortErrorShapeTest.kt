@@ -34,6 +34,7 @@ class PortErrorShapeTest {
             "CleartextNotConfirmed",
             "SessionExpired",
             "ServerMismatch",
+            "NotSupported",
             "QuickConnectDisabled",
             "ServerError",
             "InvalidAddress",

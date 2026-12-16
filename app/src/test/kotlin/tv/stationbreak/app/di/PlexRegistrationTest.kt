@@ -45,7 +45,7 @@ class PlexRegistrationTest {
                 embyEnabled = false,
                 emby = notBuilt,
                 plexEnabled = true,
-                plex = { PlexMediaServer() },
+                plex = { PlexMediaServer({ OkHttpClient() }, identity, DeviceIdProvider { "d" }, AdapterLog.NONE) },
             )
         assertEquals(setOf(ServerKind.Jellyfin, ServerKind.Plex), servers.keys)
         assertTrue(servers.getValue(ServerKind.Plex) is PlexMediaServer)

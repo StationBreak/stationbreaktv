@@ -149,6 +149,20 @@ class KidsPinRecoveryTest {
     }
 
     @Test
+    fun aPlexServerIsDisabledAndNoQuickConnectRequestIsStarted() {
+        runBlocking {
+            sessions.save(here.copy(server = info.copy(kind = ServerKind.Plex)))
+            lock.setPin("1234")
+            lock.setCap(KidsCap.Family, null)
+            lock.enable()
+        }
+        approvedBy(admin)
+        assertEquals(listOf<PinRecovery>(PinRecovery.Disabled), recover())
+        assertTrue(server.quickConnectCalls.isEmpty())
+        assertNotNull(store.current.value.pin)
+    }
+
+    @Test
     fun withNoServerSignedInThereIsNoOneToAsk() {
         assertEquals(listOf<PinRecovery>(PinRecovery.NoServer), recover())
         assertTrue(server.quickConnectCalls.isEmpty())

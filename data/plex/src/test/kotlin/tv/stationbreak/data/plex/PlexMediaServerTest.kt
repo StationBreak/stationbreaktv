@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.data.plex
 
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockWebServer
 import tv.stationbreak.core.domain.MediaServerError
-import tv.stationbreak.core.domain.QuickConnectState
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.DeviceCapabilities
@@ -25,17 +23,22 @@ import tv.stationbreak.core.model.ServerInfo
 import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.ServerVersion
 import tv.stationbreak.core.model.Session
-import tv.stationbreak.core.model.SignInRequest
 import tv.stationbreak.core.model.SpkiPin
-import tv.stationbreak.core.model.StoredSession
 import tv.stationbreak.core.model.UserId
+import tv.stationbreak.data.net.AdapterLog
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 class PlexMediaServerTest {
-    private val plex = PlexMediaServer()
+    private val tv = FakePlexTv()
+    private val plex = PlexMediaServer(PlexSignIn(PlexTvClient(tv.transport()), PlexPinLimits(), AdapterLog.NONE))
+
+    @AfterTest
+    fun tearDown() = tv.close()
+
     private val address = ServerAddress(Scheme.Https, "media.example.com", 443)
     private val session =
         Session(
@@ -46,7 +49,6 @@ class PlexMediaServerTest {
             null,
             false,
         )
-    private val stored = StoredSession(UserId("u1"), AccessToken("t"), ServerId("a"), address, null, ServerKind.Plex)
     private val library = Library(ItemId("lib"), "Films", LibraryKind.Movies)
     private val item = ItemId("i1")
     private val report = PlaybackReport(item, MediaSourceId("s1"), null, 3.seconds)
@@ -64,9 +66,6 @@ class PlexMediaServerTest {
             "discover" to { plex.discover("media.example.com") },
             "connect" to { plex.connect(address, null) },
             "trust" to { plex.trust("media.example.com", SpkiPin(ByteArray(32)), PinKind.Leaf) },
-            "signIn" to { plex.signIn(SignInRequest(address, "u", "pw".toCharArray(), null)) },
-            "resume" to { plex.resume(stored) },
-            "revoke" to { plex.revoke(session) },
             "libraries" to { plex.libraries(session) },
             "existingLibraryIds" to { plex.existingLibraryIds(session, setOf(item)) },
             "items" to { plex.items(session, library, 0, 1) },
@@ -91,7 +90,7 @@ class PlexMediaServerTest {
         )
 
     @Test
-    fun everyPortCallFailsWithNotAMediaServerAndSendsNothing() {
+    fun everyOtherPortCallFailsWithNotAMediaServerAndSendsNothing() {
         // The adapter holds no client, so a server on the loopback is never reached; this pins that it stays so.
         MockWebServer().use { server ->
             server.start()
@@ -104,15 +103,7 @@ class PlexMediaServerTest {
     }
 
     @Test
-    fun quickConnectFailsAtOnce() {
-        assertEquals(
-            listOf(QuickConnectState.Failed(MediaServerError.NotAMediaServer())),
-            runBlocking { plex.quickConnect(address).toList() },
-        )
-    }
-
-    @Test
-    fun capabilitiesHaveNoQuickConnect() {
-        assertFalse(plex.capabilities.quickConnect)
+    fun theFlagCapabilityIsQuickConnect() {
+        assertTrue(plex.capabilities.quickConnect)
     }
 }

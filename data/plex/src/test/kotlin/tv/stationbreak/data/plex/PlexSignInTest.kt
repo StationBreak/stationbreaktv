@@ -1,0 +1,224 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
+package tv.stationbreak.data.plex
+
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import okhttp3.Interceptor
+import tv.stationbreak.core.domain.MediaServerError
+import tv.stationbreak.core.domain.QuickConnectState
+import tv.stationbreak.core.domain.ServerResult
+import tv.stationbreak.core.model.AccessToken
+import tv.stationbreak.core.model.SecretAccess
+import tv.stationbreak.core.model.ServerId
+import tv.stationbreak.core.model.ServerKind
+import tv.stationbreak.core.model.Session
+import tv.stationbreak.core.model.SignInRequest
+import tv.stationbreak.core.model.StoredSession
+import tv.stationbreak.core.model.UserId
+import java.io.IOException
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+
+/** The PIN link and `resume` against a fake plex.tv (a local MockWebServer); every token is a random fake. */
+@OptIn(SecretAccess::class)
+class PlexSignInTest {
+    private val tv = FakePlexTv()
+    private val logged = CopyOnWriteArrayList<String>()
+    private val userToken = fake("token")
+    private val code = "ab12"
+
+    @AfterTest
+    fun tearDown() = tv.close()
+
+    // Real time, short limits: the HTTP calls are real threads, so a virtual clock would jump past them (the
+    // defaults, 1 s and 5 minutes, are pinned in defaultsArePollOnceASecondForFiveMinutes).
+    private val fast = PlexPinLimits(interval = 20.milliseconds, total = 600.milliseconds)
+
+    private fun server(
+        vararg interceptors: Interceptor,
+        limits: PlexPinLimits = fast,
+    ) = PlexMediaServer(PlexSignIn(PlexTvClient(tv.transport(*interceptors)), limits, { logged += it }))
+
+    private fun pin(token: String? = null) =
+        json("""{"id": 7, "code": "$code", "authToken": ${token?.let { "\"$it\"" }}, "clientIdentifier": "x"}""")
+
+    /** Create answers a PIN, then each poll answers the next of [polls]; the last repeats. */
+    private fun script(vararg polls: mockwebserver3.MockResponse) {
+        var n = 0
+        tv.reply = {
+            if (tv.log.last().method == "POST") pin() else polls[minOf(n++, polls.lastIndex)]
+        }
+    }
+
+    @Test
+    fun theCodeIsShownThenWaitingThenSignedInWithTheUserToken() =
+        runBlocking {
+            script(pin(), pin(), pin(userToken))
+            val states = server().quickConnect(tv.address).toList()
+            assertEquals(QuickConnectState.CodeIssued(code), states[0])
+            assertEquals(QuickConnectState.Waiting, states[1])
+            val signedIn = assertIs<QuickConnectState.SignedIn>(states[2])
+            assertEquals(3, states.size)
+            assertEquals(AccessToken(userToken), signedIn.session.token)
+            assertEquals(ServerKind.Plex, signedIn.session.server.kind)
+            assertEquals(listOf("POST", "GET", "GET", "GET"), tv.log.map { it.method })
+            assertEquals(
+                "/api/v2/pins/7",
+                tv.log
+                    .last()
+                    .url.encodedPath,
+            )
+        }
+
+    @Test
+    fun aPollThatSaysTheCodeIsGoneIsExpired() =
+        runBlocking {
+            script(pin(), status(404))
+            val states = server().quickConnect(tv.address).toList()
+            assertEquals(
+                listOf(QuickConnectState.CodeIssued(code), QuickConnectState.Waiting, QuickConnectState.Expired),
+                states,
+            )
+        }
+
+    @Test
+    fun anUnexpectedPollErrorKeepsWaitingUntilTheClaim() =
+        runBlocking {
+            script(status(500), status(503), json("not json"), pin(userToken))
+            val states = server().quickConnect(tv.address).toList()
+            assertEquals(QuickConnectState.Waiting, states[1])
+            assertEquals(1, states.count { it == QuickConnectState.Waiting })
+            assertTrue(states.last() is QuickConnectState.SignedIn)
+        }
+
+    @Test
+    fun aPollThatKeepsFailingUntilTheLimitSaysFailedNotExpired() =
+        runBlocking {
+            script(status(503))
+            val states = server().quickConnect(tv.address).toList()
+            assertTrue(states.last() is QuickConnectState.Failed, "ended ${states.last()}")
+        }
+
+    @Test
+    fun anUnclaimedPinExpiresAtTheLimit() =
+        runBlocking {
+            script(pin())
+            val states = server().quickConnect(tv.address).toList()
+            assertEquals(QuickConnectState.Expired, states.last())
+            assertTrue(tv.log.size > 3, "polled ${tv.log.size} times")
+        }
+
+    @Test
+    fun defaultsArePollOnceASecondForFiveMinutes() {
+        assertEquals(PlexPinLimits(1.seconds, 5.minutes), PlexPinLimits())
+    }
+
+    @Test
+    fun aFailureToCreateThePinFailsTheFlowWithNoPoll() =
+        runBlocking {
+            tv.reply = { status(500) }
+            val states = server().quickConnect(tv.address).toList()
+            assertEquals(listOf(QuickConnectState.Failed(MediaServerError.ServerError())), states)
+            assertEquals(1, tv.log.size)
+        }
+
+    @Test
+    fun cancellingTheCollectorSendsNothingMore() =
+        runBlocking {
+            script(pin())
+            val slow = PlexPinLimits(20.milliseconds, 1.minutes)
+            val job = launch { server(limits = slow).quickConnect(tv.address).collect { } }
+            while (tv.log.size < 3) delay(10)
+            job.cancelAndJoin()
+            val sent = tv.log.size
+            delay(200)
+            assertEquals(sent, tv.log.size)
+        }
+
+    private val userId = UserId("u")
+
+    private fun stored() = StoredSession(userId, AccessToken(userToken), ServerId("s"), PLEX_TV, null, ServerKind.Plex)
+
+    @Test
+    fun resumeKeepsAValidTokenAndSendsItToTheUserEndpointOnly() =
+        runBlocking {
+            tv.reply = { json("{}") }
+            val session = assertIs<ServerResult.Success<*>>(server().resume(stored())).value
+            assertEquals(AccessToken(userToken), assertIs<Session>(session).token)
+            assertEquals(
+                "/api/v2/user",
+                tv.log
+                    .single()
+                    .url.encodedPath,
+            )
+            assertEquals(userToken, tv.log.single().headers["X-Plex-Token"])
+        }
+
+    @Test
+    fun resumeDiscardsOnlyAnInvalidToken() =
+        runBlocking {
+            tv.reply = { status(401) }
+            assertEquals(ServerResult.Failure(MediaServerError.SessionExpired()), server().resume(stored()))
+        }
+
+    @Test
+    fun resumeDoesNotDiscardOnAnythingElse() =
+        runBlocking {
+            for (reply in listOf(status(500), status(404), status(302))) {
+                tv.reply = { reply }
+                assertEquals(ServerResult.Failure(MediaServerError.Unknown()), server().resume(stored()))
+            }
+            val offline = Interceptor { throw IOException("offline") }
+            val result = assertIs<ServerResult.Failure>(server(offline).resume(stored()))
+            assertFalse(result.error is MediaServerError.SessionExpired)
+            assertFalse(result.error is MediaServerError.ServerMismatch)
+        }
+
+    @Test
+    fun aPasswordSignInIsNotSupportedSendsNothingAndWipesThePassword() =
+        runBlocking {
+            val password = "hunter2".toCharArray()
+            val result = server().signIn(SignInRequest(PLEX_TV, "u", password, null))
+            assertEquals(ServerResult.Failure(MediaServerError.NotSupported()), result)
+            assertTrue(password.all { it == '\u0000' })
+            assertEquals(0, tv.log.size)
+        }
+
+    @Test
+    fun revokeSendsNothingAndReportsNotRevokedSoSignOutIsHonest() =
+        runBlocking {
+            val s =
+                assertIs<QuickConnectState.SignedIn>(
+                    run {
+                        script(pin(userToken))
+                        server().quickConnect(tv.address).toList().last()
+                    },
+                ).session
+            val before = tv.log.size
+            assertEquals(ServerResult.Failure(MediaServerError.NotSupported()), server().revoke(s))
+            assertEquals(before, tv.log.size)
+        }
+
+    @Test
+    fun noTokenOrCodeReachesTheLogOrAnyState() =
+        runBlocking {
+            script(pin(), pin(userToken))
+            val states = server().quickConnect(tv.address).toList()
+            val shown = states.filterNot { it is QuickConnectState.SignedIn || it is QuickConnectState.CodeIssued }
+            for (text in logged + shown.map { it.toString() }) {
+                assertFalse(text.contains(userToken) || text.contains(code), "a secret reached: $text")
+            }
+            assertTrue(logged.isNotEmpty())
+        }
+}
