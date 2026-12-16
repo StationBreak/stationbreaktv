@@ -30,4 +30,10 @@ internal class EmbyAuthorizedCall(
         session: Session,
         endpoint: EmbyEndpoint,
     ): ServerResult<String> = gate.guarded(session) { transport.send(session.address, endpoint, session.token) }
+
+    /** [send] for an image: the same checks before the token goes, and the bytes of the answer (size-capped). */
+    suspend fun sendImage(
+        session: Session,
+        endpoint: EmbyEndpoint,
+    ): ServerResult<ByteArray> = gate.guarded(session) { transport.sendImage(session.address, endpoint, session.token) }
 }

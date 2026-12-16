@@ -87,6 +87,7 @@ class EmbyMediaServer internal constructor(
     private val calls = EmbyAuthorizedCall(transport, probe, log)
     private val catalog = EmbyLibrary(calls)
     private val reports = EmbyReports(calls)
+    private val details = EmbyDetails(calls)
     private val playback = EmbyPlayback(calls, deviceIds)
     private val authenticator = EmbyAuthenticator(probe, transport, calls, log)
     private val revokeTimeout = tuning.revokeTimeout
@@ -276,23 +277,23 @@ class EmbyMediaServer internal constructor(
     override suspend fun userData(
         session: Session,
         itemId: ItemId,
-    ) = notYet
+    ) = details.userData(session, itemId)
 
     override suspend fun itemDetails(
         session: Session,
         itemId: ItemId,
-    ) = notYet
+    ) = details.itemDetails(session, itemId)
 
     override suspend fun logo(
         session: Session,
         logo: ItemLogo,
         maxHeight: Int,
-    ) = notYet
+    ) = details.logo(session, logo, maxHeight)
 
     override suspend fun markPlayed(
         session: Session,
         itemId: ItemId,
-    ) = notYet
+    ) = details.markPlayed(session, itemId)
 }
 
 /** Test seams and limits: the call timeouts, interceptors to observe or fail calls, and the short logout limit. */

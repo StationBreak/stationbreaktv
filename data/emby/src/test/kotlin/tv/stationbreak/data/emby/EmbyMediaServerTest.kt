@@ -3,21 +3,10 @@ package tv.stationbreak.data.emby
 
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
-import mockwebserver3.MockWebServer
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.QuickConnectState
-import tv.stationbreak.core.domain.ServerResult
-import tv.stationbreak.core.model.AccessToken
-import tv.stationbreak.core.model.ItemId
-import tv.stationbreak.core.model.ItemLogo
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
-import tv.stationbreak.core.model.ServerId
-import tv.stationbreak.core.model.ServerInfo
-import tv.stationbreak.core.model.ServerKind
-import tv.stationbreak.core.model.ServerVersion
-import tv.stationbreak.core.model.Session
-import tv.stationbreak.core.model.UserId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -25,38 +14,6 @@ import kotlin.test.assertFalse
 class EmbyMediaServerTest {
     private val emby = testAdapter()
     private val address = ServerAddress(Scheme.Https, "media.example.com", 443)
-    private val session =
-        Session(
-            UserId("u1"),
-            AccessToken("tok"),
-            ServerInfo("Home", ServerId("abc"), ServerVersion(4, 9, 0), ServerKind.Emby),
-            address,
-            null,
-            false,
-        )
-    private val item = ItemId("i1")
-
-    private val calls: List<Pair<String, suspend () -> ServerResult<*>>> =
-        listOf(
-            "userData" to { emby.userData(session, item) },
-            "itemDetails" to { emby.itemDetails(session, item) },
-            "logo" to { emby.logo(session, ItemLogo(item, "t"), 100) },
-            "markPlayed" to { emby.markPlayed(session, item) },
-        )
-
-    @Test
-    fun everyCallNotYetImplementedFailsWithNotAMediaServerAndSendsNothing() {
-        // Probe, sign-in, resume, revoke, library reads and playback check-ins are real.
-        // What is left still fails closed and sends nothing.
-        MockWebServer().use { server ->
-            server.start()
-            for ((name, call) in calls) {
-                val result = runBlocking { call() }
-                assertEquals(ServerResult.Failure(MediaServerError.NotAMediaServer()), result, name)
-            }
-            assertEquals(0, server.requestCount)
-        }
-    }
 
     @Test
     fun quickConnectFailsAtOnce() {
