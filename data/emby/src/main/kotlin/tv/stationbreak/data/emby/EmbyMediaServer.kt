@@ -4,6 +4,7 @@ package tv.stationbreak.data.emby
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.Call
 import okhttp3.Interceptor
 import tv.stationbreak.core.domain.CleartextGate
 import tv.stationbreak.core.domain.DeviceIdProvider
@@ -34,6 +35,7 @@ import tv.stationbreak.data.net.AdapterLog
 import tv.stationbreak.data.net.AddressParser
 import tv.stationbreak.data.net.ClientFactory
 import tv.stationbreak.data.net.HttpClientSource
+import tv.stationbreak.data.net.MediaClientSource
 import tv.stationbreak.data.net.ProbeTimeouts
 import tv.stationbreak.data.net.SchemeResolver
 import tv.stationbreak.data.net.trust.PinRegistry
@@ -43,16 +45,17 @@ import kotlin.time.Instant
 
 /**
  * The Emby adapter, spike #43, filled in step by step. Filled in: the credential-free probe (`discover`, `connect`,
- * `trust`), password sign-in, `resume`, `revoke`, and the library reads (views, items, series). Every other call still
+ * `trust`), password sign-in, `resume`, `revoke`, the library reads (views, items, series), playback (`playbackInfo`,
+ * `stopEncoding`, the media client) and check-ins. Every other call still
  * fails with [MediaServerError.NotAMediaServer] and touches no network. Registered only when the default-off
- * `stationbreak.emby`
- * flag is on, so no user can reach it.
+ * `stationbreak.emby` flag is on, so no user can reach it.
  *
  * It takes the app's base client as an [HttpClientSource] and derives its own variants, so one trust configuration
  * covers everything. The probe follows the redirects [RedirectPolicy] allows; every credentialed call is on a client
  * that follows none, sets the credential headers itself per call, keeps no cookies and puts no credential in a URL.
  * The shape and every security rule mirror `JellyfinMediaServer` in data:jellyfin; what was copied is noted on each
- * class so a later PR can move it into data:net. The media client ([EmbyMediaClient]) is still credential-free.
+ * class so a later PR can move it into data:net. It is also the media client ([mediaCallFactory]): the player's
+ * requests carry the session's token as a header, to the session's own server only.
  *
  * One instance per process: it remembers which tokens it issued or confirmed.
  */
@@ -61,10 +64,11 @@ class EmbyMediaServer internal constructor(
     source: HttpClientSource,
     private val pins: PinRegistry,
     identity: ClientIdentity,
-    deviceIds: DeviceIdProvider,
+    private val deviceIds: DeviceIdProvider,
     private val log: AdapterLog,
     tuning: EmbyTuning,
-) : MediaServer {
+) : MediaServer,
+    MediaClientSource {
     constructor(
         source: HttpClientSource,
         pins: PinRegistry,
@@ -84,10 +88,14 @@ class EmbyMediaServer internal constructor(
     private val catalog = EmbyLibrary(calls)
     private val reports = EmbyReports(calls)
     private val details = EmbyDetails(calls)
+    private val playback = EmbyPlayback(calls, deviceIds)
     private val authenticator = EmbyAuthenticator(probe, transport, calls, log)
     private val revokeTimeout = tuning.revokeTimeout
 
     override val capabilities = ServerCapabilities(quickConnect = false)
+
+    override fun mediaCallFactory(currentSession: () -> Session?): Call.Factory =
+        EmbyMediaCallFactory(clients, calls, deviceIds, currentSession)
 
     override suspend fun discover(input: String): ServerResult<ResolvedServer> =
         when (val parsed = AddressParser.parse(input)) {
@@ -243,12 +251,12 @@ class EmbyMediaServer internal constructor(
         session: Session,
         item: ItemId,
         request: PlaybackRequest,
-    ) = notYet
+    ) = playback.playbackInfo(session, item, request)
 
     override suspend fun stopEncoding(
         session: Session,
         playSession: PlaySessionId,
-    ) = notYet
+    ) = playback.stopEncoding(session, playSession)
 
     override suspend fun reportStart(
         session: Session,

@@ -83,8 +83,9 @@ stationbreaktv/
 │   ├── emby/           [JVM]    Emby adapter, growing on the long-lived `feat/emby` spike branch (#43). So far: the credential-free
 │   │                            probe of `/emby/System/Info/Public` (Emby told from Jellyfin by version, minimum 4.8 as policy), password
 │   │                            sign-in, `resume` and `revoke`, with the same credential rules as `data:jellyfin` (its probe, scheme
-│   │                            resolver, token binding and password body are copied, to dedupe into `data:net` later). Every other
-│   │                            `EmbyMediaServer` call still fails; `EmbyMediaClient` forwards media requests with no credentials. Built on
+│   │                            resolver, token binding and password body are copied, to dedupe into `data:net` later). Playback
+│   │                            info, stop-encoding and the media call factory (token as a header, to its own server only) work; a call
+│   │                            not built yet still fails. Built on
 │   │                            `data:net`; no Jellyfin SDK. `app` registers it only when the default-off `stationbreak.emby` flag is on
 │   │                            (debug builds only; other build types ignore it). Implements MediaServer.
 │   ├── library/        [Android] Room DB: library cache (with tombstones and item history). Sync worker.

@@ -20,6 +20,9 @@ internal class EmbyAuthorizedCall(
     /** Records that [session] was just issued by, or confirmed against, the server at its address. */
     fun remember(session: Session) = gate.remember(session)
 
+    /** Whether [session] may carry its token right now, decided without sending (see [TokenGate.isCleared]). */
+    fun isCleared(session: Session): Boolean = gate.isCleared(session)
+
     /** Drops every binding of [session]'s token, so a revoked or refused token. */
     fun forget(session: Session) = gate.forget(session)
 

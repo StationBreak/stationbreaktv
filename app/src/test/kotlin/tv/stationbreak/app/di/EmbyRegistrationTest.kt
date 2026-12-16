@@ -8,7 +8,6 @@ import org.junit.Test
 import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.model.ClientIdentity
 import tv.stationbreak.core.model.ServerKind
-import tv.stationbreak.data.emby.EmbyMediaClient
 import tv.stationbreak.data.emby.EmbyMediaServer
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
 import tv.stationbreak.data.net.AdapterLog
@@ -29,7 +28,7 @@ class EmbyRegistrationTest {
         assertEquals(mapOf(ServerKind.Jellyfin to jellyfin), registeredServers(jellyfin, embyEnabled = false, notBuilt))
         assertEquals(
             setOf(ServerKind.Jellyfin),
-            registeredMediaClients(jellyfin, { OkHttpClient() }, embyEnabled = false).keys,
+            registeredMediaClients(jellyfin, embyEnabled = false) { error("built with the flag off") }.keys,
         )
     }
 
@@ -38,8 +37,8 @@ class EmbyRegistrationTest {
         val servers = registeredServers(jellyfin, embyEnabled = true, emby)
         assertEquals(setOf(ServerKind.Jellyfin, ServerKind.Emby), servers.keys)
         assertTrue(servers.getValue(ServerKind.Emby) is EmbyMediaServer)
-        val clients = registeredMediaClients(jellyfin, { OkHttpClient() }, embyEnabled = true)
+        val clients = registeredMediaClients(jellyfin, embyEnabled = true) { emby() as EmbyMediaServer }
         assertEquals(setOf(ServerKind.Jellyfin, ServerKind.Emby), clients.keys)
-        assertTrue(clients.getValue(ServerKind.Emby) is EmbyMediaClient)
+        assertTrue(clients.getValue(ServerKind.Emby) is EmbyMediaServer)
     }
 }

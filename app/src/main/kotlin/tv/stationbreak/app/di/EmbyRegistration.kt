@@ -3,8 +3,6 @@ package tv.stationbreak.app.di
 
 import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.model.ServerKind
-import tv.stationbreak.data.emby.EmbyMediaClient
-import tv.stationbreak.data.net.HttpClientSource
 import tv.stationbreak.data.net.MediaClientSource
 
 /**
@@ -25,10 +23,10 @@ internal fun registeredServers(
 /** The media clients the player's call factory routes to: the same rule as [registeredServers]. */
 internal fun registeredMediaClients(
     jellyfin: MediaClientSource,
-    base: HttpClientSource,
     embyEnabled: Boolean,
+    emby: () -> MediaClientSource,
 ): Map<ServerKind, MediaClientSource> =
     buildMap {
         put(ServerKind.Jellyfin, jellyfin)
-        if (embyEnabled) put(ServerKind.Emby, EmbyMediaClient(base))
+        if (embyEnabled) put(ServerKind.Emby, emby())
     }

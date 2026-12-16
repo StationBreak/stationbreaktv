@@ -21,7 +21,8 @@ import kotlin.test.assertTrue
  * is skipped, and the task fails on a skip. Messages carry a step name only: never a request, body, password or token
  * (ADR-0009), and no case prints the login.
  *
- * It covers what the adapter implements today (probe, sign-in, resume, libraries and item paging, revoke). Each case
+ * It covers what the adapter implements today (probe, sign-in, resume, libraries and item paging, playback info and
+ * the header-only stream read, revoke). Each case
  * uses a fresh adapter and device id. Every case that signs in revokes its token at the end.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
