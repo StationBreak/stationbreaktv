@@ -142,12 +142,14 @@ class PlexTvClientTest {
     }
 
     @Test
-    fun aNonLoopbackPlainHttpAddressIsRefused() {
+    fun theProductionEntryRefusesPlainHttpAndDefaultsToPlexTv() {
         val timeouts = ProbeTimeouts(2.seconds, 2.seconds, 5.seconds)
         val clients = ClientFactory(OkHttpClient(), PlexAuthInterceptor(TEST_IDENTITY), timeouts, emptyList())
+        val ids = DeviceIdProvider { TEST_CLIENT_ID }
         assertFailsWith<IllegalArgumentException> {
-            PlexTransport(clients, DeviceIdProvider { TEST_CLIENT_ID }, ServerAddress(Scheme.Http, "evil.example", 80))
+            PlexTransport.https(clients, ids, ServerAddress(Scheme.Http, "127.0.0.1", 80))
         }
+        PlexTransport.https(clients, ids)
     }
 
     @Test

@@ -34,17 +34,25 @@ internal val PLEX_TV = ServerAddress(Scheme.Https, "plex.tv", 443)
 /**
  * Sends one request to plex.tv and reads the answer as JSON text over data:net's [CredentialedSender]. The client id is
  * the install's one [DeviceIdProvider] id (global, kept when signed out); the token rides on the request's tag and
- * ends up in the `X-Plex-Token` header only.
+ * ends up in the `X-Plex-Token` header only. Production builds it with [https]; the constructor does not check the
+ * scheme, so same-module tests can point it at a loopback MockWebServer.
  */
 internal class PlexTransport(
     clients: ClientFactory,
     private val deviceIds: DeviceIdProvider,
-    private val address: ServerAddress = PLEX_TV,
+    private val address: ServerAddress,
     io: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    init {
-        // The token rides in a header: https only, except the loopback host the tests' MockWebServer uses.
-        require(address.scheme == Scheme.Https || address.host == "127.0.0.1") { "plain-http address" }
+    companion object {
+        /** The production entry: the token rides in a header, so the address must be https (default plex.tv). */
+        fun https(
+            clients: ClientFactory,
+            deviceIds: DeviceIdProvider,
+            address: ServerAddress = PLEX_TV,
+        ): PlexTransport {
+            require(address.scheme == Scheme.Https) { "plain-http address" }
+            return PlexTransport(clients, deviceIds, address)
+        }
     }
 
     private val sender = CredentialedSender(clients, { error, secure, _ -> TransportErrors.map(error, secure) }, io)

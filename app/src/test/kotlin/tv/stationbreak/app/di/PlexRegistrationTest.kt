@@ -23,7 +23,13 @@ class PlexRegistrationTest {
     fun withTheFlagOffOnlyJellyfinIsRegistered() {
         assertEquals(
             mapOf(ServerKind.Jellyfin to jellyfin),
-            registeredServers(jellyfin, embyEnabled = false, notBuilt, plexEnabled = false, notBuilt),
+            registeredServers(
+                jellyfin = jellyfin,
+                embyEnabled = false,
+                emby = notBuilt,
+                plexEnabled = false,
+                plex = notBuilt,
+            ),
         )
         assertEquals(
             setOf(ServerKind.Jellyfin),
@@ -34,7 +40,13 @@ class PlexRegistrationTest {
     @Test
     fun withTheFlagOnPlexIsRegisteredBesideJellyfin() {
         val servers =
-            registeredServers(jellyfin, embyEnabled = false, notBuilt, plexEnabled = true) { PlexMediaServer() }
+            registeredServers(
+                jellyfin = jellyfin,
+                embyEnabled = false,
+                emby = notBuilt,
+                plexEnabled = true,
+                plex = { PlexMediaServer() },
+            )
         assertEquals(setOf(ServerKind.Jellyfin, ServerKind.Plex), servers.keys)
         assertTrue(servers.getValue(ServerKind.Plex) is PlexMediaServer)
         val clients = registeredMediaClients(jellyfin, { OkHttpClient() }, embyEnabled = false, plexEnabled = true)

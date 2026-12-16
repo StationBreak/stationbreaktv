@@ -28,7 +28,13 @@ class EmbyRegistrationTest {
         val notBuilt = { error("the Emby adapter was built with the flag off") }
         assertEquals(
             mapOf(ServerKind.Jellyfin to jellyfin),
-            registeredServers(jellyfin, embyEnabled = false, notBuilt, plexEnabled = false, notBuilt),
+            registeredServers(
+                jellyfin = jellyfin,
+                embyEnabled = false,
+                emby = notBuilt,
+                plexEnabled = false,
+                plex = notBuilt,
+            ),
         )
         assertEquals(
             setOf(ServerKind.Jellyfin),
@@ -39,7 +45,13 @@ class EmbyRegistrationTest {
     @Test
     fun withTheFlagOnEmbyIsRegisteredBesideJellyfin() {
         val servers =
-            registeredServers(jellyfin, embyEnabled = true, emby, plexEnabled = false) { error("Plex flag is off") }
+            registeredServers(
+                jellyfin = jellyfin,
+                embyEnabled = true,
+                emby = emby,
+                plexEnabled = false,
+                plex = { error("Plex flag is off") },
+            )
         assertEquals(setOf(ServerKind.Jellyfin, ServerKind.Emby), servers.keys)
         assertTrue(servers.getValue(ServerKind.Emby) is EmbyMediaServer)
         val clients = registeredMediaClients(jellyfin, { OkHttpClient() }, embyEnabled = true, plexEnabled = false)
