@@ -47,9 +47,12 @@ SERVER_SAFE = re.compile(r"https?://[A-Za-z0-9._:/\[\]-]+")
 MAX_SERVER = 512
 SETUP_SECONDS = 480  # the app waits up to 6 minutes for the approval, after discover and before the libraries
 SIGNOUT_SECONDS = 60
+PICK_SECONDS = 600  # one playback-info call per sampled item
+MAX_SAMPLE = 500  # SetupArgs.MAX_SAMPLE
 MAX_ITEMS = 200  # RunArgs.MAX_ITEMS
 MAX_LABEL = 64  # RunArgs.MAX_LABEL
 SECTIONS = ("synthetic", "real")
+ACCOUNT_SETTINGS = ("on", "off")  # the account's "play default audio track"
 # Every file this holds IDs in lives beside this script, where .gitignore covers it, whatever the working directory.
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_ITEMS = os.path.join(HERE, "items.local.json")
@@ -286,15 +289,33 @@ def shortfall_message(done, arrived, expected, errors):
     return f"{arrived} of {expected} RESULT lines arrived; " + "; ".join(problems)
 
 
-def results_name(date, meta, section):
-    """results/<date>-<model>-<section>.jsonl, the model made safe as a file name."""
-    model = "unknown"
+def with_account_setting(meta, setting):
+    """The META line with the account's "play default audio track" setting (on or off) added, or unchanged when none
+    was given or the line is not a JSON object. The app cannot see the account's configuration; the operator says."""
+    if not setting or not meta:
+        return meta
     try:
-        model = str(json.loads(meta[len("META "):]).get("device", "unknown"))
-    except (TypeError, ValueError):
+        value = json.loads(meta[len("META "):])
+    except ValueError:
+        return meta
+    if not isinstance(value, dict):
+        return meta
+    value["playDefaultAudio"] = setting
+    return "META " + json.dumps(value)
+
+
+def results_name(date, meta, section):
+    """results/<date>-<model>-<section>[-audio-<setting>].jsonl, the model made safe as a file name."""
+    model, setting = "unknown", ""
+    try:
+        value = json.loads(meta[len("META "):])
+        model = str(value.get("device", "unknown"))
+        setting = value.get("playDefaultAudio", "")
+    except (TypeError, ValueError, AttributeError):
         pass
     model = re.sub(r"[^A-Za-z0-9_-]", "_", model).strip("_") or "unknown"
-    return f"{date}-{model}-{section}.jsonl"
+    tail = f"-audio-{setting}" if setting in ACCOUNT_SETTINGS else ""
+    return f"{date}-{model}-{section}{tail}.jsonl"
 
 
 def read_lines(fd, deadline):
@@ -453,6 +474,65 @@ def parse_setup_line(raw, action):
     return None
 
 
+def pick_command(serial, seed, sample):
+    """The adb command that starts BenchSetupActivity's pick action (see SetupArgs.Pick). Only integers go in."""
+    if not isinstance(seed, int) or isinstance(seed, bool):
+        raise ValueError("seed must be a whole number")
+    if not isinstance(sample, int) or isinstance(sample, bool) or not 1 <= sample <= MAX_SAMPLE:
+        raise ValueError(f"sample must be a whole number from 1 to {MAX_SAMPLE}")
+    remote = ["am", "start", "-n", SETUP_COMPONENT, "--es", "action", "pick"]
+    remote += ["--el", "seed", str(seed), "--ei", "sample", str(sample)]
+    return ["adb", "-s", serial, "shell"] + [shlex.quote(part) for part in remote]
+
+
+def parse_pick_line(raw):
+    """(kind, value) for one logcat line of the pick action, or None for any other line. `item` carries the entry for
+    items.local.json; `miss` a slot no item fitted; `ok` the count; `error` a short reason. The shape is exactly what
+    BenchPick prints, and an ID or number outside the rules a plan enforces is ignored rather than passed on."""
+    words = LOGCAT_PREFIX.sub("", raw.strip()).split(" ")
+    if words[0] == "ERROR" and len(words) == 2 and REASON.match(words[1]):
+        return "error", words[1]
+    if words[0] != "PICK":
+        return None
+    if len(words) == 3 and words[1] == "ERROR" and REASON.match(words[2]):
+        return "error", words[2]
+    if len(words) == 3 and words[1] == "MISS" and REASON.match(words[2]):
+        return "miss", words[2]
+    if len(words) == 3 and words[1] == "OK" and words[2].isdigit():
+        return "ok", int(words[2])
+    if (
+        len(words) == 5
+        and SAFE.match(words[1])
+        and words[2].isdigit()
+        and re.fullmatch(r"\d{1,4}|-", words[3])
+        and re.fullmatch(r"-?\d{1,4}", words[4])
+    ):
+        entry = {"id": words[1], "runtimeMs": int(words[2]), "subtitle": int(words[4])}
+        if words[3] != "-":
+            entry["audio"] = int(words[3])
+        return "item", entry
+    return None
+
+
+def follow_pick(lines):
+    """(status, items, misses, message) for the lines of one pick. 0 only for the app's OK line with at least one item."""
+    items, misses = [], []
+    for raw in lines:
+        parsed = parse_pick_line(raw)
+        if parsed is None:
+            continue
+        kind, value = parsed
+        if kind == "item" and len(items) < MAX_ITEMS:
+            items.append(value)
+        elif kind == "miss":
+            misses.append(value)
+        elif kind == "error":
+            return 1, items, misses, f"pick failed: {value}"
+        elif kind == "ok":
+            return (0 if items else 1), items, misses, f"picked {len(items)} items"
+    return 1, items, misses, "pick: no answer from the app before the timeout"
+
+
 def follow_setup(lines, action, on_code=print):
     """(exit status, message) for the lines of one setup or sign-out. [on_code] gets each Quick Connect code as it
     arrives, because the operator has to approve it while the app is still waiting. 0 only for the app's OK line;
@@ -511,6 +591,7 @@ def command_run(args):
         message = shortfall_message(got.done, len(got.results), len(batch), got.errors)
         if message:
             problems.append(f"run {number}: {message}")
+    meta = with_account_setting(meta, args.account_audio)
     os.makedirs(args.results_dir, exist_ok=True)
     path = os.path.join(args.results_dir, results_name(date, meta or "", args.section))
     write_private(path, "\n".join(([meta] if meta else []) + results) + "\n")
@@ -548,6 +629,32 @@ def command_setup(args):
     return status
 
 
+def command_pick(args):
+    """Has the signed-in matrix app choose the real items, and writes them to items.local.json under "real" (the
+    synthetic list there, if any, stays)."""
+    command = pick_command(args.serial, args.seed, args.sample)
+    _force_stop(args.serial)
+    subprocess.run(["adb", "-s", args.serial, "logcat", "-c"], check=True, capture_output=True)
+    check_started(subprocess.run(command, capture_output=True, text=True, check=True))
+    pid = _wait_for_pid(args.serial)
+    deadline = time.monotonic() + PICK_SECONDS
+    with contextlib.closing(stream_logcat(args.serial, pid, deadline)) as lines:
+        status, items, misses, message = follow_pick(lines)
+    print(message, file=sys.stdout if status == 0 else sys.stderr)
+    if misses:
+        print("no item fitted: " + ", ".join(misses), file=sys.stderr)
+    if status != 0:
+        return status
+    current = {}
+    if os.path.exists(args.items):
+        with open(args.items, encoding="utf-8") as handle:
+            current = json.load(handle)
+    current["real"] = items
+    write_private(args.items, json.dumps(current, indent=2) + "\n")
+    print(f"wrote {len(items)} real items to {args.items}")
+    return 0
+
+
 def main(argv=None):
     here = HERE
     parser = argparse.ArgumentParser(description="Plan and run the playback matrix on a device.")
@@ -561,14 +668,26 @@ def main(argv=None):
     run.add_argument("--plan", default=DEFAULT_PLAN)
     run.add_argument("--section", choices=SECTIONS, required=True)
     run.add_argument("--results-dir", default=os.path.join(here, "results"))
+    run.add_argument(
+        "--account-audio",
+        choices=ACCOUNT_SETTINGS,
+        help="the signed-in account's 'play default audio track' setting, recorded with the results",
+    )
     setup = sub.add_parser("setup", help="sign the benchmark app in with Quick Connect (no onboarding screens)")
     setup.add_argument("-s", "--serial", required=True)
     setup.add_argument("--server", help=f"https://... or http://...; prefer {SERVER_ENV} (this shows in shell history)")
     signout = sub.add_parser("signout", help="sign the benchmark app out and revoke its token")
     signout.add_argument("-s", "--serial", required=True)
     signout.add_argument("--force", action="store_true", help="clear the session here if the server is unreachable")
+    pick = sub.add_parser("pick", help="have the signed-in app choose the real items and write items.local.json")
+    pick.add_argument("-s", "--serial", required=True)
+    pick.add_argument("--seed", type=int, default=1)
+    pick.add_argument("--sample", type=int, default=150, help="how many library items to look at")
+    pick.add_argument("--items", default=DEFAULT_ITEMS)
     args = parser.parse_args(argv)
     try:
+        if args.command == "pick":
+            return command_pick(args)
         if args.command in ("setup", "signout"):
             return command_setup(args)
         return command_plan(args) if args.command == "plan" else command_run(args)

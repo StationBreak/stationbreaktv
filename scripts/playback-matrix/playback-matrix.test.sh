@@ -54,6 +54,12 @@ check "dry-run up lists the media, library and items-file steps" $?
 [ ! -s "$STUB_LOG" ]
 check "dry-run up calls docker never" $?
 
+PLAYBACK_MATRIX_PLAY_DEFAULT_AUDIO=maybe run_server --dry-run up 10.1.2.3
+[ "$status" -eq 2 ] && grep -q 'must be true or false' "$work/out"
+check "the play-default-audio setting must be true or false" $?
+PLAYBACK_MATRIX_PLAY_DEFAULT_AUDIO=false run_server --dry-run up 10.1.2.3
+check "the play-default-audio setting can be turned off" "$status"
+
 PLAYBACK_MATRIX_BIND=10.9.8.7 run_server --dry-run up
 check "the bind address can come from PLAYBACK_MATRIX_BIND" "$status"
 grep -q '10.9.8.7' "$work/out"
