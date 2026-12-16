@@ -27,7 +27,7 @@ class EmbyContractPlaybackTest : EmbyContractBase() {
                 }
             val kinds = listOf(ItemKind.Movie, ItemKind.Episode)
             val playable = kinds.mapNotNull { kind -> items.firstOrNull { it.kind == kind } }
-            assertTrue(playable.isNotEmpty(), "the demo has a movie or an episode")
+            assertEquals(kinds, playable.map { it.kind }, "the demo has a movie and an episode")
             val request = PlaybackRequest(CAPABILITIES, Duration.ZERO, null, null, forceTranscode = false)
             val media = server.mediaCallFactory { session }
             playable.forEach { item ->
