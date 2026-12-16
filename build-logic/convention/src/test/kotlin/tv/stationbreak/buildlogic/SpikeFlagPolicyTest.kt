@@ -4,11 +4,11 @@ package tv.stationbreak.buildlogic
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class EmbyFlagPolicyTest {
+class SpikeFlagPolicyTest {
     @Test
     fun aDebugBuildFollowsTheProperty() {
-        assertEquals(true, EmbyFlagPolicy.enabled("debug", true))
-        assertEquals(false, EmbyFlagPolicy.enabled("debug", false))
+        assertEquals(true, SpikeFlagPolicy.enabled("debug", true))
+        assertEquals(false, SpikeFlagPolicy.enabled("debug", false))
     }
 
     @Test
@@ -24,8 +24,8 @@ class EmbyFlagPolicyTest {
                 "somethingNew",
             )
         for (type in others + listOf(null, "")) {
-            assertEquals(false, EmbyFlagPolicy.enabled(type, true), "$type")
-            assertEquals(false, EmbyFlagPolicy.enabled(type, false), "$type")
+            assertEquals(false, SpikeFlagPolicy.enabled(type, true), "$type")
+            assertEquals(false, SpikeFlagPolicy.enabled(type, false), "$type")
         }
     }
 }
