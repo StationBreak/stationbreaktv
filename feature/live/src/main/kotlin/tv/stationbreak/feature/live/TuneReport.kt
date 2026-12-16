@@ -232,6 +232,13 @@ sealed interface TuneReport {
             }
     }
 
+    /** The channel number on screen changed to [number] (#399): when the viewer sees the number move. */
+    data class NumberShown(
+        val number: Int,
+    ) : TuneReport {
+        override fun line() = "number shown n=$number"
+    }
+
     /**
      * A flip or Menu press the live channel did not act on, and why (#392): [reason] is a fixed label, [state] the
      * simple class name of the [LiveState] on screen. A press that is queued or committed has its own flip line.

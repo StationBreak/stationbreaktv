@@ -120,7 +120,8 @@ class LiveChannel(
 ) {
     // Stan stands by until the first look at the lineup: never a blank screen, never a false "no channels".
     private val tuned = Tuned()
-    private val screen = Screen(LiveState.Starting) { tuned.previous != null }
+    private val screen =
+        Screen(LiveState.Starting, onNumber = { report(TuneReport.NumberShown(it)) }) { tuned.previous != null }
     private val overlays = Overlays(screen, timings, tuned, details)
 
     // The channel last saved as the last channel, and the account it is saved for: shared by the sittings of one run.
