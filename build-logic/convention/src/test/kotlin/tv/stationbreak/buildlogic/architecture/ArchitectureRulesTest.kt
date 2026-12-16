@@ -5,6 +5,7 @@ import tv.stationbreak.buildlogic.architecture.Dependency.OnArtifact
 import tv.stationbreak.buildlogic.architecture.Dependency.OnProject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ArchitectureRulesTest {
@@ -118,6 +119,7 @@ class ArchitectureRulesTest {
                 project("compileOnly", ":app"),
                 project("securityTargetClasses", ":app"),
                 project("implementation", ":data:jellyfin"),
+                project("implementation", ":data:net"),
                 project("implementation", ":feature:guide"),
                 DeclaredEdge("implementation", Dependency.OnProject(":core:domain", testFixtures = true)),
             ),
@@ -133,6 +135,7 @@ class ArchitectureRulesTest {
                 project("testedApks", ":app"),
                 project("compileOnly", ":app"),
                 project("implementation", ":data:jellyfin"),
+                project("implementation", ":data:net"),
             ),
         )
         assertEquals(
@@ -354,7 +357,7 @@ class ArchitectureRulesTest {
         }
     }
 
-    // The Jellyfin SDK and OkHttp stay inside data:jellyfin (ADR-0005, F0.3 D10).
+    // The Jellyfin SDK stays inside data:jellyfin and OkHttp inside data:jellyfin and data:net (ADR-0005, F0.3 D10).
 
     @Test
     fun coreDomainMayNotDeclareTheJellyfinSdk() {
@@ -398,6 +401,91 @@ class ArchitectureRulesTest {
             listOf(Rule.SDK_CONFINED),
             rulesBroken(":core:domain", artifact("testImplementation", "org.jellyfin.sdk:jellyfin-core")),
         )
+    }
+
+    @Test
+    fun theSdkIsConfinedToDataJellyfinSoDataNetMayNotDeclareIt() {
+        for (configuration in listOf("implementation", "api", "testImplementation")) {
+            assertEquals(
+                listOf(Rule.SDK_CONFINED),
+                rulesBroken(":data:net", artifact(configuration, "org.jellyfin.sdk:jellyfin-core")),
+                configuration,
+            )
+        }
+    }
+
+    @Test
+    fun onlyTheAdaptersAndDataNetMayDeclareOkHttpOfTheJvmModules() {
+        for (module in listOf(":data:jellyfin", ":data:emby", ":data:net")) {
+            assertEquals(
+                emptyList(),
+                rulesBroken(module, artifact("implementation", "com.squareup.okhttp3:okhttp")),
+                module,
+            )
+        }
+        for (module in listOf(":core:domain", ":core:model", ":core:engine")) {
+            assertEquals(
+                listOf(Rule.OKHTTP_CONFINED),
+                rulesBroken(module, artifact("implementation", "com.squareup.okhttp3:okhttp")),
+                module,
+            )
+        }
+    }
+
+    // The Emby adapter (#43): same shape as data:jellyfin without the SDK, and no other adapter.
+    @Test
+    fun dataEmbyMayNotDeclareTheJellyfinSdk() {
+        for (configuration in listOf("implementation", "api", "testImplementation")) {
+            assertEquals(
+                listOf(Rule.SDK_CONFINED),
+                rulesBroken(":data:emby", artifact(configuration, "org.jellyfin.sdk:jellyfin-core")),
+                configuration,
+            )
+        }
+    }
+
+    @Test
+    fun dataEmbyDependsOnTheDomainModelAndNetOnlyAndNothingElseMayDependOnIt() {
+        for (target in listOf(":core:domain", ":core:model", ":data:net")) {
+            assertEquals(emptyList(), rulesBroken(":data:emby", project("implementation", target)), target)
+        }
+        assertEquals(listOf(Rule.NOT_ALLOWLISTED), rulesBroken(":data:emby", project("implementation", ":data:jellyfin")))
+        assertEquals(listOf(Rule.NOT_ALLOWLISTED), rulesBroken(":data:jellyfin", project("implementation", ":data:emby")))
+        assertEquals(listOf(Rule.NOT_ALLOWLISTED), rulesBroken(":data:net", project("implementation", ":data:emby")))
+        assertEquals(listOf(Rule.NOT_ALLOWLISTED), rulesBroken(":core:domain", project("implementation", ":data:emby")))
+        assertEquals(listOf(Rule.NOT_ALLOWLISTED), rulesBroken(":core:model", project("implementation", ":data:emby")))
+        assertEquals(listOf(Rule.FEATURE_ISOLATION), rulesBroken(":feature:live", project("implementation", ":data:emby")))
+        assertEquals(emptyList(), rulesBroken(":app", project("implementation", ":data:emby")))
+    }
+
+    @Test
+    fun aLookalikeModuleNameIsAnUnknownModule() {
+        // It fails the module check before any OkHttp rule runs; the allowlist itself is pinned below.
+        assertEquals(
+            listOf(Rule.UNKNOWN_MODULE),
+            rulesBroken(":data:network", artifact("implementation", "com.squareup.okhttp3:okhttp")),
+        )
+    }
+
+    @Test
+    fun theOkHttpAllowlistIsAnExactSetNotAPrefix() {
+        listOf(":data:net", ":data:jellyfin", ":data:emby").forEach {
+            assertTrue(ArchitectureRules.mayDeclareOkHttp(it), it)
+        }
+        listOf(":data:network", ":data:netx", ":data:jellyfin2", ":data:emby-extra", ":data", ":app").forEach {
+            assertFalse(ArchitectureRules.mayDeclareOkHttp(it), it)
+        }
+    }
+
+    @Test
+    fun dataNetDependsOnCoreModelAndDomainOnlyAndNothingCoreOrFeatureMayDependOnIt() {
+        assertEquals(emptyList(), rulesBroken(":data:net", project("implementation", ":core:model")))
+        assertEquals(emptyList(), rulesBroken(":data:net", project("implementation", ":core:domain")))
+        assertEquals(listOf(Rule.NOT_ALLOWLISTED), rulesBroken(":data:net", project("implementation", ":core:engine")))
+        assertEquals(listOf(Rule.NOT_ALLOWLISTED), rulesBroken(":data:net", project("implementation", ":data:jellyfin")))
+        assertEquals(emptyList(), rulesBroken(":data:jellyfin", project("implementation", ":data:net")))
+        assertEquals(listOf(Rule.NOT_ALLOWLISTED), rulesBroken(":core:domain", project("implementation", ":data:net")))
+        assertEquals(listOf(Rule.FEATURE_ISOLATION), rulesBroken(":feature:live", project("implementation", ":data:net")))
     }
 
     @Test

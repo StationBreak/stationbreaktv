@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -18,6 +20,7 @@ import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.SecretAccess
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.ServerId
+import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.StoredSession
 import tv.stationbreak.core.model.UserId
@@ -274,6 +277,7 @@ class SessionRepository(
                 serverId = stored.serverId.value,
                 address = stored.address,
                 acknowledgement = stored.acknowledgement,
+                serverKind = stored.kind,
             ),
         )
 
@@ -290,6 +294,7 @@ class SessionRepository(
                     ServerId(blob.serverId),
                     blob.address,
                     blob.acknowledgement,
+                    blob.serverKind,
                 )
             }
         } catch (_: SerializationException) {
@@ -300,7 +305,9 @@ class SessionRepository(
         }
 
     // Never printed: it holds the token.
+    @OptIn(ExperimentalSerializationApi::class)
     @Serializable
+    @Suppress("LongParameterList") // The wire fields, one for one; the format stays as stored.
     private class Blob(
         val version: Int,
         val userId: String,
@@ -308,6 +315,9 @@ class SessionRepository(
         val serverId: String,
         val address: ServerAddress,
         val acknowledgement: CleartextAcknowledgement? = null,
+        // Left out for Jellyfin, so a stored session is byte-identical to one written before kinds. An unknown kind
+        // fails the decode (SerializationException), so a token is never handed to the wrong adapter.
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val serverKind: ServerKind = ServerKind.Jellyfin,
     ) {
         override fun toString(): String = "Blob(***)"
     }

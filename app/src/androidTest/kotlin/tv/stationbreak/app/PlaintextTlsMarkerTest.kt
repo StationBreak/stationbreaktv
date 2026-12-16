@@ -10,7 +10,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import tv.stationbreak.data.jellyfin.PlaintextTlsMarkers
+import tv.stationbreak.data.net.PlaintextTlsMarkers
 import java.io.DataInputStream
 import java.io.IOException
 import java.net.InetAddress

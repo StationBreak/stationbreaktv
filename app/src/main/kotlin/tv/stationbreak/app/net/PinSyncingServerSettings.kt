@@ -4,10 +4,11 @@ package tv.stationbreak.app.net
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import tv.stationbreak.core.domain.SelectionStore
+import tv.stationbreak.core.domain.ServerKindSelection
 import tv.stationbreak.core.domain.ServerRecord
 import tv.stationbreak.core.domain.StoredSelection
 import tv.stationbreak.core.model.ItemId
-import tv.stationbreak.data.jellyfin.trust.PinnedHttpClients
+import tv.stationbreak.data.net.trust.PinnedHttpClients
 
 /**
  * Keeps the pinned client in step with the stored record (spec 05, Unit 3, Angua (Security)). After every operation the
@@ -15,7 +16,8 @@ import tv.stationbreak.data.jellyfin.trust.PinnedHttpClients
  * can't leave the client trusting what the disk no longer says. A clear withdraws trust from the client first, whether
  * or not the write reaches disk: trust is withdrawn before it is forgotten. A [load] applies the stored pin, so a
  * caller that reads the settings before it connects has the pin in force by then: launch routing reads them first
- * thing. The library selection has no bearing on trust. Its writes pass through under the same lock; its reads pass
+ * thing; it also sets the server-kind selection from the record (#1350). The library selection has no bearing on
+ * trust. Its writes pass through under the same lock; its reads pass
  * through with no lock at all (spec 26 Part 4, §2), because they are on the tune path and must never wait behind a
  * save, a clear or a pin check. The store below answers them from memory.
  */
@@ -23,6 +25,7 @@ import tv.stationbreak.data.jellyfin.trust.PinnedHttpClients
 internal class PinSyncingServerSettings(
     private val stored: SelectionStore,
     private val clients: PinnedHttpClients,
+    private val selection: ServerKindSelection = ServerKindSelection(),
 ) : SelectionStore {
     private val lock = Mutex()
 
@@ -64,6 +67,9 @@ internal class PinSyncingServerSettings(
         val pin = record?.pin
         val pins = if (record != null && pin != null) mapOf(record.address to (pin to record.pinKind)) else emptyMap()
         clients.setPins(pins)
+        // The stored server type is the adapter the calls before a session go to: a launch, and the server screen
+        // opening, read the record first (#1350). No record leaves the selection as it is.
+        if (record != null) selection.kind = record.kind
     }
 
     // A constant: nothing about the record may reach a log through this.

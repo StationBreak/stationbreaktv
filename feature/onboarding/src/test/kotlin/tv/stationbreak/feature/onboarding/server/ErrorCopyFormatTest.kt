@@ -66,7 +66,7 @@ class ErrorCopyFormatTest {
 
     private fun errorOf(type: Class<*>): MediaServerError =
         if (type == MediaServerError.UnsupportedVersion::class.java) {
-            MediaServerError.UnsupportedVersion(ServerVersion(10, 11, 8))
+            MediaServerError.UnsupportedVersion(ServerVersion(10, 11, 8), 12)
         } else {
             type.getDeclaredConstructor().newInstance() as MediaServerError
         }

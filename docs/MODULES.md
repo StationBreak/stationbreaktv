@@ -69,9 +69,24 @@ stationbreaktv/
 │                                codec capability probe, one reused player (spec 13; see "Playback")
 │
 ├── data/
+│   ├── net/            [JVM]    Server-neutral client plumbing for any server adapter: the per-server TLS pinning (`trust`
+│   │                            package: `PinnedHttpClients`, `PinRegistry`, `SystemTrust`), the `HttpClientSource` the adapter
+│   │                            derives its clients from (with the `@BaseHttpClient` qualifier), address parsing (`AddressParser`),
+│   │                            the redirect rule (`RedirectPolicy`), the mapping of a thrown failure to a `MediaServerError` (`TransportErrors`,
+│   │                            with `PlaintextTlsMarkers` and the cause-chain helpers), the credentialed-client factory
+│   │                            (`ClientFactory`, which takes the adapter's header interceptor), the one credentialed request path (`CredentialedSender`),
+│   │                            the token binding choke point (`TokenGate`), the sign-in/resume flow (`SessionAuthenticator`), the redacting `AdapterLog` and `ServerText`
+│   │                            (untrusted text made safe to draw). OkHttp, `core:model` and `core:domain`; no SDK, no Android, no Hilt.
 │   ├── jellyfin/       [JVM]    Jellyfin adapter (jellyfin-sdk-kotlin sealed inside, per ADR-0005):
-│   │                            auth, URL normalisation, library paging, stream URLs, playback reporting.
-│   │                            Implements MediaServer.
+│   │                            auth, the Jellyfin requests and their answers, library paging, stream URLs, playback reporting,
+│   │                            the auth-header interceptor and the SDK-specific error cases. Built on `data:net`. Implements MediaServer.
+│   ├── emby/           [JVM]    Emby adapter, growing on the long-lived `feat/emby` spike branch (#43). So far: the credential-free
+│   │                            probe of `/emby/System/Info/Public` (Emby told from Jellyfin by version, minimum 4.8 as policy), password
+│   │                            sign-in, `resume` and `revoke`, with the same credential rules as `data:jellyfin` (its probe, scheme
+│   │                            resolver, token binding and password body are copied, to dedupe into `data:net` later). Every other
+│   │                            `EmbyMediaServer` call still fails; `EmbyMediaClient` forwards media requests with no credentials. Built on
+│   │                            `data:net`; no Jellyfin SDK. `app` registers it only when the default-off `stationbreak.emby` flag is on
+│   │                            (debug builds only; other build types ignore it). Implements MediaServer.
 │   ├── library/        [Android] Room DB: library cache (with tombstones and item history). Sync worker.
 │   │                            Implements LibraryRepository.
 │   └── settings/       [Android] DataStore: servers, prefs, last channel; the channel lineup files; Keystore-backed
@@ -425,7 +440,7 @@ module that declares `androidx.room*` or `androidx.work*`. `app` binds the repos
   SQLite for the build machine. It is never in an APK. The instrumented test on the API 25 emulator runs the same schema on the
   platform SQLite.
 
-Per-server certificate trust (F0.5 task 3.0, S0.5.2) is in `data:jellyfin`'s `trust` package: `PinnedHttpClients` builds the
+Per-server certificate trust (F0.5 task 3.0, S0.5.2) is in `data:net`'s `trust` package (moved out of `data:jellyfin` so a second adapter can share it, as is the rest of the server-neutral client plumbing in `data:net`): `PinnedHttpClients` builds the
 one base client the adapter derives every client from, and rebuilds its `SSLContext`, client and connection pool whenever a
 pin changes. Its trust manager asks the platform first (`SystemTrust`, supplied by `app` as the Network Security Config's trust
 through `X509TrustManagerExtensions`) and accepts a refused chain only on an exact scheme, host and port SPKI pin.
@@ -563,9 +578,13 @@ section says where each piece lives.
   - The warm standby ([ADR-0024](adr/0024-warm-next-decoder.md), off by default): `StandbySlots` holds a second, hidden
     ExoPlayer and swaps it with the front at a flip, `WarmStandby` makes the decisions (build, ready, breaker, memory trim),
     and `WarmConfig` and `WarmSwitches` hold the tunables and the debug and benchmark build switches.
-- **The media client.** `JellyfinMediaServer.mediaCallFactory` (in `data:jellyfin`) is an OkHttp `Call.Factory` for the
-  player's requests. `app` wraps it in Media3's `OkHttpDataSource` in `di/PlaybackModule`, under the `@MediaDataSource`
-  qualifier, and `core:playback` receives it as a plain `DataSource.Factory`. It shares the one `JellyfinMediaServer`
+- **The media client.** `MediaClientSource` (in `data:net`) is what an adapter offers the player: an OkHttp
+  `Call.Factory` that adds that adapter's credential itself. `JellyfinMediaServer` implements it
+  (`mediaCallFactory`). `KindRoutedMediaCalls` (`data:net`) is the one `Call.Factory` the player gets: per request it
+  uses the factory of the adapter registered for the current session's `ServerKind`, and sends a request with no
+  session, or a session of an unregistered kind, without credentials. `app` registers only Jellyfin, wraps the routed
+  factory in Media3's `OkHttpDataSource` in `di/PlayerModule`, under the `@MediaDataSource` qualifier, and
+  `core:playback` receives it as a plain `DataSource.Factory`. The Jellyfin source is the one `JellyfinMediaServer`
   instance (a singleton) that is also bound as `MediaServer`, so it sees the same token bindings as every API call.
 - **The benchmark build type** is release code with a `.benchmark` application ID suffix. It is not debuggable, it is signed
   with the per-machine debug key, and CI and the stores never build it. Only it contains `PlaybackTestActivity`
@@ -631,10 +650,14 @@ Also allowed (not drawn above):
   `StoreEntitlement` from `core:domain` (ADR-0032).
 - `feature:*` → `core:model`, because screens show domain entities.
 - `core:playback` → `core:model` and `core:domain`: it speaks the playback vocabulary (`PlaybackInfo`, `DeviceCapabilities`)
-  and the `MediaServer` port. It never reaches `data:jellyfin`; the app gives it the adapter's media client wrapped as
+  and the `MediaServer` port. It never reaches `data:jellyfin`; the app gives it the media client routed by server kind, wrapped as
   a Media3 `DataSource.Factory`, inside the `VideoPlayerFactory` it binds; a host gets the player from that factory and
   needs no Media3 dependency (ADR-0016).
 - `data:*` → `core:model`. `data:settings` → `core:rules` too, because it stores channels as rules JSON.
+- `data:jellyfin` → `data:net`, the shared client plumbing (TLS pinning, address and redirect rules, error wording, logging) (`data:net` → `core:model` and `core:domain` only, and OkHttp; from `core:domain` it may use only `MediaServerError`, `ResolvedServer`, `ServerResult` and `logName`, checked by `CoreDomainUseTest`; `ResolvedServer` is the shared server probe's answer). No `core:*` or `feature:*` module
+  depends on `data:net`; `app` binds it. The Jellyfin SDK stays in `data:jellyfin`, and `data:net` never names it.
+- `data:emby` → `core:domain`, `core:model` and `data:net`, and nothing else: not the Jellyfin SDK, not `data:jellyfin`. Only `app`
+  depends on it, and wires it behind the default-off `stationbreak.emby` flag (`BuildConfig.EMBY_ENABLED`, debug builds only).
 - `core:domain` and `core:engine` → `core:model` directly.
 - `core:testing` → `core:model` and `core:rules`, to build fixtures and golden vectors.
 - `data:library`'s tests → `core:scheduler`, **test source sets only**, so the edit-cutoff property test can build real days from
@@ -655,7 +678,7 @@ not listed in this file's module tree fails until it's added to both. Android mo
 `checkOverrideLibrary`. Every module also runs `checkTrustSurface` (`TrustSurfaceRules.kt`), which fails the build if the TLS trust API
 (`X509TrustManager`, `TrustManager`, `TrustManagerFactory`, `HostnameVerifier`, `SSLContext`,
 `SSLCertificateSocketFactory`, `.hostnameVerifier(`, `.sslSocketFactory(`) is named outside the `trust` package of
-`data:jellyfin` (a few files are exempt by exact path), or a trust-all pattern or `CertificatePinner` is named anywhere.
+`data:net` (a few files are exempt by exact path), or a trust-all pattern or `CertificatePinner` is named anywhere.
 Together they fail the build if
 - a `[KMP]` or `[JVM]` module gains an Android dependency,
 - a `java.*` import appears in `commonMain` (enforced by the compiler via the canary target; scaffold acceptance test),
@@ -664,7 +687,7 @@ Together they fail the build if
 - `core:testing` is used outside a test source set,
 - `core:domain`'s `testFixtures` is used outside a test source set,
 - the Jellyfin SDK (`org.jellyfin.sdk:*`) is declared outside `data:jellyfin`, or OkHttp (`com.squareup.okhttp3:*`) in a
-  `[KMP]` or `[JVM]` module other than `data:jellyfin` (ADR-0005: no SDK or OkHttp type may appear in a port
+  `[KMP]` or `[JVM]` module other than `data:jellyfin`, `data:emby` and `data:net` (ADR-0005: no SDK or OkHttp type may appear in a port
   signature; `PortSignatureTest` in `core:domain` is the second guard, over the compiled public API of `core:model` and
   `core:domain`),
 - any module declares `com.squareup.okhttp3:logging-interceptor`, in any configuration (F0.3 R18; a detekt
@@ -706,8 +729,8 @@ generated keeps stop R8 from optimising the signatures the tests call.
 ### Hilt in pure modules
 
 `javax.inject` is JVM-only, so it is **kept out of** `core:model`, `core:rules`, `core:engine`, and
-`core:scheduler` to preserve KMP-readiness. These are wired with `@Provides` in `app`. `core:domain` and
-`data:jellyfin` may use `@Inject` constructors, through a `jvm-inject` convention plugin that adds only
+`core:scheduler` to preserve KMP-readiness. These are wired with `@Provides` in `app`. `core:domain`,
+`data:net` (the `@BaseHttpClient` qualifier) and `data:jellyfin` may use `@Inject` constructors, through a `jvm-inject` convention plugin that adds only
 `javax.inject`. Hilt `@Module`s live in `app` (or in thin `di` packages
 inside the Android `data:*` modules).
 

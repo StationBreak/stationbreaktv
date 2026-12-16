@@ -3,6 +3,7 @@ package tv.stationbreak.data.jellyfin
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.Call
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import tv.stationbreak.core.domain.CleartextGate
@@ -11,6 +12,7 @@ import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.QuickConnectState
 import tv.stationbreak.core.domain.ResolvedServer
+import tv.stationbreak.core.domain.ServerCapabilities
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.flatMap
 import tv.stationbreak.core.domain.logName
@@ -39,7 +41,16 @@ import tv.stationbreak.core.model.SignInRequest
 import tv.stationbreak.core.model.SpkiPin
 import tv.stationbreak.core.model.StoredSession
 import tv.stationbreak.core.model.UserItemState
-import tv.stationbreak.data.jellyfin.trust.PinRegistry
+import tv.stationbreak.data.net.AdapterLog
+import tv.stationbreak.data.net.AddressParser
+import tv.stationbreak.data.net.BaseHttpClient
+import tv.stationbreak.data.net.ClientFactory
+import tv.stationbreak.data.net.HttpClientSource
+import tv.stationbreak.data.net.MediaClientSource
+import tv.stationbreak.data.net.ProbeTimeouts
+import tv.stationbreak.data.net.RedirectPolicy
+import tv.stationbreak.data.net.SchemeResolver
+import tv.stationbreak.data.net.trust.PinRegistry
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration
@@ -68,7 +79,8 @@ class JellyfinMediaServer internal constructor(
     log: AdapterLog,
     tuning: AdapterTuning,
     private val pins: PinRegistry,
-) : MediaServer {
+) : MediaServer,
+    MediaClientSource {
     @Inject
     constructor(
         @BaseHttpClient source: HttpClientSource,
@@ -97,9 +109,18 @@ class JellyfinMediaServer internal constructor(
     private val probe = ServerProbe(source, tuning.timeouts, tuning.testInterceptors)
     private val schemes = SchemeResolver(probe)
     internal val clients =
-        ClientFactory(source, AuthHeaderBuilder(identity), tuning.timeouts, tuning.testInterceptors)
+        ClientFactory(
+            source,
+            AuthHeaderInterceptor(AuthHeaderBuilder(identity)),
+            tuning.timeouts,
+            tuning.testInterceptors,
+        )
     private val transport = Transport(clients, deviceIds)
     internal val calls = AuthorizedCall(transport, probe, log)
+
+    override fun mediaCallFactory(currentSession: () -> Session?): Call.Factory =
+        MediaCallFactory(clients, calls, deviceIds, currentSession)
+
     private val authenticator = Authenticator(probe, transport, calls, log)
     private val media = MediaCalls(calls, deviceIds)
     private val quickConnectFlow = QuickConnectFlow(authenticator, transport, tuning.quickConnect, log)
@@ -159,6 +180,8 @@ class JellyfinMediaServer internal constructor(
         }
 
     override suspend fun resume(stored: StoredSession): ServerResult<Session> = authenticator.resume(stored)
+
+    override val capabilities: ServerCapabilities = ServerCapabilities(quickConnect = true)
 
     override fun quickConnect(
         address: ServerAddress,

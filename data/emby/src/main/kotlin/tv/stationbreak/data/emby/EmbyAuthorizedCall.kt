@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
+package tv.stationbreak.data.emby
+
+import tv.stationbreak.core.domain.ServerResult
+import tv.stationbreak.core.model.Session
+import tv.stationbreak.data.net.AdapterLog
+import tv.stationbreak.data.net.TokenGate
+
+/**
+ * Emby's token-bearing calls: the shared [TokenGate] decides whether the token may go (cleartext gate, then the server
+ * that answers is the one that issued it), and [EmbyTransport] sends.
+ */
+internal class EmbyAuthorizedCall(
+    private val transport: EmbyTransport,
+    probe: EmbyProbe,
+    log: AdapterLog,
+) {
+    internal val gate = TokenGate(probe, log)
+
+    /** Records that [session] was just issued by, or confirmed against, the server at its address. */
+    fun remember(session: Session) = gate.remember(session)
+
+    /** Drops every binding of [session]'s token, so a revoked or refused token. */
+    fun forget(session: Session) = gate.forget(session)
+
+    suspend fun send(
+        session: Session,
+        endpoint: EmbyEndpoint,
+    ): ServerResult<String> = gate.guarded(session) { transport.send(session.address, endpoint, session.token) }
+}

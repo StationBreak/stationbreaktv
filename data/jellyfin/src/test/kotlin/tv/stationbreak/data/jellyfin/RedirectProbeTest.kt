@@ -12,6 +12,7 @@ import tv.stationbreak.core.domain.errorOrNull
 import tv.stationbreak.core.domain.getOrNull
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
+import tv.stationbreak.data.net.RedirectPolicy
 import java.net.InetAddress
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest

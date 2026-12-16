@@ -32,7 +32,7 @@ class ArchitecturePlugin : Plugin<Project> {
             val checkTrustSurface =
                 tasks.register<TrustSurfaceCheck>("checkTrustSurface") {
                     group = LifecycleBasePlugin.VERIFICATION_GROUP
-                    description = "Fails if the TLS trust API is named outside :data:jellyfin's trust package."
+                    description = "Fails if the TLS trust API is named outside :data:net's trust package."
                     modulePath.set(projectPath)
                     moduleDir.set(layout.projectDirectory)
                     sources.from(fileTree("src") { include("**/*.kt", "**/*.java") })

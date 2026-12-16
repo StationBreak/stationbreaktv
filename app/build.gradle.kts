@@ -16,6 +16,7 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.process.CommandLineArgumentProvider
+import tv.stationbreak.buildlogic.EmbyFlagPolicy
 import tv.stationbreak.buildlogic.ProSalePolicy
 import tv.stationbreak.buildlogic.ProUnlockPolicy
 import tv.stationbreak.buildlogic.ReleaseVersion
@@ -69,6 +70,10 @@ val crashReportUrl: String =
             }
         }
 
+// The Emby spike (#43) flag: `-Pstationbreak.emby=true` registers the unfinished Emby adapter (di/MediaServerModule,
+// di/PlayerModule). Off by default and in CI; a build that ships (anything but debug) ignores it, so no artifact carries it.
+val embyEnabled: Boolean = providers.gradleProperty("stationbreak.emby").map { it.toBoolean() }.getOrElse(false)
+
 // The build types the Baseline Profile plugin generates (#416): (nonMinified, benchmark) x (release, benchmark).
 val profileBuildTypes: Set<String> =
     setOf("nonMinifiedRelease", "benchmarkRelease", "nonMinifiedBenchmark", "benchmarkBenchmark", "nonMinifiedMatrix", "benchmarkMatrix")
@@ -110,6 +115,15 @@ androidComponents {
                 ),
             )
         }
+        // The Emby spike flag (#43): on only in a debug build; every other build type is false whatever the property says.
+        variant.buildConfigFields?.put(
+            "EMBY_ENABLED",
+            BuildConfigField(
+                "boolean",
+                EmbyFlagPolicy.enabled(variant.buildType, embyEnabled),
+                "Emby spike (#43): -Pstationbreak.emby=true, debug builds only",
+            ),
+        )
         // Fail closed on the application ID (#416). The Baseline Profile plugin adds a nonMinified* and a benchmark* build
         // type for every non-debuggable one (release and benchmark), four in all. They are release code signed with the
         // debug key: under the production ID they could not install over a store build, so they get their own ID.
@@ -318,6 +332,10 @@ dependencies {
     implementation(project(":core:playback"))
     // The adapter behind the MediaServer port, bound in di/MediaServerModule. Nothing else imports it.
     implementation(project(":data:jellyfin"))
+    // The Emby spike's adapter (#43): registered only when the default-off stationbreak.emby flag is on.
+    implementation(project(":data:emby"))
+    // The TLS pinning (PinnedHttpClients, PinRegistry, SystemTrust), bound in di/MediaServerModule.
+    implementation(project(":data:net"))
     // The Keystore-backed SecretStore, bound in di/MediaServerModule. Nothing else imports it.
     implementation(project(":data:settings"))
     // The Room-backed LibraryRepository (F0.6), bound in di/LibraryModule. Nothing else imports it.
@@ -351,6 +369,7 @@ dependencies {
 
     // The API 25 plaintext-marker test (F0.3 task 1.16) runs data:jellyfin's classifier on the emulator.
     androidTestImplementation(project(":data:jellyfin"))
+    androidTestImplementation(project(":data:net"))
     // The test makes its own https call; data:jellyfin keeps OkHttp to itself.
     androidTestImplementation(libs.okhttp)
     androidTestImplementation(project(":core:domain"))

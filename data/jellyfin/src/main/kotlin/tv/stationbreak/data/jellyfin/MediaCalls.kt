@@ -46,6 +46,7 @@ import tv.stationbreak.core.model.StreamKind
 import tv.stationbreak.core.model.SubtitleDelivery
 import tv.stationbreak.core.model.UserItemState
 import tv.stationbreak.core.model.canonicalItemId
+import tv.stationbreak.core.model.cleanStudioName
 import java.time.DateTimeException
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
@@ -451,7 +452,7 @@ internal class MediaCalls(
             ServerResult.Success(build())
         } catch (_: IllegalArgumentException) {
             // A blank or unsafe ID in an otherwise well-formed answer.
-            ServerResult.Failure(MediaServerError.NotJellyfin())
+            ServerResult.Failure(MediaServerError.NotAMediaServer())
         }
 
     private fun library(view: ViewDto): Library? {
@@ -693,7 +694,7 @@ private const val STUDIO_NAME_MAX = 256
 /**
  * The studio names of [raw], in the server's order and spelling (no case fold). A null entry, or one with a null or
  * blank name, is dropped, and so is a name over 256 characters: a cut name could match the wrong studio. Each name is
- * cleaned as it enters the cache ([studioName]: control, bidi and other format characters and lone
+ * cleaned as it enters the cache ([cleanStudioName]: control, bidi and other format characters and lone
  * surrogates removed, then trimmed), so a future display and the kid hold's matcher see the same text; a name with
  * nothing left is dropped. At most [STUDIOS_MAX] are kept.
  */
@@ -702,7 +703,7 @@ internal fun studiosOf(raw: List<StudioDto?>?): List<String> {
     val names = ArrayList<String>(minOf(raw.size, STUDIOS_MAX))
     for (studio in raw) {
         val text = studio?.name
-        val name = if (text != null && text.length <= STUDIO_NAME_MAX) studioName(text) else null
+        val name = text?.takeIf { it.length <= STUDIO_NAME_MAX }?.let(::cleanStudioName)?.takeIf { it.isNotEmpty() }
         if (name != null) {
             names.add(name)
             if (names.size == STUDIOS_MAX) break

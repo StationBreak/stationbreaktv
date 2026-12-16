@@ -188,7 +188,7 @@ class LibraryMappingTest {
 
             val error = testAdapter().libraries(testSession(jellyfin.address)).errorOrNull()
 
-            assertIs<MediaServerError.NotJellyfin>(error)
+            assertIs<MediaServerError.NotAMediaServer>(error)
         }
     }
 
@@ -280,7 +280,7 @@ class LibraryMappingTest {
 
             val error = testAdapter().existingLibraryIds(testSession(jellyfin.address), candidates("a")).errorOrNull()
 
-            assertIs<MediaServerError.NotJellyfin>(error)
+            assertIs<MediaServerError.NotAMediaServer>(error)
         }
     }
 }

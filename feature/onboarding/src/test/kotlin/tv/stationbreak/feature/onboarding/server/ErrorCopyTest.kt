@@ -57,8 +57,8 @@ class ErrorCopyTest {
     fun notUsableErrorsHaveTheirOwnGroupAndOneAction() {
         val notUsable =
             listOf(
-                MediaServerError.NotJellyfin(),
-                MediaServerError.UnsupportedVersion(ServerVersion(11, 0, 0)),
+                MediaServerError.NotAMediaServer(),
+                MediaServerError.UnsupportedVersion(ServerVersion(11, 0, 0), 12),
                 MediaServerError.ServerNotSetUp(),
                 MediaServerError.Redirected(),
             )
@@ -71,10 +71,15 @@ class ErrorCopyTest {
 
     @Test
     fun unsupportedVersionNamesTheVersionFoundAndTheMinimum() {
-        val args = ErrorCopyTable.messageArgs(MediaServerError.UnsupportedVersion(ServerVersion(10, 11, 8)))
-        assertEquals(listOf("10.11.8", ErrorCopyTable.MINIMUM_VERSION), args)
+        val args = ErrorCopyTable.messageArgs(MediaServerError.UnsupportedVersion(ServerVersion(10, 11, 8), 12))
+        assertEquals(listOf("10.11.8", "12.0"), args)
         assertEquals(emptyList<Any>(), ErrorCopyTable.messageArgs(MediaServerError.DnsFailure()))
-        assertEquals("12.0", ErrorCopyTable.MINIMUM_VERSION)
+    }
+
+    @Test
+    fun theMinimumComesFromTheError() {
+        val args = ErrorCopyTable.messageArgs(MediaServerError.UnsupportedVersion(ServerVersion(3, 9, 0), 4))
+        assertEquals(listOf("3.9.0", "4.0"), args)
     }
 
     @Test

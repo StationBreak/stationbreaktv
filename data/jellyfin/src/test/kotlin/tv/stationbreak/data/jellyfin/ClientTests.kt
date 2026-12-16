@@ -12,6 +12,8 @@ import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.errorOrNull
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.SignInRequest
+import tv.stationbreak.data.net.ClientFactory
+import tv.stationbreak.data.net.ProbeTimeouts
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -30,7 +32,7 @@ class RedirectedCredentialedCallTest {
 
     @Test
     fun theCredentialedClientFollowsNoRedirectAndSpeaksModernTlsOrCleartextOnly() {
-        val factory = ClientFactory(OkHttpClient(), AuthHeaderBuilder(TEST_IDENTITY), ProbeTimeouts())
+        val factory = ClientFactory(OkHttpClient(), TEST_AUTH, ProbeTimeouts())
         val client = factory.credentialed
         assertFalse(client.followRedirects)
         assertFalse(client.followSslRedirects)
@@ -101,7 +103,7 @@ class TwoHostRedirectTest {
                 .addHeader("Location", "http://localhost:${second.port}/landing")
                 .build(),
         )
-        val factory = ClientFactory(OkHttpClient(), AuthHeaderBuilder(TEST_IDENTITY), ProbeTimeouts())
+        val factory = ClientFactory(OkHttpClient(), TEST_AUTH, ProbeTimeouts())
         val request =
             Request
                 .Builder()
@@ -212,3 +214,5 @@ private fun ClientFactory.following(): OkHttpClient =
         .followRedirects(true)
         .followSslRedirects(true)
         .build()
+
+private val TEST_AUTH = AuthHeaderInterceptor(AuthHeaderBuilder(TEST_IDENTITY))

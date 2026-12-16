@@ -29,10 +29,10 @@ internal object Wire {
         try {
             ServerResult.Success(json.decodeFromString(serializer, text))
         } catch (_: SerializationException) {
-            ServerResult.Failure(MediaServerError.NotJellyfin())
+            ServerResult.Failure(MediaServerError.NotAMediaServer())
         } catch (_: IllegalArgumentException) {
             // A blank ID or token in an otherwise well-formed answer.
-            ServerResult.Failure(MediaServerError.NotJellyfin())
+            ServerResult.Failure(MediaServerError.NotAMediaServer())
         }
 }
 
@@ -109,7 +109,7 @@ internal class ItemsDto(
 
 /**
  * One item of a page. Decoding is deliberately strict about types: a field that is present but the wrong type (a
- * year that is text, say) fails the whole page as `NotJellyfin`, because `coerceInputValues` would turn it into a
+ * year that is text, say) fails the whole page as `NotAMediaServer`, because `coerceInputValues` would turn it into a
  * silent default and the cache would hold a wrong value. Missing, null and unknown fields are fine. A server that
  * sends one malformed item therefore fails its page every time; the sync (Unit 3) retries and then narrows the page
  * to find it, rather than guessing here.

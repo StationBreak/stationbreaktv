@@ -311,7 +311,7 @@ object SetupReason {
                 "tls"
             }
 
-            is MediaServerError.NotJellyfin,
+            is MediaServerError.NotAMediaServer,
             is MediaServerError.UnsupportedVersion,
             is MediaServerError.ServerNotSetUp,
             -> {
