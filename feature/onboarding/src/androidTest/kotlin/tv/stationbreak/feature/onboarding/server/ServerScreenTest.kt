@@ -299,8 +299,8 @@ class ServerScreenTest {
         }
 
     /**
-     * Runs [block]; when it fails, rethrows with the screen's semantics tree (focus included) and the addresses sent,
-     * because this test once failed with an empty message (#385) and left nothing to go on.
+     * Runs [block]; when it fails, rethrows with the screen's semantics tree (focus included) and how many addresses
+     * were sent, because this test once failed with an empty message (#385) and left nothing to go on.
      */
     private fun withTreeOnFailure(block: () -> Unit) {
         try {
@@ -308,7 +308,7 @@ class ServerScreenTest {
         } catch (e: Throwable) {
             val tree = runCatching { compose.onRoot(useUnmergedTree = true).printToString() }.getOrDefault("no tree")
             throw AssertionError(
-                "${e.message}\ndiscover calls: ${server.fake.discoverCalls.size}\n$tree",
+                "${e.message ?: e::class.java.name}\ndiscover calls: ${server.fake.discoverCalls.size}\n$tree",
                 e,
             )
         }
