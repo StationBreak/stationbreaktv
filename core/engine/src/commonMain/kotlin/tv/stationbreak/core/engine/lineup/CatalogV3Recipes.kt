@@ -449,8 +449,15 @@ private val teenBand: List<Recipe> =
             key = "homeroom",
             name = "Homeroom",
             says = "Lockers, first loves and growing up, one bell at a time.",
-            sources = tags("coming of age", "high school", "teenager"),
+            sources = HOMEROOM_TAGS.map { Source.Tag(it) },
             rating = "TV-14",
+            filters =
+                filters(
+                    genres = listOf("Drama", "Soap", "Reality", "Comedy"),
+                    notGenres = listOf("Animation", "Documentary"),
+                    kind = FilterKind.Episode,
+                ),
+            format = FormatPromise.ShortSeries,
         ),
         recipe(
             Band.Teen,
@@ -489,6 +496,21 @@ private val teenBand: List<Recipe> =
             says = "Scares you can watch with a friend, and a hand to grab.",
             sources = genres("Horror"),
             rating = "TV-14",
+        ),
+        // Catalog 44 (#1439): animated comedy for grown-ups short of TV-MA. Episodes of Animation and Comedy up to
+        // TV-14; an Adult Swim studio (an exact name under the studio fold, as a rules exclusion) stays out. The Kids
+        // tier and anime stay off a teen recipe through `recipe`'s exclusions and the grown-up pool.
+        recipe(
+            Band.Teen,
+            n = 88,
+            key = "sunday-funnies",
+            name = "Sunday Funnies",
+            says = "Cartoon families, deadpan dads and animated mischief, no kids allowed.",
+            sources = genres("Animation"),
+            rating = "TV-14",
+            filters = filters(genres = listOf("Comedy"), kind = FilterKind.Episode),
+            format = FormatPromise.ShortSeries,
+            alsoOut = listOf(Source.Studio("Adult Swim")),
         ),
     )
 
@@ -532,7 +554,7 @@ private val generalBand: List<Recipe> =
             filters =
                 filters(
                     kind = FilterKind.Episode,
-                    maxRuntime = 35,
+                    maxRuntime = 50,
                     notGenres = NOT_A_SITCOM_GENRES,
                 ),
             format = FormatPromise.ShortSeries,

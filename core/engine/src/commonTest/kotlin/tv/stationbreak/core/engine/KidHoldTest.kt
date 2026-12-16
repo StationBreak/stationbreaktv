@@ -153,10 +153,10 @@ class KidHoldTest {
     // --- kid hold 2: children's ratings and animation studios ---
 
     @Test
-    fun aChildrensRatingWithOnlyAThemeGenreIsNotMadeForKids() {
-        assertFalse(KidHold.isMadeForKids(film("TV-Y", genres = listOf("Adventure")), null))
-        assertFalse(KidHold.isMadeForKids(film("TV-Y7", genres = listOf("Adventure")), null))
-        assertFalse(KidHold.isMadeForKids(film("tv-y7-fv"), null))
+    fun aThemeGenreAddsNothingToAChildrensRatingAndAnOlderRatingStaysOut() {
+        assertTrue(KidHold.isMadeForKids(film("TV-Y", genres = listOf("Adventure")), null))
+        assertFalse(KidHold.isMadeForKids(film("TV-PG", genres = listOf("Adventure")), null))
+        assertFalse(KidHold.isMadeForKids(film("PG", genres = listOf("Adventure")), null))
     }
 
     @Test
@@ -170,7 +170,7 @@ class KidHoldTest {
     fun anEpisodeTakesAKidsTagFromItsKnownSeriesNextToAKidRating() {
         assertTrue(KidHold.isMadeForKids(episodeOf(""), show("TV-Y7").copy(tags = listOf("kids"))))
         assertFalse(KidHold.isMadeForKids(episodeOf(""), show("TV-PG").copy(tags = listOf("kids"))))
-        assertFalse(KidHold.isMadeForKids(episodeOf(""), show("TV-Y7")))
+        assertTrue(KidHold.isMadeForKids(episodeOf(""), show("TV-Y7")))
     }
 
     @Test
@@ -310,8 +310,8 @@ class KidHoldTest {
     }
 
     @Test
-    fun theVersionIsKidHoldSixteen() {
-        assertEquals("kid-hold-16", KidHold.VERSION_NAME)
+    fun theVersionIsKidHoldSeventeen() {
+        assertEquals("kid-hold-17", KidHold.VERSION_NAME)
     }
 
     // --- the frozen manifest ---
@@ -319,7 +319,7 @@ class KidHoldTest {
     // A change to either list is a new version name: the hold's behaviour is versioned by it.
     @Test
     fun theManifestIsFrozenUnderItsVersionName() {
-        assertEquals("kid-hold-16", KidHold.VERSION_NAME)
+        assertEquals("kid-hold-17", KidHold.VERSION_NAME)
         assertEquals(
             listOf("Children", "Children's", "Children’s", "Childrens", "Kids", "Kid", "Preschool", "Pre-school"),
             KidHold.KIDS_GENRES,
@@ -413,22 +413,89 @@ class KidHoldTest {
         val ANIMATION_STUDIO = KidHold.KID_STUDIOS[CHANNEL_AND_LABEL_STUDIOS]
     }
 
-    // --- kid-hold-6: a children's rating alone is no longer evidence (ADR-0028) ---
+    // --- kid-hold-17: TV-Y, TV-Y7 and TV-Y7-FV are made-for-kids evidence on their own (#1440, ADR-0028) ---
 
     @Test
-    fun aChildrensRatingAloneIsNotMadeForKids() {
-        val ratings = listOf("TV-Y", "TV-Y7", "TV-Y7-FV", "TV-G", "G", "PG", "TV-PG", "R", "NR", "Approved", "", null)
-        for (rating in ratings) {
+    fun aTvYRatingAloneIsMadeForKidsInEverySpelling() {
+        for (rating in listOf("TV-Y", "tv-y", " TV-Y7 ", "TV-Y7-FV", "tv-y7-fv", "TV\u2013Y")) {
+            assertTrue(KidHold.isMadeForKids(film(rating = rating), null), "rating $rating")
+        }
+    }
+
+    @Test
+    fun noOtherRatingAloneIsMadeForKids() {
+        for (rating in listOf("TV-G", "G", "PG", "TV-PG", "R", "NR", "Approved", "", "DE-6", null)) {
             assertFalse(KidHold.isMadeForKids(film(rating = rating), null), "rating $rating")
         }
-        assertFalse(KidHold.isMadeForKids(episodeOf(rating = "TV-PG"), show(rating = "TV-Y7")))
+    }
+
+    // The decisive rating decides: a rated series' rating for its episodes, the episode's own when the series has none.
+    @Test
+    fun anEpisodeInheritsTheSeriesRatingAsEvidence() {
+        assertTrue(KidHold.isMadeForKids(episodeOf(rating = "TV-PG"), show(rating = "TV-Y7")))
+        assertTrue(KidHold.isMadeForKids(episodeOf(rating = "TV-Y"), show(rating = null)))
+        assertFalse(KidHold.isMadeForKids(episodeOf(rating = "TV-Y"), show(rating = "TV-PG")))
+        assertFalse(KidHold.isMadeForKids(episodeOf(rating = "TV-Y"), null))
+    }
+
+    // Conflicting metadata fails toward adult: the adult animation tag cancels the rating evidence, on the item or its
+    // series, in any case.
+    @Test
+    fun theAdultAnimationTagCancelsTheRatingEvidence() {
+        assertFalse(KidHold.isMadeForKids(film("TV-Y7", tags = listOf("adult animation")), null))
+        assertFalse(KidHold.isMadeForKids(film("TV-Y", tags = listOf("Adult Animation")), null))
+        assertFalse(KidHold.isMadeForKids(episodeOf(""), show("TV-Y7").copy(tags = listOf("adult animation"))))
+        assertTrue(KidHold.isMadeForKids(film("TV-Y7", tags = listOf("animation")), null))
+    }
+
+    // #1088: the tag is tidied as every tier tag is, so a no-break space, a doubled space or a tab does not hide it.
+    @Test
+    fun aNoisySpellingOfTheAdultAnimationTagStillCancelsTheRatingEvidence() {
+        for (tag in listOf("adult\u00A0animation", "adult  animation", " Adult\u2009Animation ", "adult\tanimation")) {
+            val tagged = film("TV-Y7", tags = listOf(tag))
+            assertFalse(KidHold.isMadeForKids(tagged, null), tag)
+            assertEquals(RatingTier.Family, RatingTier.of(tagged, null), tag)
+            val episode = episodeOf("")
+            val seriesTagged = show("TV-Y7").copy(tags = listOf(tag))
+            assertFalse(KidHold.isMadeForKids(episode, seriesTagged), "series $tag")
+            assertFalse(KidHold.admits(episode, seriesTagged), "series $tag")
+        }
+    }
+
+    // A B-only title (the rating is its only kid evidence) with Horror is Teen: no Tots (33 or below) takes it.
+    @Test
+    fun aHorrorTitleWithOnlyAChildrensRatingIsTeenAndAdmittedByNoKidChannel() {
+        val horror = film("TV-Y", genres = listOf("Horror"))
+        assertFalse(KidHold.admits(horror, null))
+        assertEquals(RatingTier.Teen, RatingTier.of(horror, null))
+    }
+
+    // Other kid evidence is not touched by the cap or the veto: it never was rating evidence.
+    @Test
+    fun theHorrorCapAndTheVetoLeaveOtherEvidenceAlone() {
+        assertTrue(KidHold.isMadeForKids(film("TV-Y7", genres = listOf("Kids", "Horror")), null))
+        val studio = listOf(ANIMATION_STUDIO)
+        assertTrue(KidHold.isMadeForKids(film("TV-Y7", genres = listOf("Horror"), studios = studio), null))
+    }
+
+    @Test
+    fun aViolenceHeavyTagCancelsTheRatingEvidenceButNotOtherEvidence() {
+        assertFalse(KidHold.isMadeForKids(film("TV-Y7", tags = listOf("mass murder")), null))
+        assertFalse(KidHold.isMadeForKids(episodeOf(""), show("TV-Y").copy(tags = listOf("child-death"))))
+        assertTrue(KidHold.isMadeForKids(film("TV-Y7", genres = listOf("Kids"), tags = listOf("mass murder")), null))
+    }
+
+    @Test
+    fun aHorrorGenreCancelsTheRatingEvidenceOnTheItemOrItsSeries() {
+        assertFalse(KidHold.isMadeForKids(film("TV-Y7", genres = listOf("Horror")), null))
+        assertFalse(KidHold.isMadeForKids(episodeOf(""), show("TV-Y7", genres = listOf("Horror"))))
     }
 
     // The signal's lists are frozen under both hold versions: a change is a new version name of each.
     @Test
     fun theAnimatedFamilyListsAreFrozenUnderBothHoldVersions() {
-        assertEquals("kid-hold-16", KidHold.VERSION_NAME)
-        assertEquals("grown-up-hold-17", GrownUpHold.VERSION_NAME)
+        assertEquals("kid-hold-17", KidHold.VERSION_NAME)
+        assertEquals("grown-up-hold-18", GrownUpHold.VERSION_NAME)
         assertEquals("animation", AnimatedFamilySignal.GENRE_ANIMATION)
         assertEquals("family", AnimatedFamilySignal.GENRE_FAMILY)
         assertEquals(setOf("G", "TV-G", "TV-Y", "TV-Y7", "TV-Y7-FV", "Approved"), AnimatedFamilySignal.RATINGS)
@@ -441,11 +508,11 @@ class KidHoldTest {
     // #1128 (kid-hold-12, grown-up-hold-12), #987 (kid-hold-13, grown-up-hold-13) and
     // #1006 (kid-hold-14, grown-up-hold-14), #1143 (kid-hold-15, grown-up-hold-15) and the 2026-12-01 ceiling
     // (grown-up-hold-16 moves alone: kid-hold-15 already judged a rated series by the series rating), and #1391
-    // (kid-hold-16, grown-up-hold-17).
+    // (kid-hold-16, grown-up-hold-17), and #1440 (kid-hold-17, grown-up-hold-18).
     @Test
     fun theCurrentHoldVersionNamesArePinnedAsAPair() {
         assertEquals(
-            mapOf("kid-hold-16" to "grown-up-hold-17"),
+            mapOf("kid-hold-17" to "grown-up-hold-18"),
             mapOf(KidHold.VERSION_NAME to GrownUpHold.VERSION_NAME),
         )
     }
@@ -453,13 +520,13 @@ class KidHoldTest {
     // The gate's behaviour is pinned under both version names: a change to any vector is a new version of each hold.
     @Test
     fun theGrownUpGateIsPinnedUnderBothHoldVersions() {
-        assertEquals("kid-hold-16", KidHold.VERSION_NAME)
-        assertEquals("grown-up-hold-17", GrownUpHold.VERSION_NAME)
+        assertEquals("kid-hold-17", KidHold.VERSION_NAME)
+        assertEquals("grown-up-hold-18", GrownUpHold.VERSION_NAME)
         val animated = listOf("Animation", "Family")
         val drops =
             mapOf(
                 "G animated family" to (film(rating = "G", genres = animated) to true),
-                "TV-Y alone" to (film(rating = "TV-Y") to false),
+                "TV-Y alone" to (film(rating = "TV-Y") to true),
                 "TV-Y kids genre" to (film(rating = "TV-Y", genres = listOf("Kids")) to true),
                 "G kid studio" to (film(rating = "G", studios = listOf(ANIMATION_STUDIO)) to true),
                 "G kid studio, nudity tag" to

@@ -49,8 +49,8 @@ data class ReleaseVersion(
         }
 
         /**
-         * A main CI build's version (#1323): `NEXT.PATCH-dev.RUN+SHA`, where the base is the latest final release tag
-         * (`v1.0.0` gives `1.0.1-dev.42+abc1234`) and without one `0.0.1`. The code is the run number, as debug and
+         * A main CI build's version (#1323): `NEXT.PATCH-dev+SHA`, where the base is the latest final release tag
+         * (`v1.0.0` gives `1.0.1-dev+abc1234`) and without one `0.0.1`. The name carries the commit and no counter, so one commit reads the same everywhere (#1455). The code is the run number, as debug and
          * benchmark APKs already use (#146). It must stay below the base release's code: nothing fits between that and
          * the next patch's lowest code (1.0.1-alpha.0), so a dev build never collides with or beats a real release.
          */
@@ -69,7 +69,7 @@ data class ReleaseVersion(
                     require(patch.toInt() < 99) { "'$baseTag' has no next patch version" }
                     "$major.$minor.${patch.toInt() + 1}"
                 } ?: "0.0.1"
-            return ReleaseVersion("$next-dev.$run+$sha", run)
+            return ReleaseVersion("$next-dev+$sha", run)
         }
     }
 }

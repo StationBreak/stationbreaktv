@@ -83,8 +83,9 @@ stationbreaktv/
 │   ├── emby/           [JVM]    Emby adapter, growing on the long-lived `feat/emby` spike branch (#43). So far: the credential-free
 │   │                            probe of `/emby/System/Info/Public` (Emby told from Jellyfin by version, minimum 4.8 as policy), password
 │   │                            sign-in, `resume` and `revoke`, with the same credential rules as `data:jellyfin` (its probe, scheme
-│   │                            resolver, token binding and password body are copied, to dedupe into `data:net` later). Every other
-│   │                            `EmbyMediaServer` call still fails; `EmbyMediaClient` forwards media requests with no credentials. Built on
+│   │                            resolver, token binding and password body are copied, to dedupe into `data:net` later). Playback
+│   │                            info, stop-encoding and the media call factory (token as a header, to its own server only) work; a call
+│   │                            not built yet still fails. Built on
 │   │                            `data:net`; no Jellyfin SDK. `app` registers it only when the default-off `stationbreak.emby` flag is on
 │   │                            (debug builds only; other build types ignore it). Implements MediaServer.
 │   ├── library/        [Android] Room DB: library cache (with tombstones and item history). Sync worker.
@@ -269,8 +270,8 @@ the guide theme) are kept by `core:ui`'s `ViewerPreference` in DataStore files o
 SharedPreferences stores before, they are read by the screens that draw with them, and they never reach a server or the
 schedule. `core:ui` exports DataStore (`api`) for that one helper.
 
-Since spec 12, `data:settings` also holds `FileLineupStore` (the `LineupStore` implementation in `core:domain`): one file per
-account, `lineup/<server>/<user>.json` under `filesDir`, replaced atomically. It keeps opaque bytes and knows nothing of
+Since spec 12, `data:settings` also holds `FileLineupStore` (the `LineupStore` implementation, a port in `core:domain`'s `lineup`
+package): one file per account, `lineup/<server>/<user>.json` under `filesDir`, replaced atomically. It keeps opaque bytes and knows nothing of
 their format; the codec is in `core:domain`. A path is built only from canonical IDs, a file over 1 MiB reads as a fault, and
 an unreadable file is moved to `<name>.unreadable.<timestamp>`, of which the newest three are kept.
 

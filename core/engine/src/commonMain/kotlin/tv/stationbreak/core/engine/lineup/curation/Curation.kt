@@ -209,6 +209,13 @@ private const val GUEST_MASK = (1L shl GUEST_BITS) - 1
 // An anchor homes a title only where its channel holds at least 1 / ANCHOR_SHARE_DEN of the title's airable hours.
 private const val ANCHOR_SHARE_DEN = 4
 
+// A channel is a title's home only where it can air at least HOME_SHARE_MIN_PERCENT per cent of the title's airable
+// hours (#1462), so a few short episodes of a long-episode series do not give a runtime-capped channel the series.
+// One constant, so it can be tuned.
+internal const val HOME_SHARE_MIN_PERCENT = 50
+
+private const val PERCENT = 100
+
 internal val CHANNEL_ORDER =
     Comparator<CurationChannel> { a, b ->
         val byNumber = a.number.compareTo(b.number)
@@ -270,30 +277,67 @@ private class CurationRun(
     // before #1153 stands. Ties go to the lower number: lanes are in number order and only a strictly higher score
     // replaces the best so far.
     private fun placeHome(t: Int) {
-        var anyRegular = false
-        for (e in titleStart[t] until titleStart[t + 1]) anyRegular = anyRegular || !lanes[entryLane[e]].guestOnly
-        val young = if (afterPick && titles[t].youngHoming) bestHome(t, anyRegular, true, youngOnly = true) else -1
+        val anyRegular = anyRegular(t)
+        val young = if (afterPick && titles[t].youngHoming) bestHome(t, anyRegular, true, band = true) else -1
         val fit = bestHome(t, anyRegular, true).takeIf { it >= 0 } ?: bestHome(t, anyRegular, false)
-        val best = young.takeIf { it >= 0 } ?: fit
+        val best = withEnoughShare(t, young.takeIf { it >= 0 } ?: fit)
         homeLane[t] = if (best < 0) -1 else entryLane[best]
         if (best >= 0) home[entryLane[best]][entryPos[best]] = true
     }
 
+    // The home rule of #1462, inside the band the choice already made: when [chosen] airs under
+    // HOME_SHARE_MIN_PERCENT of the title's hours, the best-fitting channel of the same band (1-99 or 100+) that
+    // airs at least that share and is otherwise eligible takes the title instead. With none, [chosen] stands, so a
+    // title never changes band here: family-band routing (#1302, #1440) is as it was.
+    private fun withEnoughShare(
+        t: Int,
+        chosen: Int,
+    ): Int {
+        if (chosen < 0 || hasEnoughShare(t, chosen)) return chosen
+        val band = lanes[entryLane[chosen]].channel.inYoungBand
+        return bestHome(t, anyRegular(t), true, band = band, enoughShare = true).takeIf { it >= 0 } ?: chosen
+    }
+
+    private fun anyRegular(t: Int): Boolean {
+        for (e in titleStart[t] until titleStart[t + 1]) if (!lanes[entryLane[e]].guestOnly) return true
+        return false
+    }
+
+    private fun hasEnoughShare(
+        t: Int,
+        e: Int,
+    ): Boolean = lanes[entryLane[e]].ms[entryPos[e]] * PERCENT >= built.titleMs[t] * HOME_SHARE_MIN_PERCENT
+
+    // [band]: only the channels of that band (true: 1-99), or any when null. [enoughShare]: only those airing at least
+    // HOME_SHARE_MIN_PERCENT of the title.
     private fun bestHome(
         t: Int,
         anyRegular: Boolean,
         shareRule: Boolean,
-        youngOnly: Boolean = false,
+        band: Boolean? = null,
+        enoughShare: Boolean = false,
     ): Int {
         var best = -1
         for (e in titleStart[t] until titleStart[t + 1]) {
-            val lane = lanes[entryLane[e]]
-            val short = shareRule && lane.anchor[entryPos[e]] && lane.ms[entryPos[e]] * ANCHOR_SHARE_DEN < built.titleMs[t]
-            val young = !youngOnly || lane.channel.inYoungBand
-            val eligible = (!anyRegular || !lane.guestOnly) && !short && young
+            val eligible =
+                canHome(t, e, anyRegular, shareRule) &&
+                    (band == null || lanes[entryLane[e]].channel.inYoungBand == band) &&
+                    (!enoughShare || hasEnoughShare(t, e))
             if (eligible && (best < 0 || entryScore[e] > entryScore[best])) best = e
         }
         return best
+    }
+
+    // Guest-only channels are left out while any other fits, and so are anchors that cannot air a quarter of the title.
+    private fun canHome(
+        t: Int,
+        e: Int,
+        anyRegular: Boolean,
+        shareRule: Boolean,
+    ): Boolean {
+        val lane = lanes[entryLane[e]]
+        val short = shareRule && lane.anchor[entryPos[e]] && lane.ms[entryPos[e]] * ANCHOR_SHARE_DEN < built.titleMs[t]
+        return (!anyRegular || !lane.guestOnly) && !short
     }
 
     // A member airs here: every candidate of a kid channel, the homes and guests of a grown-up one.

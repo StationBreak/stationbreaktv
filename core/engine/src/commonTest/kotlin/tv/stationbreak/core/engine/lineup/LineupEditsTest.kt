@@ -539,6 +539,7 @@ class LineupEditsTest {
             var lineup = randomLineup(gen)
             repeat(EDITS) {
                 val edit = randomEdit(gen, lineup)
+                val before = lineup.copy(channels = lineup.channels.toList())
                 when (val outcome = LineupEdits.apply(lineup, edit, 7L, 7L + DAY_MS, catalog)) {
                     is EditOutcome.Applied -> {
                         // Building a Lineup checks the invariants; this also checks nothing else was lost.
@@ -556,6 +557,11 @@ class LineupEditsTest {
                     }
 
                     is EditOutcome.Refused -> {
+                        // A refusal carries no lineup, so the caller keeps this one: apply must not have touched it,
+                        // and asking again must give the same answer.
+                        assertEquals(before, lineup, "a refused $edit left the lineup changed")
+                        val again = LineupEdits.apply(lineup, edit, 7L, 7L + DAY_MS, catalog)
+                        assertEquals(outcome, again, "$edit")
                         refused++
                     }
                 }

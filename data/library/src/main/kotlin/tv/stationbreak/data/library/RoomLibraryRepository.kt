@@ -34,6 +34,7 @@ import tv.stationbreak.core.model.RuleSnapshot
 import tv.stationbreak.core.model.SeriesInfo
 import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.UserId
+import tv.stationbreak.core.model.canonicalIdText
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import java.util.IdentityHashMap
 import java.util.concurrent.ConcurrentHashMap
@@ -541,7 +542,7 @@ class RoomLibraryRepository internal constructor(
         val checkpoint = CheckpointEntity(server, user, library.value, nextStartIndex, totalCount, run)
         val rows = rowsOf(items, server, user, library)
         val seriesRows = LinkedHashMap<String, SeriesEntity>()
-        series.forEach { seriesRows[it.id.value] = it.toEntity(server, user, library.value) }
+        series.forEach { seriesRows[canonicalIdText(it.id.value)] = it.toEntity(server, user, library.value) }
         val now = clock.now().toEpochMilliseconds()
         return write(server, user, Guard(library.value, stamp, rewalk), checkpoint, rows, seriesRows, now)
     }
@@ -608,7 +609,7 @@ class RoomLibraryRepository internal constructor(
     ): PageResult {
         val (server, user) = account.keys()
         val rows = LinkedHashMap<String, SeriesEntity>()
-        series.forEach { rows[it.id.value] = it.toEntity(server, user, library.value) }
+        series.forEach { rows[canonicalIdText(it.id.value)] = it.toEntity(server, user, library.value) }
         val now = clock.now().toEpochMilliseconds()
         return write(server, user, Guard(library.value, stamp, rewalk), null, emptyMap(), rows, now)
     }
@@ -1312,7 +1313,7 @@ private fun MediaItem.toRows(
             kind = kind.name,
             name = name,
             parentId = parentId?.value,
-            seriesId = seriesId?.value,
+            seriesId = seriesId?.value?.let(::canonicalIdText),
             seasonId = seasonId?.value,
             seasonNumber = seasonNumber,
             episodeNumber = episodeNumber,
@@ -1355,7 +1356,7 @@ private fun SeriesInfo.toEntity(
 ) = SeriesEntity(
     serverId = server,
     userId = user,
-    seriesId = id.value,
+    seriesId = canonicalIdText(id.value),
     libraryId = library,
     name = name,
     officialRating = officialRating,

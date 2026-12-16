@@ -209,6 +209,15 @@ class KidSignalHomingTest {
     }
 
     @Test
+    fun aNoisySpellingOfTheTagCancelsTheKidRatingToo() {
+        for (tag in listOf("adult\u00A0animation", "adult  animation")) {
+            val tagged = lib.show(2, genres = listOf("Comedy", "Fantasy"), rating = "TV-Y", tags = listOf(tag))
+            val x = Fit(lib, tagged)
+            assertEquals(x.adult.id, Curation.homes(x.snapshot, x.all).homeOf(tagged), tag)
+        }
+    }
+
+    @Test
     fun anEpisodeTagAloneCancelsTheKidRating() {
         val series = lib.show(1, genres = listOf("Comedy", "Fantasy"), rating = "TV-Y")
         lib.addEpisode(series, listOf("Comedy", "Fantasy"), rating = "TV-Y", tags = listOf("adult animation"))

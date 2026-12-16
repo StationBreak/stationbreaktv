@@ -61,7 +61,7 @@ class CartoonsAdultSignalTest {
         val expected = ProfileLibraries.keys.associateWith { gone[it] ?: 0 }
         assertEquals(expected, left)
         val remaining = counts.mapValues { it.value.after.size }
-        val kept = mapOf("sitcom-household" to 1, "broad-1900" to 29, "thin-200" to 4, "seat-household" to 8)
+        val kept = mapOf("sitcom-household" to 1, "broad-1900" to 29, "thin-200" to 4, "seat-household" to 16)
         assertEquals(ProfileLibraries.keys.associateWith { kept[it] ?: 0 }, remaining)
     }
 

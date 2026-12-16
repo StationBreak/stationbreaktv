@@ -283,6 +283,11 @@ def _rating(dto, counts):
     return rating
 
 
+def _series_key(raw):
+    """A series ID as the app stores it (#288): canonical when it is a GUID in any spelling, else as it came."""
+    return canonical_id(raw) or raw
+
+
 def held_row(dto, library_id, counts):
     """One item of an `Items` page as the cache holds it (`HeldRow`): fields as received, times worked out as
     `toMediaItem` works them out. [library_id] is the library the item was listed under, as the server sent it."""
@@ -296,7 +301,7 @@ def held_row(dto, library_id, counts):
         "itemId": item_id,
         "libraryId": library_id,
         "kind": kind,
-        "seriesId": _typed(dto, "SeriesId", str, "an item"),
+        "seriesId": _series_key(_typed(dto, "SeriesId", str, "an item")),
         "seasonId": _typed(dto, "SeasonId", str, "an item"),
         "seasonNumber": _int(dto, "ParentIndexNumber"),
         "episodeNumber": _int(dto, "IndexNumber"),
@@ -338,7 +343,7 @@ def series_row(dto, counts):
     if series_id is None:
         raise BadAnswer("a series has no ID")
     return {
-        "seriesId": series_id,
+        "seriesId": _series_key(series_id),
         "name": _name(dto, counts),
         "officialRating": _rating(dto, counts),
         "genres": _text_list(dto, "Genres", counts, "a series"),

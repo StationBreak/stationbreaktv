@@ -10,7 +10,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import tv.stationbreak.core.domain.DayStore
 import tv.stationbreak.core.domain.LibraryAccount
-import tv.stationbreak.core.domain.StoredBytes
+import tv.stationbreak.core.domain.lineup.StoredBytes
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.data.settings.readAtMost
 import tv.stationbreak.data.settings.syncDirectoryWithOs

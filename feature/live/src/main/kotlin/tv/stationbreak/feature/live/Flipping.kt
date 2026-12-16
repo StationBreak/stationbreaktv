@@ -555,22 +555,27 @@ internal class Flipper(
      */
     private fun recall() {
         // Menu is the newer intent: presses still waiting for a lineup are not applied after it. Only when it can act:
-        // with no previous channel it does nothing, and must not take a queued press with it.
+        // with no previous channel it does nothing, and must not take a queued press with it. The presses are held
+        // aside until it is known that Menu has a channel to go to: if it has not (the channel is gone or off the air),
+        // they go back to the queue and are applied (#399).
+        var held: List<Press> = emptyList()
         if (tuned.previous != null && tuned.playing != null && onScreen) {
             reading?.cancel()
-            repeat(queued.size) { dropped("superseded-by-menu") }
+            held = queued.toList()
             queued.clear()
             // A guide tune still looking its channel up is older too: it must not land after Menu.
             tuning?.cancel()
         }
         val before = recalls.lastOrNull()
         lateinit var job: Job
+        var nowhere = false
         job =
             scope.launch(start = CoroutineStart.LAZY) {
                 try {
                     // Cancelled here (a press came first) it has no timing yet, so there is no flip line to write.
                     before?.join()
-                    previous()
+                    nowhere = previous()
+                    if (nowhere) restoreHeld(held)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (
@@ -582,12 +587,29 @@ internal class Flipper(
                     recalls.remove(job)
                 }
             }
+        // However it ends (even cancelled before it began), a press held aside that was not given back leaves its line.
+        job.invokeOnCompletion { if (!nowhere) dropHeld(held) }
         recalls += job
         job.start()
     }
 
-    /** Nothing happens when there is no previous channel, or it is gone or off the air. */
-    private suspend fun previous() {
+    /** Menu took the place of the presses [held] aside: each leaves its line. */
+    private fun dropHeld(held: List<Press>) = repeat(held.size) { dropped("superseded-by-menu") }
+
+    /** Menu had nowhere to go: the presses [held] aside for it go back in front of the queue and are applied. */
+    private fun restoreHeld(held: List<Press>) {
+        if (held.isEmpty()) return
+        queued.addAll(0, held)
+        if (reading?.isActive != true) reading = scope.launch { readThenStep() }
+    }
+
+    /**
+     * Goes to the channel before this one. Nothing happens when there is no previous channel, or it is gone or off the
+     * air. True when it had nowhere to go for that reason (gone or off the air): the presses held aside for it are
+     * still wanted. Every other end (it landed, a commit beat it, it failed) is the newer intent's.
+     */
+    @Suppress("ReturnCount") // One way out per outcome, each with its line.
+    private suspend fun previous(): Boolean {
         val now = clock.now()
         val wanted = tuned.previous?.takeIf { tuned.playing != null && onScreen }
         if (wanted == null) {
@@ -598,7 +620,7 @@ internal class Flipper(
                     else -> "menu-no-previous"
                 },
             )
-            return
+            return true
         }
         // Menu is a commit: from here it owes a flip line, `superseded` if a newer press replaces it.
         val timing = FlipTiming(now, 0)
@@ -610,20 +632,34 @@ internal class Flipper(
             currentCoroutineContext().ensureActive()
             if (onAir == null) {
                 dropped("menu-previous-off-air")
-                return
+                close(timing, "off-air")
+                return true
             }
             timing.lookupMs = (clock.now() - lookedAt).inWholeMilliseconds
             settling?.cancelAndJoin()
             // A settle that finished while this looked would have moved the channel on: leave that commit be.
-            if (tuned.previous == wanted) land(onAir, onAir.channel, timing)
+            if (tuned.previous != wanted) {
+                // The commit that landed meanwhile owns the screen: Menu has nothing left to do, and says so.
+                dropped("menu-superseded-by-commit")
+                close(timing, "superseded")
+                return false
+            }
+            land(onAir, onAir.channel, timing)
+            return false
         } catch (e: CancellationException) {
             unresolved(timing)
             throw e
         } catch (
             @Suppress("TooGenericExceptionCaught") e: Exception,
         ) {
-            if (currentCoroutineContext().isActive) close(timing, "failed") else unresolved(timing)
-            throw e
+            // As in [settle]: the failure first, then the flip's line; a cancel meanwhile is not a failure.
+            if (currentCoroutineContext().isActive) {
+                failed(e)
+                close(timing, "failed")
+            } else {
+                unresolved(timing)
+            }
+            return false
         }
     }
 
@@ -756,7 +792,7 @@ internal class Flipper(
         order = null
         target = null
         if (onAir != null && onAir.channel.id == tuned.playing?.id) {
-            screen.drop()
+            screen.wrapBack()
             return
         }
         onAir?.let { tuned.moveTo(it.channel) }

@@ -110,29 +110,38 @@ internal class SelectionRepairEqualityTest {
         // Catalog 39 (no recipe change) moved them again: `catalogVersion` (38 to 39) in the stored file.
         // Catalog 40 (#1440, no recipe change) moved them again: `catalogVersion` (39 to 40) in the stored file.
         // Catalog 41 (#1440, no recipe change) moved them again: `catalogVersion` (40 to 41) and the leftovers days.
+        // Catalog 42 (#1440, no recipe change) moved the catalog scenarios once more: `catalogVersion` (41 to 42).
+        // Catalog 43 (#1438: Homeroom airs 23 teen tags as a short series) moved the catalog
+        // scenarios once more: `catalogVersion` (42 to 43) and Homeroom's sources and filters in the file.
+        // Catalog 44 (#1439: Sunday Funnies (88) is a new recipe) moved the nine catalog scenarios once more:
+        // `catalogVersion` (43 to 44) and the new starter in the stored file. The hand scenarios are unchanged.
+        // Catalog 45 (#1462, the home share rule: no recipe change) moved the nine catalog scenarios once more:
+        // `catalogVersion` (44 to 45) in the stored file. The hand scenarios are unchanged.
+        // Catalog 46 (#1297: Laugh Track airs episodes up to 50 minutes) moved the nine catalog scenarios once more:
+        // `catalogVersion` (45 to 46) in the stored file and the `laugh-track` starter's runtime ceiling (35 to 50).
         val GOLDEN: Map<String, List<String>> =
             mapOf(
                 "catalog: untick the 250-item library, days laid out" to
-                    listOf("74ebde14144020dd3fc6ec02ee016791149e1b1be6baa6d854d90a39d6f266c3"),
+                    listOf("d28b83f8b3a3259adfb9c8c5a43fc3c539c1c133a262d1d35421f7aeb388719c"),
                 "catalog: untick the 250-item library, days not laid out" to
-                    listOf("74ebde14144020dd3fc6ec02ee016791149e1b1be6baa6d854d90a39d6f266c3"),
+                    listOf("d28b83f8b3a3259adfb9c8c5a43fc3c539c1c133a262d1d35421f7aeb388719c"),
                 "catalog: second untick on repaired days" to
                     listOf(
-                        "74ebde14144020dd3fc6ec02ee016791149e1b1be6baa6d854d90a39d6f266c3",
-                        "776027b8876cd9c3e1e63d4c872dcc8a8a0280f1dff5365869bc11c1cdae6ccc",
+                        "d28b83f8b3a3259adfb9c8c5a43fc3c539c1c133a262d1d35421f7aeb388719c",
+                        "1f0005940df77757800789a3454c7c3091e71fb8bd54fbe89e2263f3375575a9",
                     ),
                 "catalog: untick right after an add" to
-                    listOf("4acdfe48ef2d19acee487bddbd8cbca345858675d5e65936fe9e2cb33c992aed"),
+                    listOf("8b23a6b8da0064ef07b090760812ef768f09cd739f14ac300693425614838bd4"),
                 "catalog: untick the one-genre library" to
-                    listOf("dbc6b56c85c9950e981c221ade44353c57d2a93e8e66224724661b5b698c6aa5"),
+                    listOf("3699b5189853d693632ad59dc14409a88af1e3d3e7441950b4bb15766c8ccaf8"),
                 "catalog: untick the biggest library, whose series another shares" to
-                    listOf("ece7debe581b0f55d7fd36255f6a00852f07dbc46f5f66ef21ca5e9f46dc2fe2"),
+                    listOf("e4bb8881839416e9995af61f11ac2618ab9c69ef60451ccd33dc1b5c66cb88bf"),
                 "catalog: untick the library that shares a series" to
-                    listOf("1b7b3643a9455b51f563ebb13eea3aacef24eeee4ced19f8f9c9fe12f6c80c70"),
+                    listOf("ed96de3f7a8a6462c5314c927f9444b9ab1913ae71518795d0ba4cfdd3f84201"),
                 "catalog: an add that lands with a remove" to
-                    listOf("4ec4234d4c32d4bbee3a8df001ad0897819239c7e1faa84c58c5843889a87d09"),
+                    listOf("354c6000efd52111c1b343ef714f1e5738146e9f5baca76db1e5dcc3d636b353"),
                 "catalog: tiny libraries, untick two at once" to
-                    listOf("06a07f398b6d57adba208130e10e9b073e8b26d024e6cf6e252376dd3bf51ecc"),
+                    listOf("e93679662b9ddd730f451904353ab52c9e4c8aa2b8d3eb627b12ec27aa44e8a8"),
                 "hand: no extras filter, untick the 50-item library" to
                     listOf("72bfdded481f4c2764fc216a1b08f4b618c9f82ea6da34c478f3025b5ce74e0a"),
                 "hand: extras filter from the start of time" to

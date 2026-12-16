@@ -106,7 +106,7 @@ class TunePortAdapter(
     override suspend fun discard(
         session: Session,
         next: NextHandle,
-    ) = controller.discard(session, next.prepared())
+    ) = controller.discard(next.prepared())
 
     override suspend fun stop(session: Session) = controller.stop(session)
 
@@ -147,9 +147,9 @@ class TunePortAdapter(
             Route.TRANSCODE -> "transcode"
         }
 
-    /** The stable error name, one token for logcat (an HTTP status inside it has its spaces replaced). */
+    /** The stable error name, one token for logcat (any whitespace inside it becomes `_`). */
     private fun loadFailedName(diagnostic: String?): String =
-        if (diagnostic == null) "loadFailed" else "loadFailed:" + diagnostic.replace(' ', '_')
+        if (diagnostic == null) "loadFailed" else "loadFailed:" + diagnostic.replace(WHITESPACE, "_")
 
     private fun TuneResult.toOutcome(): TuneOutcome =
         when (this) {
@@ -173,3 +173,5 @@ private fun TuneResult.Played.reportFacts() =
             },
         runtime = resolved.media.runtime,
     )
+
+private val WHITESPACE = Regex("\\s+")

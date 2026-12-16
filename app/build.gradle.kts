@@ -76,7 +76,7 @@ val embyEnabled: Boolean = providers.gradleProperty("stationbreak.emby").map { i
 
 // The build types the Baseline Profile plugin generates (#416): (nonMinified, benchmark) x (release, benchmark).
 val profileBuildTypes: Set<String> =
-    setOf("nonMinifiedRelease", "benchmarkRelease", "nonMinifiedBenchmark", "benchmarkBenchmark")
+    setOf("nonMinifiedRelease", "benchmarkRelease", "nonMinifiedBenchmark", "benchmarkBenchmark", "nonMinifiedMatrix", "benchmarkMatrix")
 
 // AGP builds unit tests for the debug variants only. The manifest tests (BackupRulesTest) must also see the release and
 // benchmark manifests, because only the benchmark one may carry the exported PlaybackTestActivity (spec 13). The flavors
@@ -87,7 +87,7 @@ androidComponents {
         val amazonBenchmark =
             variant.buildType == "benchmark" && variant.productFlavors.contains("distribution" to "amazon")
         // The profile build types are measured on a device, never unit-tested: they share every source set with release.
-        if (!amazonBenchmark && variant.buildType !in profileBuildTypes) {
+        if (!amazonBenchmark && variant.buildType != "matrix" && variant.buildType !in profileBuildTypes) {
             variant.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
         }
     }
@@ -133,7 +133,7 @@ androidComponents {
         if (buildType in profileBuildTypes) {
             // A literal, not a map of the property: a property mapped from itself is a circular evaluation.
             variant.applicationId.set("tv.stationbreak.app.baseline")
-        } else if (buildType !in setOf("debug", "release", "benchmark")) {
+        } else if (buildType !in setOf("debug", "release", "benchmark", "matrix")) {
             throw GradleException("Unknown build type '$buildType' (${variant.name}): decide its application ID first")
         }
         if (variant.buildType != "debug") {
@@ -288,6 +288,13 @@ android {
             matchingFallbacks += "release"
             applicationIdSuffix = ".benchmark"
         }
+        // The playback matrix's own install (#1454): the benchmark build under its own application ID, so a run never
+        // touches the signed-in benchmark the family uses. It compiles the benchmark source sets (below).
+        create("matrix") {
+            initWith(getByName("benchmark"))
+            applicationIdSuffix = ".matrix"
+            matchingFallbacks += listOf("benchmark", "release")
+        }
     }
 
     // The debug and benchmark builds share the ADB commands in src/nonRelease (#812); no release build compiles it.
@@ -296,6 +303,12 @@ android {
     sourceSets {
         getByName("debug").kotlin.directories.add("src/nonRelease/kotlin")
         getByName("benchmark").kotlin.directories.add("src/nonRelease/kotlin")
+        // The matrix build type reads the benchmark sources: the same test activities, no copy (#1454).
+        getByName("matrix").apply {
+            kotlin.directories.addAll(listOf("src/nonRelease/kotlin", "src/benchmark/kotlin"))
+            res.directories.add("src/benchmark/res")
+            manifest.srcFile("src/benchmark/AndroidManifest.xml")
+        }
         // The security tests and their helpers are compiled here and by :security-minified-test-hilt (#436): one copy.
         getByName(
             "androidTest",

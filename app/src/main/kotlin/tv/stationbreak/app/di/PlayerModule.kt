@@ -21,9 +21,8 @@ import tv.stationbreak.core.playback.WarmConfig
 import tv.stationbreak.core.playback.WarmSwitches
 import tv.stationbreak.core.ui.VolumeLevellings
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
-import tv.stationbreak.data.net.BaseHttpClient
-import tv.stationbreak.data.net.HttpClientSource
 import tv.stationbreak.data.net.KindRoutedMediaCalls
+import tv.stationbreak.data.net.MediaClientSource
 import javax.inject.Singleton
 
 /**
@@ -45,10 +44,10 @@ internal object PlayerModule {
      */
     internal fun mediaCalls(
         server: JellyfinMediaServer,
-        base: HttpClientSource,
+        emby: () -> MediaClientSource,
         sessions: SessionRepository,
     ): Call.Factory =
-        KindRoutedMediaCalls(registeredMediaClients(server, base, BuildConfig.EMBY_ENABLED), ServerKind.Jellyfin) {
+        KindRoutedMediaCalls(registeredMediaClients(server, BuildConfig.EMBY_ENABLED, emby), ServerKind.Jellyfin) {
             sessions.current.value
         }
 
@@ -62,9 +61,9 @@ internal object PlayerModule {
     @UnstableApi
     fun mediaDataSource(
         server: JellyfinMediaServer,
-        @BaseHttpClient base: HttpClientSource,
+        emby: EmbyServerFactory,
         sessions: SessionRepository,
-    ): DataSource.Factory = OkHttpDataSource.Factory(mediaCalls(server, base, sessions))
+    ): DataSource.Factory = OkHttpDataSource.Factory(mediaCalls(server, emby::mediaClient, sessions))
 
     /**
      * Volume levelling (#498): the per-TV setting (on by default) is read as audio is processed, so a change in

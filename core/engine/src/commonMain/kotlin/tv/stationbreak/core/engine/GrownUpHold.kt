@@ -35,10 +35,12 @@ import tv.stationbreak.core.model.RuleSeries
  * 2026-12-01). [PoolPolicy.Open] keeps rules-format rule 4.
  * `grown-up-hold-17` moves with `kid-hold-16` (#1391): bare adult-only names are level 7, and more spellings of the
  * adult-only labels are Explicit.
+ * `grown-up-hold-18` moves with `kid-hold-17` (#1440): a TV-Y, TV-Y7 or TV-Y7-FV title with no other evidence is kids
+ * tier, so a grown-up pool drops it ([dropsFromGrownUp]).
  */
 object GrownUpHold {
     /** The name of this version of the grown-up gate. */
-    const val VERSION_NAME = "grown-up-hold-17"
+    const val VERSION_NAME = "grown-up-hold-18"
 
     /**
      * Whether a grown-up pool drops [entry]: it is in the kids tier ([KidHold.admits]), so some kid channel can take

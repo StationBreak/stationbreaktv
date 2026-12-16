@@ -55,8 +55,8 @@ class CacheRebuildTest {
     }
 
     @Test
-    fun theSchemaIsVersion13WithStudiosNamesProviderIdsHoldsTheBackfillFlagAndTheRowLifecycle() {
-        assertEquals(13, LibraryDatabase.VERSION)
+    fun theSchemaIsVersion14WithStudiosNamesProviderIdsHoldsTheBackfillFlagAndTheRowLifecycle() {
+        assertEquals(14, LibraryDatabase.VERSION)
         assertTrue("seriesName" in SchemaFile.columnNames())
         val columns = SchemaFile.columnNames()
         assertTrue("premiereDate" in columns)

@@ -5,6 +5,11 @@ import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.flatMap
+import tv.stationbreak.core.model.CollectionInfo
+import tv.stationbreak.core.model.CollectionMember
+import tv.stationbreak.core.model.CollectionMemberKind
+import tv.stationbreak.core.model.CollectionMemberPage
+import tv.stationbreak.core.model.CollectionPage
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.ItemIdPage
 import tv.stationbreak.core.model.ItemPage
@@ -32,7 +37,7 @@ internal class EmbyLibrary(
     private val calls: EmbyAuthorizedCall,
 ) {
     suspend fun libraries(session: Session): ServerResult<List<Library>> {
-        val user = userSegment(session) ?: return notAnId()
+        val user = embyUserSegment(session) ?: return notAnId()
         val query = listOf("IncludeExternalContent" to "false")
         return calls.send(session, EmbyEndpoint.get("Users", user, "Views", query = query)).flatMap { text ->
             EmbyWire.parse(text, EmbyPageDto.serializer()).flatMap { page ->
@@ -45,7 +50,7 @@ internal class EmbyLibrary(
         session: Session,
         candidates: Set<ItemId>,
     ): ServerResult<Set<ItemId>> {
-        val user = userSegment(session)
+        val user = embyUserSegment(session)
         if (candidates.isEmpty() || user == null) {
             return if (candidates.isEmpty()) ServerResult.Success(emptySet()) else notAnId()
         }
@@ -79,7 +84,7 @@ internal class EmbyLibrary(
         limit: Int,
     ): ServerResult<ItemPage> {
         checkPage(startIndex, limit)
-        val user = userSegment(session) ?: return notAnId()
+        val user = embyUserSegment(session) ?: return notAnId()
         val query = listOf("ParentId" to library.id.value) + pagedQuery(startIndex, limit, count = true)
         return calls.send(session, EmbyEndpoint.get("Users", user, "Items", query = query)).flatMap { text ->
             EmbyWire.parse(text, EmbyPageDto.serializer()).flatMap { page ->
@@ -117,7 +122,7 @@ internal class EmbyLibrary(
         changedSince: Instant?,
     ): ServerResult<SeriesPage> {
         checkPage(startIndex, limit)
-        val user = userSegment(session) ?: return notAnId()
+        val user = embyUserSegment(session) ?: return notAnId()
         val query = recursiveQuery(ItemQuery(library, startIndex, limit, SERIES_TYPE, SERIES_FIELDS, changedSince))
         return calls.send(session, EmbyEndpoint.get("Users", user, "Items", query = query)).flatMap { text ->
             EmbyWire.parse(text, EmbyPageDto.serializer()).flatMap { page ->
@@ -146,7 +151,7 @@ internal class EmbyLibrary(
         session: Session,
         id: ItemId,
     ): ServerResult<SeriesInfo?> {
-        val user = userSegment(session) ?: return notAnId()
+        val user = embyUserSegment(session) ?: return notAnId()
         val query = listOf("Fields" to SERIES_FIELDS)
         val endpoint = EmbyEndpoint.get("Users", user, "Items", id.value, query = query)
         return when (val answer = calls.send(session, endpoint)) {
@@ -162,11 +167,98 @@ internal class EmbyLibrary(
         }
     }
 
+    suspend fun collections(
+        session: Session,
+        startIndex: Int,
+        limit: Int,
+        changedSince: Instant?,
+    ): ServerResult<CollectionPage> {
+        checkPage(startIndex, limit)
+        val query =
+            typeQuery(BOX_SET_TYPE, startIndex, limit) +
+                listOfNotNull(changedSince?.let { "MinDateLastSaved" to utcMillis(it) })
+        return listing(session, query, startIndex) { total, page ->
+            CollectionPage(startIndex, total, page.items.map { CollectionInfo(ItemId(it.id), it.name) })
+        }
+    }
+
+    suspend fun collectionIds(
+        session: Session,
+        startIndex: Int,
+        limit: Int,
+    ): ServerResult<ItemIdPage> = typeIds(session, BOX_SET_TYPE, startIndex, limit)
+
+    /** Every season the account can see, in any library: the IDs a deleted season is missing from. */
+    suspend fun seasonIds(
+        session: Session,
+        startIndex: Int,
+        limit: Int,
+    ): ServerResult<ItemIdPage> = typeIds(session, SEASON_TYPE, startIndex, limit)
+
+    suspend fun collectionMembers(
+        session: Session,
+        collection: ItemId,
+        startIndex: Int,
+        limit: Int,
+    ): ServerResult<CollectionMemberPage> {
+        checkPage(startIndex, limit)
+        // The direct children only: a recursive call would flatten nested box sets into the member list.
+        val query = listOf("ParentId" to collection.value) + pagedQuery(startIndex, limit, startIndex == 0) + ID_ONLY
+        return listing(session, query, startIndex) { total, page ->
+            val members = page.items.map { CollectionMember(ItemId(it.id), memberKind(it.type)) }
+            CollectionMemberPage(startIndex, total, members)
+        }
+    }
+
+    private fun memberKind(type: String) = MEMBER_KINDS[type] ?: CollectionMemberKind.Other
+
+    /** Every item of [type] the account can see, anywhere: no `ParentId`, because a collection is under no library. */
+    private fun typeQuery(
+        type: String,
+        startIndex: Int,
+        limit: Int,
+    ): List<Pair<String, String>> =
+        listOf("Recursive" to "true", "IncludeItemTypes" to type) +
+            pagedQuery(startIndex, limit, startIndex == 0) + ID_ONLY
+
+    private suspend fun typeIds(
+        session: Session,
+        type: String,
+        startIndex: Int,
+        limit: Int,
+    ): ServerResult<ItemIdPage> {
+        checkPage(startIndex, limit)
+        return listing(session, typeQuery(type, startIndex, limit), startIndex) { total, page ->
+            ItemIdPage(startIndex, total, page.items.map { ItemId(it.id) })
+        }
+    }
+
+    /** One user-items page, its first-page total checked, mapped by [build]. */
+    private suspend fun <T> listing(
+        session: Session,
+        query: List<Pair<String, String>>,
+        startIndex: Int,
+        build: (Int?, EmbyPageDto) -> T,
+    ): ServerResult<T> =
+        userItems(session, query).flatMap { page ->
+            firstPageTotal(startIndex, page.totalRecordCount).flatMap { total -> convert { build(total, page) } }
+        }
+
+    private suspend fun userItems(
+        session: Session,
+        query: List<Pair<String, String>>,
+    ): ServerResult<EmbyPageDto> {
+        val user = embyUserSegment(session) ?: return notAnId()
+        return calls.send(session, EmbyEndpoint.get("Users", user, "Items", query = query)).flatMap { text ->
+            EmbyWire.parse(text, EmbyPageDto.serializer())
+        }
+    }
+
     private suspend fun itemPage(
         session: Session,
         wanted: ItemQuery,
     ): ServerResult<LibraryItemsPage> {
-        val user = userSegment(session) ?: return notAnId()
+        val user = embyUserSegment(session) ?: return notAnId()
         val query = recursiveQuery(wanted)
         return calls.send(session, EmbyEndpoint.get("Users", user, "Items", query = query)).flatMap { text ->
             EmbyWire.parse(text, EmbyPageDto.serializer()).flatMap { page ->
@@ -184,7 +276,7 @@ internal class EmbyLibrary(
         limit: Int,
         types: String,
     ): ServerResult<ItemIdPage> {
-        val user = userSegment(session) ?: return notAnId()
+        val user = embyUserSegment(session) ?: return notAnId()
         val query = recursiveQuery(ItemQuery(library, startIndex, limit, types)) + ID_ONLY
         return calls.send(session, EmbyEndpoint.get("Users", user, "Items", query = query)).flatMap { text ->
             EmbyWire.parse(text, EmbyIdsPageDto.serializer()).flatMap { page ->
@@ -254,8 +346,6 @@ internal class EmbyLibrary(
     /** ISO-8601 in UTC, the format `MinDateLastSaved` documents, at millisecond precision. */
     private fun utcMillis(at: Instant): String = Instant.fromEpochMilliseconds(at.toEpochMilliseconds()).toString()
 
-    private fun userSegment(session: Session): String? = session.userId.value.takeIf { USER_ID.matches(it) }
-
     private fun notAnId(): ServerResult<Nothing> = ServerResult.Failure(MediaServerError.NotAMediaServer())
 
     private inline fun <T> convert(build: () -> T): ServerResult<T> =
@@ -270,6 +360,20 @@ internal class EmbyLibrary(
         const val CACHED_TYPES = "Movie,Episode,Video,MusicVideo"
 
         const val SERIES_TYPE = "Series"
+        const val SEASON_TYPE = "Season"
+
+        /** The box set type: accepted by embydemo (Emby 4.11), which holds none, so the answer is an empty page. */
+        const val BOX_SET_TYPE = "BoxSet"
+
+        /** What a box set's member can be to the cache; every other type, and a missing one, is Other. */
+        val MEMBER_KINDS =
+            mapOf(
+                "Movie" to CollectionMemberKind.Movie,
+                "Episode" to CollectionMemberKind.Episode,
+                "Series" to CollectionMemberKind.Series,
+                "Season" to CollectionMemberKind.Season,
+                "BoxSet" to CollectionMemberKind.Collection,
+            )
 
         /**
          * Names from the `Fields` list on `GET /Users/{UserId}/Items`. `Tags` is a `BaseItemDto` property and is not
@@ -283,7 +387,5 @@ internal class EmbyLibrary(
         val GROUP_OFF = "GroupItemsIntoCollections" to "false"
 
         val ID_ONLY = listOf("EnableImages" to "false", "EnableUserData" to "false")
-
-        val USER_ID = Regex("[A-Za-z0-9_-]+")
     }
 }

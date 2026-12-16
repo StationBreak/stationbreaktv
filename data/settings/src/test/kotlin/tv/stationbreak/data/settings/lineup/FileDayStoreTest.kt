@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.stationbreak.core.domain.DayStore
 import tv.stationbreak.core.domain.LibraryAccount
-import tv.stationbreak.core.domain.StoredBytes
+import tv.stationbreak.core.domain.lineup.StoredBytes
 import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.UserId
 import java.io.File

@@ -33,7 +33,7 @@ class CatalogManifestTest {
 
     private fun withFirst(change: (Recipe) -> Recipe) = shipped.map { if (it == first) change(it) else it }
 
-    private fun problems(catalog: StarterCatalogView) = manifestProblems(catalog, CATALOG_MANIFEST_V41)
+    private fun problems(catalog: StarterCatalogView) = manifestProblems(catalog, CATALOG_MANIFEST_V46)
 
     @Test
     fun theShippedCatalogKeepsEveryManifest() {
@@ -43,7 +43,7 @@ class CatalogManifestTest {
         val versions = CATALOG_MANIFESTS.map { it.version }
         assertEquals(versions.sorted().distinct(), versions, "manifests are oldest first, one per version")
         assertEquals(StarterCatalog.VERSION, CATALOG_MANIFESTS.last().version, "the current version is frozen too")
-        assertEquals(StarterCatalog.recipes.size, CATALOG_MANIFEST_V41.recipes.size)
+        assertEquals(StarterCatalog.recipes.size, CATALOG_MANIFEST_V46.recipes.size)
         assertEquals(1, CATALOG_MANIFEST_V1.version)
         assertEquals(2, CATALOG_MANIFEST_V2.version)
         assertEquals(3, CATALOG_MANIFEST_V3.version)
@@ -83,6 +83,11 @@ class CatalogManifestTest {
         assertEquals(39, CATALOG_MANIFEST_V39.version)
         assertEquals(40, CATALOG_MANIFEST_V40.version)
         assertEquals(41, CATALOG_MANIFEST_V41.version)
+        assertEquals(42, CATALOG_MANIFEST_V42.version)
+        assertEquals(43, CATALOG_MANIFEST_V43.version)
+        assertEquals(44, CATALOG_MANIFEST_V44.version)
+        assertEquals(45, CATALOG_MANIFEST_V45.version)
+        assertEquals(46, CATALOG_MANIFEST_V46.version)
     }
 
     // Catalog 8 (the young bands, #1002) changes no fingerprint: every recipe of catalog 7 airs what it aired. It moves
@@ -619,30 +624,77 @@ class CatalogManifestTest {
                 shipped + recipeOf("brand-new", 598),
             )
         for (recipes in changed) {
-            assertTrue(problems(catalog(recipes)).isNotEmpty(), "caught at version 42")
-            assertEquals(emptyList(), problems(catalog(recipes, version = 42)), "allowed at version 42")
+            assertTrue(problems(catalog(recipes)).isNotEmpty(), "caught at version 47")
+            assertEquals(emptyList(), problems(catalog(recipes, version = 47)), "allowed at version 47")
         }
         val stricter = StarterCatalog.leftovers.map { if (it.number == 33) it.copy(maxRating = "G") else it }
         assertTrue(problems(catalog(leftovers = stricter)).isNotEmpty())
-        assertEquals(emptyList(), problems(catalog(leftovers = stricter, version = 42)))
+        assertEquals(emptyList(), problems(catalog(leftovers = stricter, version = 47)))
+    }
+
+    // Catalog 43 (#1438) changes only Homeroom: its new sources and filters. Every key, number, band, opt-in flag,
+    // ceiling and leftovers entry, and every other fingerprint, is as it was at 42.
+    @Test
+    fun versionFortyThreeChangesOnlyHomeroom() {
+        assertEquals(CATALOG_MANIFEST_V42.leftovers, CATALOG_MANIFEST_V43.leftovers)
+        assertEquals(CATALOG_MANIFEST_V42.recipes.keys, CATALOG_MANIFEST_V43.recipes.keys)
+        val before = CATALOG_MANIFEST_V42.recipes
+        val after = CATALOG_MANIFEST_V43.recipes
+        for ((key, old) in before) {
+            val now = after.getValue(key)
+            assertEquals(old.copy(fingerprint = now.fingerprint), now, key)
+            assertEquals(key == "homeroom", old.fingerprint != now.fingerprint, key)
+        }
+    }
+
+    // Catalog 44 (#1439) adds only Sunday Funnies (88). Every other key, number, band, opt-in flag, ceiling and
+    // fingerprint, and the leftovers, are as they were at 43.
+    @Test
+    fun versionFortyFourAddsOnlySundayFunnies() {
+        assertEquals(CATALOG_MANIFEST_V43.leftovers, CATALOG_MANIFEST_V44.leftovers)
+        assertEquals(CATALOG_MANIFEST_V43.recipes.keys + "sunday-funnies", CATALOG_MANIFEST_V44.recipes.keys)
+        for ((key, old) in CATALOG_MANIFEST_V43.recipes) {
+            assertEquals(old, CATALOG_MANIFEST_V44.recipes.getValue(key), key)
+        }
+        assertEquals(88, CATALOG_MANIFEST_V44.recipes.getValue("sunday-funnies").number)
+    }
+
+    // Catalog 45 (#1462) changes the planner's home rule, not a recipe: every entry and the leftovers are as at 44.
+    @Test
+    fun versionFortyFiveChangesNoRecipe() {
+        assertEquals(CATALOG_MANIFEST_V44.leftovers, CATALOG_MANIFEST_V45.leftovers)
+        assertEquals(CATALOG_MANIFEST_V44.recipes, CATALOG_MANIFEST_V45.recipes)
+    }
+
+    // Catalog 46 (#1297) widens only Laugh Track's runtime cap (35 to 50 minutes). Every key, number, band, opt-in flag
+    // and ceiling, and the leftovers, are as they were at 45; only that recipe's fingerprint moves.
+    @Test
+    fun versionFortySixMovesOnlyLaughTrack() {
+        assertEquals(CATALOG_MANIFEST_V45.leftovers, CATALOG_MANIFEST_V46.leftovers)
+        assertEquals(CATALOG_MANIFEST_V45.recipes.keys, CATALOG_MANIFEST_V46.recipes.keys)
+        for ((key, old) in CATALOG_MANIFEST_V45.recipes) {
+            val now = CATALOG_MANIFEST_V46.recipes.getValue(key)
+            assertEquals(old.copy(fingerprint = now.fingerprint), now, key)
+            assertEquals(key == "laugh-track", old.fingerprint != now.fingerprint, key)
+        }
     }
 
     @Test
     fun aShippedKeyStaysAtItsNumberOrIsRetiredWithIt() {
         val moved = withFirst { it.copy(number = it.number + 1) }
-        assertTrue(problems(catalog(moved, version = 42)).isNotEmpty(), "a shipped number never changes")
+        assertTrue(problems(catalog(moved, version = 47)).isNotEmpty(), "a shipped number never changes")
 
         val dropped = shipped.drop(1)
-        assertTrue(problems(catalog(dropped, version = 42)).isNotEmpty(), "dropped without retiring")
-        val keyOnly = catalog(dropped, version = 41, retiredKeys = setOf(first.key))
+        assertTrue(problems(catalog(dropped, version = 47)).isNotEmpty(), "dropped without retiring")
+        val keyOnly = catalog(dropped, version = 46, retiredKeys = setOf(first.key))
         assertTrue(problems(keyOnly).isNotEmpty(), "retired without its number")
-        val retired = catalog(dropped, 42, retiredKeys = setOf(first.key), retiredNumbers = setOf(first.number))
+        val retired = catalog(dropped, 47, retiredKeys = setOf(first.key), retiredNumbers = setOf(first.number))
         assertEquals(emptyList(), problems(retired))
 
         val noLeftovers = StarterCatalog.leftovers.filter { it.number != 199 }
-        assertTrue(problems(catalog(leftovers = noLeftovers, version = 42)).isNotEmpty())
+        assertTrue(problems(catalog(leftovers = noLeftovers, version = 47)).isNotEmpty())
         val movedLeftovers = StarterCatalog.leftovers.map { if (it.number == 199) it.copy(number = 198) else it }
-        assertTrue(problems(catalog(leftovers = movedLeftovers, version = 42)).isNotEmpty())
+        assertTrue(problems(catalog(leftovers = movedLeftovers, version = 47)).isNotEmpty())
     }
 
     private companion object {

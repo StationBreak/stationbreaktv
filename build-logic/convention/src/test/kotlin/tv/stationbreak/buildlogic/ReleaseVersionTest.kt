@@ -93,10 +93,10 @@ class ReleaseVersionTest {
     @Test
     fun `a dev build names the next patch, the run and the commit`() {
         val dev = ReleaseVersion.snapshot("v1.0.0", 42, "abc1234")
-        assertEquals("1.0.1-dev.42+abc1234", dev.name)
+        assertEquals("1.0.1-dev+abc1234", dev.name)
         assertEquals(42, dev.code)
-        assertEquals("0.0.1-dev.7+abc1234", ReleaseVersion.snapshot(null, 7, "abc1234").name)
-        assertEquals("0.0.1-dev.7+abc1234", ReleaseVersion.snapshot("", 7, "abc1234").name)
+        assertEquals("0.0.1-dev+abc1234", ReleaseVersion.snapshot(null, 7, "abc1234").name)
+        assertEquals("0.0.1-dev+abc1234", ReleaseVersion.snapshot("", 7, "abc1234").name)
     }
 
     @Test

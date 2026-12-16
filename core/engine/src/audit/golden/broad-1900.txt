@@ -1,4 +1,4 @@
-LINEUP AUDIT (catalog 41, curation-3, extras-1)
+LINEUP AUDIT (catalog 46, curation-3, extras-1)
 SCOPE: The planner's view: LineupPlanner.plan and the curation, as the planner runs them, on the snapshot after the extras filter. Not a built day: no rating ceilings and no late-on pools (LineupDays.curationChannelOf). What a day airs is out of scope.
 
 LIBRARY: 19677 items, 1900 titles (660 series, 1240 films)
@@ -14,14 +14,14 @@ TOTALS
     not-airable                        0
     anime-rule                         0
     only-on-shelved-channels           0
-  channels per title: 1 channels: 787 titles, 2 channels: 988 titles, 3 channels: 125 titles
+  channels per title: 1 channels: 784 titles, 2 channels: 991 titles, 3 channels: 125 titles
   titles per channel that is on:
     saturday-morning                83
     popcorn-matinee                 80
     big-screen-toons                27
     level-up                        60
     popcorn-epic                    50
-    laugh-track                    112
+    laugh-track                    115
     rabbit-ears                    353
     shag-carpet                    219
     neon-decade                    254
@@ -86,7 +86,8 @@ STARTERS (selection: homed over every candidate; on air: homed over the channels
   level-up                       76  on(p)               60  60t 904.80h 0a score 11000         60t 904.80h 0a
   popcorn-epic                   79  on(p)               50  50t 106.50h 0a score 11000         50t 106.50h 0a
   nervous-laughter               82  off    Empty         0  0t 0.00h 0a score     0 THIN       -
-  laugh-track                   102  on(p)              112  112t 1658.58h 0a score 11000       112t 1658.58h 0a
+  sunday-funnies                 88  off    Empty         0  0t 0.00h 0a score     0 THIN       -
+  laugh-track                   102  on(p)              115  115t 1705.38h 0a score 11000       115t 1705.38h 0a
   punchline                     106  off    TooThin      25  0t 0.00h 0a score     0 THIN       -
   rabbit-ears                   110  on(p)              361  361t 796.30h 0a score 11000        361t 796.30h 0a
   shag-carpet                   114  on(p)              225  225t 964.32h 0a score 11000        225t 964.32h 0a
@@ -152,7 +153,7 @@ STARTERS (selection: homed over every candidate; on air: homed over the channels
   tokyo-after-school            404  off    TooThin      60  0t 0.00h 0a score     0 THIN       -
   giant-robot-hour              408  off    Empty         0  0t 0.00h 0a score     0 THIN       -
   power-level                   412  off    Empty         0  0t 0.00h 0a score     0 THIN       -
-  tea-time                      416  off    TooThin      30  3t 31.20h 0a score  3420 THIN      -
+  tea-time                      416  off    TooThin      30  0t 0.00h 0a score     0 THIN       -
   whodunit-isles                420  off    Empty         0  0t 0.00h 0a score     0 THIN       -
   continental-drift             424  off    Empty         0  0t 0.00h 0a score     0 THIN       -
   seoul-sundays                 428  off    Empty         0  0t 0.00h 0a score     0 THIN       -
@@ -169,13 +170,13 @@ STARTERS (selection: homed over every candidate; on air: homed over the channels
   jack-o-lantern-lounge         910  off    Empty         0  0t 0.00h 0a score     0 THIN       -
 
 OVERLAP: pairs of channels that are on and air the same titles (most hours first)
-  laugh-track                  neon-decade                  26 titles, 377.22h
+  laugh-track                  neon-decade                  27 titles, 392.82h
   neon-decade                  wrong-side                   25 titles, 350.07h
   laugh-track                  dial-up                      21 titles, 330.85h
   laugh-track                  binge-row                    23 titles, 319.80h
+  laugh-track                  flip-phone                   21 titles, 316.55h
   flip-phone                   wrong-side                   22 titles, 311.35h
   dial-up                      starport                     20 titles, 304.60h
-  laugh-track                  flip-phone                   20 titles, 293.15h
   dial-up                      wrong-side                   20 titles, 292.93h
   flip-phone                   dragons-and-doorways         18 titles, 286.75h
   binge-row                    wrong-side                   20 titles, 275.37h
@@ -187,8 +188,8 @@ OVERLAP: pairs of channels that are on and air the same titles (most hours first
   flip-phone                   wild-hours                   10 titles, 213.50h
   binge-row                    wild-hours                   10 titles, 200.33h
   neon-decade                  wild-hours                   10 titles, 198.33h
+  laugh-track                  shag-carpet                  14 titles, 192.62h
   binge-row                    glass-house                  11 titles, 190.50h
-  laugh-track                  shag-carpet                  13 titles, 184.82h
   rabbit-ears                  dusty-trails                 15 titles, 177.13h
   dial-up                      one-season-only              6 titles, 164.00h
   fresh-cut                    dragons-and-doorways         9 titles, 158.85h
@@ -4157,243 +4158,243 @@ TITLES (scores in points; a term that is zero is left out)
     home cartoons-after-dark 120.18 = specificity 20.18 genre 40.00 tone 60.00
     runner-up binge-row -135.51 = specificity 12.49 decade -150.00 tone 2.00
   00000002 Torxiol Mifafa [series, 13 items, 4.77h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up shag-carpet -78.22 = specificity 12.78 decade -150.00 tone 59.00
     guest spots: shag-carpet
   00000003 Miolbra Faperen [series, 26 items, 9.97h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
     guest spots: neon-decade
   00000004 Senzusen Masenma [series, 39 items, 15.60h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
     guest spots: neon-decade
   00000005 Darquinfa Torkyxi [series, 52 items, 21.67h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up dial-up -80.54 = specificity 12.46 decade -150.00 tone 57.00
     guest spots: dial-up
   00000006 Quinmiol Loveltor [series, 13 items, 5.63h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up flip-phone -79.59 = specificity 12.41 decade -150.00 tone 58.00
     guest spots: flip-phone
   00000007 Lobrabra Ollosen [series, 26 items, 11.70h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up binge-row -80.51 = specificity 12.49 decade -150.00 tone 57.00
     guest spots: binge-row
   00000008 Famami Velpequin [series, 39 items, 18.20h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up binge-row -80.51 = specificity 12.49 decade -150.00 tone 57.00
     guest spots: binge-row
   00000009 Zurenlo Quinsenzu [series, 52 items, 25.13h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up fresh-cut -79.71 = specificity 14.29 decade -150.00 tone 56.00
     guest spots: fresh-cut
   0000000a Renloky Kyrenky [series, 13 items, 6.50h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
     guest spots: neon-decade
   0000000b Kysenxi Bravelpe [series, 26 items, 9.53h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
     guest spots: neon-decade
   0000000c Olvelmi Darlobra [series, 39 items, 14.95h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up dial-up -80.54 = specificity 12.46 decade -150.00 tone 57.00
     guest spots: dial-up
   0000000d Mapequin Renmator [series, 52 items, 20.80h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up flip-phone -79.59 = specificity 12.41 decade -150.00 tone 58.00
     guest spots: flip-phone
   0000000e Pekyren Ximidar [series, 13 items, 5.42h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up flip-phone -79.59 = specificity 12.41 decade -150.00 tone 58.00
     guest spots: flip-phone
   0000000f Xifape Senrenlo [series, 26 items, 11.27h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up binge-row -80.51 = specificity 12.49 decade -150.00 tone 57.00
     guest spots: binge-row
   00000010 Braquintor Zubraren [series, 39 items, 17.55h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up fresh-cut -79.71 = specificity 14.29 decade -150.00 tone 56.00
     guest spots: fresh-cut
   00000011 Velmiquin Pequinol [series, 52 items, 24.27h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
     guest spots: neon-decade
   00000012 Torbraren Mimape [series, 13 items, 6.28h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
     guest spots: neon-decade
   00000013 Mimama Famivel [series, 26 items, 13.00h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up dial-up -80.54 = specificity 12.46 decade -150.00 tone 57.00
     guest spots: dial-up
   00000014 Senrenvel Mazumi [series, 39 items, 14.30h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up flip-phone -79.59 = specificity 12.41 decade -150.00 tone 58.00
     guest spots: flip-phone
   00000015 Darlodar Torbraquin [series, 52 items, 19.93h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up flip-phone -79.59 = specificity 12.41 decade -150.00 tone 58.00
     guest spots: flip-phone
   00000016 Quinsenzu Loquinfa [series, 13 items, 5.20h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up binge-row -80.51 = specificity 12.49 decade -150.00 tone 57.00
     guest spots: binge-row
   00000017 Lovelma Ololren [series, 26 items, 10.83h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up fresh-cut -79.71 = specificity 14.29 decade -150.00 tone 56.00
     guest spots: fresh-cut
   00000018 Fapebra Velmima [series, 39 items, 16.90h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up shag-carpet -78.22 = specificity 12.78 decade -150.00 tone 59.00
     guest spots: shag-carpet
   00000019 Zukysen Quinzuxi [series, 52 items, 23.40h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
     guest spots: neon-decade
   0000001a Renfafa Kyxivel [series, 13 items, 6.07h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up dial-up -80.54 = specificity 12.46 decade -150.00 tone 57.00
     guest spots: dial-up
   0000001b Kydarol Braquinsen [series, 26 items, 12.57h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up flip-phone -79.59 = specificity 12.41 decade -150.00 tone 58.00
     guest spots: flip-phone
   0000001c Oltorbra Darolquin [series, 39 items, 19.50h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up flip-phone -79.59 = specificity 12.41 decade -150.00 tone 58.00
     guest spots: flip-phone
   0000001d Maximi Rentorzu [series, 52 items, 19.07h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up binge-row -80.51 = specificity 12.49 decade -150.00 tone 57.00
     guest spots: binge-row
   0000001e Peollo Xifaky [series, 13 items, 4.98h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up fresh-cut -79.71 = specificity 14.29 decade -150.00 tone 56.00
     guest spots: fresh-cut
   0000001f Xizuky Senxima [series, 26 items, 10.40h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up shag-carpet -78.22 = specificity 12.78 decade -150.00 tone 59.00
     guest spots: shag-carpet
   00000020 Braloxi Zudarbra [series, 39 items, 16.25h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
     guest spots: neon-decade
   00000021 Velsenmi Pekytor [series, 52 items, 22.53h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up dial-up -80.54 = specificity 12.46 decade -150.00 tone 57.00
     guest spots: dial-up
   00000022 Torvello Mitordar [series, 13 items, 5.85h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up dial-up -80.54 = specificity 12.46 decade -150.00 tone 57.00
     guest spots: dial-up
   00000023 Miperen Fafalo [series, 26 items, 12.13h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up flip-phone -79.59 = specificity 12.41 decade -150.00 tone 58.00
     guest spots: flip-phone
   00000024 Senkype Mapezu [series, 39 items, 18.85h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up binge-row -80.51 = specificity 12.49 decade -150.00 tone 57.00
     guest spots: binge-row
   00000025 Darfator Tordarol [series, 52 items, 26.00h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up fresh-cut -79.71 = specificity 14.29 decade -150.00 tone 56.00
     guest spots: fresh-cut
   00000026 Quindarquin Lokype [series, 13 items, 4.77h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up shag-carpet -78.22 = specificity 12.78 decade -150.00 tone 59.00
     guest spots: shag-carpet
   00000027 Lotorren Olvelvel [series, 26 items, 9.97h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
     guest spots: neon-decade
   00000028 Faxima Velfami [series, 39 items, 15.60h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up dial-up -80.54 = specificity 12.46 decade -150.00 tone 57.00
     guest spots: dial-up
   00000029 Zuolvel Quinpedar [series, 52 items, 21.67h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up dial-up -80.54 = specificity 12.46 decade -150.00 tone 57.00
     guest spots: dial-up
   0000002a Renzudar Kysenfa [series, 13 items, 5.63h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up flip-phone -79.59 = specificity 12.41 decade -150.00 tone 58.00
     guest spots: flip-phone
   0000002b Kyquinzu Brakyren [series, 26 items, 11.70h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up binge-row -80.51 = specificity 12.49 decade -150.00 tone 57.00
     guest spots: binge-row
   0000002c Olmima Darvelma [series, 39 items, 18.20h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up binge-row -80.51 = specificity 12.49 decade -150.00 tone 57.00
     guest spots: binge-row
   0000002d Mabravel Renloxi [series, 52 items, 25.13h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up shag-carpet -78.22 = specificity 12.78 decade -150.00 tone 59.00
     guest spots: shag-carpet
   0000002e Pemasen Ximavel [series, 13 items, 6.50h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
     guest spots: neon-decade
   0000002f Xirenfa Sensensen [series, 26 items, 9.53h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up dial-up -80.54 = specificity 12.46 decade -150.00 tone 57.00
     guest spots: dial-up
   00000030 Brafaol Zurenquin [series, 39 items, 14.95h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up dial-up -80.54 = specificity 12.46 decade -150.00 tone 57.00
     guest spots: dial-up
   00000031 Veldarbra Pebrazu [series, 52 items, 20.80h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up flip-phone -79.59 = specificity 12.41 decade -150.00 tone 58.00
     guest spots: flip-phone
   00000032 Tortorsen Miloky [series, 13 items, 5.42h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up binge-row -80.51 = specificity 12.49 decade -150.00 tone 57.00
     guest spots: binge-row
   00000033 Mixilo Famama [series, 26 items, 11.27h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up binge-row -80.51 = specificity 12.49 decade -150.00 tone 57.00
     guest spots: binge-row
   00000034 Senolky Mamibra [series, 39 items, 17.55h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up shag-carpet -78.22 = specificity 12.78 decade -150.00 tone 59.00
     guest spots: shag-carpet
   00000035 Darzuxi Torrentor [series, 52 items, 24.27h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
     guest spots: neon-decade
   00000036 Quinquinmi Lobradar [series, 13 items, 6.28h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
     guest spots: neon-decade
   00000037 Lomilo Olquinlo [series, 26 items, 13.00h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up dial-up -80.54 = specificity 12.46 decade -150.00 tone 57.00
     guest spots: dial-up
   00000038 Fabraky Velmazu [series, 39 items, 14.30h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up flip-phone -79.59 = specificity 12.41 decade -150.00 tone 58.00
     guest spots: flip-phone
   00000039 Zumape Quinmiol [series, 52 items, 19.93h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up binge-row -80.51 = specificity 12.49 decade -150.00 tone 57.00
     guest spots: binge-row
   0000003a Renrentor Kyzupe [series, 13 items, 5.20h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up binge-row -80.51 = specificity 12.49 decade -150.00 tone 57.00
     guest spots: binge-row
   0000003b Kyloquin Brabravel [series, 26 items, 10.83h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up fresh-cut -79.71 = specificity 14.29 decade -150.00 tone 56.00
     guest spots: fresh-cut
   0000003c Olsenren Darquinmi [series, 39 items, 16.90h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
     guest spots: neon-decade
   0000003d Mavelpe Renoldar [series, 52 items, 23.40h]
-    home laugh-track 229.64 = specificity 14.64 genre 40.00 tag 35.00 format 80.00 tone 60.00
+    home laugh-track 229.56 = specificity 14.56 genre 40.00 tag 35.00 format 80.00 tone 60.00
     runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
     guest spots: neon-decade
   0000003e Pepevel Xitorfa [series, 10 items, 7.33h]
@@ -5921,117 +5922,123 @@ TITLES (scores in points; a term that is zero is left out)
     runner-up flip-phone -79.59 = specificity 12.41 decade -150.00 tone 58.00
     guest spots: flip-phone
   00000235 Darzuvel Torrenol [series, 13 items, 6.07h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up shag-carpet -78.22 = specificity 12.78 decade -150.00 tone 59.00
     guest spots: shag-carpet
   00000236 Quinquindar Lobraxi [series, 26 items, 12.57h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up shag-carpet -78.22 = specificity 12.78 decade -150.00 tone 59.00
     guest spots: shag-carpet
   00000237 Lomizu Olquinvel [series, 39 items, 19.50h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
     guest spots: neon-decade
   00000238 Fabrama Velmami [series, 52 items, 26.87h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up dial-up -80.54 = specificity 12.46 decade -150.00 tone 57.00
     guest spots: dial-up
   00000239 Zumabra Quinmiquin [series, 13 items, 6.93h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up dial-up -80.54 = specificity 12.46 decade -150.00 tone 57.00
     guest spots: dial-up
   0000023a Renrensen Kyzufa [series, 26 items, 14.30h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up flip-phone -79.59 = specificity 12.41 decade -150.00 tone 58.00
     guest spots: flip-phone
   0000023b Kylofa Brabraky [series, 39 items, 22.10h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up binge-row -80.51 = specificity 12.49 decade -150.00 tone 57.00
     guest spots: binge-row
   0000023c Olsenol Darquinma [series, 52 items, 30.33h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up binge-row -80.51 = specificity 12.49 decade -150.00 tone 57.00
     guest spots: binge-row
   0000023d Mavelbra Renolxi [series, 13 items, 7.80h]
-    home shag-carpet -78.22 = specificity 12.78 decade -150.00 tone 59.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
+    runner-up shag-carpet -78.22 = specificity 12.78 decade -150.00 tone 59.00
+    guest spots: shag-carpet
   0000023e Pepemi Xitortor [series, 26 items, 12.13h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
     guest spots: neon-decade
   0000023f Xikylo Senzusen [series, 39 items, 18.85h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up dial-up -80.54 = specificity 12.46 decade -150.00 tone 57.00
     guest spots: dial-up
   00000240 Brazuky Zuxiquin [series, 52 items, 26.00h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up dial-up -80.54 = specificity 12.46 decade -150.00 tone 57.00
     guest spots: dial-up
   00000241 Velquinxi Pedarzu [series, 13 items, 6.72h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up flip-phone -79.59 = specificity 12.41 decade -150.00 tone 58.00
     guest spots: flip-phone
   00000242 Tormimi Miolky [series, 26 items, 13.87h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up binge-row -80.51 = specificity 12.49 decade -150.00 tone 57.00
     guest spots: binge-row
   00000243 Mibralo Fatorpe [series, 39 items, 21.45h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up binge-row -80.51 = specificity 12.49 decade -150.00 tone 57.00
     guest spots: binge-row
   00000244 Senmaren Mafabra [series, 52 items, 29.47h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up shag-carpet -78.22 = specificity 12.78 decade -150.00 tone 59.00
     guest spots: shag-carpet
   00000245 Darrenpe Torxitor [series, 13 items, 7.58h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
     guest spots: neon-decade
   00000246 Quinlotor Lodardar [series, 26 items, 15.60h]
-    home neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
+    runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
+    guest spots: neon-decade
   00000247 Losenquin Olkylo [series, 39 items, 18.20h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up dial-up -80.54 = specificity 12.46 decade -150.00 tone 57.00
     guest spots: dial-up
   00000248 Favelren Veltorren [series, 52 items, 25.13h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up flip-phone -79.59 = specificity 12.41 decade -150.00 tone 58.00
     guest spots: flip-phone
   00000249 Zupema Quinfaol [series, 13 items, 6.50h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up binge-row -80.51 = specificity 12.49 decade -150.00 tone 57.00
     guest spots: binge-row
   0000024a Renkyvel Kypepe [series, 26 items, 13.43h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up binge-row -80.51 = specificity 12.49 decade -150.00 tone 57.00
     guest spots: binge-row
   0000024b Kyfadar Bradarvel [series, 39 items, 20.80h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up shag-carpet -78.22 = specificity 12.78 decade -150.00 tone 59.00
     guest spots: shag-carpet
   0000024c Oldarzu Darkymi [series, 52 items, 28.60h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
     guest spots: neon-decade
   0000024d Matorma Renvelquin [series, 13 items, 7.37h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
     guest spots: neon-decade
   0000024e Pexibra Xilofa [series, 26 items, 15.17h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up dial-up -80.54 = specificity 12.46 decade -150.00 tone 57.00
     guest spots: dial-up
   0000024f Xiolsen Senperen [series, 39 items, 23.40h]
-    home flip-phone -79.59 = specificity 12.41 decade -150.00 tone 58.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
+    runner-up flip-phone -79.59 = specificity 12.41 decade -150.00 tone 58.00
+    guest spots: flip-phone
   00000250 Brarenfa Zusenma [series, 52 items, 24.27h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up flip-phone -79.59 = specificity 12.41 decade -150.00 tone 58.00
     guest spots: flip-phone
   00000251 Vellool Perenxi [series, 13 items, 6.28h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up binge-row -80.51 = specificity 12.49 decade -150.00 tone 57.00
     guest spots: binge-row
   00000252 Torsenbra Miveltor [series, 26 items, 13.00h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up shag-carpet -78.22 = specificity 12.78 decade -150.00 tone 59.00
     guest spots: shag-carpet
   00000253 Mivelsen Falosen [series, 10 items, 8.67h]
@@ -6195,102 +6202,102 @@ TITLES (scores in points; a term that is zero is left out)
     runner-up rabbit-ears -79.24 = specificity 11.76 decade -150.00 tone 59.00
     guest spots: rabbit-ears
   0000027b Kykyol Brasensen [series, 13 items, 5.20h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up shag-carpet -78.22 = specificity 12.78 decade -150.00 tone 59.00
     guest spots: shag-carpet
   0000027c Olfabra Darrenquin [series, 26 items, 10.83h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
     guest spots: neon-decade
   0000027d Madarsen Renbrazu [series, 39 items, 16.90h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
     guest spots: neon-decade
   0000027e Petorfa Xiquinky [series, 52 items, 23.40h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up dial-up -80.54 = specificity 12.46 decade -150.00 tone 57.00
     guest spots: dial-up
   0000027f Xixiky Senmama [series, 13 items, 6.07h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up flip-phone -79.59 = specificity 12.41 decade -150.00 tone 58.00
     guest spots: flip-phone
   00000280 Bramaxi Zumibra [series, 26 items, 12.57h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up binge-row -80.51 = specificity 12.49 decade -150.00 tone 57.00
     guest spots: binge-row
   00000281 Velrenmi Pezutor [series, 39 items, 19.50h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up binge-row -80.51 = specificity 12.49 decade -150.00 tone 57.00
     guest spots: binge-row
   00000282 Torlolo Mibradar [series, 52 items, 26.87h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up fresh-cut -79.71 = specificity 14.29 decade -150.00 tone 56.00
     guest spots: fresh-cut
   00000283 Misenky Faquinlo [series, 13 items, 6.93h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
     guest spots: neon-decade
   00000284 Senvelxi Maolzu [series, 26 items, 10.40h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
     guest spots: neon-decade
   00000285 Darpetor Tormiol [series, 39 items, 16.25h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up dial-up -80.54 = specificity 12.46 decade -150.00 tone 57.00
     guest spots: dial-up
   00000286 Quinkyquin Lozupe [series, 52 items, 22.53h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up flip-phone -79.59 = specificity 12.41 decade -150.00 tone 58.00
     guest spots: flip-phone
   00000287 Lofaren Olxibra [series, 13 items, 5.85h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up flip-phone -79.59 = specificity 12.41 decade -150.00 tone 58.00
     guest spots: flip-phone
   00000288 Fadarpe Velquinmi [series, 26 items, 12.13h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up binge-row -80.51 = specificity 12.49 decade -150.00 tone 57.00
     guest spots: binge-row
   00000289 Zutortor Quinoldar [series, 39 items, 18.85h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up fresh-cut -79.71 = specificity 14.29 decade -150.00 tone 56.00
     guest spots: fresh-cut
   0000028a Renxidar Kytorfa [series, 52 items, 26.00h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
     guest spots: neon-decade
   0000028b Kyolzu Brazuren [series, 13 items, 6.72h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
     guest spots: neon-decade
   0000028c Olzuma Darxiol [series, 26 items, 13.87h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up dial-up -80.54 = specificity 12.46 decade -150.00 tone 57.00
     guest spots: dial-up
   0000028d Maquinvel Rendarxi [series, 39 items, 15.60h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up flip-phone -79.59 = specificity 12.41 decade -150.00 tone 58.00
     guest spots: flip-phone
   0000028e Pemidar Xikyvel [series, 52 items, 21.67h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up flip-phone -79.59 = specificity 12.41 decade -150.00 tone 58.00
     guest spots: flip-phone
   0000028f Xibrazu Sentorsen [series, 13 items, 5.63h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up binge-row -80.51 = specificity 12.49 decade -150.00 tone 57.00
     guest spots: binge-row
   00000290 Brapeol Zufaquin [series, 26 items, 11.70h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up fresh-cut -79.71 = specificity 14.29 decade -150.00 tone 56.00
     guest spots: fresh-cut
   00000291 Velkybra Pepefa [series, 39 items, 18.20h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up shag-carpet -78.22 = specificity 12.78 decade -150.00 tone 59.00
     guest spots: shag-carpet
   00000292 Torfasen Midarky [series, 52 items, 25.13h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up neon-decade -81.60 = specificity 12.40 decade -150.00 tone 56.00
     guest spots: neon-decade
   00000293 Midarfa Fakyma [series, 13 items, 6.50h]
-    home laugh-track 194.64 = specificity 14.64 genre 40.00 format 80.00 tone 60.00
+    home laugh-track 194.56 = specificity 14.56 genre 40.00 format 80.00 tone 60.00
     runner-up dial-up -80.54 = specificity 12.46 decade -150.00 tone 57.00
     guest spots: dial-up

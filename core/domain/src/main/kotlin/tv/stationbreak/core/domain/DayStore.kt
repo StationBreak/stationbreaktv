@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.domain
 
+import tv.stationbreak.core.domain.lineup.StoredBytes
+
 /**
  * The port to the built days kept on disk (#480): a few opaque files per account, so that a new process can start from
  * the day it built last time instead of building it cold. It knows nothing of their format; the lineup code reads and

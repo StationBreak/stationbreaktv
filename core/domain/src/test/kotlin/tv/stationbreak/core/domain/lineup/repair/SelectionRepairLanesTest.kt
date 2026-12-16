@@ -224,7 +224,14 @@ internal class SelectionRepairLanesTest {
     private val control: Pair<Int, CanonicalId> by lazy {
         val library = seededLibrary(untickScenario.libs)
         val steps = runWith(untickScenario, planningDispatcher(RepairConfig(planThreads = 1)), library)
-        library.currentIdsSizes.max() to tailItems(steps.last()).minBy { it.value }
+        // The victim is a tail program the sync can delete and only the early read answers: it has a row of its own (a
+        // film or an episode, not a series) and no other read asked about it (the walk keeps its answers; only the
+        // early read's are primed, and dropped).
+        val tail = tailItems(steps.last())
+        val rows = runBlocking { library.delegate.currentIds(ACCOUNT, tail) }
+        val early = library.currentIdsReads.maxBy { it.size }
+        val others = library.currentIdsReads.filter { it !== early }.flatMapTo(HashSet()) { it }
+        library.currentIdsSizes.max() to (rows - others).minBy { it.value }
     }
 
     @Test

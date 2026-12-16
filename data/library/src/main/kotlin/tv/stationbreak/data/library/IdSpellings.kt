@@ -7,7 +7,7 @@ import tv.stationbreak.core.model.CanonicalId
 internal const val MAX_SPELLINGS = 5
 
 /**
- * The spellings an item or series may be stored under for [raw]: the one it names, the canonical one and the dashed
+ * The spellings an item may be stored under for [raw]: the one it names, the canonical one and the dashed
  * one, each in lower and upper case. SQL cannot compare canonical forms and a row is stored as the server spelled it;
  * the caller matches the rows it gets back by canonical ID (spec 10, Vimes L).
  */

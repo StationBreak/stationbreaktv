@@ -211,6 +211,7 @@ class LineupPlannerMigrationTest {
                 "level-up",
                 "popcorn-epic",
                 "nervous-laughter",
+                "sunday-funnies",
                 "couch-premiere",
                 "banners-and-battlements",
                 "ink-and-paint",
@@ -460,7 +461,7 @@ class LineupPlannerMigrationTest {
     // catalog's from the boundary, as the planner and the day build read it.
     @Test
     fun kidChannelsOnlyEverSeeTheCurrentKidHold() {
-        assertEquals("kid-hold-16", KidHold.VERSION_NAME)
+        assertEquals("kid-hold-17", KidHold.VERSION_NAME)
         val next = swap(before(real2, realLibrary), realLibrary, StarterCatalog)
 
         var checked = 0

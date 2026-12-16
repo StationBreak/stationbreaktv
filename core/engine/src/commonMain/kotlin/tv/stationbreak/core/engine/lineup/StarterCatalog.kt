@@ -254,8 +254,31 @@ object StarterCatalog : StarterCatalogView {
      * kid or teen evidence (`CatchAll`); with none it goes to Odds & Ends (199). A family-legal title with evidence
      * that airs only on 100+ channels moves off them to the catch-all that takes it. No rules format or hold version
      * change.
+     *
+     * Version 42 (#1440): no recipe changes. A TV-Y, TV-Y7 or TV-Y7-FV rating is made-for-kids evidence on its own
+     * (`KidHold.isMadeForKids`), so such a title is Kids tier unless it is tagged adult animation or the family veto
+     * (Horror, a violence-heavy tag) holds on it. Hold versions `kid-hold-17` and `grown-up-hold-18`; no rules format
+     * change.
+     *
+     * Version 43 (#1438): Homeroom (70) airs episodes of 23 exact teen tags ([HOMEROOM_TAGS], a subset of [TEEN_TAGS]
+     * that fits the rules budget) in Drama, Soap, Reality or Comedy, never Animation or Documentary, as a short series,
+     * with no studio source (MTV is dropped). It was three tags with no filter. Every other entry is as it was at 42.
+     * No rules format or hold version change.
+     *
+     * Version 44 (#1439): a new Teen channel, Sunday Funnies (88): episodes of Animation and Comedy up to TV-14 as a
+     * short series, with an Adult Swim studio excluded. Every other entry is as it was at 43. No rules format or hold
+     * version change.
+     *
+     * Version 45 (#1462): no recipe changes. A channel is a title's home only where it can air at least
+     * `HOME_SHARE_MIN_PERCENT` (50) per cent of the title's airable hours, inside the band the choice already made, so
+     * a few short episodes of a long-episode series do not give a runtime-capped channel the whole series. No rules
+     * format or hold version change.
+     *
+     * Version 46 (#1297): Laugh Track (102) takes episodes up to 50 minutes, not 35, so a sitcom two-parter stays on
+     * its home channel (Golden Girls' 45 to 48 minute episodes) and not on a leftovers channel. Every other entry is as
+     * it was at 45. No rules format or hold version change.
      */
-    const val VERSION = 41
+    const val VERSION = 46
 
     /** The catalog that moved the young bands: a lineup from before it has its numbers moved (`CatalogRenumbering`). */
     const val YOUNG_BANDS_VERSION = 8
@@ -293,7 +316,7 @@ object StarterCatalog : StarterCatalogView {
             LeftoversRecipe(
                 key = "teen-odds-and-ends",
                 name = "Teens' Odds & Ends",
-                personality = "Whatever the other Teens' channels didn't take, nothing past PG-13.",
+                personality = "Whatever the other Teens' channels didn't take, nothing past PG-13 or TV-14.",
                 number = 99,
                 maxRating = "TV-14",
             ),

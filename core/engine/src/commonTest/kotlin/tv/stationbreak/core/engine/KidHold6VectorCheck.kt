@@ -28,7 +28,7 @@ import kotlin.test.assertTrue
  * Explicit tier was part of their adult tier, and the one rating `kid-hold-8` moves ([MOVED_AT_8]) is held to its new
  * level. Their rows are never edited; the rows a later version supersedes ([SUPERSEDED_AT_9], [SUPERSEDED_AT_10],
  * [SUPERSEDED_AT_11], [SUPERSEDED_AT_12], [REVERSED_AT_13], [SUPERSEDED_AT_14], [SUPERSEDED_AT_15],
- * [SUPERSEDED_AT_16]) are held to their new answer.
+ * [SUPERSEDED_AT_16], [TIER_SUPERSEDED_AT_17]) are held to their new answer.
  *
  * The name is the first file it read, kept so the history of the callers stays readable: it runs every vector file
  * named above, `kid-hold-7.json` included, not `kid-hold-6.json` only.
@@ -107,6 +107,13 @@ internal object KidHold6VectorCheck {
     private val SUPERSEDED_AT_16: Set<String> = setOf("R18", "R18+", "X18+", "R-18")
 
     /**
+     * The tier rows of earlier files that `kid-hold-17` supersedes (#1440, `kid-hold-17.json` names them): a children's
+     * rating alone is made-for-kids evidence, so these titles are kids, not family.
+     */
+    private val TIER_SUPERSEDED_AT_17: Map<String, String> =
+        mapOf("TV-Y alone is not kid evidence" to "kids", "TV-Y7 film from TV Tokyo alone" to "kids")
+
+    /**
      * The 'ratingMap' rows of earlier files that `kid-hold-13` supersedes (#987, `kid-hold-13.json` names them): a bare
      * all-ages word is Family at least (level 2), and the board ratings the XML lacked are read.
      */
@@ -139,6 +146,10 @@ internal object KidHold6VectorCheck {
             "GB-R18" to 7,
         )
 
+    // The tier a later version gives a row of an earlier file, the newest version first; null when none supersedes it.
+    private fun supersededTier(name: String): String? =
+        TIER_SUPERSEDED_AT_17[name] ?: TIER_SUPERSEDED_AT_13[name] ?: TIER_SUPERSEDED_AT_10[name]
+
     fun run(
         text: String,
         minRows: Int = MIN_ROWS,
@@ -152,7 +163,7 @@ internal object KidHold6VectorCheck {
             val name = row.string("name")
             val tier = RatingTier.of(entry, series)
             val read = if (explicitIsAdult && tier == RatingTier.Explicit) RatingTier.Adult else tier
-            val expected = TIER_SUPERSEDED_AT_13[name] ?: TIER_SUPERSEDED_AT_10[name] ?: row.string("tier")
+            val expected = supersededTier(name) ?: row.string("tier")
             assertEquals(expected, read.name.lowercase(), "tier: $name")
             assertEquals(tier == RatingTier.Kids, KidHold.admits(entry, series), "admits: $name")
             val drops = tier == RatingTier.Kids || tier == RatingTier.Explicit
