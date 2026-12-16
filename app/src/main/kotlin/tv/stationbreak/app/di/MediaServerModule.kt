@@ -64,11 +64,12 @@ internal interface MediaServerModule {
         ): MediaServer =
             MediaServerRouter(
                 registeredServers(
-                    adapter,
-                    BuildConfig.EMBY_ENABLED,
-                    { emby.create() },
-                    BuildConfig.PLEX_ENABLED,
-                ) { plex.create() },
+                    jellyfin = adapter,
+                    embyEnabled = BuildConfig.EMBY_ENABLED,
+                    emby = { emby.create() },
+                    plexEnabled = BuildConfig.PLEX_ENABLED,
+                    plex = { plex.create() },
+                ),
                 selection,
                 // Plex has no kind detection yet: the Plex flag alone does not turn it on (#1493 and later).
                 detectKind = BuildConfig.EMBY_ENABLED,

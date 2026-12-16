@@ -2,13 +2,14 @@
 package tv.stationbreak.data.plex
 
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.QuickConnectState
 import tv.stationbreak.core.domain.ServerCapabilities
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.CleartextAcknowledgement
+import tv.stationbreak.core.model.ClientIdentity
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.ItemLogo
 import tv.stationbreak.core.model.Library
@@ -21,18 +22,40 @@ import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.SignInRequest
 import tv.stationbreak.core.model.SpkiPin
 import tv.stationbreak.core.model.StoredSession
+import tv.stationbreak.data.net.AdapterLog
+import tv.stationbreak.data.net.ClientFactory
+import tv.stationbreak.data.net.HttpClientSource
+import tv.stationbreak.data.net.ProbeTimeouts
 import kotlin.time.Instant
 
 /**
- * The skeleton of the Plex adapter (#1492): every call fails with [MediaServerError.NotAMediaServer] and touches no
- * network, and later PRs fill the methods in. It is registered only when the default-off `stationbreak.plex` flag is
- * on, so no user can reach it.
+ * The Plex adapter, filled in step by step. Filled in (#1494): the plex.tv PIN link as `quickConnect`, `resume`,
+ * `signIn` (not supported) and `revoke` (reports not revoked: no server call yet). Every other call still fails with
+ * [MediaServerError.NotAMediaServer] and touches no network. It is registered only when the default-off
+ * `stationbreak.plex` flag is on, so no user can reach it.
  */
 @Suppress("TooManyFunctions") // The port's methods: one interface by decision (as MediaServerRouter).
-class PlexMediaServer : MediaServer {
+class PlexMediaServer internal constructor(
+    private val signInFlow: PlexSignIn,
+) : MediaServer {
+    constructor(
+        source: HttpClientSource,
+        identity: ClientIdentity,
+        deviceIds: DeviceIdProvider,
+        log: AdapterLog,
+    ) : this(
+        PlexSignIn(
+            PlexTvClient(
+                PlexTransport.https(ClientFactory(source, PlexAuthInterceptor(identity), ProbeTimeouts()), deviceIds),
+            ),
+            PlexPinLimits(),
+            log,
+        ),
+    )
+
     private val notYet = ServerResult.Failure(MediaServerError.NotAMediaServer())
 
-    override val capabilities = ServerCapabilities(quickConnect = false)
+    override val capabilities = ServerCapabilities(quickConnect = true)
 
     override suspend fun discover(input: String) = notYet
 
@@ -47,16 +70,24 @@ class PlexMediaServer : MediaServer {
         kind: PinKind,
     ) = notYet
 
-    override suspend fun signIn(request: SignInRequest) = notYet
+    // No password sign-in on Plex (ADR-0036 section 2); the buffer is wiped as the port says.
+    override suspend fun signIn(request: SignInRequest): ServerResult<Session> {
+        request.password.fill('\u0000')
+        return ServerResult.Failure(MediaServerError.NotSupported())
+    }
 
-    override suspend fun resume(stored: StoredSession) = notYet
+    override suspend fun resume(stored: StoredSession) = signInFlow.resume(stored)
 
     override fun quickConnect(
         address: ServerAddress,
         acknowledgement: CleartextAcknowledgement?,
-    ): Flow<QuickConnectState> = flowOf(QuickConnectState.Failed(notYet.error))
+    ): Flow<QuickConnectState> = signInFlow.run() // plex.tv is fixed: the address and acknowledgement are unused.
 
-    override suspend fun revoke(session: Session) = notYet
+    // No server-side revoke yet: plex.tv's device sign-out call is "to verify" (ADR-0036 s2, tracked in #1520), so
+    // none is sent and the user token stays valid at plex.tv until the user removes the device there. Failure (not
+    // Success) is the honest answer: SessionRepository.signOut still clears the token on this TV, and the sign-out
+    // screen then says the server could not be told, instead of claiming a revoke that did not happen.
+    override suspend fun revoke(session: Session) = ServerResult.Failure(MediaServerError.NotSupported())
 
     override suspend fun libraries(session: Session) = notYet
 
