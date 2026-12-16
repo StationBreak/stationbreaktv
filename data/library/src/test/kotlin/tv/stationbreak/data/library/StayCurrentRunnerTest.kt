@@ -584,7 +584,7 @@ class StayCurrentRunnerTest {
             rig.firstSyncDone()
             backfillIsPending()
             rig.clock.instant += 7.hours
-            server.respond = { call -> if (isBackfill(call)) MediaServerError.NotJellyfin() else null }
+            server.respond = { call -> if (isBackfill(call)) MediaServerError.NotAMediaServer() else null }
 
             val verdict = rig.runner.run(both)
 

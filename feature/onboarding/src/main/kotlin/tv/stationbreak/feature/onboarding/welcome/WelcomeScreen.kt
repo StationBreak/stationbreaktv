@@ -17,6 +17,7 @@ import tv.stationbreak.feature.onboarding.SetupColumn
 import tv.stationbreak.feature.onboarding.SetupScaffold
 import tv.stationbreak.feature.onboarding.StepHeadline
 import tv.stationbreak.feature.onboarding.server.ServerButton
+import tv.stationbreak.feature.onboarding.serverProductName
 import java.util.Calendar
 
 private const val TOP_OFFSET = 0.1f
@@ -45,7 +46,7 @@ fun WelcomeDestination(
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                text = stringResource(R.string.welcome_body, stringResource(R.string.server_product_name)),
+                text = stringResource(R.string.welcome_body, serverProductName()),
                 style = MaterialTheme.typography.screenBody,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

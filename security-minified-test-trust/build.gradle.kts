@@ -67,6 +67,7 @@ dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:domain"))
     implementation(project(":data:jellyfin"))
+    implementation(project(":data:net"))
 }
 
 // androidx.test asks for an old lifecycle-common (2.3.1); the app resolves the current one, and a copy in this APK would

@@ -7,6 +7,8 @@ import okhttp3.Headers
 import okhttp3.OkHttpClient
 import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.model.ClientIdentity
+import tv.stationbreak.data.net.ClientFactory
+import tv.stationbreak.data.net.ProbeTimeouts
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -56,7 +58,11 @@ class TransportServerClockTest {
     private val nowMs = 784111777000L + 10_000
     private val transport =
         Transport(
-            ClientFactory(OkHttpClient(), AuthHeaderBuilder(ClientIdentity("StationBreak", "T", "0")), ProbeTimeouts()),
+            ClientFactory(
+                OkHttpClient(),
+                AuthHeaderInterceptor(AuthHeaderBuilder(ClientIdentity("StationBreak", "T", "0"))),
+                ProbeTimeouts(),
+            ),
             DeviceIdProvider { "device" },
             clock =
                 object : Clock {

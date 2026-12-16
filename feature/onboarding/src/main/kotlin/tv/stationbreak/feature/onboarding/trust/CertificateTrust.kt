@@ -87,7 +87,7 @@ internal class CertificateTrust
             kind: PinKind,
         ): Boolean =
             try {
-                settings.save(ServerRecord(trusted.address, pin, kind))
+                settings.save(ServerRecord(trusted.address, pin, kind, trusted.server.kind))
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {

@@ -7,8 +7,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import tv.stationbreak.data.jellyfin.AdapterLog
-import tv.stationbreak.data.jellyfin.RedactingAdapterLog
+import tv.stationbreak.data.net.AdapterLog
+import tv.stationbreak.data.net.RedactingAdapterLog
 import javax.inject.Inject
 
 /**

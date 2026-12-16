@@ -10,7 +10,10 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import okhttp3.Call
+import tv.stationbreak.app.BuildConfig
 import tv.stationbreak.core.domain.SessionRepository
+import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.playback.Media3VideoPlayerFactory
 import tv.stationbreak.core.playback.VideoPlayerFactory
 import tv.stationbreak.core.playback.VolumeLevelling
@@ -18,7 +21,8 @@ import tv.stationbreak.core.playback.WarmConfig
 import tv.stationbreak.core.playback.WarmSwitches
 import tv.stationbreak.core.ui.VolumeLevellings
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
-import tv.stationbreak.data.jellyfin.mediaCallFactory
+import tv.stationbreak.data.net.KindRoutedMediaCalls
+import tv.stationbreak.data.net.MediaClientSource
 import javax.inject.Singleton
 
 /**
@@ -31,19 +35,35 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 internal object PlayerModule {
     /**
-     * The player's way to read media: the credentialed media client behind Media3's OkHttp data source, handed to the
-     * player as it is. It is never wrapped in `DefaultDataSource.Factory`, which would open `file://` and `content://`
-     * URIs a server's playlist names (ADR-0016, 9). The call factory asks [SessionRepository.current] for every
-     * request. It reads the device ID with `runBlocking` on its first call, which is Media3's loader thread, never the
-     * main thread.
+     * The player's media client: one call factory that sends each request through the adapter for the current
+     * session's server kind ([KindRoutedMediaCalls]). Only Jellyfin is registered (Emby too with the spike flag, #43),
+     * so a session of any other kind,
+     * or none, is sent without credentials. [SessionRepository.current] is asked for every request. The Jellyfin
+     * client reads the device ID with `runBlocking` on its first call, which is Media3's loader thread, never the main
+     * thread. Not a binding: the only way to a client that carries the session token is [mediaDataSource].
+     */
+    internal fun mediaCalls(
+        server: JellyfinMediaServer,
+        emby: () -> MediaClientSource,
+        sessions: SessionRepository,
+    ): Call.Factory =
+        KindRoutedMediaCalls(registeredMediaClients(server, BuildConfig.EMBY_ENABLED, emby), ServerKind.Jellyfin) {
+            sessions.current.value
+        }
+
+    /**
+     * The player's way to read media: the kind-routed media client ([mediaCalls]) behind Media3's OkHttp data source,
+     * handed to the player as it is. It is never wrapped in `DefaultDataSource.Factory`, which would open `file://`
+     * and `content://` URIs a server's playlist names (ADR-0016, 9).
      */
     @Provides
     @MediaDataSource
     @UnstableApi
     fun mediaDataSource(
         server: JellyfinMediaServer,
+        emby: EmbyServerFactory,
         sessions: SessionRepository,
-    ): DataSource.Factory = OkHttpDataSource.Factory(server.mediaCallFactory { sessions.current.value })
+    ): DataSource.Factory = OkHttpDataSource.Factory(mediaCalls(server, emby::mediaClient, sessions))
 
     /**
      * Volume levelling (#498): the per-TV setting (on by default) is read as audio is processed, so a change in

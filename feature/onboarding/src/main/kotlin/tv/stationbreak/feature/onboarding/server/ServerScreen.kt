@@ -24,6 +24,7 @@ import tv.stationbreak.feature.onboarding.SetupColumn
 import tv.stationbreak.feature.onboarding.SetupScaffold
 import tv.stationbreak.feature.onboarding.StepHeadline
 import tv.stationbreak.feature.onboarding.TvTextField
+import tv.stationbreak.feature.onboarding.serverProductName
 import tv.stationbreak.feature.onboarding.trust.TrustScreen
 
 // Sizes only this screen uses.
@@ -93,11 +94,11 @@ internal fun ServerScreen(
         SetupColumn(contentPadding, TOP_OFFSET) {
             StepHeadline(
                 headline =
-                    stringResource(R.string.server_headline, stringResource(R.string.server_product_name)),
+                    stringResource(R.string.server_headline, serverProductName()),
                 step = if (showStep) 1 else null,
             )
             Text(
-                text = stringResource(R.string.server_help, stringResource(R.string.server_product_name)),
+                text = stringResource(R.string.server_help, serverProductName()),
                 style = MaterialTheme.typography.screenBody,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -15,6 +15,7 @@ import tv.stationbreak.core.domain.map
 import tv.stationbreak.core.model.CleartextAcknowledgement
 import tv.stationbreak.core.model.QuickConnectSecret
 import tv.stationbreak.core.model.ServerAddress
+import tv.stationbreak.data.net.AdapterLog
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds

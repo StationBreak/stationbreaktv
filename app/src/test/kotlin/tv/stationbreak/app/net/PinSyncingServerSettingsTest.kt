@@ -21,6 +21,7 @@ import org.junit.Test
 import tv.stationbreak.core.domain.InMemoryServerSettings
 import tv.stationbreak.core.domain.Missing
 import tv.stationbreak.core.domain.SelectionStore
+import tv.stationbreak.core.domain.ServerKindSelection
 import tv.stationbreak.core.domain.ServerRecord
 import tv.stationbreak.core.domain.StoredSelection
 import tv.stationbreak.core.domain.storeChoice
@@ -28,9 +29,10 @@ import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.PinKind
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
+import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.SpkiPin
-import tv.stationbreak.data.jellyfin.trust.PinnedHttpClients
-import tv.stationbreak.data.jellyfin.trust.SystemTrust
+import tv.stationbreak.data.net.trust.PinnedHttpClients
+import tv.stationbreak.data.net.trust.SystemTrust
 import java.util.concurrent.Executors
 
 /**
@@ -45,6 +47,28 @@ class PinSyncingServerSettingsTest {
     private val clients = PinnedHttpClients(SystemTrust { _, _, _ -> })
     private val stored = InMemoryServerSettings()
     private val settings = PinSyncingServerSettings(stored, clients)
+
+    // #1350: a restart on an Emby server must not fall back to Jellyfin before the first server call.
+    @Test
+    fun loadingAStoredEmbyRecordSelectsEmbyAndASaveFollowsTheRecord() =
+        runBlocking {
+            val selection = ServerKindSelection()
+            val store = InMemoryServerSettings(ServerRecord(address, kind = ServerKind.Emby))
+            val fresh = PinSyncingServerSettings(store, clients, selection)
+            assertEquals(ServerKind.Jellyfin, selection.kind)
+            fresh.load()
+            assertEquals(ServerKind.Emby, selection.kind)
+            fresh.save(ServerRecord(address, kind = ServerKind.Jellyfin))
+            assertEquals(ServerKind.Jellyfin, selection.kind)
+        }
+
+    @Test
+    fun noRecordLeavesTheSelectionAlone() =
+        runBlocking {
+            val selection = ServerKindSelection().also { it.kind = ServerKind.Emby }
+            PinSyncingServerSettings(InMemoryServerSettings(), clients, selection).load()
+            assertEquals(ServerKind.Emby, selection.kind)
+        }
 
     @Test
     fun savingAPinBuildsANewClient() =

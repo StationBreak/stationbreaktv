@@ -13,6 +13,7 @@ import tv.stationbreak.core.model.SecretAccess
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.ServerInfo
+import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.ServerVersion
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.UserId
@@ -44,6 +45,33 @@ class SessionRepositoryTest {
             assertEquals(SessionRepository.FORMAT_VERSION, json.getValue("version").jsonPrimitive.int)
             assertFalse(json.keys.any { it.contains("device", ignoreCase = true) })
             assertTrue("fake-token-0123" in blob())
+        }
+
+    @Test
+    fun aJellyfinSessionWritesNoKindSoTheBlobIsUnchanged() =
+        runBlocking {
+            repository.save(session)
+            assertFalse("serverKind" in blob())
+        }
+
+    @Test
+    fun theKindSurvivesAStoreAndARestore() =
+        runBlocking {
+            for (kind in ServerKind.entries) {
+                repository.save(session.copy(server = info.copy(kind = kind)))
+                server.resumeResult = ServerResult.Success(session)
+                repository.restore(address)
+                assertEquals(kind, server.resumeCalls.last().kind)
+            }
+        }
+
+    @Test
+    fun anUnknownKindIsRefusedLikeACorruptBlob() =
+        runBlocking {
+            repository.save(session.copy(server = info.copy(kind = ServerKind.Emby)))
+            store.save(SessionRepository.SESSION_KEY, blob().replace("Emby", "Kodi"))
+            assertEquals(RestoreOutcome.SignedOut, repository.restore(address))
+            assertEquals(emptyList(), server.resumeCalls)
         }
 
     @Test

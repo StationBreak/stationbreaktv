@@ -29,10 +29,10 @@ internal object Wire {
         try {
             ServerResult.Success(json.decodeFromString(serializer, text))
         } catch (_: SerializationException) {
-            ServerResult.Failure(MediaServerError.NotJellyfin())
+            ServerResult.Failure(MediaServerError.NotAMediaServer())
         } catch (_: IllegalArgumentException) {
             // A blank ID or token in an otherwise well-formed answer.
-            ServerResult.Failure(MediaServerError.NotJellyfin())
+            ServerResult.Failure(MediaServerError.NotAMediaServer())
         }
 }
 
@@ -109,7 +109,7 @@ internal class ItemsDto(
 
 /**
  * One item of a page. Decoding is deliberately strict about types: a field that is present but the wrong type (a
- * year that is text, say) fails the whole page as `NotJellyfin`, because `coerceInputValues` would turn it into a
+ * year that is text, say) fails the whole page as `NotAMediaServer`, because `coerceInputValues` would turn it into a
  * silent default and the cache would hold a wrong value. Missing, null and unknown fields are fine. A server that
  * sends one malformed item therefore fails its page every time; the sync (Unit 3) retries and then narrows the page
  * to find it, rather than guessing here.
@@ -137,45 +137,6 @@ internal class ItemDto(
     @SerialName("SeriesName") val seriesName: String? = null,
     @SerialName("ParentIndexNumber") val seasonNumber: Int? = null,
     @SerialName("IndexNumber") val episodeNumber: Int? = null,
-)
-
-/**
- * The fields the details call reads; nothing else can fail it. The ones a server could word oddly (ratings, the image
- * tags, a track's numbers) are read as JSON values and made sense of in [ItemDetailsMapper], so one odd value drops
- * that detail and never the whole answer.
- */
-@Serializable
-@Suppress("LongParameterList") // One property per wire field.
-internal class ItemDetailsDto(
-    @SerialName("Overview") val overview: String? = null,
-    @SerialName("ProductionYear") val productionYear: Int? = null,
-    @SerialName("Genres") val genres: List<String>? = null,
-    @SerialName("RunTimeTicks") val runTimeTicks: Long? = null,
-    @SerialName("OfficialRating") val officialRating: String? = null,
-    @SerialName("CriticRating") val criticRating: JsonElement? = null,
-    @SerialName("CommunityRating") val communityRating: JsonElement? = null,
-    // A dictionary of image kind to tag; only "Logo" is read.
-    @SerialName("ImageTags") val imageTags: JsonElement? = null,
-    // On an episode, the logo of the series (the nearest parent that has one).
-    @SerialName("ParentLogoItemId") val parentLogoItemId: String? = null,
-    @SerialName("ParentLogoImageTag") val parentLogoImageTag: String? = null,
-    @SerialName("MediaSources") val mediaSources: List<DetailsSourceDto>? = null,
-)
-
-/** One media source of the item, for its tracks only. */
-@Serializable
-internal class DetailsSourceDto(
-    @SerialName("MediaStreams") val mediaStreams: List<DetailsStreamDto>? = null,
-)
-
-/** One track of the details call: its kind, and the numbers the tags use, each read as a JSON value. */
-@Serializable
-internal class DetailsStreamDto(
-    @SerialName("Type") val type: String? = null,
-    @SerialName("Width") val width: JsonElement? = null,
-    @SerialName("Height") val height: JsonElement? = null,
-    @SerialName("Channels") val channels: JsonElement? = null,
-    @SerialName("IsDefault") val isDefault: JsonElement? = null,
 )
 
 /** A page of series: only what `SeriesInfo` holds is read, so no other field can fail the page. */
@@ -251,66 +212,6 @@ internal class ItemIdsDto(
 @Serializable
 internal class ItemIdDto(
     @SerialName("Id") val id: String,
-)
-
-/**
- * The answer to `PlaybackInfo`. `Path`, `TranscodingUrl`, `DirectStreamUrl`, `DeliveryUrl` and the like are not here,
- * so they can't be passed on (R2).
- */
-@Serializable
-internal class PlaybackInfoDto(
-    @SerialName("MediaSources") val mediaSources: List<MediaSourceDto> = emptyList(),
-    @SerialName("PlaySessionId") val playSessionId: String? = null,
-    @SerialName("ErrorCode") val errorCode: String? = null,
-)
-
-@Serializable
-@Suppress("LongParameterList") // One property per wire field.
-internal class MediaSourceDto(
-    @SerialName("Id") val id: String,
-    @SerialName("Name") val name: String? = null,
-    @SerialName("Container") val container: String? = null,
-    @SerialName("RunTimeTicks") val runTimeTicks: Long? = null,
-    @SerialName("SupportsDirectPlay") val supportsDirectPlay: Boolean = false,
-    @SerialName("SupportsDirectStream") val supportsDirectStream: Boolean = false,
-    @SerialName("SupportsTranscoding") val supportsTranscoding: Boolean = false,
-    @SerialName("Bitrate") val bitrate: Long? = null,
-    @SerialName("DefaultAudioStreamIndex") val defaultAudioStreamIndex: Int? = null,
-    @SerialName("DefaultSubtitleStreamIndex") val defaultSubtitleStreamIndex: Int? = null,
-    // A list on current servers; read as a JSON value so a comma-separated string can't fail the whole answer.
-    @SerialName("TranscodeReasons") val transcodeReasons: JsonElement? = null,
-    @SerialName("MediaStreams") val mediaStreams: List<MediaStreamDto> = emptyList(),
-    // Read as a JSON value so an odd size can't fail the whole answer; it is a log fact only.
-    @SerialName("Size") val size: JsonElement? = null,
-)
-
-/** One track. Text is read as text so a type or delivery method a newer server invents is unknown, not an error. */
-@Serializable
-@Suppress("LongParameterList") // One property per wire field.
-internal class MediaStreamDto(
-    // A track with no index can't be chosen or addressed, so it is dropped rather than failing the answer.
-    @SerialName("Index") val index: Int? = null,
-    @SerialName("Type") val type: String = "",
-    @SerialName("Codec") val codec: String? = null,
-    @SerialName("Language") val language: String? = null,
-    @SerialName("Channels") val channels: Int? = null,
-    @SerialName("Width") val width: Int? = null,
-    @SerialName("Height") val height: Int? = null,
-    @SerialName("IsExternal") val isExternal: Boolean = false,
-    @SerialName("IsDefault") val isDefault: Boolean = false,
-    @SerialName("IsForced") val isForced: Boolean = false,
-    @SerialName("DeliveryMethod") val deliveryMethod: String? = null,
-    @SerialName("Profile") val profile: String? = null,
-    // The level and depth are read as JSON values so one odd value on a track can't fail the whole answer.
-    @SerialName("Level") val level: JsonElement? = null,
-    @SerialName("BitDepth") val bitDepth: JsonElement? = null,
-    @SerialName("Title") val title: String? = null,
-    @SerialName("DisplayTitle") val displayTitle: String? = null,
-    @SerialName("IsHearingImpaired") val isHearingImpaired: Boolean = false,
-    // Read as JSON values, like the level, so one odd value can't fail the whole answer.
-    @SerialName("RealFrameRate") val realFrameRate: JsonElement? = null,
-    @SerialName("AverageFrameRate") val averageFrameRate: JsonElement? = null,
-    @SerialName("SampleRate") val sampleRate: JsonElement? = null,
 )
 
 /**

@@ -41,12 +41,12 @@ import tv.stationbreak.core.model.SeriesInfo
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.SignInRequest
 import tv.stationbreak.core.model.VideoCodecSupport
-import tv.stationbreak.data.jellyfin.AdapterLog
 import tv.stationbreak.data.jellyfin.AdapterTuning
 import tv.stationbreak.data.jellyfin.AuthHeaderBuilder
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
-import tv.stationbreak.data.jellyfin.ProbeTimeouts
 import tv.stationbreak.data.jellyfin.QuickConnectLimits
+import tv.stationbreak.data.net.AdapterLog
+import tv.stationbreak.data.net.ProbeTimeouts
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.UUID
@@ -160,7 +160,7 @@ abstract class ContractSuite {
         runBlocking {
             val result = adapter().connect(address.copy(subpath = "/not-jellyfin"), acknowledgement)
 
-            assertIs<MediaServerError.NotJellyfin>(result.errorOrNull())
+            assertIs<MediaServerError.NotAMediaServer>(result.errorOrNull())
         }
     }
 

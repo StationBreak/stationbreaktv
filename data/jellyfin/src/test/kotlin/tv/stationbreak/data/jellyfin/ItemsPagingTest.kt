@@ -131,7 +131,7 @@ class ItemsPagingTest {
 
             val error = testAdapter().items(testSession(jellyfin.address), library, 0, 5).errorOrNull()
 
-            assertIs<MediaServerError.NotJellyfin>(error)
+            assertIs<MediaServerError.NotAMediaServer>(error)
         }
     }
 

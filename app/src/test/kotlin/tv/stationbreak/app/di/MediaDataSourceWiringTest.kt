@@ -11,29 +11,55 @@ import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.domain.InMemorySecretStore
 import tv.stationbreak.core.domain.SessionRepository
 import tv.stationbreak.core.model.ClientIdentity
-import tv.stationbreak.data.jellyfin.AdapterLog
+import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
+import tv.stationbreak.data.net.AdapterLog
+import tv.stationbreak.data.net.trust.PinRegistry
 
 /**
- * #214: the player's data source must be Media3's OkHttp source over the adapter's `mediaCallFactory`, the only thing
- * that adds the `Authorization` header to stream requests and strips `api_key`. A `DefaultHttpDataSource`, a bare
- * `OkHttpClient` or a `DefaultDataSource` wrapper would each send streams
- * without the header (or open `file://`), and no other test would notice. Opening a `DataSpec` needs `android.net.Uri`,
- * so the factory's call factory is read by reflection instead.
+ * #214: the player's data source must be Media3's OkHttp source over the kind-routed media calls, with the Jellyfin
+ * adapter's `mediaCallFactory` inside: the only thing that adds the `Authorization` header to stream requests and
+ * strips `api_key`. A `DefaultHttpDataSource`, a bare `OkHttpClient` or a `DefaultDataSource` wrapper would each send
+ * streams without the header (or open `file://`), and no other test would notice. Opening a `DataSpec` needs
+ * `android.net.Uri`, so the factory's call factory is read by reflection instead.
  */
 @UnstableApi
 class MediaDataSourceWiringTest {
     private val identity = ClientIdentity("StationBreak", "TV", "0.0.1")
     private val server = JellyfinMediaServer(OkHttpClient(), identity, DeviceIdProvider { "d" }, AdapterLog.NONE)
 
+    private val embyFactory =
+        EmbyServerFactory({ OkHttpClient() }, PinRegistry.NONE, identity, DeviceIdProvider { "d" }, AdapterLog.NONE)
+
     @Test
     fun theMediaDataSourceIsAnOkHttpSourceOverTheMediaCallFactory() {
-        val factory = PlayerModule.mediaDataSource(server, SessionRepository(InMemorySecretStore(), server))
+        val sessions = SessionRepository(InMemorySecretStore(), server)
+        val factory = PlayerModule.mediaDataSource(server, embyFactory, sessions)
 
         assertEquals(OkHttpDataSource.Factory::class.java, factory.javaClass)
         val field = OkHttpDataSource.Factory::class.java.declaredFields.single { it.type == Call.Factory::class.java }
         field.isAccessible = true
         val calls = field.get(factory)
-        assertEquals("MediaCallFactory", calls.javaClass.simpleName)
+        assertEquals("KindRoutedMediaCalls", calls.javaClass.simpleName)
     }
+
+    /** The router would send Jellyfin streams with no token if its map lost Jellyfin or held another factory. */
+    @Test
+    fun theRouterHoldsTheJellyfinMediaCallFactoryAndACredentialFreeOne() {
+        val sessions = SessionRepository(InMemorySecretStore(), server)
+        val calls = PlayerModule.mediaCalls(server, { error("Emby is not registered") }, sessions)
+
+        val factories = privateField(calls, "factories") as Map<*, *>
+        assertEquals("MediaCallFactory", factories[ServerKind.Jellyfin]?.javaClass?.simpleName)
+        assertEquals("MediaCallFactory", privateField(calls, "credentialFree")?.javaClass?.simpleName)
+    }
+
+    private fun privateField(
+        owner: Any,
+        name: String,
+    ): Any? =
+        owner.javaClass
+            .getDeclaredField(name)
+            .apply { isAccessible = true }
+            .get(owner)
 }

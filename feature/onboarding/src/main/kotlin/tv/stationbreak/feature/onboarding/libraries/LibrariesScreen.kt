@@ -60,6 +60,7 @@ import tv.stationbreak.feature.onboarding.server.TightGap
 import tv.stationbreak.feature.onboarding.server.detailsText
 import tv.stationbreak.feature.onboarding.server.messageText
 import tv.stationbreak.feature.onboarding.server.politeLiveRegion
+import tv.stationbreak.feature.onboarding.serverProductName
 
 private val RowHeight = 64.dp
 private val BoxSize = 28.dp
@@ -182,7 +183,7 @@ private fun Content(
         LibrariesPhase.NoLibraries -> {
             Problem(
                 message =
-                    stringResource(R.string.libraries_none_message, stringResource(R.string.server_product_name)),
+                    stringResource(R.string.libraries_none_message, serverProductName()),
                 details = stringResource(R.string.libraries_none_details),
                 retryFocus = focus.retry,
                 onRetry = onRetry,

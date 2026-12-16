@@ -6,17 +6,18 @@ package tv.stationbreak.buildlogic.architecture
  * not a parser: it reads one file with its comments removed.
  * - The trust API (`X509TrustManager`, `X509ExtendedTrustManager`, `TrustManager`, `TrustManagerFactory`,
  *   `HostnameVerifier`, `SSLContext`, `SSLCertificateSocketFactory`, and the `.hostnameVerifier(` and
- *   `.sslSocketFactory(` calls) only in the `trust` package of `:data:jellyfin`, the one place that decides what is
+ *   `.sslSocketFactory(` calls) only in the `trust` package of `:data:net`, the one place that decides what is
  *   trusted, matched by its full path. A few app files that need the platform's side of it are exempt by exact path.
  * - Trust-all patterns and `CertificatePinner` nowhere, the trust package included.
  * A name that merely contains one of these (`X509TrustManagerExtensions`) is not a match.
  */
 object TrustSurfaceRules {
     private const val APP = ":app"
-    private const val TRUST_MODULE = ":data:jellyfin"
+    private const val TRUST_MODULE = ":data:net"
+    private const val ADAPTER = ":data:jellyfin"
 
     // The trust package, by its full path in every source set: not any directory that happens to be called `trust`.
-    private val trustPackage = Regex("""^src/[^/]+/(?:kotlin|java)/tv/stationbreak/data/jellyfin/trust/[^/]+$""")
+    private val trustPackage = Regex("""^src/[^/]+/(?:kotlin|java)/tv/stationbreak/data/net/trust/[^/]+$""")
 
     // Files that may name the restricted API, by module and exact path. Nothing else in a module is exempt.
     private val restrictedExemptions =
@@ -29,7 +30,9 @@ object TrustSurfaceRules {
             APP to "src/androidTest/securityTest/trust/kotlin/tv/stationbreak/app/PinnedTrustOnApi25Test.kt",
             APP to "src/androidTest/kotlin/tv/stationbreak/app/AuthorityPinOnApi25Test.kt",
             // A test that hands the adapter's clients a socket factory of its own.
-            TRUST_MODULE to "src/test/kotlin/tv/stationbreak/data/jellyfin/SchemeResolutionTest.kt",
+            ADAPTER to "src/test/kotlin/tv/stationbreak/data/jellyfin/SchemeResolutionTest.kt",
+            // The adapter's trust-flow tests serve TLS from a generated certificate on the loopback.
+            ADAPTER to "src/test/kotlin/tv/stationbreak/data/jellyfin/trust/PinnedTlsSupport.kt",
         )
 
     // The app's trust guard test spells the banned patterns as strings to look for, so the ban skips it too.

@@ -12,7 +12,7 @@ class SetupReasonTest : SetupFixture() {
             listOf(
                 MediaServerError.DnsFailure(),
                 MediaServerError.TlsUntrusted(),
-                MediaServerError.NotJellyfin(),
+                MediaServerError.NotAMediaServer(),
                 MediaServerError.CleartextNotConfirmed(),
                 MediaServerError.QuickConnectDisabled(),
                 MediaServerError.HttpUnauthorized(),
