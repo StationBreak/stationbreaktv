@@ -10,10 +10,12 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import tv.stationbreak.core.domain.MediaServer
+import tv.stationbreak.core.domain.RestoreOutcome
 import tv.stationbreak.core.domain.SecretStore
 import tv.stationbreak.core.domain.ServerSettings
 import tv.stationbreak.core.domain.SessionRepository
 import tv.stationbreak.core.domain.selection.LibrarySetup
+import tv.stationbreak.core.playback.probe.DeviceCapabilitiesCache
 import javax.inject.Inject
 
 private const val TAG = "SBPLAY"
@@ -22,8 +24,9 @@ private const val TAG = "SBPLAY"
  * Signs the benchmark build in and out without the onboarding screens (spec 13), so the playback matrix's device setup
  * takes seconds. Started with `adb shell am start -n
  * tv.stationbreak.app.benchmark/tv.stationbreak.app.bench.BenchSetupActivity` and the extras `action` (`setup` or
- * `signout`) and, for setup, `server` (the address with its `https://` or `http://`), and for sign-out an optional
- * boolean `force`. It prints to logcat under `SBPLAY`: for setup `QC <code>` (approve it on the server), then
+ * `signout` or `pick`) and, for setup, `server` (the address with its `https://` or `http://`), for sign-out an
+ * optional boolean `force`, and for pick the integers `seed` and `sample`. It prints to logcat under `SBPLAY`: for
+ * setup `QC <code>` (approve it on the server), then
  * `SETUP OK` or `SETUP ERROR <reason>`; for sign-out `SIGNOUT OK revoked|not-revoked` or `SIGNOUT ERROR <reason>`. See
  * [BenchSetup]. Like [PlaybackTestActivity] it runs only while debugging is on, and the manifest asks for the DUMP
  * permission, which the shell UID behind `adb shell am start` holds and ordinary apps cannot get. The server address,
@@ -41,6 +44,8 @@ class BenchSetupActivity : ComponentActivity() {
 
     @Inject lateinit var librarySetup: LibrarySetup
 
+    @Inject lateinit var capabilities: DeviceCapabilitiesCache
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Exported, so any app can start it: with debugging off, nothing started it by adb, and it does nothing.
@@ -56,6 +61,7 @@ class BenchSetupActivity : ComponentActivity() {
                 when (args) {
                     is SetupArgs.Setup -> setup.setup(args.server)
                     is SetupArgs.SignOut -> setup.signOut(args.force)
+                    is SetupArgs.Pick -> pick(args)
                 }
             } catch (
                 @Suppress("SwallowedException", "TooGenericExceptionCaught") e: Throwable,
@@ -68,12 +74,25 @@ class BenchSetupActivity : ComponentActivity() {
         }
     }
 
+    /** Chooses the matrix's real items with the stored session; says `PICK ERROR no-session` when there is none. */
+    private suspend fun pick(args: SetupArgs.Pick) {
+        val address = settings.load()?.address
+        val session = address?.let { (sessions.verify(it) as? RestoreOutcome.Restored)?.session }
+        if (session == null) {
+            Log.i(TAG, "PICK ERROR no-session")
+            return
+        }
+        BenchPick(server, session, capabilities.get(), emit = { Log.i(TAG, it) }).pick(args.seed, args.sample)
+    }
+
     private fun parseArgs(): SetupArgs? =
         try {
             SetupArgs.parse(
                 intent.getStringExtra("action"),
                 intent.getStringExtra("server"),
                 intent.getBooleanExtra("force", false),
+                intent.getLongExtra("seed", 1),
+                intent.getIntExtra("sample", SetupArgs.DEFAULT_SAMPLE),
             )
         } catch (
             @Suppress("SwallowedException") e: IllegalArgumentException,
