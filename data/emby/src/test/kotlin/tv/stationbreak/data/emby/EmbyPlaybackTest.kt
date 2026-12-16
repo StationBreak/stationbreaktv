@@ -107,6 +107,12 @@ class EmbyPlaybackTest {
     }
 
     @Test
+    fun aDotSegmentSourceIdIsNotAMediaServer() {
+        emby.on("POST", "/emby/Items/147/PlaybackInfo") { emby.json(MOVIE.replace("\"mediasource_147\"", "\"..\"")) }
+        assertIs<MediaServerError.NotAMediaServer>(info().errorOrNull())
+    }
+
+    @Test
     fun stopEncodingDeletesByDeviceAndPlaySession() {
         emby.on("DELETE", "/emby/Videos/ActiveEncodings") { emby.status(204) }
         assertEquals(Unit, stop().getOrNull())

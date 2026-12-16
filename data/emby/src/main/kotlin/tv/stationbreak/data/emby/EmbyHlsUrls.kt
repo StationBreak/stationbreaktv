@@ -39,7 +39,7 @@ internal class EmbyHlsUrls(
         base()
             .addPathSegment("stream")
             .addQueryParameter("static", "true")
-            .addQueryParameter("mediaSourceId", segment(source.value))
+            .addQueryParameter("mediaSourceId", source.value)
             .apply { playSession?.let { addQueryParameter("playSessionId", it.value) } }
             .build()
             .toString()
@@ -57,7 +57,7 @@ internal class EmbyHlsUrls(
         return base()
             .addPathSegment("master.m3u8")
             .apply {
-                param("MediaSourceId", segment(source.id.value))
+                param("MediaSourceId", source.id.value)
                 playSession?.let { param("PlaySessionId", it.value) }
                 param("VideoCodec", Codecs.H264)
                 param("AudioCodec", (listOf(Codecs.AAC) + limits.audioPassthrough.sorted()).joinToString(","))

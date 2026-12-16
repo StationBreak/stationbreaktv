@@ -114,8 +114,10 @@ internal class EmbyPlayback(
         )
     }
 
-    private fun source(dto: EmbyMediaSourceDto): MediaSource =
-        MediaSource(
+    private fun source(dto: EmbyMediaSourceDto): MediaSource {
+        // A dot segment would climb out of the subtitle path ([EmbyHlsUrls]); no real source id is one.
+        require(dto.id !in DOT_SEGMENTS) { "A source id can't be a dot segment" }
+        return MediaSource(
             id = MediaSourceId(dto.id),
             name = dto.name,
             container = dto.container,
@@ -130,6 +132,7 @@ internal class EmbyPlayback(
             transcodeReasons = reasons(dto.transcodeReasons),
             sizeBytes = (dto.size as? JsonPrimitive)?.takeUnless { it.isString }?.longOrNull?.takeIf { it > 0 },
         )
+    }
 
     /**
      * Video, audio and subtitle tracks; any other kind is dropped. Each embedded track also gets its position among
@@ -211,6 +214,8 @@ internal class EmbyPlayback(
         }
 
     private companion object {
+        val DOT_SEGMENTS = setOf(".", "..")
+
         val STREAM_KINDS =
             mapOf("Video" to StreamKind.VIDEO, "Audio" to StreamKind.AUDIO, "Subtitle" to StreamKind.SUBTITLE)
 
