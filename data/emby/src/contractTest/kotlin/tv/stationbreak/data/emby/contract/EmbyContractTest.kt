@@ -11,7 +11,6 @@ import tv.stationbreak.core.model.StoredSession
 import tv.stationbreak.data.emby.EmbyProbeChecks
 import java.util.UUID
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -79,15 +78,9 @@ class EmbyContractTest : EmbyContractBase() {
         }
 
     @Test
-    fun nothingButOutcomesReachesTheAdapterLog() =
-        withSession { _, _ ->
-            val text = logged.joinToString("\n")
-            assertFalse(password in text, "password in the log")
-            assertTrue(logged.all { OUTCOME.matches(it) }, "a log line that is not an outcome")
-        }
+    fun nothingButOutcomesReachesTheAdapterLog() = withSession { _, _ -> assertLogIsOutcomesOnly() }
 
     private companion object {
         const val PAGE = 25
-        val OUTCOME = Regex("^[A-Za-z ]+ (ok|failed: \\w+)( \\(.*\\))?$")
     }
 }

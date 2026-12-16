@@ -31,6 +31,7 @@ class EmbyContractDetailsTest : EmbyContractBase() {
                 val bytes = (call { server.logo(session, logo, LOGO_HEIGHT) } as? ServerResult.Success)?.value
                 assertTrue(bytes != null && bytes.isNotEmpty(), "step 'logo'")
             }
+            assertLogIsOutcomesOnly()
         }
     }
 

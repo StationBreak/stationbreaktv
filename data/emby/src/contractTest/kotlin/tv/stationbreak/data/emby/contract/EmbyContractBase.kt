@@ -18,6 +18,8 @@ import tv.stationbreak.data.net.HttpClientSource
 import tv.stationbreak.data.net.trust.PinRegistry
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /**
  * What every contract case shares: the `EMBY_CONTRACT_*` settings (a case is skipped without them), a fresh adapter,
@@ -65,5 +67,15 @@ open class EmbyContractBase {
         } finally {
             call { server.revoke(session) }
         }
+    }
+
+    /** What this class's adapter logged holds the password nowhere and is nothing but outcome lines. */
+    protected fun assertLogIsOutcomesOnly() {
+        assertFalse(password in logged.joinToString("\n"), "password in the log")
+        assertTrue(logged.all { OUTCOME.matches(it) }, "a log line that is not an outcome")
+    }
+
+    private companion object {
+        val OUTCOME = Regex("^[A-Za-z ]+ (ok|failed: \\w+)( \\(.*\\))?$")
     }
 }
