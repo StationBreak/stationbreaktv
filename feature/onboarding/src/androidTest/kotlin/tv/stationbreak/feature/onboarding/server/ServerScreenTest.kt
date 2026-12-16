@@ -20,7 +20,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -285,14 +287,31 @@ class ServerScreenTest {
     }
 
     @Test
-    fun aBlankAddressShowsUnderTheFieldAndSendsNothing() {
-        launch()
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
-        compose.onNodeWithTag(ServerTags.FIELD_ERROR).assertExists()
-        compose.onNodeWithText("Type your server", substring = true).assertExists()
-        compose.onNodeWithTag(ServerTags.FIELD).assertIsFocused()
-        assertTrue(server.fake.discoverCalls.isEmpty())
+    fun aBlankAddressShowsUnderTheFieldAndSendsNothing() =
+        withTreeOnFailure {
+            launch()
+            press(KeyEvent.KEYCODE_DPAD_DOWN)
+            press(KeyEvent.KEYCODE_DPAD_CENTER)
+            compose.onNodeWithTag(ServerTags.FIELD_ERROR).assertExists()
+            compose.onNodeWithText("Type your server", substring = true).assertExists()
+            compose.onNodeWithTag(ServerTags.FIELD).assertIsFocused()
+            assertTrue(server.fake.discoverCalls.isEmpty())
+        }
+
+    /**
+     * Runs [block]; when it fails, rethrows with the screen's semantics tree (focus included) and how many addresses
+     * were sent, because this test once failed with an empty message (#385) and left nothing to go on.
+     */
+    private fun withTreeOnFailure(block: () -> Unit) {
+        try {
+            block()
+        } catch (e: Throwable) {
+            val tree = runCatching { compose.onRoot(useUnmergedTree = true).printToString() }.getOrDefault("no tree")
+            throw AssertionError(
+                "${e.message ?: e::class.java.name}\ndiscover calls: ${server.fake.discoverCalls.size}\n$tree",
+                e,
+            )
+        }
     }
 
     @Test
