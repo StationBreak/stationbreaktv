@@ -52,6 +52,7 @@ MAX_SAMPLE = 500  # SetupArgs.MAX_SAMPLE
 MAX_ITEMS = 200  # RunArgs.MAX_ITEMS
 MAX_LABEL = 64  # RunArgs.MAX_LABEL
 SECTIONS = ("synthetic", "real")
+ACCOUNT_SETTINGS = ("on", "off")  # the account's "play default audio track"
 # Every file this holds IDs in lives beside this script, where .gitignore covers it, whatever the working directory.
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_ITEMS = os.path.join(HERE, "items.local.json")
@@ -288,15 +289,33 @@ def shortfall_message(done, arrived, expected, errors):
     return f"{arrived} of {expected} RESULT lines arrived; " + "; ".join(problems)
 
 
-def results_name(date, meta, section):
-    """results/<date>-<model>-<section>.jsonl, the model made safe as a file name."""
-    model = "unknown"
+def with_account_setting(meta, setting):
+    """The META line with the account's "play default audio track" setting (on or off) added, or unchanged when none
+    was given or the line is not a JSON object. The app cannot see the account's configuration; the operator says."""
+    if not setting or not meta:
+        return meta
     try:
-        model = str(json.loads(meta[len("META "):]).get("device", "unknown"))
-    except (TypeError, ValueError):
+        value = json.loads(meta[len("META "):])
+    except ValueError:
+        return meta
+    if not isinstance(value, dict):
+        return meta
+    value["playDefaultAudio"] = setting
+    return "META " + json.dumps(value)
+
+
+def results_name(date, meta, section):
+    """results/<date>-<model>-<section>[-audio-<setting>].jsonl, the model made safe as a file name."""
+    model, setting = "unknown", ""
+    try:
+        value = json.loads(meta[len("META "):])
+        model = str(value.get("device", "unknown"))
+        setting = value.get("playDefaultAudio", "")
+    except (TypeError, ValueError, AttributeError):
         pass
     model = re.sub(r"[^A-Za-z0-9_-]", "_", model).strip("_") or "unknown"
-    return f"{date}-{model}-{section}.jsonl"
+    tail = f"-audio-{setting}" if setting in ACCOUNT_SETTINGS else ""
+    return f"{date}-{model}-{section}{tail}.jsonl"
 
 
 def read_lines(fd, deadline):
@@ -572,6 +591,7 @@ def command_run(args):
         message = shortfall_message(got.done, len(got.results), len(batch), got.errors)
         if message:
             problems.append(f"run {number}: {message}")
+    meta = with_account_setting(meta, args.account_audio)
     os.makedirs(args.results_dir, exist_ok=True)
     path = os.path.join(args.results_dir, results_name(date, meta or "", args.section))
     write_private(path, "\n".join(([meta] if meta else []) + results) + "\n")
@@ -648,6 +668,11 @@ def main(argv=None):
     run.add_argument("--plan", default=DEFAULT_PLAN)
     run.add_argument("--section", choices=SECTIONS, required=True)
     run.add_argument("--results-dir", default=os.path.join(here, "results"))
+    run.add_argument(
+        "--account-audio",
+        choices=ACCOUNT_SETTINGS,
+        help="the signed-in account's 'play default audio track' setting, recorded with the results",
+    )
     setup = sub.add_parser("setup", help="sign the benchmark app in with Quick Connect (no onboarding screens)")
     setup.add_argument("-s", "--serial", required=True)
     setup.add_argument("--server", help=f"https://... or http://...; prefer {SERVER_ENV} (this shows in shell history)")

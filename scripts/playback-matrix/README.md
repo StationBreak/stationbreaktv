@@ -81,6 +81,12 @@ adb -s SERIAL uninstall tv.stationbreak.app.matrix
 python3 -I scripts/playback-matrix/render.py scripts/playback-matrix/results/*.jsonl > docs/compatibility/playback-matrix.md
 ```
 
+The throwaway server's account has "play default audio track" **on**, which the rows for audio the device cannot play
+assume: with it off the server transcodes that audio (DTS on the Insignia, #1470). To see both,
+set `PLAYBACK_MATRIX_PLAY_DEFAULT_AUDIO=false` for `temp-server.sh up` and pass `--account-audio on|off` to
+`run.py run` to say which one the run used; the results file name and the rendered section carry it, so the two runs
+sit side by side.
+
 `192.0.2.10` and `SERIAL` stand for the laptop's own LAN address and the device's `adb devices` serial. Nothing here
 records an address. `run.py` waits for each run's `DONE` for items x 60 s + 60 s, and exits non-zero (saying how many
 `RESULT` lines arrived) if it does not come. Use `--dry-run` with `temp-server.sh` to see its steps without running them.
