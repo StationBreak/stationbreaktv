@@ -177,10 +177,8 @@ internal class EmbyLibrary(
         val query =
             typeQuery(BOX_SET_TYPE, startIndex, limit) +
                 listOfNotNull(changedSince?.let { "MinDateLastSaved" to utcMillis(it) })
-        return userItems(session, query).flatMap { page ->
-            firstPageTotal(startIndex, page.totalRecordCount).flatMap { total ->
-                convert { CollectionPage(startIndex, total, page.items.map { CollectionInfo(ItemId(it.id), it.name) }) }
-            }
+        return listing(session, query, startIndex) { total, page ->
+            CollectionPage(startIndex, total, page.items.map { CollectionInfo(ItemId(it.id), it.name) })
         }
     }
 
@@ -206,13 +204,9 @@ internal class EmbyLibrary(
         checkPage(startIndex, limit)
         // The direct children only: a recursive call would flatten nested box sets into the member list.
         val query = listOf("ParentId" to collection.value) + pagedQuery(startIndex, limit, startIndex == 0) + ID_ONLY
-        return userItems(session, query).flatMap { page ->
-            firstPageTotal(startIndex, page.totalRecordCount).flatMap { total ->
-                convert {
-                    val members = page.items.map { CollectionMember(ItemId(it.id), memberKind(it.type)) }
-                    CollectionMemberPage(startIndex, total, members)
-                }
-            }
+        return listing(session, query, startIndex) { total, page ->
+            val members = page.items.map { CollectionMember(ItemId(it.id), memberKind(it.type)) }
+            CollectionMemberPage(startIndex, total, members)
         }
     }
 
@@ -234,12 +228,21 @@ internal class EmbyLibrary(
         limit: Int,
     ): ServerResult<ItemIdPage> {
         checkPage(startIndex, limit)
-        return userItems(session, typeQuery(type, startIndex, limit)).flatMap { page ->
-            firstPageTotal(startIndex, page.totalRecordCount).flatMap { total ->
-                convert { ItemIdPage(startIndex, total, page.items.map { ItemId(it.id) }) }
-            }
+        return listing(session, typeQuery(type, startIndex, limit), startIndex) { total, page ->
+            ItemIdPage(startIndex, total, page.items.map { ItemId(it.id) })
         }
     }
+
+    /** One user-items page, its first-page total checked, mapped by [build]. */
+    private suspend fun <T> listing(
+        session: Session,
+        query: List<Pair<String, String>>,
+        startIndex: Int,
+        build: (Int?, EmbyPageDto) -> T,
+    ): ServerResult<T> =
+        userItems(session, query).flatMap { page ->
+            firstPageTotal(startIndex, page.totalRecordCount).flatMap { total -> convert { build(total, page) } }
+        }
 
     private suspend fun userItems(
         session: Session,
