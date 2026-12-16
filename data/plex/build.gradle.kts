@@ -16,7 +16,7 @@ dependencies {
     // The media client hands out an OkHttp Call.Factory: the adapters and data:net may declare it.
     implementation(libs.okhttp)
     implementation(libs.kotlinx.coroutines.core)
-    // The PIN answers are decoded here (kotlinx.serialization).
+    // The PIN and item answers are decoded here (kotlinx.serialization).
     implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.kotlinx.coroutines.test)
