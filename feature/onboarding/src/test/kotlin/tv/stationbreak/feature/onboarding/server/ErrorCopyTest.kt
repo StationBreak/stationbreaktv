@@ -8,7 +8,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.model.ServerVersion
-import tv.stationbreak.feature.onboarding.R
 
 /** Decision 5: every error gets a plain sentence, a details line and one next step, from one table. */
 class ErrorCopyTest {
@@ -88,12 +87,6 @@ class ErrorCopyTest {
     fun theMinimumKeepsItsMinorPartSoEmbyAsksFor4Point8() {
         val args = ErrorCopyTable.messageArgs(MediaServerError.UnsupportedVersion(ServerVersion(4, 7, 14), 4, 8))
         assertEquals(listOf("4.7.14", "4.8"), args)
-    }
-
-    @Test
-    fun theWordsForAnUnknownServerAndAFailedSignInNameNoProduct() {
-        val notOne = ErrorCopyTable.copyFor(MediaServerError.NotAMediaServer())
-        assertEquals(R.string.error_not_jellyfin_details, notOne.details)
     }
 
     @Test

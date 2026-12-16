@@ -44,10 +44,10 @@ class ErrorCopyFormatTest {
         assertEquals(emptyList<String>(), unformatted)
     }
 
-    // The approved wording (#1351), word for word, with Jellyfin's unchanged.
+    // The approved wording (#1351), word for word: the same neutral words for both products where they name none.
     @Suppress("SpreadOperator")
     @Test
-    fun theApprovedEmbyWordsAndJellyfinsUnchangedWords() {
+    fun theApprovedWordsForBothProducts() {
         fun say(
             kind: ServerKind,
             error: MediaServerError,
