@@ -673,6 +673,26 @@ class PickTest(unittest.TestCase):
             self.assertEqual(oct(os.stat(path).st_mode & 0o777), "0o600")
 
 
+class AccountSettingTest(unittest.TestCase):
+    META = 'META {"app": "1", "device": "AFT MM", "run_id": "r"}'
+
+    def test_theSettingIsAddedToTheMetaLineAndNamesTheFile(self):
+        marked = run.with_account_setting(self.META, "off")
+        self.assertEqual(json.loads(marked[len("META "):])["playDefaultAudio"], "off")
+        self.assertEqual(run.results_name("2026-12-16", marked, "synthetic"), "2026-12-16-AFT_MM-synthetic-audio-off.jsonl")
+        self.assertEqual(run.results_name("2026-12-16", self.META, "synthetic"), "2026-12-16-AFT_MM-synthetic.jsonl")
+
+    def test_withoutASettingOrAUsableMetaTheLineIsLeftAlone(self):
+        self.assertEqual(run.with_account_setting(self.META, None), self.META)
+        self.assertIsNone(run.with_account_setting(None, "on"))
+        self.assertEqual(run.with_account_setting("META nope", "on"), "META nope")
+        self.assertEqual(run.with_account_setting("META [1]", "on"), "META [1]")
+
+    def test_aSettingOutsideOnAndOffNeverReachesAFileName(self):
+        forged = 'META {"device": "X", "playDefaultAudio": "../etc"}'
+        self.assertEqual(run.results_name("2026-12-16", forged, "real"), "2026-12-16-X-real.jsonl")
+
+
 class ShortfallTest(unittest.TestCase):
     def test_aMissingDoneReportsHowManyResultsArrived(self):
         message = run.shortfall_message(done=False, arrived=3, expected=5, errors=[])

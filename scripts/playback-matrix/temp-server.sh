@@ -17,7 +17,8 @@
 # the host firewall, so that last step is what exposes it: to a LAN you trust, for the length of a run.
 # Sign the device in with the printed address and password; the app reaches it through the existing cleartext
 # acknowledgement (ADR-0014).
-# The admin gets the English track preferences the track-selection clips expect (as the contract suite's viewer has).
+# The admin gets the English track preferences the track-selection clips expect (as the contract suite's viewer has), and
+# PlayDefaultAudioTrack on (PLAYBACK_MATRIX_PLAY_DEFAULT_AUDIO=false turns it off).
 # It touches only the container and volume it names and labels itself; `down` refuses anything without that label.
 # Needs docker, curl and jq.
 set -euo pipefail
@@ -105,6 +106,17 @@ if [ -z "$bind" ]; then
   echo "give the LAN address to bind (an argument, or PLAYBACK_MATRIX_BIND)" >&2
   usage
 fi
+# The account's "play default audio track" setting. The README's rows for audio the device cannot play assume it on: the
+# server offers a direct stream for such audio only then. PLAYBACK_MATRIX_PLAY_DEFAULT_AUDIO=false makes the other run,
+# so the two can be compared; tell run.py which one with --account-audio.
+play_default_audio=${PLAYBACK_MATRIX_PLAY_DEFAULT_AUDIO:-true}
+case "$play_default_audio" in
+  true | false) ;;
+  *)
+    echo "PLAYBACK_MATRIX_PLAY_DEFAULT_AUDIO must be true or false" >&2
+    exit 2
+    ;;
+esac
 octet='(25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])'
 if ! [[ $bind =~ ^$octet\.$octet\.$octet\.$octet$ ]]; then
   echo "BIND_ADDRESS must be an IPv4 address" >&2
@@ -227,8 +239,8 @@ make_media() {
 
 # The admin is the account the device signs in as; the track-selection clips expect English preferred.
 set_track_preferences() {
-  call GET "Users/$user_id" | jq '.Configuration + {AudioLanguagePreference: "eng", SubtitleLanguagePreference: "eng",
-    SubtitleMode: "Always", PlayDefaultAudioTrack: false}' | api POST "Users/Configuration?userId=$user_id" >/dev/null
+  call GET "Users/$user_id" | jq --argjson play "$play_default_audio" '.Configuration + {AudioLanguagePreference: "eng", SubtitleLanguagePreference: "eng",
+    SubtitleMode: "Always", PlayDefaultAudioTrack: $play}' | api POST "Users/Configuration?userId=$user_id" >/dev/null
 }
 
 create_library() {

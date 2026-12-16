@@ -201,12 +201,13 @@ def _result_cell(value):
 
 def _stamp(meta):
     build = "a debuggable build" if meta.get("debuggable") else "a non-debuggable build"
+    account = meta.get("playDefaultAudio")
     return [
         f"- Device: {_cell(meta.get('device'))} (API {_cell(meta.get('sdk'))})",
         f"- App: {_cell(meta.get('app'))}, {build}",
         f"- Jellyfin: {_cell(meta.get('jellyfin'))}",
         f"- Audio sink: {_cell(meta.get('sink'))}",
-    ]
+    ] + ([f"- Account: play default audio track {_cell(account)}"] if account else [])
 
 
 def render(files):
@@ -225,23 +226,26 @@ def render(files):
             for field, value in result.items():
                 _check("a RESULT key", field)
                 _check(f"RESULT {field}", value)
-            key = (str(result.get("section", "unnamed")), str(meta.get("device", "?")))
+            key = (str(result.get("section", "unnamed")), str(meta.get("device", "?")), str(meta.get("playDefaultAudio", "")))
             entry = groups.setdefault(key, {"meta": meta, "rows": []})
             entry["rows"].append(result)
 
     def order(key):
-        section, device = key
+        section, device, setting = key
         rank = SECTION_ORDER.index(section) if section in SECTION_ORDER else len(SECTION_ORDER)
-        return (rank, section, device)
+        return (rank, section, device, setting)
 
     out = [INTRO]
     for key in sorted(groups, key=order):
-        section, device = key
+        section, device, setting = key
         entry = groups[key]
         rows = [_graded(section, row) for row in entry["rows"]]
         passing = [row for row in rows if row.get("pass") is True]
         via_fallback = sum(1 for row in passing if row.get("fallback") != "no")
-        out.append(f"\n## {section}: {device}\n")
+        # The account's "play default audio track" setting changes which route the server offers for audio the device
+        # cannot play, so a run made with it on and one made with it off are two sections.
+        suffix = f" (default audio track {setting})" if setting else ""
+        out.append(f"\n## {section}: {device}{suffix}\n")
         out.extend(_stamp(entry["meta"]))
         out.append(f"- Passed {len(passing)} of {len(rows)} ({via_fallback} via fallback)\n")
         shown = section in START_SHOWN_SECTIONS
