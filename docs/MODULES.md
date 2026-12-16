@@ -83,7 +83,7 @@ stationbreaktv/
 │   ├── emby/           [JVM]    Emby adapter, growing on the long-lived `feat/emby` spike branch (#43). So far: the credential-free
 │   │                            probe of `/emby/System/Info/Public` (Emby told from Jellyfin by version, minimum 4.8 as policy), password
 │   │                            sign-in, `resume` and `revoke`, with the same credential rules as `data:jellyfin` (its probe, scheme
-│   │                            resolver, token binding, playback and details answers with their mapping, and the logo reader are shared in
+│   │                            resolver, token binding, playback and details answers with their mapping, and the size-capped image reader are shared in
 │   │                            `data:net`; the password body and the stream URLs are copies, the URLs on purpose). Playback
 │   │                            info, stop-encoding and the media call factory (token as a header, to its own server only) work; a call
 │   │                            not built yet still fails. Built on
