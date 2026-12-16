@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
-package tv.stationbreak.data.jellyfin
+package tv.stationbreak.data.net
 
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -11,16 +13,16 @@ import tv.stationbreak.core.model.ItemDetails
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.ItemLogo
 import tv.stationbreak.core.model.MediaSummary
-import tv.stationbreak.data.net.ServerText
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 
 /**
- * Turns the details answer into [ItemDetails]. Everything here is untrusted server input: text goes through
- * [ServerText], numbers outside their range are dropped, and an image tag that is not the usual short run of letters,
- * digits, '-' and '_' is no logo. An odd value drops its own detail and never the whole answer.
+ * Turns the details answer of Jellyfin and Emby (the same fields) into [ItemDetails]. Everything here is untrusted
+ * server input: text goes through [ServerText], numbers outside their range are dropped, and an image tag that is
+ * not the usual short run of letters, digits, '-' and '_' is no logo. An odd value drops its own detail and never
+ * the whole answer.
  */
-internal object ItemDetailsMapper {
+object ItemDetailsMapper {
     private const val CRITIC_MAX = 100.0
     private const val COMMUNITY_MAX = 10.0
 
@@ -96,3 +98,42 @@ internal object ItemDetailsMapper {
 
     private fun whole(element: JsonElement?): Int? = (element as? JsonPrimitive)?.intOrNull?.takeIf { it > 0 }
 }
+
+/**
+ * The fields the details call reads; nothing else can fail it. The ones a server could word oddly (ratings, the image
+ * tags, a track's numbers) are read as JSON values and made sense of in [ItemDetailsMapper], so one odd value drops
+ * that detail and never the whole answer.
+ */
+@Serializable
+@Suppress("LongParameterList") // One property per wire field.
+class ItemDetailsDto(
+    @SerialName("Overview") val overview: String? = null,
+    @SerialName("ProductionYear") val productionYear: Int? = null,
+    @SerialName("Genres") val genres: List<String>? = null,
+    @SerialName("RunTimeTicks") val runTimeTicks: Long? = null,
+    @SerialName("OfficialRating") val officialRating: String? = null,
+    @SerialName("CriticRating") val criticRating: JsonElement? = null,
+    @SerialName("CommunityRating") val communityRating: JsonElement? = null,
+    // A dictionary of image kind to tag; only "Logo" is read.
+    @SerialName("ImageTags") val imageTags: JsonElement? = null,
+    // On an episode, the logo of the series (the nearest parent that has one).
+    @SerialName("ParentLogoItemId") val parentLogoItemId: String? = null,
+    @SerialName("ParentLogoImageTag") val parentLogoImageTag: String? = null,
+    @SerialName("MediaSources") val mediaSources: List<DetailsSourceDto>? = null,
+)
+
+/** One media source of the item, for its tracks only. */
+@Serializable
+class DetailsSourceDto(
+    @SerialName("MediaStreams") val mediaStreams: List<DetailsStreamDto>? = null,
+)
+
+/** One track of the details call: its kind, and the numbers the tags use, each read as a JSON value. */
+@Serializable
+class DetailsStreamDto(
+    @SerialName("Type") val type: String? = null,
+    @SerialName("Width") val width: JsonElement? = null,
+    @SerialName("Height") val height: JsonElement? = null,
+    @SerialName("Channels") val channels: JsonElement? = null,
+    @SerialName("IsDefault") val isDefault: JsonElement? = null,
+)
