@@ -35,7 +35,8 @@ import kotlin.time.Duration
  *   item with no logo. A logo is the item's own, else the nearest parent's (`ParentLogoItemId`, as Jellyfin does).
  *
  * The DTOs and the mapper are COPIED from data:jellyfin (#43, dedupe later); the text cleaning is data:net's
- * [ServerText]. Everything here is untrusted server input: an odd value drops its own detail, never the whole answer.
+ * [ServerText]. Everything here is untrusted server input: the scores, tracks and image tags are read as JSON values so
+ * an odd one drops its own detail; a wrong type in the plain fields (year, genres, runtime) fails the answer.
  */
 internal class EmbyDetails(
     private val calls: EmbyAuthorizedCall,
@@ -93,7 +94,7 @@ internal class EmbyDetails(
     }
 }
 
-/** Turns the details answer into [ItemDetails]; an odd value drops its own detail, never the whole answer. */
+/** Turns the details answer into [ItemDetails]: scores, tracks and image tags are checked, an odd one is dropped. */
 internal object EmbyDetailsMapper {
     fun map(
         itemId: ItemId,

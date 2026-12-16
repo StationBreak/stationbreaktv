@@ -32,7 +32,7 @@ internal class EmbyLibrary(
     private val calls: EmbyAuthorizedCall,
 ) {
     suspend fun libraries(session: Session): ServerResult<List<Library>> {
-        val user = userSegment(session) ?: return notAnId()
+        val user = embyUserSegment(session) ?: return notAnId()
         val query = listOf("IncludeExternalContent" to "false")
         return calls.send(session, EmbyEndpoint.get("Users", user, "Views", query = query)).flatMap { text ->
             EmbyWire.parse(text, EmbyPageDto.serializer()).flatMap { page ->
@@ -45,7 +45,7 @@ internal class EmbyLibrary(
         session: Session,
         candidates: Set<ItemId>,
     ): ServerResult<Set<ItemId>> {
-        val user = userSegment(session)
+        val user = embyUserSegment(session)
         if (candidates.isEmpty() || user == null) {
             return if (candidates.isEmpty()) ServerResult.Success(emptySet()) else notAnId()
         }
@@ -79,7 +79,7 @@ internal class EmbyLibrary(
         limit: Int,
     ): ServerResult<ItemPage> {
         checkPage(startIndex, limit)
-        val user = userSegment(session) ?: return notAnId()
+        val user = embyUserSegment(session) ?: return notAnId()
         val query = listOf("ParentId" to library.id.value) + pagedQuery(startIndex, limit, count = true)
         return calls.send(session, EmbyEndpoint.get("Users", user, "Items", query = query)).flatMap { text ->
             EmbyWire.parse(text, EmbyPageDto.serializer()).flatMap { page ->
@@ -117,7 +117,7 @@ internal class EmbyLibrary(
         changedSince: Instant?,
     ): ServerResult<SeriesPage> {
         checkPage(startIndex, limit)
-        val user = userSegment(session) ?: return notAnId()
+        val user = embyUserSegment(session) ?: return notAnId()
         val query = recursiveQuery(ItemQuery(library, startIndex, limit, SERIES_TYPE, SERIES_FIELDS, changedSince))
         return calls.send(session, EmbyEndpoint.get("Users", user, "Items", query = query)).flatMap { text ->
             EmbyWire.parse(text, EmbyPageDto.serializer()).flatMap { page ->
@@ -146,7 +146,7 @@ internal class EmbyLibrary(
         session: Session,
         id: ItemId,
     ): ServerResult<SeriesInfo?> {
-        val user = userSegment(session) ?: return notAnId()
+        val user = embyUserSegment(session) ?: return notAnId()
         val query = listOf("Fields" to SERIES_FIELDS)
         val endpoint = EmbyEndpoint.get("Users", user, "Items", id.value, query = query)
         return when (val answer = calls.send(session, endpoint)) {
@@ -166,7 +166,7 @@ internal class EmbyLibrary(
         session: Session,
         wanted: ItemQuery,
     ): ServerResult<LibraryItemsPage> {
-        val user = userSegment(session) ?: return notAnId()
+        val user = embyUserSegment(session) ?: return notAnId()
         val query = recursiveQuery(wanted)
         return calls.send(session, EmbyEndpoint.get("Users", user, "Items", query = query)).flatMap { text ->
             EmbyWire.parse(text, EmbyPageDto.serializer()).flatMap { page ->
@@ -184,7 +184,7 @@ internal class EmbyLibrary(
         limit: Int,
         types: String,
     ): ServerResult<ItemIdPage> {
-        val user = userSegment(session) ?: return notAnId()
+        val user = embyUserSegment(session) ?: return notAnId()
         val query = recursiveQuery(ItemQuery(library, startIndex, limit, types)) + ID_ONLY
         return calls.send(session, EmbyEndpoint.get("Users", user, "Items", query = query)).flatMap { text ->
             EmbyWire.parse(text, EmbyIdsPageDto.serializer()).flatMap { page ->
@@ -253,8 +253,6 @@ internal class EmbyLibrary(
 
     /** ISO-8601 in UTC, the format `MinDateLastSaved` documents, at millisecond precision. */
     private fun utcMillis(at: Instant): String = Instant.fromEpochMilliseconds(at.toEpochMilliseconds()).toString()
-
-    private fun userSegment(session: Session): String? = embyUserSegment(session)
 
     private fun notAnId(): ServerResult<Nothing> = ServerResult.Failure(MediaServerError.NotAMediaServer())
 
