@@ -10,7 +10,6 @@ import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.DeviceCapabilities
 import tv.stationbreak.core.model.ItemId
-import tv.stationbreak.core.model.ItemLogo
 import tv.stationbreak.core.model.PlaySessionId
 import tv.stationbreak.core.model.PlaybackRequest
 import tv.stationbreak.core.model.Scheme
@@ -55,10 +54,6 @@ class EmbyMediaServerTest {
             "collectionMembers" to { emby.collectionMembers(session, item, 0, 1) },
             "playbackInfo" to { emby.playbackInfo(session, item, request) },
             "stopEncoding" to { emby.stopEncoding(session, PlaySessionId("p1")) },
-            "userData" to { emby.userData(session, item) },
-            "itemDetails" to { emby.itemDetails(session, item) },
-            "logo" to { emby.logo(session, ItemLogo(item, "t"), 100) },
-            "markPlayed" to { emby.markPlayed(session, item) },
         )
 
     @Test

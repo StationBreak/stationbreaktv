@@ -12,6 +12,7 @@ import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ResolvedServer
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.ClientIdentity
+import tv.stationbreak.core.model.ItemKind
 import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.SignInRequest
@@ -134,6 +135,29 @@ class EmbyContractTest {
         }
 
     @Test
+    fun detailsUserDataAndLogoOfAnItemAreReadWithoutAWrite() {
+        withSession { server, session ->
+            val libraries = (call { server.libraries(session) } as ServerResult.Success).value
+            val items =
+                libraries.flatMap { library ->
+                    (call { server.libraryItems(session, library, 0, PAGE, null) } as? ServerResult.Success)
+                        ?.value
+                        ?.items
+                        .orEmpty()
+                }
+            val movie = items.firstOrNull { it.kind == ItemKind.Movie } ?: error("the demo has a movie")
+            val details = (call { server.itemDetails(session, movie.id) } as? ServerResult.Success)?.value
+            assertTrue(details != null && details.year != null && details.runtime != null, "step 'itemDetails'")
+            assertIs<ServerResult.Success<*>>(call { server.userData(session, movie.id) }, "step 'userData'")
+            // markPlayed is not run here: it writes the demo account's watched state and the port cannot undo it.
+            details?.logo?.let { logo ->
+                val bytes = (call { server.logo(session, logo, LOGO_HEIGHT) } as? ServerResult.Success)?.value
+                assertTrue(bytes != null && bytes.isNotEmpty(), "step 'logo'")
+            }
+        }
+    }
+
+    @Test
     fun nothingButOutcomesReachesTheAdapterLog() =
         withSession { _, _ ->
             val text = logged.joinToString("\n")
@@ -143,6 +167,7 @@ class EmbyContractTest {
 
     private companion object {
         const val PAGE = 25
+        const val LOGO_HEIGHT = 200
         val OUTCOME = Regex("^[A-Za-z ]+ (ok|failed: \\w+)( \\(.*\\))?$")
     }
 }

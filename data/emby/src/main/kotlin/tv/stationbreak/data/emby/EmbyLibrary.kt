@@ -254,7 +254,7 @@ internal class EmbyLibrary(
     /** ISO-8601 in UTC, the format `MinDateLastSaved` documents, at millisecond precision. */
     private fun utcMillis(at: Instant): String = Instant.fromEpochMilliseconds(at.toEpochMilliseconds()).toString()
 
-    private fun userSegment(session: Session): String? = session.userId.value.takeIf { USER_ID.matches(it) }
+    private fun userSegment(session: Session): String? = embyUserSegment(session)
 
     private fun notAnId(): ServerResult<Nothing> = ServerResult.Failure(MediaServerError.NotAMediaServer())
 
@@ -283,7 +283,5 @@ internal class EmbyLibrary(
         val GROUP_OFF = "GroupItemsIntoCollections" to "false"
 
         val ID_ONLY = listOf("EnableImages" to "false", "EnableUserData" to "false")
-
-        val USER_ID = Regex("[A-Za-z0-9_-]+")
     }
 }

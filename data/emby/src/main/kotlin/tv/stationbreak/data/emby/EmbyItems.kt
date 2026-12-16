@@ -13,6 +13,7 @@ import tv.stationbreak.core.model.Library
 import tv.stationbreak.core.model.LibraryKind
 import tv.stationbreak.core.model.MediaItem
 import tv.stationbreak.core.model.SeriesInfo
+import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.cleanStudioName
 import java.time.DateTimeException
 import java.time.LocalDateTime
@@ -247,3 +248,8 @@ private const val FIRST_YEAR = 1
 private const val LAST_YEAR = 9999
 private const val MS_PER_SECOND = 1000L
 private const val NANOS_PER_MS = 1_000_000
+
+private val USER_ID = Regex("[A-Za-z0-9_-]+")
+
+/** The session's user id as a path segment, or null when it is not the plain run of characters an Emby id is. */
+internal fun embyUserSegment(session: Session): String? = session.userId.value.takeIf { USER_ID.matches(it) }
