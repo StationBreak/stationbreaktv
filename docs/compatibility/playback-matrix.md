@@ -43,6 +43,9 @@ a throwaway Jellyfin 12.2.0 and the real sections against the owner's Jellyfin 1
 earlier run can come from the server as well as the app. The real items were picked again from the owner's library, so
 their sizes differ from the earlier run's and rows do not compare one to one.
 
+- The two AFTJMST12 synthetic sections were measured on 2026-12-16 instead, with a local build of main at f98b7bcb
+  (version 0.0.1, APK sha256 `fe032181c371d448e0e27a1d6306f389aec3f4208e76190ec50607f877e1edd5`), against a throwaway
+  Jellyfin 12.2.0, plan seed 1.
 - AFTJMST12 is the Insignia Fire TV Edition (API 25), the gate device.
 - AFTKRT is a Fire TV 4K Max (API 30); earlier runs called it a Fire TV Stick.
 - The synthetic set is 18 clips, made by [`synthetic-media.sh`](../../scripts/playback-matrix/synthetic-media.sh). Rows
@@ -55,9 +58,12 @@ their sizes differ from the earlier run's and rows do not compare one to one.
   - the DTS rows: H.264 with DTS, HEVC with DTS, and H.264 with DTS plus an embedded SRT, which the server delivers
     as a separate text track, so its Subtitle column reads "text-separate".
 - Known failures and findings:
-  - AFTJMST12 synthetic: the three DTS clips and the AVI clip transcode where the player expected direct stream, with
-    sound heard and no load error. The earlier run passed all 18 on this device, so this is a change since then
-    (not diagnosed; [#1470](https://github.com/StationBreak/stationbreaktv/issues/1470)).
+  - AFTJMST12 synthetic: the two sections are the same device on 2026-12-16 with the signed-in account's "play default
+    audio track" setting on and off. With it **on**, 17 of 18 pass and the DTS clips direct stream; with it **off**, 14
+    of 18 pass, because the server transcodes the three DTS clips (sound heard, no load error). The AVI clip transcodes
+    either way ([#340](https://github.com/StationBreak/stationbreaktv/issues/340)). So the 12-14 failures on this device
+    came from the server account's setting and not from the player
+    ([#1470](https://github.com/StationBreak/stationbreaktv/issues/1470)). The 10-22 run's setting was not recorded.
   - AFTKRT synthetic: the AVI clip also transcodes where direct stream was expected, and the real H.264/FLAC and AVI
     rows now transcode where the earlier run direct played them (that run passed 8 of 9 real rows, this one 6).
   - AFTJMST12 and AFTKRT real: the AVI (MPEG-4 Part 2) row is transcoded where direct stream was expected
@@ -74,34 +80,65 @@ their sizes differ from the earlier run's and rows do not compare one to one.
     ([#351](https://github.com/StationBreak/stationbreaktv/issues/351)) is not shown here: that clip now transcodes, so
     the row no longer measures it.
 
-## synthetic: AFTJMST12
+## synthetic: AFTJMST12 (default audio track off)
 
 - Device: AFTJMST12 (API 25)
-- App: 1.0.1-dev.2230+d1532a4, a non-debuggable build
+- App: 0.0.1, a non-debuggable build
 - Jellyfin: 12.2.0
 - Audio sink: passthrough=ac3+eac3;channels=10
+- Account: play default audio track off
 - Passed 14 of 18 (1 via fallback)
 
 | Container | Video | Audio | Delivered audio | Subtitle | Route | Expected | Transcode reasons | Burn-in | Fallback | Start (ms) | Position error (ms) | First frame (ms) | Playing (ms) | Stalls | Audio heard | Subtitle shown | Result | Error |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| mp4 | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | direct-play | direct-play | — | no | no | 30000 | — | 1755 | 1771 | 0 | yes | — | pass | — |
-| mkv | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | text-in-stream | direct-play | direct-play | — | no | no | 30000 | — | 1174 | 1182 | 0 | yes | yes | pass | — |
-| mkv | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | direct-play | direct-play | — | no | no | 30000 | — | 1153 | 1158 | 0 | yes | — | pass | — |
-| mkv | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | direct-play | direct-play | — | no | no | 30000 | — | 1099 | 1105 | 0 | yes | — | pass | — |
-| mp4 | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | direct-play | direct-play | — | no | no | 30000 | — | 1153 | 1156 | 0 | yes | — | pass | — |
-| mkv | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | transcode | direct-play | — | no | seek-miss | 30000 | n/a (playlist clock) | 654 | 690 | 0 | yes | — | pass | — |
-| mkv | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | direct-play | direct-play | — | no | no | 30000 | — | 2121 | 2126 | 0 | yes | — | pass | — |
-| mkv | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | text-in-stream | direct-play | direct-play | — | no | no | 30000 | — | 1069 | 1075 | 0 | yes | yes | pass | — |
-| mp4 | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | text-separate | direct-play | direct-play | — | no | no | 30000 | — | 1102 | 1109 | 0 | yes | yes | pass | — |
-| mp4 | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | direct-play | direct-play | — | no | no | 30000 | — | 1098 | 1110 | 0 | yes | — | pass | — |
-| mkv | h264 320x240 8bit | ac3 1ch | ac3 1ch (sink 1ch) | none | direct-play | direct-play | — | no | no | 30000 | — | 1125 | 1133 | 0 | yes | — | pass | — |
-| mkv | h264 320x240 8bit | dts 1ch | mp4a-latm 1ch (sink 1ch) | none | transcode | direct-stream | — | no | no | 30000 | n/a (playlist clock) | 373 | 398 | 0 | yes | — | FAIL | — |
-| mkv | h264 320x240 8bit | dts 1ch | mp4a-latm 1ch (sink 1ch) | text-separate | transcode | direct-stream | — | no | no | 30000 | n/a (playlist clock) | 363 | 389 | 0 | yes | yes | FAIL | — |
-| mkv | h264 3840x2160 10bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | transcode | transcode | — | no | no | 30000 | n/a (playlist clock) | 1676 | 1704 | 0 | yes | — | pass | — |
-| mkv | hevc 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | direct-play | direct-play | — | no | no | 30000 | — | 1068 | 1076 | 0 | yes | — | pass | — |
-| mkv | hevc 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | text-in-stream | direct-play | direct-play | — | no | no | 30000 | — | 1084 | 1090 | 0 | yes | yes | pass | — |
-| mkv | hevc 320x240 8bit | dts 1ch | mp4a-latm 1ch (sink 1ch) | none | transcode | direct-stream | — | no | no | 30000 | n/a (playlist clock) | 426 | 448 | 0 | yes | — | FAIL | — |
-| avi | mpeg4 320x240 8bit | mp3 1ch | mp4a-latm 1ch (sink 1ch) | none | transcode | direct-stream | — | no | no | 30000 | n/a (playlist clock) | 344 | 367 | 0 | yes | — | FAIL | — |
+| mp4 | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | direct-play | direct-play | — | no | no | 30000 | — | 1332 | 1339 | 0 | yes | — | pass | — |
+| mkv | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | text-in-stream | direct-play | direct-play | — | no | no | 30000 | — | 1128 | 1132 | 0 | yes | yes | pass | — |
+| mkv | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | direct-play | direct-play | — | no | no | 30000 | — | 1077 | 1084 | 0 | yes | — | pass | — |
+| mkv | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | direct-play | direct-play | — | no | no | 30000 | — | 1061 | 1067 | 0 | yes | — | pass | — |
+| mp4 | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | direct-play | direct-play | — | no | no | 30000 | — | 1069 | 1079 | 0 | yes | — | pass | — |
+| mkv | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | transcode | direct-play | — | no | seek-miss | 30000 | n/a (playlist clock) | 609 | 646 | 0 | yes | — | pass | — |
+| mkv | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | direct-play | direct-play | — | no | no | 30000 | — | 2050 | 2053 | 0 | yes | — | pass | — |
+| mkv | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | text-in-stream | direct-play | direct-play | — | no | no | 30000 | — | 1125 | 1132 | 0 | yes | yes | pass | — |
+| mp4 | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | text-separate | direct-play | direct-play | — | no | no | 30000 | — | 1030 | 1040 | 0 | yes | yes | pass | — |
+| mp4 | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | direct-play | direct-play | — | no | no | 30000 | — | 1065 | 1070 | 0 | yes | — | pass | — |
+| mkv | h264 320x240 8bit | ac3 1ch | ac3 1ch (sink 1ch) | none | direct-play | direct-play | — | no | no | 30000 | — | 1081 | 1088 | 0 | yes | — | pass | — |
+| mkv | h264 320x240 8bit | dts 1ch | mp4a-latm 1ch (sink 1ch) | none | transcode | direct-stream | — | no | no | 30000 | n/a (playlist clock) | 342 | 382 | 0 | yes | — | FAIL | — |
+| mkv | h264 320x240 8bit | dts 1ch | mp4a-latm 1ch (sink 1ch) | text-separate | transcode | direct-stream | — | no | no | 30000 | n/a (playlist clock) | 311 | 338 | 0 | yes | yes | FAIL | — |
+| mkv | h264 3840x2160 10bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | transcode | transcode | — | no | no | 30000 | n/a (playlist clock) | 953 | 976 | 0 | yes | — | pass | — |
+| mkv | hevc 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | direct-play | direct-play | — | no | no | 30000 | — | 1085 | 1091 | 0 | yes | — | pass | — |
+| mkv | hevc 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | text-in-stream | direct-play | direct-play | — | no | no | 30000 | — | 1030 | 1033 | 0 | yes | yes | pass | — |
+| mkv | hevc 320x240 8bit | dts 1ch | mp4a-latm 1ch (sink 1ch) | none | transcode | direct-stream | — | no | no | 30000 | n/a (playlist clock) | 313 | 336 | 0 | yes | — | FAIL | — |
+| avi | mpeg4 320x240 8bit | mp3 1ch | mp4a-latm 1ch (sink 1ch) | none | transcode | direct-stream | — | no | no | 30000 | n/a (playlist clock) | 315 | 335 | 0 | yes | — | FAIL | — |
+
+## synthetic: AFTJMST12 (default audio track on)
+
+- Device: AFTJMST12 (API 25)
+- App: 0.0.1, a non-debuggable build
+- Jellyfin: 12.2.0
+- Audio sink: passthrough=ac3+eac3;channels=10
+- Account: play default audio track on
+- Passed 17 of 18 (1 via fallback)
+
+| Container | Video | Audio | Delivered audio | Subtitle | Route | Expected | Transcode reasons | Burn-in | Fallback | Start (ms) | Position error (ms) | First frame (ms) | Playing (ms) | Stalls | Audio heard | Subtitle shown | Result | Error |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| mp4 | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | direct-play | direct-play | — | no | no | 30000 | — | 1371 | 1379 | 0 | yes | — | pass | — |
+| mkv | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | text-in-stream | direct-play | direct-play | — | no | no | 30000 | — | 1102 | 1106 | 0 | yes | yes | pass | — |
+| mkv | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | direct-play | direct-play | — | no | no | 30000 | — | 1073 | 1082 | 0 | yes | — | pass | — |
+| mkv | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | direct-play | direct-play | — | no | no | 30000 | — | 1109 | 1113 | 0 | yes | — | pass | — |
+| mp4 | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | direct-play | direct-play | — | no | no | 30000 | — | 1098 | 1102 | 0 | yes | — | pass | — |
+| mkv | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | transcode | direct-play | — | no | seek-miss | 30000 | n/a (playlist clock) | 622 | 655 | 0 | yes | — | pass | — |
+| mkv | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | direct-play | direct-play | — | no | no | 30000 | — | 2100 | 2104 | 0 | yes | — | pass | — |
+| mkv | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | text-in-stream | direct-play | direct-play | — | no | no | 30000 | — | 1065 | 1070 | 0 | yes | yes | pass | — |
+| mp4 | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | text-separate | direct-play | direct-play | — | no | no | 30000 | — | 1041 | 1043 | 0 | yes | yes | pass | — |
+| mp4 | h264 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | direct-play | direct-play | — | no | no | 30000 | — | 1057 | 1064 | 0 | yes | — | pass | — |
+| mkv | h264 320x240 8bit | ac3 1ch | ac3 1ch (sink 1ch) | none | direct-play | direct-play | — | no | no | 30000 | — | 1052 | 1067 | 0 | yes | — | pass | — |
+| mkv | h264 320x240 8bit | dts 1ch | mp4a-latm 1ch (sink 1ch) | none | direct-stream | direct-stream | — | no | no | 30000 | n/a (playlist clock) | 377 | 397 | 0 | yes | — | pass | — |
+| mkv | h264 320x240 8bit | dts 1ch | mp4a-latm 1ch (sink 1ch) | text-separate | direct-stream | direct-stream | — | no | no | 30000 | n/a (playlist clock) | 307 | 325 | 0 | yes | yes | pass | — |
+| mkv | h264 3840x2160 10bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | transcode | transcode | — | no | no | 30000 | n/a (playlist clock) | 1246 | 1269 | 0 | yes | — | pass | — |
+| mkv | hevc 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | none | direct-play | direct-play | — | no | no | 30000 | — | 1070 | 1073 | 0 | yes | — | pass | — |
+| mkv | hevc 320x240 8bit | aac 1ch | mp4a-latm 1ch (sink 1ch) | text-in-stream | direct-play | direct-play | — | no | no | 30000 | — | 1063 | 1071 | 0 | yes | yes | pass | — |
+| mkv | hevc 320x240 8bit | dts 1ch | mp4a-latm 1ch (sink 1ch) | none | direct-stream | direct-stream | — | no | no | 30000 | n/a (playlist clock) | 306 | 336 | 0 | yes | — | pass | — |
+| avi | mpeg4 320x240 8bit | mp3 1ch | mp4a-latm 1ch (sink 1ch) | none | transcode | direct-stream | — | no | no | 30000 | n/a (playlist clock) | 302 | 322 | 0 | yes | — | FAIL | — |
 
 ## synthetic: AFTKRT
 
