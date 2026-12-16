@@ -32,7 +32,7 @@ private const val TICKS_PER_MS = 10_000L
 object PlaybackWire {
     /** One source of an answer as the app's own type. A dot-segment id is refused (`IllegalArgumentException`). */
     fun source(dto: MediaSourceDto): MediaSource {
-        // A dot segment would climb out of the subtitle path ([HlsUrls]); no real source id is one.
+        // A dot segment would climb out of the subtitle path (the stream URLs); no real source id is one.
         require(dto.id !in DOT_SEGMENTS) { "A source id can't be a dot segment" }
         return MediaSource(
             id = MediaSourceId(dto.id),
