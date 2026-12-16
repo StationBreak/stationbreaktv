@@ -23,9 +23,7 @@ import kotlinx.coroutines.delay
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.ui.screenBody
 import tv.stationbreak.core.ui.screenDetail
-import tv.stationbreak.feature.onboarding.LocalServerKind
 import tv.stationbreak.feature.onboarding.R
-import tv.stationbreak.feature.onboarding.ServerProduct
 import tv.stationbreak.feature.onboarding.serverProductName
 
 private const val SPINNER_DELAY_MS = 400L
@@ -214,10 +212,6 @@ internal fun messageText(
     return stringResource(copy.message, *args.toTypedArray())
 }
 
-/** The details line of [copy], with the product name for the ones that name it. Every call site uses this. */
-@Suppress("SpreadOperator")
+/** The details line of [copy]: plain text that names no product. Every call site uses this. */
 @Composable
-internal fun detailsText(copy: ErrorCopy): String {
-    val args = ErrorCopyTable.detailsArgs(serverProductName())
-    return stringResource(ServerProduct.detailsRes(copy, LocalServerKind.current), *args.toTypedArray())
-}
+internal fun detailsText(copy: ErrorCopy): String = stringResource(copy.details)

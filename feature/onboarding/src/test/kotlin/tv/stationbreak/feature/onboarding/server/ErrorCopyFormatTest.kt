@@ -37,9 +37,7 @@ class ErrorCopyFormatTest {
             for ((type, copy) in ErrorCopyTable.entries) {
                 val messageArgs = ErrorCopyTable.messageFormatArgs(errorOf(type), product).toTypedArray()
                 val message = String.format(Locale.ROOT, template(copy.message), *messageArgs)
-                val detailsArgs = ErrorCopyTable.detailsArgs(product).toTypedArray()
-                val detailsRes = ServerProduct.detailsRes(copy, kind)
-                val details = String.format(Locale.ROOT, template(detailsRes), *detailsArgs)
+                val details = template(copy.details)
                 if ('%' in message || '%' in details) unformatted += "${type.simpleName}: $message | $details"
             }
         }
@@ -57,18 +55,16 @@ class ErrorCopyFormatTest {
             val product = templates.getValue(names.getValue(ServerProduct.nameRes(kind)))
             val copy = ErrorCopyTable.copyFor(error)
             val message = ErrorCopyTable.messageFormatArgs(error, product).toTypedArray()
-            val details = ErrorCopyTable.detailsArgs(product).toTypedArray()
-            return String.format(Locale.ROOT, template(copy.message), *message) to
-                String.format(Locale.ROOT, template(ServerProduct.detailsRes(copy, kind)), *details)
+            return String.format(Locale.ROOT, template(copy.message), *message) to template(copy.details)
         }
         val notOne = MediaServerError.NotAMediaServer()
-        val embyMessage = "Something answered, but it doesn’t look like Emby. Check the address and the port."
-        assertEquals(embyMessage to "Not an Emby server", say(ServerKind.Emby, notOne))
-        assertEquals(
-            "Something answered, but it doesn’t look like Jellyfin. Check the address and the port." to
-                "Not a Jellyfin server",
-            say(ServerKind.Jellyfin, notOne),
-        )
+        // Phil's words: neutral, naming neither product, and the same for both servers.
+        val neutral =
+            "Nothing at that address looks like a supported media server. Check the address and the port." to
+                "Server Not Found"
+        assertEquals(neutral, say(ServerKind.Emby, notOne))
+        assertEquals(neutral, say(ServerKind.Jellyfin, notOne))
+        assertEquals("Unable to Authenticate", say(ServerKind.Emby, MediaServerError.HttpUnauthorized()).second)
         assertEquals(
             "This Emby server is version 4.7.14. StationBreak needs 4.8 or newer, so the server needs updating.",
             say(ServerKind.Emby, MediaServerError.UnsupportedVersion(ServerVersion(4, 7, 14), 4, 8)).first,

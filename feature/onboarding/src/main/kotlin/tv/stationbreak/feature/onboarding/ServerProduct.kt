@@ -14,7 +14,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.StateFlow
 import tv.stationbreak.core.domain.ServerKindSelection
 import tv.stationbreak.core.model.ServerKind
-import tv.stationbreak.feature.onboarding.server.ErrorCopy
 import javax.inject.Inject
 
 /**
@@ -32,21 +31,6 @@ internal object ServerProduct {
 
             // Plex has no adapter yet; it reads as Jellyfin until one lands with its own name.
             ServerKind.Jellyfin, ServerKind.Plex -> R.string.server_product_name
-        }
-
-    /**
-     * The details line of [copy] for the server of [kind]: "Not a Jellyfin server", but "Not an Emby server" (the
-     * article follows the name).
-     */
-    @StringRes
-    fun detailsRes(
-        copy: ErrorCopy,
-        kind: ServerKind,
-    ): Int =
-        if (kind == ServerKind.Emby && copy.details == R.string.error_not_jellyfin_details) {
-            R.string.error_not_emby_details
-        } else {
-            copy.details
         }
 }
 

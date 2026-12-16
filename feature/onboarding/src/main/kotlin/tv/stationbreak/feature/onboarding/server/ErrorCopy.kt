@@ -156,9 +156,6 @@ internal object ErrorCopyTable {
             }
         }
 
-    /** The arguments of [ErrorCopy.details]: the product name, for the one that names it. */
-    fun detailsArgs(productName: String): List<Any> = listOf(productName)
-
     /** The arguments of [ErrorCopy.message]: the product name first, then [messageArgs]. */
     fun messageFormatArgs(
         error: MediaServerError,

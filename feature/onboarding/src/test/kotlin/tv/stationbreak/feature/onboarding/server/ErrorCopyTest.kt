@@ -7,10 +7,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.stationbreak.core.domain.MediaServerError
-import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.ServerVersion
 import tv.stationbreak.feature.onboarding.R
-import tv.stationbreak.feature.onboarding.ServerProduct
 
 /** Decision 5: every error gets a plain sentence, a details line and one next step, from one table. */
 class ErrorCopyTest {
@@ -93,12 +91,9 @@ class ErrorCopyTest {
     }
 
     @Test
-    fun theDetailsArticleFollowsTheProduct() {
+    fun theWordsForAnUnknownServerAndAFailedSignInNameNoProduct() {
         val notOne = ErrorCopyTable.copyFor(MediaServerError.NotAMediaServer())
-        assertEquals(R.string.error_not_jellyfin_details, ServerProduct.detailsRes(notOne, ServerKind.Jellyfin))
-        assertEquals(R.string.error_not_emby_details, ServerProduct.detailsRes(notOne, ServerKind.Emby))
-        val other = ErrorCopyTable.copyFor(MediaServerError.Timeout())
-        assertEquals(other.details, ServerProduct.detailsRes(other, ServerKind.Emby))
+        assertEquals(R.string.error_not_jellyfin_details, notOne.details)
     }
 
     @Test
