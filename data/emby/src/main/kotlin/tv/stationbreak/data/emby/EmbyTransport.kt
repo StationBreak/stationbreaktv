@@ -6,7 +6,6 @@ import kotlinx.coroutines.Dispatchers
 import okhttp3.Response
 import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.domain.MediaServer
-import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.ServerAddress
@@ -66,7 +65,10 @@ internal class EmbyTransport(
         address: ServerAddress,
         endpoint: EmbyEndpoint,
         token: AccessToken? = null,
-    ): ServerResult<ByteArray> = execute(address, endpoint, token, "image/*", ::readImage)
+    ): ServerResult<ByteArray> =
+        execute(address, endpoint, token, "image/*") {
+            CredentialedSender.readImage(it, MediaServer.MAX_LOGO_BYTES)
+        }
 
     private suspend fun <T> execute(
         address: ServerAddress,
@@ -91,16 +93,5 @@ internal class EmbyTransport(
                 read = read,
             ),
         )
-    }
-
-    private fun readImage(response: Response): ServerResult<ByteArray> {
-        if (response.body.contentType()?.type != "image") return ServerResult.Failure(MediaServerError.ServerError())
-        val source = response.body.source()
-        source.request(MediaServer.MAX_LOGO_BYTES + 1L)
-        return if (source.buffer.size > MediaServer.MAX_LOGO_BYTES) {
-            ServerResult.Failure(MediaServerError.ServerError())
-        } else {
-            ServerResult.Success(source.buffer.readByteArray())
-        }
     }
 }
