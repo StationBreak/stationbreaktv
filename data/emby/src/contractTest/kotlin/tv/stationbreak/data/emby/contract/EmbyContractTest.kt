@@ -1,28 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.data.emby.contract
 
-import kotlinx.coroutines.runBlocking
-import okhttp3.OkHttpClient
-import org.junit.jupiter.api.Assumptions.assumeTrue
-import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.domain.MediaServerError
-import tv.stationbreak.core.domain.ResolvedServer
 import tv.stationbreak.core.domain.ServerResult
-import tv.stationbreak.core.model.ClientIdentity
 import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.Session
-import tv.stationbreak.core.model.SignInRequest
 import tv.stationbreak.core.model.StoredSession
-import tv.stationbreak.data.emby.EmbyMediaServer
 import tv.stationbreak.data.emby.EmbyProbeChecks
-import tv.stationbreak.data.net.AdapterLog
-import tv.stationbreak.data.net.HttpClientSource
-import tv.stationbreak.data.net.trust.PinRegistry
 import java.util.UUID
-import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -39,49 +26,7 @@ import kotlin.test.assertTrue
  * uses a fresh adapter and device id. Every case that signs in revokes its token at the end.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class EmbyContractTest {
-    private val url = System.getenv("EMBY_CONTRACT_URL").orEmpty()
-    private val user = System.getenv("EMBY_CONTRACT_USER").orEmpty()
-    private val password = System.getenv("EMBY_CONTRACT_PASSWORD").orEmpty()
-    private val identity = ClientIdentity("StationBreak", "Contract test", "0.0.0")
-    private val logged = CopyOnWriteArrayList<String>()
-
-    @BeforeAll
-    fun configured() {
-        val set = url.isNotBlank() && user.isNotBlank() && password.isNotBlank()
-        assumeTrue(set, "EMBY_CONTRACT_* is not set")
-    }
-
-    private fun adapter() =
-        EmbyMediaServer(
-            HttpClientSource { OkHttpClient() },
-            PinRegistry.NONE,
-            identity,
-            DeviceIdProvider { UUID.randomUUID().toString() },
-            AdapterLog { logged += it },
-        )
-
-    private fun <T> call(block: suspend () -> T): T = runBlocking { block() }
-
-    private fun resolve(server: EmbyMediaServer): ResolvedServer =
-        (call { server.discover(url) } as? ServerResult.Success)?.value ?: error("step 'discover' failed")
-
-    private fun signIn(
-        server: EmbyMediaServer,
-        resolved: ResolvedServer,
-        word: String = password,
-    ): ServerResult<Session> = call { server.signIn(SignInRequest(resolved.address, user, word.toCharArray(), null)) }
-
-    private fun <T> withSession(block: (EmbyMediaServer, Session) -> T): T {
-        val server = adapter()
-        val session = (signIn(server, resolve(server)) as? ServerResult.Success)?.value ?: error("step 'signIn' failed")
-        try {
-            return block(server, session)
-        } finally {
-            call { server.revoke(session) }
-        }
-    }
-
+class EmbyContractTest : EmbyContractBase() {
     @Test
     fun theServerIsAnEmbyAtOrAboveTheMinimumVersion() {
         val server = resolve(adapter()).server

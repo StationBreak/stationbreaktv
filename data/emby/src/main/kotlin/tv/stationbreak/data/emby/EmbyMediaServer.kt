@@ -217,26 +217,26 @@ class EmbyMediaServer internal constructor(
         startIndex: Int,
         limit: Int,
         changedSince: Instant?,
-    ) = notYet
+    ) = catalog.collections(session, startIndex, limit, changedSince)
 
     override suspend fun collectionIds(
         session: Session,
         startIndex: Int,
         limit: Int,
-    ) = notYet
+    ) = catalog.collectionIds(session, startIndex, limit)
 
     override suspend fun seasonIds(
         session: Session,
         startIndex: Int,
         limit: Int,
-    ) = notYet
+    ) = catalog.seasonIds(session, startIndex, limit)
 
     override suspend fun collectionMembers(
         session: Session,
         collection: ItemId,
         startIndex: Int,
         limit: Int,
-    ) = notYet
+    ) = catalog.collectionMembers(session, collection, startIndex, limit)
 
     override suspend fun playbackInfo(
         session: Session,
