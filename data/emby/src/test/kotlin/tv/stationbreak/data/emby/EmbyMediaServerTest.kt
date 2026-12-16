@@ -50,9 +50,6 @@ class EmbyMediaServerTest {
 
     private val calls: List<Pair<String, suspend () -> ServerResult<*>>> =
         listOf(
-            "collections" to { emby.collections(session, 0, 1, null) },
-            "collectionIds" to { emby.collectionIds(session, 0, 1) },
-            "collectionMembers" to { emby.collectionMembers(session, item, 0, 1) },
             "playbackInfo" to { emby.playbackInfo(session, item, request) },
             "stopEncoding" to { emby.stopEncoding(session, PlaySessionId("p1")) },
             "userData" to { emby.userData(session, item) },

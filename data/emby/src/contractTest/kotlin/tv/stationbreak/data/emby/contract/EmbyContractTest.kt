@@ -134,6 +134,18 @@ class EmbyContractTest {
         }
 
     @Test
+    fun boxSetsAndSeasonsListWithoutError() {
+        withSession { server, session ->
+            val sets = call { server.collections(session, 0, PAGE, null) }
+            assertIs<ServerResult.Success<*>>(sets, "step 'collections'")
+            assertTrue((sets as ServerResult.Success).value.totalCount != null, "first page total")
+            assertIs<ServerResult.Success<*>>(call { server.collectionIds(session, 0, PAGE) }, "step 'collectionIds'")
+            val seasons = call { server.seasonIds(session, 0, PAGE) }
+            assertIs<ServerResult.Success<*>>(seasons, "step 'seasonIds'")
+        }
+    }
+
+    @Test
     fun nothingButOutcomesReachesTheAdapterLog() =
         withSession { _, _ ->
             val text = logged.joinToString("\n")
