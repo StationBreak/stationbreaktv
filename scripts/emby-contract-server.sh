@@ -5,7 +5,7 @@
 # run, one ffmpeg-generated clip as the only media, no Emby Connect and no Premiere key, port 8096 on loopback only.
 # The image is pulled from Docker Hub at the pinned digest and is never cached, mirrored or uploaded.
 #
-# Usage: bash emby-contract-server.sh <image-reference>
+# Usage: bash scripts/emby-contract-server.sh <image-reference>
 # With GITHUB_ENV set it exports EMBY_CONTRACT_URL, EMBY_CONTRACT_USER and EMBY_CONTRACT_PASSWORD (a password made for
 # this run and masked in the log). Tear the container down afterwards with `docker rm -f emby-contract`.
 set -euo pipefail
@@ -15,6 +15,10 @@ if [ "$#" -ne 1 ]; then
   exit 1
 fi
 image="$1"
+if ! command -v ffmpeg > /dev/null; then
+  echo "::error::ffmpeg is needed to make the test clip"
+  exit 1
+fi
 base="http://127.0.0.1:8096"
 work="$(mktemp -d)"
 user="contract"

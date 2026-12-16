@@ -186,7 +186,7 @@ in the same pull request. The Caddy image in
 request body or reads a container log.
 
 The `emby-contract` job in the same workflow runs `:data:emby:contractTest --tests '*EmbyContractTest'` (probe, sign-in,
-library paging, the adapter log) against a throwaway Emby server it starts from `.github/scripts/emby-contract-server.sh`
+library paging, the adapter log) against a throwaway Emby server it starts from `scripts/emby-contract-server.sh`
 (#1355). Phil approved it on 10 Dec 2026, accepting the licence risk under these rules, which the job and script keep:
 the official `emby/embyserver` image is pulled from Docker Hub at a pinned version and digest (the matrix holds the
 current stable and beta lines; resolve a tag with `docker buildx imagetools inspect emby/embyserver:<tag>`); it is never
@@ -194,7 +194,7 @@ cached, mirrored or uploaded as an artifact; each run starts from a fresh config
 no Emby Connect and no Premiere key; port 8096 is bound to loopback and the container is removed in a step that always
 runs; Emby is named only as a compatibility reference. Emby's terms (16 Aug 2026) grant a personal, non-commercial,
 non-transferable licence and forbid copying the software, and the 2016 download terms accept telemetry sent to Emby. The
-rest of the Emby contract suite (episodes, collections, details) needs the hosted demo server's larger library and runs
+other Emby contract classes (playback, collections, details) need the hosted demo server's episodes and collections and run
 by hand with `EMBY_CONTRACT_URL`, `EMBY_CONTRACT_USER` and `EMBY_CONTRACT_PASSWORD`. The same ADR-0012 reason that keeps
 the Jellyfin job off the required-check list applies to this one: a path filter makes the check absent on other pull
 requests, and a digest in the check name goes stale on every pin bump.

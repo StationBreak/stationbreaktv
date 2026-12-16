@@ -108,7 +108,7 @@ jobs:
   #   3. Every run starts from a fresh config with one ffmpeg-generated clip, and uses no Emby Connect and no Premiere key.
   #   4. Port 8096 is bound to loopback only, and the container is removed in a step that always runs.
   #   5. Emby is named only as a compatibility reference.
-  # `.github/scripts/emby-contract-server.sh` starts the server. To add or drop a version, change one line of the
+  # `scripts/emby-contract-server.sh` starts the server. To add or drop a version, change one line of the
   # matrix. Resolve a tag to its digest with `docker buildx imagetools inspect emby/embyserver:<tag>` (the `Digest:` line).
   emby-contract:
     if: ${{ github.event_name != 'schedule' && github.event.pull_request.draft != true }}
@@ -150,19 +150,22 @@ jobs:
           key: gradle-build-v2-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: gradle-build-v2-${{ runner.os }}-
 
+      # ffmpeg makes the clip the server scans. Installed only when the runner image lacks it.
       - name: Start the server
         run: |
+          command -v ffmpeg > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg; }
           echo "Emby ${MATRIX_TAG} = ${EMBY_IMAGE}"
-          bash .github/scripts/emby-contract-server.sh "${EMBY_IMAGE}"
+          bash scripts/emby-contract-server.sh "${EMBY_IMAGE}"
 
-      # The suite's messages carry a step name only, never a request body. Only this class runs here: the rest of the
-      # contract suite needs the larger library of the hosted demo server (episodes, collections).
+      # The suite's messages carry a step name only, never a request body. Only EmbyContractTest runs here (probe,
+      # sign-in, library paging, the adapter log): the other classes need episodes and collections, which only the
+      # hosted demo server has.
       - name: Contract tests
         run: ./gradlew :data:emby:contractTest --tests '*EmbyContractTest'
 
       - name: Remove the server
         if: ${{ always() }}
-        run: docker rm -f emby-contract
+        run: docker rm -f emby-contract || true
 
   jellyfin-contract-latest:
     if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
