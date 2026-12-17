@@ -14,12 +14,21 @@ earliest pass 2026-11-25). Phase 3 and 4 prerequisites for the free Fire App Sto
 under #752. Phase 5 is unchanged.
 
 **Update (2026-12-09):** V1, the free Fire App Store listing, was **submitted to the Amazon Appstore on 2026-12-09**
-and is awaiting Amazon's review and approval. It is not live yet. **Next:** wait for Amazon's review result and
-respond to any rejection. After that comes the post-v1 work: the Pro tier ($20 lifetime), the post-v1 issues
+and is awaiting Amazon's review and approval. It is not live yet.
+[#1296](https://github.com/StationBreak/stationbreaktv/issues/1296) has already been built (PR #1313).
+
+**Update (2026-12-17):** The submitted v1 build already includes Pro at $20 lifetime (F4.5,
+[#36](https://github.com/StationBreak/stationbreaktv/issues/36); owner, 2026-12-14).
+**Next Amazon Appstore update (Fire TV):** Emby and Plex server support (F5.6, F5.7), beyond Jellyfin-only.
+**Vega OS and Roku ports:** v1 parity (Jellyfin only, no major upgrades), targeting beta by the end of 2026
+(owner, 2026-12-17). **Google Play (Android TV / Google TV):** follows once Emby and Plex land, under
+[#34](https://github.com/StationBreak/stationbreaktv/issues/34).
+[#1457](https://github.com/StationBreak/stationbreaktv/issues/1457) is the closed-beta build with Pro hidden;
+[#1458](https://github.com/StationBreak/stationbreaktv/issues/1458) is the Play Billing Pro launch.
+This replaces the 2026-12-09 next list (Pro, then
 [#991](https://github.com/StationBreak/stationbreaktv/issues/991) and
-[#301](https://github.com/StationBreak/stationbreaktv/issues/301), and the Vega and Roku ports.
-[#1296](https://github.com/StationBreak/stationbreaktv/issues/1296) has already been built (PR #1313). A possible
-Google Play / Android TV release is a future item.
+[#301](https://github.com/StationBreak/stationbreaktv/issues/301), then the ports, with Google Play only as a
+possible later item).
 
 ## Design principles
 
@@ -50,7 +59,7 @@ Phase 3  Polish ──────────► Gate: 5–10 outside testers s
    │
 Phase 4  Public release ──► Gate (proposed): V1 = free Fire App Store listing
    │
-Phase 5  Expansion ───────► Re-plan
+Phase 5  Expansion ───────► Post-v1 sequence set 2026-12-17
 ```
 
 ## Phase 0 — Foundations
@@ -158,23 +167,31 @@ App Store**. Work is tracked in [#752](https://github.com/StationBreak/stationbr
 public-domain or Creative Commons content, with each item's source logged; it has at least 6 channels; and it is the
 source of every listing, site and social screenshot. Next is the branded site at stationbreak.tv
 ([#935](https://github.com/StationBreak/stationbreaktv/issues/935), F4.6a; its Look web pack is approved). Then the
-release pipeline (#32), listing (#33), art (#572) and brand (#118). The GPL exception text (#745) is no longer a listing requirement (owner, 2026-11-23): it gates the first outside contribution. Pro (F4.5, #36) is
-the first update after the listing, not part of V1. Google Play (F4.3, #34), GitHub Releases (F4.4, #35) and the docs
-site (F4.6, #37, priority Should) follow the listing and are not needed for it.
+release pipeline (#32), listing (#33), art (#572) and brand (#118). The GPL exception text (#745) is no longer a listing requirement (owner, 2026-11-23): it gates the first outside contribution. Pro (F4.5, #36) was
+scoped as the first update after the listing, not part of V1. The build submitted on 2026-12-09 includes Pro at
+$20 lifetime (owner, 2026-12-14). GitHub Releases (F4.4, #35) and the docs site (F4.6, #37, priority Should)
+follow the listing and are not needed for it. Google Play (F4.3, #34) follows once Emby and Plex land and is
+not needed for the Fire listing.
 
 **Update (2026-12-09):** V1 was submitted to the Amazon Appstore on 2026-12-09 and is awaiting review and approval;
 it is not live yet.
 
-F4.1 Release pipeline → F4.2 Amazon listing (V1) → (F4.3, F4.4 in parallel, after the listing) · F4.5 Pro unlock
-(first update after the listing; needs Q-BIZ answers early; store billing integration and review take time) ·
-F4.6a Branded site (V1) · F4.6 Docs site (after the listing).
+**Update (2026-12-17):** Pro at $20 lifetime is in that submitted build. Google Play (F4.3) waits for the Emby
+and Plex Fire TV update.
+
+F4.1 Release pipeline → F4.2 Amazon listing (V1; includes Pro, F4.5 / #36, at $20 lifetime) · F4.4 GitHub
+Releases (after the listing) · F4.6a Branded site (V1) · F4.6 Docs site (after the listing). F4.3 Google Play
+follows the Emby and Plex Fire TV update.
 
 ## Phase 5 — Expansion
 
 F5.1 Import/export (deferred; needs a hosting/storage decision) → F5.2 Sync server → F5.3 XMLTV → F5.4 Roku → F5.5 Apple TV.
-F5.6 Emby and F5.7 Plex can slot in anywhere after F5.1; they only need a new `MediaServer` implementation.
+F5.6 Emby and F5.7 Plex only need a new `MediaServer` implementation.
 
-**Status: unchanged; re-plan after Phase 4.** [ADR-0026](adr/0026-studio-fold-2.md) (studio fold 2) is accepted
+**Update (2026-12-17):** The next Fire TV Appstore update is Emby and Plex (F5.6, F5.7). The Vega OS port and the
+Roku port (F5.4) push for v1 parity: Jellyfin only, no major upgrades, targeting beta by the end of 2026.
+
+**Status: post-v1 sequence set 2026-12-17.** [ADR-0026](adr/0026-studio-fold-2.md) (studio fold 2) is accepted
 but not built; it is rules-format work that the Roku port (F5.4) shares. The kid hold
 ([ADR-0019](adr/0019-kid-hold.md)) and grown-up hold ([ADR-0020](adr/0020-grown-up-hold.md)) already cover part
 of F5.8; a PIN and per-profile channel sets stay deferred.
