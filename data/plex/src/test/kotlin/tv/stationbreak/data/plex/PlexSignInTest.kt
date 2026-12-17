@@ -11,7 +11,9 @@ import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.QuickConnectState
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
+import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.SecretAccess
+import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.Session
@@ -163,6 +165,22 @@ class PlexSignInTest {
                     .url.encodedPath,
             )
             assertEquals(userToken, tv.log.single().headers["X-Plex-Token"])
+        }
+
+    @Test
+    fun resumeKeepsTheStoredUserServerAndAddressAndChecksTheTokenAtTheUserPath() =
+        runBlocking {
+            tv.reply = { json("{}") }
+            val chosen = ServerAddress(Scheme.Https, "chosen.example.net", 32400)
+            val token = AccessToken(userToken)
+            val stored = StoredSession(UserId("u-1"), token, ServerId("machine-1"), chosen, null, ServerKind.Plex)
+
+            val session = assertIs<Session>(assertIs<ServerResult.Success<*>>(server().resume(stored)).value)
+
+            assertEquals(UserId("u-1"), session.userId)
+            assertEquals(ServerId("machine-1"), session.server.id)
+            assertEquals(chosen, session.address)
+            assertEquals(listOf("/api/v2/user"), tv.log.map { it.url.encodedPath })
         }
 
     @Test
