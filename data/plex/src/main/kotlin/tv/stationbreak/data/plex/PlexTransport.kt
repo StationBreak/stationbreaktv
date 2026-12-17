@@ -34,6 +34,9 @@ internal class PlexEndpoint(
                 listOf("api", "v2", "resources"),
                 listOf("includeHttps" to "1", "includeRelay" to "1", "includeIPv6" to "1"),
             )
+
+        /** The server's library sections (ADR-0036 section 4). */
+        fun sections() = PlexEndpoint("GET", listOf("library", "sections"))
     }
 }
 
@@ -44,10 +47,11 @@ internal val PLEX_TV = ServerAddress(Scheme.Https, "plex.tv", 443)
 internal val CLIENTS_PLEX_TV = ServerAddress(Scheme.Https, "clients.plex.tv", 443)
 
 /**
- * Sends one request to plex.tv and reads the answer as JSON text over data:net's [CredentialedSender]. The client id is
- * the install's one [DeviceIdProvider] id (global, kept when signed out); the token rides on the request's tag and
- * ends up in the `X-Plex-Token` header only. Production builds it with [https]; the constructor does not check the
- * scheme, so same-module tests can point it at a loopback MockWebServer.
+ * Sends one request to its one address (plex.tv, clients.plex.tv or a chosen server) and reads the answer as JSON
+ * text over data:net's [CredentialedSender]. The client id is the install's one [DeviceIdProvider] id (global, kept
+ * when signed out); the token rides on the request's tag and ends up in the `X-Plex-Token` header only. Production
+ * builds it with [https]; the constructor does not check the scheme, so same-module tests can point it at a loopback
+ * MockWebServer.
  */
 internal class PlexTransport(
     clients: ClientFactory,
