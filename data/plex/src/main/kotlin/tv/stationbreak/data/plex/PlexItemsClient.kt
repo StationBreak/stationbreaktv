@@ -7,6 +7,7 @@ import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.ItemIdPage
 import tv.stationbreak.core.model.ItemKind
+import tv.stationbreak.core.model.ItemPage
 import tv.stationbreak.core.model.Library
 import tv.stationbreak.core.model.LibraryItemsPage
 import tv.stationbreak.core.model.LibraryKind
@@ -15,8 +16,8 @@ import tv.stationbreak.core.model.SeriesPage
 import kotlin.time.Instant
 
 /**
- * The cache reads of the port (`libraryItems`, `libraryItemIds`, `librarySeries`, `librarySeriesIds` and `seriesById`)
- * over a [transport] bound to the chosen server (ADR-0036 sections 4 and 5), with the server token.
+ * The reads of the port (`items`, `libraryItems`, `libraryItemIds`, `librarySeries`, `librarySeriesIds` and
+ * `seriesById`) over a [transport] bound to the chosen server (ADR-0036 sections 4 and 5), with the server token.
  *
  * Verified on the demo server (#1505): `sort=titleSort`, the numeric `type` ids (movie 1, show 2, season 3, episode 4)
  * and `updatedAt>=` (epoch seconds). **Not verified:** whether equal `titleSort` values keep one order across pages.
@@ -30,6 +31,35 @@ internal class PlexItemsClient(
     private val transport: PlexTransport,
     private val listing: PlexListing = PlexListing(transport),
 ) {
+    /**
+     * One page of the section's own children (movies, or shows: no type filter), with the section's total on every
+     * page. A library of another kind has none of these: no call, an empty page.
+     */
+    suspend fun items(
+        token: AccessToken,
+        library: Library,
+        startIndex: Int,
+        limit: Int,
+    ): ServerResult<ItemPage> {
+        checkPage(startIndex, limit)
+        if (itemType(library) == null) return ServerResult.Success(ItemPage(0, startIndex, emptyList()))
+        val slice = PlexSlice(library.id, null, startIndex, limit, unfiltered = true)
+        val window = listing.window(token, slice, wantTotal = true)
+        return when (window) {
+            is ServerResult.Failure -> {
+                window
+            }
+
+            is ServerResult.Success -> {
+                val items =
+                    window.value.entries
+                        .mapNotNull(PlexItems::mediaItem)
+                        .distinctBy { it.id }
+                ServerResult.Success(ItemPage(checkNotNull(window.value.total), startIndex, items))
+            }
+        }
+    }
+
     suspend fun libraryItems(
         token: AccessToken,
         library: Library,

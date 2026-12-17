@@ -43,14 +43,15 @@ internal class PlexEndpoint(
         fun sections() = PlexEndpoint("GET", listOf("library", "sections"))
 
         /**
-         * One window of a section's items of numeric [type] (movie 1, show 2, season 3, episode 4), sorted by
-         * `titleSort` (the only sort argument the demo server accepts; a `ratingKey` sort is a 500, so there is no
-         * tiebreaker to ask for). [size] 0 returns the total only. [changedSince] is `updatedAt>=<epoch seconds>`: the
-         * query name is `updatedAt>`, as the filter operator rides in the name.
+         * One window of a section's items of numeric [type] (movie 1, show 2, season 3, episode 4; null for no
+         * filter), sorted by `titleSort` (the only sort argument the demo server accepts; a `ratingKey` sort
+         * is a 500, so there is no tiebreaker to ask for). [size] 0 returns the total only. [changedSince] is
+         * `updatedAt>=<epoch seconds>`: the query name is `updatedAt>`, as the filter operator rides in the
+         * name.
          */
         fun items(
             section: ItemId,
-            type: Int,
+            type: Int?,
             start: Int,
             size: Int,
             changedSince: Instant? = null,
@@ -58,7 +59,7 @@ internal class PlexEndpoint(
             "GET",
             listOf("library", "sections", section.value, "all"),
             listOfNotNull(
-                "type" to type.toString(),
+                type?.let { "type" to it.toString() },
                 "sort" to "titleSort",
                 changedSince?.let { "updatedAt>" to it.epochSeconds.toString() },
             ),

@@ -11,11 +11,12 @@ import kotlin.time.Instant
 /** One window to read: a [section]'s items of a numeric [type], from [startIndex], at most [limit]. */
 internal data class PlexSlice(
     val section: ItemId,
-    /** A numeric Plex type, or null for a section that has none of these items. */
+    /** A numeric Plex type; null is no filter when [unfiltered], else a section that has none of these items. */
     val type: Int?,
     val startIndex: Int,
     val limit: Int,
     val changedSince: Instant? = null,
+    val unfiltered: Boolean = false,
 )
 
 /**
@@ -37,7 +38,9 @@ internal class PlexListing(
         val startIndex = slice.startIndex
         val limit = slice.limit
         val needTotal = wantTotal ?: (startIndex == 0)
-        if (type == null) return ServerResult.Success(PlexWindow(0.takeIf { needTotal }, emptyList()))
+        if (type == null && !slice.unfiltered) {
+            return ServerResult.Success(PlexWindow(0.takeIf { needTotal }, emptyList()))
+        }
         val endpoint = PlexEndpoint.items(slice.section, type, startIndex, limit, slice.changedSince)
         return when (val answer = transport.send(endpoint, token)) {
             is ServerResult.Failure -> {
