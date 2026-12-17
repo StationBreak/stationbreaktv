@@ -49,8 +49,9 @@ internal class EmbyAuthenticator(
     override fun canCarry(token: AccessToken): Boolean = EmbyTokens.isHeaderSafe(token)
 
     /**
-     * Validates the stored token with an authenticated `GET /emby/Users/{id}` (UNVERIFIED: Emby has no `Users/Me`
-     * in the docs, and this path answers for the signed-in user's own id).
+     * Validates the stored token with an authenticated `GET /emby/Users/{id}` (Emby has no `Users/Me`
+     * in the docs; this path answers for the signed-in user's own id, verified on Emby 4.10.3 and 4.11.0 by the
+     * contract suite).
      */
     override suspend fun profile(
         session: Session,
