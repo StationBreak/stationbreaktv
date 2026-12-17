@@ -1,8 +1,8 @@
 # ADR-0036: Plex adapter behind the `MediaServer` port
 
-- **Status:** Proposed 2026-12-15
+- **Status:** Accepted 2026-12-16
 - **Date:** 2026-12-15
-- **Decided by:** Phil Critchfield (to confirm; the calls marked "default" are reversible)
+- **Decided by:** Phil Critchfield (accepted 2026-12-16; the calls marked "default" are reversible)
 - **Issue:** [#44](https://github.com/StationBreak/stationbreaktv/issues/44) (F5.7)
 - **Builds on:** [ADR-0005](0005-jellyfin-client.md) (the port, one pinned OkHttp client), [ADR-0028](0028-rating-tiers.md)
   (rating map and tiers), the Emby adapter (#43, `:data:emby`, `:data:net`)
@@ -18,7 +18,8 @@ Plex's reference is [developer.plex.tv/pms](https://developer.plex.tv/pms/) (Ple
 "Authenticating with Plex" and "Talking to PMS" sections) and the Plex staff post
 [Authenticating with Plex](https://forums.plex.tv/t/authenticating-with-plex/609370). No call here comes from memory or
 from a third-party library. Every endpoint below was read in those two pages on 2026-12-15, or is marked **to verify
-on a real server** and is not built until it is. The pages are documentation, not a record of a real server's answers.
+on a real server** and is not built until it is. Two calls (stop transcode, unscrobble) are not in the pages and were observed
+on a real server (#1505). The pages are documentation, not a record of a real server's answers.
 
 ## Decision
 
@@ -34,11 +35,11 @@ with the app's settings.
 `quickConnect` flow (`CodeIssued`, `Waiting`, `SignedIn`, `Expired`, `Denied`). `signIn` with a password returns a typed
 "not supported on Plex" error, and the Kids PIN recovery that needs a server password is off, as on Emby.
 - Create a PIN: `POST https://plex.tv/api/v2/pins` with `X-Plex-Client-Identifier` and `X-Plex-Product`. The answer's
-  `id` and `code` are kept. A TV has no browser, so the **4-digit** PIN (the docs' term, no `strong=true`) is shown on screen and the
+  `id` and `code` are kept. A TV has no browser, so the **4-character** PIN (the docs call it 4-digit; a real server's was letters; no `strong=true`) is shown on screen and the
   user enters it at `https://plex.tv/link/` on a phone (the docs give `https://plex.tv/link/?pin=<code>` for such PINs) (the docs: "For 4-digit pins, you need to use the link
   page"). The `strong=true` PIN is for apps that open `https://app.plex.tv/auth#?clientID=...&code=...`; we do not use it.
 - Poll `GET https://plex.tv/api/v2/pins/<id>` about once a second (the docs' polling rate). A non-null `authToken` is
-  the user token. The client-side limit is the port's 5 minutes; PIN lifetime is not documented, so `Expired` also
+  the user token. The client-side limit is the port's 5 minutes; a PIN lives 900 seconds (`expiresIn`, seen on a real server, #1505), so the 5-minute limit fires first and `Expired` also
   covers a poll that says the PIN is gone (**to verify**).
 - Check the stored **user** token with `GET https://plex.tv/api/v2/user`: 200 valid, 401 invalid, anything else (or no network)
   is not "invalid" and must not discard the token. This is `resume`.
@@ -49,7 +50,8 @@ with the app's settings.
 
 **3. Server discovery.** After sign-in, `GET https://clients.plex.tv/api/v2/resources?includeHttps=1&includeRelay=1&includeIPv6=1`
 (with `X-Plex-Token`) lists the account's servers: each with its own `accessToken` and a list of connections. The adapter
-keeps only entries that are servers. `discover(input)` for Plex means "the account's servers" (no typed address in the
+keeps only entries that are servers. A real server's answer (#1505) lists the server with `provides: server`, `owned`, its own
+`accessToken`, and connections: one public https (port 443, neither local nor relay) and two local `*.plex.direct` https. `discover(input)` for Plex means "the account's servers" (no typed address in the
 normal case); typing an address stays possible for a server reached directly, probed by `GET /identity`
 (`machineIdentifier`, `version`, no auth). The server ID of `ServerInfo` is `machineIdentifier`.
 - Connection choice follows the docs: prefer connections marked local, then remote, and `relay` only as a last resort
@@ -81,7 +83,8 @@ numeric type ids). `existingLibraryIds` lists sections and intersects. A `change
 
 **5. Metadata mapped to `MediaItem`.** `ratingKey` is `ItemId`; `title`, `duration` (ms), `year`,
 `originallyAvailableAt`, `addedAt` (epoch seconds), `Genre[].tag`, `Label[].tag` (our tags), `Studio` (a string) and
-`Guid[].id` (provider ids such as `tmdb://`, `imdb://`, `tvdb://`, cleaned by the existing provider-id rule). An episode
+`Guid[].id` (provider ids such as `tmdb://`, `imdb://`, `tvdb://`, cleaned by the existing provider-id rule). List answers (`/library/sections/{id}/all`) carry no `Guid` and no `Label`:
+`Guid` appears only on `/library/metadata/{id}?includeGuids=1` (seen on a real server, #1505). An episode
 carries `grandparentRatingKey` (series), `parentRatingKey` (season), `parentIndex` and `index`. Every field optional; a
 missing one never fails a page. Text is untrusted and goes through the same cleaning as the other adapters.
 
@@ -98,24 +101,26 @@ we do not read it as a StationBreak band.
 **7. Playback: direct play, direct stream, transcode.** Ask the server with
 `GET /{transcodeType}/:/transcode/universal/decision` (`transcodeType` is `video`), passing the documented `path=/library/metadata/{ratingKey}`,
 `mediaIndex`, `partIndex`, `protocol`, `directPlay`, `directStream`, `directStreamAudio`, `videoBitrate`,
-`videoResolution`, `subtitles` and `transcodeSessionId`, plus the client headers. The
+`videoResolution`, `subtitles` and `transcodeSessionId`, plus the client headers. The call answers 400 without `X-Plex-Platform` (seen on a real server, #1505), so send it. The
 answer carries `directPlayDecisionCode` / `generalDecisionCode` and text, and the `Metadata` with `Media` and `Part`
 (the file path is dropped, R2). From it: direct play maps to `supportsDirectPlay`, the stored file at the part `key`
 (`/library/parts/{id}/file.{ext}`); a transcode maps to the documented `…/transcode/universal/start.m3u8` (HLS) URL. `forceTranscode`
 sets `directPlay=0&directStream=0`. Stream indexes map to Plex's stream ids, chosen with the documented
 `PUT /library/parts/{partId}?audioStreamID=&subtitleStreamID=` (0 means no subtitles); sidecar text subtitles are fetched
 from the stream `key` and burn-in uses the `subtitles` argument (**to verify** its values on a real server).
-`stopEncoding` ends the transcode session by its `transcodeSessionId` (**to verify** the stop call: the docs list
-`/transcode/sessions` but not a stop path). URLs
+`stopEncoding` ends the transcode session with `GET /video/:/transcode/universal/stop?session=<transcodeSessionId>`: it works
+on a real server (200, the session leaves `/transcode/sessions`, #1505) but is not in developer.plex.tv/pms, so it is an observed, undocumented call. URLs
 never carry a credential: the token rides in the header of the shared call factory (`KindRoutedMediaCalls`), as with
 Emby; the player's data source already uses that factory (ADR-0016), so no URL carries it. Only HTTPS or the user's explicitly acknowledged cleartext address is used.
 
 **8. Progress and watched state.** `reportStart` / `reportProgress` / `reportStopped` all call `PUT|GET /:/timeline` with
 `ratingKey`, `key`, `state` (`playing`, `paused`, `buffering`, `stopped`), `time` and `duration` in ms. The docs require a
 call on every state change and otherwise at a regular interval (generally every 10 seconds on a LAN or WAN), so the
-existing report cadence is kept at or under 10 s. A stop sends `state=stopped` at the final position, which stores the
-resume point. `markPlayed` is `PUT /:/scrobble` with `identifier=com.plexapp.plugins.library` and `key=<ratingKey>`
-(the docs' own words: it sets the state only, with no view history). `userData` reads `viewOffset`, `viewCount` and
+existing report cadence is kept at or under 10 s. The first call of a play session answers `playbackState: "ignore"` and stores nothing; later calls store `viewOffset`
+(seen on a real server, #1505), so `reportStart` alone does not store a position. A stop sends `state=stopped` at the
+final position, which stores the resume point and `lastViewedAt`. `markPlayed` is `PUT /:/scrobble` with `identifier=com.plexapp.plugins.library` and `key=<ratingKey>`
+(the docs' own words: it sets the state only, with no view history). `PUT /:/unscrobble` (same query) clears it; it works on a real
+server (#1505) but is not in the docs. `userData` reads `viewOffset`, `viewCount` and
 `lastViewedAt` from the item. Plex marks an item watched itself near the end; we do not scrobble on top of it.
 
 **9. Off by default.** `BuildConfig.PLEX_ENABLED`, off, behind `-Pstationbreak.plex=true`, debug only, and stripped from
@@ -123,8 +128,8 @@ resume point. `markPlayed` is `PUT /:/scrobble` with `identifier=com.plexapp.plu
 owner's Plex server, and only then is the switch turned on by the owner.
 
 **10. Tests.** Fixtures are copied or derived from the documented samples and are labelled as doc-derived until a real
-server's answers replace them. Real-server answers go on a record issue, as #1347 did for Emby. No real plex.tv account
-or server is used until the owner provides one.
+server's answers replace them. Real-server answers go on a record issue, as #1347 did for Emby. The owner's server was used once for the
+record #1505; tests never use a real server or plex.tv account.
 
 ## Consequences
 
