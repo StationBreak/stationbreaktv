@@ -60,7 +60,7 @@ internal interface MediaServerModule {
         fun mediaServer(
             adapter: JellyfinMediaServer,
             emby: Optional<EmbyAdapters>,
-            plex: PlexServerFactory,
+            plex: Optional<PlexAdapters>,
             selection: ServerKindSelection,
         ): MediaServer =
             MediaServerRouter(
@@ -69,7 +69,7 @@ internal interface MediaServerModule {
                     embyEnabled = BuildConfig.EMBY_ENABLED,
                     emby = { emby.get().server() },
                     plexEnabled = BuildConfig.PLEX_ENABLED,
-                    plex = { plex.create() },
+                    plex = { plex.get().server() },
                 ),
                 selection,
                 // Plex has no kind detection yet: the Plex flag alone does not turn it on (#1493 and later).

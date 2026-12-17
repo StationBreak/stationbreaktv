@@ -28,13 +28,14 @@ class MediaDataSourceWiringTest {
     private val identity = ClientIdentity("StationBreak", "TV", "0.0.1")
     private val server = JellyfinMediaServer(OkHttpClient(), identity, DeviceIdProvider { "d" }, AdapterLog.NONE)
 
-    // No Emby adapters, as in every build but debug.
+    // No Emby or Plex adapters, as in every build but debug.
     private val noEmby = Optional.empty<EmbyAdapters>()
+    private val noPlex = Optional.empty<PlexAdapters>()
 
     @Test
     fun theMediaDataSourceIsAnOkHttpSourceOverTheMediaCallFactory() {
         val sessions = SessionRepository(InMemorySecretStore(), server)
-        val factory = PlayerModule.mediaDataSource(server, noEmby, { OkHttpClient() }, sessions)
+        val factory = PlayerModule.mediaDataSource(server, noEmby, noPlex, sessions)
 
         assertEquals(OkHttpDataSource.Factory::class.java, factory.javaClass)
         val field = OkHttpDataSource.Factory::class.java.declaredFields.single { it.type == Call.Factory::class.java }

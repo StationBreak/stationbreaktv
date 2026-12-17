@@ -21,11 +21,8 @@ import tv.stationbreak.core.playback.WarmConfig
 import tv.stationbreak.core.playback.WarmSwitches
 import tv.stationbreak.core.ui.VolumeLevellings
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
-import tv.stationbreak.data.net.BaseHttpClient
-import tv.stationbreak.data.net.HttpClientSource
 import tv.stationbreak.data.net.KindRoutedMediaCalls
 import tv.stationbreak.data.net.MediaClientSource
-import tv.stationbreak.data.plex.PlexMediaClient
 import java.util.Optional
 import javax.inject.Singleton
 
@@ -41,11 +38,10 @@ internal object PlayerModule {
     /**
      * The player's media client: one call factory that sends each request through the adapter for the current
      * session's server kind ([KindRoutedMediaCalls]). Only Jellyfin is registered (Emby and Plex too with their spike
-     * flags, #43, #1492),
-     * so a session of any other kind,
-     * or none, is sent without credentials. [SessionRepository.current] is asked for every request. The Jellyfin
-     * client reads the device ID with `runBlocking` on its first call, which is Media3's loader thread, never the main
-     * thread. Not a binding: the only way to a client that carries the session token is [mediaDataSource].
+     * flags, #43, #1492), so a session of any other kind, or none, is sent without credentials.
+     * [SessionRepository.current] is asked for every request. The Jellyfin client reads the device ID with
+     * `runBlocking` on its first call, which is Media3's loader thread, never the main thread. Not a binding: the
+     * only way to a client that carries the session token is [mediaDataSource].
      */
     internal fun mediaCalls(
         server: JellyfinMediaServer,
@@ -71,11 +67,11 @@ internal object PlayerModule {
     fun mediaDataSource(
         server: JellyfinMediaServer,
         emby: Optional<EmbyAdapters>,
-        @BaseHttpClient base: HttpClientSource,
+        plex: Optional<PlexAdapters>,
         sessions: SessionRepository,
     ): DataSource.Factory =
         OkHttpDataSource.Factory(
-            mediaCalls(server, { emby.get().mediaClient() }, { PlexMediaClient(base) }, sessions),
+            mediaCalls(server, { emby.get().mediaClient() }, { plex.get().mediaClient() }, sessions),
         )
 
     /**

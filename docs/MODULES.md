@@ -665,7 +665,7 @@ Also allowed (not drawn above):
 - `data:emby` → `core:domain`, `core:model` and `data:net`, and nothing else: not the Jellyfin SDK, not `data:jellyfin`. Only `app`
   depends on it, and wires it behind the default-off `stationbreak.emby` flag (`BuildConfig.EMBY_ENABLED`, debug builds only).
 - `data:plex` → `core:domain`, `core:model` and `data:net`, and nothing else: not the Jellyfin SDK, not another adapter. Only `app`
-  depends on it, and wires it behind the default-off `stationbreak.plex` flag (`BuildConfig.PLEX_ENABLED`, debug builds only).
+  depends on it, and wires it behind the default-off `stationbreak.plex` flag (`BuildConfig.PLEX_ENABLED`, debug builds only), as a `debugImplementation`, so a release dex holds no Plex class (checked after the release build, #1504).
 - `core:domain` and `core:engine` → `core:model` directly.
 - `core:testing` → `core:model` and `core:rules`, to build fixtures and golden vectors.
 - `data:library`'s tests → `core:scheduler`, **test source sets only**, so the edit-cutoff property test can build real days from
