@@ -206,7 +206,7 @@ class PlexDiscoveryTest {
         }
 
     @Test
-    fun aWinningProbeAtIndexNCostsNPlusOne() =
+    fun aWinnerAtZeroBasedIndexTwoCostsThreeProbes() =
         runBlocking {
             plexTv.reply = { json(twoServers(first = 6, second = 30)) }
             val tried = mutableListOf<String>()
