@@ -610,6 +610,89 @@ class SetupMainTest(unittest.TestCase):
             adb.assert_not_called()
 
 
+class PickTest(unittest.TestCase):
+    ITEM = "a2f4c29b24663039c72e1a55cde78bad"
+
+    def test_theCommandCarriesOnlyIntegers(self):
+        cmd = run.pick_command("SER", 7, 40)
+        self.assertEqual(cmd[:4], ["adb", "-s", "SER", "shell"])
+        self.assertIn("pick", cmd)
+        self.assertEqual(cmd[-6:], ["--el", "seed", "7", "--ei", "sample", "40"])
+        for bad in ((1, 0), (1, run.MAX_SAMPLE + 1), ("1", 5), (1, "5"), (True, 5)):
+            with self.assertRaises(ValueError):
+                run.pick_command("SER", *bad)
+
+    def test_anItemLineBecomesAnEntryAndADefaultAudioIsLeftOut(self):
+        self.assertEqual(
+            run.parse_pick_line(f"I/SBPLAY( 1): PICK {self.ITEM} 7586662 4 -1"),
+            ("item", {"id": self.ITEM, "runtimeMs": 7586662, "audio": 4, "subtitle": -1}),
+        )
+        self.assertEqual(
+            run.parse_pick_line(f"PICK {self.ITEM} 5973509 - 0"),
+            ("item", {"id": self.ITEM, "runtimeMs": 5973509, "subtitle": 0}),
+        )
+
+    def test_otherLinesAndForgedValuesAreIgnored(self):
+        for line in (
+            "PICK a;b 1 - -1",
+            f"PICK {self.ITEM} x - -1",
+            f"PICK {self.ITEM} 1 -2 -1",
+            f"PICK {self.ITEM} 1 - -1 extra",
+            "SETUP OK",
+            "PICK MISS Bad Slot",
+            "PICK OK many",
+            "",
+        ):
+            self.assertIsNone(run.parse_pick_line(line), line)
+
+    def test_followCollectsItemsAndMissesAndStopsAtOk(self):
+        lines = [f"PICK {self.ITEM} 1000 - -1", "PICK MISS dts", "noise", "PICK OK 1", f"PICK {self.ITEM} 9 - -1"]
+        status, items, misses, message = run.follow_pick(iter(lines))
+        self.assertEqual((status, len(items), misses, message), (0, 1, ["dts"], "picked 1 items"))
+
+    def test_anErrorOrNoAnswerExitsOne(self):
+        self.assertEqual(run.follow_pick(iter(["PICK ERROR no-session"]))[0::3], (1, "pick failed: no-session"))
+        self.assertEqual(run.follow_pick(iter(["PICK OK 0"]))[0], 1)
+        self.assertEqual(run.follow_pick(iter([]))[0], 1)
+
+    def test_mainWritesRealItemsAndKeepsTheSyntheticList(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "items.json")
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump({"synthetic": [{"id": "s1"}], "real": [{"id": "old", "runtimeMs": 1}]}, handle)
+            lines = [f"PICK {self.ITEM} 1000 2 -1", "PICK OK 1"]
+            with mock.patch("subprocess.run") as adb, mock.patch.object(run, "_wait_for_pid", return_value=5), mock.patch.object(
+                run, "stream_logcat", return_value=(line for line in lines)
+            ), mock.patch.object(run, "check_started"):
+                adb.return_value = mock.Mock(stdout="", stderr="")
+                self.assertEqual(run.main(["pick", "-s", "SER", "--items", path]), 0)
+            with open(path, encoding="utf-8") as handle:
+                written = json.load(handle)
+            self.assertEqual(written["synthetic"], [{"id": "s1"}])
+            self.assertEqual(written["real"], [{"id": self.ITEM, "runtimeMs": 1000, "audio": 2, "subtitle": -1}])
+            self.assertEqual(oct(os.stat(path).st_mode & 0o777), "0o600")
+
+
+class AccountSettingTest(unittest.TestCase):
+    META = 'META {"app": "1", "device": "AFT MM", "run_id": "r"}'
+
+    def test_theSettingIsAddedToTheMetaLineAndNamesTheFile(self):
+        marked = run.with_account_setting(self.META, "off")
+        self.assertEqual(json.loads(marked[len("META "):])["playDefaultAudio"], "off")
+        self.assertEqual(run.results_name("2026-12-16", marked, "synthetic"), "2026-12-16-AFT_MM-synthetic-audio-off.jsonl")
+        self.assertEqual(run.results_name("2026-12-16", self.META, "synthetic"), "2026-12-16-AFT_MM-synthetic.jsonl")
+
+    def test_withoutASettingOrAUsableMetaTheLineIsLeftAlone(self):
+        self.assertEqual(run.with_account_setting(self.META, None), self.META)
+        self.assertIsNone(run.with_account_setting(None, "on"))
+        self.assertEqual(run.with_account_setting("META nope", "on"), "META nope")
+        self.assertEqual(run.with_account_setting("META [1]", "on"), "META [1]")
+
+    def test_aSettingOutsideOnAndOffNeverReachesAFileName(self):
+        forged = 'META {"device": "X", "playDefaultAudio": "../etc"}'
+        self.assertEqual(run.results_name("2026-12-16", forged, "real"), "2026-12-16-X-real.jsonl")
+
+
 class ShortfallTest(unittest.TestCase):
     def test_aMissingDoneReportsHowManyResultsArrived(self):
         message = run.shortfall_message(done=False, arrived=3, expected=5, errors=[])

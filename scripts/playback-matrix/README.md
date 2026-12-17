@@ -81,6 +81,12 @@ adb -s SERIAL uninstall tv.stationbreak.app.matrix
 python3 -I scripts/playback-matrix/render.py scripts/playback-matrix/results/*.jsonl > docs/compatibility/playback-matrix.md
 ```
 
+The throwaway server's account has "play default audio track" **on**, which the rows for audio the device cannot play
+assume: with it off the server transcodes that audio (DTS on the Insignia, #1470). To see both,
+set `PLAYBACK_MATRIX_PLAY_DEFAULT_AUDIO=false` for `temp-server.sh up` and pass `--account-audio on|off` to
+`run.py run` to say which one the run used; the results file name and the rendered section carry it, so the two runs
+sit side by side.
+
 `192.0.2.10` and `SERIAL` stand for the laptop's own LAN address and the device's `adb devices` serial. Nothing here
 records an address. `run.py` waits for each run's `DONE` for items x 60 s + 60 s, and exits non-zero (saying how many
 `RESULT` lines arrived) if it does not come. Use `--dry-run` with `temp-server.sh` to see its steps without running them.
@@ -100,12 +106,23 @@ python3 -I scripts/playback-matrix/run.py setup -s SERIAL
 #   prints "Quick Connect code: NNNNNN": approve it in a signed-in Jellyfin client (its Quick Connect page)
 #   exits 0 on "SETUP OK", non-zero on "SETUP ERROR <reason>" or after 480 s without an answer
 
+# Optional: have the signed-in app choose the real items itself (replaces the hand-written "real" list in
+# items.local.json; the synthetic list there stays). Prints the slots no item fitted.
+python3 -I scripts/playback-matrix/run.py pick -s SERIAL --seed 1 [--sample 150]
+python3 -I scripts/playback-matrix/run.py plan --seed 1 --items scripts/playback-matrix/items.local.json --out scripts/playback-matrix/plan.json
+
 python3 -I scripts/playback-matrix/run.py run -s SERIAL --plan scripts/playback-matrix/plan.json --section real
 
 python3 -I scripts/playback-matrix/run.py signout -s SERIAL [--force]
 #   exits 0 on "SIGNOUT OK revoked" or "SIGNOUT OK not-revoked", non-zero on "SIGNOUT ERROR <reason>"
 ```
 
+- `pick` samples windows of every library at seeded offsets, asks the server how each of `--sample` items would play,
+  and fills ten slots from that: HEVC with TrueHD (its TrueHD track as the audio override), H.264 with stereo AAC,
+  H.264 with AC3 or E-AC3, DTS, HEVC 1080p, HEVC 4K, a text subtitle, an image subtitle, an old container or codec,
+  and a film over two hours. A slot nothing fits is printed (`no item fitted: ...`) and left out; a larger `--sample`
+  or another `--seed` looks wider. The same seed over the same library repeats the picks. The IDs reach only
+  `items.local.json` (mode 0600, gitignored) and the device's log; it plays nothing and changes nothing on the server.
 - Both activities demand the `DUMP` permission, which the shell behind `adb shell am start` holds and ordinary apps
   cannot get, on top of the USB-debugging check.
 - Only one `setup` or `signout` runs at a time; a second gets `busy`. Before it starts, `run.py` runs
