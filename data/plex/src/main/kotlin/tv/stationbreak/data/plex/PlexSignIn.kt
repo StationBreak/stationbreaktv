@@ -10,6 +10,7 @@ import tv.stationbreak.core.domain.QuickConnectState
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.logName
 import tv.stationbreak.core.model.AccessToken
+import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.ServerInfo
 import tv.stationbreak.core.model.ServerKind
@@ -29,10 +30,11 @@ internal data class PlexPinLimits(
 )
 
 /**
- * The plex.tv PIN link as the port's Quick Connect flow (ADR-0036 section 2) and `resume`. Until server discovery
- * (a later issue) the session is the account's: [UserId] and [ServerId] are the fixed plex.tv names below, the address
- * is plex.tv, and the token is the **user** token. The PIN code is shown (it is what the user types at plex.tv/link);
- * the poll's token is in no state, error or log line but the final [Session].
+ * The plex.tv PIN link as the port's Quick Connect flow (ADR-0036 section 2) and `resume`. Until server discovery (a
+ * later issue) a fresh session is the account's: [UserId] and [ServerId] are the fixed plex.tv names below, the
+ * address is plex.tv (a resumed session keeps what was stored), and the token is the **user** token. The PIN code is
+ * shown (it is what the user types at plex.tv/link); the poll's token is in no state, error or log line but the
+ * final [Session].
  */
 internal class PlexSignIn(
     private val tv: PlexTvClient,
@@ -92,26 +94,33 @@ internal class PlexSignIn(
     /** A stored user token is kept unless plex.tv says it is dead; no answer ([PlexTokenCheck.Unknown]) is not that. */
     suspend fun resume(stored: StoredSession): ServerResult<Session> =
         when (tv.checkUserToken(stored.token)) {
-            PlexTokenCheck.Valid -> ServerResult.Success(sessionFor(stored.token, stored.userId, stored.serverId))
+            PlexTokenCheck.Valid -> {
+                ServerResult.Success(sessionFor(stored.token, stored.userId, stored.serverId, stored.address))
+            }
 
-            PlexTokenCheck.Invalid -> ServerResult.Failure(MediaServerError.SessionExpired())
+            PlexTokenCheck.Invalid -> {
+                ServerResult.Failure(MediaServerError.SessionExpired())
+            }
 
             // Not SessionExpired or ServerMismatch: those are the only errors that clear a stored session.
-            PlexTokenCheck.Unknown -> ServerResult.Failure(MediaServerError.Unknown())
+            PlexTokenCheck.Unknown -> {
+                ServerResult.Failure(MediaServerError.Unknown())
+            }
         }
 
-    // Placeholder identity: plex.tv hands back no user or server yet. Server discovery (ADR-0036 s3) must replace
-    // the "plex.tv" ids with the account's and the chosen server's before libraries or playback exist, or two
-    // accounts share one library key and a stored session can fail the address check.
+    // Placeholder identity for a fresh sign-in (a resumed session keeps what was stored): plex.tv hands back no user
+    // or server yet. Server discovery (ADR-0036 s3) must replace the "plex.tv" ids with the account's and the chosen
+    // server's before libraries or playback exist, or two accounts share one library key (wiring: #1542).
     private fun sessionFor(
         token: AccessToken,
         user: UserId = UserId("plex.tv"),
         server: ServerId = ServerId("plex.tv"),
+        address: ServerAddress = PLEX_TV,
     ) = Session(
         user,
         token,
         ServerInfo("Plex", server, ServerVersion(0, 0, 0), ServerKind.Plex),
-        PLEX_TV,
+        address,
         null,
         false,
     )
