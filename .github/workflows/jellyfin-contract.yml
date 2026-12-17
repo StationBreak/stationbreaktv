@@ -5,10 +5,13 @@ name: Jellyfin contract
 # It is a workflow of its own so a docs-only or UI-only PR never starts it and `ci.yml`'s critical path is untouched.
 # Docker is needed, which `check` deliberately does not require (F0.3 D2, D7).
 #
-# Two jobs:
+# Three jobs:
 #   jellyfin-contract         the two newest 12.x minors (ADR-0006), each pinned by digest. Runs on PRs that touch
 #                             the adapter, its inputs (including data/net, where pinning lives) or this file, and by hand.
 #   jellyfin-contract-latest  the floating `latest` tag, weekly and by hand, to catch drift before users do.
+#   emby-contract             the Emby adapter's probe, sign-in and library paging (`:data:emby:contractTest`, the
+#                             `EmbyContractTest` class) against a throwaway Emby server (#1355). It is a compatibility
+#                             check of the adapter, nothing more: see the rules above the job.
 #
 # To add or drop a Jellyfin version, change one line of the matrix. Resolve a tag to its digest with
 #   docker buildx imagetools inspect ghcr.io/jellyfin/jellyfin:<tag>
@@ -21,8 +24,8 @@ on:
     paths:
       - "data/jellyfin/**"
       # Pinning lives in data/net. A pull request that only changes it must still run this suite (#1259).
-      # data/emby is not listed: this workflow does not start an Emby server, so that path would run the
-      # Jellyfin suite on an Emby-only pull request and still would not test Emby (CONTRIBUTING.md).
+      # data/emby has its own job below; on an Emby-only pull request the Jellyfin job also runs, which is cheap.
+      - "data/emby/**"
       - "data/net/**"
       - "core/domain/**"
       - "core/model/**"
@@ -97,6 +100,72 @@ jobs:
       # and has no container log consumer. Nothing is uploaded as an artifact.
       - name: Contract tests
         run: ./gradlew :data:jellyfin:contractTest
+
+  # The Emby adapter's contract suite against a real Emby server (#1355). Held-path change approved in principle by Phil
+  # on 2026-12-10, with the licence ground rules from the findings on #1355:
+  #   1. The image is pulled from Docker Hub at a pinned version and digest.
+  #   2. It is never cached, mirrored or uploaded: no actions/cache, no registry push, no upload-artifact of it.
+  #   3. Every run starts from a fresh config with one ffmpeg-generated clip, and uses no Emby Connect and no Premiere key.
+  #   4. Port 8096 is bound to loopback only, and the container is removed in a step that always runs.
+  #   5. Emby is named only as a compatibility reference.
+  # `scripts/emby-contract-server.sh` starts the server. To add or drop a version, change one line of the
+  # matrix. Resolve a tag to its digest with `docker buildx imagetools inspect emby/embyserver:<tag>` (the `Digest:` line).
+  emby-contract:
+    if: ${{ github.event_name != 'schedule' && github.event.pull_request.draft != true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { tag: "4.10.3.0", digest: "sha256:b5c1a00316672f54d91fbc96b8e5376d6a06590ddf728fcb7dd59976bbf8bab5" }
+          - { tag: "4.11.0.24", digest: "sha256:dc1c7bec1c086358274f5ec363f26d829593e05d566f75fb74c214d9a6e74202" }
+    env:
+      EMBY_IMAGE: emby/embyserver@${{ matrix.digest }}
+      MATRIX_TAG: ${{ matrix.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-disabled: true
+
+      # Read-only, as above. This restores Gradle's own caches only; the server image is never cached.
+      - name: Restore Gradle caches
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            !~/.gradle/caches/build-cache-1
+          key: gradle-build-v2-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-build-v2-${{ runner.os }}-
+
+      # ffmpeg makes the clip the server scans. Installed only when the runner image lacks it.
+      - name: Start the server
+        run: |
+          command -v ffmpeg > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg; }
+          echo "Emby ${MATRIX_TAG} = ${EMBY_IMAGE}"
+          bash scripts/emby-contract-server.sh "${EMBY_IMAGE}"
+
+      # The suite's messages carry a step name only, never a request body. Only EmbyContractTest runs here (probe,
+      # sign-in, library paging, the adapter log): the other classes need episodes and collections, which only the
+      # hosted demo server has.
+      - name: Contract tests
+        run: ./gradlew :data:emby:contractTest --tests '*EmbyContractTest'
+
+      - name: Remove the server
+        if: ${{ always() }}
+        run: docker rm -f emby-contract || true
 
   jellyfin-contract-latest:
     if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
