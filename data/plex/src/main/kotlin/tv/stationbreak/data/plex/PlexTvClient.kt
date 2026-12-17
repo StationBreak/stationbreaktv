@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.data.plex
 
+import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
+import tv.stationbreak.data.net.ClientFactory
 
 /** What plex.tv said about a stored user token. Only [Invalid] means discard it. */
 internal enum class PlexTokenCheck { Valid, Invalid, Unknown }
@@ -37,6 +39,28 @@ internal class PlexTvClient(
     ): ServerResult<PlexPin> =
         when (val result = transport.send(endpoint)) {
             is ServerResult.Success -> PlexWire.parsePin(result.value, expectedId)
+            is ServerResult.Failure -> result
+        }
+}
+
+/**
+ * `GET clients.plex.tv/api/v2/resources` (ADR-0036 section 3) with the user token. [https] is the production entry: its
+ * transport is bound to [CLIENTS_PLEX_TV], so the user token goes to that host only. The constructor takes any
+ * transport so same-module tests can point it at a loopback server.
+ */
+internal class PlexResourcesClient(
+    private val transport: PlexTransport,
+) {
+    companion object {
+        fun https(
+            clients: ClientFactory,
+            deviceIds: DeviceIdProvider,
+        ) = PlexResourcesClient(PlexTransport.https(clients, deviceIds, CLIENTS_PLEX_TV))
+    }
+
+    suspend fun resources(userToken: AccessToken): ServerResult<List<PlexServer>> =
+        when (val result = transport.send(PlexEndpoint.resources(), userToken)) {
+            is ServerResult.Success -> PlexResources.parse(result.value)
             is ServerResult.Failure -> result
         }
 }

@@ -39,6 +39,12 @@ internal fun itemId(element: JsonElement?): ItemId? {
     }
 }
 
+/** A server's own identifier (`clientIdentifier`, `machineIdentifier`): printable, no space, at most [ID_MAX]. */
+internal fun identifier(element: JsonElement?): String? {
+    val id = text(element)
+    return id?.takeIf { it.length <= ID_MAX && isHeaderSafe(it) }
+}
+
 internal fun text(element: JsonElement?): String? = (element as? JsonPrimitive)?.takeIf { it.isString }?.content
 
 // A number sent as text ("1999") is read as a number; a boolean, an array or an object is absent.

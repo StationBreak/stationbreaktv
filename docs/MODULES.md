@@ -87,10 +87,12 @@ stationbreaktv/
 │   │                            `EmbyMediaServer` call still fails; `EmbyMediaClient` forwards media requests with no credentials. Built on
 │   │                            `data:net`; no Jellyfin SDK. `app` registers it only when the default-off `stationbreak.emby` flag is on
 │   │                            (debug builds only; other build types ignore it). Implements MediaServer.
-│   ├── plex/           [JVM]    Plex adapter, a skeleton (#1492): every `PlexMediaServer` call fails for now; the plex.tv wire code (client headers,
-│   │                            client id, PIN create/poll, user-token check; #1493) is built but not yet called; `PlexMediaClient`
-│   │                            forwards media requests with no credentials. Built on `data:net`; no Jellyfin SDK. `app` registers it only
-│   │                            when the default-off `stationbreak.plex` flag is on (debug builds only). Implements MediaServer.
+│   ├── plex/           [JVM]    Plex adapter, in progress (#1492): `quickConnect` is the plex.tv PIN link (#1494); every other
+│   │                            `PlexMediaServer` call fails for now. Server discovery (#1495: the account's `resources`, connections
+│   │                            tried local, then remote, then relay, each confirmed by a credential-free `/identity`) is built but not
+│   │                            yet called. `PlexMediaClient` forwards media requests with no credentials. Built on `data:net`; no
+│   │                            Jellyfin SDK. `app` registers it only when the default-off `stationbreak.plex` flag is on (debug builds
+│   │                            only). Implements MediaServer.
 │   ├── library/        [Android] Room DB: library cache (with tombstones and item history). Sync worker.
 │   │                            Implements LibraryRepository.
 │   └── settings/       [Android] DataStore: servers, prefs, last channel; the channel lineup files; Keystore-backed

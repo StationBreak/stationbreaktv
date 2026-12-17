@@ -57,7 +57,9 @@ normal case); typing an address stays possible for a server reached directly, pr
 - Connection choice follows the docs: prefer connections marked local, then remote, and `relay` only as a last resort
   (bandwidth is limited). Each candidate is probed with a credential-free `GET /identity` before it is stored, and the probe's `machineIdentifier`
   must equal the `resources` entry's, else the connection is rejected before any token is sent (a typed address is
-  matched to a listed server by this same check only); the `*.plex.direct`
+  matched to a listed server by this same check only; `machineIdentifier` is public, so the check catches a misdirected
+  address, not a host that copies the id: over https the certificate stops that, on an acknowledged `http` address nothing
+  does; at most 12 connections are probed per discovery); the `*.plex.direct`
   hostnames are plain HTTPS and chain to a public CA, so the system trust store works and no pin is needed (**to verify
   on a real server**). A local `http://` connection is used only when the user acknowledges cleartext for that address (the user acknowledges cleartext for that exact address, the existing rule of ADR-0005 and the port; the answer is kept per address and
   asked again if the address changes); otherwise the

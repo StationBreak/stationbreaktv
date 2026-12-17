@@ -33,6 +33,9 @@ private class PlexPinDto(
     val authToken: String? = null,
 )
 
+/** A token or other value that can ride in a header: printable ASCII, no space, not blank. */
+internal fun isHeaderSafe(value: String): Boolean = value.isNotEmpty() && value.all { it in '!'..'~' }
+
 internal object PlexWire {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -49,7 +52,7 @@ internal object PlexWire {
         try {
             val dto = json.decodeFromString<PlexPinDto>(text)
             require(dto.code.length in 1..MAX_CODE && (expectedId == null || dto.id == expectedId))
-            require(dto.authToken?.all { it in '!'..'~' } != false)
+            require(dto.authToken?.let(::isHeaderSafe) != false)
             ServerResult.Success(PlexPin(dto.id, dto.code, dto.authToken?.let(::AccessToken)))
         } catch (_: SerializationException) {
             ServerResult.Failure(MediaServerError.ServerError())
