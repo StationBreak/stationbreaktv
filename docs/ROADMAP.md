@@ -15,11 +15,11 @@ under #752. Phase 5 is unchanged.
 
 **Update (2026-12-09):** V1, the free Fire App Store listing, was **submitted to the Amazon Appstore on 2026-12-09**
 and is awaiting Amazon's review and approval. It is not live yet. **Next:** wait for Amazon's review result and
-respond to any rejection. After that comes the post-v1 work: the Pro tier ($20 lifetime), the post-v1 issues
+respond to any rejection. The post-v1 order written on this date was the Pro tier ($20 lifetime), then
 [#991](https://github.com/StationBreak/stationbreaktv/issues/991) and
-[#301](https://github.com/StationBreak/stationbreaktv/issues/301), and the Vega and Roku ports.
-[#1296](https://github.com/StationBreak/stationbreaktv/issues/1296) has already been built (PR #1313). A possible
-Google Play / Android TV release is a future item.
+[#301](https://github.com/StationBreak/stationbreaktv/issues/301), then the Vega and Roku ports, with Google Play
+only a possible later item. The 2026-12-17 note replaces that order.
+[#1296](https://github.com/StationBreak/stationbreaktv/issues/1296) has already been built (PR #1313).
 
 **Update (2026-12-17):** The post-v1 order in the note above is out of date. Pro at $20 lifetime (F4.5,
 [#36](https://github.com/StationBreak/stationbreaktv/issues/36)) is already in the submitted v1 build (owner,
@@ -31,7 +31,6 @@ follows once Emby and Plex land, under [#34](https://github.com/StationBreak/sta
 [#1458](https://github.com/StationBreak/stationbreaktv/issues/1458) is the Play Billing Pro launch.
 [#991](https://github.com/StationBreak/stationbreaktv/issues/991) and
 [#301](https://github.com/StationBreak/stationbreaktv/issues/301) are not in this order; this note does not decide them.
-Amazon's review, in the 2026-12-09 note, still comes first.
 
 ## Design principles
 
@@ -171,7 +170,7 @@ public-domain or Creative Commons content, with each item's source logged; it ha
 source of every listing, site and social screenshot. Next is the branded site at stationbreak.tv
 ([#935](https://github.com/StationBreak/stationbreaktv/issues/935), F4.6a; its Look web pack is approved). Then the
 release pipeline (#32), listing (#33), art (#572) and brand (#118). The GPL exception text (#745) is no longer a listing requirement (owner, 2026-11-23): it gates the first outside contribution. Pro (F4.5, #36)
-was scoped on 2026-11-04 as a later update. The build submitted on 2026-12-09 includes it at $20 lifetime
+was scoped as a later update. The build submitted on 2026-12-09 includes it at $20 lifetime
 (owner, 2026-12-14). GitHub Releases (F4.4, #35) and the docs site (F4.6, #37, priority Should)
 follow the listing and are not needed for it. Google Play (F4.3, #34) follows once Emby and Plex land and is
 not needed for the Fire listing.
@@ -187,13 +186,14 @@ because store billing and review take time.
 ## Phase 5 — Expansion
 
 F5.1 Import/export (deferred; needs a hosting/storage decision) → F5.2 Sync server → F5.3 XMLTV → F5.4 Roku → F5.5 Apple TV.
-F5.6 Emby and F5.7 Plex only need a new `MediaServer` implementation.
+F5.6 Emby and F5.7 Plex only need a new `MediaServer` implementation. They are the next Fire TV Appstore update,
+which replaces "slot in anywhere after F5.1".
 
-**Update (2026-12-17):** Shipping order, from the note under "Where things stand": the next Fire TV Appstore
-update is Emby and Plex (F5.6, F5.7), and the Vega OS port and the Roku port (F5.4) push for v1 parity. Those
-do not wait on F5.1–F5.3. The chain above is otherwise unchanged.
+**Update (2026-12-17):** Order is in the 2026-12-17 note under "Where things stand". Emby and Plex (F5.6, F5.7)
+and the v1-parity Vega OS and Roku (F5.4) ports do not wait on F5.1–F5.3. The chain above is otherwise unchanged.
 
-**Status: post-v1 sequence set 2026-12-17.** [ADR-0026](adr/0026-studio-fold-2.md) (studio fold 2) is accepted
+**Status: post-v1 sequence set 2026-12-17** (was: re-plan after Phase 4).
+[ADR-0026](adr/0026-studio-fold-2.md) (studio fold 2) is accepted
 but not built; it is rules-format work that the Roku port (F5.4) shares. The kid hold
 ([ADR-0019](adr/0019-kid-hold.md)) and grown-up hold ([ADR-0020](adr/0020-grown-up-hold.md)) already cover part
 of F5.8; a PIN and per-profile channel sets stay deferred.
