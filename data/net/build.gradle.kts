@@ -6,6 +6,7 @@ plugins {
     id("stationbreak.jvm-inject")
     // The OkHttp and SDK licenses are checked from the first PR, as for every shipped JVM module.
     id("stationbreak.licensee")
+    alias(libs.plugins.kotlin.serialization)
 }
 
 dependencies {
@@ -18,6 +19,8 @@ dependencies {
     implementation(libs.okhttp)
     // The shared probe's `await` and dispatcher.
     implementation(libs.kotlinx.coroutines.core)
+    // The playback answer both adapters decode ([PlaybackWire]).
+    implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.okhttp.tls)

@@ -60,7 +60,7 @@ internal object EmbyProbeChecks {
     }
 
     private fun unsupported(found: ServerVersion): ServerResult<ServerInfo> {
-        val error = MediaServerError.UnsupportedVersion(found, MIN_VERSION.major)
+        val error = MediaServerError.UnsupportedVersion(found, MIN_VERSION.major, MIN_VERSION.minor)
         return ServerResult.Failure(error)
     }
 

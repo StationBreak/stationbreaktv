@@ -32,6 +32,7 @@ import tv.stationbreak.data.net.trust.PinRegistry
 import tv.stationbreak.data.net.trust.PinnedHttpClients
 import tv.stationbreak.data.settings.keystore.KeystoreSecretStore
 import tv.stationbreak.data.settings.server.FileServerSettings
+import java.util.Optional
 import javax.inject.Singleton
 import kotlin.time.Clock
 
@@ -58,7 +59,7 @@ internal interface MediaServerModule {
         @Singleton
         fun mediaServer(
             adapter: JellyfinMediaServer,
-            emby: EmbyServerFactory,
+            emby: Optional<EmbyAdapters>,
             plex: PlexServerFactory,
             selection: ServerKindSelection,
         ): MediaServer =
@@ -66,7 +67,7 @@ internal interface MediaServerModule {
                 registeredServers(
                     jellyfin = adapter,
                     embyEnabled = BuildConfig.EMBY_ENABLED,
-                    emby = { emby.create() },
+                    emby = { emby.get().server() },
                     plexEnabled = BuildConfig.PLEX_ENABLED,
                     plex = { plex.create() },
                 ),
@@ -74,14 +75,6 @@ internal interface MediaServerModule {
                 // Plex has no kind detection yet: the Plex flag alone does not turn it on (#1493 and later).
                 detectKind = BuildConfig.EMBY_ENABLED,
             )
-
-        /**
-         * The one selection of which adapter the calls before a session go to (#1350). The router reads it, detection
-         * writes it, and the stored server record sets it at launch (see `PinSyncingServerSettings`).
-         */
-        @Provides
-        @Singleton
-        fun serverKindSelection(): ServerKindSelection = ServerKindSelection()
 
         /**
          * The one pinned client (S0.5.2, Angua (Security)): system trust through the Network Security Config's trust

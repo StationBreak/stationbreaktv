@@ -24,6 +24,9 @@ import tv.stationbreak.data.jellyfin.JellyfinMediaServer
 import tv.stationbreak.data.net.BaseHttpClient
 import tv.stationbreak.data.net.HttpClientSource
 import tv.stationbreak.data.net.KindRoutedMediaCalls
+import tv.stationbreak.data.net.MediaClientSource
+import tv.stationbreak.data.plex.PlexMediaClient
+import java.util.Optional
 import javax.inject.Singleton
 
 /**
@@ -46,11 +49,12 @@ internal object PlayerModule {
      */
     internal fun mediaCalls(
         server: JellyfinMediaServer,
-        base: HttpClientSource,
+        emby: () -> MediaClientSource,
+        plex: () -> MediaClientSource,
         sessions: SessionRepository,
     ): Call.Factory =
         KindRoutedMediaCalls(
-            registeredMediaClients(server, base, BuildConfig.EMBY_ENABLED, BuildConfig.PLEX_ENABLED),
+            registeredMediaClients(server, BuildConfig.EMBY_ENABLED, emby, BuildConfig.PLEX_ENABLED, plex),
             ServerKind.Jellyfin,
         ) {
             sessions.current.value
@@ -66,9 +70,13 @@ internal object PlayerModule {
     @UnstableApi
     fun mediaDataSource(
         server: JellyfinMediaServer,
+        emby: Optional<EmbyAdapters>,
         @BaseHttpClient base: HttpClientSource,
         sessions: SessionRepository,
-    ): DataSource.Factory = OkHttpDataSource.Factory(mediaCalls(server, base, sessions))
+    ): DataSource.Factory =
+        OkHttpDataSource.Factory(
+            mediaCalls(server, { emby.get().mediaClient() }, { PlexMediaClient(base) }, sessions),
+        )
 
     /**
      * Volume levelling (#498): the per-TV setting (on by default) is read as audio is processed, so a change in

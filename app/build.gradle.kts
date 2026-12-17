@@ -2,24 +2,29 @@
 
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.BuildConfigField
+import com.android.build.api.variant.BuiltArtifactsLoader
 import com.android.build.api.variant.HostTestBuilder
 import org.gradle.api.DefaultTask
 import org.gradle.api.attributes.Attribute
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.FileCollection
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.Property
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.process.CommandLineArgumentProvider
+import tv.stationbreak.buildlogic.EmbyDexScan
 import tv.stationbreak.buildlogic.ProSalePolicy
 import tv.stationbreak.buildlogic.ProUnlockPolicy
 import tv.stationbreak.buildlogic.ReleaseVersion
 import tv.stationbreak.buildlogic.SpikeFlagPolicy
+import java.util.zip.ZipFile
 
 plugins {
     // SDK levels, flavors, desugaring, toolchain, Lint, Spotless and detekt: build-logic's AndroidAppPlugin.
@@ -201,6 +206,36 @@ abstract class VerifyNotice : DefaultTask() {
     }
 }
 
+// #1344: fails the build when the final dex of a shipping variant defines an Emby adapter class. The flag (EmbyFlagPolicy) and a debug-only
+// `:data:emby` dependency keep the unfinished adapter out; this reads the packaged result, so a keep rule or a stray reference cannot
+// ship it unseen. The scan itself is EmbyDexScan in build-logic.
+abstract class VerifyNoEmbyInDex : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val apkDir: DirectoryProperty
+
+    @get:Internal
+    abstract val loader: Property<BuiltArtifactsLoader>
+
+    @TaskAction
+    fun verify() {
+        val built = checkNotNull(loader.get().load(apkDir.get())) { "no APK was built in ${apkDir.get().asFile}" }
+        val dexName = Regex("classes\\d*\\.dex")
+        val defined = mutableListOf<String>()
+        built.elements.forEach { element ->
+            ZipFile(File(element.outputFile)).use { zip ->
+                zip.entries().asSequence().filter { dexName.matches(it.name) }.forEach { entry ->
+                    defined += EmbyDexScan.definedClasses(zip.getInputStream(entry).readBytes())
+                }
+            }
+        }
+        // A scan that read nothing must not pass: the app's own classes have to be there.
+        check("tv.stationbreak.app.MainActivity" in defined) { "no app class found in the dex: the scan read nothing" }
+        val offenders = EmbyDexScan.offenders(defined)
+        check(offenders.isEmpty()) { "The Emby adapter is in the shipped dex (#1344): ${offenders.distinct().sorted().joinToString()}" }
+    }
+}
+
 val rootNotice = rootProject.layout.projectDirectory.file("NOTICE")
 androidComponents.onVariants { variant ->
     val cap = variant.name.replaceFirstChar { it.uppercase() }
@@ -212,7 +247,19 @@ androidComponents.onVariants { variant ->
             notice.set(rootNotice)
         }
     // The two variants that ship (amazon store build, github release); the rest share the same source sets.
-    if (variant.name == "amazonRelease" || variant.name == "githubRelease") tasks.named("check") { dependsOn(verify) }
+    if (variant.name == "amazonRelease" || variant.name == "githubRelease") {
+        val noEmby =
+            tasks.register<VerifyNoEmbyInDex>("verify${cap}NoEmbyInDex") {
+                apkDir.set(variant.artifacts.get(SingleArtifact.APK))
+                loader.set(variant.artifacts.getBuiltArtifactsLoader())
+            }
+        tasks.named("check") { dependsOn(verify) }
+        // After the release APK is built, not in `check`: the CI and release workflows both run `assemble<Variant>Release`,
+        // and putting it in `check` would build both release variants (R8) in every pull request's `check` (#1344).
+        // The bundle and package tasks too: a pipeline that builds an AAB or only packages must not skip it (ADR-0036).
+        val shipping = setOf("assemble$cap", "bundle$cap", "package$cap")
+        tasks.matching { it.name in shipping }.configureEach { finalizedBy(noEmby) }
+    }
 }
 
 // The GitHub release's runtime classpath, handed to ProGithubUnlockTest (#1072): the unit-test classpath is not what
@@ -343,8 +390,9 @@ dependencies {
     implementation(project(":core:playback"))
     // The adapter behind the MediaServer port, bound in di/MediaServerModule. Nothing else imports it.
     implementation(project(":data:jellyfin"))
-    // The Emby spike's adapter (#43): registered only when the default-off stationbreak.emby flag is on.
-    implementation(project(":data:emby"))
+    // The Emby spike adapter (#43): in the debug build only, registered when the default-off stationbreak.emby flag is on.
+    // No other build type has it on its classpath, so a release dex holds no Emby class (#1344).
+    debugImplementation(project(":data:emby"))
     // The Plex skeleton's adapter (#1492): registered only when the default-off stationbreak.plex flag is on.
     implementation(project(":data:plex"))
     // The TLS pinning (PinnedHttpClients, PinRegistry, SystemTrust), bound in di/MediaServerModule.

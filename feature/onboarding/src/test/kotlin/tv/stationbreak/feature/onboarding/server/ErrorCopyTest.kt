@@ -82,6 +82,13 @@ class ErrorCopyTest {
         assertEquals(listOf("3.9.0", "4.0"), args)
     }
 
+    // #1351: Emby's minimum is 4.8, and the message must say so, not "4.0".
+    @Test
+    fun theMinimumKeepsItsMinorPartSoEmbyAsksFor4Point8() {
+        val args = ErrorCopyTable.messageArgs(MediaServerError.UnsupportedVersion(ServerVersion(4, 7, 14), 4, 8))
+        assertEquals(listOf("4.7.14", "4.8"), args)
+    }
+
     @Test
     fun addressAndTlsGroups() {
         assertEquals(ErrorGroup.Address, ErrorCopyTable.copyFor(MediaServerError.InvalidAddress()).group)

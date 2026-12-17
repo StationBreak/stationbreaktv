@@ -20,6 +20,9 @@ internal class EmbyAuthorizedCall(
     /** Records that [session] was just issued by, or confirmed against, the server at its address. */
     fun remember(session: Session) = gate.remember(session)
 
+    /** Whether [session] may carry its token right now, decided without sending (see [TokenGate.isCleared]). */
+    fun isCleared(session: Session): Boolean = gate.isCleared(session)
+
     /** Drops every binding of [session]'s token, so a revoked or refused token. */
     fun forget(session: Session) = gate.forget(session)
 
@@ -27,4 +30,10 @@ internal class EmbyAuthorizedCall(
         session: Session,
         endpoint: EmbyEndpoint,
     ): ServerResult<String> = gate.guarded(session) { transport.send(session.address, endpoint, session.token) }
+
+    /** [send] for an image: the same checks before the token goes, and the bytes of the answer (size-capped). */
+    suspend fun sendImage(
+        session: Session,
+        endpoint: EmbyEndpoint,
+    ): ServerResult<ByteArray> = gate.guarded(session) { transport.sendImage(session.address, endpoint, session.token) }
 }

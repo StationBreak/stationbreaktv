@@ -33,7 +33,13 @@ class PlexRegistrationTest {
         )
         assertEquals(
             setOf(ServerKind.Jellyfin),
-            registeredMediaClients(jellyfin, { OkHttpClient() }, embyEnabled = false, plexEnabled = false).keys,
+            registeredMediaClients(
+                jellyfin,
+                embyEnabled = false,
+                emby = notBuilt,
+                plexEnabled = false,
+                plex = notBuilt,
+            ).keys,
         )
     }
 
@@ -49,7 +55,14 @@ class PlexRegistrationTest {
             )
         assertEquals(setOf(ServerKind.Jellyfin, ServerKind.Plex), servers.keys)
         assertTrue(servers.getValue(ServerKind.Plex) is PlexMediaServer)
-        val clients = registeredMediaClients(jellyfin, { OkHttpClient() }, embyEnabled = false, plexEnabled = true)
+        val clients =
+            registeredMediaClients(
+                jellyfin,
+                embyEnabled = false,
+                emby = notBuilt,
+                plexEnabled = true,
+                plex = { PlexMediaClient { OkHttpClient() } },
+            )
         assertEquals(setOf(ServerKind.Jellyfin, ServerKind.Plex), clients.keys)
         assertTrue(clients.getValue(ServerKind.Plex) is PlexMediaClient)
     }
