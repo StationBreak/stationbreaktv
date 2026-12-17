@@ -27,8 +27,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Password sign-in on `POST /emby/Users/AuthenticateByName`. UNVERIFIED against a real server: the path, the
- * `{"Username","Pw"}` body, the `X-Emby-Authorization` header and the answer's shape are from the public docs.
+ * Password sign-in on `POST /emby/Users/AuthenticateByName`. The path, the
+ * `{"Username","Pw"}` body, the `X-Emby-Authorization` header and the answer's shape are from the public docs and are
+ * verified against a real Emby by the contract suite.
  */
 @OptIn(SecretAccess::class)
 class EmbySignInTest {
@@ -66,7 +67,8 @@ class EmbySignInTest {
         signIn(request(pw = "pa\"ss\\wé".toCharArray()))
         val sent = emby.requests("/emby/Users/AuthenticateByName").single()
         assertEquals("{\"Username\":\"alice\",\"Pw\":\"pa\\\"ss\\\\wé\"}", sent.body!!.utf8())
-        // The scheme word, the empty UserId and the quoting are the docs' form: UNVERIFIED on a server.
+        // The scheme word, the empty UserId and the quoting are the docs' form, accepted by a real
+        // server (contract suite).
         assertEquals(
             "Emby UserId=\"\", Client=\"StationBreak\", Device=\"Living%20room%20TV\", " +
                 "DeviceId=\"device-0001\", Version=\"0.0.1\"",

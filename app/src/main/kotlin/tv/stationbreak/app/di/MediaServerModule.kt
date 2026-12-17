@@ -63,9 +63,9 @@ internal interface MediaServerModule {
             selection: ServerKindSelection,
         ): MediaServer =
             MediaServerRouter(
-                registeredServers(adapter, BuildConfig.EMBY_ENABLED) { emby.get().server() },
+                registeredServers(adapter, BuildConfig.EMBY_ENABLED) { emby.orElse(null)?.server() },
                 selection,
-                detectKind = BuildConfig.EMBY_ENABLED,
+                detectKind = BuildConfig.EMBY_ENABLED && emby.isPresent,
             )
 
         /**

@@ -40,8 +40,8 @@ internal object EmbyWire {
 
 /**
  * The `AuthenticateByName` answer: `User`, `AccessToken` and `ServerId` are in the docs as the result's fields
- * (the reference page shows them as arrays by a generator quirk; single objects are UNVERIFIED, as is `ServerId`
- * being the same id the public info gives). Holds a token: never printed.
+ * (the reference page shows them as arrays by a generator quirk; single objects, and `ServerId` being the
+ * public info's id, are verified on Emby 4.10.3 and 4.11.0 by the contract suite). Holds a token: never printed.
  */
 @Serializable
 internal class EmbyAuthResultDto(
@@ -52,7 +52,10 @@ internal class EmbyAuthResultDto(
     override fun toString(): String = "EmbyAuthResultDto(***)"
 }
 
-/** The part of a `UserDto` the adapter reads (`Id`, `Policy.IsAdministrator`: in the docs, UNVERIFIED on a server). */
+/**
+ * The part of a `UserDto` the adapter reads (`Id`, `Policy.IsAdministrator`: in the docs; the sign-in answer is
+ * verified by the contract suite).
+ */
 @Serializable
 internal class EmbyUserDto(
     @SerialName("Id") val id: String,
