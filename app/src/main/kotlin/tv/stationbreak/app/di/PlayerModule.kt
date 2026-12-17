@@ -23,6 +23,7 @@ import tv.stationbreak.core.ui.VolumeLevellings
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
 import tv.stationbreak.data.net.KindRoutedMediaCalls
 import tv.stationbreak.data.net.MediaClientSource
+import java.util.Optional
 import javax.inject.Singleton
 
 /**
@@ -61,9 +62,9 @@ internal object PlayerModule {
     @UnstableApi
     fun mediaDataSource(
         server: JellyfinMediaServer,
-        emby: EmbyServerFactory,
+        emby: Optional<EmbyAdapters>,
         sessions: SessionRepository,
-    ): DataSource.Factory = OkHttpDataSource.Factory(mediaCalls(server, emby::mediaClient, sessions))
+    ): DataSource.Factory = OkHttpDataSource.Factory(mediaCalls(server, { emby.get().mediaClient() }, sessions))
 
     /**
      * Volume levelling (#498): the per-TV setting (on by default) is read as audio is processed, so a change in

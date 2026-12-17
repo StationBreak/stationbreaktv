@@ -7,8 +7,10 @@
 
 ## Context
 
-Emby must not ship until the owner enables it for a release (#43). The flag keeps the adapter unreferenced and R8 drops
-it, but nothing checked the result. #1344 asks for a build step that fails when an Emby class is defined in a shipping
+Emby must not ship until the owner enables it for a release (#43). The flag alone did not keep it out: the Hilt graph named the adapter's factory, so R8 kept
+the whole adapter in the release dex (the scan's first run on the pull request into main found it). `:data:emby` is now a
+`debugImplementation` of `:app`, and the factory and its binding live in `src/debug`; the graph in `src/main` asks for an
+optional `EmbyAdapters`. Nothing checked the result before the scan. #1344 asks for a build step that fails when an Emby class is defined in a shipping
 variant's dex.
 
 ## Decision
