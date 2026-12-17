@@ -314,7 +314,7 @@ class HiddenSeriesFailureTest {
     @Test
     fun aSeriesTheServerAnswersWithUndecodableJsonIsUnknownNotFatal() =
         runBlocking {
-            server.respondToSeriesById = { if (it == bad) MediaServerError.NotJellyfin() else null }
+            server.respondToSeriesById = { if (it == bad) MediaServerError.NotAMediaServer() else null }
 
             assertEquals(SyncOutcome.Completed, firstSync())
 

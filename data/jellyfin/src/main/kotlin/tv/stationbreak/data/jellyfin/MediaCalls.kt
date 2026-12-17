@@ -1,21 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.data.jellyfin
 
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.doubleOrNull
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.longOrNull
 import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.flatMap
 import tv.stationbreak.core.domain.map
-import tv.stationbreak.core.model.Codecs
 import tv.stationbreak.core.model.CollectionInfo
 import tv.stationbreak.core.model.CollectionMember
 import tv.stationbreak.core.model.CollectionMemberKind
@@ -31,9 +25,6 @@ import tv.stationbreak.core.model.Library
 import tv.stationbreak.core.model.LibraryItemsPage
 import tv.stationbreak.core.model.LibraryKind
 import tv.stationbreak.core.model.MediaItem
-import tv.stationbreak.core.model.MediaSource
-import tv.stationbreak.core.model.MediaSourceId
-import tv.stationbreak.core.model.MediaStreamInfo
 import tv.stationbreak.core.model.PlaySessionId
 import tv.stationbreak.core.model.PlaybackInfo
 import tv.stationbreak.core.model.PlaybackReport
@@ -42,10 +33,14 @@ import tv.stationbreak.core.model.SeriesInfo
 import tv.stationbreak.core.model.SeriesPage
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.Session
-import tv.stationbreak.core.model.StreamKind
-import tv.stationbreak.core.model.SubtitleDelivery
 import tv.stationbreak.core.model.UserItemState
 import tv.stationbreak.core.model.canonicalItemId
+import tv.stationbreak.core.model.cleanStudioName
+import tv.stationbreak.data.net.ItemDetailsDto
+import tv.stationbreak.data.net.ItemDetailsMapper
+import tv.stationbreak.data.net.PlaybackInfoDto
+import tv.stationbreak.data.net.PlaybackWire
+import tv.stationbreak.data.net.ticksToDuration
 import java.time.DateTimeException
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
@@ -53,7 +48,6 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.TreeMap
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 /**
@@ -414,7 +408,7 @@ internal class MediaCalls(
     ): ServerResult<UserItemState> =
         calls.send(session, Endpoint.get("UserItems/${itemId.value}/UserData")).flatMap { text ->
             Wire.parse(text, UserDataDto.serializer()).map { dto ->
-                UserItemState(duration(dto.playbackPositionTicks) ?: Duration.ZERO, dto.played)
+                UserItemState(ticksToDuration(dto.playbackPositionTicks) ?: Duration.ZERO, dto.played)
             }
         }
 
@@ -428,7 +422,9 @@ internal class MediaCalls(
         val fields = "Overview,Genres,MediaSources"
         val query = listOf("userId" to session.userId.value, "fields" to fields)
         return calls.send(session, Endpoint.get("Items/${itemId.value}", query)).flatMap { text ->
-            Wire.parse(text, ItemDetailsDto.serializer()).map { dto -> ItemDetailsMapper.map(itemId, dto, ::duration) }
+            Wire.parse(text, ItemDetailsDto.serializer()).map { dto ->
+                ItemDetailsMapper.map(itemId, dto, ::ticksToDuration)
+            }
         }
     }
 
@@ -451,7 +447,7 @@ internal class MediaCalls(
             ServerResult.Success(build())
         } catch (_: IllegalArgumentException) {
             // A blank or unsafe ID in an otherwise well-formed answer.
-            ServerResult.Failure(MediaServerError.NotJellyfin())
+            ServerResult.Failure(MediaServerError.NotAMediaServer())
         }
 
     private fun library(view: ViewDto): Library? {
@@ -468,100 +464,10 @@ internal class MediaCalls(
         return PlaybackInfo(
             itemId = item,
             playSessionId = playSession,
-            sources = info.mediaSources.map(::source),
+            sources = info.mediaSources.map(PlaybackWire::source),
             streams = HlsUrls(address, item, playSession),
         )
     }
-
-    private fun source(dto: MediaSourceDto): MediaSource =
-        MediaSource(
-            id = MediaSourceId(dto.id),
-            name = dto.name,
-            container = dto.container,
-            runtime = dto.runTimeTicks?.let(::duration),
-            supportsDirectPlay = dto.supportsDirectPlay,
-            supportsDirectStream = dto.supportsDirectStream,
-            supportsTranscoding = dto.supportsTranscoding,
-            streams = streams(dto.mediaStreams),
-            defaultAudioIndex = dto.defaultAudioStreamIndex,
-            defaultSubtitleIndex = dto.defaultSubtitleStreamIndex,
-            bitrate = dto.bitrate?.coerceIn(0L, Int.MAX_VALUE.toLong())?.toInt(),
-            transcodeReasons = reasons(dto.transcodeReasons),
-            sizeBytes = (dto.size as? JsonPrimitive)?.takeUnless { it.isString }?.longOrNull?.takeIf { it > 0 },
-        )
-
-    /**
-     * Video, audio and subtitle tracks; any other kind (an embedded picture, a data track) is dropped. Each embedded
-     * track also gets its position among the embedded tracks of its kind, counted over the list as the server sent it
-     * (a track with no index can't be chosen, but it is still a track in the file, so it holds its place).
-     */
-    private fun streams(dtos: List<MediaStreamDto>): List<MediaStreamInfo> {
-        val seen = mutableMapOf<StreamKind, Int>()
-        return dtos.mapNotNull { dto ->
-            val kind = STREAM_KINDS[dto.type] ?: return@mapNotNull null
-            val external = kind == StreamKind.SUBTITLE && dto.isExternal
-            val position = if (external) null else seen.getOrDefault(kind, 0).also { seen[kind] = it + 1 }
-            stream(dto, kind, position)
-        }
-    }
-
-    private fun stream(
-        dto: MediaStreamDto,
-        kind: StreamKind,
-        position: Int?,
-    ): MediaStreamInfo? {
-        val index = dto.index ?: return null
-        val delivery = DELIVERY_METHODS[dto.deliveryMethod] ?: SubtitleDelivery.NONE
-        return MediaStreamInfo(
-            index = index,
-            kind = kind,
-            codec = Codecs.normalize(dto.codec),
-            language = dto.language,
-            channels = dto.channels,
-            width = dto.width,
-            height = dto.height,
-            isExternal = dto.isExternal,
-            isDefault = dto.isDefault,
-            isForced = dto.isForced,
-            delivery = delivery.takeIf { kind == StreamKind.SUBTITLE },
-            positionInKind = position,
-            // Video facts only. Level is level_idc as sent (h264 41 = 4.1, hevc 153 = 5.1), the probe's unit.
-            videoProfile = Codecs.normalize(dto.profile).takeIf { kind == StreamKind.VIDEO },
-            videoLevel = number(dto.level).takeIf { kind == StreamKind.VIDEO },
-            bitDepth = number(dto.bitDepth).takeIf { kind == StreamKind.VIDEO },
-            title = dto.title?.takeIf { it.isNotBlank() },
-            displayTitle = dto.displayTitle?.takeIf { it.isNotBlank() },
-            isHearingImpaired = dto.isHearingImpaired,
-            frameRate = (rate(dto.realFrameRate) ?: rate(dto.averageFrameRate)).takeIf { kind == StreamKind.VIDEO },
-            sampleRate = number(dto.sampleRate)?.takeIf { kind == StreamKind.AUDIO && it > 0 },
-        )
-    }
-
-    private fun number(value: JsonElement?): Int? = (value as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull
-
-    /** A positive, finite rate the server sent as a number; anything else is no fact. */
-    private fun rate(value: JsonElement?): Double? =
-        (value as? JsonPrimitive)?.takeUnless { it.isString }?.doubleOrNull?.takeIf { it.isFinite() && it > 0.0 }
-
-    private fun reasons(value: JsonElement?): Set<String> =
-        when (value) {
-            is JsonArray -> {
-                value.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.toSet()
-            }
-
-            is JsonPrimitive -> {
-                value.contentOrNull
-                    .orEmpty()
-                    .split(',')
-                    .map { it.trim() }
-                    .filter { it.isNotEmpty() }
-                    .toSet()
-            }
-
-            else -> {
-                emptySet()
-            }
-        }
 
     private companion object {
         /**
@@ -648,7 +554,7 @@ internal fun toMediaItem(dto: ItemDto): MediaItem =
         id = ItemId(dto.id),
         name = dto.name,
         kind = ITEM_KINDS[dto.type] ?: ItemKind.Other,
-        runtime = dto.runTimeTicks?.let(::duration),
+        runtime = dto.runTimeTicks?.let(::ticksToDuration),
         parentId = dto.parentId?.let(::ItemId),
         dateCreated = createdAtOf(dto.dateCreated),
         premiereDate = premiereDateOf(dto.premiereDate),
@@ -693,7 +599,7 @@ private const val STUDIO_NAME_MAX = 256
 /**
  * The studio names of [raw], in the server's order and spelling (no case fold). A null entry, or one with a null or
  * blank name, is dropped, and so is a name over 256 characters: a cut name could match the wrong studio. Each name is
- * cleaned as it enters the cache ([studioName]: control, bidi and other format characters and lone
+ * cleaned as it enters the cache ([cleanStudioName]: control, bidi and other format characters and lone
  * surrogates removed, then trimmed), so a future display and the kid hold's matcher see the same text; a name with
  * nothing left is dropped. At most [STUDIOS_MAX] are kept.
  */
@@ -702,7 +608,7 @@ internal fun studiosOf(raw: List<StudioDto?>?): List<String> {
     val names = ArrayList<String>(minOf(raw.size, STUDIOS_MAX))
     for (studio in raw) {
         val text = studio?.name
-        val name = if (text != null && text.length <= STUDIO_NAME_MAX) studioName(text) else null
+        val name = text?.takeIf { it.length <= STUDIO_NAME_MAX }?.let(::cleanStudioName)?.takeIf { it.isNotEmpty() }
         if (name != null) {
             names.add(name)
             if (names.size == STUDIOS_MAX) break
@@ -791,12 +697,6 @@ private fun momentOf(text: String): OffsetDateTime? =
     }
 
 /**
- * `RunTimeTicks` as the runtime, in exactly `floorDiv(ticks, 10000)` milliseconds. A missing, zero or negative value
- * is no runtime.
- */
-internal fun duration(ticks: Long): Duration? = (ticks / TICKS_PER_MS).milliseconds.takeIf { ticks > 0 }
-
-/**
  * The UTC calendar date (`YYYY-MM-DD`) of a `PremiereDate`, or null if it is missing, unreadable or its UTC year is
  * outside 1 to 9999, which the rules format does not allow. A time with no offset or zone is read as UTC.
  */
@@ -814,19 +714,6 @@ private const val FIRST_YEAR = 1
 private const val LAST_YEAR = 9999
 private const val MS_PER_SECOND = 1000L
 private const val NANOS_PER_MS = 1_000_000
-private const val TICKS_PER_MS = 10_000L
-
-private val STREAM_KINDS =
-    mapOf("Video" to StreamKind.VIDEO, "Audio" to StreamKind.AUDIO, "Subtitle" to StreamKind.SUBTITLE)
-
-// How the server delivers a subtitle. Anything else, including a missing method and "Drop", is not delivered.
-private val DELIVERY_METHODS =
-    mapOf(
-        "Embed" to SubtitleDelivery.IN_STREAM,
-        "External" to SubtitleDelivery.SEPARATE,
-        "Hls" to SubtitleDelivery.SEPARATE,
-        "Encode" to SubtitleDelivery.BURNED_IN,
-    )
 
 private val ITEM_KINDS =
     mapOf(

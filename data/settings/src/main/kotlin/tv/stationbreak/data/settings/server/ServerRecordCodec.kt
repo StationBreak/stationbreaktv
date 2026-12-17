@@ -9,6 +9,7 @@ import tv.stationbreak.core.model.PinKind
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.ServerId
+import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.SpkiPin
 import tv.stationbreak.core.model.UserId
 
@@ -53,6 +54,9 @@ internal data class StoredSettings(
  * that remains: a downgrade with no repair in the lineup record and no stamp in Room, then repairs written by another
  * path before a resume raises the seq; until that resume, those repairs are judged against a seq of 0.
  *
+ * `serverKind=` (the enum name) is written only for a kind other than Jellyfin; absent reads as Jellyfin. A value
+ * that names no kind refuses the record, so a pin or token is never used with the wrong adapter.
+ *
  * A pin on a private certificate authority (#223) is `caPin=` beside the leaf's `pin=`, never both. An older app
  * ignores `caPin=`, so it trusts no pin from that record (the handshake then fails rather than misreading the CA key as
  * a leaf's), and its next save drops the key. Accepted edge: its `clearPin` sees no pin and writes nothing, so a CA
@@ -83,6 +87,8 @@ internal object ServerRecordCodec {
             add("port=${record.address.port}")
             add("subpath=${checked(record.address.subpath)}")
             add("viaFallback=${record.address.viaFallback}")
+            // Only for a kind other than Jellyfin, so a Jellyfin file stays byte-identical and `version=1` holds.
+            if (record.kind != ServerKind.Jellyfin) add("serverKind=${record.kind.name}")
             // A CA pin has a key of its own (#223): an older app reads no pin at all, never a leaf pin, and so trusts
             // nothing it would misread.
             record.pin?.let { pin ->
@@ -216,16 +222,19 @@ internal object ServerRecordCodec {
                     subpath = values["subpath"].orEmpty(),
                     viaFallback = values["viaFallback"] == "true",
                 )
+            val kind =
+                values["serverKind"]?.let { text -> ServerKind.entries.firstOrNull { it.name == text } ?: return null }
+                    ?: ServerKind.Jellyfin
             val leaf = values["pin"]?.let { SpkiPin.fromHex(it) ?: return null }
             val authority = values["caPin"]?.let { SpkiPin.fromHex(it) ?: return null }
             when {
                 // Both at once is not a record this app writes: the address and the selection are kept, and no pin
                 // is trusted, as an older app trusts none from a `caPin=` record.
-                leaf != null && authority != null -> ServerRecord(address)
+                leaf != null && authority != null -> ServerRecord(address, kind = kind)
 
-                authority != null -> ServerRecord(address, authority, PinKind.Authority)
+                authority != null -> ServerRecord(address, authority, PinKind.Authority, kind)
 
-                else -> ServerRecord(address, leaf)
+                else -> ServerRecord(address, leaf, kind = kind)
             }
         } catch (_: NoSuchElementException) {
             null

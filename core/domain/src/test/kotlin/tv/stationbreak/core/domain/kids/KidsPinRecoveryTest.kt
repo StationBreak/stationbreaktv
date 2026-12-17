@@ -15,6 +15,7 @@ import tv.stationbreak.core.model.SecretAccess
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.ServerInfo
+import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.ServerVersion
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.UserId
@@ -129,6 +130,22 @@ class KidsPinRecoveryTest {
         assertNotNull(store.current.value.pin)
         assertTrue(lockState().enabled)
         assertTrue(server.revokeCalls.isEmpty())
+    }
+
+    @Test
+    fun anEmbyServerIsDisabledAndNoQuickConnectRequestIsStarted() {
+        val emby = here.copy(server = info.copy(kind = ServerKind.Emby))
+        runBlocking {
+            sessions.save(emby)
+            lock.setPin("1234")
+            lock.setCap(KidsCap.Family, null)
+            lock.enable()
+        }
+        approvedBy(admin)
+        assertEquals(listOf<PinRecovery>(PinRecovery.Disabled), recover())
+        assertTrue(server.quickConnectCalls.isEmpty())
+        assertNotNull(store.current.value.pin)
+        assertTrue(lockState().enabled)
     }
 
     @Test

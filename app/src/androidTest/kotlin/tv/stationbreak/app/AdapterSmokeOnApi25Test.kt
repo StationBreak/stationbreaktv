@@ -12,8 +12,8 @@ import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.ClientIdentity
 import tv.stationbreak.core.model.SignInRequest
-import tv.stationbreak.data.jellyfin.AdapterLog
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
+import tv.stationbreak.data.net.AdapterLog
 
 /**
  * F0.3 task 2.13 (ADR-0006, logging): the adapter makes a probe, a password sign-in and a failing call on the API 25

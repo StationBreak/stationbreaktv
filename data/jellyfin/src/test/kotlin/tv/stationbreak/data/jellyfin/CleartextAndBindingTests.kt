@@ -126,6 +126,24 @@ class TokenBindingTest {
         }
 
     @Test
+    fun aResumeThatFailsItsProfileCheckLeavesTheTokenUnbound() =
+        runBlocking {
+            jellyfin.on("GET", "/Users/Me") { jellyfin.status(500) }
+            val adapter = testAdapter()
+            assertIs<ServerResult.Failure>(adapter.resume(stored()))
+            assertFalse(adapter.calls.isCleared(sessionFor(jellyfin.address, token)))
+        }
+
+    @Test
+    fun aSuccessfulResumeLeavesTheTokenBound() =
+        runBlocking {
+            meOk()
+            val adapter = testAdapter()
+            assertIs<ServerResult.Success<*>>(adapter.resume(stored()))
+            assertTrue(adapter.calls.isCleared(sessionFor(jellyfin.address, token)))
+        }
+
+    @Test
     fun aDifferentServerIdIsAMismatchAndNoTokenReachedTheOtherServer() =
         runBlocking {
             meOk()

@@ -42,6 +42,7 @@ import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.ServerInfo
+import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.ServerVersion
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.SpkiPin
@@ -315,7 +316,7 @@ class ServerViewModelTest {
 
     @Test
     fun aNotUsableErrorExplainsWhy() {
-        server.fake.discoverResult = fails(MediaServerError.UnsupportedVersion(ServerVersion(10, 11, 8)))
+        server.fake.discoverResult = fails(MediaServerError.UnsupportedVersion(ServerVersion(10, 11, 8), 12))
         val vm = viewModel()
         vm.test("jellyfin.example.test")
         val phase = vm.phase() as ServerPhase.Failed
@@ -822,6 +823,38 @@ class ServerViewModelTest {
         assertEquals(ServerRecord(https), settings.current)
     }
 
+    private fun connected(kind: ServerKind) = ConnectedServer(ResolvedServer(https, info.copy(kind = kind)), null)
+
+    @Test
+    fun continuingOnAnEmbyServerStoresItsKind() {
+        val vm = viewModel()
+
+        vm.onContinue(connected(ServerKind.Emby))
+
+        assertEquals(ServerRecord(https, kind = ServerKind.Emby), settings.current)
+    }
+
+    @Test
+    fun aJellyfinServerIsStoredAsJellyfin() {
+        val vm = viewModel()
+
+        vm.onContinue(connected(ServerKind.Jellyfin))
+
+        assertEquals(ServerKind.Jellyfin, settings.current?.kind)
+    }
+
+    @Test
+    fun theSameAddressFoundToBeAnotherKindChangesTheKindAndKeepsThePin() =
+        runBlocking {
+            val pin = SpkiPin(ByteArray(SpkiPin.SIZE) { 7 })
+            settings.save(ServerRecord(https, pin))
+            val vm = viewModel()
+
+            vm.onContinue(connected(ServerKind.Emby))
+
+            assertEquals(ServerRecord(https, pin, kind = ServerKind.Emby), settings.current)
+        }
+
     @Test
     fun continuingKeepsThePinTheTrustScreenStoredForTheSameAddress() =
         runBlocking {
@@ -921,7 +954,7 @@ class ServerViewModelTest {
 internal object ErrorSamples {
     fun of(type: Class<*>): MediaServerError =
         if (type == MediaServerError.UnsupportedVersion::class.java) {
-            MediaServerError.UnsupportedVersion(ServerVersion(11, 0, 0))
+            MediaServerError.UnsupportedVersion(ServerVersion(11, 0, 0), 12)
         } else {
             type.getDeclaredConstructor().newInstance() as MediaServerError
         }

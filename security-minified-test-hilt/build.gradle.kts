@@ -68,6 +68,8 @@ dependencies {
     implementation(project(":core:domain"))
     implementation(testFixtures(project(":core:domain")))
     implementation(project(":data:jellyfin"))
+    // AdapterLogBindingTest names AdapterLog, which lives here and which the app binds.
+    implementation(project(":data:net"))
     implementation(project(":data:settings"))
     // The tests build the app's whole Hilt graph under HiltTestApplication, so every module that contributes to it is here.
     implementation(project(":data:library"))

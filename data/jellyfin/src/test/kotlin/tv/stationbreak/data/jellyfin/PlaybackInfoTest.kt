@@ -74,6 +74,18 @@ class PlaybackInfoTest {
     }
 
     @Test
+    fun aDotSegmentSourceIdIsNotAMediaServer() {
+        runBlocking {
+            // A source id of ".." would climb out of the subtitle path: the answer is refused (#1515, as Emby's).
+            jellyfin.on("POST", "/PlaybackInfo") { jellyfin.json(response.replace("\"Id\":\"src1\"", "\"Id\":\"..\"")) }
+
+            val result = testAdapter().playbackInfo(testSession(jellyfin.address), ItemId("i1"))
+
+            assertIs<MediaServerError.NotAMediaServer>(result.errorOrNull())
+        }
+    }
+
+    @Test
     fun theRequestBodyAndUrlCarryNoCredential() {
         runBlocking {
             val token = fake("token")

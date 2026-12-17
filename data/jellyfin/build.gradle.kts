@@ -16,6 +16,8 @@ plugins {
 dependencies {
     implementation(project(":core:domain"))
     implementation(project(":core:model"))
+    // The pinned client and the pin registry the adapter is built on (the TLS trust package).
+    implementation(project(":data:net"))
 
     implementation(libs.jellyfin.sdk.core)
     implementation(libs.jellyfin.sdk.api.okhttp)

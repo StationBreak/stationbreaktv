@@ -1340,7 +1340,7 @@ private fun MediaServerError.stableName(): String =
         is MediaServerError.NotTls -> "NotTls"
         is MediaServerError.HttpUnauthorized -> "HttpUnauthorized"
         is MediaServerError.HttpForbidden -> "HttpForbidden"
-        is MediaServerError.NotJellyfin -> "NotJellyfin"
+        is MediaServerError.NotAMediaServer -> "NotAMediaServer"
         is MediaServerError.UnsupportedVersion -> "UnsupportedVersion"
         is MediaServerError.ServerNotSetUp -> "ServerNotSetUp"
         is MediaServerError.Redirected -> "Redirected"

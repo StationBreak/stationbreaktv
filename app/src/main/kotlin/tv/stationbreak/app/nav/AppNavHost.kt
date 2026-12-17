@@ -29,6 +29,7 @@ import tv.stationbreak.feature.channels.ui.ChannelPropertiesDestination
 import tv.stationbreak.feature.channels.ui.ChannelsDestination
 import tv.stationbreak.feature.guide.ui.GuideDestination
 import tv.stationbreak.feature.live.ui.LiveDestination
+import tv.stationbreak.feature.onboarding.ProvideServerKind
 import tv.stationbreak.feature.onboarding.firstsync.FirstSyncCheerFrame
 import tv.stationbreak.feature.onboarding.firstsync.FirstSyncCheerStill
 import tv.stationbreak.feature.onboarding.firstsync.FirstSyncDestination
@@ -49,7 +50,10 @@ import tv.stationbreak.feature.settings.ui.LibrariesDestination as SettingsLibra
  * replaces itself with the screen the setup calls for, so onboarding never flashes and Back never returns to launch.
  */
 @Composable
-fun AppNavHost(coldLaunch: Boolean = false) = AppNavGraph(LaunchRoute, coldLaunch = coldLaunch)
+fun AppNavHost(coldLaunch: Boolean = false) {
+    // The screens say Emby when the server is Emby (#1351); with the Emby flag off the kind is always Jellyfin.
+    ProvideServerKind { AppNavGraph(LaunchRoute, coldLaunch = coldLaunch) }
+}
 
 /**
  * The graph, with a start destination and a [navController] a test can choose: starting on [SignInRoute] is what a

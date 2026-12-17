@@ -88,11 +88,11 @@ private suspend inline fun <T> fetchHalving(
                     }
 
                     // Will not decode: halve to find the item, for this page only.
-                    error is MediaServerError.NotJellyfin && asking > 1 -> {
+                    error is MediaServerError.NotAMediaServer && asking > 1 -> {
                         asking /= 2
                     }
 
-                    error is MediaServerError.NotJellyfin -> {
+                    error is MediaServerError.NotAMediaServer -> {
                         return Fetched.Malformed
                     }
 

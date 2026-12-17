@@ -121,7 +121,7 @@ class ItemsDecodeLenientTest {
         for (id in listOf("", "  ", "../Users", "a/b", "a?b")) {
             val body = """{"Items":[{"Id":"$id","Name":"x","Type":"Movie"}],"TotalRecordCount":1}"""
 
-            assertIs<MediaServerError.NotJellyfin>(page(body).errorOrNull(), "id '$id'")
+            assertIs<MediaServerError.NotAMediaServer>(page(body).errorOrNull(), "id '$id'")
         }
     }
 
@@ -129,12 +129,12 @@ class ItemsDecodeLenientTest {
     fun aSeriesIdThatIsUnsafeIsNotJellyfinEither() {
         val body = """{"Items":[{"Id":"e1","Name":"x","Type":"Episode","SeriesId":"../x"}],"TotalRecordCount":1}"""
 
-        assertIs<MediaServerError.NotJellyfin>(page(body).errorOrNull())
+        assertIs<MediaServerError.NotAMediaServer>(page(body).errorOrNull())
     }
 
     @Test
     fun anAnswerThatIsNotJsonIsNotJellyfin() {
-        assertIs<MediaServerError.NotJellyfin>(page("<html>nope</html>").errorOrNull())
+        assertIs<MediaServerError.NotAMediaServer>(page("<html>nope</html>").errorOrNull())
     }
 
     @Test
@@ -272,6 +272,6 @@ class ItemsDecodeLenientTest {
     fun studiosThatAreTextFailThePageLikeTheOtherStrictFields() {
         val body = """{"Items":[{"Id":"i1","Name":"x","Type":"Movie","Studios":"A Studio"}],"TotalRecordCount":1}"""
 
-        assertIs<MediaServerError.NotJellyfin>(page(body).errorOrNull())
+        assertIs<MediaServerError.NotAMediaServer>(page(body).errorOrNull())
     }
 }

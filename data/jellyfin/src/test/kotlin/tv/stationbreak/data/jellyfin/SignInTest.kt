@@ -142,7 +142,7 @@ class SignInTest {
     @Test
     fun aNonJellyfinAnswerIsNotJellyfinAndNoCredentialIsSent() {
         jellyfin.on("GET", "/System/Info/Public") { jellyfin.json("{}", 200) }
-        assertIs<MediaServerError.NotJellyfin>(signIn(request()).errorOrNull())
+        assertIs<MediaServerError.NotAMediaServer>(signIn(request()).errorOrNull())
         assertTrue(jellyfin.requests("/Users/AuthenticateByName").isEmpty())
     }
 

@@ -11,17 +11,20 @@ import org.junit.Rule
 import org.junit.Test
 import tv.stationbreak.app.net.PinSyncingServerSettings
 import tv.stationbreak.core.domain.MediaServer
+import tv.stationbreak.core.domain.MediaServerRouter
 import tv.stationbreak.core.domain.ServerSettings
-import tv.stationbreak.data.jellyfin.BaseHttpClient
-import tv.stationbreak.data.jellyfin.HttpClientSource
-import tv.stationbreak.data.jellyfin.JellyfinMediaServer
-import tv.stationbreak.data.jellyfin.trust.PinRegistry
-import tv.stationbreak.data.jellyfin.trust.PinnedHttpClients
+import tv.stationbreak.core.model.Scheme
+import tv.stationbreak.core.model.ServerAddress
+import tv.stationbreak.core.model.SpkiPin
+import tv.stationbreak.data.net.BaseHttpClient
+import tv.stationbreak.data.net.HttpClientSource
+import tv.stationbreak.data.net.trust.PinRegistry
+import tv.stationbreak.data.net.trust.PinnedHttpClients
 import javax.inject.Inject
 import kotlin.time.Clock
 
 /**
- * F0.3 task 3.13: the Hilt graph resolves the port to the Jellyfin adapter, the base `OkHttpClient` (qualified, so the
+ * F0.3 task 3.13: the Hilt graph resolves the port to the router, the base `OkHttpClient` (qualified, so the
  * client with system trust can't be confused with F0.5's pinned one) and `Clock.System`, on the API 25 emulator. No
  * screen consumes them yet.
  */
@@ -35,8 +38,6 @@ class MediaServerInjectionTest {
     val selection = SelectionResumeRule()
 
     @Inject lateinit var mediaServer: MediaServer
-
-    @Inject lateinit var adapter: JellyfinMediaServer
 
     @Inject @BaseHttpClient
     lateinit var baseClient: HttpClientSource
@@ -53,19 +54,24 @@ class MediaServerInjectionTest {
     fun inject() = hilt.inject()
 
     @Test
-    fun theGraphResolvesThePortToTheAdapter() {
-        assertTrue("MediaServer is ${mediaServer::class.java.name}", mediaServer is JellyfinMediaServer)
-    }
-
-    /** Spec 13: one adapter, so the media client is cleared by the same sign-in as the API calls (ADR-0016). */
-    @Test
-    fun thePortAndTheMediaClientShareOneAdapter() {
-        assertTrue(mediaServer === adapter)
+    fun theGraphResolvesThePortToTheRouter() {
+        assertTrue("MediaServer is ${mediaServer::class.java.name}", mediaServer is MediaServerRouter)
     }
 
     @Test
     fun theBaseClientIsThePinnedClientWithNoInterceptorsOfItsOwn() {
-        assertTrue(baseClient === pinnedClients)
+        // A binding that kept the client it first saw would still match here, so change the pins through the real
+        // registry and ask again: the source must hand out the replacement.
+        val before = baseClient.current()
+        assertTrue(before === pinnedClients.current())
+        val address = ServerAddress(Scheme.Https, "injection-test.invalid", 443)
+        pinRegistry.pin(address, SpkiPin(ByteArray(SpkiPin.SIZE)))
+        try {
+            assertTrue(baseClient.current() === pinnedClients.current())
+            assertTrue(baseClient.current() !== before)
+        } finally {
+            pinRegistry.unpin(address)
+        }
         assertNotNull(baseClient.current().sslSocketFactory)
         assertEquals(emptyList<Any>(), baseClient.current().interceptors)
     }

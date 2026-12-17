@@ -5,6 +5,7 @@ import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.PinKind
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
+import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.SpkiPin
 
 /**
@@ -17,6 +18,7 @@ data class ServerRecord(
     val pin: SpkiPin? = null,
     /** What [pin] is on: the server's self-signed certificate, or a private CA that issues its certificates (#223). */
     val pinKind: PinKind = PinKind.Leaf,
+    val kind: ServerKind = ServerKind.Jellyfin,
 ) {
     init {
         require(pin == null || address.scheme == Scheme.Https) { "A pin is never made over http" }
@@ -24,7 +26,7 @@ data class ServerRecord(
     }
 
     /** The same address with no pin of either kind. */
-    fun withoutPin(): ServerRecord = ServerRecord(address)
+    fun withoutPin(): ServerRecord = ServerRecord(address, kind = kind)
 }
 
 /**

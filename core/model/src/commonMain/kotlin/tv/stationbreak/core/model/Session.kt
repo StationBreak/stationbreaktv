@@ -14,7 +14,7 @@ data class Session(
     val acknowledgement: CleartextAcknowledgement?,
     val isAdministrator: Boolean,
 ) {
-    fun toStored(): StoredSession = StoredSession(userId, token, server.id, address, acknowledgement)
+    fun toStored(): StoredSession = StoredSession(userId, token, server.id, address, acknowledgement, server.kind)
 
     override fun toString(): String {
         val shown = "isAdministrator=$isAdministrator, address=$address, token=$token"
@@ -32,6 +32,7 @@ data class StoredSession(
     val serverId: ServerId,
     val address: ServerAddress,
     val acknowledgement: CleartextAcknowledgement?,
+    val kind: ServerKind = ServerKind.Jellyfin,
 ) {
     override fun toString(): String = "StoredSession(address=$address, token=$token, user=<redacted>)"
 }

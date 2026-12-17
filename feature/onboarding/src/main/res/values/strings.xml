@@ -9,6 +9,7 @@
 <resources>
     <!-- The server's product name: the one place it is spelled. Only the strings that ask the viewer to act on the server itself take it. -->
     <string name="server_product_name" translatable="false">Jellyfin</string>
+    <string name="server_product_name_emby" translatable="false">Emby</string>
 
     <!-- The welcome screen (#94): shown when nothing is stored. Text only until the brand work (#118). -->
     <string name="welcome_title">Welcome to StationBreak</string>
@@ -61,9 +62,9 @@
     <string name="error_timeout_message">The server didn’t answer in time. Check that it is turned on and on the same network.</string>
     <string name="error_timeout_details">Timed out</string>
 
-    <!-- Error table: the server answered but is not a usable Jellyfin. -->
-    <string name="error_not_jellyfin_message">Something answered, but it doesn’t look like %1$s. Check the address and the port.</string>
-    <string name="error_not_jellyfin_details">Not a %1$s server</string>
+    <!-- Error table: the server answered but is not a usable server. Neutral: it names neither product (#1351). -->
+    <string name="error_not_jellyfin_message">Nothing at that address looks like a supported media server. Check the address and the port.</string>
+    <string name="error_not_jellyfin_details">Server Not Found</string>
     <string name="error_unsupported_version_message">This %1$s server is version %2$s. StationBreak needs %3$s or newer, so the server needs updating.</string>
     <string name="error_unsupported_version_details">Server version too old</string>
     <string name="error_not_set_up_message">This %1$s server hasn’t finished its first-time setup. Finish setup in a web browser, then try again.</string>
@@ -106,7 +107,7 @@
 
     <!-- Error table: errors that sign-in and restore produce. They are not expected from a Test, but every error has copy. -->
     <string name="error_unauthorized_message">Wrong username or password. Check both, then sign in.</string>
-    <string name="error_unauthorized_details">Unauthorized</string>
+    <string name="error_unauthorized_details">Unable to Authenticate</string>
     <string name="error_forbidden_message">The server refused this sign-in. Ask whoever runs it to check that this account and this TV are allowed.</string>
     <string name="error_forbidden_details">Forbidden</string>
     <string name="error_cleartext_message">This address needs your confirmation before connecting without encryption.</string>

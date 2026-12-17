@@ -85,7 +85,7 @@ class IdListingTest {
 
             val error = testAdapter().libraryItemIds(testSession(jellyfin.address), library, 0, 5).errorOrNull()
 
-            assertIs<MediaServerError.NotJellyfin>(error)
+            assertIs<MediaServerError.NotAMediaServer>(error)
         }
     }
 
@@ -96,7 +96,7 @@ class IdListingTest {
 
             val error = testAdapter().libraryItemIds(testSession(jellyfin.address), library, 0, 5).errorOrNull()
 
-            assertIs<MediaServerError.NotJellyfin>(error)
+            assertIs<MediaServerError.NotAMediaServer>(error)
         }
     }
 
