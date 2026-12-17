@@ -19,10 +19,10 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.process.CommandLineArgumentProvider
-import tv.stationbreak.buildlogic.EmbyDexScan
 import tv.stationbreak.buildlogic.ProSalePolicy
 import tv.stationbreak.buildlogic.ProUnlockPolicy
 import tv.stationbreak.buildlogic.ReleaseVersion
+import tv.stationbreak.buildlogic.SpikeDexScan
 import tv.stationbreak.buildlogic.SpikeFlagPolicy
 import java.util.zip.ZipFile
 
@@ -206,10 +206,10 @@ abstract class VerifyNotice : DefaultTask() {
     }
 }
 
-// #1344: fails the build when the final dex of a shipping variant defines an Emby adapter class. The flag (EmbyFlagPolicy) and a debug-only
-// `:data:emby` dependency keep the unfinished adapter out; this reads the packaged result, so a keep rule or a stray reference cannot
-// ship it unseen. The scan itself is EmbyDexScan in build-logic.
-abstract class VerifyNoEmbyInDex : DefaultTask() {
+// #1344, #1504: fails the build when the final dex of a shipping variant defines an Emby or Plex adapter class. The flag
+// (SpikeFlagPolicy) and debug-only `:data:emby` and `:data:plex` dependencies keep the unfinished adapters out; this reads the
+// packaged result, so a keep rule or a stray reference cannot ship one unseen. The scan itself is SpikeDexScan in build-logic.
+abstract class VerifyNoSpikeAdapterInDex : DefaultTask() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val apkDir: DirectoryProperty
@@ -225,14 +225,16 @@ abstract class VerifyNoEmbyInDex : DefaultTask() {
         built.elements.forEach { element ->
             ZipFile(File(element.outputFile)).use { zip ->
                 zip.entries().asSequence().filter { dexName.matches(it.name) }.forEach { entry ->
-                    defined += EmbyDexScan.definedClasses(zip.getInputStream(entry).readBytes())
+                    defined += SpikeDexScan.definedClasses(zip.getInputStream(entry).readBytes())
                 }
             }
         }
         // A scan that read nothing must not pass: the app's own classes have to be there.
         check("tv.stationbreak.app.MainActivity" in defined) { "no app class found in the dex: the scan read nothing" }
-        val offenders = EmbyDexScan.offenders(defined)
-        check(offenders.isEmpty()) { "The Emby adapter is in the shipped dex (#1344): ${offenders.distinct().sorted().joinToString()}" }
+        val offenders = SpikeDexScan.offenders(defined)
+        check(offenders.isEmpty()) {
+            "A spike adapter (Emby or Plex) is in the shipped dex (#1344, #1504): ${offenders.distinct().sorted().joinToString()}"
+        }
     }
 }
 
@@ -248,8 +250,8 @@ androidComponents.onVariants { variant ->
         }
     // The two variants that ship (amazon store build, github release); the rest share the same source sets.
     if (variant.name == "amazonRelease" || variant.name == "githubRelease") {
-        val noEmby =
-            tasks.register<VerifyNoEmbyInDex>("verify${cap}NoEmbyInDex") {
+        val noSpikeAdapter =
+            tasks.register<VerifyNoSpikeAdapterInDex>("verify${cap}NoSpikeAdapterInDex") {
                 apkDir.set(variant.artifacts.get(SingleArtifact.APK))
                 loader.set(variant.artifacts.getBuiltArtifactsLoader())
             }
@@ -258,7 +260,7 @@ androidComponents.onVariants { variant ->
         // and putting it in `check` would build both release variants (R8) in every pull request's `check` (#1344).
         // The bundle and package tasks too: a pipeline that builds an AAB or only packages must not skip it (ADR-0036).
         val shipping = setOf("assemble$cap", "bundle$cap", "package$cap")
-        tasks.matching { it.name in shipping }.configureEach { finalizedBy(noEmby) }
+        tasks.matching { it.name in shipping }.configureEach { finalizedBy(noSpikeAdapter) }
     }
 }
 
@@ -393,8 +395,9 @@ dependencies {
     // The Emby spike adapter (#43): in the debug build only, registered when the default-off stationbreak.emby flag is on.
     // No other build type has it on its classpath, so a release dex holds no Emby class (#1344).
     debugImplementation(project(":data:emby"))
-    // The Plex skeleton's adapter (#1492): registered only when the default-off stationbreak.plex flag is on.
-    implementation(project(":data:plex"))
+    // The Plex adapter (#1492): in the debug build only, registered when the default-off stationbreak.plex flag is on.
+    // No other build type has it on its classpath, so a release dex holds no Plex class (#1504).
+    debugImplementation(project(":data:plex"))
     // The TLS pinning (PinnedHttpClients, PinRegistry, SystemTrust), bound in di/MediaServerModule.
     implementation(project(":data:net"))
     // The Keystore-backed SecretStore, bound in di/MediaServerModule. Nothing else imports it.

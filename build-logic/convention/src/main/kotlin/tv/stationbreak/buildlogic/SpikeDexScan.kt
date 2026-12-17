@@ -5,7 +5,8 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * The release check for #1344: no Emby adapter class may be defined in the dex of a variant that ships. The flag
+ * The release check for #1344 (Emby) and #1504 (Plex): no spike adapter class may be defined in the dex of a variant
+ * that ships. The flag
  * (`SpikeFlagPolicy`) keeps the adapter unreferenced and R8 drops it; this reads the result, so a keep rule or a stray
  * reference that holds a class shows up as a failed build instead of a shipped adapter.
  *
@@ -14,15 +15,15 @@ import java.nio.ByteOrder
  * it relies on the release build keeping them (`-dontobfuscate`, guarded by `R8ConfigRules`); a truncated file is an
  * `IllegalArgumentException`, never a pass. Look at a library again if AGP ever exposes a dex reader.
  */
-object EmbyDexScan {
-    private const val ADAPTER_PACKAGE = "tv.stationbreak.data.emby."
-    private val ADAPTER_CLASSES = setOf("tv.stationbreak.app.di.EmbyServerFactory")
+object SpikeDexScan {
+    private val ADAPTER_PACKAGES = listOf("tv.stationbreak.data.emby.", "tv.stationbreak.data.plex.")
+    private val ADAPTER_CLASSES = setOf("tv.stationbreak.app.di.EmbyServerFactory", "tv.stationbreak.app.di.PlexServerFactory")
 
-    /** True for a class that must not ship: anything in the adapter module's package, or the app's factory for it. */
-    fun isEmbyClass(name: String): Boolean = name.startsWith(ADAPTER_PACKAGE) || name in ADAPTER_CLASSES
+    /** True for a class that must not ship: anything in a spike adapter module's package, or the app's factory for it. */
+    fun isSpikeClass(name: String): Boolean = ADAPTER_PACKAGES.any(name::startsWith) || name in ADAPTER_CLASSES
 
-    /** The Emby classes among [classNames], in order. */
-    fun offenders(classNames: Iterable<String>): List<String> = classNames.filter(::isEmbyClass)
+    /** The spike adapter classes among [classNames], in order. */
+    fun offenders(classNames: Iterable<String>): List<String> = classNames.filter(::isSpikeClass)
 
     /**
      * The names (`a.b.C`) of the classes a dex file defines, from its class_defs table. Types a class only refers to are
@@ -53,7 +54,7 @@ object EmbyDexScan {
     private fun descriptorToName(descriptor: String): String = descriptor.removePrefix("L").removeSuffix(";").replace('/', '.')
 
     // string_data_item: a ULEB128 length in UTF-16 units, then the MUTF-8 bytes up to a zero. Class descriptors are ASCII
-    // in practice; a non-ASCII byte is kept as it is, which never matches the Emby prefixes.
+    // in practice; a non-ASCII byte is kept as it is, which never matches the adapter prefixes.
     private fun readString(
         buf: ByteBuffer,
         start: Int,

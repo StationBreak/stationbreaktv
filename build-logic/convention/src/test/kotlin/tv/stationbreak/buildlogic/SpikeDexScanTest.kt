@@ -8,7 +8,23 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-class EmbyDexScanTest {
+class SpikeDexScanTest {
+    @Test
+    fun aPlexAdapterClassIsAnOffenderToo() {
+        val names =
+            listOf(
+                "tv.stationbreak.app.MainActivity",
+                "tv.stationbreak.data.plex.PlexMediaServer",
+                "tv.stationbreak.app.di.PlexServerFactory",
+                "tv.stationbreak.data.plexish.Nope",
+                "tv.stationbreak.app.di.PlexServerFactoryHelper",
+            )
+        assertEquals(
+            listOf("tv.stationbreak.data.plex.PlexMediaServer", "tv.stationbreak.app.di.PlexServerFactory"),
+            SpikeDexScan.offenders(names),
+        )
+    }
+
     @Test
     fun anEmbyAdapterClassIsAnOffender() {
         val names =
@@ -24,7 +40,7 @@ class EmbyDexScanTest {
                 "tv.stationbreak.data.emby.internal.Helper",
                 "tv.stationbreak.app.di.EmbyServerFactory",
             ),
-            EmbyDexScan.offenders(names),
+            SpikeDexScan.offenders(names),
         )
     }
 
@@ -37,30 +53,30 @@ class EmbyDexScanTest {
                 "tv.stationbreak.app.di.EmbyServerFactoryHelper",
                 "tv.stationbreak.app.di.JellyfinServerFactory",
             )
-        assertEquals(emptyList(), EmbyDexScan.offenders(names))
+        assertEquals(emptyList(), SpikeDexScan.offenders(names))
     }
 
     @Test
     fun theClassesADexDefinesAreReadFromItsClassDefs() {
         val dex = dexDefining(defined = listOf("tv/stationbreak/data/emby/EmbyMediaServer", "a/B"), onlyReferenced = "x/Y")
-        assertEquals(listOf("tv.stationbreak.data.emby.EmbyMediaServer", "a.B"), EmbyDexScan.definedClasses(dex))
+        assertEquals(listOf("tv.stationbreak.data.emby.EmbyMediaServer", "a.B"), SpikeDexScan.definedClasses(dex))
     }
 
     @Test
     fun aTypeOnlyReferencedIsNotDefined() {
         val dex = dexDefining(defined = listOf("a/B"), onlyReferenced = "tv/stationbreak/data/emby/EmbyMediaServer")
-        assertEquals(emptyList(), EmbyDexScan.offenders(EmbyDexScan.definedClasses(dex)))
+        assertEquals(emptyList(), SpikeDexScan.offenders(SpikeDexScan.definedClasses(dex)))
     }
 
     @Test
     fun somethingThatIsNotADexIsRefused() {
-        assertFailsWith<IllegalArgumentException> { EmbyDexScan.definedClasses(ByteArray(200)) }
+        assertFailsWith<IllegalArgumentException> { SpikeDexScan.definedClasses(ByteArray(200)) }
     }
 
     @Test
     fun aTruncatedDexIsRefusedNotPassed() {
         val dex = dexDefining(defined = listOf("a/B"), onlyReferenced = "x/Y")
-        assertFailsWith<IllegalArgumentException> { EmbyDexScan.definedClasses(dex.copyOf(dex.size - 12)) }
+        assertFailsWith<IllegalArgumentException> { SpikeDexScan.definedClasses(dex.copyOf(dex.size - 12)) }
     }
 
     // A minimal dex: header, string_ids, type_ids, class_defs, then the string data. Only the fields the scan reads are set.

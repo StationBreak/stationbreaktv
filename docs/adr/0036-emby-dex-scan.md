@@ -15,7 +15,7 @@ variant's dex.
 
 ## Decision
 
-`EmbyDexScan` (build-logic) reads the class_defs table of each `classes*.dex` in the release APK, about 70 lines.
+`SpikeDexScan` (build-logic; it also lists the Plex adapter since #1504) reads the class_defs table of each `classes*.dex` in the release APK, about 70 lines.
 AGP exposes no public dex reader, and the dex tools (`d8`, `dexdump`, dexlib2) are not on build-logic's classpath; adding
 one to the build classpath for one name check costs more than the reader. The reader fails on a truncated or malformed
 file, and the task also requires `MainActivity` among the classes read, so a scan that read nothing cannot pass.
@@ -27,5 +27,5 @@ runs one of those tasks.
 
 ## Consequences
 
-- Look at a library again if AGP ever exposes a dex reader (then delete `EmbyDexScan`).
+- Look at a library again if AGP ever exposes a dex reader (then delete `SpikeDexScan`).
 - A new tool or package task that skips `assemble`, `bundle` and `package` would skip the scan.
