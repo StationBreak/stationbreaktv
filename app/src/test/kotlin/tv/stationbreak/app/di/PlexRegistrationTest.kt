@@ -17,6 +17,8 @@ import tv.stationbreak.data.plex.PlexMediaServer
 class PlexRegistrationTest {
     private val identity = ClientIdentity("StationBreak", "TV", "0.0.1")
     private val jellyfin = JellyfinMediaServer(OkHttpClient(), identity, DeviceIdProvider { "d" }, AdapterLog.NONE)
+
+    /** Handed to every adapter slot whose flag is off: building it fails the test. */
     private val notBuilt = { error("an adapter was built with its flag off") }
 
     @Test
@@ -33,7 +35,13 @@ class PlexRegistrationTest {
         )
         assertEquals(
             setOf(ServerKind.Jellyfin),
-            registeredMediaClients(jellyfin, { OkHttpClient() }, embyEnabled = false, plexEnabled = false).keys,
+            registeredMediaClients(
+                jellyfin,
+                embyEnabled = false,
+                emby = notBuilt,
+                plexEnabled = false,
+                plex = notBuilt,
+            ).keys,
         )
     }
 
@@ -49,7 +57,14 @@ class PlexRegistrationTest {
             )
         assertEquals(setOf(ServerKind.Jellyfin, ServerKind.Plex), servers.keys)
         assertTrue(servers.getValue(ServerKind.Plex) is PlexMediaServer)
-        val clients = registeredMediaClients(jellyfin, { OkHttpClient() }, embyEnabled = false, plexEnabled = true)
+        val clients =
+            registeredMediaClients(
+                jellyfin,
+                embyEnabled = false,
+                emby = notBuilt,
+                plexEnabled = true,
+                plex = { PlexMediaClient { OkHttpClient() } },
+            )
         assertEquals(setOf(ServerKind.Jellyfin, ServerKind.Plex), clients.keys)
         assertTrue(clients.getValue(ServerKind.Plex) is PlexMediaClient)
     }

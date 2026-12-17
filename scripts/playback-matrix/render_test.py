@@ -176,6 +176,20 @@ class RenderTest(unittest.TestCase):
         self.assertIn("passthrough=ac3;channels=6", text)
         self.assertIn("non-debuggable", text)
 
+    def test_theAccountSettingIsStampedAndSplitsTheSection(self):
+        files = [
+            [meta(playDefaultAudio="on"), result()],
+            [meta(playDefaultAudio="off"), result()],
+        ]
+        text = render.render(files)
+        self.assertIn("## synthetic: AFTMM (default audio track on)", text)
+        self.assertIn("## synthetic: AFTMM (default audio track off)", text)
+        self.assertIn("- Account: play default audio track off", text)
+        # A run made without the setting recorded keeps its plain heading and no Account line.
+        plain = render.render([[meta(), result()]])
+        self.assertNotIn("Account:", plain)
+        self.assertIn("## synthetic: AFTMM\n", plain)
+
     def test_aSectionPerSectionAndDevice(self):
         files = [
             [meta(), result(section="synthetic")],

@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
+package tv.stationbreak.data.emby
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import tv.stationbreak.core.domain.MediaServerError
+import tv.stationbreak.core.domain.ServerResult
+import tv.stationbreak.core.domain.flatMap
+import tv.stationbreak.core.domain.map
+import tv.stationbreak.core.model.ItemDetails
+import tv.stationbreak.core.model.ItemId
+import tv.stationbreak.core.model.ItemLogo
+import tv.stationbreak.core.model.Session
+import tv.stationbreak.core.model.UserItemState
+import tv.stationbreak.data.net.ItemDetailsDto
+import tv.stationbreak.data.net.ItemDetailsMapper
+import tv.stationbreak.data.net.ticksToDuration
+import kotlin.time.Duration
+
+/**
+ * The details, watched-state and logo calls, as embydemo (Emby 4.11.0.24) answered them on 2026-12-16:
+ *
+ * - `GET /emby/Users/{id}/Items/{item}?Fields=Overview,Genres,MediaSources` is the whole item: overview, genres, year,
+ *   runtime, rating, scores, `ImageTags`, the sources with their tracks and a `UserData` object. A missing
+ *   `PremiereDate` in `Fields` is not a trap here: the year is `ProductionYear`, which comes with every item.
+ * - There is no `UserData` route (it answers 404), so [userData] reads the item's own `UserData`.
+ * - `POST /emby/Users/{id}/PlayedItems/{item}` marks it played (200, answering the new `UserData`).
+ * - `GET /emby/Items/{item}/Images/Logo?tag=&maxHeight=` answers the PNG with the header token alone, and 404 for an
+ *   item with no logo. A logo is the item's own, else the nearest parent's (`ParentLogoItemId`, as Jellyfin does).
+ *
+ * The details DTOs and mapper are shared with data:jellyfin ([ItemDetailsMapper], #1515). Everything here is
+ * untrusted server input: the scores, tracks and image tags are read as JSON values so an odd one drops its own
+ * detail; a wrong type in the plain fields (year, genres, runtime) fails the answer. [userData] reads only the item's
+ * `UserData`, so nothing else in the item can fail it.
+ */
+internal class EmbyDetails(
+    private val calls: EmbyAuthorizedCall,
+) {
+    suspend fun itemDetails(
+        session: Session,
+        itemId: ItemId,
+    ): ServerResult<ItemDetails> =
+        item(session, itemId, listOf("Fields" to "Overview,Genres,MediaSources")).flatMap { text ->
+            EmbyWire.parse(text, ItemDetailsDto.serializer()).map { dto ->
+                ItemDetailsMapper.map(itemId, dto, ::ticksToDuration)
+            }
+        }
+
+    suspend fun userData(
+        session: Session,
+        itemId: ItemId,
+    ): ServerResult<UserItemState> =
+        item(session, itemId, listOf("EnableImages" to "false")).flatMap { text ->
+            EmbyWire.parse(text, EmbyUserDataItemDto.serializer()).map { dto ->
+                val data = dto.userData
+                val position = data?.playbackPositionTicks?.let(::ticksToDuration) ?: Duration.ZERO
+                UserItemState(position, data?.played == true)
+            }
+        }
+
+    suspend fun markPlayed(
+        session: Session,
+        itemId: ItemId,
+    ): ServerResult<Unit> {
+        val user = embyUserSegment(session) ?: return notAnId()
+        return calls.send(session, EmbyEndpoint.post("Users", user, "PlayedItems", itemId.value)).map { }
+    }
+
+    suspend fun logo(
+        session: Session,
+        logo: ItemLogo,
+        maxHeight: Int,
+    ): ServerResult<ByteArray> {
+        val query = listOf("tag" to logo.tag, "maxHeight" to maxHeight.coerceIn(1, MAX_LOGO_HEIGHT).toString())
+        return calls.sendImage(session, EmbyEndpoint.get("Items", logo.owner.value, "Images", "Logo", query = query))
+    }
+
+    private suspend fun item(
+        session: Session,
+        itemId: ItemId,
+        query: List<Pair<String, String>>,
+    ): ServerResult<String> {
+        val user = embyUserSegment(session) ?: return notAnId()
+        return calls.send(session, EmbyEndpoint.get("Users", user, "Items", itemId.value, query = query))
+    }
+
+    private fun notAnId(): ServerResult<Nothing> = ServerResult.Failure(MediaServerError.NotAMediaServer())
+
+    private companion object {
+        /** The tallest logo a caller may ask the server for, so a bad value cannot ask for a huge image. */
+        const val MAX_LOGO_HEIGHT = 1024
+    }
+}
+
+/** Only the item's own watched state; the rest of the item can't fail a user-data read. */
+@Serializable
+internal class EmbyUserDataItemDto(
+    @SerialName("UserData") val userData: EmbyUserDataDto? = null,
+)
+
+@Serializable
+internal class EmbyUserDataDto(
+    @SerialName("PlaybackPositionTicks") val playbackPositionTicks: Long = 0,
+    @SerialName("Played") val played: Boolean = false,
+)

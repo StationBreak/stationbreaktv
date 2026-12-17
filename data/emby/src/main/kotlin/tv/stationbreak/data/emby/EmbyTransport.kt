@@ -3,7 +3,9 @@ package tv.stationbreak.data.emby
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import okhttp3.Response
 import tv.stationbreak.core.domain.DeviceIdProvider
+import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.ServerAddress
@@ -52,7 +54,29 @@ internal class EmbyTransport(
         address: ServerAddress,
         endpoint: EmbyEndpoint,
         token: AccessToken? = null,
-    ): ServerResult<String> {
+    ): ServerResult<String> = execute(address, endpoint, token, "application/json", CredentialedSender::readLimited)
+
+    /**
+     * [send] for an image: the bytes of an answer that says it is an image (an `image` content type), size-capped.
+     * Anything else is a server error and nothing is kept: the bytes are untrusted, and a caller decodes them with
+     * bounds of its own.
+     */
+    suspend fun sendImage(
+        address: ServerAddress,
+        endpoint: EmbyEndpoint,
+        token: AccessToken? = null,
+    ): ServerResult<ByteArray> =
+        execute(address, endpoint, token, "image/*") {
+            CredentialedSender.readImage(it, MediaServer.MAX_LOGO_BYTES)
+        }
+
+    private suspend fun <T> execute(
+        address: ServerAddress,
+        endpoint: EmbyEndpoint,
+        token: AccessToken?,
+        accept: String,
+        read: (Response) -> ServerResult<T>,
+    ): ServerResult<T> {
         val deviceId = deviceIds.deviceId()
         return sender.send(
             address,
@@ -60,13 +84,13 @@ internal class EmbyTransport(
             SenderCall(
                 method = endpoint.method,
                 body = endpoint.body,
-                accept = "application/json",
+                accept = accept,
                 path = { url ->
                     endpoint.segments.forEach(url::addPathSegment)
                     endpoint.query.forEach { (name, value) -> url.addQueryParameter(name, value) }
                 },
                 tag = { it.tag(EmbyAuthTag::class.java, EmbyAuthTag(deviceId, token)) },
-                read = CredentialedSender::readLimited,
+                read = read,
             ),
         )
     }

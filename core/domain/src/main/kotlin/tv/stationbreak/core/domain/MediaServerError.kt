@@ -94,10 +94,14 @@ sealed interface MediaServerError {
         override val causes: List<String> = emptyList(),
     ) : MediaServerError
 
-    /** A server older than the adapter supports: [found] is below [minimumMajor].0 (Jellyfin 12.0, ADR-0006). */
+    /**
+     * A server older than the adapter supports: [found] is below [minimumMajor].[minimumMinor] (Jellyfin 12.0,
+     * ADR-0006; Emby 4.8).
+     */
     data class UnsupportedVersion(
         val found: ServerVersion,
         val minimumMajor: Int,
+        val minimumMinor: Int = 0,
         override val causes: List<String> = emptyList(),
     ) : MediaServerError
 

@@ -112,5 +112,25 @@ class CredentialedSender(
                 ServerResult.Success(source.buffer.readUtf8())
             }
         }
+
+        /**
+         * The answer as bytes: at most [maxBytes], and only when the server says it is an image (an
+         * `image` content type). Anything else is a server error and nothing is kept: the bytes are untrusted, and a
+         * caller decodes them with bounds of its own.
+         */
+        fun readImage(
+            response: Response,
+            maxBytes: Int,
+        ): ServerResult<ByteArray> {
+            val isImage = response.body.contentType()?.type == "image"
+            if (!isImage) return ServerResult.Failure(MediaServerError.ServerError())
+            val source = response.body.source()
+            source.request(maxBytes + 1L)
+            return if (source.buffer.size > maxBytes) {
+                ServerResult.Failure(MediaServerError.ServerError())
+            } else {
+                ServerResult.Success(source.buffer.readByteArray())
+            }
+        }
     }
 }

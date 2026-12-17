@@ -20,8 +20,16 @@ sealed interface SetupArgs {
         val force: Boolean = false,
     ) : SetupArgs
 
+    /** Choose the matrix's real items from the library: [seed] repeats the choice, [sample] is how many to look at. */
+    data class Pick(
+        val seed: Long,
+        val sample: Int,
+    ) : SetupArgs
+
     companion object {
         const val MAX_SERVER = 512
+        const val DEFAULT_SAMPLE = 150
+        const val MAX_SAMPLE = 500
         private val SCHEMES = listOf("https://", "http://")
 
         /**
@@ -32,6 +40,8 @@ sealed interface SetupArgs {
             action: String?,
             server: String?,
             force: Boolean = false,
+            seed: Long = 1,
+            sample: Int = DEFAULT_SAMPLE,
         ): SetupArgs =
             when (action) {
                 "setup" -> {
@@ -44,6 +54,11 @@ sealed interface SetupArgs {
 
                 "signout" -> {
                     SignOut(force)
+                }
+
+                "pick" -> {
+                    require(sample in 1..MAX_SAMPLE) { "sample out of range" }
+                    Pick(seed, sample)
                 }
 
                 else -> {

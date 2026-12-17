@@ -29,6 +29,8 @@ internal class Playing(
 @Suppress("TooManyFunctions") // One lock over what the screen shows: each way it changes is a function.
 internal class Screen(
     initial: LiveState,
+    /** Told the channel number each time the number on screen changes (a log line: a number, nothing else, #399). */
+    private val onNumber: (Int) -> Unit = {},
     /** True when a previous channel exists for Last to go to (the actions banner's [Banner.hasLast]). */
     val hasLast: () -> Boolean = { false },
 ) {
@@ -37,6 +39,7 @@ internal class Screen(
     private var shown = initial
     private var choosing: LiveState.Choosing? = null
     private var committed = false
+    private var lastNumber = NO_NUMBER
 
     // After a commit the old picture is gone (the tuner stops) until the new sitting writes its first state.
     private var stale = false
@@ -59,6 +62,12 @@ internal class Screen(
 
     // Publishes [state] with the label that goes with it. Under the lock, like every write.
     private fun publish(state: LiveState) {
+        if (state is LiveState.Choosing && state.target.number != lastNumber) {
+            lastNumber = state.target.number
+            onNumber(state.target.number)
+        } else if (state !is LiveState.Choosing) {
+            lastNumber = NO_NUMBER
+        }
         out.value = state
         labelOut.value = pictureLabelOf(state, playing?.banner)
     }
@@ -262,3 +271,5 @@ internal class Screen(
             publish(hold ?: shown)
         }
 }
+
+private const val NO_NUMBER = -1

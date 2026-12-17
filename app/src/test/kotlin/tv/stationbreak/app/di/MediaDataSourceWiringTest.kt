@@ -14,6 +14,7 @@ import tv.stationbreak.core.model.ClientIdentity
 import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
 import tv.stationbreak.data.net.AdapterLog
+import java.util.Optional
 
 /**
  * #214: the player's data source must be Media3's OkHttp source over the kind-routed media calls, with the Jellyfin
@@ -27,10 +28,13 @@ class MediaDataSourceWiringTest {
     private val identity = ClientIdentity("StationBreak", "TV", "0.0.1")
     private val server = JellyfinMediaServer(OkHttpClient(), identity, DeviceIdProvider { "d" }, AdapterLog.NONE)
 
+    // No Emby adapters, as in every build but debug.
+    private val noEmby = Optional.empty<EmbyAdapters>()
+
     @Test
     fun theMediaDataSourceIsAnOkHttpSourceOverTheMediaCallFactory() {
         val sessions = SessionRepository(InMemorySecretStore(), server)
-        val factory = PlayerModule.mediaDataSource(server, { OkHttpClient() }, sessions)
+        val factory = PlayerModule.mediaDataSource(server, noEmby, { OkHttpClient() }, sessions)
 
         assertEquals(OkHttpDataSource.Factory::class.java, factory.javaClass)
         val field = OkHttpDataSource.Factory::class.java.declaredFields.single { it.type == Call.Factory::class.java }
@@ -43,7 +47,8 @@ class MediaDataSourceWiringTest {
     @Test
     fun theRouterHoldsTheJellyfinMediaCallFactoryAndACredentialFreeOne() {
         val sessions = SessionRepository(InMemorySecretStore(), server)
-        val calls = PlayerModule.mediaCalls(server, { OkHttpClient() }, sessions)
+        val notRegistered = { error("not registered") }
+        val calls = PlayerModule.mediaCalls(server, notRegistered, notRegistered, sessions)
 
         val factories = privateField(calls, "factories") as Map<*, *>
         assertEquals("MediaCallFactory", factories[ServerKind.Jellyfin]?.javaClass?.simpleName)
