@@ -25,7 +25,7 @@ only a possible later item. The 2026-12-17 note replaces that order.
 [#36](https://github.com/StationBreak/stationbreaktv/issues/36)) is already in the submitted v1 build (owner,
 2026-12-14). The listing stays a free install. **Next Amazon Appstore update (Fire TV):** Emby and Plex server
 support (F5.6, F5.7), beyond Jellyfin-only. **Vega OS and Roku ports:** v1 parity (Jellyfin only, no major
-upgrades), targeting beta by the end of 2026. They do not wait on F5.1–F5.3. **Google Play (Android TV / Google TV):**
+upgrades), targeting beta by the end of 2026. **Google Play (Android TV / Google TV):**
 follows once Emby and Plex land, under [#34](https://github.com/StationBreak/stationbreaktv/issues/34):
 [#1457](https://github.com/StationBreak/stationbreaktv/issues/1457) is the closed-beta build with Pro hidden, and
 [#1458](https://github.com/StationBreak/stationbreaktv/issues/1458) is the Play Billing Pro launch.
@@ -189,8 +189,8 @@ F5.1 Import/export (deferred; needs a hosting/storage decision) → F5.2 Sync se
 F5.6 Emby and F5.7 Plex only need a new `MediaServer` implementation. They are the next Fire TV Appstore update,
 which replaces "slot in anywhere after F5.1".
 
-**Update (2026-12-17):** Order is in the 2026-12-17 note under "Where things stand". Emby and Plex (F5.6, F5.7)
-and the v1-parity Vega OS and Roku (F5.4) ports do not wait on F5.1–F5.3. The chain above is otherwise unchanged.
+**Update (2026-12-17):** Order is in the 2026-12-17 note under "Where things stand". The F5.1–F5.5 chain
+above is otherwise unchanged.
 
 **Status: post-v1 sequence set 2026-12-17** (was: re-plan after Phase 4).
 [ADR-0026](adr/0026-studio-fold-2.md) (studio fold 2) is accepted
@@ -224,7 +224,7 @@ Severity: 🔴 high · 🟠 medium · 🟢 low.
 | R-JF-2 | 10k+ item sync time/memory on a 1 GB device; incremental sync semantics (deletions). | 🟠 | Paging, streaming JSON decode, explicit `Fields`, ID reconciliation. |
 | R-BIZ-1 | Store policy vs GPL: rebuilt forks with Pro unlocked are legal under GPL. Amazon/Play may also flag duplicate listings by forks. | 🟢 | Accept it (the spec says Pro code stays public); trademark the name/logo instead of the code. |
 | R-BIZ-2 | Amazon Appstore's future on non-Fire OS (Vega OS transition on newer Fire TV devices) could affect where an Android app can be installed going forward. | 🟠 | Verify Fire TV OS roadmap status before Phase 4; sideload path remains. Flagged as an **unknown** for the owner to track. |
-| R-SCOPE-1 | Solo maintainer; Phase 5 is very broad (server + 2 platforms + 2 adapters). | 🟠 | Phase 5 is re-planned after Phase 4; port interfaces now so contributors can pick up adapters. |
+| R-SCOPE-1 | Solo maintainer; Phase 5 is very broad (server + 2 platforms + 2 adapters). | 🟠 | The near order was set 2026-12-17. The rest of Phase 5 is still broad; port interfaces now so contributors can pick up adapters. |
 
 ## Verification of this plan
 
