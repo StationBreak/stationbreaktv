@@ -24,8 +24,8 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * `resume` (a token-validating `GET /emby/Users/{id}`, UNVERIFIED: no `Users/Me` in the docs) and `revoke`
- * (`POST /emby/Sessions/Logout`), with the cleartext and server-binding gates copied from data:jellyfin.
+ * `resume` (a token-validating `GET /emby/Users/{id}`, no `Users/Me` in the docs; verified by the contract suite)
+ * and `revoke` (`POST /emby/Sessions/Logout`), with the cleartext and server-binding gates copied from data:jellyfin.
  */
 @OptIn(SecretAccess::class)
 class EmbyResumeRevokeTest {
