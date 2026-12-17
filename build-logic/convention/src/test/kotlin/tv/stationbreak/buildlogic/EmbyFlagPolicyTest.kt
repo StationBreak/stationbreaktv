@@ -6,9 +6,11 @@ import kotlin.test.assertEquals
 
 class EmbyFlagPolicyTest {
     @Test
-    fun aDebugBuildFollowsTheProperty() {
-        assertEquals(true, EmbyFlagPolicy.enabled("debug", true))
-        assertEquals(false, EmbyFlagPolicy.enabled("debug", false))
+    fun aDebugOrBenchmarkBuildFollowsTheProperty() {
+        for (type in listOf("debug", "benchmark")) {
+            assertEquals(true, EmbyFlagPolicy.enabled(type, true), type)
+            assertEquals(false, EmbyFlagPolicy.enabled(type, false), type)
+        }
     }
 
     @Test
@@ -16,7 +18,7 @@ class EmbyFlagPolicyTest {
         val others =
             listOf(
                 "release",
-                "benchmark",
+                "matrix",
                 "nonMinifiedRelease",
                 "benchmarkRelease",
                 "nonMinifiedBenchmark",

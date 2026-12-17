@@ -88,7 +88,7 @@ stationbreaktv/
 │   │                            info, stop-encoding and the media call factory (token as a header, to its own server only) work; a call
 │   │                            not built yet still fails. Built on
 │   │                            `data:net`; no Jellyfin SDK. `app` registers it only when the default-off `stationbreak.emby` flag is on
-│   │                            (debug builds only; other build types ignore it). Implements MediaServer.
+│   │                            (debug and benchmark builds only; other build types ignore it). Implements MediaServer.
 │   ├── library/        [Android] Room DB: library cache (with tombstones and item history). Sync worker.
 │   │                            Implements LibraryRepository.
 │   └── settings/       [Android] DataStore: servers, prefs, last channel; the channel lineup files; Keystore-backed
@@ -659,7 +659,7 @@ Also allowed (not drawn above):
 - `data:jellyfin` → `data:net`, the shared client plumbing (TLS pinning, address and redirect rules, error wording, logging) (`data:net` → `core:model` and `core:domain` only, and OkHttp; from `core:domain` it may use only `MediaServerError`, `ResolvedServer`, `ServerResult` and `logName`, checked by `CoreDomainUseTest`; `ResolvedServer` is the shared server probe's answer). No `core:*` or `feature:*` module
   depends on `data:net`; `app` binds it. The Jellyfin SDK stays in `data:jellyfin`, and `data:net` never names it.
 - `data:emby` → `core:domain`, `core:model` and `data:net`, and nothing else: not the Jellyfin SDK, not `data:jellyfin`. Only `app`
-  depends on it, and wires it behind the default-off `stationbreak.emby` flag (`BuildConfig.EMBY_ENABLED`, debug builds only).
+  depends on it, and wires it behind the default-off `stationbreak.emby` flag (`BuildConfig.EMBY_ENABLED`, debug and benchmark builds only).
 - `core:domain` and `core:engine` → `core:model` directly.
 - `core:testing` → `core:model` and `core:rules`, to build fixtures and golden vectors.
 - `data:library`'s tests → `core:scheduler`, **test source sets only**, so the edit-cutoff property test can build real days from
