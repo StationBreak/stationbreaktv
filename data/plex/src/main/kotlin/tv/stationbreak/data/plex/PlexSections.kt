@@ -42,10 +42,14 @@ internal object PlexSections {
             } catch (_: SerializationException) {
                 null
             }
-        return if (container == null) {
+        val directory = container?.get("Directory")
+        // No Directory is an empty server only when it says `size` 0; anything else (a Directory that is not an array
+        // too) is not an answer we understand, and reading it as "no sections" would report every library gone.
+        val emptyServer = directory == null && number(container?.get("size")) == 0L
+        return if (container == null || !(directory is JsonArray || emptyServer)) {
             ServerResult.Failure(MediaServerError.ServerError())
         } else {
-            val directories = (container["Directory"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+            val directories = (directory as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
             ServerResult.Success(directories.mapNotNull(::section))
         }
     }

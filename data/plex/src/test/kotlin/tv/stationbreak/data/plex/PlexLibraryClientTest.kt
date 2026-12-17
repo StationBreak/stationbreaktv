@@ -76,12 +76,32 @@ class PlexLibraryClientTest {
     @Test
     fun anAnswerThatIsNotAPlexContainerIsAServerError() =
         runBlocking {
-            for (body in listOf("{}", "[]", "not json", "", """{"MediaContainer":[]}""")) {
+            val bodies = listOf("{}", "[]", "not json", "", """{"MediaContainer":[]}""")
+            for (body in bodies) {
                 plex.reply = { json(body) }
 
                 val result = client.libraries(token)
 
                 assertTrue((result as ServerResult.Failure).error is MediaServerError.ServerError, body)
+            }
+        }
+
+    @Test
+    fun aContainerWithNoSectionListIsNotAnEmptyServer() =
+        runBlocking {
+            val bodies =
+                listOf(
+                    """{"MediaContainer":{}}""",
+                    """{"MediaContainer":{"size":3}}""",
+                    """{"MediaContainer":{"Directory":{"key":"1","type":"movie"}}}""",
+                    """{"MediaContainer":{"Directory":"x","size":0}}""",
+                )
+            for (body in bodies) {
+                plex.reply = { json(body) }
+
+                val gone = client.existingLibraryIds(token, setOf(id("1")))
+
+                assertTrue((gone as ServerResult.Failure).error is MediaServerError.ServerError, body)
             }
         }
 
