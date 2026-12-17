@@ -13,10 +13,11 @@ import tv.stationbreak.data.net.CredentialedSender
 import tv.stationbreak.data.net.SenderCall
 import tv.stationbreak.data.net.TransportErrors
 
-/** One plex.tv call: its method and path segments (each encoded, so an id can't add one). No query, no credential. */
+/** One plex.tv call: method, path segments (each encoded, so an id can't add one) and a fixed query. No credential. */
 internal class PlexEndpoint(
     val method: String,
     val segments: List<String>,
+    val query: List<Pair<String, String>> = emptyList(),
 ) {
     companion object {
         /** A 4-character PIN (the default; no `strong` parameter). */
@@ -25,11 +26,22 @@ internal class PlexEndpoint(
         fun pollPin(id: Long) = PlexEndpoint("GET", listOf("api", "v2", "pins", id.toString()))
 
         fun user() = PlexEndpoint("GET", listOf("api", "v2", "user"))
+
+        /** The account's servers, https, relay and IPv6 connections included (ADR-0036 section 3). */
+        fun resources() =
+            PlexEndpoint(
+                "GET",
+                listOf("api", "v2", "resources"),
+                listOf("includeHttps" to "1", "includeRelay" to "1", "includeIPv6" to "1"),
+            )
     }
 }
 
 /** plex.tv is HTTPS on 443. */
 internal val PLEX_TV = ServerAddress(Scheme.Https, "plex.tv", 443)
+
+/** The account's server list is served from here; the user token goes to these two hosts and no other. */
+internal val CLIENTS_PLEX_TV = ServerAddress(Scheme.Https, "clients.plex.tv", 443)
 
 /**
  * Sends one request to plex.tv and reads the answer as JSON text over data:net's [CredentialedSender]. The client id is
@@ -69,7 +81,10 @@ internal class PlexTransport(
                 method = endpoint.method,
                 body = null,
                 accept = "application/json",
-                path = { url -> endpoint.segments.forEach(url::addPathSegment) },
+                path = { url ->
+                    endpoint.segments.forEach(url::addPathSegment)
+                    endpoint.query.forEach { (name, value) -> url.addQueryParameter(name, value) }
+                },
                 tag = { it.tag(PlexAuthTag::class.java, PlexAuthTag(clientId, token)) },
                 read = CredentialedSender::readLimited,
             ),
