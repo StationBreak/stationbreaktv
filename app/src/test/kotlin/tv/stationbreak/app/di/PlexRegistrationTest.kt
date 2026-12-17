@@ -17,6 +17,8 @@ import tv.stationbreak.data.plex.PlexMediaServer
 class PlexRegistrationTest {
     private val identity = ClientIdentity("StationBreak", "TV", "0.0.1")
     private val jellyfin = JellyfinMediaServer(OkHttpClient(), identity, DeviceIdProvider { "d" }, AdapterLog.NONE)
+
+    /** Handed to every adapter slot whose flag is off: building it fails the test. */
     private val notBuilt = { error("an adapter was built with its flag off") }
 
     @Test
