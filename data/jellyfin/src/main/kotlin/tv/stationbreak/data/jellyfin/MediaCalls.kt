@@ -47,12 +47,12 @@ import tv.stationbreak.core.model.SubtitleDelivery
 import tv.stationbreak.core.model.UserItemState
 import tv.stationbreak.core.model.canonicalItemId
 import tv.stationbreak.core.model.cleanStudioName
+import tv.stationbreak.data.net.cleanProviderIds
 import java.time.DateTimeException
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import java.util.TreeMap
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
@@ -712,50 +712,13 @@ internal fun studiosOf(raw: List<StudioDto?>?): List<String> {
     return names
 }
 
-/** The most provider ids kept for one item or series. */
-internal const val PROVIDER_IDS_MAX = 8
-
-/** The longest provider id value kept, in characters: a cut id could match the wrong title. */
-private const val PROVIDER_ID_VALUE_MAX = 64
-
-/** The longest provider id key kept, in characters. */
-internal const val PROVIDER_ID_KEY_MAX = 32
-
-/** The providers a re-match trusts most: kept first when present, whatever else the server sends. */
-private val PREFERRED_PROVIDERS = listOf("imdb", "tmdb", "tvdb")
-
-private val PROVIDER_KEY = Regex("[a-z0-9._-]{1,$PROVIDER_ID_KEY_MAX}")
-
-/** Printable ASCII (U+0021 to U+007E), no spaces, `;` or `=`, at most 64 characters: safe for `k=v;k=v` storage. */
-private fun usableProviderId(value: String): Boolean =
-    value.isNotBlank() &&
-        value.length <= PROVIDER_ID_VALUE_MAX &&
-        value.all { it in '!'..'~' && it != ';' && it != '=' }
-
-/**
- * The provider ids of [raw] (the server's `ProviderIds` object: provider name to id). Keys are lower-cased and kept
- * only if they match `[a-z0-9._-]{1,32}`. A value is kept only if it is text, not blank, at most 64 characters and
- * printable ASCII (U+0021 to U+007E), no spaces, `;` or `=`; an entry that fails either test is dropped,
- * never cut or repaired. At most eight are kept: `imdb`, `tmdb` and `tvdb` first when present, then the rest in key
- * order. The result is sorted by key, so the same ids always give the same map. Keys that differ only in case keep
- * the value of the one that sorts first as sent. Anything but an object gives an empty map: an odd answer must not
- * fail a page.
- */
-internal fun providerIdsOf(raw: JsonElement?): Map<String, String> {
-    val entries = (raw as? JsonObject) ?: return emptyMap()
-    val usable = TreeMap<String, String>()
-    for ((key, element) in entries.entries.sortedBy { it.key }) {
-        val value = (element as? JsonPrimitive)?.takeIf { it.isString }?.content
-        val name = key.lowercase()
-        if (value != null && PROVIDER_KEY.matches(name) && usableProviderId(value)) usable.putIfAbsent(name, value)
-    }
-    val chosen = PREFERRED_PROVIDERS.filter { it in usable }.toMutableSet()
-    for (name in usable.keys) {
-        if (chosen.size == PROVIDER_IDS_MAX) break
-        chosen.add(name)
-    }
-    return usable.filterKeys { it in chosen }
-}
+/** The provider ids of [raw] (the server's `ProviderIds` object); anything but an object gives an empty map. */
+internal fun providerIdsOf(raw: JsonElement?): Map<String, String> =
+    cleanProviderIds(
+        ((raw as? JsonObject) ?: return emptyMap()).entries.mapNotNull { (key, element) ->
+            (element as? JsonPrimitive)?.takeIf { it.isString }?.content?.let { key to it }
+        },
+    )
 
 /**
  * `DateCreated` as the server's creation moment, in whole milliseconds: `floorDiv(T, 10000)` for `T` the time in

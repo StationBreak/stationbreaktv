@@ -14,12 +14,12 @@ import tv.stationbreak.core.model.LibraryKind
 import tv.stationbreak.core.model.MediaItem
 import tv.stationbreak.core.model.SeriesInfo
 import tv.stationbreak.core.model.cleanStudioName
+import tv.stationbreak.data.net.cleanProviderIds
 import java.time.DateTimeException
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import java.util.TreeMap
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
@@ -176,37 +176,13 @@ internal fun embyStudios(raw: List<EmbyNameDto?>?): List<String> {
     return names
 }
 
-private const val PROVIDER_IDS_MAX = 8
-private const val PROVIDER_ID_VALUE_MAX = 64
-private const val PROVIDER_ID_KEY_MAX = 32
-private val PREFERRED_PROVIDERS = listOf("imdb", "tmdb", "tvdb")
-private val PROVIDER_KEY = Regex("[a-z0-9._-]{1,$PROVIDER_ID_KEY_MAX}")
-
-/**
- * `ProviderIds` is a dictionary. Keys are kept when they are `[a-z0-9._-]{1,32}` after lower-casing. A value is kept
- * when it is text, at most 64 characters, and printable ASCII with no space, `;` or `=`. At most eight, with imdb,
- * tmdb and tvdb first. Anything but an object is an empty map, so one odd item does not fail the page.
- */
-internal fun embyProviderIds(raw: JsonElement?): Map<String, String> {
-    val entries = (raw as? JsonObject) ?: return emptyMap()
-    val usable = TreeMap<String, String>()
-    for ((key, element) in entries.entries.sortedBy { it.key }) {
-        val value = (element as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
-        val name = key.lowercase()
-        if (value != null && PROVIDER_KEY.matches(name) && usableProviderId(value)) usable.putIfAbsent(name, value)
-    }
-    val chosen = PREFERRED_PROVIDERS.filter { it in usable }.toMutableSet()
-    for (name in usable.keys) {
-        if (chosen.size == PROVIDER_IDS_MAX) break
-        chosen.add(name)
-    }
-    return usable.filterKeys { it in chosen }
-}
-
-private fun usableProviderId(value: String): Boolean =
-    value.isNotBlank() &&
-        value.length <= PROVIDER_ID_VALUE_MAX &&
-        value.all { it in '!'..'~' && it != ';' && it != '=' }
+/** The provider ids of [raw] (the server's `ProviderIds` object); anything but an object gives an empty map. */
+internal fun embyProviderIds(raw: JsonElement?): Map<String, String> =
+    cleanProviderIds(
+        ((raw as? JsonObject) ?: return emptyMap()).entries.mapNotNull { (key, element) ->
+            (element as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.let { key to it }
+        },
+    )
 
 /**
  * `DateCreated` as whole milliseconds. A time with no offset is read as UTC.
