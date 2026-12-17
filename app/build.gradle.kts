@@ -195,8 +195,8 @@ abstract class VerifyNotice : DefaultTask() {
     }
 }
 
-// #1344: fails the build when the final dex of a shipping variant defines an Emby adapter class. The flag and R8 keep the
-// unfinished adapter out (EmbyFlagPolicy); this reads the packaged result, so a keep rule or a stray reference cannot
+// #1344: fails the build when the final dex of a shipping variant defines an Emby adapter class. The flag (EmbyFlagPolicy) and a debug-only
+// `:data:emby` dependency keep the unfinished adapter out; this reads the packaged result, so a keep rule or a stray reference cannot
 // ship it unseen. The scan itself is EmbyDexScan in build-logic.
 abstract class VerifyNoEmbyInDex : DefaultTask() {
     @get:InputFiles
@@ -379,8 +379,9 @@ dependencies {
     implementation(project(":core:playback"))
     // The adapter behind the MediaServer port, bound in di/MediaServerModule. Nothing else imports it.
     implementation(project(":data:jellyfin"))
-    // The Emby spike's adapter (#43): registered only when the default-off stationbreak.emby flag is on.
-    implementation(project(":data:emby"))
+    // The Emby spike adapter (#43): in the debug build only, registered when the default-off stationbreak.emby flag is on.
+    // No other build type has it on its classpath, so a release dex holds no Emby class (#1344).
+    debugImplementation(project(":data:emby"))
     // The TLS pinning (PinnedHttpClients, PinRegistry, SystemTrust), bound in di/MediaServerModule.
     implementation(project(":data:net"))
     // The Keystore-backed SecretStore, bound in di/MediaServerModule. Nothing else imports it.
