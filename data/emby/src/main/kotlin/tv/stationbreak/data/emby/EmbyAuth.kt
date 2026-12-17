@@ -15,11 +15,11 @@ import java.io.IOException
  *
  * `X-Emby-Authorization: Emby UserId="", Client="..", Device="..", DeviceId="..", Version=".."` names the client on
  * every call, sign-in included, and never carries the token. After sign-in the token goes in `X-Emby-Token` alone.
- * Both names and the scheme word are from the public docs and UNVERIFIED against a server (spike #43); `UserId` is sent
- * empty (UNVERIFIED that an empty one is accepted). Each value is percent-encoded as UTF-8 with only the RFC 3986
- * unreserved characters left alone, so a device name can't add a field, close its quotes or carry a control character
- * (mirrors data:jellyfin's `AuthHeaderBuilder`); UNVERIFIED that Emby decodes it, which only changes how the device
- * name shows on the server.
+ * Both names and the scheme word are from the public docs; a real Emby 4.10.3 and 4.11.0 accepts them with
+ * `UserId` sent empty (the contract suite's sign-in, resume and revoke). Each value is percent-encoded as UTF-8
+ * with only the RFC 3986 unreserved characters left alone, so a device name can't add a field, close its quotes or
+ * carry a control character (mirrors data:jellyfin's `AuthHeaderBuilder`); UNVERIFIED that Emby decodes it, which
+ * only changes how the device name shows on the server.
  */
 internal class EmbyAuthHeaders(
     private val identity: ClientIdentity,

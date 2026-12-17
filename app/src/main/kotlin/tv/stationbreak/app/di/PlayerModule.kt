@@ -45,7 +45,7 @@ internal object PlayerModule {
      */
     internal fun mediaCalls(
         server: JellyfinMediaServer,
-        emby: () -> MediaClientSource,
+        emby: () -> MediaClientSource?,
         sessions: SessionRepository,
     ): Call.Factory =
         KindRoutedMediaCalls(registeredMediaClients(server, BuildConfig.EMBY_ENABLED, emby), ServerKind.Jellyfin) {
@@ -64,7 +64,7 @@ internal object PlayerModule {
         server: JellyfinMediaServer,
         emby: Optional<EmbyAdapters>,
         sessions: SessionRepository,
-    ): DataSource.Factory = OkHttpDataSource.Factory(mediaCalls(server, { emby.get().mediaClient() }, sessions))
+    ): DataSource.Factory = OkHttpDataSource.Factory(mediaCalls(server, { emby.orElse(null)?.mediaClient() }, sessions))
 
     /**
      * Volume levelling (#498): the per-TV setting (on by default) is read as audio is processed, so a change in
