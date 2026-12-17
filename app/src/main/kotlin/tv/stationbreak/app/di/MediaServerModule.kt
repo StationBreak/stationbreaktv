@@ -32,6 +32,7 @@ import tv.stationbreak.data.net.trust.PinRegistry
 import tv.stationbreak.data.net.trust.PinnedHttpClients
 import tv.stationbreak.data.settings.keystore.KeystoreSecretStore
 import tv.stationbreak.data.settings.server.FileServerSettings
+import java.util.Optional
 import javax.inject.Singleton
 import kotlin.time.Clock
 
@@ -58,11 +59,11 @@ internal interface MediaServerModule {
         @Singleton
         fun mediaServer(
             adapter: JellyfinMediaServer,
-            emby: EmbyServerFactory,
+            emby: Optional<EmbyAdapters>,
             selection: ServerKindSelection,
         ): MediaServer =
             MediaServerRouter(
-                registeredServers(adapter, BuildConfig.EMBY_ENABLED) { emby.create() },
+                registeredServers(adapter, BuildConfig.EMBY_ENABLED) { emby.get().server() },
                 selection,
                 detectKind = BuildConfig.EMBY_ENABLED,
             )
