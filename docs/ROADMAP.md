@@ -23,7 +23,7 @@ only a possible later item. The 2026-12-17 note replaces that order.
 
 **Update (2026-12-17):** The post-v1 order in the note above is out of date. Pro at $20 lifetime (F4.5,
 [#36](https://github.com/StationBreak/stationbreaktv/issues/36)) is already in the submitted v1 build (owner,
-2026-12-14). The listing stays a free install. **Next Amazon Appstore update (Fire TV):** Emby and Plex server
+2026-12-14). **Next Amazon Appstore update (Fire TV):** Emby and Plex server
 support (F5.6, F5.7), beyond Jellyfin-only. **Vega OS and Roku ports:** v1 parity (Jellyfin only, no major
 upgrades), targeting beta by the end of 2026. **Google Play (Android TV / Google TV):**
 follows once Emby and Plex land, under [#34](https://github.com/StationBreak/stationbreaktv/issues/34):
@@ -189,8 +189,8 @@ F5.1 Import/export (deferred; needs a hosting/storage decision) → F5.2 Sync se
 F5.6 Emby and F5.7 Plex only need a new `MediaServer` implementation. They are the next Fire TV Appstore update,
 which replaces "slot in anywhere after F5.1".
 
-**Update (2026-12-17):** Order is in the 2026-12-17 note under "Where things stand". The F5.1–F5.5 chain
-above is otherwise unchanged.
+**Update (2026-12-17):** The shipping order for Emby, Plex, the Vega OS port and the Roku port is the
+2026-12-17 note under "Where things stand". The arrows above are the feature list.
 
 **Status: post-v1 sequence set 2026-12-17** (was: re-plan after Phase 4).
 [ADR-0026](adr/0026-studio-fold-2.md) (studio fold 2) is accepted
