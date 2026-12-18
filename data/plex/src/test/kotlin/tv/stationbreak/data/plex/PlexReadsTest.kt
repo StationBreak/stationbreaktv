@@ -144,6 +144,9 @@ class PlexReadsTest {
             { plex.librarySeriesIds(it, shows, 0, 5) },
             { plex.seriesById(it, ItemId("9")) },
             { plex.seasonIds(it, 0, 5) },
+            { plex.collections(it, 0, 5, null) },
+            { plex.collectionIds(it, 0, 5) },
+            { plex.collectionMembers(it, ItemId("9"), 0, 5) },
         )
 
     @Test
