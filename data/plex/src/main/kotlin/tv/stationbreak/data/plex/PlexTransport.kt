@@ -3,7 +3,9 @@ package tv.stationbreak.data.plex
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import okhttp3.Response
 import tv.stationbreak.core.domain.DeviceIdProvider
+import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.ItemId
@@ -110,7 +112,26 @@ internal class PlexTransport(
     suspend fun send(
         endpoint: PlexEndpoint,
         token: AccessToken? = null,
-    ): ServerResult<String> {
+    ): ServerResult<String> = execute(endpoint, token, "application/json", CredentialedSender::readLimited)
+
+    /**
+     * [send] for an image: only an `image` answer, at most [MediaServer.MAX_LOGO_BYTES] of it. The bytes are
+     * untrusted: a caller decodes them with bounds of its own.
+     */
+    suspend fun sendImage(
+        endpoint: PlexEndpoint,
+        token: AccessToken? = null,
+    ): ServerResult<ByteArray> {
+        val read = { response: Response -> CredentialedSender.readImage(response, MediaServer.MAX_LOGO_BYTES) }
+        return execute(endpoint, token, "image/*", read)
+    }
+
+    private suspend fun <T> execute(
+        endpoint: PlexEndpoint,
+        token: AccessToken?,
+        accept: String,
+        read: (Response) -> ServerResult<T>,
+    ): ServerResult<T> {
         val clientId = deviceIds.deviceId()
         return sender.send(
             address,
@@ -118,7 +139,7 @@ internal class PlexTransport(
             SenderCall(
                 method = endpoint.method,
                 body = null,
-                accept = "application/json",
+                accept = accept,
                 path = { url ->
                     endpoint.segments.forEach(url::addPathSegment)
                     endpoint.query.forEach { (name, value) -> url.addQueryParameter(name, value) }
@@ -127,7 +148,7 @@ internal class PlexTransport(
                     endpoint.headers.forEach { (name, value) -> request.header(name, value) }
                     request.tag(PlexAuthTag::class.java, PlexAuthTag(clientId, token))
                 },
-                read = CredentialedSender::readLimited,
+                read = read,
             ),
         )
     }
