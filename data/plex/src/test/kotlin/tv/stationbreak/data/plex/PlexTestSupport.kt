@@ -12,6 +12,8 @@ import tv.stationbreak.core.domain.SecretStoreResult
 import tv.stationbreak.core.model.ClientIdentity
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
+import tv.stationbreak.data.net.AdapterLog
+import tv.stationbreak.data.net.AddressProbe
 import tv.stationbreak.data.net.ClientFactory
 import tv.stationbreak.data.net.ProbeTimeouts
 import java.util.UUID
@@ -95,3 +97,12 @@ internal class MemorySecrets : SecretStore {
     override suspend fun clear(key: String) =
         if (failing) SecretStoreResult.Failure else SecretStoreResult.Success(values.remove(key).let { })
 }
+
+/** The server-call layer of a test that must make none: any send or probe is a failure of the test. */
+internal fun noServerCalls() =
+    PlexAuthorizedCall(
+        { error("no server call expected") },
+        AddressProbe { error("no probe expected") },
+        AdapterLog.NONE,
+        PlexSessionRefresher { null },
+    )

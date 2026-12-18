@@ -17,7 +17,7 @@ import kotlin.time.Instant
 
 /**
  * The reads of the port (`items`, `libraryItems`, `libraryItemIds`, `librarySeries`, `librarySeriesIds` and
- * `seriesById`) over a [transport] bound to the chosen server (ADR-0036 sections 4 and 5), with the server token.
+ * `seriesById`) over a [sender] bound to the chosen server (ADR-0036 sections 4 and 5), with the server token.
  *
  * Verified on the demo server (#1505): `sort=titleSort`, the numeric `type` ids (movie 1, show 2, season 3, episode 4)
  * and `updatedAt>=` (epoch seconds). **Not verified:** whether equal `titleSort` values keep one order across pages.
@@ -28,8 +28,8 @@ import kotlin.time.Instant
  * and the answer is a [MediaServerError.ServerError]: taking it would repeat items on every page.
  */
 internal class PlexItemsClient(
-    private val transport: PlexTransport,
-    private val listing: PlexListing = PlexListing(transport),
+    private val sender: PlexSender,
+    private val listing: PlexListing = PlexListing(sender),
 ) {
     /**
      * One page of the section's own children (movies, or shows: no type filter), with the section's total on every
@@ -127,7 +127,7 @@ internal class PlexItemsClient(
         token: AccessToken,
         id: ItemId,
     ): ServerResult<SeriesInfo?> =
-        when (val answer = transport.send(PlexEndpoint.metadata(id), token)) {
+        when (val answer = sender.send(PlexEndpoint.metadata(id), token)) {
             is ServerResult.Failure -> {
                 if (answer.error is MediaServerError.NotFound) ServerResult.Success(null) else answer
             }

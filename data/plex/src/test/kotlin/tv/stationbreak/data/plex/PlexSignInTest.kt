@@ -70,6 +70,7 @@ class PlexSignInTest {
             discovered += it
             found
         },
+        noServerCalls(),
     )
 
     private fun pin(token: String? = null) =

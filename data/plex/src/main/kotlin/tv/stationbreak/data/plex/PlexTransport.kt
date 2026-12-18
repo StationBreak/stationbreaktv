@@ -80,6 +80,14 @@ internal val PLEX_TV = ServerAddress(Scheme.Https, "plex.tv", 443)
 /** The account's server list is served from here; the user token goes to these two hosts and no other. */
 internal val CLIENTS_PLEX_TV = ServerAddress(Scheme.Https, "clients.plex.tv", 443)
 
+/** Sends one Plex request and reads the answer as JSON text; the clients depend on this, not on a transport. */
+internal interface PlexSender {
+    suspend fun send(
+        endpoint: PlexEndpoint,
+        token: AccessToken? = null,
+    ): ServerResult<String>
+}
+
 /**
  * Sends one request to its one address (plex.tv, clients.plex.tv or a chosen server) and reads the answer as JSON
  * text over data:net's [CredentialedSender]. The client id is the install's one [DeviceIdProvider] id (global, kept
@@ -92,7 +100,7 @@ internal class PlexTransport(
     private val deviceIds: DeviceIdProvider,
     private val address: ServerAddress,
     io: CoroutineDispatcher = Dispatchers.IO,
-) {
+) : PlexSender {
     companion object {
         /** The production entry: the token rides in a header, so the address must be https (default plex.tv). */
         fun https(
@@ -107,9 +115,9 @@ internal class PlexTransport(
 
     private val sender = CredentialedSender(clients, { error, secure, _ -> TransportErrors.map(error, secure) }, io)
 
-    suspend fun send(
+    override suspend fun send(
         endpoint: PlexEndpoint,
-        token: AccessToken? = null,
+        token: AccessToken?,
     ): ServerResult<String> {
         val clientId = deviceIds.deviceId()
         return sender.send(

@@ -7,13 +7,11 @@ import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.Library
 
 /**
- * The library reads of the port (`libraries`, `existingLibraryIds`) over [transport], which is bound to the chosen
- * server's address: the server token goes there only. Both read the one `GET /library/sections` answer. Reading a
- * library's items (`items`, `libraryItems`) is not built: their stable order needs a `sort` argument ADR-0036 still
- * marks **to verify** on a real server, and an unverified call is not shipped.
+ * The library reads of the port (`libraries`, `existingLibraryIds`) over [sender], which is bound to the chosen
+ * server's address: the server token goes there only. Both read the one `GET /library/sections` answer.
  */
 internal class PlexLibraryClient(
-    private val transport: PlexTransport,
+    private val sender: PlexSender,
 ) {
     /** The movie and show libraries the token can see. */
     suspend fun libraries(serverToken: AccessToken): ServerResult<List<Library>> =
@@ -33,7 +31,7 @@ internal class PlexLibraryClient(
         }
 
     private suspend fun sections(serverToken: AccessToken): ServerResult<List<PlexSection>> =
-        when (val result = transport.send(PlexEndpoint.sections(), serverToken)) {
+        when (val result = sender.send(PlexEndpoint.sections(), serverToken)) {
             is ServerResult.Success -> PlexSections.sections(result.value)
             is ServerResult.Failure -> result
         }
