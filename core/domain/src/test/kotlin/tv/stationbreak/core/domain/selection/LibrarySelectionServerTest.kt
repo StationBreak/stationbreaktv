@@ -9,6 +9,8 @@ import tv.stationbreak.core.domain.StoredSelection
 import tv.stationbreak.core.domain.lineup.ACCOUNT
 import tv.stationbreak.core.domain.lineup.lineupOf
 import tv.stationbreak.core.model.ItemId
+import tv.stationbreak.core.model.Library
+import tv.stationbreak.core.model.LibraryKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -24,6 +26,116 @@ internal class LibrarySelectionServerTest : SelectionTestBase() {
     private val three = 3 * hour
 
     private fun Tv.follow(ids: Set<ItemId> = emptySet()) = runBlocking { selection.followServer(ACCOUNT, listed(ids)) }
+
+    @Test
+    fun aChoiceSavedUnderAPreviousId_movesToTheNewId_andIsNotGone() {
+        val tv = Tv(lineup = lineupOf(laughs)).also { it.resume() }
+        val moved = ItemId("0000000000000000000000000000002a")
+        val other = ItemId("0000000000000000000000000000002b")
+        val listing =
+            ServerResult.Success(
+                listOf(
+                    Library(moved, "Movies", LibraryKind.Movies, setOf(libA)),
+                    Library(other, "Shows", LibraryKind.TvShows, setOf(libB)),
+                ),
+            )
+
+        runBlocking { tv.selection.followServer(ACCOUNT, listing) }
+
+        val stored = assertNotNull(tv.stored())
+        assertEquals(setOf(moved, other), stored.chosen)
+        assertEquals(false, stored.gone)
+        assertTrue(stored.seq > 1L, "a changed choice moves the seq")
+        assertTrue(stored.missing.isEmpty())
+    }
+
+    @Test
+    fun aPartialMove_keepsTheOtherChoice_andItsMissCounts() {
+        val tv = Tv(lineup = lineupOf(laughs)).also { it.resume() }
+        val moved = ItemId("0000000000000000000000000000002a")
+        val listing = ServerResult.Success(listOf(Library(moved, "Movies", LibraryKind.Movies, setOf(libA))))
+
+        runBlocking { tv.selection.followServer(ACCOUNT, listing) }
+
+        val stored = assertNotNull(tv.stored())
+        assertEquals(setOf(moved, libB), stored.chosen)
+        assertTrue(stored.missing.isEmpty(), "the move returns before the listing is counted, so libB has no miss yet")
+        assertEquals(0L, stored.listings)
+    }
+
+    @Test
+    fun anAddingLibrary_movesToTheNewId_andTheChoiceIsKept() {
+        val tv =
+            Tv(
+                lineup = lineupOf(laughs),
+                chosen = setOf(libA),
+                stored = StoredSelection(setOf(libA), seq = 1L, adding = mapOf(libB to 1L)),
+            ).also { it.resume() }
+        val moved = ItemId("0000000000000000000000000000002a")
+        val listing =
+            ServerResult.Success(
+                listOf(
+                    Library(libA, "Movies", LibraryKind.Movies),
+                    Library(moved, "Shows", LibraryKind.TvShows, setOf(libB)),
+                ),
+            )
+
+        runBlocking { tv.selection.followServer(ACCOUNT, listing) }
+
+        val stored = assertNotNull(tv.stored())
+        assertEquals(setOf(libA), stored.chosen)
+        assertEquals(setOf(moved), stored.adding.keys)
+    }
+
+    @Test
+    fun aGoneSelection_staysGone_whenOnlyAnAddingLibraryMoves() {
+        val tv =
+            Tv(
+                lineup = lineupOf(laughs),
+                chosen = setOf(libA),
+                stored = StoredSelection(setOf(libA), seq = 1L, adding = mapOf(libB to 1L), gone = true),
+            ).also { it.resume() }
+        val moved = ItemId("0000000000000000000000000000002a")
+        val listing = ServerResult.Success(listOf(Library(moved, "Shows", LibraryKind.TvShows, setOf(libB))))
+
+        runBlocking { tv.selection.followServer(ACCOUNT, listing) }
+
+        val stored = assertNotNull(tv.stored())
+        assertTrue(stored.gone, "no chosen library is listed")
+        assertEquals(setOf(libA), stored.chosen)
+    }
+
+    @Test
+    fun aMovedChoice_thatIsAlreadyChosenUnderTheNewId_collapsesToOne() {
+        val moved = ItemId("0000000000000000000000000000002a")
+        val tv =
+            Tv(
+                lineup = lineupOf(laughs),
+                chosen = setOf(libA, moved),
+                stored = StoredSelection(setOf(libA, moved), seq = 1L),
+            ).also { it.resume() }
+        val listing = ServerResult.Success(listOf(Library(moved, "Movies", LibraryKind.Movies, setOf(libA))))
+
+        runBlocking { tv.selection.followServer(ACCOUNT, listing) }
+
+        assertEquals(setOf(moved), assertNotNull(tv.stored()).chosen)
+    }
+
+    @Test
+    fun aPreviousIdStillListed_isNotMoved() {
+        val tv = Tv(lineup = lineupOf(laughs)).also { it.resume() }
+        val listing =
+            ServerResult.Success(
+                listOf(
+                    Library(libA, "Movies", LibraryKind.Movies),
+                    Library(libB, "Shows", LibraryKind.TvShows, setOf(libA)),
+                ),
+            )
+
+        runBlocking { tv.selection.followServer(ACCOUNT, listing) }
+
+        assertEquals(setOf(libA, libB), assertNotNull(tv.stored()).chosen)
+    }
 
     @Test
     fun aMissOnce_isKept_andCounted_withTheSeqAsItWas() {

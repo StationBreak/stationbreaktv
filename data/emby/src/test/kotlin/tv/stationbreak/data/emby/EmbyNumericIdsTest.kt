@@ -7,6 +7,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okio.Buffer
 import tv.stationbreak.core.domain.getOrNull
 import tv.stationbreak.core.model.CanonicalId
+import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.ItemLogo
 import tv.stationbreak.core.model.MediaSourceId
 import tv.stationbreak.core.model.Scheme
@@ -51,6 +52,8 @@ class EmbyNumericIdsTest {
         val adapter = testAdapter()
         val library = runBlocking { adapter.libraries(session) }.getOrNull()!!.single()
         assertNotNull(CanonicalId.parseCanonicalOrNull(library.id.value))
+        // An install from before #1559 saved the number: the listing names it, so the saved choice can follow (#1561).
+        assertEquals(setOf(ItemId("3")), library.previousIds)
 
         val page = runBlocking { adapter.items(session, library, 0, 50) }.getOrNull()!!
         val ids = page.items.flatMap { listOfNotNull(it.id, it.parentId, it.seriesId, it.seasonId) } + library.id

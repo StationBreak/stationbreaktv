@@ -6,6 +6,7 @@ import tv.stationbreak.core.domain.Missing
 import tv.stationbreak.core.domain.StoredSelection
 import tv.stationbreak.core.domain.selection.SelectionAllocation.Allocated
 import tv.stationbreak.core.model.ItemId
+import tv.stationbreak.core.model.Library
 import kotlin.time.Clock
 
 /**
@@ -41,12 +42,29 @@ internal class SelectionFollower(
         return listed != null && listed.containsAll(ids)
     }
 
+    // A saved choice an older build wrote under a library's previous ID (#1561) moves to its new ID, as one change:
+    // the cache follows like any other. True when it moved, even if the save was stale or failed: the listing is then
+    // not counted, and the next one finds the old ID still saved and tries the move again.
+    private suspend fun moveRenamed(
+        account: LibraryAccount,
+        stored: StoredSelection,
+        moved: StoredSelection?,
+    ): Boolean {
+        if (moved == null) return false
+        val next = { seq: Long -> moved.copy(seq = seq).withMissingKept() }
+        val outcome = allocation.allocate(account, stored, moved.chosen.takeIf { it != stored.chosen }, next)
+        if (outcome is Allocated.Saved) reconciler.afterSave(account, stored, next(outcome.seq))
+        return true
+    }
+
     // One counted listing of [ids] over [stored], [account]'s own choice (see [LibrarySelection.followServer]).
     suspend fun follow(
         account: LibraryAccount,
         stored: StoredSelection,
         ids: Set<ItemId>,
+        renames: Map<ItemId, ItemId>,
     ) {
+        if (moveRenamed(account, stored, stored.renamed(ids, renames))) return
         val now = clock.now().toEpochMilliseconds()
         val listings = stored.listings + 1
         // A miss from the future (the clock went back) is counted again from now.
@@ -73,6 +91,26 @@ internal class SelectionFollower(
         if (outcome is Allocated.Saved) reconciler.afterSave(account, stored, next(outcome.seq))
     }
 }
+
+// [this] with every chosen or adding library the listing lacks, and lists under a new ID, moved to it; null when none.
+private fun StoredSelection.renamed(
+    ids: Set<ItemId>,
+    renames: Map<ItemId, ItemId>,
+): StoredSelection? {
+    val moves = renames.filterKeys { (it in chosen || it in adding) && it !in ids }
+    if (moves.isEmpty()) return null
+    val newChosen = chosen.mapTo(HashSet()) { moves[it] ?: it }
+    val newAdding = adding.mapKeys { moves[it.key] ?: it.key }.filterKeys { it !in newChosen }
+    return copy(
+        chosen = newChosen,
+        adding = newAdding,
+        missing = missing.filterKeys { it !in moves },
+        gone = gone && newChosen.none { it in ids },
+    )
+}
+
+// The IDs older builds saved libraries under, each with the ID the listing gives it now.
+internal fun List<Library>.renames(): Map<ItemId, ItemId> = flatMap { l -> l.previousIds.map { it to l.id } }.toMap()
 
 // A miss is kept only for a library still chosen or being added.
 internal fun StoredSelection.withMissingKept(): StoredSelection {
