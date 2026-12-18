@@ -43,10 +43,14 @@ internal class PlexUserTokens(
     suspend fun clear(server: AccessToken): Boolean = store.clear(keyFor(server)) is SecretStoreResult.Success
 
     internal companion object {
-        /** The record's name: a digest of the server token, so the name holds no secret. */
+        /**
+         * The record's name: a digest of the server token, so the name holds no secret (12 bytes: 96 bits, far past a
+         * clash among one TV's sessions). It needs the token the session was signed in with, never a refreshed one.
+         * A re-link that issues a new token leaves the old record behind until #1565 closes that.
+         */
         @OptIn(SecretAccess::class)
         fun keyFor(server: AccessToken): String {
-            val digest = MessageDigest.getInstance("SHA-256").digest(server.reveal.toByteArray())
+            val digest = MessageDigest.getInstance("SHA-256").digest(server.reveal.toByteArray(Charsets.UTF_8))
             return "plex.user-token." + digest.copyOf(DIGEST_BYTES).toHexString()
         }
 
