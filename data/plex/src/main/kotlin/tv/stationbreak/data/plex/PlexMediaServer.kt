@@ -175,18 +175,23 @@ class PlexMediaServer internal constructor(
         id: ItemId,
     ) = onPlex(session) { itemsClient(session).seriesById(session.token, id) }
 
+    private fun collectionsFor(session: Session): PlexCollections {
+        val sender = senderFor(session)
+        return PlexCollections(PlexListing(sender), PlexLibraryClient(sender))
+    }
+
     override suspend fun collections(
         session: Session,
         startIndex: Int,
         limit: Int,
         changedSince: Instant?,
-    ) = notYet
+    ) = onPlex(session) { collectionsFor(session).collections(session.token, startIndex, limit, changedSince) }
 
     override suspend fun collectionIds(
         session: Session,
         startIndex: Int,
         limit: Int,
-    ) = notYet
+    ) = onPlex(session) { collectionsFor(session).collectionIds(session.token, startIndex, limit) }
 
     override suspend fun seasonIds(
         session: Session,
@@ -199,7 +204,7 @@ class PlexMediaServer internal constructor(
         collection: ItemId,
         startIndex: Int,
         limit: Int,
-    ) = notYet
+    ) = onPlex(session) { collectionsFor(session).members(session.token, collection, startIndex, limit) }
 
     override suspend fun playbackInfo(
         session: Session,

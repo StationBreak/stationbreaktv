@@ -20,7 +20,8 @@ internal data class PlexSlice(
 )
 
 /**
- * One window of `GET /library/sections/{id}/all` for a numeric type, read as [PlexWindow]. The total is returned for
+ * One window of `GET /library/sections/{id}/all` for a numeric type, or of any other paged list ([read]), as a
+ * [PlexWindow]. The total is returned for
  * the first window (and wherever [wantTotal] asks), and a first window without one is a server error. A
  * [PlexSlice.type] of null is a section that has none of these items: no call, an empty window. An answer with more
  * entries than the window asked for is not paging (the docs say to check) and is a server error, so a walk can't
@@ -42,7 +43,17 @@ internal class PlexListing(
             return ServerResult.Success(PlexWindow(0.takeIf { needTotal }, emptyList()))
         }
         val endpoint = PlexEndpoint.items(slice.section, type, startIndex, limit, slice.changedSince)
-        return when (val answer = sender.send(endpoint, token)) {
+        return read(token, endpoint, limit, needTotal)
+    }
+
+    /** Sends one paged [endpoint] asking for at most [limit] entries and reads its window (see the class doc). */
+    suspend fun read(
+        token: AccessToken,
+        endpoint: PlexEndpoint,
+        limit: Int,
+        needTotal: Boolean,
+    ): ServerResult<PlexWindow> =
+        when (val answer = sender.send(endpoint, token)) {
             is ServerResult.Failure -> {
                 answer
             }
@@ -56,7 +67,6 @@ internal class PlexListing(
                 }
             }
         }
-    }
 
     private fun failure() = ServerResult.Failure(MediaServerError.ServerError())
 }

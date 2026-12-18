@@ -5,18 +5,10 @@ import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockWebServer
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
-import tv.stationbreak.core.model.AccessToken
-import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.PinKind
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
-import tv.stationbreak.core.model.ServerId
-import tv.stationbreak.core.model.ServerInfo
-import tv.stationbreak.core.model.ServerKind
-import tv.stationbreak.core.model.ServerVersion
-import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.SpkiPin
-import tv.stationbreak.core.model.UserId
 import tv.stationbreak.data.net.AdapterLog
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -38,24 +30,11 @@ class PlexMediaServerTest {
     fun tearDown() = tv.close()
 
     private val address = ServerAddress(Scheme.Https, "media.example.com", 443)
-    private val session =
-        Session(
-            UserId("u1"),
-            AccessToken("tok"),
-            ServerInfo("Home", ServerId("abc"), ServerVersion(4, 9, 0), ServerKind.Plex),
-            address,
-            null,
-            false,
-        )
-    private val item = ItemId("i1")
     private val calls: List<Pair<String, suspend () -> ServerResult<*>>> =
         listOf(
             "discover" to { plex.discover("media.example.com") },
             "connect" to { plex.connect(address, null) },
             "trust" to { plex.trust("media.example.com", SpkiPin(ByteArray(32)), PinKind.Leaf) },
-            "collections" to { plex.collections(session, 0, 1, null) },
-            "collectionIds" to { plex.collectionIds(session, 0, 1) },
-            "collectionMembers" to { plex.collectionMembers(session, item, 0, 1) },
         )
 
     @Test
