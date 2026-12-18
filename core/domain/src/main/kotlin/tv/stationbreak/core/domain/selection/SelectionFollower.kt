@@ -43,7 +43,8 @@ internal class SelectionFollower(
     }
 
     // A saved choice an older build wrote under a library's previous ID (#1561) moves to its new ID, as one change:
-    // the cache follows like any other. True when it moved; the next listing carries on from the new choice.
+    // the cache follows like any other. True when it moved, even if the save was stale or failed: the listing is then
+    // not counted, and the next one finds the old ID still saved and tries the move again.
     private suspend fun moveRenamed(
         account: LibraryAccount,
         stored: StoredSelection,
@@ -61,7 +62,7 @@ internal class SelectionFollower(
         account: LibraryAccount,
         stored: StoredSelection,
         ids: Set<ItemId>,
-        renames: Map<ItemId, ItemId> = emptyMap(),
+        renames: Map<ItemId, ItemId>,
     ) {
         if (moveRenamed(account, stored, stored.renamed(ids, renames))) return
         val now = clock.now().toEpochMilliseconds()
