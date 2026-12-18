@@ -51,7 +51,7 @@ internal class EmbyPlayback(
         val endpoint =
             EmbyEndpoint(
                 method = "POST",
-                segments = listOf("emby", "Items", item.value, "PlaybackInfo"),
+                segments = listOf("emby", "Items", EmbyIds.toWire(item), "PlaybackInfo"),
                 body = EmbyWire.encode(EmbyPlaybackInfoBodyDto.serializer(), body),
             )
         return calls.send(session, endpoint).flatMap { text ->

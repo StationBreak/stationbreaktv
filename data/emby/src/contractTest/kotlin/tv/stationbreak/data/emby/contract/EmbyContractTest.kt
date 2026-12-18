@@ -5,6 +5,11 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
+import tv.stationbreak.core.model.CanonicalId
+import tv.stationbreak.core.model.ItemId
+import tv.stationbreak.core.model.ItemKind
+import tv.stationbreak.core.model.LibraryItemsPage
+import tv.stationbreak.core.model.MediaItem
 import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.StoredSession
@@ -77,6 +82,39 @@ class EmbyContractTest : EmbyContractBase() {
             val idPage = (call { server.libraryItemIds(session, library, 0, PAGE) } as? ServerResult.Success)?.value
             assertTrue(idPage != null && idPage.ids.isNotEmpty() && idPage.ids.size <= PAGE, "step 'libraryItemIds'")
         }
+
+    /**
+     * The lineup keeps an item only when its IDs are canonical and it has a runtime and a creation time (the checks of
+     * `ScheduleInputs` in data:library). A real Emby numbers its items, so an adapter that handed the numbers on gave a
+     * library with zero channels: some item must pass the same checks.
+     */
+    @Test
+    fun someItemsOfTheLibrariesReachTheLineup() =
+        withSession { server, session ->
+            val libraries =
+                (call { server.libraries(session) } as? ServerResult.Success)?.value ?: error("step 'libraries'")
+            var ready = 0
+            for (library in libraries) {
+                assertTrue(isCanonical(library.id.value), "a library ID is canonical")
+                val page = call { server.libraryItems(session, library, 0, PAGE, null) }
+                assertIs<ServerResult.Success<LibraryItemsPage>>(page, "step 'libraryItems'")
+                ready += page.value.items.count { lineupReady(it, library.id) }
+            }
+            assertTrue(ready > 0, "step 'lineup inputs': no item passes the lineup's checks")
+        }
+
+    private fun lineupReady(
+        item: MediaItem,
+        library: ItemId,
+    ): Boolean =
+        (item.kind == ItemKind.Movie || item.kind == ItemKind.Episode) &&
+            isCanonical(item.id.value) &&
+            isCanonical(library.value) &&
+            (item.seriesId?.let { isCanonical(it.value) } ?: true) &&
+            (item.runtime?.isPositive() == true) &&
+            item.dateCreated != null
+
+    private fun isCanonical(text: String): Boolean = CanonicalId.parseCanonicalOrNull(text) != null
 
     @Test
     fun nothingButOutcomesReachesTheAdapterLog() = withSession { _, _ -> assertLogIsOutcomesOnly() }

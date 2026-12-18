@@ -7,7 +7,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.ItemKind
 import tv.stationbreak.core.model.Library
 import tv.stationbreak.core.model.LibraryKind
@@ -92,17 +91,17 @@ internal fun embyLibrary(view: EmbyItemDto): Library? {
             "musicvideos" -> LibraryKind.MusicVideos
             else -> null
         } ?: return null
-    return Library(ItemId(view.id), view.name, kind)
+    return Library(EmbyIds.fromWire(view.id), view.name, kind)
 }
 
 /** One item. An id the domain model refuses fails the page, which the caller turns into `NotAMediaServer`. */
 internal fun embyMediaItem(dto: EmbyItemDto): MediaItem =
     MediaItem(
-        id = ItemId(dto.id),
+        id = EmbyIds.fromWire(dto.id),
         name = dto.name,
         kind = ITEM_KINDS[dto.type] ?: ItemKind.Other,
         runtime = dto.runTimeTicks?.let(::ticksToDuration),
-        parentId = dto.parentId?.let(::ItemId),
+        parentId = dto.parentId?.let(EmbyIds::fromWire),
         dateCreated = embyCreatedAt(dto.dateCreated),
         premiereDate = embyPremiereDate(dto.premiereDate),
         productionYear = dto.productionYear,
@@ -111,8 +110,8 @@ internal fun embyMediaItem(dto: EmbyItemDto): MediaItem =
         tags = dto.tags.orEmpty(),
         studios = embyStudios(dto.studios),
         providerIds = embyProviderIds(dto.providerIds),
-        seriesId = dto.seriesId?.let(::ItemId),
-        seasonId = dto.seasonId?.let(::ItemId),
+        seriesId = dto.seriesId?.let(EmbyIds::fromWire),
+        seasonId = dto.seasonId?.let(EmbyIds::fromWire),
         seriesName = dto.seriesName,
         // Item Information: IndexNumber is the season number on a season and the episode number on an episode.
         // ParentIndexNumber is the season number on an episode.
@@ -123,7 +122,7 @@ internal fun embyMediaItem(dto: EmbyItemDto): MediaItem =
 /** The rating is the server's text, including blank. Genres and tags are empty when the server sends none. */
 internal fun embySeries(dto: EmbyItemDto): SeriesInfo =
     SeriesInfo(
-        id = ItemId(dto.id),
+        id = EmbyIds.fromWire(dto.id),
         name = dto.name,
         officialRating = dto.officialRating,
         genres = dto.genres.orEmpty(),

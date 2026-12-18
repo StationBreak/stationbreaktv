@@ -60,7 +60,7 @@ internal class EmbyReports(
     ): ServerResult<Unit> {
         val body =
             EmbyPlaybackReportDto(
-                itemId = report.itemId.value,
+                itemId = EmbyIds.toWire(report.itemId),
                 mediaSourceId = report.sourceId.value,
                 positionTicks = embyTicks(report.position),
                 playSessionId = report.playSessionId?.value,

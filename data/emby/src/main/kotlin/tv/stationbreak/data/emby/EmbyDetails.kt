@@ -63,7 +63,7 @@ internal class EmbyDetails(
         itemId: ItemId,
     ): ServerResult<Unit> {
         val user = embyUserSegment(session) ?: return notAnId()
-        return calls.send(session, EmbyEndpoint.post("Users", user, "PlayedItems", itemId.value)).map { }
+        return calls.send(session, EmbyEndpoint.post("Users", user, "PlayedItems", EmbyIds.toWire(itemId))).map { }
     }
 
     suspend fun logo(
@@ -72,7 +72,8 @@ internal class EmbyDetails(
         maxHeight: Int,
     ): ServerResult<ByteArray> {
         val query = listOf("tag" to logo.tag, "maxHeight" to maxHeight.coerceIn(1, MAX_LOGO_HEIGHT).toString())
-        return calls.sendImage(session, EmbyEndpoint.get("Items", logo.owner.value, "Images", "Logo", query = query))
+        val endpoint = EmbyEndpoint.get("Items", EmbyIds.toWire(logo.owner), "Images", "Logo", query = query)
+        return calls.sendImage(session, endpoint)
     }
 
     private suspend fun item(
@@ -81,7 +82,7 @@ internal class EmbyDetails(
         query: List<Pair<String, String>>,
     ): ServerResult<String> {
         val user = embyUserSegment(session) ?: return notAnId()
-        return calls.send(session, EmbyEndpoint.get("Users", user, "Items", itemId.value, query = query))
+        return calls.send(session, EmbyEndpoint.get("Users", user, "Items", EmbyIds.toWire(itemId), query = query))
     }
 
     private fun notAnId(): ServerResult<Nothing> = ServerResult.Failure(MediaServerError.NotAMediaServer())

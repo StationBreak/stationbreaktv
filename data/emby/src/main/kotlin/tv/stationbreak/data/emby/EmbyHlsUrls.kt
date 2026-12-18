@@ -34,7 +34,7 @@ internal class EmbyHlsUrls(
             .newBuilder()
             .addPathSegment("emby")
             .addPathSegment("Videos")
-            .addPathSegment(segment(item.value))
+            .addPathSegment(segment(EmbyIds.toWire(item)))
 
     override fun original(source: MediaSourceId): String =
         base()

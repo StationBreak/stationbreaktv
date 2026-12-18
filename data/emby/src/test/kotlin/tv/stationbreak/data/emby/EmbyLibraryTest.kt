@@ -130,8 +130,10 @@ class EmbyLibraryTest {
         emby.on("GET", "/emby/Users/user1/Items") {
             emby.json("""{"Items":[{"Id":"3","Name":"Movies"},{"Id":"9","Name":"Other"}],"TotalRecordCount":2}""")
         }
-        val found = runBlocking { testAdapter().existingLibraryIds(session, setOf(ItemId("3"), ItemId("5"))) }
-        assertEquals(setOf(ItemId("3")), found.getOrNull())
+        // The caller's IDs are the canonical ones the adapter handed out; the server is asked with its own numbers.
+        val three = EmbyIds.fromWire("3")
+        val found = runBlocking { testAdapter().existingLibraryIds(session, setOf(three, EmbyIds.fromWire("5"))) }
+        assertEquals(setOf(three), found.getOrNull())
         val sent = emby.requests("/emby/Users/user1/Items").single()
         assertEquals("3,5", sent.url.queryParameter("Ids"))
         assertEquals("CollectionFolder", sent.url.queryParameter("IncludeItemTypes"))
