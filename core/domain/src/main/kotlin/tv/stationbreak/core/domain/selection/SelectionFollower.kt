@@ -44,14 +44,14 @@ internal class SelectionFollower(
 
     // A saved choice an older build wrote under a library's previous ID (#1561) moves to its new ID, as one change:
     // the cache follows like any other. True when it moved; the next listing carries on from the new choice.
-    private suspend fun follow(
+    private suspend fun moveRenamed(
         account: LibraryAccount,
         stored: StoredSelection,
         moved: StoredSelection?,
     ): Boolean {
         if (moved == null) return false
         val next = { seq: Long -> moved.copy(seq = seq).withMissingKept() }
-        val outcome = allocation.allocate(account, stored, moved.chosen, next)
+        val outcome = allocation.allocate(account, stored, moved.chosen.takeIf { it != stored.chosen }, next)
         if (outcome is Allocated.Saved) reconciler.afterSave(account, stored, next(outcome.seq))
         return true
     }
@@ -63,7 +63,7 @@ internal class SelectionFollower(
         ids: Set<ItemId>,
         renames: Map<ItemId, ItemId> = emptyMap(),
     ) {
-        if (follow(account, stored, stored.renamed(ids, renames))) return
+        if (moveRenamed(account, stored, stored.renamed(ids, renames))) return
         val now = clock.now().toEpochMilliseconds()
         val listings = stored.listings + 1
         // A miss from the future (the clock went back) is counted again from now.
@@ -104,7 +104,7 @@ private fun StoredSelection.renamed(
         chosen = newChosen,
         adding = newAdding,
         missing = missing.filterKeys { it !in moves },
-        gone = false,
+        gone = gone && newChosen.none { it in ids },
     )
 }
 

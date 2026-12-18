@@ -50,6 +50,33 @@ internal class LibrarySelectionServerTest : SelectionTestBase() {
     }
 
     @Test
+    fun aPartialMove_keepsTheOtherChoice_andItsMissCounts() {
+        val tv = Tv(lineup = lineupOf(laughs)).also { it.resume() }
+        val moved = ItemId("0000000000000000000000000000002a")
+        val listing = ServerResult.Success(listOf(Library(moved, "Movies", LibraryKind.Movies, setOf(libA))))
+
+        runBlocking { tv.selection.followServer(ACCOUNT, listing) }
+
+        assertEquals(setOf(moved, libB), assertNotNull(tv.stored()).chosen)
+    }
+
+    @Test
+    fun aPreviousIdStillListed_isNotMoved() {
+        val tv = Tv(lineup = lineupOf(laughs)).also { it.resume() }
+        val listing =
+            ServerResult.Success(
+                listOf(
+                    Library(libA, "Movies", LibraryKind.Movies),
+                    Library(libB, "Shows", LibraryKind.TvShows, setOf(libA)),
+                ),
+            )
+
+        runBlocking { tv.selection.followServer(ACCOUNT, listing) }
+
+        assertEquals(setOf(libA, libB), assertNotNull(tv.stored()).chosen)
+    }
+
+    @Test
     fun aMissOnce_isKept_andCounted_withTheSeqAsItWas() {
         val tv = Tv(lineup = lineupOf(laughs)).also { it.resume() }
 
