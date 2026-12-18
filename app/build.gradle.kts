@@ -195,8 +195,8 @@ abstract class VerifyNotice : DefaultTask() {
     }
 }
 
-// #1344: fails the build when the final dex of a shipping variant defines an Emby adapter class. The flag (EmbyFlagPolicy) and a debug and benchmark
-// `:data:emby` dependency keep the unfinished adapter out; this reads the packaged result, so a keep rule or a stray reference cannot
+// #1344: fails the build when the final dex of a shipping variant defines an Emby adapter class. The flag (EmbyFlagPolicy) and the `:data:emby` dependency, which
+// only the debug and benchmark builds have, keep the unfinished adapter out; this reads the packaged result, so a keep rule or a stray reference cannot
 // ship it unseen. The scan itself is EmbyDexScan in build-logic.
 abstract class VerifyNoEmbyInDex : DefaultTask() {
     @get:InputFiles
