@@ -169,6 +169,8 @@ class PlexSignInTest {
             assertEquals(sent, tv.log.size)
         }
 
+    private val ownKey = PlexUserTokens.keyFor(AccessToken(serverRaw))
+    private val otherKey = PlexUserTokens.keyFor(AccessToken(fake("another-session")))
     private val userId = UserId("u")
 
     private fun stored(): StoredSession {
@@ -177,7 +179,7 @@ class PlexSignInTest {
     }
 
     private fun withUserToken() {
-        secrets.values["plex.user-token"] = userToken
+        secrets.values[ownKey] = userToken
     }
 
     @Test
@@ -255,7 +257,7 @@ class PlexSignInTest {
                         server().quickConnect(tv.address).toList().last()
                     },
                 ).session
-            assertEquals(setOf("plex.user-token"), secrets.values.keys) // the record exists until sign-out clears it
+            assertEquals(setOf(ownKey), secrets.values.keys) // the record exists until sign-out clears it
             val before = tv.log.size
             assertEquals(ServerResult.Failure(MediaServerError.NotSupported()), server().revoke(s))
             assertEquals(before, tv.log.size)
@@ -280,7 +282,7 @@ class PlexSignInTest {
             script(pin(userToken))
             server().quickConnect(tv.address).toList()
 
-            assertEquals(mapOf("plex.user-token" to userToken), secrets.values)
+            assertEquals(mapOf(ownKey to userToken), secrets.values)
             assertEquals(listOf(AccessToken(userToken)), discovered)
         }
 
@@ -335,25 +337,40 @@ class PlexSignInTest {
     @Test
     fun aFailedRelinkLeavesTheSignedInAccountsRecordAlone() =
         runBlocking {
-            secrets.values["plex.user-token"] = "the-signed-in-account"
+            secrets.values[otherKey] = "the-signed-in-account"
             script(pin(userToken))
             found = ServerResult.Failure(MediaServerError.ConnectionRefused())
 
             server().quickConnect(tv.address).toList()
 
-            assertEquals(mapOf("plex.user-token" to "the-signed-in-account"), secrets.values)
+            assertEquals(mapOf(otherKey to "the-signed-in-account"), secrets.values)
         }
 
     @Test
     fun aRelinkThatFindsNoServerLeavesTheRecordAlone() =
         runBlocking {
-            secrets.values["plex.user-token"] = "the-signed-in-account"
+            secrets.values[otherKey] = "the-signed-in-account"
             script(pin(userToken))
             found = ServerResult.Success(emptyList())
 
             server().quickConnect(tv.address).toList()
 
-            assertEquals(mapOf("plex.user-token" to "the-signed-in-account"), secrets.values)
+            assertEquals(mapOf(otherKey to "the-signed-in-account"), secrets.values)
+        }
+
+    @Test
+    fun aRelinkWhileSignedInKeepsTheFirstRecordAndRevokingOneSessionClearsOnlyItsOwn() =
+        runBlocking {
+            secrets.values[otherKey] = "the-signed-in-account"
+            script(pin(userToken))
+            val last = server().quickConnect(tv.address).toList().last()
+            val relinked = assertIs<QuickConnectState.SignedIn>(last).session
+
+            assertEquals(mapOf(otherKey to "the-signed-in-account", ownKey to userToken), secrets.values)
+
+            server().revoke(relinked)
+
+            assertEquals(mapOf(otherKey to "the-signed-in-account"), secrets.values)
         }
 
     @Test

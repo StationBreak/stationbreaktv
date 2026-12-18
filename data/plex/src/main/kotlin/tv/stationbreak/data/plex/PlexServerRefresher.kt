@@ -17,7 +17,7 @@ internal class PlexServerRefresher(
     private val discover: suspend (AccessToken) -> ServerResult<List<PlexChosenServer>>,
 ) : PlexSessionRefresher {
     override suspend fun refresh(session: Session): Session? {
-        val user = (tokens.load() as? SecretStoreResult.Success)?.value
+        val user = (tokens.load(session.token) as? SecretStoreResult.Success)?.value
         val servers = user?.let { (discover(it) as? ServerResult.Success)?.value }
         val same = servers?.firstOrNull { it.info.id == session.server.id && it.address == session.address }
         return same?.let { session.copy(token = it.accessToken) }

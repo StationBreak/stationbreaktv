@@ -106,7 +106,7 @@ internal class PlexSignIn(
         userToken: AccessToken,
         server: PlexChosenServer,
     ): QuickConnectState {
-        if (!tokens.save(userToken)) return QuickConnectState.Failed(MediaServerError.Unknown())
+        if (!tokens.save(server.accessToken, userToken)) return QuickConnectState.Failed(MediaServerError.Unknown())
         return signedIn(server)
     }
 
@@ -119,7 +119,7 @@ internal class PlexSignIn(
      * sign-in to redo; no answer ([PlexTokenCheck.Unknown]) is neither.
      */
     suspend fun resume(stored: StoredSession): ServerResult<Session> =
-        when (val user = tokens.load()) {
+        when (val user = tokens.load(stored.token)) {
             SecretStoreResult.Failure -> ServerResult.Failure(MediaServerError.Unknown())
             is SecretStoreResult.Success -> user.value?.let { check(stored, it) } ?: EXPIRED
         }
@@ -149,12 +149,11 @@ internal class PlexSignIn(
         )
 
     /**
-     * Forgets the user token on this TV (sign-out); the server-side revoke is still to verify (ADR-0036 s2). One
-     * account per install, so this is the one record: a second signed-in Plex session (kids PIN recovery) is not
-     * supported yet (#1552).
+     * Forgets the user token this [session] signed in with, on this TV (sign-out); another session's record stays.
+     * The server-side revoke is still to verify (ADR-0036 s2).
      */
-    suspend fun forget() {
-        if (!tokens.clear()) log.log("user token record not cleared")
+    suspend fun forget(session: Session) {
+        if (!tokens.clear(session.token)) log.log("user token record not cleared")
     }
 
     private companion object {
