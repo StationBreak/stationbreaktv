@@ -214,7 +214,8 @@ class PlexMediaServer internal constructor(
         playSession: PlaySessionId,
     ) = onPlex(session) { PlexPlayback(senderFor(session), session.address).stopEncoding(session.token, playSession) }
 
-    // The duration of the item being played, kept between calls; the client itself is built per call, for its session.
+    // The duration of the one item being played (deliberately single-item), kept between calls; the client itself is
+    // built per call, for its session.
     private val durations = PlexDurationMemo()
 
     private fun reportsFor(session: Session) = PlexReports(senderFor(session), session.address, durations)

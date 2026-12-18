@@ -10,7 +10,6 @@ import tv.stationbreak.core.model.PlaybackReport
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.UserItemState
 import java.util.concurrent.atomic.AtomicReference
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.ZERO
 
 /**
@@ -30,10 +29,11 @@ internal class PlexReports(
     private val address: ServerAddress,
     private val memo: PlexDurationMemo,
 ) {
+    // A start and a progress report are the same call: the first of a play session stores nothing, later ones do.
     suspend fun start(
         token: AccessToken,
         report: PlaybackReport,
-    ): ServerResult<Unit> = timeline(token, report, if (report.isPaused) PAUSED else PLAYING)
+    ) = progress(token, report)
 
     suspend fun progress(
         token: AccessToken,
@@ -76,7 +76,7 @@ internal class PlexReports(
             }
 
             is ServerResult.Success -> {
-                val time = report.position.coerceAtLeast(Duration.ZERO).inWholeMilliseconds
+                val time = report.position.coerceAtLeast(ZERO).inWholeMilliseconds
                 sender.send(PlexReportEndpoints.timeline(report.itemId, state, time, duration.value), token).map { }
             }
         }
@@ -125,12 +125,13 @@ internal object PlexReportEndpoints {
     ) = PlexEndpoint(
         "PUT",
         listOf(":", "timeline"),
-        listOf(
+        listOfNotNull(
             "ratingKey" to item.value,
             "key" to "/library/metadata/${item.value}",
             "state" to state,
             "time" to timeMs.toString(),
-            "duration" to durationMs.toString(),
+            // Unknown (the item named none) is left out: a made-up zero would be a false length.
+            ("duration" to durationMs.toString()).takeIf { durationMs > 0 },
             "identifier" to LIBRARY_IDENTIFIER,
         ),
     )

@@ -88,6 +88,8 @@ class PlexReportsTest {
             ok(reports.start(token, report()))
             ok(reports.progress(token, report()))
             assertEquals(2, plex.log.count { it.url.encodedPath == "/library/metadata/7" })
+            // The item named no length, so none is sent.
+            assertTrue(timelines().all { it.url.queryParameter("duration") == null })
 
             plex.reply = { json(ITEM_JSON) }
             ok(reports.progress(token, report()))
@@ -143,6 +145,9 @@ class PlexReportsTest {
             assertEquals(UserItemState(Duration.ZERO, false), ok(reports.userData(token, item)))
 
             plex.reply = { entry(""","viewOffset":"x","viewCount":-1""") }
+            assertEquals(UserItemState(Duration.ZERO, false), ok(reports.userData(token, item)))
+
+            plex.reply = { entry(""","viewOffset":-5000""") }
             assertEquals(UserItemState(Duration.ZERO, false), ok(reports.userData(token, item)))
         }
 }
