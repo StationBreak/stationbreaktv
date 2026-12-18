@@ -21,6 +21,7 @@ object ServerText {
     const val GENRE_MAX = 40
     const val RATING_MAX = 12
     const val MARKS_MAX = 4
+    const val LABEL_MAX = 80
 
     // How much raw text is looked at before the cap: room for markup and entities, but bounded.
     private const val INPUT_FACTOR = 8
@@ -49,6 +50,9 @@ object ServerText {
     fun rating(raw: String?): String? =
         clean(bound(raw ?: return null, RATING_MAX), multiline = false, max = RATING_MAX + 1)
             ?.takeIf { it.length <= RATING_MAX }
+
+    /** A track's title ("English (AAC 5.1)"): safe, one line, at most [LABEL_MAX] characters; null if none is left. */
+    fun label(raw: String?): String? = clean(bound(raw ?: return null, LABEL_MAX), multiline = false, max = LABEL_MAX)
 
     /** At most [GENRES_MAX] genres, each safe, single-line and at most [GENRE_MAX] characters; blanks dropped. */
     fun genres(raw: List<String>?): List<String> =

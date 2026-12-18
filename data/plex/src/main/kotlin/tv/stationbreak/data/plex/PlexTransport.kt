@@ -79,6 +79,17 @@ internal class PlexEndpoint(
             owner: ItemId,
             tag: String,
         ) = PlexEndpoint("GET", listOf("library", "metadata", owner.value, "clearLogo", tag))
+
+        /** The server's plan for playing the item's first `Media` and `Part` (ADR-0036 section 7). */
+        fun decision(
+            item: ItemId,
+            plan: PlexPlan,
+        ) = PlexEndpoint("GET", TRANSCODE + "decision", plexPlanQuery(item, 0, plan))
+
+        /** Ends the transcode [session] (observed on a real server, not documented). */
+        fun stopTranscode(session: String) = PlexEndpoint("GET", TRANSCODE + "stop", listOf("session" to session))
+
+        private val TRANSCODE = listOf("video", ":", "transcode", "universal")
     }
 }
 
