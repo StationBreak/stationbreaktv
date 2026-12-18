@@ -254,6 +254,7 @@ class PlexSignInTest {
                         server().quickConnect(tv.address).toList().last()
                     },
                 ).session
+            assertEquals(setOf("plex.user-token"), secrets.values.keys) // the record exists until sign-out clears it
             val before = tv.log.size
             assertEquals(ServerResult.Failure(MediaServerError.NotSupported()), server().revoke(s))
             assertEquals(before, tv.log.size)
