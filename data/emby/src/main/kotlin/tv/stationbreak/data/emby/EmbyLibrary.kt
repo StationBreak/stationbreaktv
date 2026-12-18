@@ -56,7 +56,7 @@ internal class EmbyLibrary(
         }
         val query =
             listOf(
-                "Ids" to candidates.joinToString(",") { it.value },
+                "Ids" to candidates.joinToString(",") { EmbyIds.toWire(it) },
                 // A real Emby (4.11) answers nothing for a library's id unless its type is asked for (found by the
                 // contract suite): without this every library looks deleted.
                 "IncludeItemTypes" to "CollectionFolder",
@@ -69,7 +69,7 @@ internal class EmbyLibrary(
             EmbyWire.parse(text, EmbyIdsPageDto.serializer()).flatMap { found ->
                 convert {
                     found.items
-                        .map { ItemId(it.id) }
+                        .map { EmbyIds.fromWire(it.id) }
                         .filter { it in candidates }
                         .toSet()
                 }
@@ -85,7 +85,7 @@ internal class EmbyLibrary(
     ): ServerResult<ItemPage> {
         checkPage(startIndex, limit)
         val user = embyUserSegment(session) ?: return notAnId()
-        val query = listOf("ParentId" to library.id.value) + pagedQuery(startIndex, limit, count = true)
+        val query = listOf("ParentId" to EmbyIds.toWire(library.id)) + pagedQuery(startIndex, limit, count = true)
         return calls.send(session, EmbyEndpoint.get("Users", user, "Items", query = query)).flatMap { text ->
             EmbyWire.parse(text, EmbyPageDto.serializer()).flatMap { page ->
                 convert { ItemPage(page.totalRecordCount ?: 0, page.startIndex, page.items.map(::embyMediaItem)) }
@@ -153,7 +153,7 @@ internal class EmbyLibrary(
     ): ServerResult<SeriesInfo?> {
         val user = embyUserSegment(session) ?: return notAnId()
         val query = listOf("Fields" to SERIES_FIELDS)
-        val endpoint = EmbyEndpoint.get("Users", user, "Items", id.value, query = query)
+        val endpoint = EmbyEndpoint.get("Users", user, "Items", EmbyIds.toWire(id), query = query)
         return when (val answer = calls.send(session, endpoint)) {
             is ServerResult.Failure -> {
                 if (answer.error is MediaServerError.NotFound) ServerResult.Success(null) else answer
@@ -178,7 +178,7 @@ internal class EmbyLibrary(
             typeQuery(BOX_SET_TYPE, startIndex, limit) +
                 listOfNotNull(changedSince?.let { "MinDateLastSaved" to utcMillis(it) })
         return listing(session, query, startIndex) { total, page ->
-            CollectionPage(startIndex, total, page.items.map { CollectionInfo(ItemId(it.id), it.name) })
+            CollectionPage(startIndex, total, page.items.map { CollectionInfo(EmbyIds.fromWire(it.id), it.name) })
         }
     }
 
@@ -203,9 +203,10 @@ internal class EmbyLibrary(
     ): ServerResult<CollectionMemberPage> {
         checkPage(startIndex, limit)
         // The direct children only: a recursive call would flatten nested box sets into the member list.
-        val query = listOf("ParentId" to collection.value) + pagedQuery(startIndex, limit, startIndex == 0) + ID_ONLY
+        val query =
+            listOf("ParentId" to EmbyIds.toWire(collection)) + pagedQuery(startIndex, limit, startIndex == 0) + ID_ONLY
         return listing(session, query, startIndex) { total, page ->
-            val members = page.items.map { CollectionMember(ItemId(it.id), memberKind(it.type)) }
+            val members = page.items.map { CollectionMember(EmbyIds.fromWire(it.id), memberKind(it.type)) }
             CollectionMemberPage(startIndex, total, members)
         }
     }
@@ -229,7 +230,7 @@ internal class EmbyLibrary(
     ): ServerResult<ItemIdPage> {
         checkPage(startIndex, limit)
         return listing(session, typeQuery(type, startIndex, limit), startIndex) { total, page ->
-            ItemIdPage(startIndex, total, page.items.map { ItemId(it.id) })
+            ItemIdPage(startIndex, total, page.items.map { EmbyIds.fromWire(it.id) })
         }
     }
 
@@ -281,7 +282,7 @@ internal class EmbyLibrary(
         return calls.send(session, EmbyEndpoint.get("Users", user, "Items", query = query)).flatMap { text ->
             EmbyWire.parse(text, EmbyIdsPageDto.serializer()).flatMap { page ->
                 firstPageTotal(startIndex, page.totalRecordCount).flatMap { total ->
-                    convert { ItemIdPage(startIndex, total, page.items.map { ItemId(it.id) }) }
+                    convert { ItemIdPage(startIndex, total, page.items.map { EmbyIds.fromWire(it.id) }) }
                 }
             }
         }
@@ -289,7 +290,7 @@ internal class EmbyLibrary(
 
     private fun recursiveQuery(wanted: ItemQuery): List<Pair<String, String>> =
         listOf(
-            "ParentId" to wanted.library.id.value,
+            "ParentId" to EmbyIds.toWire(wanted.library.id),
             "Recursive" to "true",
             "IncludeItemTypes" to wanted.types,
         ) + pagedQuery(wanted.startIndex, wanted.limit, count = wanted.startIndex == 0) +
