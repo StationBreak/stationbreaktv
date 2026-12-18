@@ -74,7 +74,8 @@ internal class PlexAuthorizedCall(
     ): ServerResult<T> {
         val current = refreshed[session.token] ?: session
         val first = call(current)
-        val fresh = if (first.isExpired()) refresher.refresh(current)?.takeIf { it.isSameServerAs(current) } else null
+        // The refresher gets the caller's session: its token names the user-token record, a refreshed one does not.
+        val fresh = if (first.isExpired()) refresher.refresh(session)?.takeIf { it.isSameServerAs(current) } else null
         if (fresh == null) return first
         refreshed[session.token] = fresh
         return call(fresh).also { if (it.isExpired()) refreshed.remove(session.token) }

@@ -9,6 +9,7 @@ import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.ClientIdentity
 import tv.stationbreak.core.model.SecretAccess
 import java.io.IOException
+import java.security.MessageDigest
 
 /** What a request says about who is calling; [PlexAuthInterceptor] turns it into the headers. */
 internal class PlexAuthTag(
@@ -19,24 +20,37 @@ internal class PlexAuthTag(
 /**
  * The account's plex.tv **user** token, in its own secret-store record (ADR-0036 s3): the session holds the chosen
  * server's token instead, and this one is used only to read `resources` again and to check the sign-in at plex.tv.
- * One account per install, so one record. A store fault is a [SecretStoreResult.Failure], never "signed out".
+ * One record per signed-in session, named by the session's own server token (the plex.tv account id is not known
+ * until #1505, and the app's account id must stay stable across a re-link): a second signed-in session (kids PIN
+ * recovery) or a re-link as another account never replaces, and a revoke never clears, another session's record. A
+ * store fault is a [SecretStoreResult.Failure], never "signed out".
  */
 internal class PlexUserTokens(
     private val store: SecretStore,
 ) {
     @OptIn(SecretAccess::class)
-    suspend fun save(token: AccessToken): Boolean = store.save(KEY, token.reveal) is SecretStoreResult.Success
+    suspend fun save(
+        server: AccessToken,
+        user: AccessToken,
+    ): Boolean = store.save(keyFor(server), user.reveal) is SecretStoreResult.Success
 
-    suspend fun load(): SecretStoreResult<AccessToken?> =
-        when (val stored = store.load(KEY)) {
+    suspend fun load(server: AccessToken): SecretStoreResult<AccessToken?> =
+        when (val stored = store.load(keyFor(server))) {
             is SecretStoreResult.Success -> SecretStoreResult.Success(stored.value?.let(::AccessToken))
             SecretStoreResult.Failure -> SecretStoreResult.Failure
         }
 
-    suspend fun clear(): Boolean = store.clear(KEY) is SecretStoreResult.Success
+    suspend fun clear(server: AccessToken): Boolean = store.clear(keyFor(server)) is SecretStoreResult.Success
 
-    private companion object {
-        const val KEY = "plex.user-token"
+    internal companion object {
+        /** The record's name: a digest of the server token, so the name holds no secret. */
+        @OptIn(SecretAccess::class)
+        fun keyFor(server: AccessToken): String {
+            val digest = MessageDigest.getInstance("SHA-256").digest(server.reveal.toByteArray())
+            return "plex.user-token." + digest.copyOf(DIGEST_BYTES).toHexString()
+        }
+
+        private const val DIGEST_BYTES = 12
     }
 }
 

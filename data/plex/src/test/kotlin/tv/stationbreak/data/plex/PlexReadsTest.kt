@@ -80,6 +80,8 @@ class PlexReadsTest {
         )
     private val plex = PlexMediaServer(signIn, calls)
 
+    private val ownKey = PlexUserTokens.keyFor(AccessToken(serverRaw))
+
     private fun refused() = server.log.last().headers["X-Plex-Token"] == serverRaw
 
     // Plex's one /library/sections answer, and an empty section listing for everything below it.
@@ -222,7 +224,7 @@ class PlexReadsTest {
     @Test
     fun aRefusedServerTokenIsRefreshedThroughTheUserTokenAndTheReadRetried() =
         runBlocking {
-            secrets.values["plex.user-token"] = userRaw
+            secrets.values[ownKey] = userRaw
             chosen =
                 listOf(PlexChosenServer(info(machine, ServerKind.Plex), server.address, AccessToken(freshRaw), false))
             server.reply = { if (refused()) status(401) else sectionsOrEmptyList() }
@@ -232,6 +234,29 @@ class PlexReadsTest {
             assertTrue(result is ServerResult.Success)
             assertEquals(listOf(serverRaw, freshRaw), server.log.map { it.headers["X-Plex-Token"] })
             assertTrue(plexTv.log.isEmpty())
+        }
+
+    @Test
+    fun aSecondRefreshStillFindsTheUserTokenAndRevokeClearsTheOneRecordAfterRefreshes() =
+        runBlocking {
+            val secondRaw = fake("second")
+            secrets.values[ownKey] = userRaw
+            chosen =
+                listOf(PlexChosenServer(info(machine, ServerKind.Plex), server.address, AccessToken(freshRaw), false))
+            var accepted = freshRaw
+            server.reply = {
+                if (server.log.last().headers["X-Plex-Token"] == accepted) sectionsOrEmptyList() else status(401)
+            }
+            assertTrue(plex.libraries(session()) is ServerResult.Success)
+
+            // The server rotates its token again: the refresh reads the record by the session the caller holds.
+            accepted = secondRaw
+            chosen =
+                listOf(PlexChosenServer(info(machine, ServerKind.Plex), server.address, AccessToken(secondRaw), false))
+            assertTrue(plex.libraries(session()) is ServerResult.Success)
+
+            plex.revoke(session())
+            assertTrue(secrets.values.isEmpty())
         }
 
     @Test
@@ -266,7 +291,7 @@ class PlexReadsTest {
     @Test
     fun theRefresherGivesTheSameServerAtTheSameAddressItsNewToken() =
         runBlocking {
-            secrets.values["plex.user-token"] = userRaw
+            secrets.values[ownKey] = userRaw
             chosen = listed()
 
             assertEquals(AccessToken(freshRaw), refresher().refresh(session())?.token)
@@ -278,7 +303,7 @@ class PlexReadsTest {
             chosen = listed()
             assertEquals(null, refresher().refresh(session()))
 
-            secrets.values["plex.user-token"] = userRaw
+            secrets.values[ownKey] = userRaw
             chosen = listed(id = ServerId("other"))
             assertEquals(null, refresher().refresh(session()))
 

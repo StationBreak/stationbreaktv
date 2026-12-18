@@ -115,7 +115,7 @@ class PlexMediaServer internal constructor(
     // The user token record on this TV goes either way (it is local).
     override suspend fun revoke(session: Session): ServerResult<Unit> {
         calls.forget(session)
-        signInFlow.forget()
+        signInFlow.forget(session)
         return ServerResult.Failure(MediaServerError.NotSupported())
     }
 
