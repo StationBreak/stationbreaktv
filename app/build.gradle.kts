@@ -76,7 +76,7 @@ val crashReportUrl: String =
         }
 
 // The Emby spike (#43) flag: `-Pstationbreak.emby=true` registers the unfinished Emby adapter (di/MediaServerModule,
-// di/PlayerModule). Off by default and in CI; a build that ships (anything but debug) ignores it, so no artifact carries it.
+// di/PlayerModule). Off by default and in CI; a build that ships (anything but debug and benchmark) ignores it, so no artifact carries it.
 val embyEnabled: Boolean = providers.gradleProperty("stationbreak.emby").map { it.toBoolean() }.getOrElse(false)
 
 // The build types the Baseline Profile plugin generates (#416): (nonMinified, benchmark) x (release, benchmark).
@@ -120,13 +120,13 @@ androidComponents {
                 ),
             )
         }
-        // The Emby spike flag (#43): on only in a debug build; every other build type is false whatever the property says.
+        // The Emby spike flag (#43): on only in a debug or benchmark build; every other build type is false whatever the property says.
         variant.buildConfigFields?.put(
             "EMBY_ENABLED",
             BuildConfigField(
                 "boolean",
                 EmbyFlagPolicy.enabled(variant.buildType, embyEnabled),
-                "Emby spike (#43): -Pstationbreak.emby=true, debug builds only",
+                "Emby spike (#43): -Pstationbreak.emby=true, debug and benchmark builds only",
             ),
         )
         // Fail closed on the application ID (#416). The Baseline Profile plugin adds a nonMinified* and a benchmark* build
@@ -195,8 +195,8 @@ abstract class VerifyNotice : DefaultTask() {
     }
 }
 
-// #1344: fails the build when the final dex of a shipping variant defines an Emby adapter class. The flag (EmbyFlagPolicy) and a debug-only
-// `:data:emby` dependency keep the unfinished adapter out; this reads the packaged result, so a keep rule or a stray reference cannot
+// #1344: fails the build when the final dex of a shipping variant defines an Emby adapter class. The flag (EmbyFlagPolicy) and the `:data:emby` dependency, which
+// only the debug and benchmark builds have, keep the unfinished adapter out; this reads the packaged result, so a keep rule or a stray reference cannot
 // ship it unseen. The scan itself is EmbyDexScan in build-logic.
 abstract class VerifyNoEmbyInDex : DefaultTask() {
     @get:InputFiles
@@ -350,6 +350,9 @@ android {
     sourceSets {
         getByName("debug").kotlin.directories.add("src/nonRelease/kotlin")
         getByName("benchmark").kotlin.directories.add("src/nonRelease/kotlin")
+        // The Emby factory and its binding (#43): compiled only where :data:emby is on the classpath (debug, benchmark).
+        getByName("debug").kotlin.directories.add("src/embyAdapters/kotlin")
+        getByName("benchmark").kotlin.directories.add("src/embyAdapters/kotlin")
         // The matrix build type reads the benchmark sources: the same test activities, no copy (#1454).
         getByName("matrix").apply {
             kotlin.directories.addAll(listOf("src/nonRelease/kotlin", "src/benchmark/kotlin"))
@@ -379,9 +382,10 @@ dependencies {
     implementation(project(":core:playback"))
     // The adapter behind the MediaServer port, bound in di/MediaServerModule. Nothing else imports it.
     implementation(project(":data:jellyfin"))
-    // The Emby spike adapter (#43): in the debug build only, registered when the default-off stationbreak.emby flag is on.
-    // No other build type has it on its classpath, so a release dex holds no Emby class (#1344).
+    // The Emby spike adapter (#43): in the debug and benchmark builds only (never published), registered when the default-off
+    // stationbreak.emby flag is on. No other build type has it on its classpath, so a release dex holds no Emby class (#1344).
     debugImplementation(project(":data:emby"))
+    "benchmarkImplementation"(project(":data:emby"))
     // The TLS pinning (PinnedHttpClients, PinRegistry, SystemTrust), bound in di/MediaServerModule.
     implementation(project(":data:net"))
     // The Keystore-backed SecretStore, bound in di/MediaServerModule. Nothing else imports it.
