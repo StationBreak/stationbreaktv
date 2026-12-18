@@ -17,7 +17,11 @@ class PlexItemsTest {
         return """{"MediaContainer":{"size":${items.size},"Metadata":[$body]}}"""
     }
 
-    private fun one(item: String): MediaItem = PlexItems.items(page(item))!!.single()
+    private fun items(text: String) = PlexItems.window(text)?.entries?.mapNotNull(PlexItems::mediaItem)
+
+    private fun series(text: String) = PlexItems.window(text)?.entries?.mapNotNull(PlexItems::seriesInfo)
+
+    private fun one(item: String): MediaItem = items(page(item))!!.single()
 
     private val movie =
         """{"ratingKey":"101","type":"movie","title":"Lantern","year":1999,"duration":6000000,"addedAt":1600000000,
@@ -82,7 +86,7 @@ class PlexItemsTest {
     @Test
     fun aShowsRatingIsItsOwnContentRatingUnchanged() {
         val show = """{"ratingKey":"100","type":"show","title":"Harbor","contentRating":"Not Rated"}"""
-        val shows = PlexItems.series(page(show))!!
+        val shows = series(page(show))!!
 
         assertEquals("Not Rated", shows.single().officialRating)
         assertEquals(ItemId("100"), shows.single().id)
@@ -109,7 +113,7 @@ class PlexItemsTest {
             """{"ratingKey":"5","type":3,"title":["x"],"duration":"soon","year":{"a":1},"addedAt":true,
             "originallyAvailableAt":12,"contentRating":7,"studio":[1],"Genre":"Drama","Label":[1,null,{"tag":2}],
             "Guid":[{"id":9},"tmdb://1",{"id":"nonsense"}],"index":"x","parentIndex":[]}"""
-        val items = PlexItems.items(page(bad, movie))!!
+        val items = items(page(bad, movie))!!
 
         assertEquals(2, items.size)
         assertEquals("", items[0].name)
@@ -121,7 +125,7 @@ class PlexItemsTest {
     @Test
     fun aNumberBeyondIntRangeIsAbsentNotWrapped() {
         val big = """{"ratingKey":"7","type":"episode","year":4294967297,"index":4294967297,"parentIndex":-1}"""
-        val item = PlexItems.items(page(big))!!.single()
+        val item = items(page(big))!!.single()
 
         assertNull(item.productionYear)
         assertNull(item.episodeNumber)
@@ -131,7 +135,7 @@ class PlexItemsTest {
     @Test
     fun aBooleanOrNestedRatingKeyIsNoIdButAStringOrNumberIs() {
         val keys = arrayOf("true", "[1]", "{\"a\":1}", "7", "\"8\"")
-        val items = PlexItems.items(page(*keys.map { """{"ratingKey":$it,"type":"movie"}""" }.toTypedArray()))!!
+        val items = items(page(*keys.map { """{"ratingKey":$it,"type":"movie"}""" }.toTypedArray()))!!
 
         assertEquals(listOf("7", "8"), items.map { it.id.value })
     }
@@ -139,7 +143,7 @@ class PlexItemsTest {
     @Test
     fun anItemWithoutAUsableKeyIsDroppedAndTheRestOfThePageStays() {
         val bad = arrayOf("""{"title":"no key"}""", """{"ratingKey":"a b"}""", """{"ratingKey":[1]}""")
-        val items = PlexItems.items(page(*bad, movie))!!
+        val items = items(page(*bad, movie))!!
 
         assertEquals(listOf(ItemId("101")), items.map { it.id })
     }
@@ -151,10 +155,10 @@ class PlexItemsTest {
 
     @Test
     fun anAnswerThatIsNotAPlexObjectIsNullAndAnEmptyContainerIsEmpty() {
-        assertNull(PlexItems.items("not json"))
-        assertNull(PlexItems.items("[1]"))
-        assertEquals(emptyList(), PlexItems.items("{}"))
-        assertEquals(emptyList(), PlexItems.items("""{"MediaContainer":{"size":0}}"""))
+        assertNull(items("not json"))
+        assertNull(items("[1]"))
+        assertNull(items("{}"))
+        assertEquals(emptyList(), items("""{"MediaContainer":{"size":0}}"""))
     }
 
     @Test

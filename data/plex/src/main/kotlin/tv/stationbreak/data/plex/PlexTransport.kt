@@ -6,18 +6,22 @@ import kotlinx.coroutines.Dispatchers
 import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
+import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.data.net.ClientFactory
 import tv.stationbreak.data.net.CredentialedSender
 import tv.stationbreak.data.net.SenderCall
 import tv.stationbreak.data.net.TransportErrors
+import kotlin.time.Instant
 
 /** One plex.tv call: method, path segments (each encoded, so an id can't add one) and a fixed query. No credential. */
 internal class PlexEndpoint(
     val method: String,
     val segments: List<String>,
     val query: List<Pair<String, String>> = emptyList(),
+    /** Plain request headers (the paging window); never a credential. */
+    val headers: List<Pair<String, String>> = emptyList(),
 ) {
     companion object {
         /** A 4-character PIN (the default; no `strong` parameter). */
@@ -37,6 +41,35 @@ internal class PlexEndpoint(
 
         /** The server's library sections (ADR-0036 section 4). */
         fun sections() = PlexEndpoint("GET", listOf("library", "sections"))
+
+        /**
+         * One window of a section's items of numeric [type] (movie 1, show 2, season 3, episode 4), sorted by
+         * `titleSort` (the only sort argument the demo server accepts; a `ratingKey` sort is a 500, so there is no
+         * tiebreaker to ask for). [size] 0 returns the total only. [changedSince] is `updatedAt>=<epoch seconds>`: the
+         * query name is `updatedAt>`, as the filter operator rides in the name.
+         */
+        fun items(
+            section: ItemId,
+            type: Int,
+            start: Int,
+            size: Int,
+            changedSince: Instant? = null,
+        ) = PlexEndpoint(
+            "GET",
+            listOf("library", "sections", section.value, "all"),
+            listOfNotNull(
+                "type" to type.toString(),
+                "sort" to "titleSort",
+                changedSince?.let { "updatedAt>" to it.epochSeconds.toString() },
+            ),
+            listOf("X-Plex-Container-Start" to start.toString(), "X-Plex-Container-Size" to size.toString()),
+        )
+
+        /** One item by its `ratingKey`, with its provider ids (a list answer carries none). */
+        fun metadata(id: ItemId): PlexEndpoint {
+            val path = listOf("library", "metadata", id.value)
+            return PlexEndpoint("GET", path, listOf("includeGuids" to "1"))
+        }
     }
 }
 
@@ -89,7 +122,10 @@ internal class PlexTransport(
                     endpoint.segments.forEach(url::addPathSegment)
                     endpoint.query.forEach { (name, value) -> url.addQueryParameter(name, value) }
                 },
-                tag = { it.tag(PlexAuthTag::class.java, PlexAuthTag(clientId, token)) },
+                tag = { request ->
+                    endpoint.headers.forEach { (name, value) -> request.header(name, value) }
+                    request.tag(PlexAuthTag::class.java, PlexAuthTag(clientId, token))
+                },
                 read = CredentialedSender::readLimited,
             ),
         )

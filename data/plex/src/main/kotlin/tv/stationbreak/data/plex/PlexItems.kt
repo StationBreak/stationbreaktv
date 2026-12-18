@@ -10,6 +10,12 @@ import tv.stationbreak.core.model.ItemKind
 import tv.stationbreak.core.model.MediaItem
 import tv.stationbreak.core.model.SeriesInfo
 
+/** One window of a list answer: the section's `totalSize` when the server sent a usable one, and the entries. */
+internal class PlexWindow(
+    val total: Int?,
+    val entries: List<JsonObject>,
+)
+
 /**
  * Plex's `MediaContainer.Metadata` answers as the port's items (ADR-0036 sections 5 and 6). Every field is read from
  * the JSON tree by name and type, so a missing or wrong-typed field is that field's absence, never a failed item or
@@ -19,22 +25,26 @@ import tv.stationbreak.core.model.SeriesInfo
 internal object PlexItems {
     private val json = Json { ignoreUnknownKeys = true }
 
-    /** The items of a page, or null when [text] is not a JSON object (the server isn't answering with Plex's API). */
-    fun items(text: String): List<MediaItem>? = metadata(text)?.mapNotNull(::mediaItem)
-
-    /** The shows of a page, as [items] reads items. */
-    fun series(text: String): List<SeriesInfo>? = metadata(text)?.mapNotNull(::seriesInfo)
-
-    private fun metadata(text: String): List<JsonObject>? {
-        val root =
-            try {
-                json.parseToJsonElement(text) as? JsonObject
-            } catch (_: SerializationException) {
-                null
-            }
-        val list = (root?.get("MediaContainer") as? JsonObject)?.get("Metadata") as? JsonArray
-        return if (root == null) null else list.orEmpty().mapNotNull { it as? JsonObject }
+    /** The entries of a list answer and its `totalSize`, or null when [text] is not a `MediaContainer` object. */
+    fun window(text: String): PlexWindow? {
+        val container = (parse(text) as? JsonObject)?.get("MediaContainer") as? JsonObject
+        val list = container?.get("Metadata") as? JsonArray
+        return container?.let {
+            PlexWindow(
+                int(it["totalSize"])?.takeIf { total ->
+                    total >= 0
+                },
+                list.orEmpty().mapNotNull { e -> e as? JsonObject },
+            )
+        }
     }
+
+    private fun parse(text: String) =
+        try {
+            json.parseToJsonElement(text)
+        } catch (_: SerializationException) {
+            null
+        }
 
     /** One item, or null when its `ratingKey` is missing or not a valid [ItemId]. */
     fun mediaItem(item: JsonObject): MediaItem? {
