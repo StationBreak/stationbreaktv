@@ -35,8 +35,8 @@ import kotlin.time.Instant
 /**
  * The Plex adapter, filled in step by step. Filled in (#1494, #1542): the plex.tv PIN link as `quickConnect` (which
  * ends in the account's first reachable server), `resume`, `signIn` (not supported) and `revoke` (reports not
- * revoked: no server call yet). Every other call still fails with
- * [MediaServerError.NotAMediaServer] and touches no network. It is registered only when the default-off
+ * revoked: no server call yet), the reads, and `playbackInfo` / `stopEncoding` (#1500). Every other call still
+ * fails with [MediaServerError.NotAMediaServer] and touches no network. It is registered only when the default-off
  * `stationbreak.plex` flag is on, so no user can reach it.
  */
 @Suppress("TooManyFunctions") // The port's methods: one interface by decision (as MediaServerRouter).
@@ -205,12 +205,14 @@ class PlexMediaServer internal constructor(
         session: Session,
         item: ItemId,
         request: PlaybackRequest,
-    ) = notYet
+    ) = onPlex(session) {
+        PlexPlayback(senderFor(session), session.address).playbackInfo(session.token, item, request)
+    }
 
     override suspend fun stopEncoding(
         session: Session,
         playSession: PlaySessionId,
-    ) = notYet
+    ) = onPlex(session) { PlexPlayback(senderFor(session), session.address).stopEncoding(session.token, playSession) }
 
     override suspend fun reportStart(
         session: Session,

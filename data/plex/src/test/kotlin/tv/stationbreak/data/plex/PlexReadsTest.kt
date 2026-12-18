@@ -10,10 +10,13 @@ import tv.stationbreak.core.domain.QuickConnectState
 import tv.stationbreak.core.domain.ResolvedServer
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
+import tv.stationbreak.core.model.DeviceCapabilities
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.ItemLogo
 import tv.stationbreak.core.model.Library
 import tv.stationbreak.core.model.LibraryKind
+import tv.stationbreak.core.model.PlaySessionId
+import tv.stationbreak.core.model.PlaybackRequest
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.ServerId
@@ -178,6 +181,37 @@ class PlexReadsTest {
                 assertEquals(ServerResult.Failure(MediaServerError.NotAMediaServer()), read(notPlex))
             }
             assertTrue(server.log.isEmpty() && plexTv.log.isEmpty() && asked.isEmpty())
+        }
+
+    private val playRequest =
+        PlaybackRequest(
+            DeviceCapabilities(setOf("mkv"), emptyList(), setOf("aac"), emptySet(), 2),
+            0.seconds,
+            audioIndex = null,
+            subtitleIndex = null,
+            forceTranscode = false,
+        )
+
+    @Test
+    fun playbackCallsGoToThePlexServerWithItsTokenAndNothingIsSentForAnotherKind() =
+        runBlocking {
+            server.reply = { json("""{"MediaContainer":{"Metadata":[{"Media":[{"id":1,"Part":[{"id":2}]}]}]}}""") }
+            val info = plex.playbackInfo(session(), ItemId("7"), playRequest) as ServerResult.Success
+            val stopped = plex.stopEncoding(session(), checkNotNull(info.value.playSessionId))
+
+            assertEquals(ServerResult.Success(Unit), stopped)
+            assertEquals(
+                listOf("/video/:/transcode/universal/decision", "/video/:/transcode/universal/stop"),
+                server.log.map { it.url.encodedPath },
+            )
+            assertTrue(server.log.all { it.headers["X-Plex-Token"] == serverRaw })
+            server.log.clear()
+
+            val notPlex = session(kind = ServerKind.Jellyfin)
+            val refused = ServerResult.Failure(MediaServerError.NotAMediaServer())
+            assertEquals(refused, plex.playbackInfo(notPlex, ItemId("7"), playRequest))
+            assertEquals(refused, plex.stopEncoding(notPlex, PlaySessionId("p1")))
+            assertTrue(server.log.isEmpty() && plexTv.log.isEmpty())
         }
 
     @Test

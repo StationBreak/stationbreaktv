@@ -27,7 +27,7 @@ internal object PlexItems {
 
     /** The entries of a list answer and its `totalSize`, or null when [text] is not a `MediaContainer` object. */
     fun window(text: String): PlexWindow? {
-        val container = (parse(text) as? JsonObject)?.get("MediaContainer") as? JsonObject
+        val container = container(text)
         val list = container?.get("Metadata") as? JsonArray
         return container?.let {
             PlexWindow(
@@ -38,6 +38,9 @@ internal object PlexItems {
             )
         }
     }
+
+    /** The answer's `MediaContainer` object, or null when [text] is not one. */
+    fun container(text: String): JsonObject? = (parse(text) as? JsonObject)?.get("MediaContainer") as? JsonObject
 
     private fun parse(text: String) =
         try {

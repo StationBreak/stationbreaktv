@@ -6,13 +6,10 @@ import mockwebserver3.MockWebServer
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
-import tv.stationbreak.core.model.DeviceCapabilities
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.MediaSourceId
 import tv.stationbreak.core.model.PinKind
-import tv.stationbreak.core.model.PlaySessionId
 import tv.stationbreak.core.model.PlaybackReport
-import tv.stationbreak.core.model.PlaybackRequest
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.ServerId
@@ -55,15 +52,6 @@ class PlexMediaServerTest {
         )
     private val item = ItemId("i1")
     private val report = PlaybackReport(item, MediaSourceId("s1"), null, 3.seconds)
-    private val request =
-        PlaybackRequest(
-            DeviceCapabilities(setOf("mp4"), emptyList(), setOf("aac"), emptySet(), 2),
-            90.seconds,
-            audioIndex = null,
-            subtitleIndex = null,
-            forceTranscode = false,
-        )
-
     private val calls: List<Pair<String, suspend () -> ServerResult<*>>> =
         listOf(
             "discover" to { plex.discover("media.example.com") },
@@ -72,8 +60,6 @@ class PlexMediaServerTest {
             "collections" to { plex.collections(session, 0, 1, null) },
             "collectionIds" to { plex.collectionIds(session, 0, 1) },
             "collectionMembers" to { plex.collectionMembers(session, item, 0, 1) },
-            "playbackInfo" to { plex.playbackInfo(session, item, request) },
-            "stopEncoding" to { plex.stopEncoding(session, PlaySessionId("p1")) },
             "reportStart" to { plex.reportStart(session, report) },
             "reportProgress" to { plex.reportProgress(session, report) },
             "reportStopped" to { plex.reportStopped(session, report, false) },
