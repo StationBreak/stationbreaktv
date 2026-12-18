@@ -59,6 +59,15 @@ internal class PlexAuthorizedCall(
             gate.guarded(current) { transportFor(current.address).send(endpoint, current.token) }
         }
 
+    /** [send] for an image: the same checks before the token goes, and the bytes of the answer (size-capped). */
+    suspend fun sendImage(
+        session: Session,
+        endpoint: PlexEndpoint,
+    ): ServerResult<ByteArray> =
+        withRefresh(session) { current ->
+            gate.guarded(current) { transportFor(current.address).sendImage(endpoint, current.token) }
+        }
+
     private suspend fun <T> withRefresh(
         session: Session,
         call: suspend (Session) -> ServerResult<T>,
@@ -90,4 +99,14 @@ internal class PlexSessionSender(
         token: AccessToken?,
     ): ServerResult<String> =
         if (token == session.token) calls.send(session, endpoint) else ServerResult.Failure(MediaServerError.Unknown())
+
+    override suspend fun sendImage(
+        endpoint: PlexEndpoint,
+        token: AccessToken?,
+    ): ServerResult<ByteArray> =
+        if (token == session.token) {
+            calls.sendImage(session, endpoint)
+        } else {
+            ServerResult.Failure(MediaServerError.Unknown())
+        }
 }

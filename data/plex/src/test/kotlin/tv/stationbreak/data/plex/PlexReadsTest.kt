@@ -4,12 +4,14 @@ package tv.stationbreak.data.plex
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
+import okio.Buffer
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.QuickConnectState
 import tv.stationbreak.core.domain.ResolvedServer
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.ItemId
+import tv.stationbreak.core.model.ItemLogo
 import tv.stationbreak.core.model.Library
 import tv.stationbreak.core.model.LibraryKind
 import tv.stationbreak.core.model.Scheme
@@ -274,4 +276,34 @@ class PlexReadsTest {
             assertEquals(0, probed)
             assertEquals(freshRaw, server.log.single().headers["X-Plex-Token"])
         }
+
+    @Test
+    fun detailsAndLogoGoToTheSessionsServerOnlyAndAreRefusedForAnotherKind() =
+        runBlocking {
+            val logo = ItemLogo(ItemId("7"), "1")
+            server.reply = { json("""{"MediaContainer":{"Metadata":[{"ratingKey":"7"}]}}""") }
+            assertTrue(plex.itemDetails(session(), ItemId("7")) is ServerResult.Success)
+            server.reply = { imageOf(byteArrayOf(1)) }
+            assertTrue(plex.logo(session(), logo, 100) is ServerResult.Success)
+
+            val paths = server.log.map { it.url.encodedPath }
+            assertEquals(listOf("/library/metadata/7", "/library/metadata/7/clearLogo/1"), paths)
+            assertTrue(server.log.all { it.headers["X-Plex-Token"] == serverRaw })
+            assertEquals(setOf(server.address), asked.toSet())
+            assertTrue(plexTv.log.isEmpty())
+
+            val notPlex = session(kind = ServerKind.Jellyfin)
+            val refusal = ServerResult.Failure(MediaServerError.NotAMediaServer())
+            assertEquals(refusal, plex.itemDetails(notPlex, ItemId("7")))
+            assertEquals(refusal, plex.logo(notPlex, logo, 100))
+            assertEquals(2, server.log.size)
+        }
+
+    private fun imageOf(bytes: ByteArray) =
+        MockResponse
+            .Builder()
+            .code(200)
+            .addHeader("Content-Type", "image/png")
+            .body(Buffer().write(bytes))
+            .build()
 }

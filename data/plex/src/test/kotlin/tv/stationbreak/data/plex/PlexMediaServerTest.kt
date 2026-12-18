@@ -8,7 +8,6 @@ import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.DeviceCapabilities
 import tv.stationbreak.core.model.ItemId
-import tv.stationbreak.core.model.ItemLogo
 import tv.stationbreak.core.model.MediaSourceId
 import tv.stationbreak.core.model.PinKind
 import tv.stationbreak.core.model.PlaySessionId
@@ -79,8 +78,6 @@ class PlexMediaServerTest {
             "reportProgress" to { plex.reportProgress(session, report) },
             "reportStopped" to { plex.reportStopped(session, report, false) },
             "userData" to { plex.userData(session, item) },
-            "itemDetails" to { plex.itemDetails(session, item) },
-            "logo" to { plex.logo(session, ItemLogo(item, "t"), 100) },
             "markPlayed" to { plex.markPlayed(session, item) },
         )
 
