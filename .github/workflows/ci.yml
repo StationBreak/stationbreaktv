@@ -472,10 +472,18 @@ jobs:
           if [ "$RELEASE" != false ]; then
             tasks+=(assembleAmazonRelease assembleGithubRelease)
           fi
+          main_push=false
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
-            tasks+=(assembleGithubBenchmark assembleGithubMatrix)
+            main_push=true
+            tasks+=(assembleGithubMatrix)
           fi
           ./gradlew "${tasks[@]}" --continue
+          # The CI Benchmark APK carries the Emby adapter, on, so Session Setup can install it over the family's Benchmark
+          # without a wipe (the same CI signature). Its own Gradle call: the flag changes only debug and benchmark builds
+          # (EmbyFlagPolicy), and the debug APK above, the release APKs and the matrix build stay as they were.
+          if [ "$main_push" = true ]; then
+            ./gradlew -Pstationbreak.emby=true assembleGithubBenchmark
+          fi
 
       # After the Gradle step, on main, as in `verify`.
       - name: Stop Gradle
