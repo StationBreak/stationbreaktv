@@ -64,14 +64,6 @@ class PlexAuthorizedCallTest {
 
     private val endpoint = PlexEndpoint.sections()
 
-    private fun image(bytes: ByteArray) =
-        MockResponse
-            .Builder()
-            .code(200)
-            .addHeader("Content-Type", "image/png")
-            .body(Buffer().write(bytes))
-            .build()
-
     @Test
     fun theServerTokenGoesInTheHeaderOnlyToTheSessionsOwnAddressAfterTheIdentityCheck() {
         val result = run { calls.send(session(oldToken), endpoint) }
