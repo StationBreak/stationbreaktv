@@ -15,7 +15,9 @@ import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.ItemLogo
 import tv.stationbreak.core.model.Library
 import tv.stationbreak.core.model.LibraryKind
+import tv.stationbreak.core.model.MediaSourceId
 import tv.stationbreak.core.model.PlaySessionId
+import tv.stationbreak.core.model.PlaybackReport
 import tv.stationbreak.core.model.PlaybackRequest
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
@@ -340,4 +342,30 @@ class PlexReadsTest {
             .addHeader("Content-Type", "image/png")
             .body(Buffer().write(bytes))
             .build()
+
+    @Test
+    fun reportsAndWatchedStateGoToTheSessionsServerOnlyAndAreRefusedForAnotherKind() =
+        runBlocking {
+            val report = PlaybackReport(ItemId("7"), MediaSourceId("11"), null, 5.seconds)
+            server.reply = { json("""{"MediaContainer":{"Metadata":[{"ratingKey":"7","duration":1000}]}}""") }
+            assertTrue(plex.reportStart(session(), report) is ServerResult.Success)
+            assertTrue(plex.reportProgress(session(), report) is ServerResult.Success)
+            assertTrue(plex.reportStopped(session(), report, false) is ServerResult.Success)
+            assertTrue(plex.userData(session(), ItemId("7")) is ServerResult.Success)
+            assertTrue(plex.markPlayed(session(), ItemId("7")) is ServerResult.Success)
+
+            val sent = server.log.size
+            assertTrue(server.log.all { it.headers["X-Plex-Token"] == serverRaw })
+            assertEquals(setOf(server.address), asked.toSet())
+            assertTrue(plexTv.log.isEmpty())
+
+            val notPlex = session(kind = ServerKind.Jellyfin)
+            val refusal = ServerResult.Failure(MediaServerError.NotAMediaServer())
+            assertEquals(refusal, plex.reportStart(notPlex, report))
+            assertEquals(refusal, plex.reportProgress(notPlex, report))
+            assertEquals(refusal, plex.reportStopped(notPlex, report, false))
+            assertEquals(refusal, plex.userData(notPlex, ItemId("7")))
+            assertEquals(refusal, plex.markPlayed(notPlex, ItemId("7")))
+            assertEquals(sent, server.log.size)
+        }
 }
