@@ -484,7 +484,7 @@ class LibrarySelection(
                 follower.listed(ids)
                 // Another account's choice is not followed for this one.
                 store.loadSelection()?.takeIf { ownership.owns(account, it) }?.let {
-                    follower.follow(account, it, ids)
+                    follower.follow(account, it, ids, libraries.renames())
                 }
             }
         }

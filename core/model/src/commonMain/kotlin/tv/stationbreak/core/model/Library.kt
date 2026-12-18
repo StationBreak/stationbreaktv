@@ -12,9 +12,15 @@ enum class LibraryKind {
     MusicVideos,
 }
 
-/** A library on the server the user can pick content from. Music, playlists and boxsets are never one. */
+/**
+ * A library on the server the user can pick content from. Music, playlists and boxsets are never one.
+ *
+ * [previousIds] are the IDs an older build saved this library under, when an adapter changed how it writes them (Emby's
+ * plain numbers, #1561): a saved choice of one is moved to [id].
+ */
 data class Library(
     val id: ItemId,
     val name: String,
     val kind: LibraryKind,
+    val previousIds: Set<ItemId> = emptySet(),
 )

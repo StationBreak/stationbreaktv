@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.ItemKind
 import tv.stationbreak.core.model.Library
 import tv.stationbreak.core.model.LibraryKind
@@ -91,7 +92,10 @@ internal fun embyLibrary(view: EmbyItemDto): Library? {
             "musicvideos" -> LibraryKind.MusicVideos
             else -> null
         } ?: return null
-    return Library(EmbyIds.fromWire(view.id), view.name, kind)
+    val id = EmbyIds.fromWire(view.id)
+    // Builds before #1559 saved the plain number: a saved choice of it follows to the new ID (#1561).
+    val previous = setOfNotNull(ItemId(view.id).takeIf { it != id })
+    return Library(id, view.name, kind, previous)
 }
 
 /** One item. An id the domain model refuses fails the page, which the caller turns into `NotAMediaServer`. */
