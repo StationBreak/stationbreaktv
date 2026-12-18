@@ -27,7 +27,7 @@ internal data class PlexSlice(
  * repeat items.
  */
 internal class PlexListing(
-    private val transport: PlexTransport,
+    private val sender: PlexSender,
 ) {
     suspend fun window(
         token: AccessToken,
@@ -42,7 +42,7 @@ internal class PlexListing(
             return ServerResult.Success(PlexWindow(0.takeIf { needTotal }, emptyList()))
         }
         val endpoint = PlexEndpoint.items(slice.section, type, startIndex, limit, slice.changedSince)
-        return when (val answer = transport.send(endpoint, token)) {
+        return when (val answer = sender.send(endpoint, token)) {
             is ServerResult.Failure -> {
                 answer
             }

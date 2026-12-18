@@ -2,6 +2,7 @@
 package tv.stationbreak.data.plex
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.onEach
 import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.MediaServerError
@@ -9,6 +10,7 @@ import tv.stationbreak.core.domain.QuickConnectState
 import tv.stationbreak.core.domain.SecretStore
 import tv.stationbreak.core.domain.ServerCapabilities
 import tv.stationbreak.core.domain.ServerResult
+import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.CleartextAcknowledgement
 import tv.stationbreak.core.model.ClientIdentity
 import tv.stationbreak.core.model.ItemId
@@ -19,6 +21,7 @@ import tv.stationbreak.core.model.PlaySessionId
 import tv.stationbreak.core.model.PlaybackReport
 import tv.stationbreak.core.model.PlaybackRequest
 import tv.stationbreak.core.model.ServerAddress
+import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.SignInRequest
 import tv.stationbreak.core.model.SpkiPin
@@ -39,16 +42,40 @@ import kotlin.time.Instant
 @Suppress("TooManyFunctions") // The port's methods: one interface by decision (as MediaServerRouter).
 class PlexMediaServer internal constructor(
     private val signInFlow: PlexSignIn,
+    private val calls: PlexAuthorizedCall,
 ) : MediaServer {
+    private constructor(wiring: PlexWiring) : this(wiring.signIn, wiring.calls)
+
     constructor(
         source: HttpClientSource,
         identity: ClientIdentity,
         deviceIds: DeviceIdProvider,
         log: AdapterLog,
         secrets: SecretStore,
-    ) : this(productionSignIn(source, PlexAuthInterceptor(identity), deviceIds, log, secrets))
+    ) : this(wire(source, PlexAuthInterceptor(identity), deviceIds, log, secrets))
 
     private val notYet = ServerResult.Failure(MediaServerError.NotAMediaServer())
+
+    // Every read goes through the authorized call layer: the session's own address, its server token, one refresh.
+    private fun senderFor(session: Session) = PlexSessionSender(calls, session)
+
+    private fun libraryClient(session: Session) = PlexLibraryClient(senderFor(session))
+
+    private fun itemsClient(session: Session) = PlexItemsClient(senderFor(session))
+
+    private fun seasonClient(session: Session): PlexSeasonIds {
+        val sender = senderFor(session)
+        return PlexSeasonIds(PlexLibraryClient(sender), PlexListing(sender))
+    }
+
+    // Only a Plex session may use the Plex reads: anything else is not a Plex server's, and nothing is sent.
+    private suspend fun <T> onPlex(
+        session: Session,
+        read: suspend () -> ServerResult<T>,
+    ): ServerResult<T> {
+        if (session.server.kind != ServerKind.Plex) return ServerResult.Failure(MediaServerError.NotAMediaServer())
+        return read()
+    }
 
     override val capabilities = ServerCapabilities(quickConnect = true)
 
@@ -76,7 +103,10 @@ class PlexMediaServer internal constructor(
     override fun quickConnect(
         address: ServerAddress,
         acknowledgement: CleartextAcknowledgement?,
-    ): Flow<QuickConnectState> = signInFlow.run() // plex.tv is fixed: the address and acknowledgement are unused.
+    ): Flow<QuickConnectState> =
+        // plex.tv is fixed: the address and acknowledgement are unused. Discovery has just checked the chosen server's
+        // identity at its address, so the new session is bound without another probe.
+        signInFlow.run().onEach { if (it is QuickConnectState.SignedIn) calls.remember(it.session) }
 
     // No server-side revoke yet: plex.tv's device sign-out call is "to verify" (ADR-0036 s2, tracked in #1520), so
     // none is sent and the user token stays valid at plex.tv until the user removes the device there. Failure (not
@@ -84,23 +114,27 @@ class PlexMediaServer internal constructor(
     // screen then says the server could not be told, instead of claiming a revoke that did not happen.
     // The user token record on this TV goes either way (it is local).
     override suspend fun revoke(session: Session): ServerResult<Unit> {
+        calls.forget(session)
         signInFlow.forget()
         return ServerResult.Failure(MediaServerError.NotSupported())
     }
 
-    override suspend fun libraries(session: Session) = notYet
+    override suspend fun libraries(session: Session): ServerResult<List<Library>> =
+        onPlex(session) {
+            libraryClient(session).libraries(session.token)
+        }
 
     override suspend fun existingLibraryIds(
         session: Session,
         candidates: Set<ItemId>,
-    ) = notYet
+    ) = onPlex(session) { libraryClient(session).existingLibraryIds(session.token, candidates) }
 
     override suspend fun items(
         session: Session,
         library: Library,
         startIndex: Int,
         limit: Int,
-    ) = notYet
+    ) = onPlex(session) { itemsClient(session).items(session.token, library, startIndex, limit) }
 
     override suspend fun libraryItems(
         session: Session,
@@ -108,14 +142,16 @@ class PlexMediaServer internal constructor(
         startIndex: Int,
         limit: Int,
         changedSince: Instant?,
-    ) = notYet
+    ) = onPlex(session) {
+        itemsClient(session).libraryItems(session.token, library, startIndex, limit, changedSince)
+    }
 
     override suspend fun libraryItemIds(
         session: Session,
         library: Library,
         startIndex: Int,
         limit: Int,
-    ) = notYet
+    ) = onPlex(session) { itemsClient(session).libraryItemIds(session.token, library, startIndex, limit) }
 
     override suspend fun librarySeries(
         session: Session,
@@ -123,19 +159,21 @@ class PlexMediaServer internal constructor(
         startIndex: Int,
         limit: Int,
         changedSince: Instant?,
-    ) = notYet
+    ) = onPlex(session) {
+        itemsClient(session).librarySeries(session.token, library, startIndex, limit, changedSince)
+    }
 
     override suspend fun librarySeriesIds(
         session: Session,
         library: Library,
         startIndex: Int,
         limit: Int,
-    ) = notYet
+    ) = onPlex(session) { itemsClient(session).librarySeriesIds(session.token, library, startIndex, limit) }
 
     override suspend fun seriesById(
         session: Session,
         id: ItemId,
-    ) = notYet
+    ) = onPlex(session) { itemsClient(session).seriesById(session.token, id) }
 
     override suspend fun collections(
         session: Session,
@@ -154,7 +192,7 @@ class PlexMediaServer internal constructor(
         session: Session,
         startIndex: Int,
         limit: Int,
-    ) = notYet
+    ) = onPlex(session) { seasonClient(session).seasonIds(session.token, startIndex, limit) }
 
     override suspend fun collectionMembers(
         session: Session,
@@ -212,17 +250,32 @@ class PlexMediaServer internal constructor(
     ) = notYet
 }
 
+/** What the production adapter is built from: the PIN link and the token-bearing server calls. */
+internal class PlexWiring(
+    val signIn: PlexSignIn,
+    val calls: PlexAuthorizedCall,
+)
+
 // The production wiring: plex.tv (PIN, user check) and clients.plex.tv (resources) over one client factory; each
-// connection of a server is probed credential-free.
-private fun productionSignIn(
+// connection of a server is probed credential-free, and the chosen server's calls go to its address only.
+private fun wire(
     source: HttpClientSource,
     auth: PlexAuthInterceptor,
     deviceIds: DeviceIdProvider,
     log: AdapterLog,
     secrets: SecretStore,
-): PlexSignIn {
+): PlexWiring {
     val clients = ClientFactory(source, auth, ProbeTimeouts())
     val discovery = PlexDiscovery(PlexResourcesClient.https(clients, deviceIds), PlexIdentityProbe(source))
+    val discover: suspend (AccessToken) -> ServerResult<List<PlexChosenServer>> = { discovery.discover(it) }
+    val tokens = PlexUserTokens(secrets)
     val tv = PlexTvClient(PlexTransport.https(clients, deviceIds))
-    return PlexSignIn(tv, PlexPinLimits(), log, PlexUserTokens(secrets)) { discovery.discover(it) }
+    val calls =
+        PlexAuthorizedCall(
+            { address -> PlexTransport(clients, deviceIds, address) },
+            PlexIdentityProbe(source),
+            log,
+            PlexServerRefresher(tokens, discover),
+        )
+    return PlexWiring(PlexSignIn(tv, PlexPinLimits(), log, tokens, discover), calls)
 }

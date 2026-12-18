@@ -9,8 +9,6 @@ import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.DeviceCapabilities
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.ItemLogo
-import tv.stationbreak.core.model.Library
-import tv.stationbreak.core.model.LibraryKind
 import tv.stationbreak.core.model.MediaSourceId
 import tv.stationbreak.core.model.PinKind
 import tv.stationbreak.core.model.PlaySessionId
@@ -40,6 +38,7 @@ class PlexMediaServerTest {
             PlexSignIn(PlexTvClient(tv.transport()), PlexPinLimits(), AdapterLog.NONE, tokens) {
                 ServerResult.Success(emptyList())
             },
+            noServerCalls(),
         )
 
     @AfterTest
@@ -55,7 +54,6 @@ class PlexMediaServerTest {
             null,
             false,
         )
-    private val library = Library(ItemId("lib"), "Films", LibraryKind.Movies)
     private val item = ItemId("i1")
     private val report = PlaybackReport(item, MediaSourceId("s1"), null, 3.seconds)
     private val request =
@@ -72,17 +70,8 @@ class PlexMediaServerTest {
             "discover" to { plex.discover("media.example.com") },
             "connect" to { plex.connect(address, null) },
             "trust" to { plex.trust("media.example.com", SpkiPin(ByteArray(32)), PinKind.Leaf) },
-            "libraries" to { plex.libraries(session) },
-            "existingLibraryIds" to { plex.existingLibraryIds(session, setOf(item)) },
-            "items" to { plex.items(session, library, 0, 1) },
-            "libraryItems" to { plex.libraryItems(session, library, 0, 1, null) },
-            "libraryItemIds" to { plex.libraryItemIds(session, library, 0, 1) },
-            "librarySeries" to { plex.librarySeries(session, library, 0, 1, null) },
-            "librarySeriesIds" to { plex.librarySeriesIds(session, library, 0, 1) },
-            "seriesById" to { plex.seriesById(session, item) },
             "collections" to { plex.collections(session, 0, 1, null) },
             "collectionIds" to { plex.collectionIds(session, 0, 1) },
-            "seasonIds" to { plex.seasonIds(session, 0, 1) },
             "collectionMembers" to { plex.collectionMembers(session, item, 0, 1) },
             "playbackInfo" to { plex.playbackInfo(session, item, request) },
             "stopEncoding" to { plex.stopEncoding(session, PlaySessionId("p1")) },
@@ -96,8 +85,8 @@ class PlexMediaServerTest {
         )
 
     @Test
-    fun everyOtherPortCallFailsWithNotAMediaServerAndSendsNothing() {
-        // The adapter holds no client, so a server on the loopback is never reached; this pins that it stays so.
+    fun everyPortCallNotBuiltYetFailsWithNotAMediaServerAndSendsNothing() {
+        // The calls here are not built, so nothing reaches a server on the loopback; this pins that they send nothing.
         MockWebServer().use { server ->
             server.start()
             for ((name, call) in calls) {
