@@ -21,6 +21,7 @@ import tv.stationbreak.core.model.PlaybackRequest
 import tv.stationbreak.core.model.SeriesInfo
 import tv.stationbreak.core.model.SeriesPage
 import tv.stationbreak.core.model.ServerAddress
+import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.ServerInfo
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.SignInRequest
@@ -125,6 +126,12 @@ interface MediaServer {
         address: ServerAddress,
         acknowledgement: CleartextAcknowledgement? = null,
     ): Flow<QuickConnectState> = flowOf(QuickConnectState.Failed(MediaServerError.QuickConnectDisabled()))
+
+    /**
+     * Answers a [QuickConnectState.ChooseServer] with one of the offered servers. With no sign-in waiting for it, or
+     * for an id that was not offered, nothing happens. Only an adapter that emits `ChooseServer` implements it.
+     */
+    fun chooseServer(id: ServerId) {}
 
     /**
      * Asks the server to forget [session]'s token (`POST /Sessions/Logout`) with a short timeout. A failure here means

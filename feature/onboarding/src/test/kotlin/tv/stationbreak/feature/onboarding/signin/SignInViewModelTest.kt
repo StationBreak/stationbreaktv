@@ -43,6 +43,7 @@ import tv.stationbreak.core.domain.QuickConnectState
 import tv.stationbreak.core.domain.ResolvedServer
 import tv.stationbreak.core.domain.SecretStore
 import tv.stationbreak.core.domain.SecretStoreResult
+import tv.stationbreak.core.domain.ServerChoice
 import tv.stationbreak.core.domain.ServerRecord
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.SessionRepository
@@ -673,6 +674,17 @@ class SignInViewModelTest {
         vm.onQuickConnect()
 
         assertEquals(SignInPhase.QuickConnectEnded(QuickConnectEnd.Denied), vm.state.value.phase)
+    }
+
+    @Test
+    fun aServerPickerIsNotSupportedHereAndTheFormShowsAFailure() {
+        val picker = QuickConnectState.ChooseServer(listOf(ServerChoice(ServerId("a"), "A")))
+        server.fake.quickConnectStates = listOf(QuickConnectState.CodeIssued("123456"), picker)
+        val vm = viewModel()
+
+        vm.onQuickConnect()
+
+        assertEquals(MediaServerError.NotSupported(), (vm.state.value.phase as SignInPhase.Failed).error)
     }
 
     @Test

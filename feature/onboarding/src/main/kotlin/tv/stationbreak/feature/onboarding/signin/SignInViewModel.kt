@@ -286,6 +286,11 @@ internal class SignInViewModel
                     ended(QuickConnectEnd.Denied)
                 }
 
+                // Only Plex asks, and this address-based screen has no Plex entry yet: the picker is its own screen.
+                is QuickConnectState.ChooseServer -> {
+                    fail(MediaServerError.NotSupported(), id)
+                }
+
                 is QuickConnectState.Failed -> {
                     if (update.error is MediaServerError.QuickConnectDisabled) {
                         mutableState.update { it.copy(phase = SignInPhase.QuickConnectDisabled) }
