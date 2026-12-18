@@ -6,6 +6,7 @@ import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.QuickConnectState
+import tv.stationbreak.core.domain.SecretStore
 import tv.stationbreak.core.domain.ServerCapabilities
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.CleartextAcknowledgement
@@ -29,8 +30,9 @@ import tv.stationbreak.data.net.ProbeTimeouts
 import kotlin.time.Instant
 
 /**
- * The Plex adapter, filled in step by step. Filled in (#1494): the plex.tv PIN link as `quickConnect`, `resume`,
- * `signIn` (not supported) and `revoke` (reports not revoked: no server call yet). Every other call still fails with
+ * The Plex adapter, filled in step by step. Filled in (#1494, #1542): the plex.tv PIN link as `quickConnect` (which
+ * ends in the account's first reachable server), `resume`, `signIn` (not supported) and `revoke` (reports not
+ * revoked: no server call yet). Every other call still fails with
  * [MediaServerError.NotAMediaServer] and touches no network. It is registered only when the default-off
  * `stationbreak.plex` flag is on, so no user can reach it.
  */
@@ -43,15 +45,8 @@ class PlexMediaServer internal constructor(
         identity: ClientIdentity,
         deviceIds: DeviceIdProvider,
         log: AdapterLog,
-    ) : this(
-        PlexSignIn(
-            PlexTvClient(
-                PlexTransport.https(ClientFactory(source, PlexAuthInterceptor(identity), ProbeTimeouts()), deviceIds),
-            ),
-            PlexPinLimits(),
-            log,
-        ),
-    )
+        secrets: SecretStore,
+    ) : this(productionSignIn(source, PlexAuthInterceptor(identity), deviceIds, log, secrets))
 
     private val notYet = ServerResult.Failure(MediaServerError.NotAMediaServer())
 
@@ -87,7 +82,11 @@ class PlexMediaServer internal constructor(
     // none is sent and the user token stays valid at plex.tv until the user removes the device there. Failure (not
     // Success) is the honest answer: SessionRepository.signOut still clears the token on this TV, and the sign-out
     // screen then says the server could not be told, instead of claiming a revoke that did not happen.
-    override suspend fun revoke(session: Session) = ServerResult.Failure(MediaServerError.NotSupported())
+    // The user token record on this TV goes either way (it is local).
+    override suspend fun revoke(session: Session): ServerResult<Unit> {
+        signInFlow.forget()
+        return ServerResult.Failure(MediaServerError.NotSupported())
+    }
 
     override suspend fun libraries(session: Session) = notYet
 
@@ -211,4 +210,19 @@ class PlexMediaServer internal constructor(
         session: Session,
         itemId: ItemId,
     ) = notYet
+}
+
+// The production wiring: plex.tv (PIN, user check) and clients.plex.tv (resources) over one client factory; each
+// connection of a server is probed credential-free.
+private fun productionSignIn(
+    source: HttpClientSource,
+    auth: PlexAuthInterceptor,
+    deviceIds: DeviceIdProvider,
+    log: AdapterLog,
+    secrets: SecretStore,
+): PlexSignIn {
+    val clients = ClientFactory(source, auth, ProbeTimeouts())
+    val discovery = PlexDiscovery(PlexResourcesClient.https(clients, deviceIds), PlexIdentityProbe(source))
+    val tv = PlexTvClient(PlexTransport.https(clients, deviceIds))
+    return PlexSignIn(tv, PlexPinLimits(), log, PlexUserTokens(secrets)) { discovery.discover(it) }
 }

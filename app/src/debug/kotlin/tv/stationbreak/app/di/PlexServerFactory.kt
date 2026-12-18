@@ -7,6 +7,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.domain.MediaServer
+import tv.stationbreak.core.domain.SecretStore
 import tv.stationbreak.core.model.ClientIdentity
 import tv.stationbreak.data.net.AdapterLog
 import tv.stationbreak.data.net.BaseHttpClient
@@ -30,8 +31,9 @@ internal class PlexServerFactory
         private val identity: ClientIdentity,
         private val deviceIds: DeviceIdProvider,
         private val log: AdapterLog,
+        private val secrets: SecretStore,
     ) : PlexAdapters {
-        override fun server(): MediaServer = PlexMediaServer(base, identity, deviceIds, log)
+        override fun server(): MediaServer = PlexMediaServer(base, identity, deviceIds, log, secrets)
 
         override fun mediaClient(): MediaClientSource = PlexMediaClient(base)
     }

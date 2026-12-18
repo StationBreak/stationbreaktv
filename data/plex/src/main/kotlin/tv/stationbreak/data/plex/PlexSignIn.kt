@@ -7,11 +7,10 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeoutOrNull
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.QuickConnectState
+import tv.stationbreak.core.domain.SecretStoreResult
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.logName
 import tv.stationbreak.core.model.AccessToken
-import tv.stationbreak.core.model.ServerAddress
-import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.ServerInfo
 import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.ServerVersion
@@ -30,16 +29,20 @@ internal data class PlexPinLimits(
 )
 
 /**
- * The plex.tv PIN link as the port's Quick Connect flow (ADR-0036 section 2) and `resume`. Until server discovery (a
- * later issue) a fresh session is the account's: [UserId] and [ServerId] are the fixed plex.tv names below, the
- * address is plex.tv (a resumed session keeps what was stored), and the token is the **user** token. The PIN code is
- * shown (it is what the user types at plex.tv/link); the poll's token is in no state, error or log line but the
- * final [Session].
+ * The plex.tv PIN link as the port's Quick Connect flow (ADR-0036 sections 2 and 3) and `resume`. When the PIN is
+ * claimed the user token goes to [tokens] and the account's servers are read ([discover]); the session is the **first
+ * reachable server's** (resources order: local first, relay last), carrying that server's id, address and own token,
+ * never the user token. #1503's picker replaces "first" when the account has several; until then only `https`
+ * connections are tried, because a cleartext address needs an acknowledgement the user has no screen to give. The
+ * PIN code is shown (it is what the user types at plex.tv/link); the poll's token is in no state, error or log line
+ * but its record in [tokens].
  */
 internal class PlexSignIn(
     private val tv: PlexTvClient,
     private val limits: PlexPinLimits,
     private val log: AdapterLog,
+    private val tokens: PlexUserTokens,
+    private val discover: suspend (AccessToken) -> ServerResult<List<PlexChosenServer>>,
 ) {
     fun run(): Flow<QuickConnectState> =
         flow {
@@ -73,7 +76,7 @@ internal class PlexSignIn(
                 when (val answer = tv.pollPin(id)) {
                     is ServerResult.Success -> {
                         lastError = null
-                        outcome = answer.value.token?.let { QuickConnectState.SignedIn(sessionFor(it)) }
+                        outcome = answer.value.token?.let { linked(it) }
                     }
 
                     is ServerResult.Failure -> {
@@ -91,37 +94,73 @@ internal class PlexSignIn(
         } ?: lastError?.let(QuickConnectState::Failed) ?: QuickConnectState.Expired
     }
 
-    /** A stored user token is kept unless plex.tv says it is dead; no answer ([PlexTokenCheck.Unknown]) is not that. */
-    suspend fun resume(stored: StoredSession): ServerResult<Session> =
-        when (tv.checkUserToken(stored.token)) {
-            PlexTokenCheck.Valid -> {
-                ServerResult.Success(sessionFor(stored.token, stored.userId, stored.serverId, stored.address))
-            }
-
-            PlexTokenCheck.Invalid -> {
-                ServerResult.Failure(MediaServerError.SessionExpired())
-            }
-
-            // Not SessionExpired or ServerMismatch: those are the only errors that clear a stored session.
-            PlexTokenCheck.Unknown -> {
-                ServerResult.Failure(MediaServerError.Unknown())
-            }
+    // The PIN was claimed: sign in to the first server that answers, and only then keep the user token. A failure
+    // (or a cancel) before that leaves the record as it was, so a re-link can't wipe the signed-in account.
+    private suspend fun linked(userToken: AccessToken): QuickConnectState =
+        when (val found = discover(userToken)) {
+            is ServerResult.Failure -> QuickConnectState.Failed(found.error)
+            is ServerResult.Success -> found.value.firstOrNull()?.let { keeping(userToken, it) } ?: NO_SERVER
         }
 
-    // Placeholder identity for a fresh sign-in (a resumed session keeps what was stored): plex.tv hands back no user
-    // or server yet. Server discovery (ADR-0036 s3) must replace the "plex.tv" ids with the account's and the chosen
-    // server's before libraries or playback exist, or two accounts share one library key (wiring: #1542).
-    private fun sessionFor(
-        token: AccessToken,
-        user: UserId = UserId("plex.tv"),
-        server: ServerId = ServerId("plex.tv"),
-        address: ServerAddress = PLEX_TV,
-    ) = Session(
-        user,
-        token,
-        ServerInfo("Plex", server, ServerVersion(0, 0, 0), ServerKind.Plex),
-        address,
-        null,
-        false,
-    )
+    private suspend fun keeping(
+        userToken: AccessToken,
+        server: PlexChosenServer,
+    ): QuickConnectState {
+        if (!tokens.save(userToken)) return QuickConnectState.Failed(MediaServerError.Unknown())
+        return signedIn(server)
+    }
+
+    private fun signedIn(server: PlexChosenServer) =
+        QuickConnectState.SignedIn(Session(ACCOUNT, server.accessToken, server.info, server.address, null, false))
+
+    /**
+     * A stored session is kept unless plex.tv says the **user** token is dead: the stored token is the server's, and
+     * a server that refuses it is handled when it does (a fresh one is read once). No user token on record is a
+     * sign-in to redo; no answer ([PlexTokenCheck.Unknown]) is neither.
+     */
+    suspend fun resume(stored: StoredSession): ServerResult<Session> =
+        when (val user = tokens.load()) {
+            SecretStoreResult.Failure -> ServerResult.Failure(MediaServerError.Unknown())
+            is SecretStoreResult.Success -> user.value?.let { check(stored, it) } ?: EXPIRED
+        }
+
+    private suspend fun check(
+        stored: StoredSession,
+        userToken: AccessToken,
+    ): ServerResult<Session> =
+        when (tv.checkUserToken(userToken)) {
+            PlexTokenCheck.Valid -> ServerResult.Success(resumed(stored))
+
+            PlexTokenCheck.Invalid -> EXPIRED
+
+            // Not SessionExpired or ServerMismatch: those are the only errors that clear a stored session.
+            PlexTokenCheck.Unknown -> ServerResult.Failure(MediaServerError.Unknown())
+        }
+
+    // The name, version and rights are read again after a restore (the port's StoredSession note).
+    private fun resumed(stored: StoredSession) =
+        Session(
+            stored.userId,
+            stored.token,
+            ServerInfo("Plex", stored.serverId, ServerVersion(0, 0, 0), ServerKind.Plex),
+            stored.address,
+            stored.acknowledgement,
+            false,
+        )
+
+    /**
+     * Forgets the user token on this TV (sign-out); the server-side revoke is still to verify (ADR-0036 s2). One
+     * account per install, so this is the one record: a second signed-in Plex session (kids PIN recovery) is not
+     * supported yet (#1552).
+     */
+    suspend fun forget() {
+        if (!tokens.clear()) log.log("user token record not cleared")
+    }
+
+    private companion object {
+        /** One account per install until plex.tv's user record is verified on a real server (#1505): one user id. */
+        val ACCOUNT = UserId("plex-account")
+        val EXPIRED = ServerResult.Failure(MediaServerError.SessionExpired())
+        val NO_SERVER = QuickConnectState.Failed(MediaServerError.NotAMediaServer())
+    }
 }

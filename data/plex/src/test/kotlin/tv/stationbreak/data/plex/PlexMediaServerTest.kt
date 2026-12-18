@@ -34,7 +34,13 @@ import kotlin.time.Duration.Companion.seconds
 
 class PlexMediaServerTest {
     private val tv = FakePlexTv()
-    private val plex = PlexMediaServer(PlexSignIn(PlexTvClient(tv.transport()), PlexPinLimits(), AdapterLog.NONE))
+    private val tokens = PlexUserTokens(MemorySecrets())
+    private val plex =
+        PlexMediaServer(
+            PlexSignIn(PlexTvClient(tv.transport()), PlexPinLimits(), AdapterLog.NONE, tokens) {
+                ServerResult.Success(emptyList())
+            },
+        )
 
     @AfterTest
     fun tearDown() = tv.close()

@@ -7,6 +7,8 @@ import mockwebserver3.RecordedRequest
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import tv.stationbreak.core.domain.DeviceIdProvider
+import tv.stationbreak.core.domain.SecretStore
+import tv.stationbreak.core.domain.SecretStoreResult
 import tv.stationbreak.core.model.ClientIdentity
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
@@ -74,3 +76,22 @@ internal fun json(body: String): MockResponse =
         .code(200)
         .body(body)
         .build()
+
+/** An in-memory [SecretStore]; [failing] makes every call a store fault. */
+internal class MemorySecrets : SecretStore {
+    val values = mutableMapOf<String, String>()
+    var failing = false
+
+    override suspend fun save(
+        key: String,
+        value: String,
+    ) = if (failing) SecretStoreResult.Failure else SecretStoreResult.Success(values.put(key, value).let { })
+
+    override suspend fun load(key: String): SecretStoreResult<String?> {
+        if (failing) return SecretStoreResult.Failure
+        return SecretStoreResult.Success(values[key])
+    }
+
+    override suspend fun clear(key: String) =
+        if (failing) SecretStoreResult.Failure else SecretStoreResult.Success(values.remove(key).let { })
+}
