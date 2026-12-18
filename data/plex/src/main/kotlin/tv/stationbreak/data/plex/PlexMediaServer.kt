@@ -236,13 +236,14 @@ class PlexMediaServer internal constructor(
     override suspend fun itemDetails(
         session: Session,
         itemId: ItemId,
-    ) = notYet
+    ) = onPlex(session) { PlexDetails(senderFor(session)).itemDetails(session.token, itemId) }
 
+    // The server's own image: Plex's scaling (the photo transcoder) is not verified, so maxHeight is not used.
     override suspend fun logo(
         session: Session,
         logo: ItemLogo,
         maxHeight: Int,
-    ) = notYet
+    ) = onPlex(session) { PlexDetails(senderFor(session)).logo(session.token, logo) }
 
     override suspend fun markPlayed(
         session: Session,
