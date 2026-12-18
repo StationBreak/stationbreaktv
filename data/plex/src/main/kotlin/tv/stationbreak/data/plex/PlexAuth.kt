@@ -3,6 +3,8 @@ package tv.stationbreak.data.plex
 
 import okhttp3.Interceptor
 import okhttp3.Response
+import tv.stationbreak.core.domain.SecretStore
+import tv.stationbreak.core.domain.SecretStoreResult
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.ClientIdentity
 import tv.stationbreak.core.model.SecretAccess
@@ -13,6 +15,30 @@ internal class PlexAuthTag(
     val clientId: String,
     val token: AccessToken?,
 )
+
+/**
+ * The account's plex.tv **user** token, in its own secret-store record (ADR-0036 s3): the session holds the chosen
+ * server's token instead, and this one is used only to read `resources` again and to check the sign-in at plex.tv.
+ * One account per install, so one record. A store fault is a [SecretStoreResult.Failure], never "signed out".
+ */
+internal class PlexUserTokens(
+    private val store: SecretStore,
+) {
+    @OptIn(SecretAccess::class)
+    suspend fun save(token: AccessToken): Boolean = store.save(KEY, token.reveal) is SecretStoreResult.Success
+
+    suspend fun load(): SecretStoreResult<AccessToken?> =
+        when (val stored = store.load(KEY)) {
+            is SecretStoreResult.Success -> SecretStoreResult.Success(stored.value?.let(::AccessToken))
+            SecretStoreResult.Failure -> SecretStoreResult.Failure
+        }
+
+    suspend fun clear(): Boolean = store.clear(KEY) is SecretStoreResult.Success
+
+    private companion object {
+        const val KEY = "plex.user-token"
+    }
+}
 
 /**
  * An **application** interceptor that sets Plex's documented client headers (`X-Plex-Client-Identifier`,

@@ -15,7 +15,9 @@ import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.SecretAccess
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.ServerId
+import tv.stationbreak.core.model.ServerInfo
 import tv.stationbreak.core.model.ServerKind
+import tv.stationbreak.core.model.ServerVersion
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.SignInRequest
 import tv.stationbreak.core.model.StoredSession
@@ -47,10 +49,28 @@ class PlexSignInTest {
     // defaults, 1 s and 5 minutes, are pinned in defaultsArePollOnceASecondForFiveMinutes).
     private val fast = PlexPinLimits(interval = 20.milliseconds, total = 600.milliseconds)
 
+    private val secrets = MemorySecrets()
+    private val serverRaw = fake("server")
+    private val chosenAddress = ServerAddress(Scheme.Https, "chosen.example.net", 32400)
+    private val chosen =
+        PlexChosenServer(
+            ServerInfo("Home", ServerId("machine-1"), ServerVersion(1, 41, 3), ServerKind.Plex),
+            chosenAddress,
+            AccessToken(serverRaw),
+            relayed = false,
+        )
+    private var found: ServerResult<List<PlexChosenServer>> = ServerResult.Success(listOf(chosen))
+    private val discovered = CopyOnWriteArrayList<AccessToken>()
+
     private fun server(
         vararg interceptors: Interceptor,
         limits: PlexPinLimits = fast,
-    ) = PlexMediaServer(PlexSignIn(PlexTvClient(tv.transport(*interceptors)), limits, { logged += it }))
+    ) = PlexMediaServer(
+        PlexSignIn(PlexTvClient(tv.transport(*interceptors)), limits, { logged += it }, PlexUserTokens(secrets)) {
+            discovered += it
+            found
+        },
+    )
 
     private fun pin(token: String? = null) =
         json("""{"id": 7, "code": "$code", "authToken": ${token?.let { "\"$it\"" }}, "clientIdentifier": "x"}""")
@@ -64,7 +84,7 @@ class PlexSignInTest {
     }
 
     @Test
-    fun theCodeIsShownThenWaitingThenSignedInWithTheUserToken() =
+    fun theCodeIsShownThenWaitingThenSignedInToTheServerWithItsOwnToken() =
         runBlocking {
             script(pin(), pin(), pin(userToken))
             val states = server().quickConnect(tv.address).toList()
@@ -72,7 +92,7 @@ class PlexSignInTest {
             assertEquals(QuickConnectState.Waiting, states[1])
             val signedIn = assertIs<QuickConnectState.SignedIn>(states[2])
             assertEquals(3, states.size)
-            assertEquals(AccessToken(userToken), signedIn.session.token)
+            assertEquals(AccessToken(serverRaw), signedIn.session.token)
             assertEquals(ServerKind.Plex, signedIn.session.server.kind)
             assertEquals(listOf("POST", "GET", "GET", "GET"), tv.log.map { it.method })
             assertEquals(
@@ -150,14 +170,22 @@ class PlexSignInTest {
 
     private val userId = UserId("u")
 
-    private fun stored() = StoredSession(userId, AccessToken(userToken), ServerId("s"), PLEX_TV, null, ServerKind.Plex)
+    private fun stored(): StoredSession {
+        val token = AccessToken(serverRaw)
+        return StoredSession(userId, token, ServerId("s"), chosenAddress, null, ServerKind.Plex)
+    }
+
+    private fun withUserToken() {
+        secrets.values["plex.user-token"] = userToken
+    }
 
     @Test
-    fun resumeKeepsAValidTokenAndSendsItToTheUserEndpointOnly() =
+    fun resumeKeepsTheServerTokenAndSendsOnlyTheUserTokenToTheUserEndpoint() =
         runBlocking {
+            withUserToken()
             tv.reply = { json("{}") }
             val session = assertIs<ServerResult.Success<*>>(server().resume(stored())).value
-            assertEquals(AccessToken(userToken), assertIs<Session>(session).token)
+            assertEquals(AccessToken(serverRaw), assertIs<Session>(session).token)
             assertEquals(
                 "/api/v2/user",
                 tv.log
@@ -170,9 +198,10 @@ class PlexSignInTest {
     @Test
     fun resumeKeepsTheStoredUserServerAndAddressAndChecksTheTokenAtTheUserPath() =
         runBlocking {
+            withUserToken()
             tv.reply = { json("{}") }
             val chosen = ServerAddress(Scheme.Https, "chosen.example.net", 32400)
-            val token = AccessToken(userToken)
+            val token = AccessToken(serverRaw)
             val stored = StoredSession(UserId("u-1"), token, ServerId("machine-1"), chosen, null, ServerKind.Plex)
 
             val session = assertIs<Session>(assertIs<ServerResult.Success<*>>(server().resume(stored)).value)
@@ -186,6 +215,7 @@ class PlexSignInTest {
     @Test
     fun resumeDiscardsOnlyAnInvalidToken() =
         runBlocking {
+            withUserToken()
             tv.reply = { status(401) }
             assertEquals(ServerResult.Failure(MediaServerError.SessionExpired()), server().resume(stored()))
         }
@@ -193,6 +223,7 @@ class PlexSignInTest {
     @Test
     fun resumeDoesNotDiscardOnAnythingElse() =
         runBlocking {
+            withUserToken()
             for (reply in listOf(status(500), status(404), status(302))) {
                 tv.reply = { reply }
                 assertEquals(ServerResult.Failure(MediaServerError.Unknown()), server().resume(stored()))
@@ -223,9 +254,11 @@ class PlexSignInTest {
                         server().quickConnect(tv.address).toList().last()
                     },
                 ).session
+            assertEquals(setOf("plex.user-token"), secrets.values.keys) // the record exists until sign-out clears it
             val before = tv.log.size
             assertEquals(ServerResult.Failure(MediaServerError.NotSupported()), server().revoke(s))
             assertEquals(before, tv.log.size)
+            assertTrue(secrets.values.isEmpty())
         }
 
     @Test
@@ -238,5 +271,119 @@ class PlexSignInTest {
                 assertFalse(text.contains(userToken) || text.contains(code), "a secret reached: $text")
             }
             assertTrue(logged.isNotEmpty())
+        }
+
+    @Test
+    fun theUserTokenIsKeptInItsOwnRecordAndOnlyDiscoveryGetsIt() =
+        runBlocking {
+            script(pin(userToken))
+            server().quickConnect(tv.address).toList()
+
+            assertEquals(mapOf("plex.user-token" to userToken), secrets.values)
+            assertEquals(listOf(AccessToken(userToken)), discovered)
+        }
+
+    @Test
+    fun theSessionIsTheServersWithItsIdAddressAndNoUserToken() =
+        runBlocking {
+            script(pin(userToken))
+            val last = server().quickConnect(tv.address).toList().last()
+            val session = assertIs<QuickConnectState.SignedIn>(last).session
+
+            assertEquals(chosen.info, session.server)
+            assertEquals(chosenAddress, session.address)
+            assertEquals(AccessToken(serverRaw), session.token)
+            assertEquals(UserId("plex-account"), session.userId)
+        }
+
+    @Test
+    fun noReachableServerFailsAndLeavesNoUserTokenRecord() =
+        runBlocking {
+            script(pin(userToken))
+            found = ServerResult.Success(emptyList())
+
+            val last = server().quickConnect(tv.address).toList().last()
+
+            assertEquals(QuickConnectState.Failed(MediaServerError.NotAMediaServer()), last)
+            assertTrue(secrets.values.isEmpty())
+        }
+
+    @Test
+    fun aDiscoveryFailureIsTheFlowsFailureAndLeavesNoRecord() =
+        runBlocking {
+            script(pin(userToken))
+            found = ServerResult.Failure(MediaServerError.SessionExpired())
+
+            val last = server().quickConnect(tv.address).toList().last()
+
+            assertEquals(QuickConnectState.Failed(MediaServerError.SessionExpired()), last)
+            assertTrue(secrets.values.isEmpty())
+        }
+
+    @Test
+    fun aStoreFaultOnSaveFailsTheFlowAndLeavesNoRecord() =
+        runBlocking {
+            script(pin(userToken))
+            secrets.failing = true
+
+            val last = server().quickConnect(tv.address).toList().last()
+
+            assertEquals(QuickConnectState.Failed(MediaServerError.Unknown()), last)
+        }
+
+    @Test
+    fun aFailedRelinkLeavesTheSignedInAccountsRecordAlone() =
+        runBlocking {
+            secrets.values["plex.user-token"] = "the-signed-in-account"
+            script(pin(userToken))
+            found = ServerResult.Failure(MediaServerError.ConnectionRefused())
+
+            server().quickConnect(tv.address).toList()
+
+            assertEquals(mapOf("plex.user-token" to "the-signed-in-account"), secrets.values)
+        }
+
+    @Test
+    fun aRelinkThatFindsNoServerLeavesTheRecordAlone() =
+        runBlocking {
+            secrets.values["plex.user-token"] = "the-signed-in-account"
+            script(pin(userToken))
+            found = ServerResult.Success(emptyList())
+
+            server().quickConnect(tv.address).toList()
+
+            assertEquals(mapOf("plex.user-token" to "the-signed-in-account"), secrets.values)
+        }
+
+    @Test
+    fun aFailedClearOnSignOutIsLoggedNotSilent() =
+        runBlocking {
+            val session = assertIs<QuickConnectState.SignedIn>(signedIn()).session
+            secrets.failing = true
+
+            server().revoke(session)
+
+            assertTrue(logged.any { "not cleared" in it })
+        }
+
+    private suspend fun signedIn(): QuickConnectState {
+        script(pin(userToken))
+        return server().quickConnect(tv.address).toList().last()
+    }
+
+    @Test
+    fun resumeWithNoUserTokenOnRecordIsASignInToRedoAndSendsNothing() =
+        runBlocking {
+            assertEquals(ServerResult.Failure(MediaServerError.SessionExpired()), server().resume(stored()))
+            assertEquals(0, tv.log.size)
+        }
+
+    @Test
+    fun resumeWithAFaultyStoreDoesNotDiscardTheSession() =
+        runBlocking {
+            secrets.failing = true
+
+            assertEquals(ServerResult.Failure(MediaServerError.Unknown()), server().resume(stored()))
+            assertEquals(0, tv.log.size)
         }
 }

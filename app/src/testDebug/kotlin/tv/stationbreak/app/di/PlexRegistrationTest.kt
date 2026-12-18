@@ -6,6 +6,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.stationbreak.core.domain.DeviceIdProvider
+import tv.stationbreak.core.domain.MediaServer
+import tv.stationbreak.core.domain.SecretStore
+import tv.stationbreak.core.domain.SecretStoreResult
 import tv.stationbreak.core.model.ClientIdentity
 import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
@@ -45,6 +48,23 @@ class PlexRegistrationTest {
         )
     }
 
+    private val noSecrets =
+        object : SecretStore {
+            override suspend fun save(
+                key: String,
+                value: String,
+            ) = SecretStoreResult.Failure
+
+            override suspend fun load(key: String) = SecretStoreResult.Failure
+
+            override suspend fun clear(key: String) = SecretStoreResult.Failure
+        }
+
+    private fun plexServer(): MediaServer {
+        val ids = DeviceIdProvider { "d" }
+        return PlexMediaServer({ OkHttpClient() }, identity, ids, AdapterLog.NONE, noSecrets)
+    }
+
     @Test
     fun withTheFlagOnPlexIsRegisteredBesideJellyfin() {
         val servers =
@@ -53,7 +73,7 @@ class PlexRegistrationTest {
                 embyEnabled = false,
                 emby = notBuilt,
                 plexEnabled = true,
-                plex = { PlexMediaServer({ OkHttpClient() }, identity, DeviceIdProvider { "d" }, AdapterLog.NONE) },
+                plex = { plexServer() },
             )
         assertEquals(setOf(ServerKind.Jellyfin, ServerKind.Plex), servers.keys)
         assertTrue(servers.getValue(ServerKind.Plex) is PlexMediaServer)
