@@ -214,26 +214,31 @@ class PlexMediaServer internal constructor(
         playSession: PlaySessionId,
     ) = onPlex(session) { PlexPlayback(senderFor(session), session.address).stopEncoding(session.token, playSession) }
 
+    // The duration of the item being played, kept between calls; the client itself is built per call, for its session.
+    private val durations = PlexDurationMemo()
+
+    private fun reportsFor(session: Session) = PlexReports(senderFor(session), session.address, durations)
+
     override suspend fun reportStart(
         session: Session,
         report: PlaybackReport,
-    ) = notYet
+    ) = onPlex(session) { reportsFor(session).start(session.token, report) }
 
     override suspend fun reportProgress(
         session: Session,
         report: PlaybackReport,
-    ) = notYet
+    ) = onPlex(session) { reportsFor(session).progress(session.token, report) }
 
     override suspend fun reportStopped(
         session: Session,
         report: PlaybackReport,
         failed: Boolean,
-    ) = notYet
+    ) = onPlex(session) { reportsFor(session).stopped(session.token, report) }
 
     override suspend fun userData(
         session: Session,
         itemId: ItemId,
-    ) = notYet
+    ) = onPlex(session) { reportsFor(session).userData(session.token, itemId) }
 
     override suspend fun itemDetails(
         session: Session,
@@ -250,7 +255,7 @@ class PlexMediaServer internal constructor(
     override suspend fun markPlayed(
         session: Session,
         itemId: ItemId,
-    ) = notYet
+    ) = onPlex(session) { reportsFor(session).markPlayed(session.token, itemId) }
 }
 
 /** What the production adapter is built from: the PIN link and the token-bearing server calls. */

@@ -7,9 +7,7 @@ import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.ItemId
-import tv.stationbreak.core.model.MediaSourceId
 import tv.stationbreak.core.model.PinKind
-import tv.stationbreak.core.model.PlaybackReport
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.ServerId
@@ -24,7 +22,6 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.seconds
 
 class PlexMediaServerTest {
     private val tv = FakePlexTv()
@@ -51,7 +48,6 @@ class PlexMediaServerTest {
             false,
         )
     private val item = ItemId("i1")
-    private val report = PlaybackReport(item, MediaSourceId("s1"), null, 3.seconds)
     private val calls: List<Pair<String, suspend () -> ServerResult<*>>> =
         listOf(
             "discover" to { plex.discover("media.example.com") },
@@ -60,11 +56,6 @@ class PlexMediaServerTest {
             "collections" to { plex.collections(session, 0, 1, null) },
             "collectionIds" to { plex.collectionIds(session, 0, 1) },
             "collectionMembers" to { plex.collectionMembers(session, item, 0, 1) },
-            "reportStart" to { plex.reportStart(session, report) },
-            "reportProgress" to { plex.reportProgress(session, report) },
-            "reportStopped" to { plex.reportStopped(session, report, false) },
-            "userData" to { plex.userData(session, item) },
-            "markPlayed" to { plex.markPlayed(session, item) },
         )
 
     @Test
