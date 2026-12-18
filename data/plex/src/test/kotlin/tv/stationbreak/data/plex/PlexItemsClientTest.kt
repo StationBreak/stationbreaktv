@@ -8,6 +8,7 @@ import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.ItemId
+import tv.stationbreak.core.model.ItemKind
 import tv.stationbreak.core.model.Library
 import tv.stationbreak.core.model.LibraryKind
 import kotlin.test.AfterTest
@@ -356,5 +357,46 @@ class PlexItemsClientTest {
             assertEquals(listOf("21", "22", "23"), page.ids.map { it.value })
             assertEquals(5, page.totalCount)
             assertTrue(plex.log.any { it.url.encodedPath == "/library/sections/3/all" })
+        }
+
+    @Test
+    fun aSectionBrowsePageHasNoTypeFilterAndTheTotalOnEveryPage() =
+        runBlocking {
+            plex.reply = { json(list(81, entry("10", "movie", "A"), entry("10", "movie", "B"), entry("11", "movie"))) }
+
+            val first = ok(client.items(token, movies, 0, 5))
+            val later = ok(client.items(token, movies, 40, 5))
+
+            val request = plex.log.first()
+            assertNull(request.url.queryParameter("type"))
+            assertEquals("titleSort", request.url.queryParameter("sort"))
+            assertEquals("0", request.headers["X-Plex-Container-Start"])
+            assertEquals(81, first.totalCount)
+            assertEquals(81, later.totalCount)
+            assertEquals(40, later.startIndex)
+            assertEquals(listOf("A", "t11"), first.items.map { it.name })
+        }
+
+    @Test
+    fun aSectionBrowseOfShowsReturnsSeriesAndNeedsATotal() =
+        runBlocking {
+            plex.reply = { json(list(2, entry("100", "show"))) }
+            assertEquals(ItemKind.Series, ok(client.items(token, shows, 0, 5)).items.single().kind)
+            plex.reply = { json(list(null, entry("100", "show"))) }
+            assertTrue((client.items(token, shows, 7, 5) as ServerResult.Failure).error is MediaServerError.ServerError)
+            assertFailsWith<IllegalArgumentException> { client.items(token, shows, 0, 0) }
+            assertEquals(2, plex.log.size)
+        }
+
+    @Test
+    fun aSectionBrowseOfAnotherKindHasNoItemsAndNoCall() =
+        runBlocking {
+            val mixed = Library(ItemId("5"), "Mixed", LibraryKind.Mixed)
+
+            val page = ok(client.items(token, mixed, 0, 5))
+
+            assertEquals(emptyList(), page.items)
+            assertEquals(0, page.totalCount)
+            assertTrue(plex.log.isEmpty())
         }
 }
