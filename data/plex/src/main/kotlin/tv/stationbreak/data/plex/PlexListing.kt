@@ -21,11 +21,10 @@ internal data class PlexSlice(
 
 /**
  * One window of `GET /library/sections/{id}/all` for a numeric type, or of any other paged list ([read]), as a
- * [PlexWindow]. The total is returned for
- * the first window (and wherever [wantTotal] asks), and a first window without one is a server error. A
- * [PlexSlice.type] of null is a section that has none of these items: no call, an empty window. An answer with more
- * entries than the window asked for is not paging (the docs say to check) and is a server error, so a walk can't
- * repeat items.
+ * [PlexWindow]. The total is returned for the first window (and wherever [wantTotal] asks), and a first window
+ * without one is a server error. A [PlexSlice.type] of null is a section that has none of these items: no call, an
+ * empty window. An answer with more entries than the window asked for is not paging (the docs say to check) and is a
+ * server error, so a walk can't repeat items.
  */
 internal class PlexListing(
     private val sender: PlexSender,

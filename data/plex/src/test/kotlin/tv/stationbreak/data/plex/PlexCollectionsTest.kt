@@ -119,6 +119,18 @@ class PlexCollectionsTest {
         }
 
     @Test
+    fun moreCollectionsThanTheCapIsAServerErrorAndNeverAShortList() =
+        runBlocking {
+            movieCollections.clear()
+            repeat(5_001) { movieCollections += collection("${100 + it}", "c$it") }
+            showCollections.clear()
+
+            val result = collections.collections(token, 0, 5, null)
+
+            assertEquals(ServerResult.Failure(MediaServerError.ServerError()), result)
+        }
+
+    @Test
     fun collectionIdsAreTheSameListAsIdsWithTheTotalOnPageOne() =
         runBlocking {
             val first = ok(collections.collectionIds(token, 0, 2))
