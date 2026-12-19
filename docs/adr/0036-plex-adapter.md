@@ -45,6 +45,8 @@ with the app's settings.
   is not "invalid" and must not discard the token. This is `resume`. The same call, read once when the PIN is claimed, gives
   the account: its `id` is an integer (seen on a real server, read-only, #1505) and is the session's user id, so a restore
   and a re-link as the same account agree; a missing, non-integer or non-positive `id` fails the sign-in.
+  Debug-only, behind the default-off switch: a session stored under the old placeholder id keeps working, but a re-link as
+  the real id is a new account to the library cache (rows are keyed by user id), so it syncs again; no release build has one.
 - Plex also documents JWT tokens (a signed device key exchanged for a token). Not used in v1: default is the plain user
   token, stored in the install's secret store (one record for the user token, one per server for its server token). Revisit if Plex retires long-lived tokens.
 - `revoke` is best effort (the token is deleted from the device either way); the endpoint to sign a device out is **to
