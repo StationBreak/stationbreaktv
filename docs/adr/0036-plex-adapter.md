@@ -46,7 +46,11 @@ with the app's settings.
 - Plex also documents JWT tokens (a signed device key exchanged for a token). Not used in v1: default is the plain user
   token, stored in the install's secret store (one record for the user token, one per server for its server token). Revisit if Plex retires long-lived tokens.
 - `revoke` is best effort (the token is deleted from the device either way); the endpoint to sign a device out is **to
-  verify**. The `StoredSession` and the token follow the existing secret store; nothing is logged.
+  verify**: developer.plex.tv/pms documents none on plex.tv. Its one sign-out call, `DELETE /myplex/account` on the
+  *server*, unclaims the whole server from its plex.tv account and is never used for a TV's sign-out. Until the
+  endpoint is verified (#1505), `revoke` sends nothing and reports `NotSupported`, so sign-out copy says the server
+  could not be told and never claims a server-side revoke. The `StoredSession` and the token follow the existing
+  secret store; nothing is logged.
 
 **3. Server discovery.** After sign-in, `GET https://clients.plex.tv/api/v2/resources?includeHttps=1&includeRelay=1&includeIPv6=1`
 (with `X-Plex-Token`) lists the account's servers: each with its own `accessToken` and a list of connections. The adapter
