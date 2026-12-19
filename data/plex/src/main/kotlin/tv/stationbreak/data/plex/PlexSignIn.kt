@@ -74,8 +74,8 @@ internal class PlexSignIn(
                         when (val polled = poll(created.value.id) { emit(it) }) {
                             is Polled.End -> polled.state
 
-                            // Outside the poll's limit: discovery and the choice each have their own.
-                            is Polled.Linked -> linked(polled.userToken) { emit(it) }
+                            // Outside the poll's limit: the account, discovery and the choice each have their own.
+                            is Polled.Linked -> account(polled.userToken) { emit(it) }
                         }
                     }
                 }
@@ -116,11 +116,22 @@ internal class PlexSignIn(
         } ?: Polled.End(lastError?.let(QuickConnectState::Failed) ?: QuickConnectState.Expired)
     }
 
-    // The PIN was claimed: sign in to the account's one reachable server, or to the one the user picks, and only
+    // The PIN was claimed: who the account is (its plex.tv id is the session's user id), then the servers.
+    private suspend fun account(
+        userToken: AccessToken,
+        emit: suspend (QuickConnectState) -> Unit,
+    ): QuickConnectState =
+        when (val who = withTimeoutOrNull(limits.total) { tv.account(userToken) } ?: TIMED_OUT) {
+            is ServerResult.Failure -> QuickConnectState.Failed(who.error)
+            is ServerResult.Success -> linked(userToken, who.value, emit)
+        }
+
+    // The account is known: sign in to the account's one reachable server, or to the one the user picks, and only
     // then keep the user token. A failure (or a cancel) before that leaves the record as it was, so a re-link can't
     // wipe the signed-in account.
     private suspend fun linked(
         userToken: AccessToken,
+        account: UserId,
         emit: suspend (QuickConnectState) -> Unit,
     ): QuickConnectState =
         when (val found = withTimeoutOrNull(limits.total) { discover(userToken) } ?: TIMED_OUT) {
@@ -131,8 +142,8 @@ internal class PlexSignIn(
             is ServerResult.Success -> {
                 when (found.value.size) {
                     0 -> NO_SERVER
-                    1 -> keeping(userToken, found.value.single())
-                    else -> pick(userToken, found.value, emit)
+                    1 -> keeping(userToken, account, found.value.single())
+                    else -> pick(userToken, account, found.value, emit)
                 }
             }
         }
@@ -141,6 +152,7 @@ internal class PlexSignIn(
     // port's limit is [QuickConnectState.Expired], and an answer that names no listed server is ignored.
     private suspend fun pick(
         userToken: AccessToken,
+        account: UserId,
         servers: List<PlexChosenServer>,
         emit: suspend (QuickConnectState) -> Unit,
     ): QuickConnectState {
@@ -150,7 +162,7 @@ internal class PlexSignIn(
             emit(QuickConnectState.ChooseServer(servers.map { ServerChoice(it.info.id, it.info.name) }))
             val chosen = withTimeoutOrNull(limits.total) { pending.await() }
             val server = servers.firstOrNull { it.info.id == chosen }
-            return server?.let { keeping(userToken, it) } ?: QuickConnectState.Expired
+            return server?.let { keeping(userToken, account, it) } ?: QuickConnectState.Expired
         } finally {
             awaiting.compareAndSet(pending, null)
         }
@@ -163,14 +175,13 @@ internal class PlexSignIn(
 
     private suspend fun keeping(
         userToken: AccessToken,
+        account: UserId,
         server: PlexChosenServer,
     ): QuickConnectState {
         if (!tokens.save(server.accessToken, userToken)) return QuickConnectState.Failed(MediaServerError.Unknown())
-        return signedIn(server)
+        val session = Session(account, server.accessToken, server.info, server.address, null, false)
+        return QuickConnectState.SignedIn(session)
     }
-
-    private fun signedIn(server: PlexChosenServer) =
-        QuickConnectState.SignedIn(Session(ACCOUNT, server.accessToken, server.info, server.address, null, false))
 
     /**
      * A stored session is kept unless plex.tv says the **user** token is dead: the stored token is the server's, and
@@ -216,8 +227,6 @@ internal class PlexSignIn(
     }
 
     private companion object {
-        /** One account per install until plex.tv's user record is verified on a real server (#1505): one user id. */
-        val ACCOUNT = UserId("plex-account")
         val EXPIRED = ServerResult.Failure(MediaServerError.SessionExpired())
         val TIMED_OUT = ServerResult.Failure(MediaServerError.Timeout())
         val NO_SERVER = QuickConnectState.Failed(MediaServerError.NotAMediaServer())

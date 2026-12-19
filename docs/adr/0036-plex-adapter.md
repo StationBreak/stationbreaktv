@@ -42,7 +42,9 @@ with the app's settings.
   the user token. The client-side limit is the port's 5 minutes; a PIN lives 900 seconds (`expiresIn`, seen on a real server, #1505), so the 5-minute limit fires first and `Expired` also
   covers a poll that says the PIN is gone (**to verify**).
 - Check the stored **user** token with `GET https://plex.tv/api/v2/user`: 200 valid, 401 invalid, anything else (or no network)
-  is not "invalid" and must not discard the token. This is `resume`.
+  is not "invalid" and must not discard the token. This is `resume`. The same call, read once when the PIN is claimed, gives
+  the account: its `id` is an integer (seen on a real server, read-only, #1505) and is the session's user id, so a restore
+  and a re-link as the same account agree; a missing, non-integer or non-positive `id` fails the sign-in.
 - Plex also documents JWT tokens (a signed device key exchanged for a token). Not used in v1: default is the plain user
   token, stored in the install's secret store (one record for the user token, one per server for its server token). Revisit if Plex retires long-lived tokens.
 - `revoke` is best effort (the token is deleted from the device either way); the endpoint to sign a device out is **to

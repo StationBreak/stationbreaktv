@@ -95,6 +95,24 @@ class PlexCollectionsTest {
         }
 
     @Test
+    fun aSectionWithNoCollectionsAsTheRealDemoServerAnswersIsAnEmptyList() =
+        runBlocking {
+            // Recorded read-only on a real server (#1505): `size` 0, no `totalSize`, no `Metadata`.
+            plex.reply = {
+                val path =
+                    plex.log
+                        .last()
+                        .url.encodedPath
+                if (path == "/library/sections") json(SECTIONS) else json("""{"MediaContainer":{"size":0}}""")
+            }
+
+            val page = ok(collections.collections(token, 0, 10, null))
+
+            assertEquals(emptyList<String>(), names(page))
+            assertEquals(0, page.totalCount)
+        }
+
+    @Test
     fun changedSinceKeepsTheNewerAndTheOnesWithNoDate() =
         runBlocking {
             val page = ok(collections.collections(token, 0, 10, Instant.fromEpochSeconds(2_000)))
