@@ -540,6 +540,20 @@ class PlexSignInTest {
         }
 
     @Test
+    fun twoSessionsOfTheSameAccountAndServerShareOneRecordAndRevokingEitherClearsIt() =
+        runBlocking {
+            script(pin(userToken))
+            val first = assertIs<QuickConnectState.SignedIn>(server().quickConnect(tv.address).toList().last()).session
+            server().quickConnect(tv.address).toList()
+
+            assertEquals(setOf(ownKey), secrets.values.keys)
+
+            server().revoke(first)
+
+            assertTrue(secrets.values.isEmpty())
+        }
+
+    @Test
     fun aRelinkWhileSignedInKeepsTheFirstRecordAndRevokingOneSessionClearsOnlyItsOwn() =
         runBlocking {
             secrets.values[otherKey] = "the-signed-in-account"
