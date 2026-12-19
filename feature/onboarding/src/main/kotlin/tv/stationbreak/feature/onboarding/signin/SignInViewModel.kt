@@ -135,10 +135,10 @@ internal class SignInViewModel
     @Inject
     constructor(
         private val mediaServer: MediaServer,
-        private val sessions: SessionRepository,
+        sessions: SessionRepository,
         private val handOff: ServerHandOff,
-        private val signedInHandOff: SignedInHandOff,
-        private val setup: LibrarySetup,
+        signedInHandOff: SignedInHandOff,
+        setup: LibrarySetup,
     ) : ViewModel() {
         private val connected: ConnectedServer? = handOff.peek()
 
