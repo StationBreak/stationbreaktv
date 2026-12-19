@@ -112,6 +112,7 @@ class FakeMediaServer : MediaServer {
     val connectCalls = mutableListOf<Pair<ServerAddress, CleartextAcknowledgement?>>()
     val resumeCalls = mutableListOf<StoredSession>()
     val revokeCalls = mutableListOf<Session>()
+    val chosenServers = mutableListOf<ServerId>()
     val librariesCalls = mutableListOf<Session>()
     val existingLibraryIdsCalls = mutableListOf<Set<ItemId>>()
 
@@ -208,8 +209,6 @@ class FakeMediaServer : MediaServer {
         quickConnectCalls += address to acknowledgement
         return quickConnectStates.asFlow()
     }
-
-    val chosenServers = mutableListOf<ServerId>()
 
     override fun chooseServer(id: ServerId) {
         chosenServers += id
