@@ -81,6 +81,19 @@ class LaunchRouterTest {
     }
 
     @Test
+    fun aRestoredSessionWithAStoredSelectionThatIsNotGoneGoesToSetupComplete() {
+        storeSession()
+        fake.resumeResult = ServerResult.Success(session)
+        val settings = InMemoryServerSettings(ServerRecord(https))
+        val kept = StoredSelection(setOf(ItemId("library-a")), seq = 1L)
+        assertTrue(runBlocking { settings.saveSelection(kept, setup = true) })
+
+        val route = route(settings)
+
+        assertEquals(LaunchRoute.SetupComplete, route)
+    }
+
+    @Test
     fun aRestoredSessionWithNoChoiceYetGoesToThePicker() {
         storeSession()
         fake.resumeResult = ServerResult.Success(session)
