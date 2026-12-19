@@ -86,6 +86,25 @@ internal class PlexEndpoint(
             plan: PlexPlan,
         ) = PlexEndpoint("GET", TRANSCODE + "decision", plexPlanQuery(item, 0, plan))
 
+        /**
+         * Picks the audio and subtitle stream of [part] (developer.plex.tv: `PUT /library/parts/{id}` with
+         * `audioStreamID`, `subtitleStreamID` (0 is none) and `allParts`). It is stored on the user's account, not on
+         * this session. **To verify** on a real server (#1505): the answer's status and body.
+         */
+        fun selectStreams(
+            part: Long,
+            audio: Int?,
+            subtitle: Int?,
+        ) = PlexEndpoint(
+            "PUT",
+            listOf("library", "parts", part.toString()),
+            listOfNotNull(
+                audio?.let { "audioStreamID" to it.toString() },
+                subtitle?.let { "subtitleStreamID" to it.toString() },
+                "allParts" to "1",
+            ),
+        )
+
         /** Ends the transcode [session] (observed on a real server, not documented). */
         fun stopTranscode(session: String) = PlexEndpoint("GET", TRANSCODE + "stop", listOf("session" to session))
 
