@@ -23,7 +23,8 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 // DOC-DERIVED fixtures (developer.plex.tv): the sections list, a section's `collections` and a collection's
-// `children`, with invented titles and ids. Nothing here was recorded from a real server (to verify, #1499).
+// `children`, with invented titles and ids. Nothing here was recorded from a real server (to verify, #1499)
+// except the empty-section answer (#1505).
 private const val SECTIONS =
     """{"MediaContainer":{"Directory":[
 {"key":"1","type":"movie","title":"Movies"},{"key":"2","type":"show","title":"Shows"},{"key":"3","type":"artist","title":"Music"}]}}"""
@@ -92,6 +93,24 @@ class PlexCollectionsTest {
             assertFalse(plex.log.any { it.url.encodedPath == "/library/sections/3/collections" })
             assertTrue(plex.log.all { it.headers["X-Plex-Token"] == raw })
             assertFalse(plex.log.any { raw in it.url.toString() })
+        }
+
+    @Test
+    fun aSectionWithNoCollectionsAsRecordedOnARealServerIsAnEmptyList() =
+        runBlocking {
+            // Recorded read-only on a real server (#1505): `size` 0, no `totalSize`, no `Metadata`.
+            plex.reply = {
+                val path =
+                    plex.log
+                        .last()
+                        .url.encodedPath
+                if (path == "/library/sections") json(SECTIONS) else json("""{"MediaContainer":{"size":0}}""")
+            }
+
+            val page = ok(collections.collections(token, 0, 10, null))
+
+            assertEquals(emptyList<String>(), names(page))
+            assertEquals(0, page.totalCount)
         }
 
     @Test

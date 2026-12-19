@@ -26,6 +26,9 @@ import kotlin.time.Instant
  * a silently short list. `changedSince` is applied here to each collection's `updatedAt` (one with none is kept), not
  * sent to the server. Members are the direct children (`collectionMembers`); Plex has no nested collections.
  *
+ * Seen on a real server (read-only, #1505): a section with no collections answers 200 with `size` 0 and neither
+ * `totalSize` nor `Metadata`, which is an empty list.
+ *
  * **To verify on a real server:** both paths (`/library/sections/{id}/collections` and
  * `/library/collections/{id}/children`) and their field names are the documented ones, not recorded; whether
  * `updatedAt` of a collection moves when its members change (the sync's changed-since reading relies on it); and the
