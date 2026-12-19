@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,10 +13,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.MediaServerError
-import tv.stationbreak.core.domain.PersistOutcome
 import tv.stationbreak.core.domain.QuickConnectState
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.SessionRepository
@@ -138,10 +135,10 @@ internal class SignInViewModel
     @Inject
     constructor(
         private val mediaServer: MediaServer,
-        private val sessions: SessionRepository,
+        sessions: SessionRepository,
         private val handOff: ServerHandOff,
-        private val signedInHandOff: SignedInHandOff,
-        private val setup: LibrarySetup,
+        signedInHandOff: SignedInHandOff,
+        setup: LibrarySetup,
     ) : ViewModel() {
         private val connected: ConnectedServer? = handOff.peek()
 
@@ -169,6 +166,8 @@ internal class SignInViewModel
 
         /** Fires once per successful sign-in, after the session has been saved. */
         val signedIn: Flow<SignInResult> = results.receiveAsFlow()
+
+        private val completion = SessionCompletion(sessions, signedInHandOff, setup)
 
         private var signInJob: Job? = null
         private var quickConnectJob: Job? = null
@@ -305,50 +304,14 @@ internal class SignInViewModel
             mutableState.update { it.copy(phase = SignInPhase.QuickConnectEnded(reason)) }
         }
 
-        /**
-         * Saves the session only if the user is still waiting for it, then hands it on. If they cancelled, left or the
-         * screen is gone (checked before and again after the save, which cannot be interrupted: the token is already
-         * issued), the session is signed out instead: the store is cleared and the server revokes the token. Nothing
-         * is handed over and the screen is not moved to [SignInPhase.SignedIn].
-         */
+        // Through the shared completion; this screen's own steps follow a result.
         private suspend fun complete(
             session: Session,
             id: Int,
             username: String?,
         ) {
-            val outcome =
-                withContext(NonCancellable) {
-                    // Leaving, cancelling and the view model being cleared (onCleared leaves) all move [attempt] on.
-                    fun waiting() = id == attempt
-                    // The sign-outs below and the clear after a failed save ignore their outcome on purpose (#872).
-                    // clear() has already cleared twice and then overwritten the key, so a retry here would ask the
-                    // same refusing Keystore a fifth time. What can be left is this viewer's own just-issued token, or
-                    // the session this TV already held before; nobody is on this screen to tell, and the next sign-in
-                    // that saves replaces either.
-                    // shortcut: no viewer-facing line for a Keystore that refuses every write; add one with the
-                    // onboarding copy if that case is ever seen.
-                    if (!waiting()) {
-                        sessions.signOut(session)
-                        return@withContext null
-                    }
-                    val saved = sessions.save(session)
-                    if (!waiting()) {
-                        sessions.signOut(session)
-                        return@withContext null
-                    }
-                    // A session that couldn't be saved must not leave an older one behind to be restored later.
-                    if (saved == PersistOutcome.NotSaved) sessions.clear()
-                    // A new sign-in starts the library choice again: another user's choice is not this one's, and a
-                    // restart must ask for it instead of finding it done. Through the setup, under the selection's
-                    // lock, so no change of the old choice lands after it. One that fails is reported by the selection,
-                    // and the sign-in goes on: the picker's Done clears again.
-                    setup.clear()
-                    saved
-                } ?: return
+            val result = completion.complete(session, { id == attempt }, username) ?: return
             connected?.let(handOff::clear)
-            val result = SignInResult(session, persisted = outcome == PersistOutcome.Saved, username = username)
-            // In memory, for the library picker and for "Signed in as" (see SignedInHandOff).
-            signedInHandOff.put(result)
             mutableState.update { it.copy(password = "", phase = SignInPhase.SignedIn) }
             results.send(result)
         }

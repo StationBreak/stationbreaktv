@@ -7,6 +7,7 @@ object ServerTags {
     const val TIP = "server:tip"
     const val FIELD_INPUT = "server:fieldInput"
     const val FIELD_ERROR = "server:fieldError"
+    const val SIGN_IN_WITH_PLEX = "server:signInWithPlex"
     const val TEST = "server:test"
     const val CANCEL = "server:cancel"
     const val TESTING = "server:testing"

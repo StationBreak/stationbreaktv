@@ -85,7 +85,10 @@ class ServerScreenTest {
     private val continued = mutableListOf<ConnectedServer>()
     private lateinit var viewModel: ServerViewModel
 
-    private fun launch(showStep: Boolean = false) {
+    private fun launch(
+        showStep: Boolean = false,
+        onSignInWithPlex: (() -> Unit)? = null,
+    ) {
         val settings = InMemoryServerSettings()
         val sessions = SessionRepository(InMemorySecretStore(), server)
         val certificateTrust = CertificateTrust(server, settings, sessions)
@@ -105,6 +108,7 @@ class ServerScreenTest {
                     onDontTrust = viewModel::onDontTrust,
                     onContinue = { continued += it },
                     showStep = showStep,
+                    onSignInWithPlex = onSignInWithPlex,
                 )
             }
         }
@@ -136,6 +140,26 @@ class ServerScreenTest {
     }
 
     private fun found(address: ServerAddress = https) = ServerResult.Success(ResolvedServer(address, info))
+
+    @Test
+    fun noSignInWithPlexButtonWhenPlexIsOff() {
+        launch()
+        compose.onNodeWithTag(ServerTags.SIGN_IN_WITH_PLEX).assertDoesNotExist()
+    }
+
+    @Test
+    fun signInWithPlexIsOfferedAndSelectOpensIt() {
+        var opened = 0
+        launch(onSignInWithPlex = { opened++ })
+
+        compose.onNodeWithTag(ServerTags.SIGN_IN_WITH_PLEX).assertExists()
+        // Field, Test, then Sign in with Plex.
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+
+        assertEquals(1, opened)
+    }
 
     @Test
     fun theFieldHasFocusAtLaunch() {
