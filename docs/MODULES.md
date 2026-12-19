@@ -178,7 +178,7 @@ with `feature:settings`' `LibrariesDestination`; Select on Update library asks `
 does nothing) and shows its state under the row; Select on Sign out opens a fourth slot, `SignOutSlot`, which `app` fills
 with `feature:settings`' `SignOutDestination`, the question asked over the sheet. The guide and live both read
 `LibrarySelectionView.selection` (the guide carries it as one flag on its snapshot). When the stored selection is gone (no library of this TV's is available), the guide shows a
-message in place of the grid (and no programme in the details panel) and keeps its menu sheet open, and live shows `LiveState.NoLibraries` and tunes nothing.
+message in place of the grid (and no programme in the details panel) and keeps its menu sheet open, and live shows `LiveState.NoLibraries` and tunes nothing. A launch with a gone selection opens the library picker ([#1561](https://github.com/StationBreak/stationbreaktv/issues/1561)).
 Live also holds still while the TV's output is gone ([#423](https://github.com/StationBreak/stationbreaktv/issues/423)): `feature:live`'s `DisplayOutput` port (read-only: whether the HDMI sink is there) is bound in `app` by `HdmiOutput`, from the platform's `ACTION_HDMI_AUDIO_PLUG` broadcast. While it is gone `LiveChannel` shows the screen a start shows (`LiveState.Starting`: Stan stands by), tunes, retries and reports nothing, and tunes once when it returns.
 The guide's ViewModel reads `ChannelRepository.activeChannels()` (and
 `onGuide()`: `onLineup()` plus each channel's `PlayKey`, the days-input digest) to see the lineup change under it
