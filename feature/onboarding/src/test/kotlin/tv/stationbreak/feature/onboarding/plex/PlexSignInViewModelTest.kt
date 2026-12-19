@@ -102,6 +102,9 @@ class PlexSignInViewModelTest {
     private fun viewModel(port: MediaServer = server) =
         PlexSignInViewModel(port, selection, settings, sessions, signedInHandOff, InMemoryLibrarySetup(settings))
 
+    private fun viewModelWith(store: ServerSettings) =
+        PlexSignInViewModel(server, selection, store, sessions, signedInHandOff, InMemoryLibrarySetup(settings))
+
     private fun script(vararg states: QuickConnectState) {
         server.quickConnectStates = states.toList()
     }
@@ -173,32 +176,59 @@ class PlexSignInViewModelTest {
         assertEquals(PlexPhase.NoServer, vm.state.value)
     }
 
-    @Test
-    fun leavingWhileTheRecordIsBeingSavedSignsTheSessionOutAndHandsNothingOn() {
-        val prior = ServerRecord(ServerAddress(Scheme.Https, "jellyfin.example.test", 443))
-        val settings = InMemoryServerSettings(prior)
+    private fun leaveDuringTheRecordSave(prior: ServerRecord?) {
+        val store = InMemoryServerSettings(prior)
         val gate = CompletableDeferred<Unit>()
         val slow =
-            object : ServerSettings by settings {
+            object : ServerSettings by store {
                 override suspend fun save(record: ServerRecord): Boolean {
                     gate.await()
-                    return settings.save(record)
+                    return store.save(record)
                 }
             }
         script(QuickConnectState.SignedIn(session))
-        val vm = PlexSignInViewModel(server, selection, slow, sessions, signedInHandOff, InMemoryLibrarySetup(settings))
+        val vm = PlexSignInViewModel(server, selection, slow, sessions, signedInHandOff, InMemoryLibrarySetup(store))
         vm.start()
 
         vm.onLeave()
         gate.complete(Unit)
 
-        assertEquals(prior, settings.current)
+        // The sign-in finished: the session, its record and the kind agree, and nothing was rolled back.
+        assertEquals(PlexPhase.SignedIn, vm.state.value)
+        assertTrue(server.revokeCalls.isEmpty())
+        assertEquals(session, signedInHandOff.peek()?.session)
+        assertEquals(ServerRecord(address, kind = ServerKind.Plex), store.current)
+        assertEquals(ServerKind.Plex, selection.kind)
+    }
+
+    @Test
+    fun leavingWhileTheRecordIsBeingSavedLetsTheSignInFinish() =
+        leaveDuringTheRecordSave(ServerRecord(ServerAddress(Scheme.Https, "jellyfin.example.test", 443)))
+
+    @Test
+    fun leavingWhileTheRecordSaveFailsPutsTheKindBack() {
+        val gate = CompletableDeferred<Unit>()
+        val failing =
+            object : ServerSettings by settings {
+                override suspend fun save(record: ServerRecord): Boolean {
+                    gate.await()
+                    return false
+                }
+            }
+        script(QuickConnectState.SignedIn(session))
+        val vm = viewModelWith(failing)
+        vm.start()
+
+        vm.onLeave()
+        gate.complete(Unit)
 
         assertEquals(listOf(session), server.revokeCalls)
         assertNull(signedInHandOff.peek())
         assertEquals(ServerKind.Jellyfin, selection.kind)
-        assertTrue(vm.state.value !is PlexPhase.SignedIn)
     }
+
+    @Test
+    fun leavingWhileTheFirstRecordIsBeingSavedLeavesNoStrayRecord() = leaveDuringTheRecordSave(null)
 
     @Test
     fun aRecordFailureLeavesTryAgainAndCancelWorking() {

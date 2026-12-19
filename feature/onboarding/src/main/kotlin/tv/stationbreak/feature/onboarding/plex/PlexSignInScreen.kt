@@ -50,6 +50,7 @@ object PlexSignInTags {
     const val WAITING = "plexSignIn:waiting"
     const val CANCEL = "plexSignIn:cancel"
     const val SERVER = "plexSignIn:server"
+    const val SERVER_FIRST = "plexSignIn:serverFirst"
     const val TRY_AGAIN = "plexSignIn:tryAgain"
 }
 
@@ -98,7 +99,8 @@ internal fun PlexSignInScreen(
         SetupColumn(contentPadding, TOP_OFFSET) {
             StepHeadline(headline = stringResource(R.string.plex_headline), step = null)
             when (phase) {
-                PlexPhase.Starting, PlexPhase.SignedIn -> Waiting(R.string.plex_getting_code)
+                PlexPhase.Starting -> Waiting(R.string.plex_getting_code)
+                PlexPhase.SignedIn -> Waiting(R.string.plex_signed_in)
                 is PlexPhase.Code -> CodePanel(phase.code, primary, onCancel)
                 is PlexPhase.Choose -> ServerPicker(phase.servers, primary, onChoose, onCancel)
                 PlexPhase.Expired -> Ended(R.string.plex_expired, primary, onTryAgain, onCancel)
@@ -196,7 +198,7 @@ private fun ServerPicker(
                 emphasis = index == 0,
                 modifier =
                     (if (index == 0) Modifier.focusRequester(firstFocus) else Modifier)
-                        .testTag(PlexSignInTags.SERVER),
+                        .testTag(if (index == 0) PlexSignInTags.SERVER_FIRST else PlexSignInTags.SERVER),
             )
         }
         CancelButton(onCancel)

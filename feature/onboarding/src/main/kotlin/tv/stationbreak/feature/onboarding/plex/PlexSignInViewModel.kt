@@ -89,6 +89,8 @@ internal class PlexSignInViewModel
         private var attempt = 0
         private var job: Job? = null
         private var kindBefore: ServerKind? = null
+        private var committing = false
+        private var leftWhileCommitting = false
 
         /** Starts the sign-in (and again after it ended); a run that is still going is left alone. */
         fun start() {
@@ -113,12 +115,18 @@ internal class PlexSignInViewModel
 
         /** Cancel, Back and leaving: the flow stops and nothing is kept. A saved session stays. */
         fun onLeave() {
+            if (committing) {
+                leftWhileCommitting = true
+                return
+            }
             attempt++
             job?.cancel()
-            if (mutableState.value != PlexPhase.SignedIn) {
-                kindBefore?.let { selection.kind = it }
-                kindBefore = null
-            }
+            if (mutableState.value != PlexPhase.SignedIn) restoreKind()
+        }
+
+        private fun restoreKind() {
+            kindBefore?.let { selection.kind = it }
+            kindBefore = null
         }
 
         override fun onCleared() = onLeave()
@@ -173,22 +181,27 @@ internal class PlexSignInViewModel
         ) {
             var recordFailed = false
             val result =
-                completion.complete(session, { id == attempt }, null) {
-                    // What launch routing restores from next time: the chosen server's address, with its kind.
-                    val before = settings.load()
-                    val saved = settings.save(ServerRecord(session.address, kind = ServerKind.Plex))
-                    recordFailed = !saved
-                    val wanted = saved && id == attempt
-                    // A leave during the save is as good as a cancel: the session is signed out, not handed on, and
-                    // the record that was there before comes back.
-                    // shortcut: with no record before, the new one stays (launch then asks for a sign-in at it), and a
-                    // restored record has lost its library choice (a save of another address drops it); a leave inside
-                    // this one save is rare, and the choice is asked again at the next sign-in.
-                    if (saved && !wanted) before?.let { settings.save(it) }
-                    wanted
+                try {
+                    completion.complete(session, { id == attempt }, null) {
+                        // Past the last "still wanted" check the sign-in finishes, so a leave from here on changes
+                        // nothing (onLeave): no record is left behind or rolled back, and no library choice is lost.
+                        // The viewer may be gone by then; the session stays saved and waits in the hand-off, as a
+                        // finished sign-in does.
+                        committing = true
+                        // What launch routing restores from next time: the chosen server's address, with its kind.
+                        val saved = settings.save(ServerRecord(session.address, kind = ServerKind.Plex))
+                        recordFailed = !saved
+                        saved
+                    }
+                } finally {
+                    committing = false
                 }
+            val left = leftWhileCommitting
+            leftWhileCommitting = false
             if (result == null) {
-                if (recordFailed && id == attempt) mutableState.value = failed(MediaServerError.Unknown())
+                // A viewer who left during the failed save is gone: nothing was kept, so the kind goes back.
+                if (recordFailed && left) restoreKind()
+                if (recordFailed && id == attempt && !left) mutableState.value = failed(MediaServerError.Unknown())
                 return
             }
             mutableState.value = PlexPhase.SignedIn

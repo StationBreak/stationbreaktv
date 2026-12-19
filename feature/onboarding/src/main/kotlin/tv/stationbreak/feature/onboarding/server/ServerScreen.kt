@@ -38,7 +38,7 @@ private const val TOP_OFFSET = 0.1f
 fun ServerDestination(
     onContinue: () -> Unit,
     showStep: Boolean = false,
-    onSignInWithPlex: (() -> Unit)?,
+    onSignInWithPlex: (() -> Unit)? = null,
 ) {
     val viewModel: ServerViewModel = hiltViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
