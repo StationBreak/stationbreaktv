@@ -8,6 +8,8 @@ import tv.stationbreak.core.domain.SecretStoreResult
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.ClientIdentity
 import tv.stationbreak.core.model.SecretAccess
+import tv.stationbreak.core.model.ServerId
+import tv.stationbreak.core.model.UserId
 import java.io.IOException
 import java.security.MessageDigest
 
@@ -20,37 +22,49 @@ internal class PlexAuthTag(
 /**
  * The account's plex.tv **user** token, in its own secret-store record (ADR-0036 s3): the session holds the chosen
  * server's token instead, and this one is used only to read `resources` again and to check the sign-in at plex.tv.
- * One record per signed-in session, named by the session's own server token (the plex.tv account id is not known
- * until #1505, and the app's account id must stay stable across a re-link): a second signed-in session (kids PIN
- * recovery) or a re-link as another account never replaces, and a revoke never clears, another session's record. A
- * store fault is a [SecretStoreResult.Failure], never "signed out".
+ * One record per server and account (#1565): its name is made from the server's id and the plex.tv account id, both
+ * the same for a session after a re-link, a refresh of its server token and a restore. A re-link as the same account
+ * therefore replaces the record instead of leaving the old one behind, and another account on the same server (kids
+ * PIN recovery, #1552) has its own: a revoke clears only its own. A store fault is a [SecretStoreResult.Failure],
+ * never "signed out".
  */
 internal class PlexUserTokens(
     private val store: SecretStore,
 ) {
     @OptIn(SecretAccess::class)
     suspend fun save(
-        server: AccessToken,
+        server: ServerId,
+        account: UserId,
         user: AccessToken,
-    ): Boolean = store.save(keyFor(server), user.reveal) is SecretStoreResult.Success
+    ): Boolean = store.save(keyFor(server, account), user.reveal) is SecretStoreResult.Success
 
-    suspend fun load(server: AccessToken): SecretStoreResult<AccessToken?> =
-        when (val stored = store.load(keyFor(server))) {
+    suspend fun load(
+        server: ServerId,
+        account: UserId,
+    ): SecretStoreResult<AccessToken?> =
+        when (val stored = store.load(keyFor(server, account))) {
             is SecretStoreResult.Success -> SecretStoreResult.Success(stored.value?.let(::AccessToken))
             SecretStoreResult.Failure -> SecretStoreResult.Failure
         }
 
-    suspend fun clear(server: AccessToken): Boolean = store.clear(keyFor(server)) is SecretStoreResult.Success
+    suspend fun clear(
+        server: ServerId,
+        account: UserId,
+    ): Boolean = store.clear(keyFor(server, account)) is SecretStoreResult.Success
 
     internal companion object {
         /**
-         * The record's name: a digest of the server token, so the name holds no secret (12 bytes: 96 bits, far past a
-         * clash among one TV's sessions). It needs the token the session was signed in with, never a refreshed one.
-         * A re-link that issues a new token leaves the old record behind until #1565 closes that.
+         * The record's name: a digest of the two ids (12 bytes: 96 bits, far past a clash among one TV's accounts), so
+         * the name is a fixed-size token whatever the ids hold. A NUL between them keeps `a` + `bc` apart from `ab` +
+         * `c`. A session stored before this (under the placeholder user id, or keyed by its server token) finds no
+         * record and signs in again.
          */
-        @OptIn(SecretAccess::class)
-        fun keyFor(server: AccessToken): String {
-            val digest = MessageDigest.getInstance("SHA-256").digest(server.reveal.toByteArray(Charsets.UTF_8))
+        fun keyFor(
+            server: ServerId,
+            account: UserId,
+        ): String {
+            val ids = "${server.value}\u0000${account.value}"
+            val digest = MessageDigest.getInstance("SHA-256").digest(ids.toByteArray(Charsets.UTF_8))
             return "plex.user-token." + digest.copyOf(DIGEST_BYTES).toHexString()
         }
 

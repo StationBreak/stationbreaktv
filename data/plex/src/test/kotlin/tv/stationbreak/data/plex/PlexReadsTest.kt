@@ -80,7 +80,7 @@ class PlexReadsTest {
         )
     private val plex = PlexMediaServer(signIn, calls)
 
-    private val ownKey = PlexUserTokens.keyFor(AccessToken(serverRaw))
+    private val ownKey = PlexUserTokens.keyFor(machine, UserId("plex-account"))
 
     private fun refused() = server.log.last().headers["X-Plex-Token"] == serverRaw
 
