@@ -92,6 +92,7 @@ internal class PlexPlayback(
         first: ServerResult<PlexAnswer>,
     ): ServerResult<PlexAnswer> {
         val answer = (first as? ServerResult.Success)?.value ?: return first
+        // PlexDecision.answer returns null for an answer with no source, so a successful one has at least one.
         val source = answer.sources.first()
         val part = answer.parts[source.id]?.partId
         val (audio, subtitle) = wanted(source, request)
