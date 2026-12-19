@@ -112,7 +112,7 @@ answer carries `directPlayDecisionCode` / `generalDecisionCode` and text, and th
 (the file path is dropped, R2). From it: direct play maps to `supportsDirectPlay`, the stored file at the part `key`
 (`/library/parts/{id}/file.{ext}`); a transcode maps to the documented `…/transcode/universal/start.m3u8` (HLS) URL. `forceTranscode`
 sets `directPlay=0&directStream=0`. Stream indexes map to Plex's stream ids, chosen with the documented
-`PUT /library/parts/{partId}?audioStreamID=&subtitleStreamID=` (0 means no subtitles); sidecar text subtitles are fetched
+`PUT /library/parts/{partId}?audioStreamID=&subtitleStreamID=` (0 means no subtitles). The pick is stored on the user's account, not on the session; the owner accepted that (2026-12-19). It is sent only for a stream of the first source that is not already selected, and the decision is then asked again (same session id) so its `selected` flags show it; a refused pick keeps the server's tracks (**to verify** on a real server). Sidecar text subtitles are fetched
 from the stream `key` and burn-in uses the `subtitles` argument (**to verify** its values on a real server).
 `stopEncoding` ends the transcode session with `GET /video/:/transcode/universal/stop?session=<transcodeSessionId>`: it works
 on a real server (200, the session leaves `/transcode/sessions`, #1505) but is not in developer.plex.tv/pms, so it is an observed, undocumented call. URLs

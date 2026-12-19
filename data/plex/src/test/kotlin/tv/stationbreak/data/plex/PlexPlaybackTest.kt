@@ -34,6 +34,15 @@ private const val DIRECT =
 {"id":34,"streamType":3,"index":3,"codec":"srt","languageTag":"en","displayTitle":"English (SRT)","forced":true,"selected":true},
 {"id":35,"streamType":3,"codec":"srt","key":"/library/streams/35","languageTag":"de","hearingImpaired":1}]}]}]}]}}"""
 
+// The same answer after the viewer picked the French track and no subtitle (the `selected` flags moved).
+private val FRENCH_NO_SUBTITLE =
+    DIRECT
+        .replace(
+            """"displayTitle":"English (AAC Stereo)","samplingRate":48000,"selected":true""",
+            """"displayTitle":"English (AAC Stereo)","samplingRate":48000""",
+        ).replace(""""displayTitle":"French (AC3 5.1)"""", """"displayTitle":"French (AC3 5.1)","selected":true""")
+        .replace(""","forced":true,"selected":true""", ""","forced":true""")
+
 private const val TRANSCODE =
     """{"MediaContainer":{"generalDecisionCode":1001,"directPlayDecisionCode":3000,"Metadata":[
 {"ratingKey":"7","Media":[{"id":11,"Part":[{"id":22,"file":"/secret/path/Movie.mkv","Stream":[
@@ -254,13 +263,6 @@ class PlexPlaybackTest {
     }
 
     @Test
-    fun aTrackChoiceSendsNothingMoreThanTheOneDecision() {
-        info(request(audio = 33, subtitle = PlaybackRequest.SUBTITLES_OFF))
-
-        assertEquals(listOf("GET"), plex.log.map { it.method })
-    }
-
-    @Test
     fun onlyTheFirstMediaMayBeDirectPlayedOnTheStrengthOfTheDecision() {
         plex.reply = { json(TWO_MEDIA) }
 
@@ -292,6 +294,102 @@ class PlexPlaybackTest {
             assertEquals(ServerResult.Failure(MediaServerError.NotAMediaServer()), result, bad)
         }
         assertTrue(plex.log.isEmpty())
+    }
+
+    // A PUT (the track pick) answers 200 with no body; a decision gets [afterPick] once a pick was sent, else DIRECT.
+    private fun serveWithPick(
+        afterPick: String = FRENCH_NO_SUBTITLE,
+        pickStatus: Int = 200,
+    ) {
+        plex.reply = {
+            val sent = plex.log.last()
+            when {
+                sent.method == "PUT" -> status(pickStatus)
+                plex.log.any { it.method == "PUT" } && pickStatus == 200 -> json(afterPick)
+                else -> json(DIRECT)
+            }
+        }
+    }
+
+    @Test
+    fun aPickedAudioAndNoSubtitleAreSentOnTheDocumentedCallAndTheDecisionIsAskedAgain() {
+        serveWithPick()
+
+        val got = info(request(audio = 33, subtitle = PlaybackRequest.SUBTITLES_OFF))
+
+        assertEquals(listOf("GET", "PUT", "GET"), plex.log.map { it.method })
+        val put = plex.log[1]
+        assertEquals("/library/parts/22", put.url.encodedPath)
+        assertEquals(
+            mapOf("audioStreamID" to "33", "subtitleStreamID" to "0", "allParts" to "1"),
+            put.url.queryParameterNames.associateWith { put.url.queryParameter(it) },
+        )
+        assertEquals(raw, put.headers["X-Plex-Token"])
+        assertFalse(raw in put.url.toString())
+        assertEquals("/video/:/transcode/universal/decision", plex.log[2].url.encodedPath)
+        assertEquals("sess-1", plex.log[2].url.queryParameter("session"))
+        assertEquals(33, got.sources.single().defaultAudioIndex)
+        assertNull(got.sources.single().defaultSubtitleIndex)
+    }
+
+    @Test
+    fun aPickedSubtitleIsSentAlone() {
+        serveWithPick()
+
+        info(request(subtitle = 35))
+
+        val put = plex.log[1]
+        assertEquals(
+            mapOf("subtitleStreamID" to "35", "allParts" to "1"),
+            put.url.queryParameterNames.associateWith { put.url.queryParameter(it) },
+        )
+    }
+
+    @Test
+    fun noPickIsSentWhenThereIsNoChoiceTheSelectedOneOrAStreamTheSourceDoesNotHave() {
+        info()
+        info(request(audio = 32, subtitle = 34))
+        info(request(audio = 999, subtitle = 33))
+        info(request(audio = 31))
+
+        assertEquals(List(4) { "GET" }, plex.log.map { it.method })
+    }
+
+    @Test
+    fun subtitlesOffWhenNoneIsSelectedSendsNothing() {
+        plex.reply = { json(DIRECT.replace(""","forced":true,"selected":true""", ""","forced":true""")) }
+
+        info(request(subtitle = PlaybackRequest.SUBTITLES_OFF))
+
+        assertEquals(listOf("GET"), plex.log.map { it.method })
+    }
+
+    @Test
+    fun aPickTheServerRefusesLeavesTheServersOwnTracksAndPlaybackGoesOn() {
+        serveWithPick(pickStatus = 500)
+
+        val got = info(request(audio = 33))
+
+        assertEquals(listOf("GET", "PUT"), plex.log.map { it.method })
+        assertEquals(32, got.sources.single().defaultAudioIndex)
+    }
+
+    @Test
+    fun aFailedSecondDecisionKeepsTheFirstAnswer() {
+        plex.reply = {
+            if (plex.log.size == 1) {
+                json(DIRECT)
+            } else if (plex.log.last().method == "PUT") {
+                status(200)
+            } else {
+                status(500)
+            }
+        }
+
+        val got = info(request(audio = 33))
+
+        assertEquals(listOf("GET", "PUT", "GET"), plex.log.map { it.method })
+        assertEquals(32, got.sources.single().defaultAudioIndex)
     }
 
     @Test
