@@ -8,6 +8,7 @@ import tv.stationbreak.core.domain.FakeMediaServer
 import tv.stationbreak.core.domain.InMemorySecretStore
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.QuickConnectState
+import tv.stationbreak.core.domain.ServerChoice
 import tv.stationbreak.core.domain.SessionRepository
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.Scheme
@@ -120,6 +121,7 @@ class KidsPinRecoveryTest {
             mapOf(
                 QuickConnectState.Expired to PinRecovery.Expired,
                 QuickConnectState.Denied to PinRecovery.Denied,
+                QuickConnectState.ChooseServer(listOf(ServerChoice(ServerId("a"), "A"))) to PinRecovery.Unreachable,
                 QuickConnectState.Failed(MediaServerError.QuickConnectDisabled()) to PinRecovery.Disabled,
                 QuickConnectState.Failed(MediaServerError.Timeout()) to PinRecovery.Unreachable,
             )

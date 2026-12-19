@@ -91,6 +91,7 @@ class KidsPinRecovery(
             emitAll(steps)
         }
 
+    // A server picker belongs to a sign-in: this recovery asks the one signed-in server and can't answer it.
     private suspend fun stepOf(
         state: QuickConnectState,
         signedIn: Session,
@@ -98,6 +99,7 @@ class KidsPinRecovery(
         when (state) {
             is QuickConnectState.CodeIssued -> PinRecovery.Code(state.code)
             QuickConnectState.Waiting -> null
+            is QuickConnectState.ChooseServer -> PinRecovery.Unreachable
             is QuickConnectState.SignedIn -> approved(state.session, signedIn)
             QuickConnectState.Expired -> PinRecovery.Expired
             QuickConnectState.Denied -> PinRecovery.Denied

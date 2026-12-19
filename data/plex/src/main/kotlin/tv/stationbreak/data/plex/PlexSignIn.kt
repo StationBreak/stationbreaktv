@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.data.plex
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -8,9 +9,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.QuickConnectState
 import tv.stationbreak.core.domain.SecretStoreResult
+import tv.stationbreak.core.domain.ServerChoice
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.logName
 import tv.stationbreak.core.model.AccessToken
+import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.ServerInfo
 import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.ServerVersion
@@ -18,6 +21,7 @@ import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.StoredSession
 import tv.stationbreak.core.model.UserId
 import tv.stationbreak.data.net.AdapterLog
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -44,6 +48,19 @@ internal class PlexSignIn(
     private val tokens: PlexUserTokens,
     private val discover: suspend (AccessToken) -> ServerResult<List<PlexChosenServer>>,
 ) {
+    // One slot: a PlexSignIn runs one sign-in at a time (the UI starts one flow).
+    private val awaiting = AtomicReference<CompletableDeferred<ServerId>?>(null)
+
+    private sealed interface Polled {
+        class Linked(
+            val userToken: AccessToken,
+        ) : Polled
+
+        class End(
+            val state: QuickConnectState,
+        ) : Polled
+    }
+
     fun run(): Flow<QuickConnectState> =
         flow {
             val terminal =
@@ -54,7 +71,12 @@ internal class PlexSignIn(
 
                     is ServerResult.Success -> {
                         emit(QuickConnectState.CodeIssued(created.value.code))
-                        poll(created.value.id) { emit(it) }
+                        when (val polled = poll(created.value.id) { emit(it) }) {
+                            is Polled.End -> polled.state
+
+                            // Outside the poll's limit: discovery and the choice each have their own.
+                            is Polled.Linked -> linked(polled.userToken) { emit(it) }
+                        }
                     }
                 }
             log.log("quickConnect ended: ${terminal.javaClass.logName()}")
@@ -66,22 +88,22 @@ internal class PlexSignIn(
     private suspend fun poll(
         id: Long,
         emit: suspend (QuickConnectState) -> Unit,
-    ): QuickConnectState {
+    ): Polled {
         var lastError: MediaServerError? = null
         return withTimeoutOrNull(limits.total) {
             var waiting = false
-            var outcome: QuickConnectState? = null
+            var outcome: Polled? = null
             while (outcome == null) {
                 delay(limits.interval)
                 when (val answer = tv.pollPin(id)) {
                     is ServerResult.Success -> {
                         lastError = null
-                        outcome = answer.value.token?.let { linked(it) }
+                        outcome = answer.value.token?.let(Polled::Linked)
                     }
 
                     is ServerResult.Failure -> {
                         lastError = answer.error
-                        if (answer.error is MediaServerError.NotFound) outcome = QuickConnectState.Expired
+                        if (answer.error is MediaServerError.NotFound) outcome = Polled.End(QuickConnectState.Expired)
                     }
                 }
                 // Not claimed yet, or a poll that failed in a way that may pass: keep waiting up to the limit.
@@ -91,16 +113,53 @@ internal class PlexSignIn(
                 }
             }
             outcome
-        } ?: lastError?.let(QuickConnectState::Failed) ?: QuickConnectState.Expired
+        } ?: Polled.End(lastError?.let(QuickConnectState::Failed) ?: QuickConnectState.Expired)
     }
 
-    // The PIN was claimed: sign in to the first server that answers, and only then keep the user token. A failure
-    // (or a cancel) before that leaves the record as it was, so a re-link can't wipe the signed-in account.
-    private suspend fun linked(userToken: AccessToken): QuickConnectState =
-        when (val found = discover(userToken)) {
-            is ServerResult.Failure -> QuickConnectState.Failed(found.error)
-            is ServerResult.Success -> found.value.firstOrNull()?.let { keeping(userToken, it) } ?: NO_SERVER
+    // The PIN was claimed: sign in to the account's one reachable server, or to the one the user picks, and only
+    // then keep the user token. A failure (or a cancel) before that leaves the record as it was, so a re-link can't
+    // wipe the signed-in account.
+    private suspend fun linked(
+        userToken: AccessToken,
+        emit: suspend (QuickConnectState) -> Unit,
+    ): QuickConnectState =
+        when (val found = withTimeoutOrNull(limits.total) { discover(userToken) } ?: TIMED_OUT) {
+            is ServerResult.Failure -> {
+                QuickConnectState.Failed(found.error)
+            }
+
+            is ServerResult.Success -> {
+                when (found.value.size) {
+                    0 -> NO_SERVER
+                    1 -> keeping(userToken, found.value.single())
+                    else -> pick(userToken, found.value, emit)
+                }
+            }
         }
+
+    // Several reachable servers (ADR-0036 s3): the UI shows them and answers with [choose]; no answer within the
+    // port's limit is [QuickConnectState.Expired], and an answer that names no listed server is ignored.
+    private suspend fun pick(
+        userToken: AccessToken,
+        servers: List<PlexChosenServer>,
+        emit: suspend (QuickConnectState) -> Unit,
+    ): QuickConnectState {
+        val pending = CompletableDeferred<ServerId>()
+        awaiting.set(pending)
+        try {
+            emit(QuickConnectState.ChooseServer(servers.map { ServerChoice(it.info.id, it.info.name) }))
+            val chosen = withTimeoutOrNull(limits.total) { pending.await() }
+            val server = servers.firstOrNull { it.info.id == chosen }
+            return server?.let { keeping(userToken, it) } ?: QuickConnectState.Expired
+        } finally {
+            awaiting.compareAndSet(pending, null)
+        }
+    }
+
+    /** The user's answer to [QuickConnectState.ChooseServer]; with none waiting it does nothing. */
+    fun choose(id: ServerId) {
+        awaiting.get()?.complete(id)
+    }
 
     private suspend fun keeping(
         userToken: AccessToken,
@@ -160,6 +219,7 @@ internal class PlexSignIn(
         /** One account per install until plex.tv's user record is verified on a real server (#1505): one user id. */
         val ACCOUNT = UserId("plex-account")
         val EXPIRED = ServerResult.Failure(MediaServerError.SessionExpired())
+        val TIMED_OUT = ServerResult.Failure(MediaServerError.Timeout())
         val NO_SERVER = QuickConnectState.Failed(MediaServerError.NotAMediaServer())
     }
 }

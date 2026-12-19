@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.data.plex
 
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.QuickConnectState
+import tv.stationbreak.core.domain.ServerChoice
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.Scheme
@@ -61,6 +64,7 @@ class PlexSignInTest {
         )
     private var found: ServerResult<List<PlexChosenServer>> = ServerResult.Success(listOf(chosen))
     private val discovered = CopyOnWriteArrayList<AccessToken>()
+    private var hang = false
 
     private fun server(
         vararg interceptors: Interceptor,
@@ -68,6 +72,7 @@ class PlexSignInTest {
     ) = PlexMediaServer(
         PlexSignIn(PlexTvClient(tv.transport(*interceptors)), limits, { logged += it }, PlexUserTokens(secrets)) {
             discovered += it
+            if (hang) awaitCancellation()
             found
         },
         noServerCalls(),
@@ -103,6 +108,75 @@ class PlexSignInTest {
                     .url.encodedPath,
             )
         }
+
+    private val other =
+        PlexChosenServer(
+            ServerInfo("Den", ServerId("machine-2"), ServerVersion(1, 41, 3), ServerKind.Plex),
+            ServerAddress(Scheme.Https, "other.example.net", 32400),
+            AccessToken(fake("server-2")),
+            relayed = false,
+        )
+
+    // Plays the user: answers a server picker with [answer] the moment it is shown.
+    private suspend fun linkAnswering(answer: ServerId?): List<QuickConnectState> {
+        script(pin(), pin(userToken))
+        found = ServerResult.Success(listOf(chosen, other))
+        val plex = server()
+        return plex
+            .quickConnect(tv.address)
+            .onEach { if (it is QuickConnectState.ChooseServer && answer != null) plex.chooseServer(answer) }
+            .toList()
+    }
+
+    @Test
+    fun severalReachableServersAreOfferedAndTheChosenOneIsSignedInWithItsOwnRecord() =
+        runBlocking {
+            val states = linkAnswering(ServerId("machine-2"))
+
+            val offered = states.filterIsInstance<QuickConnectState.ChooseServer>().single()
+            val names = listOf(ServerChoice(ServerId("machine-1"), "Home"), ServerChoice(ServerId("machine-2"), "Den"))
+            assertEquals(names, offered.servers)
+            val session = assertIs<QuickConnectState.SignedIn>(states.last()).session
+            assertEquals(ServerId("machine-2"), session.server.id)
+            assertEquals(other.accessToken, session.token)
+            assertEquals(setOf(PlexUserTokens.keyFor(other.accessToken)), secrets.values.keys)
+        }
+
+    @Test
+    fun aDiscoveryThatNeverAnswersIsATimeoutAndKeepsNoRecord() =
+        runBlocking {
+            script(pin(), pin(userToken))
+            hang = true
+
+            val last = server().quickConnect(tv.address).toList().last()
+
+            assertEquals(QuickConnectState.Failed(MediaServerError.Timeout()), last)
+            assertTrue(secrets.values.isEmpty())
+        }
+
+    @Test
+    fun noAnswerToTheServerPickerIsExpiredAndKeepsNoRecord() =
+        runBlocking {
+            val states = linkAnswering(null)
+
+            assertEquals(QuickConnectState.Expired, states.last())
+            assertTrue(secrets.values.isEmpty())
+        }
+
+    @Test
+    fun anAnswerNamingAServerThatWasNotOfferedIsIgnored() =
+        runBlocking {
+            val states = linkAnswering(ServerId("not-offered"))
+
+            assertEquals(QuickConnectState.Expired, states.last())
+            assertTrue(secrets.values.isEmpty())
+        }
+
+    @Test
+    fun anAnswerWithNoSignInWaitingDoesNothing() {
+        server().chooseServer(ServerId("machine-1"))
+        assertTrue(secrets.values.isEmpty())
+    }
 
     @Test
     fun aPollThatSaysTheCodeIsGoneIsExpired() =

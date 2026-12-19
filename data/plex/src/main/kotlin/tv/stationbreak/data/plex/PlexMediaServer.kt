@@ -21,6 +21,7 @@ import tv.stationbreak.core.model.PlaySessionId
 import tv.stationbreak.core.model.PlaybackReport
 import tv.stationbreak.core.model.PlaybackRequest
 import tv.stationbreak.core.model.ServerAddress
+import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.SignInRequest
@@ -107,6 +108,8 @@ class PlexMediaServer internal constructor(
         // plex.tv is fixed: the address and acknowledgement are unused. Discovery has just checked the chosen server's
         // identity at its address, so the new session is bound without another probe.
         signInFlow.run().onEach { if (it is QuickConnectState.SignedIn) calls.remember(it.session) }
+
+    override fun chooseServer(id: ServerId) = signInFlow.choose(id)
 
     // No server-side revoke yet: plex.tv's device sign-out call is "to verify" (ADR-0036 s2, tracked in #1520), so
     // none is sent and the user token stays valid at plex.tv until the user removes the device there. Failure (not

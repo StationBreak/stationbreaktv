@@ -18,6 +18,7 @@ import tv.stationbreak.core.model.PlaybackReport
 import tv.stationbreak.core.model.PlaybackRequest
 import tv.stationbreak.core.model.SeriesInfo
 import tv.stationbreak.core.model.ServerAddress
+import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.SignInRequest
@@ -99,6 +100,10 @@ class MediaServerRouter(
     ): Flow<QuickConnectState> =
         adapters[selection.kind]?.quickConnect(address, acknowledgement)
             ?: flowOf(QuickConnectState.Failed(MediaServerError.NotAMediaServer()))
+
+    override fun chooseServer(id: ServerId) {
+        adapters[selection.kind]?.chooseServer(id)
+    }
 
     override suspend fun revoke(session: Session) = via(session.kind) { it.revoke(session) }
 
