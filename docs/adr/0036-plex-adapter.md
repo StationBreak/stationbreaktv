@@ -48,7 +48,7 @@ with the app's settings.
   Debug-only, behind the default-off switch: a session stored under the old placeholder id keeps working, but a re-link as
   the real id is a new account to the library cache (rows are keyed by user id), so it syncs again; no release build has one.
 - Plex also documents JWT tokens (a signed device key exchanged for a token). Not used in v1: default is the plain user
-  token, stored in the install's secret store (one record for the user token, one per server for its server token). Revisit if Plex retires long-lived tokens.
+  token, stored in the install's secret store (one user-token record per server and plex.tv account, so a re-link as the same account replaces it and a second account keeps its own, #1565; two sessions of the same account on one server share the record, so revoking one clears it for both, and a re-link replaces the old session anyway). Revisit if Plex retires long-lived tokens.
 - `revoke` is best effort (the token is deleted from the device either way); the endpoint to sign a device out is **to
   verify**: developer.plex.tv/pms (read 2026-12-18) documents none on plex.tv. Its one sign-out call, `DELETE /myplex/account` on the
   *server*, unclaims the whole server from its plex.tv account and is never used for a TV's sign-out. Until the

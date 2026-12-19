@@ -178,7 +178,9 @@ internal class PlexSignIn(
         account: UserId,
         server: PlexChosenServer,
     ): QuickConnectState {
-        if (!tokens.save(server.accessToken, userToken)) return QuickConnectState.Failed(MediaServerError.Unknown())
+        if (!tokens.save(server.info.id, account, userToken)) {
+            return QuickConnectState.Failed(MediaServerError.Unknown())
+        }
         val session = Session(account, server.accessToken, server.info, server.address, null, false)
         return QuickConnectState.SignedIn(session)
     }
@@ -189,7 +191,7 @@ internal class PlexSignIn(
      * sign-in to redo; no answer ([PlexTokenCheck.Unknown]) is neither.
      */
     suspend fun resume(stored: StoredSession): ServerResult<Session> =
-        when (val user = tokens.load(stored.token)) {
+        when (val user = tokens.load(stored.serverId, stored.userId)) {
             SecretStoreResult.Failure -> ServerResult.Failure(MediaServerError.Unknown())
             is SecretStoreResult.Success -> user.value?.let { check(stored, it) } ?: EXPIRED
         }
@@ -223,7 +225,7 @@ internal class PlexSignIn(
      * The server-side revoke is still to verify (ADR-0036 s2).
      */
     suspend fun forget(session: Session) {
-        if (!tokens.clear(session.token)) log.log("user token record not cleared")
+        if (!tokens.clear(session.server.id, session.userId)) log.log("user token record not cleared")
     }
 
     private companion object {
