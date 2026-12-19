@@ -5,6 +5,7 @@ import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
+import tv.stationbreak.core.model.UserId
 import tv.stationbreak.data.net.ClientFactory
 
 /** What plex.tv said about a stored user token. Only [Invalid] means discard it. */
@@ -31,6 +32,13 @@ internal class PlexTvClient(
             is ServerResult.Failure -> {
                 if (result.error is MediaServerError.SessionExpired) PlexTokenCheck.Invalid else PlexTokenCheck.Unknown
             }
+        }
+
+    /** The account id of [token] (`GET /api/v2/user`), the real plex.tv id the session is for. */
+    suspend fun account(token: AccessToken): ServerResult<UserId> =
+        when (val result = transport.send(PlexEndpoint.user(), token)) {
+            is ServerResult.Success -> PlexWire.parseAccountId(result.value)
+            is ServerResult.Failure -> result
         }
 
     private suspend fun pin(

@@ -7,6 +7,7 @@ import kotlinx.serialization.json.Json
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
+import tv.stationbreak.core.model.UserId
 
 /**
  * A plex.tv PIN: the [id] to poll and the [code] to show. [token] is null until the user claims the PIN, then the user
@@ -33,6 +34,15 @@ private class PlexPinDto(
     val authToken: String? = null,
 )
 
+/**
+ * The account in `GET /api/v2/user`. Seen on a real server (#1505, read-only): `id` is an integer; `uuid`,
+ * `username` and `title` are strings. Only the id is read; the answer's other fields never leave the DTO.
+ */
+@Serializable
+private class PlexAccountDto(
+    val id: Long,
+)
+
 /** A token or other value that can ride in a header: printable ASCII, no space, not blank. */
 internal fun isHeaderSafe(value: String): Boolean = value.isNotEmpty() && value.all { it in '!'..'~' }
 
@@ -40,6 +50,18 @@ internal object PlexWire {
     private val json = Json { ignoreUnknownKeys = true }
 
     private const val MAX_CODE = 32
+
+    /** The plex.tv account id in a `user` answer (a positive integer), or a server error without the text. */
+    fun parseAccountId(text: String): ServerResult<UserId> =
+        try {
+            val dto = json.decodeFromString<PlexAccountDto>(text)
+            require(dto.id > 0)
+            ServerResult.Success(UserId(dto.id.toString()))
+        } catch (_: SerializationException) {
+            ServerResult.Failure(MediaServerError.ServerError())
+        } catch (_: IllegalArgumentException) {
+            ServerResult.Failure(MediaServerError.ServerError())
+        }
 
     /**
      * The PIN in a create or poll answer, or a server error (never echoing the text, which holds a code or token).

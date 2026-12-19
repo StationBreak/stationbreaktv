@@ -45,6 +45,9 @@ class PlexSignInTest {
     private val userToken = fake("token")
     private val code = "ab12"
 
+    // The read-only record of GET /api/v2/user (#1505): an integer id, and strings for the rest. Values invented.
+    private val account = json("""{"id": 4242, "uuid": "u-1", "username": "sam", "title": "sam"}""")
+
     @AfterTest
     fun tearDown() = tv.close()
 
@@ -85,7 +88,12 @@ class PlexSignInTest {
     private fun script(vararg polls: mockwebserver3.MockResponse) {
         var n = 0
         tv.reply = {
-            if (tv.log.last().method == "POST") pin() else polls[minOf(n++, polls.lastIndex)]
+            val sent = tv.log.last()
+            when {
+                sent.method == "POST" -> pin()
+                sent.url.encodedPath == "/api/v2/user" -> account
+                else -> polls[minOf(n++, polls.lastIndex)]
+            }
         }
     }
 
@@ -100,13 +108,12 @@ class PlexSignInTest {
             assertEquals(3, states.size)
             assertEquals(AccessToken(serverRaw), signedIn.session.token)
             assertEquals(ServerKind.Plex, signedIn.session.server.kind)
-            assertEquals(listOf("POST", "GET", "GET", "GET"), tv.log.map { it.method })
-            assertEquals(
-                "/api/v2/pins/7",
-                tv.log
-                    .last()
-                    .url.encodedPath,
-            )
+            assertEquals(listOf("POST", "GET", "GET", "GET", "GET"), tv.log.map { it.method })
+            // The last plex.tv call asks who the account is, with the user token in its header alone.
+            val who = tv.log.last()
+            assertEquals("/api/v2/user", who.url.encodedPath)
+            assertEquals(userToken, who.headers["X-Plex-Token"])
+            assertFalse(userToken in who.url.toString())
         }
 
     private val other =
@@ -370,7 +377,67 @@ class PlexSignInTest {
             assertEquals(chosen.info, session.server)
             assertEquals(chosenAddress, session.address)
             assertEquals(AccessToken(serverRaw), session.token)
-            assertEquals(UserId("plex-account"), session.userId)
+            assertEquals(UserId("4242"), session.userId)
+        }
+
+    @Test
+    fun theSessionIsForTheRealAccountIdAndAResumeKeepsIt() =
+        runBlocking {
+            script(pin(userToken))
+            val last = server().quickConnect(tv.address).toList().last()
+            val session = assertIs<QuickConnectState.SignedIn>(last).session
+            val stored =
+                StoredSession(session.userId, session.token, session.server.id, session.address, null, ServerKind.Plex)
+            tv.reply = { json("{}") }
+
+            val resumed = assertIs<Session>(assertIs<ServerResult.Success<*>>(server().resume(stored)).value)
+
+            assertEquals(UserId("4242"), session.userId)
+            assertEquals(UserId("4242"), resumed.userId)
+        }
+
+    @Test
+    fun anAccountAnswerThatIsNotAPositiveIntegerIdFailsTheSignInAndKeepsNothing() =
+        runBlocking {
+            val answers =
+                listOf("""{"id": 4242.5}""", """{"id": 0}""", """{"id": -3}""", """{"uuid": "u"}""", "{", "[]")
+            for (bad in answers) {
+                secrets.values.clear()
+                tv.log.clear()
+                tv.reply = {
+                    val sent = tv.log.last()
+                    when {
+                        sent.method == "POST" -> pin()
+                        sent.url.encodedPath == "/api/v2/user" -> json(bad)
+                        else -> pin(userToken)
+                    }
+                }
+
+                val last = server().quickConnect(tv.address).toList().last()
+
+                assertEquals(QuickConnectState.Failed(MediaServerError.ServerError()), last, bad)
+                assertTrue(secrets.values.isEmpty(), bad)
+                assertTrue(discovered.isEmpty(), bad)
+            }
+        }
+
+    @Test
+    fun anAccountCallThatFailsFailsTheSignInBeforeAnyServerIsLookedUp() =
+        runBlocking {
+            tv.reply = {
+                val sent = tv.log.last()
+                when {
+                    sent.method == "POST" -> pin()
+                    sent.url.encodedPath == "/api/v2/user" -> status(500)
+                    else -> pin(userToken)
+                }
+            }
+
+            val last = server().quickConnect(tv.address).toList().last()
+
+            assertIs<QuickConnectState.Failed>(last)
+            assertTrue(secrets.values.isEmpty())
+            assertTrue(discovered.isEmpty())
         }
 
     @Test
