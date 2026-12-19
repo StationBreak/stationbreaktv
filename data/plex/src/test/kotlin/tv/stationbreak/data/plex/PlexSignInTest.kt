@@ -146,7 +146,7 @@ class PlexSignInTest {
             val session = assertIs<QuickConnectState.SignedIn>(states.last()).session
             assertEquals(ServerId("machine-2"), session.server.id)
             assertEquals(other.accessToken, session.token)
-            assertEquals(setOf(PlexUserTokens.keyFor(other.accessToken)), secrets.values.keys)
+            assertEquals(setOf(PlexUserTokens.keyFor(ServerId("machine-2"), UserId("4242"))), secrets.values.keys)
         }
 
     @Test
@@ -250,13 +250,14 @@ class PlexSignInTest {
             assertEquals(sent, tv.log.size)
         }
 
-    private val ownKey = PlexUserTokens.keyFor(AccessToken(serverRaw))
-    private val otherKey = PlexUserTokens.keyFor(AccessToken(fake("another-session")))
-    private val userId = UserId("u")
+    // The same server, as the account the sign-in is for (4242) and as a second account on it (kids PIN recovery).
+    private val ownKey = PlexUserTokens.keyFor(ServerId("machine-1"), UserId("4242"))
+    private val otherKey = PlexUserTokens.keyFor(ServerId("machine-1"), UserId("777"))
+    private val userId = UserId("4242")
 
     private fun stored(): StoredSession {
         val token = AccessToken(serverRaw)
-        return StoredSession(userId, token, ServerId("s"), chosenAddress, null, ServerKind.Plex)
+        return StoredSession(userId, token, ServerId("machine-1"), chosenAddress, null, ServerKind.Plex)
     }
 
     private fun withUserToken() {
@@ -286,11 +287,11 @@ class PlexSignInTest {
             tv.reply = { json("{}") }
             val chosen = ServerAddress(Scheme.Https, "chosen.example.net", 32400)
             val token = AccessToken(serverRaw)
-            val stored = StoredSession(UserId("u-1"), token, ServerId("machine-1"), chosen, null, ServerKind.Plex)
+            val stored = StoredSession(UserId("4242"), token, ServerId("machine-1"), chosen, null, ServerKind.Plex)
 
             val session = assertIs<Session>(assertIs<ServerResult.Success<*>>(server().resume(stored)).value)
 
-            assertEquals(UserId("u-1"), session.userId)
+            assertEquals(UserId("4242"), session.userId)
             assertEquals(ServerId("machine-1"), session.server.id)
             assertEquals(chosen, session.address)
             assertEquals(listOf("/api/v2/user"), tv.log.map { it.url.encodedPath })
@@ -497,6 +498,59 @@ class PlexSignInTest {
             server().quickConnect(tv.address).toList()
 
             assertEquals(mapOf(otherKey to "the-signed-in-account"), secrets.values)
+        }
+
+    @Test
+    fun aRelinkAsTheSameAccountReplacesItsRecordAndLeavesNoneBehind() =
+        runBlocking {
+            script(pin(userToken))
+            server().quickConnect(tv.address).toList()
+            val second = fake("second-user-token")
+            script(pin(second))
+            // The re-link issues a new server token for the same server; the account is the same.
+            val renewed = PlexChosenServer(chosen.info, chosenAddress, AccessToken(fake("second-server-token")), false)
+            found = ServerResult.Success(listOf(renewed))
+
+            server().quickConnect(tv.address).toList()
+
+            assertEquals(mapOf(ownKey to second), secrets.values)
+        }
+
+    @Test
+    fun aSecondAccountOnTheSameServerKeepsItsOwnRecordAndSignOutClearsOnlyOwn() =
+        runBlocking {
+            script(pin(userToken))
+            val first = assertIs<QuickConnectState.SignedIn>(server().quickConnect(tv.address).toList().last()).session
+            tv.reply = {
+                val sent = tv.log.last()
+                when {
+                    sent.method == "POST" -> pin()
+                    sent.url.encodedPath == "/api/v2/user" -> json("""{"id": 777}""")
+                    else -> pin(fake("kids-user-token"))
+                }
+            }
+            val second = assertIs<QuickConnectState.SignedIn>(server().quickConnect(tv.address).toList().last()).session
+
+            assertEquals(setOf(ownKey, otherKey), secrets.values.keys)
+
+            server().revoke(second)
+
+            assertEquals(setOf(ownKey), secrets.values.keys)
+            assertEquals(UserId("4242"), first.userId)
+        }
+
+    @Test
+    fun twoSessionsOfTheSameAccountAndServerShareOneRecordAndRevokingEitherClearsIt() =
+        runBlocking {
+            script(pin(userToken))
+            val first = assertIs<QuickConnectState.SignedIn>(server().quickConnect(tv.address).toList().last()).session
+            server().quickConnect(tv.address).toList()
+
+            assertEquals(setOf(ownKey), secrets.values.keys)
+
+            server().revoke(first)
+
+            assertTrue(secrets.values.isEmpty())
         }
 
     @Test
