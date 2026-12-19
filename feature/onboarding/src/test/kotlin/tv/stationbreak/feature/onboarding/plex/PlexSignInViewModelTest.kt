@@ -29,6 +29,8 @@ import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.QuickConnectState
 import tv.stationbreak.core.domain.ServerChoice
 import tv.stationbreak.core.domain.ServerKindSelection
+import tv.stationbreak.core.domain.ServerRecord
+import tv.stationbreak.core.domain.ServerSettings
 import tv.stationbreak.core.domain.SessionRepository
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.CleartextAcknowledgement
@@ -169,6 +171,33 @@ class PlexSignInViewModelTest {
         vm.start()
 
         assertEquals(PlexPhase.NoServer, vm.state.value)
+    }
+
+    @Test
+    fun leavingWhileTheRecordIsBeingSavedSignsTheSessionOutAndHandsNothingOn() {
+        val prior = ServerRecord(ServerAddress(Scheme.Https, "jellyfin.example.test", 443))
+        val settings = InMemoryServerSettings(prior)
+        val gate = CompletableDeferred<Unit>()
+        val slow =
+            object : ServerSettings by settings {
+                override suspend fun save(record: ServerRecord): Boolean {
+                    gate.await()
+                    return settings.save(record)
+                }
+            }
+        script(QuickConnectState.SignedIn(session))
+        val vm = PlexSignInViewModel(server, selection, slow, sessions, signedInHandOff, InMemoryLibrarySetup(settings))
+        vm.start()
+
+        vm.onLeave()
+        gate.complete(Unit)
+
+        assertEquals(prior, settings.current)
+
+        assertEquals(listOf(session), server.revokeCalls)
+        assertNull(signedInHandOff.peek())
+        assertEquals(ServerKind.Jellyfin, selection.kind)
+        assertTrue(vm.state.value !is PlexPhase.SignedIn)
     }
 
     @Test
