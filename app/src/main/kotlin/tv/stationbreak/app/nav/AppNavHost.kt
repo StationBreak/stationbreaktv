@@ -22,6 +22,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import tv.stationbreak.app.BuildConfig
 import tv.stationbreak.core.domain.lineup.GuideOpening
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.ui.stan.StanOpening
@@ -37,6 +38,7 @@ import tv.stationbreak.feature.onboarding.firstsync.rememberFirstSyncCheerFrame
 import tv.stationbreak.feature.onboarding.launch.LaunchDestination
 import tv.stationbreak.feature.onboarding.libraries.LibrariesDestination
 import tv.stationbreak.feature.onboarding.libraries.SignedInDestination
+import tv.stationbreak.feature.onboarding.plex.PlexSignInDestination
 import tv.stationbreak.feature.onboarding.server.ServerDestination
 import tv.stationbreak.feature.onboarding.signin.SignInDestination
 import tv.stationbreak.feature.onboarding.welcome.WelcomeDestination
@@ -233,6 +235,17 @@ private fun AppNavHostContent(
             ServerDestination(
                 onContinue = { navController.navigate(SignInRoute(firstRun)) { launchSingleTop = true } },
                 showStep = firstRun,
+                // Behind the default-off, debug-only Plex switch.
+                onSignInWithPlex =
+                    { navController.navigate(PlexSignInRoute(firstRun)) { launchSingleTop = true } }
+                        .takeIf { BuildConfig.PLEX_ENABLED },
+            )
+        }
+        composable<PlexSignInRoute> { entry ->
+            val firstRun = entry.toRoute<PlexSignInRoute>().firstRun
+            PlexSignInDestination(
+                onSignedIn = { navController.replaceAll(LibrariesRoute(firstRun)) },
+                onBack = { navController.popBackStack() },
             )
         }
         composable<SignInRoute> { entry ->

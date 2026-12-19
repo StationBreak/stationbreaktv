@@ -38,12 +38,14 @@ private const val TOP_OFFSET = 0.1f
 fun ServerDestination(
     onContinue: () -> Unit,
     showStep: Boolean = false,
+    onSignInWithPlex: (() -> Unit)?,
 ) {
     val viewModel: ServerViewModel = hiltViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
     ServerScreen(
         state = state,
         showStep = showStep,
+        onSignInWithPlex = onSignInWithPlex,
         onInputChange = viewModel::onInputChange,
         onTest = viewModel::onTest,
         onCancel = viewModel::onCancel,
@@ -76,6 +78,7 @@ internal fun ServerScreen(
     onContinue: (ConnectedServer) -> Unit,
     modifier: Modifier = Modifier,
     showStep: Boolean = false,
+    onSignInWithPlex: (() -> Unit)? = null,
 ) {
     val focus = remember { ServerFocus() }
     val phase = state.phase
@@ -117,6 +120,14 @@ internal fun ServerScreen(
                 enabled = phase != ServerPhase.Testing,
                 modifier = Modifier.focusRequester(focus.test).testTag(ServerTags.TEST),
             )
+            // Plex has no address to test: it signs in with a code (behind the default-off Plex switch).
+            if (onSignInWithPlex != null) {
+                ServerButton(
+                    label = R.string.server_sign_in_with_plex,
+                    onClick = onSignInWithPlex,
+                    modifier = Modifier.testTag(ServerTags.SIGN_IN_WITH_PLEX),
+                )
+            }
             if (phase == ServerPhase.NotTrusted) NotTrustedNotice()
             if (phase == ServerPhase.Testing) {
                 TestingStatus()

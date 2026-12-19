@@ -24,6 +24,7 @@ import tv.stationbreak.core.model.PlaybackRequest
 import tv.stationbreak.core.model.SeriesInfo
 import tv.stationbreak.core.model.SeriesPage
 import tv.stationbreak.core.model.ServerAddress
+import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.SignInRequest
 import tv.stationbreak.core.model.SpkiPin
@@ -206,6 +207,12 @@ class FakeMediaServer : MediaServer {
         if (!capabilities.quickConnect) return super.quickConnect(address, acknowledgement)
         quickConnectCalls += address to acknowledgement
         return quickConnectStates.asFlow()
+    }
+
+    val chosenServers = mutableListOf<ServerId>()
+
+    override fun chooseServer(id: ServerId) {
+        chosenServers += id
     }
 
     override suspend fun revoke(session: Session): ServerResult<Unit> {
