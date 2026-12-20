@@ -4,9 +4,6 @@ package tv.stationbreak.data.emby
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.ItemKind
 import tv.stationbreak.core.model.Library
@@ -15,13 +12,13 @@ import tv.stationbreak.core.model.MediaItem
 import tv.stationbreak.core.model.SeriesInfo
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.cleanStudioName
+import tv.stationbreak.data.net.ProviderIds
 import tv.stationbreak.data.net.ticksToDuration
 import java.time.DateTimeException
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import java.util.TreeMap
 import kotlin.time.Instant
 
 /**
@@ -113,7 +110,7 @@ internal fun embyMediaItem(dto: EmbyItemDto): MediaItem =
         genres = dto.genres.orEmpty(),
         tags = dto.tags.orEmpty(),
         studios = embyStudios(dto.studios),
-        providerIds = embyProviderIds(dto.providerIds),
+        providerIds = ProviderIds.of(dto.providerIds),
         seriesId = dto.seriesId?.let(EmbyIds::fromWire),
         seasonId = dto.seasonId?.let(EmbyIds::fromWire),
         seriesName = dto.seriesName,
@@ -132,7 +129,7 @@ internal fun embySeries(dto: EmbyItemDto): SeriesInfo =
         genres = dto.genres.orEmpty(),
         tags = dto.tags.orEmpty(),
         studios = embyStudios(dto.studios),
-        providerIds = embyProviderIds(dto.providerIds),
+        providerIds = ProviderIds.of(dto.providerIds),
     )
 
 /**
@@ -170,38 +167,6 @@ internal fun embyStudios(raw: List<EmbyNameDto?>?): List<String> {
     }
     return names
 }
-
-private const val PROVIDER_IDS_MAX = 8
-private const val PROVIDER_ID_VALUE_MAX = 64
-private const val PROVIDER_ID_KEY_MAX = 32
-private val PREFERRED_PROVIDERS = listOf("imdb", "tmdb", "tvdb")
-private val PROVIDER_KEY = Regex("[a-z0-9._-]{1,$PROVIDER_ID_KEY_MAX}")
-
-/**
- * `ProviderIds` is a dictionary. Keys are kept when they are `[a-z0-9._-]{1,32}` after lower-casing. A value is kept
- * when it is text, at most 64 characters, and printable ASCII with no space, `;` or `=`. At most eight, with imdb,
- * tmdb and tvdb first. Anything but an object is an empty map, so one odd item does not fail the page.
- */
-internal fun embyProviderIds(raw: JsonElement?): Map<String, String> {
-    val entries = (raw as? JsonObject) ?: return emptyMap()
-    val usable = TreeMap<String, String>()
-    for ((key, element) in entries.entries.sortedBy { it.key }) {
-        val value = (element as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
-        val name = key.lowercase()
-        if (value != null && PROVIDER_KEY.matches(name) && usableProviderId(value)) usable.putIfAbsent(name, value)
-    }
-    val chosen = PREFERRED_PROVIDERS.filter { it in usable }.toMutableSet()
-    for (name in usable.keys) {
-        if (chosen.size == PROVIDER_IDS_MAX) break
-        chosen.add(name)
-    }
-    return usable.filterKeys { it in chosen }
-}
-
-private fun usableProviderId(value: String): Boolean =
-    value.isNotBlank() &&
-        value.length <= PROVIDER_ID_VALUE_MAX &&
-        value.all { it in '!'..'~' && it != ';' && it != '=' }
 
 /**
  * `DateCreated` as whole milliseconds. A time with no offset is read as UTC.
