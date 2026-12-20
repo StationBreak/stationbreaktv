@@ -2,29 +2,24 @@
 
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.BuildConfigField
-import com.android.build.api.variant.BuiltArtifactsLoader
 import com.android.build.api.variant.HostTestBuilder
 import org.gradle.api.DefaultTask
 import org.gradle.api.attributes.Attribute
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.FileCollection
 import org.gradle.api.file.RegularFileProperty
-import org.gradle.api.provider.Property
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
-import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.process.CommandLineArgumentProvider
-import tv.stationbreak.buildlogic.EmbyDexScan
 import tv.stationbreak.buildlogic.EmbyFlagPolicy
 import tv.stationbreak.buildlogic.ProSalePolicy
 import tv.stationbreak.buildlogic.ProUnlockPolicy
 import tv.stationbreak.buildlogic.ReleaseVersion
-import java.util.zip.ZipFile
 
 plugins {
     // SDK levels, flavors, desugaring, toolchain, Lint, Spotless and detekt: build-logic's AndroidAppPlugin.
@@ -75,9 +70,9 @@ val crashReportUrl: String =
             }
         }
 
-// The Emby spike (#43) flag: `-Pstationbreak.emby=true` registers the unfinished Emby adapter (di/MediaServerModule,
-// di/PlayerModule). Off by default and in CI; a build that ships (anything but debug and benchmark) ignores it, so no artifact carries it.
-val embyEnabled: Boolean = providers.gradleProperty("stationbreak.emby").map { it.toBoolean() }.getOrElse(false)
+// The Emby (#43) flag: on by default, it registers the Emby adapter (di/MediaServerModule, di/PlayerModule) in the debug, benchmark and
+// release builds. `-Pstationbreak.emby=false` is the off switch for a build that must go without it.
+val embyEnabled: Boolean = providers.gradleProperty("stationbreak.emby").map { it.toBoolean() }.getOrElse(true)
 
 // The build types the Baseline Profile plugin generates (#416): (nonMinified, benchmark) x (release, benchmark).
 val profileBuildTypes: Set<String> =
@@ -120,13 +115,13 @@ androidComponents {
                 ),
             )
         }
-        // The Emby spike flag (#43): on only in a debug or benchmark build; every other build type is false whatever the property says.
+        // The Emby flag (#43): on in a debug, benchmark or release build unless -Pstationbreak.emby=false; every other build type is false.
         variant.buildConfigFields?.put(
             "EMBY_ENABLED",
             BuildConfigField(
                 "boolean",
                 EmbyFlagPolicy.enabled(variant.buildType, embyEnabled),
-                "Emby spike (#43): -Pstationbreak.emby=true, debug and benchmark builds only",
+                "Emby (#43): on by default in debug, benchmark and release builds; -Pstationbreak.emby=false turns it off",
             ),
         )
         // Fail closed on the application ID (#416). The Baseline Profile plugin adds a nonMinified* and a benchmark* build
@@ -195,36 +190,6 @@ abstract class VerifyNotice : DefaultTask() {
     }
 }
 
-// #1344: fails the build when the final dex of a shipping variant defines an Emby adapter class. The flag (EmbyFlagPolicy) and the `:data:emby` dependency, which
-// only the debug and benchmark builds have, keep the unfinished adapter out; this reads the packaged result, so a keep rule or a stray reference cannot
-// ship it unseen. The scan itself is EmbyDexScan in build-logic.
-abstract class VerifyNoEmbyInDex : DefaultTask() {
-    @get:InputFiles
-    @get:PathSensitive(PathSensitivity.NONE)
-    abstract val apkDir: DirectoryProperty
-
-    @get:Internal
-    abstract val loader: Property<BuiltArtifactsLoader>
-
-    @TaskAction
-    fun verify() {
-        val built = checkNotNull(loader.get().load(apkDir.get())) { "no APK was built in ${apkDir.get().asFile}" }
-        val dexName = Regex("classes\\d*\\.dex")
-        val defined = mutableListOf<String>()
-        built.elements.forEach { element ->
-            ZipFile(File(element.outputFile)).use { zip ->
-                zip.entries().asSequence().filter { dexName.matches(it.name) }.forEach { entry ->
-                    defined += EmbyDexScan.definedClasses(zip.getInputStream(entry).readBytes())
-                }
-            }
-        }
-        // A scan that read nothing must not pass: the app's own classes have to be there.
-        check("tv.stationbreak.app.MainActivity" in defined) { "no app class found in the dex: the scan read nothing" }
-        val offenders = EmbyDexScan.offenders(defined)
-        check(offenders.isEmpty()) { "The Emby adapter is in the shipped dex (#1344): ${offenders.distinct().sorted().joinToString()}" }
-    }
-}
-
 val rootNotice = rootProject.layout.projectDirectory.file("NOTICE")
 androidComponents.onVariants { variant ->
     val cap = variant.name.replaceFirstChar { it.uppercase() }
@@ -237,17 +202,7 @@ androidComponents.onVariants { variant ->
         }
     // The two variants that ship (amazon store build, github release); the rest share the same source sets.
     if (variant.name == "amazonRelease" || variant.name == "githubRelease") {
-        val noEmby =
-            tasks.register<VerifyNoEmbyInDex>("verify${cap}NoEmbyInDex") {
-                apkDir.set(variant.artifacts.get(SingleArtifact.APK))
-                loader.set(variant.artifacts.getBuiltArtifactsLoader())
-            }
         tasks.named("check") { dependsOn(verify) }
-        // After the release APK is built, not in `check`: the CI and release workflows both run `assemble<Variant>Release`,
-        // and putting it in `check` would build both release variants (R8) in every pull request's `check` (#1344).
-        // The bundle and package tasks too: a pipeline that builds an AAB or only packages must not skip it (ADR-0036).
-        val shipping = setOf("assemble$cap", "bundle$cap", "package$cap")
-        tasks.matching { it.name in shipping }.configureEach { finalizedBy(noEmby) }
     }
 }
 
@@ -350,9 +305,10 @@ android {
     sourceSets {
         getByName("debug").kotlin.directories.add("src/nonRelease/kotlin")
         getByName("benchmark").kotlin.directories.add("src/nonRelease/kotlin")
-        // The Emby factory and its binding (#43): compiled only where :data:emby is on the classpath (debug, benchmark).
+        // The Emby factory and its binding (#43): compiled only where :data:emby is on the classpath (debug, benchmark, release).
         getByName("debug").kotlin.directories.add("src/embyAdapters/kotlin")
         getByName("benchmark").kotlin.directories.add("src/embyAdapters/kotlin")
+        getByName("release").kotlin.directories.add("src/embyAdapters/kotlin")
         // The matrix build type reads the benchmark sources: the same test activities, no copy (#1454).
         getByName("matrix").apply {
             kotlin.directories.addAll(listOf("src/nonRelease/kotlin", "src/benchmark/kotlin"))
@@ -382,10 +338,11 @@ dependencies {
     implementation(project(":core:playback"))
     // The adapter behind the MediaServer port, bound in di/MediaServerModule. Nothing else imports it.
     implementation(project(":data:jellyfin"))
-    // The Emby spike adapter (#43): in the debug and benchmark builds only (never published), registered when the default-off
-    // stationbreak.emby flag is on. No other build type has it on its classpath, so a release dex holds no Emby class (#1344).
+    // The Emby adapter (#43), in the debug, benchmark and release builds, registered unless -Pstationbreak.emby=false. The matrix and
+    // Baseline Profile build types do not have it on their classpath.
     debugImplementation(project(":data:emby"))
     "benchmarkImplementation"(project(":data:emby"))
+    releaseImplementation(project(":data:emby"))
     // The TLS pinning (PinnedHttpClients, PinRegistry, SystemTrust), bound in di/MediaServerModule.
     implementation(project(":data:net"))
     // The Keystore-backed SecretStore, bound in di/MediaServerModule. Nothing else imports it.

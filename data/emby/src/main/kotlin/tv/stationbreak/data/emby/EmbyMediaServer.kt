@@ -48,7 +48,7 @@ import kotlin.time.Instant
  * `trust`), password sign-in, `resume`, `revoke`, the library reads (views, items, series), playback (`playbackInfo`,
  * `stopEncoding`, the media client) and check-ins. Every other call still
  * fails with [MediaServerError.NotAMediaServer] and touches no network. Registered only when the default-off
- * `stationbreak.emby` flag is on, so no user can reach it.
+ * `stationbreak.emby` flag is on (the default in debug, benchmark and release builds).
  *
  * It takes the app's base client as an [HttpClientSource] and derives its own variants, so one trust configuration
  * covers everything. The probe follows the redirects [RedirectPolicy] allows; every credentialed call is on a client

@@ -6,10 +6,10 @@ import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.data.net.MediaClientSource
 
 /**
- * The adapters the router knows (#43). Jellyfin always; the Emby spike adapter (built by [emby], only when asked)
- * only when [embyEnabled] (`BuildConfig.EMBY_ENABLED`, off unless a debug build is made with
- * `-Pstationbreak.emby=true`). With it off the map is exactly Jellyfin's, as before the spike. With it on but [emby]
- * returning null (a build without the adapter), Emby is skipped instead of failing.
+ * The adapters the router knows (#43). Jellyfin always; the Emby adapter (built by [emby], only when asked)
+ * only when [embyEnabled] (`BuildConfig.EMBY_ENABLED`: on by default in debug, benchmark and release builds, off
+ * with `-Pstationbreak.emby=false`). With it off the map is exactly Jellyfin's. With it on but [emby] returning null
+ * (a build without the adapter), Emby is skipped instead of failing.
  */
 internal fun registeredServers(
     jellyfin: MediaServer,

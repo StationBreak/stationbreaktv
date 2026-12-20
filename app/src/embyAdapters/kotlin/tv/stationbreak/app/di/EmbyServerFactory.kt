@@ -18,9 +18,10 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Builds the Emby spike adapter (#43) for [MediaServerModule.mediaServer]. It exists only in the debug and benchmark
- * builds, where the [EmbyAdapters] binding below makes it available; the graph in `src/main` names [EmbyAdapters] and
- * `MediaServer`, never `EmbyMediaServer`, so the release variants need no `:data:emby` on their classpath.
+ * Builds the Emby adapter (#43) for [MediaServerModule.mediaServer]. It exists only in the debug, benchmark and
+ * release builds, where the [EmbyAdapters] binding below makes it available; the graph in `src/main` names
+ * [EmbyAdapters] and `MediaServer`, never `EmbyMediaServer`, so the matrix and profile build types need no
+ * `:data:emby` on their classpath.
  */
 @Singleton
 internal class EmbyServerFactory
