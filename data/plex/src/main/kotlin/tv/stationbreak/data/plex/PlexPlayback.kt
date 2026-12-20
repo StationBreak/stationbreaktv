@@ -29,7 +29,8 @@ import java.util.UUID
  *
  * **Not verified on a real server:** every field name here is the documented one (the decision answer was not
  * recorded), so an answer that differs drops its fields or fails as a [MediaServerError.ServerError]. Only the stop
- * call was seen on a real server (#1505).
+ * call and the subtitle pick were seen on a real server (#1505); a refused pick and switching between two audio
+ * streams were not.
  */
 internal class PlexPlayback(
     private val sender: PlexSender,
