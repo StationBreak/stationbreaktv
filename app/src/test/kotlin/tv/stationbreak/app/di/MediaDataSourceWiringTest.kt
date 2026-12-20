@@ -28,7 +28,7 @@ class MediaDataSourceWiringTest {
     private val identity = ClientIdentity("StationBreak", "TV", "0.0.1")
     private val server = JellyfinMediaServer(OkHttpClient(), identity, DeviceIdProvider { "d" }, AdapterLog.NONE)
 
-    // No Emby adapters, as in every build but debug.
+    // No Emby adapters, as in the matrix and profile builds (the flag is on by default in the others).
     private val noEmby = Optional.empty<EmbyAdapters>()
 
     @Test
@@ -47,7 +47,7 @@ class MediaDataSourceWiringTest {
     @Test
     fun theRouterHoldsTheJellyfinMediaCallFactoryAndACredentialFreeOne() {
         val sessions = SessionRepository(InMemorySecretStore(), server)
-        val calls = PlayerModule.mediaCalls(server, { error("Emby is not registered") }, sessions)
+        val calls = PlayerModule.mediaCalls(server, { null }, sessions)
 
         val factories = privateField(calls, "factories") as Map<*, *>
         assertEquals("MediaCallFactory", factories[ServerKind.Jellyfin]?.javaClass?.simpleName)
