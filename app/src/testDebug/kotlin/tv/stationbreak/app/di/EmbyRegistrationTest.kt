@@ -13,7 +13,7 @@ import tv.stationbreak.data.jellyfin.JellyfinMediaServer
 import tv.stationbreak.data.net.AdapterLog
 import tv.stationbreak.data.net.trust.PinRegistry
 
-/** #43: the Emby spike adapter is registered only with the flag on; off, the maps hold Jellyfin alone. */
+/** #43: the Emby adapter is registered only with the flag on; off, the maps hold Jellyfin alone. */
 class EmbyRegistrationTest {
     private val identity = ClientIdentity("StationBreak", "TV", "0.0.1")
     private val emby = {
