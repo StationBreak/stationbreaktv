@@ -114,6 +114,41 @@ class PlexCollectionsTest {
         }
 
     @Test
+    fun theRealAnswersOfACollectionListAndItsChildrenReadAsRecorded() =
+        runBlocking {
+            // Shapes recorded read-only on a real server (#1505): the recorded fields, with invented values.
+            val entry =
+                """{"ratingKey":"138","key":"/library/collections/138/children","guid":"x","type":"collection",
+"subtype":"movie","title":"Demo child","summary":"","index":1,"ratingCount":1,"thumb":"/t","addedAt":1,
+"updatedAt":1797790608,"childCount":5,"minYear":1990,"maxYear":2020}"""
+            val children =
+                """{"MediaContainer":{"size":2,"totalSize":5,"Metadata":[
+{"ratingKey":"9","type":"movie","title":"Zed","updatedAt":3,"Media":[{"id":1}]},
+{"ratingKey":"4","type":"movie","title":"Alpha","updatedAt":2,"Media":[{"id":2}]}]}}"""
+            plex.reply = {
+                when (
+                    plex.log
+                        .last()
+                        .url.encodedPath
+                ) {
+                    "/library/sections" -> json(SECTIONS)
+                    "/library/sections/1/collections" -> json("""{"MediaContainer":{"size":1,"Metadata":[$entry]}}""")
+                    "/library/sections/2/collections" -> json("""{"MediaContainer":{"size":0}}""")
+                    else -> json(children)
+                }
+            }
+
+            val listed = ok(collections.collections(token, 0, 10, Instant.fromEpochSeconds(1)))
+            val page = ok(collections.members(token, ItemId("138"), 0, 2))
+
+            assertEquals(listOf("Demo child"), names(listed))
+            assertEquals(1, listed.totalCount)
+            // The server's own order is kept (not by title) and the total comes from the paging header's `totalSize`.
+            assertEquals(listOf("9", "4"), page.members.map { it.id.value })
+            assertEquals(5, page.totalCount)
+        }
+
+    @Test
     fun changedSinceKeepsTheNewerAndTheOnesWithNoDate() =
         runBlocking {
             val page = ok(collections.collections(token, 0, 10, Instant.fromEpochSeconds(2_000)))
