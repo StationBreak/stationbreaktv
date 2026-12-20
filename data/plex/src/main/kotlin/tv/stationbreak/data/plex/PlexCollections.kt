@@ -29,9 +29,9 @@ import kotlin.time.Instant
  * Seen on a real server (read-only, #1505): both paths answer 200. A section's `collections` list has `size` and no
  * `totalSize` (hence reading until a short window), and an entry has `ratingKey`, `title`, `type` collection,
  * `subtype`, `childCount` and `updatedAt`; an empty section has `size` 0 and no `Metadata`. `children` are full item
- * `Metadata` in the server's own order (not by title), and the container attributes give `size` and `totalSize`. The server
- * also accepts `updatedAt>=` on the list; it is not used here, because filtering here covers a collection with no
- * `updatedAt`. `subtype` is not read.
+ * `Metadata` in the server's own order (not by title), and the container attributes give `size` and `totalSize`.
+ * The server also accepts `updatedAt>=` on the list; it is not used here, because filtering here covers a collection
+ * with no `updatedAt`. `subtype` is not read.
  *
  * **To verify on a real server:** whether a collection's `updatedAt` moves when its members change (the sync's
  * changed-since reading relies on it), and a collection in a Shows section.
