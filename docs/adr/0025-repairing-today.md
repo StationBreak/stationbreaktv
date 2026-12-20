@@ -218,7 +218,8 @@ A chosen or adding library that one listing leaves out is noted as missing and k
 listing, from a different pass and at least `SelectionConfig.missingConfirmAfter` after the first miss (3 hours, a
 default), leaves it out again. A library the next listing gives clears its miss. When every chosen library is confirmed
 missing the selection is **gone**: the choice is kept, nothing is playable, the guide and live say so, and a listing
-that gives any chosen library back ends the state. While the selection is gone, a stay-current run makes no pass, no hold
+that gives any chosen library back ends the state. The next launch opens the library picker for a gone selection
+(#1561), whose Done replaces the choice. While the selection is gone, a stay-current run makes no pass, no hold
 expiry and no rewalk, and still lists. Two reads exist because a listing can miss a library for a while.
 
 ### A3. Re-id rules and tolerance

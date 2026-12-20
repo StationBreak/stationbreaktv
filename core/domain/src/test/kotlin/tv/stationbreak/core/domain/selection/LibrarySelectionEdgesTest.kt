@@ -170,6 +170,26 @@ internal class LibrarySelectionEdgesTest : SelectionTestBase() {
         assertEquals(stored, tv.stored())
     }
 
+    // #1561: the picker's Done over a gone selection (what a launch now opens it for): the setup is refused as a choice
+    // still stored, then the clear and the setup replace it, and the new choice is not gone.
+    @Test
+    fun aGoneSelection_isReplacedByThePickersDone_clearThenSetup() {
+        val tv =
+            Tv(
+                chosen = setOf(libA),
+                stored = StoredSelection(setOf(libA), seq = 1L, gone = true),
+            ).also { it.resume() }
+        assertTrue(assertNotNull(tv.stored()).gone)
+
+        assertEquals(SetupResult.ChoiceStillStored, runBlocking { tv.selection.choose(setOf(libB)) })
+        assertTrue(runBlocking { tv.selection.clear() })
+        assertEquals(SetupResult.Saved, runBlocking { tv.selection.choose(setOf(libB)) })
+
+        val stored = assertNotNull(tv.stored())
+        assertEquals(setOf(libB), stored.chosen)
+        assertFalse(stored.gone)
+    }
+
     // Fix round 2, item 2: a failed clear is reported, and the next clear and setup go through.
     @Test
     fun aFailedClear_isReported_andTheNextClearThenSetupGoThrough() {

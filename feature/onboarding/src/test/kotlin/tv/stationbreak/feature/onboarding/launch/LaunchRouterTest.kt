@@ -65,15 +65,28 @@ class LaunchRouterTest {
         assertEquals(LaunchRoute.SetupComplete, route)
     }
 
-    // Spec 26 Part 4, §3: the route reads the chosen libraries, not the playable ones. A gone selection keeps them, so
-    // the TV opens on its guide (which says why nothing is on), never on the first-run picker.
+    // #1561: a gone selection (every chosen library confirmed missing from the server's listing) has nothing to play,
+    // so the TV opens on the picker, to choose again, and not on an empty guide.
     @Test
-    fun aRestoredSessionWithAGoneSelectionGoesToSetupComplete() {
+    fun aRestoredSessionWithAGoneSelectionGoesToThePicker() {
         storeSession()
         fake.resumeResult = ServerResult.Success(session)
         val settings = InMemoryServerSettings(ServerRecord(https))
         val gone = StoredSelection(setOf(ItemId("library-a")), seq = 1L, gone = true)
         assertTrue(runBlocking { settings.saveSelection(gone, setup = true) })
+
+        val route = route(settings)
+
+        assertSame(session, (route as LaunchRoute.Libraries).session)
+    }
+
+    @Test
+    fun aRestoredSessionWithAStoredSelectionThatIsNotGoneGoesToSetupComplete() {
+        storeSession()
+        fake.resumeResult = ServerResult.Success(session)
+        val settings = InMemoryServerSettings(ServerRecord(https))
+        val kept = StoredSelection(setOf(ItemId("library-a")), seq = 1L)
+        assertTrue(runBlocking { settings.saveSelection(kept, setup = true) })
 
         val route = route(settings)
 

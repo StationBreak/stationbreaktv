@@ -83,14 +83,23 @@ internal class LaunchRouter
             }
         }
 
-        // The chosen libraries, not the playable ones (spec 26): a gone selection keeps its choice and opens the guide.
-        // They are read only once the selection's resume has run, which may clear another account's choice.
+        // The chosen libraries (spec 26), read only once the selection's resume has run, which may clear another
+        // account's choice. A gone selection (every chosen library confirmed missing from the server's listing, #1561)
+        // has nothing to play: the viewer chooses again in the picker, whose Done replaces the old choice.
         private suspend fun restoredRoute(session: Session): LaunchRoute {
             ready.await()
             return when {
-                settings.loadLibraries().isNullOrEmpty() -> LaunchRoute.Libraries(session)
-                firstSync.hasFinished() -> LaunchRoute.SetupComplete
-                else -> LaunchRoute.FirstSync
+                settings.loadLibraries().isNullOrEmpty() || settings.loadSelection()?.gone == true -> {
+                    LaunchRoute.Libraries(session)
+                }
+
+                firstSync.hasFinished() -> {
+                    LaunchRoute.SetupComplete
+                }
+
+                else -> {
+                    LaunchRoute.FirstSync
+                }
             }
         }
 

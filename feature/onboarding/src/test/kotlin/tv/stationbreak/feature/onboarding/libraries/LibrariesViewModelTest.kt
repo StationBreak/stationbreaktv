@@ -29,6 +29,7 @@ import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerRecord
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.SessionRepository
+import tv.stationbreak.core.domain.StoredSelection
 import tv.stationbreak.core.domain.lineup.FakeCollectionsAtSetup
 import tv.stationbreak.core.domain.lineup.FakeHouseholdSetting
 import tv.stationbreak.core.domain.lineup.SetupOutcome
@@ -197,6 +198,26 @@ class LibrariesViewModelTest {
             assertEquals(listOf(LibrariesEvent.Finished), events)
             assertNull(handOff.peek())
             assertEquals(ServerRecord(https), settings.current)
+            job.cancel()
+        }
+
+    // #1561: a launch opens the picker over a gone selection; Done clears it and stores the new choice.
+    @Test
+    fun doneOverAGoneSelectionClearsItAndStoresTheNewChoice() =
+        runTest {
+            val gone = StoredSelection(setOf(ItemId("old-library")), seq = 1L, gone = true)
+            assertTrue(settings.saveSelection(gone, setup = true))
+            val vm = viewModel()
+            val events = mutableListOf<LibrariesEvent>()
+            val job = backgroundScope.collect(vm, events)
+
+            vm.onDone()
+
+            assertEquals(1, setup.clears)
+            val stored = checkNotNull(settings.loadSelection())
+            assertEquals(setOf(movies.id, shows.id, musicVideos.id), stored.chosen)
+            assertFalse(stored.gone)
+            assertEquals(listOf(LibrariesEvent.Finished), events)
             job.cancel()
         }
 
