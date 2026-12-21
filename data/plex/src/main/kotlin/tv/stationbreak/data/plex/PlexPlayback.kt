@@ -28,9 +28,11 @@ import java.util.UUID
  * ignored, and a pick the server refuses leaves the server's own tracks: playback goes on either way.
  *
  * **Not verified on a real server:** every field name here is the documented one (the decision answer was not
- * recorded), so an answer that differs drops its fields or fails as a [MediaServerError.ServerError]. Only the stop
- * call and the subtitle pick were seen on a real server (#1505); a refused pick and switching between two audio
- * streams were not.
+ * recorded), so an answer that differs drops its fields or fails as a [MediaServerError.ServerError]. Seen on a real
+ * server (#1505): the stop call, the subtitle pick, an audio pick moving `selected` between two audio streams of a
+ * part, and a pick of a stream that is not in the part (400, nothing changed). A dub added as a second file of a movie
+ * is a second source (`Media`) with its own part, and only the first source is picked from; tracks are told apart by
+ * stream id, since two of them can share a language.
  */
 internal class PlexPlayback(
     private val sender: PlexSender,
