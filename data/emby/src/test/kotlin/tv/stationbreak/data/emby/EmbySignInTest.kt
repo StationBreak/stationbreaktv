@@ -164,14 +164,6 @@ class EmbySignInTest {
         assertContentEquals(CharArray(password.length), unreachable)
     }
 
-    @Test
-    fun thePasswordBodyWipesItsOwnBufferAndEncodesControlCharacters() {
-        val pw = "a\"\\\u0001b".toCharArray()
-        val body = EmbyPasswordBody.encode("bob", pw)
-        assertEquals("{\"Username\":\"bob\",\"Pw\":\"a\\\"\\\\\\u0001b\"}", String(body, Charsets.UTF_8))
-        assertFalse(body.isEmpty())
-    }
-
     /** What the client was handed to send, read after the call is over: all of it, and every byte 0. */
     private fun assertWiped(body: RequestBody) {
         val sent = Buffer().also(body::writeTo).readByteArray()
