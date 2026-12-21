@@ -46,8 +46,8 @@ import kotlin.time.Instant
 /**
  * The Emby adapter, spike #43, filled in step by step. Filled in: the credential-free probe (`discover`, `connect`,
  * `trust`), password sign-in, `resume`, `revoke`, the library reads (views, items, series), playback (`playbackInfo`,
- * `stopEncoding`, the media client) and check-ins. Every other call still
- * fails with [MediaServerError.NotAMediaServer] and touches no network. Registered unless the
+ * `stopEncoding`, the media client) and check-ins. Quick Connect, which Emby
+ * does not have, fails with [MediaServerError.NotAMediaServer] and touches no network. Registered unless the
  * `stationbreak.emby` flag is turned off (on by default in debug, benchmark and release builds).
  *
  * It takes the app's base client as an [HttpClientSource] and derives its own variants, so one trust configuration

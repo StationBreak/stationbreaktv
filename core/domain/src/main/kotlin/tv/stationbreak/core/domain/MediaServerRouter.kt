@@ -54,8 +54,8 @@ class MediaServerRouter(
      * Detection (#1350): when asked for and more than one adapter is registered, the one that accepts the answer is the
      * server's kind, and the selection is set to it before this returns, so `connect`, `trust` and `signIn` follow.
      * Adapters are tried in [ServerKind] order (Jellyfin first); only `NotAMediaServer` moves on to the next, and any
-     * other failure (no network, a bad certificate, an old version) is the answer. Off (every shipped build), or with
-     * one adapter, nothing is detected: the call goes to the selected adapter alone.
+     * other failure (no network, a bad certificate, an old version) is the answer. Off, or with one adapter,
+     * nothing is detected: the call goes to the selected adapter alone.
      */
     private suspend fun detect(call: Probe): ServerResult<ResolvedServer> {
         if (!detectKind || adapters.size <= 1) return via(selection.kind) { call(it) }
