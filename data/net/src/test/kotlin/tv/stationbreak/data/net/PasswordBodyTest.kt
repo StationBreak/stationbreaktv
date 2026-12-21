@@ -51,6 +51,17 @@ class PasswordBodyTest {
     }
 
     @Test
+    fun theWorkingBufferHoldsNoPasswordWhenTheCallReturns() {
+        var scratch: CharArray? = null
+
+        PasswordBody.encode("bob", "hunter2\"".toCharArray(), { scratch = it })
+
+        val kept = checkNotNull(scratch)
+        assertEquals(true, kept.isNotEmpty())
+        assertEquals(true, kept.all { it == '\u0000' }, "the working buffer was not scrubbed")
+    }
+
+    @Test
     fun eachCallReturnsItsOwnArray() {
         val pw = "x".toCharArray()
         val first = PasswordBody.encode("bob", pw)

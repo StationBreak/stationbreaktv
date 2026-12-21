@@ -22,11 +22,19 @@ object PasswordBody {
     fun encode(
         username: String,
         password: CharArray,
+    ): ByteArray = encode(username, password, null)
+
+    // [scratch] sees the working buffer, which is all zeros again when this returns: a test keeps it to check the scrub.
+    internal fun encode(
+        username: String,
+        password: CharArray,
+        scratch: ((CharArray) -> Unit)?,
     ): ByteArray {
         val name = Json.encodeToString(JsonElement.serializer(), JsonPrimitive(username))
         val prefix = "{\"Username\":$name,\"Pw\":\""
         val suffix = "\"}"
         val buffer = CharArray(prefix.length + password.size * MAX_ESCAPE + suffix.length)
+        scratch?.invoke(buffer)
         try {
             var n = 0
             for (c in prefix) buffer[n++] = c
