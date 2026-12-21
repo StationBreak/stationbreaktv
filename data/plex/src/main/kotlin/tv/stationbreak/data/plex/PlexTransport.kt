@@ -90,8 +90,8 @@ internal class PlexEndpoint(
          * Picks the audio and subtitle stream of [part] (developer.plex.tv: `PUT /library/parts/{id}` with
          * `audioStreamID`, `subtitleStreamID` (0 is none) and `allParts`). It is stored on the user's account, not on
          * this session. Seen on a real server (#1505, comment 7887196762): 200 with an empty body, the `selected`
-         * flags move on the part's streams, and `subtitleStreamID=0` clears the subtitle. **To verify:** switching
-         * between two audio streams (the demo server has one).
+         * flags move on the part's streams, and `subtitleStreamID=0` clears the subtitle. `audioStreamID` moves
+         * `selected` between two audio streams (200); a stream id that is not in the part answers 400, nothing changed.
          */
         fun selectStreams(
             part: Long,

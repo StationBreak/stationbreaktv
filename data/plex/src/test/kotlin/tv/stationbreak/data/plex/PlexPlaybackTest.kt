@@ -365,6 +365,18 @@ class PlexPlaybackTest {
     }
 
     @Test
+    fun aPickAnsweredWith400KeepsTheServersTracksAndPlaybackGoesOn() {
+        // The status a real server gave a refused pick (#1505: 400, nothing changed). The adapter only picks streams
+        // of the source, so it sends none the server lacks; the 400 is how a refusal would look.
+        serveWithPick(pickStatus = 400)
+
+        val got = info(request(audio = 33))
+
+        assertEquals(listOf("GET", "PUT"), plex.log.map { it.method })
+        assertEquals(32, got.sources.single().defaultAudioIndex)
+    }
+
+    @Test
     fun aPickTheServerRefusesLeavesTheServersOwnTracksAndPlaybackGoesOn() {
         serveWithPick(pickStatus = 500)
 
