@@ -42,7 +42,7 @@ internal class EmbyServerFactory
         override fun mediaClient(): MediaClientSource = server
     }
 
-/** Supplies the optional [EmbyAdapters] binding in the debug build. */
+/** Supplies the optional [EmbyAdapters] binding in the debug, benchmark and release builds. */
 @Module
 @InstallIn(SingletonComponent::class)
 internal interface EmbyServerFactoryModule {
