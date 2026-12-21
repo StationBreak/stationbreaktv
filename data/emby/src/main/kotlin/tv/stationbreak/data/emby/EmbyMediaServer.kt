@@ -44,7 +44,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /**
- * The Emby adapter, spike #43, filled in step by step. Filled in: the credential-free probe (`discover`, `connect`,
+ * The Emby adapter (#43). It has: the credential-free probe (`discover`, `connect`,
  * `trust`), password sign-in, `resume`, `revoke`, the library reads (views, items, series), playback (`playbackInfo`,
  * `stopEncoding`, the media client) and check-ins. Quick Connect, which Emby
  * does not have, fails with [MediaServerError.NotAMediaServer] and touches no network. Registered unless the
