@@ -14,6 +14,7 @@ import tv.stationbreak.core.model.SignInRequest
 import tv.stationbreak.core.model.StoredSession
 import tv.stationbreak.core.model.UserId
 import tv.stationbreak.data.net.AdapterLog
+import tv.stationbreak.data.net.PasswordBody
 import tv.stationbreak.data.net.SessionAuthenticator
 import tv.stationbreak.data.net.SignInSteps
 
@@ -39,7 +40,7 @@ internal class EmbyAuthenticator(
 
     suspend fun resume(stored: StoredSession): ServerResult<Session> = flow.resume(stored)
 
-    override fun passwordBody(request: SignInRequest) = EmbyPasswordBody.encode(request.username, request.password)
+    override fun passwordBody(request: SignInRequest) = PasswordBody.encode(request.username, request.password)
 
     override suspend fun postCredentials(
         address: ServerAddress,

@@ -7,10 +7,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonPrimitive
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
-import java.nio.CharBuffer
 
 internal object Wire {
     private val json = Json { ignoreUnknownKeys = true }
@@ -237,65 +235,3 @@ internal class UserDataDto(
     @SerialName("PlaybackPositionTicks") val playbackPositionTicks: Long = 0,
     @SerialName("Played") val played: Boolean = false,
 )
-
-/**
- * The `AuthenticateByName` body, written straight into a byte array so the caller can wipe the password. The password's
- * escaper ([put]) is the one hand-written JSON escaper in the app: kotlinx.serialization would copy the password into
- * strings that can't be wiped. The username is not secret and goes through kotlinx.serialization.
- */
-internal object PasswordBody {
-    private const val MAX_ESCAPE = 6
-    private const val HEX = 16
-    private const val UNICODE_DIGITS = 4
-    private const val FIRST_PRINTABLE = ' '
-
-    fun encode(
-        username: String,
-        password: CharArray,
-    ): ByteArray {
-        val prefix = "{\"Username\":${Json.encodeToString(JsonElement.serializer(), JsonPrimitive(username))},\"Pw\":\""
-        val suffix = "\"}"
-        val buffer = CharArray(prefix.length + password.size * MAX_ESCAPE + suffix.length)
-        try {
-            var n = 0
-            for (c in prefix) buffer[n++] = c
-            for (c in password) n = put(buffer, n, c)
-            for (c in suffix) buffer[n++] = c
-            val encoded = Charsets.UTF_8.encode(CharBuffer.wrap(buffer, 0, n))
-            val out = ByteArray(encoded.remaining())
-            encoded.get(out)
-            if (encoded.hasArray()) encoded.array().fill(0)
-            return out
-        } finally {
-            buffer.fill('\u0000')
-        }
-    }
-
-    private fun put(
-        buffer: CharArray,
-        at: Int,
-        c: Char,
-    ): Int {
-        var n = at
-        when {
-            c == '"' -> {
-                buffer[n++] = '\\'
-                buffer[n++] = '"'
-            }
-
-            c == '\\' -> {
-                buffer[n++] = '\\'
-                buffer[n++] = '\\'
-            }
-
-            c < FIRST_PRINTABLE -> {
-                for (u in "\\u" + c.code.toString(HEX).padStart(UNICODE_DIGITS, '0')) buffer[n++] = u
-            }
-
-            else -> {
-                buffer[n++] = c
-            }
-        }
-        return n
-    }
-}

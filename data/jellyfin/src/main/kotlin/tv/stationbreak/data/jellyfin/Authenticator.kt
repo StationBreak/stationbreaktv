@@ -15,6 +15,7 @@ import tv.stationbreak.core.model.SignInRequest
 import tv.stationbreak.core.model.StoredSession
 import tv.stationbreak.core.model.UserId
 import tv.stationbreak.data.net.AdapterLog
+import tv.stationbreak.data.net.PasswordBody
 import tv.stationbreak.data.net.SessionAuthenticator
 import tv.stationbreak.data.net.SignInSteps
 
