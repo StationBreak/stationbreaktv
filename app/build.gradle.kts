@@ -338,8 +338,8 @@ dependencies {
     implementation(project(":core:playback"))
     // The adapter behind the MediaServer port, bound in di/MediaServerModule. Nothing else imports it.
     implementation(project(":data:jellyfin"))
-    // The Emby adapter (#43), in the debug, benchmark and release builds, registered unless -Pstationbreak.emby=false. The matrix and
-    // Baseline Profile build types do not have it on their classpath.
+    // The Emby adapter (#43), in the debug, benchmark and release builds, registered unless -Pstationbreak.emby=false. The matrix build does not
+    // have it; the Baseline Profile build types share release's sources but keep the flag off.
     debugImplementation(project(":data:emby"))
     "benchmarkImplementation"(project(":data:emby"))
     releaseImplementation(project(":data:emby"))

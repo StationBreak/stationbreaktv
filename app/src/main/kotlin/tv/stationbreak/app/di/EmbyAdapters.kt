@@ -11,8 +11,8 @@ import tv.stationbreak.data.net.MediaClientSource
 /**
  * The Emby adapter (#43) as the graph sees it: a `MediaServer` and the player's media client, nothing of
  * `:data:emby`. The debug, benchmark and release builds have an implementation (`src/embyAdapters`, with `:data:emby`
- * as a `debugImplementation`, a `benchmarkImplementation` and a `releaseImplementation`); the matrix and Baseline
- * Profile build types have none. The graph asks for an `Optional<EmbyAdapters>` and reads it only when
+ * as a `debugImplementation`, a `benchmarkImplementation` and a `releaseImplementation`); the matrix build has
+ * none. The graph asks for an `Optional<EmbyAdapters>` and reads it only when
  * `BuildConfig.EMBY_ENABLED` is on, which only those three build types can be.
  */
 internal interface EmbyAdapters {
