@@ -1,6 +1,6 @@
 # ADR-0036: A small dex reader for the no-Emby release check
 
-- **Status:** Accepted 2026-12-15
+- **Status:** Superseded 2026-12-20: Emby ships in release builds (#43), so the scan and `VerifyNoEmbyInDex` are removed. Kept for the record.
 - **Date:** 2026-12-15
 - **Decided by:** the team lead (a technical call inside the issue's scope)
 - **Issue:** [#1344](https://github.com/StationBreak/stationbreaktv/issues/1344)

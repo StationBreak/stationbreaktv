@@ -37,8 +37,8 @@ import javax.inject.Singleton
 internal object PlayerModule {
     /**
      * The player's media client: one call factory that sends each request through the adapter for the current
-     * session's server kind ([KindRoutedMediaCalls]). Only Jellyfin is registered (Emby too with the spike flag, #43),
-     * so a session of any other kind,
+     * session's server kind ([KindRoutedMediaCalls]). Jellyfin is always registered (Emby too
+     * unless the `stationbreak.emby` flag is off, #43), so a session of any other kind,
      * or none, is sent without credentials. [SessionRepository.current] is asked for every request. The Jellyfin
      * client reads the device ID with `runBlocking` on its first call, which is Media3's loader thread, never the main
      * thread. Not a binding: the only way to a client that carries the session token is [mediaDataSource].

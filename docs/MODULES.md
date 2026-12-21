@@ -80,15 +80,15 @@ stationbreaktv/
 │   ├── jellyfin/       [JVM]    Jellyfin adapter (jellyfin-sdk-kotlin sealed inside, per ADR-0005):
 │   │                            auth, the Jellyfin requests and their answers, library paging, stream URLs, playback reporting,
 │   │                            the auth-header interceptor and the SDK-specific error cases. Built on `data:net`. Implements MediaServer.
-│   ├── emby/           [JVM]    Emby adapter, growing on the long-lived `feat/emby` spike branch (#43). So far: the credential-free
+│   ├── emby/           [JVM]    Emby adapter (#43). The credential-free
 │   │                            probe of `/emby/System/Info/Public` (Emby told from Jellyfin by version, minimum 4.8 as policy), password
 │   │                            sign-in, `resume` and `revoke`, with the same credential rules as `data:jellyfin` (its probe, scheme
 │   │                            resolver, token binding, playback and details answers with their mapping, and the size-capped image reader are shared in
 │   │                            `data:net`; the password body and the stream URLs are copies, the URLs on purpose). Playback
-│   │                            info, stop-encoding and the media call factory (token as a header, to its own server only) work; a call
-│   │                            not built yet still fails. Built on
-│   │                            `data:net`; no Jellyfin SDK. `app` registers it only when the default-off `stationbreak.emby` flag is on
-│   │                            (debug and benchmark builds only; other build types ignore it). Implements MediaServer.
+│   │                            info, stop-encoding and the media call factory (token as a header, to its own server only) work; Quick
+│   │                            Connect, which Emby does not have, fails. Built on
+│   │                            `data:net`; no Jellyfin SDK. `app` registers it unless the `stationbreak.emby` flag is off
+│   │                            (on by default in debug, benchmark and release builds; other build types ignore it). Implements MediaServer.
 │   ├── library/        [Android] Room DB: library cache (with tombstones and item history). Sync worker.
 │   │                            Implements LibraryRepository.
 │   └── settings/       [Android] DataStore: servers, prefs, last channel; the channel lineup files; Keystore-backed
@@ -584,7 +584,7 @@ section says where each piece lives.
   `Call.Factory` that adds that adapter's credential itself. `JellyfinMediaServer` implements it
   (`mediaCallFactory`). `KindRoutedMediaCalls` (`data:net`) is the one `Call.Factory` the player gets: per request it
   uses the factory of the adapter registered for the current session's `ServerKind`, and sends a request with no
-  session, or a session of an unregistered kind, without credentials. `app` registers only Jellyfin, wraps the routed
+  session, or a session of an unregistered kind, without credentials. `app` registers Jellyfin, and Emby unless its flag is off, wraps the routed
   factory in Media3's `OkHttpDataSource` in `di/PlayerModule`, under the `@MediaDataSource` qualifier, and
   `core:playback` receives it as a plain `DataSource.Factory`. The Jellyfin source is the one `JellyfinMediaServer`
   instance (a singleton) that is also bound as `MediaServer`, so it sees the same token bindings as every API call.
@@ -659,7 +659,7 @@ Also allowed (not drawn above):
 - `data:jellyfin` → `data:net`, the shared client plumbing (TLS pinning, address and redirect rules, error wording, logging) (`data:net` → `core:model` and `core:domain` only, and OkHttp; from `core:domain` it may use only `MediaServerError`, `ResolvedServer`, `ServerResult` and `logName`, checked by `CoreDomainUseTest`; `ResolvedServer` is the shared server probe's answer). No `core:*` or `feature:*` module
   depends on `data:net`; `app` binds it. The Jellyfin SDK stays in `data:jellyfin`, and `data:net` never names it.
 - `data:emby` → `core:domain`, `core:model` and `data:net`, and nothing else: not the Jellyfin SDK, not `data:jellyfin`. Only `app`
-  depends on it, and wires it behind the default-off `stationbreak.emby` flag (`BuildConfig.EMBY_ENABLED`, debug and benchmark builds only).
+  depends on it, and wires it unless the `stationbreak.emby` flag is off (`BuildConfig.EMBY_ENABLED`, on by default in debug, benchmark and release builds).
 - `core:domain` and `core:engine` → `core:model` directly.
 - `core:testing` → `core:model` and `core:rules`, to build fixtures and golden vectors.
 - `data:library`'s tests → `core:scheduler`, **test source sets only**, so the edit-cutoff property test can build real days from

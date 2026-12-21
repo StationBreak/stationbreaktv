@@ -10,7 +10,7 @@ import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
 import tv.stationbreak.data.net.AdapterLog
 
-/** #43: the Emby flag on with no Emby binding (a release build) skips Emby; it must not throw. */
+/** #43: the Emby flag on with no Emby binding (a matrix or profile build) skips Emby; it must not throw. */
 class EmbyMissingAdapterTest {
     private val identity = ClientIdentity("StationBreak", "TV", "0.0.1")
     private val jellyfin = JellyfinMediaServer(OkHttpClient(), identity, DeviceIdProvider { "d" }, AdapterLog.NONE)

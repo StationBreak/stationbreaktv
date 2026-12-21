@@ -51,7 +51,7 @@ internal interface MediaServerModule {
     @Suppress("TooManyFunctions") // One provider each for the port's collaborators.
     companion object {
         /**
-         * The port: the router, with only Jellyfin registered unless the Emby spike flag is on (#43). It is one
+         * The port: the router, with Emby registered too unless the `stationbreak.emby` flag is off (#43). It is one
          * instance, so the kind selection it reads is the one place that says which server type the calls before a
          * session go to.
          */

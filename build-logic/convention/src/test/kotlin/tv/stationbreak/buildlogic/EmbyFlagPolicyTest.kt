@@ -6,8 +6,8 @@ import kotlin.test.assertEquals
 
 class EmbyFlagPolicyTest {
     @Test
-    fun aDebugOrBenchmarkBuildFollowsTheProperty() {
-        for (type in listOf("debug", "benchmark")) {
+    fun aDebugBenchmarkOrReleaseBuildFollowsTheProperty() {
+        for (type in listOf("debug", "benchmark", "release")) {
             assertEquals(true, EmbyFlagPolicy.enabled(type, true), type)
             assertEquals(false, EmbyFlagPolicy.enabled(type, false), type)
         }
@@ -17,7 +17,6 @@ class EmbyFlagPolicyTest {
     fun noOtherBuildTypeIsEverOn() {
         val others =
             listOf(
-                "release",
                 "matrix",
                 "nonMinifiedRelease",
                 "benchmarkRelease",

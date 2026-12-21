@@ -2,13 +2,13 @@
 package tv.stationbreak.buildlogic
 
 /**
- * Whether `BuildConfig.EMBY_ENABLED` (the Emby spike, #43) is baked on: only when the `stationbreak.emby` property is
- * true and the build type is exactly `debug` or `benchmark` (the two builds that are never published: sideloaded for
- * device tests). Every other build type (release, matrix, the Baseline Profile types, one not known yet) is off whatever the
- * property says, so no shipped artifact carries the unfinished adapter.
+ * Whether `BuildConfig.EMBY_ENABLED` (Emby support, #43) is baked on: when the `stationbreak.emby` property is true
+ * (it is by default, so `-Pstationbreak.emby=false` is the off switch) and the build type is exactly `debug`,
+ * `benchmark` or `release` (the two variants that ship, amazon and github, are `release`). Every other build type (matrix,
+ * the Baseline Profile types, one not known yet) is off whatever the property says: only those three build types register it.
  */
 object EmbyFlagPolicy {
-    private val ENABLED_BUILD_TYPES = setOf("debug", "benchmark")
+    private val ENABLED_BUILD_TYPES = setOf("debug", "benchmark", "release")
 
     fun enabled(
         buildType: String?,
