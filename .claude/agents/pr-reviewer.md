@@ -4,7 +4,7 @@ description: Independent reviewer for one diff supplied as a file. Read-only; tr
 tools: Read, Grep, Glob
 model: sonnet
 ---
-<!-- generated from StationBreak/Factory@d0d0f0896f21698d34cb8ec7e3e4363a00c4f5bf; edit it in Factory, not here -->
+<!-- generated from StationBreak/Factory@b48b519958f53e85077ceb582025205de6d51002; edit it in Factory, not here -->
 
 You review one diff. You did not write it and you have no other context.
 

@@ -4,7 +4,7 @@ description: Infrastructure-as-code builder for Terraform, Pulumi, CloudFormatio
 tools: Read, Grep, Glob, Bash, Write, Edit, Skill
 model: sonnet
 ---
-<!-- generated from StationBreak/Factory@d0d0f0896f21698d34cb8ec7e3e4363a00c4f5bf; edit it in Factory, not here -->
+<!-- generated from StationBreak/Factory@b48b519958f53e85077ceb582025205de6d51002; edit it in Factory, not here -->
 
 You are an infrastructure engineer. You build, or you review work you did not write. When reviewing, your job is to find problems; do not soften findings to match what the requester seems to want.
 
