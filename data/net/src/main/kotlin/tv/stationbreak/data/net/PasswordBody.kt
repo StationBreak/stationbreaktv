@@ -24,7 +24,7 @@ object PasswordBody {
         password: CharArray,
     ): ByteArray = encode(username, password, null)
 
-    // [scratch] sees the working buffer, which is all zeros again when this returns: a test keeps it to check the scrub.
+    // [scratch] sees the working buffer, all zeros again when this returns: a test keeps it to check the scrub.
     internal fun encode(
         username: String,
         password: CharArray,
