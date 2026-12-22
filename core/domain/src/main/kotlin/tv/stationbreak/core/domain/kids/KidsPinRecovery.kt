@@ -78,7 +78,7 @@ class KidsPinRecovery(
                 emit(PinRecovery.NoServer)
                 return@flow
             }
-            // No Quick Connect on an Emby server (#1350): no request is started, and the reset is not offered.
+            // No Quick Connect on an Emby server (#1350): no request is started, and the answer says so.
             // By the signed-in session's own kind, not the selection a later Test on the server screen may have moved.
             if (signedIn.server.kind == ServerKind.Emby) {
                 emit(PinRecovery.Unsupported)
