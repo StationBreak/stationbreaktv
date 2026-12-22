@@ -74,7 +74,8 @@ internal fun GuideKidsPinReset(
         )
         Spacer(Modifier.height(SectionGap))
         // The steps are Jellyfin's Quick Connect: nothing to follow on a server that has none.
-        if (reset.recovery != PinRecovery.Unsupported) ResetSteps()
+        // Not before the first answer either, or an Emby TV would show them for a moment.
+        if (reset.recovery != null && reset.recovery != PinRecovery.Unsupported) ResetSteps()
         Box(Modifier.fillMaxWidth().heightIn(min = CodeHeight), Alignment.Center) {
             if (code != null) {
                 Text(
@@ -140,7 +141,7 @@ private fun statusOf(recovery: PinRecovery?): Int =
     }
 
 // What the keys do: Back cancels while the request runs, and closes once it is done; OK, once it has ended, closes
-// after it worked and asks for a new code after it did not.
+// after it worked or where the server cannot do it, and asks for a new code after it failed.
 @Composable
 private fun resetHint(reset: PinReset): List<KeyHintPair> {
     val back =

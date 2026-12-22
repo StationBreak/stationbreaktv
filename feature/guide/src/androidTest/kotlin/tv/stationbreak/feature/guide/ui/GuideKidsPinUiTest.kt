@@ -141,6 +141,12 @@ class GuideKidsPinUiTest {
     }
 
     @Test
+    fun noStepsAreShownBeforeTheFirstAnswer() {
+        show { GuideKidsPinReset(PinReset()) }
+        compose.onNodeWithTag(GuideTags.KIDS_RESET_STEPS).assertDoesNotExist()
+    }
+
+    @Test
     fun aServerWithNoResetShowsNoStepsToFollow() {
         show { GuideKidsPinReset(PinReset(PinRecovery.Unsupported)) }
         compose.onNodeWithTag(GuideTags.KIDS_RESET_STEPS).assertDoesNotExist()

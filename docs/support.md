@@ -9,7 +9,7 @@ Email **[support@stationbreak.tv](mailto:support@stationbreak.tv)**.
 To help us help you, include:
 
 - your TV model and its software version (on Fire TV: **Settings → My Fire TV → About**);
-- your Jellyfin server's version;
+- your server (Jellyfin or Emby) and its version;
 - how the TV reaches the server (plain http at home, https, a reverse proxy at a path such as `/jellyfin`);
 - what you did, what you expected, and what happened instead, with any message the app showed.
 

@@ -32,7 +32,7 @@ Both ask for the PIN. **Turn off Family Mode** can also clear your hours and PIN
 in effect. See [Mature content and Family Mode](mature-content.md#turning-it-on-and-off).
 
 **I forgot my Family Mode PIN.**
-On the PIN pad, choose **Forgot PIN?**. The TV shows a code: a server administrator approves it with Quick Connect in
+With a Jellyfin server, choose **Forgot PIN?** on the PIN pad. The TV shows a code: a server administrator approves it with Quick Connect in
 Jellyfin, and the PIN is cleared and Family Mode turned off. See
 [If you forget the PIN](mature-content.md#if-you-forget-the-pin).
 
