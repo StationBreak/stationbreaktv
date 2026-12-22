@@ -20,8 +20,8 @@ import javax.inject.Singleton
 /**
  * Builds the Emby adapter (#43) for [MediaServerModule.mediaServer]. It exists only in the debug, benchmark and
  * release builds, where the [EmbyAdapters] binding below makes it available; the graph in `src/main` names
- * [EmbyAdapters] and `MediaServer`, never `EmbyMediaServer`, so the matrix and profile build types need no
- * `:data:emby` on their classpath.
+ * [EmbyAdapters] and `MediaServer`, never `EmbyMediaServer`, so the matrix build needs no `:data:emby` on its
+ * classpath.
  */
 @Singleton
 internal class EmbyServerFactory

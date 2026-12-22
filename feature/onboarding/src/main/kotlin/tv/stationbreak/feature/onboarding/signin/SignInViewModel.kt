@@ -119,6 +119,8 @@ internal data class SignInUiState(
     val password: String = "",
     val showPassword: Boolean = false,
     val phase: SignInPhase = SignInPhase.Idle,
+    /** Whether the server can sign in by Quick Connect; the button is not offered when it cannot (Emby). */
+    val quickConnect: Boolean = true,
 ) {
     // The password is a credential: it must not appear in a log line or a crash report built from the state.
     override fun toString(): String = "SignInUiState(phase=${phase.javaClass.logName()}, password=***)"
@@ -158,6 +160,7 @@ internal class SignInViewModel
                             ?.name
                             .orEmpty(),
                     cleartext = connected?.acknowledgement != null,
+                    quickConnect = mediaServer.capabilities.quickConnect,
                     phase =
                         connected?.signedOutBecause?.let { SignInPhase.SessionEnded(ErrorCopyTable.copyFor(it)) }
                             ?: SignInPhase.Idle,

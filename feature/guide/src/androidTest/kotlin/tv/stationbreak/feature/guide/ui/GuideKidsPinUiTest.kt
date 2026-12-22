@@ -141,6 +141,14 @@ class GuideKidsPinUiTest {
     }
 
     @Test
+    fun aServerWithNoResetShowsNoStepsToFollow() {
+        show { GuideKidsPinReset(PinReset(PinRecovery.Unsupported)) }
+        compose.onNodeWithTag(GuideTags.KIDS_RESET_STEPS).assertDoesNotExist()
+        compose.onNodeWithTag(GuideTags.KIDS_RESET_CODE, useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag(GuideTags.KIDS_RESET_STATUS).assertExists()
+    }
+
+    @Test
     fun theResetSaysTheLockIsOpenOnceDone() {
         show { GuideKidsPinReset(PinReset(PinRecovery.Done)) }
         compose

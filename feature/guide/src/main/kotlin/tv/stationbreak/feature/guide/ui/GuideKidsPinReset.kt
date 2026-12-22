@@ -73,13 +73,8 @@ internal fun GuideKidsPinReset(
             maxLines = 1,
         )
         Spacer(Modifier.height(SectionGap))
-        Text(
-            text = stringResource(R.string.guide_reset_steps),
-            modifier = Modifier.padding(horizontal = SheetMeasures.RowTextPadding).testTag(GuideTags.KIDS_RESET_STEPS),
-            style = guideProse(SheetMeasures.BodySize, FontWeight.Normal),
-            color = colors.text,
-        )
-        Spacer(Modifier.height(SectionGap))
+        // The steps are Jellyfin's Quick Connect: nothing to follow on a server that has none.
+        if (reset.recovery != PinRecovery.Unsupported) ResetSteps()
         Box(Modifier.fillMaxWidth().heightIn(min = CodeHeight), Alignment.Center) {
             if (code != null) {
                 Text(
@@ -115,6 +110,18 @@ internal fun GuideKidsPinReset(
     }
 }
 
+// What the administrator does with the code.
+@Composable
+private fun ResetSteps() {
+    Text(
+        text = stringResource(R.string.guide_reset_steps),
+        modifier = Modifier.padding(horizontal = SheetMeasures.RowTextPadding).testTag(GuideTags.KIDS_RESET_STEPS),
+        style = guideProse(SheetMeasures.BodySize, FontWeight.Normal),
+        color = LocalPanelColors.current.text,
+    )
+    Spacer(Modifier.height(SectionGap))
+}
+
 // The status line for what the recovery last said: plain words for each end, and what OK does after one that failed.
 @StringRes
 private fun statusOf(recovery: PinRecovery?): Int =
@@ -127,6 +134,7 @@ private fun statusOf(recovery: PinRecovery?): Int =
         PinRecovery.Expired -> R.string.guide_reset_expired
         PinRecovery.Denied -> R.string.guide_reset_denied
         PinRecovery.Disabled -> R.string.guide_reset_disabled
+        PinRecovery.Unsupported -> R.string.guide_reset_unsupported
         PinRecovery.Unreachable -> R.string.guide_reset_unreachable
         PinRecovery.Unavailable -> R.string.guide_reset_unavailable
     }
@@ -135,17 +143,16 @@ private fun statusOf(recovery: PinRecovery?): Int =
 // after it worked and asks for a new code after it did not.
 @Composable
 private fun resetHint(reset: PinReset): List<KeyHintPair> {
-    val done = reset.recovery == PinRecovery.Done
     val back =
         KeyHintPair(
             stringResource(UiR.string.hint_key_back),
-            stringResource(if (done) R.string.guide_hint_reset_close else R.string.guide_hint_pin_cancel),
+            stringResource(if (reset.closes) R.string.guide_hint_reset_close else R.string.guide_hint_pin_cancel),
         )
     if (!reset.finished) return listOf(back)
     val ok =
         KeyHintPair(
             stringResource(UiR.string.hint_key_ok),
-            stringResource(if (done) R.string.guide_hint_reset_close else R.string.guide_hint_reset_new_code),
+            stringResource(if (reset.closes) R.string.guide_hint_reset_close else R.string.guide_hint_reset_new_code),
             round = true,
         )
     return listOf(ok, back)

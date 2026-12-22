@@ -1,11 +1,11 @@
 # Set up your server
 
-## Jellyfin version
+## Server version
 
-The app needs Jellyfin **12.0 or later**. An older server is refused with a message naming the version it needs.
-Jellyfin 10.x is not supported.
+The app needs Jellyfin **12.0 or later** or Emby **4.8 or later**. An older server is refused with a message naming
+the version it needs. Jellyfin 10.x is not supported.
 
-The server must have finished its first-time setup (the setup wizard in the Jellyfin web page).
+The server must have finished its first-time setup (the setup wizard in the server's web page).
 
 ## Connect
 
@@ -21,9 +21,9 @@ it may ask you first: see [Certificates and http](certificates.md). Testing the 
 
 ## Sign in
 
-Sign in with a Jellyfin username and password, or with **Quick Connect** (approve the code from another signed-in
-Jellyfin app or the web page). Quick Connect has to be turned on in the server's settings; when it isn't, the app says
-so and you use the password instead.
+Sign in with your server username and password. A Jellyfin server also offers **Quick Connect** (approve the code
+from another signed-in Jellyfin app or the web page). Quick Connect has to be turned on in the server's settings; when
+it isn't, the app says so and you use the password instead.
 
 Any account works, admin or not. The account must be allowed to play media: if the server refuses, ask whoever runs
 it to check that this account and this TV are allowed. The TV keeps only the sign-in token the server issues, stored
@@ -34,9 +34,9 @@ encrypted, never the password. You can revoke that token from the server's dashb
 Pick which of the server's libraries feed the channels. Change the choice later from the guide: **Settings →
 Libraries**. **Settings → Update library** reads the libraries again straight away.
 
-Channels are built from the metadata Jellyfin keeps for every title: genres, ratings, studios, tags and the like. The
+Channels are built from the metadata your server keeps for every title: genres, ratings, studios, tags and the like. The
 better your library's metadata, the better the channels. Library names and folder layout don't matter. If you made
-collections in Jellyfin, the built-in channels can use them: turn on **Use my collections** in **Channels**.
+collections on your server, the built-in channels can use them: turn on **Use my collections** in **Channels**.
 
 **Anime and age ratings.** Kids channels (numbers 34 to 66), **Little Spirits** (family anime, including Studio Ghibli) among them, only
 air titles that carry an age rating, and a title with no rating counts as adult. The AniList and AniDB plugins don't
@@ -46,7 +46,7 @@ Titles that get a rating such as G, PG or TV-PG then fill the channel.
 
 ## Playback and transcoding
 
-The app plays files directly when the TV can decode them. When it can't, it asks Jellyfin to transcode, so leave
+The app plays files directly when the TV can decode them. When it can't, it asks your server to transcode, so leave
 transcoding allowed for the account if some of your files use formats an older Fire TV can't play.
 
 If dialogue is too quiet on a stereo TV, whoever runs the server can try Jellyfin's **Stereo downmix algorithm** and

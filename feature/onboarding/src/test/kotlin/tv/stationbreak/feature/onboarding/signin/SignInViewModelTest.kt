@@ -43,6 +43,7 @@ import tv.stationbreak.core.domain.QuickConnectState
 import tv.stationbreak.core.domain.ResolvedServer
 import tv.stationbreak.core.domain.SecretStore
 import tv.stationbreak.core.domain.SecretStoreResult
+import tv.stationbreak.core.domain.ServerCapabilities
 import tv.stationbreak.core.domain.ServerRecord
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.SessionRepository
@@ -218,6 +219,14 @@ class SignInViewModelTest {
         assertFalse(vm.state.value.showPassword)
         assertEquals(SignInPhase.Idle, vm.state.value.phase)
         assertFalse(vm.state.value.cleartext)
+    }
+
+    @Test
+    fun quickConnectIsOfferedOnlyWhereTheServerHasIt() {
+        assertTrue(viewModel().state.value.quickConnect)
+        server.fake.capabilities = ServerCapabilities(quickConnect = false)
+
+        assertFalse(viewModel().state.value.quickConnect)
     }
 
     @Test
@@ -555,7 +564,7 @@ class SignInViewModelTest {
         val fields = SignInUiState::class.java.declaredFields.filterNot { Modifier.isStatic(it.modifiers) }
         // Names and flags only: the address and the acknowledgement live in the in-memory hand-off.
         assertEquals(
-            setOf("serverName", "cleartext", "username", "password", "showPassword", "phase"),
+            setOf("serverName", "cleartext", "username", "password", "showPassword", "phase", "quickConnect"),
             fields.map { it.name }.toSet(),
         )
     }

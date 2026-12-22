@@ -20,12 +20,16 @@ internal data class PinReset(
 ) {
     /** Whether the request has ended, one way or another. */
     val finished: Boolean get() = recovery != null && recovery !is PinRecovery.Code
+
+    /** Whether OK only closes: it worked, or this server can never do it. */
+    val closes: Boolean get() = recovery == PinRecovery.Done || recovery == PinRecovery.Unsupported
 }
 
 /**
  * A key while the reset is open on [reset]: Back cancels, and closes it to the sheet on its row (the request is
- * stopped by the screen, which sees the reset gone). OK closes a finished reset that worked, and asks again after one
- * that did not (a new code). Every other remote key is kept and does nothing. Null for a key that is not the sheet's.
+ * stopped by the screen, which sees the reset gone). OK closes a reset that worked or that the server cannot do, and
+ * asks again after one that did not (a new code). Every other
+ * remote key is kept and does nothing. Null for a key that is not the sheet's.
  */
 internal fun SettingsPanel.resetKey(
     reset: PinReset,
@@ -46,7 +50,7 @@ internal fun SettingsPanel.resetKey(
             SettingsStep(this)
         }
 
-        reset.recovery == PinRecovery.Done -> {
+        reset.closes -> {
             SettingsStep(copy(reset = null))
         }
 

@@ -27,15 +27,15 @@ What the copy describes is the free V1: the planner's lineup and up to 5 custom 
 
 ### Short description
 
-Limit 1,200 characters. Fire TV shows only the first 200, so the point comes first. This draft is 357 characters; the first 200 end at "browse a program guide. B", so they carry the whole idea.
+Limit 1,200 characters. Fire TV shows only the first 200, so the point comes first. This draft is 381 characters; the first 200 end at "and browse a program", so they carry the whole idea.
 
 ```text
-Turn your own Jellyfin library into live TV. Your shows and films play on a schedule across themed channels, the way cable does: tune in to whatever is on, flip channels, and browse a program guide. Build up to 5 channels of your own. Tots channels show only titles rated for kids. Needs your own Jellyfin server, version 12.0 or later. No ads, no tracking.
+Turn your own Jellyfin or Emby library into live TV. Your shows and films play on a schedule across themed channels, the way cable does: tune in to whatever is on, flip channels, and browse a program guide. Build up to 5 channels of your own. Tots channels show only titles rated for kids. Needs your own Jellyfin (12.0 or later) or Emby (4.8 or later) server. No ads, no tracking.
 ```
 
 ### Long description
 
-Limit 4,000 characters. Shown on the Appstore website and on Fire tablets, not on Fire TV. This draft is about 1,830
+Limit 4,000 characters. Shown on the Appstore website and on Fire tablets, not on Fire TV. This draft is about 1,900
 characters.
 
 ```text
@@ -53,11 +53,11 @@ What you can do:
 - Give kids their own channels. Tots channels show only titles made for kids and rated within the Tots limit; unrated titles are left out.
 
 What you need:
-- A Jellyfin media server, version 12.0 or later, with your own media on it. StationBreak has no content of its own.
+- A Jellyfin (12.0 or later) or Emby (4.8 or later) media server with your own media on it. StationBreak has no content of its own.
 - A Fire TV device running Fire OS 6 or later on the same network as your server, or able to reach it.
 
 Private by design:
-StationBreak talks only to your Jellyfin server. It has no ads, no analytics and no account with us. Your sign-in stays on the TV, encrypted. Crash reports are off unless you turn them on in Settings.
+StationBreak talks only to your media server. It has no ads, no analytics and no account with us. Your sign-in stays on the TV, encrypted. Crash reports are off unless you turn them on in Settings.
 
 Works with your setup:
 Connect by address, with or without https. Servers behind a reverse proxy at a path such as /jellyfin work. Self-signed certificates are supported: the app shows the certificate's fingerprint and asks before trusting it.
@@ -70,7 +70,7 @@ StationBreak is free and open source software under the GNU GPL. The source code
 Amazon asks for three to five, one per line.
 
 ```text
-Your own Jellyfin library, played as live TV channels with a program guide
+Your own Jellyfin or Emby library, played as live TV channels with a program guide
 Pause, go back to the start of the show, and skip ahead
 Build up to 5 channels of your own; Tots channels show only titles rated for kids
 Audio, subtitle and version choice, and volume levelling
@@ -82,7 +82,7 @@ No ads, no tracking: the app talks only to your server (crash reports are off un
 Optional, comma separated. Amazon rejects profanity and keywords that misuse other trademarks.
 
 ```text
-live tv, channels, tv guide, program guide, jellyfin, media server, home media, cable, channel surfing, retro tv, schedule, kids channels
+live tv, channels, tv guide, program guide, jellyfin, emby, media server, home media, cable, channel surfing, retro tv, schedule, kids channels
 ```
 
 ### Assets
@@ -125,7 +125,7 @@ media. The facts it rests on:
 - The app has no built-in content. Everything it plays comes from the viewer's own server, which the app neither
   supplies nor moderates.
 - No advertisements and no purchases in V1.
-- No account with us. The Jellyfin username and password go only to the viewer's own server, and only the server's
+- No account with us. The server username and password go only to the viewer's own server, and only the server's
   token is kept, on the TV.
 - No location permission (the merged manifest allows only INTERNET, WAKE_LOCK, ACCESS_NETWORK_STATE and
   RECEIVE_BOOT_COMPLETED; `BackupRulesTest`), and no user-to-user communication.
@@ -160,7 +160,7 @@ also changes the answer, and the questionnaire must be updated before that relea
 
 Amazon's [account and data deletion](https://developer.amazon.com/docs/app-submission/user-account-and-data-deletion.html)
 rules are for apps that create accounts. This one doesn't: uninstalling removes everything the app keeps, and
-revoking the TV's device in Jellyfin ends its sign-in.
+revoking the TV's device on the server ends its sign-in.
 
 ## Release details (Step 5)
 
@@ -183,7 +183,7 @@ typed into the console's Testing instructions field at submission, where the pla
 Draft text, with the placeholders to fill in at submission:
 
 ```text
-StationBreak is a client for Jellyfin, a self-hosted media server. It has no content of its own: it plays the viewer's library from their own server as scheduled live TV channels.
+StationBreak is a client for Jellyfin and Emby, self-hosted media servers. It has no content of its own: it plays the viewer's library from their own server as scheduled live TV channels.
 
 To test, connect to our test server:
 1. On the first screen, enter this server address: <TEST SERVER ADDRESS>

@@ -4,8 +4,8 @@
 
 - A Fire TV device running Fire OS 6 or later (Android 7.1 or later). The app is built for a TV remote: everything
   works with the D-pad, Select, Back and Menu buttons.
-- A [Jellyfin](https://jellyfin.org) server, version 12.0 or later, that the TV can reach. See
-  [Set up your server](server-setup.md).
+- A [Jellyfin](https://jellyfin.org) server (12.0 or later) or an [Emby](https://emby.media) server (4.8 or later)
+  that the TV can reach. See [Set up your server](server-setup.md).
 
 ## Getting the app
 
