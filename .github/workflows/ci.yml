@@ -124,6 +124,9 @@ jobs:
       - name: Test the instrumented results rule
         run: bash .github/scripts/connected-results.test.sh
 
+      - name: Test the review verdict script
+        run: bash .github/scripts/review-verdict.test.sh
+
       # Which PRs also build the release variants (the `release` output above).
       - name: Test the release-scope classifier
         run: bash .github/scripts/release-scope.test.sh

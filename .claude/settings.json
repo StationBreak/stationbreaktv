@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash .claude/factory/hooks/block-no-verify.sh"
+            "command": "bash .claude/hooks/block-no-verify.sh"
           }
         ]
       }

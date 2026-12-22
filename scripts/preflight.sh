@@ -114,7 +114,7 @@ script_tests() {
   bash .github/scripts/instrumented-infra.test.sh
   bash .github/scripts/release-scope.test.sh
   bash scripts/guard-tree.test.sh
-  bash scripts/factory-check.test.sh
+  bash scripts/pre-push-check.test.sh
   bash scripts/gitleaks-scanned.test.sh
   bash scripts/run-bounded.test.sh
   bash scripts/install-watchdog.test.sh
@@ -122,6 +122,7 @@ script_tests() {
   bash scripts/release-notes.test.sh
   bash scripts/release-version.test.sh
   bash .github/scripts/connected-results.test.sh
+  bash .github/scripts/review-verdict.test.sh
   bash scripts/playback-matrix/playback-matrix.test.sh
   bash tools/audit-export/audit-export.test.sh
 }

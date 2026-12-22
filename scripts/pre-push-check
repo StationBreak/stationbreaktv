@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 #
-# The Factory pre-push gate: scripts/factory-check <base> <tip>. Runs, stopping at the first failure:
-#   1. the vendored Factory files match their lock (factory-sync --check)
-#   2. gitleaks over <base>..<tip>
-#   3. Spotless, including the build-logic included build
-#   4. detekt and unit tests of the Gradle modules the change touches, in one Gradle invocation
-# A change that touches no module, no build-logic, gradle/, gradle.properties, config/ or *.kts skips 3 and 4.
-# Sourced (by factory-check.test.sh), it only defines factory_check_tasks and leaves the caller's shell options alone.
+# The pre-push gate: scripts/pre-push-check <base> <tip>. Runs, stopping at the first failure:
+#   1. gitleaks over <base>..<tip>
+#   2. Spotless, including the build-logic included build
+#   3. detekt and unit tests of the Gradle modules the change touches, in one Gradle invocation
+# A change that touches no module, no build-logic, gradle/, gradle.properties, config/ or *.kts skips 2 and 3.
+# Sourced (by pre-push-check.test.sh), it only defines pre_push_check_tasks and leaves the caller's shell options alone.
 
-# Prints the Gradle tasks for steps 3 and 4 on one line, or nothing for a change that needs no Gradle.
-factory_check_tasks() { # <base> <tip>
+# Prints the Gradle tasks for steps 2 and 3 on one line, or nothing for a change that needs no Gradle.
+pre_push_check_tasks() { # <base> <tip>
   local base="$1" tip="$2" files path dir module plugins build_wide=false amazon=false benchmark=false
   # Three dots: the branch's own changes. --no-renames lists a moved file's old path too, so its old module is checked.
   files="$(git -c core.quotePath=false diff --name-only --no-renames "$base...$tip")"
@@ -61,20 +60,19 @@ factory_check_tasks() { # <base> <tip>
   echo "${tasks[*]+"${tasks[*]}"}"
 }
 
-factory_check_main() { # <base> <tip>
-  local base="${1:?usage: factory-check <base> <tip>}" tip="${2:?usage: factory-check <base> <tip>}" tasks
+pre_push_check_main() { # <base> <tip>
+  local base="${1:?usage: pre-push-check <base> <tip>}" tip="${2:?usage: pre-push-check <base> <tip>}" tasks
   cd "$(git rev-parse --show-toplevel)"
-  .claude/factory/bin/factory-sync --check
-  .claude/factory/bin/factory-gitleaks "$base" "$tip"
-  tasks="$(factory_check_tasks "$base" "$tip")"
+  scripts/gitleaks-range.sh "$base" "$tip"
+  tasks="$(pre_push_check_tasks "$base" "$tip")"
   if [ -z "$tasks" ]; then
-    echo "factory-check: no module or build change, Gradle skipped"
+    echo "pre-push-check: no module or build change, Gradle skipped"
     return 0
   fi
   case "$tasks" in
     *Debug*)
       if [ -z "${ANDROID_HOME:-}${ANDROID_SDK_ROOT:-}" ]; then
-        echo "factory-check: ANDROID_HOME is not set to an Android SDK, and Android modules changed. Install the SDK and set ANDROID_HOME." >&2
+        echo "pre-push-check: ANDROID_HOME is not set to an Android SDK, and Android modules changed. Install the SDK and set ANDROID_HOME." >&2
         return 1
       fi
       ;;
@@ -85,5 +83,5 @@ factory_check_main() { # <base> <tip>
 
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
   set -euo pipefail
-  factory_check_main "$@"
+  pre_push_check_main "$@"
 fi

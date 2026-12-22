@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# generated from StationBreak/Factory@b48b519958f53e85077ceb582025205de6d51002; edit it in Factory, not here
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 #
 # Claude PreToolUse hook (matcher: Bash). Denies git push/commit with --no-verify, git commit with -n, git -c core.hooksPath=...,
 # --config-env core.hooksPath, GIT_CONFIG_* environment variables, and git config writes to core.hooksPath.
@@ -20,7 +19,7 @@ segments="$(printf '%s\n' "$cmd" | sed 's/\\n/\n/g; s/\\t/ /g; s/\\r/ /g; s/[;&|
 boundary='(^|[^[:alnum:]_.-])'
 git_re="${boundary}git([^[:alnum:]_-]|\$)"
 
-deny() { echo "blocked: $1. Never skip the pre-push gate; see .claude/factory/workflow.md." >&2; exit 2; }
+deny() { echo "blocked: $1. Never skip the pre-push gate; see CLAUDE.md." >&2; exit 2; }
 
 while IFS= read -r raw; do
   # Quotes, backslashes (JSON escapes) and backticks removed, so "git", $(git ...) and bash -c "git ..." read as plain words.

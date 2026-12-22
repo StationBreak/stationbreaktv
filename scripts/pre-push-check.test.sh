@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 #
-# Tests scripts/factory-check: which Gradle tasks a change maps to (factory_check_tasks), without running Gradle.
+# Tests scripts/pre-push-check: which Gradle tasks a change maps to (pre_push_check_tasks), without running Gradle.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -13,8 +13,8 @@ check() { # <description> <condition exit status>
   if [ "$2" -eq 0 ]; then echo "ok   $1"; else echo "FAIL $1"; failures=$((failures + 1)); fi
 }
 
-# shellcheck source=scripts/factory-check
-source "$here/factory-check"
+# shellcheck source=scripts/pre-push-check
+source "$here/pre-push-check"
 
 repo="$work/repo"
 mkdir -p "$repo"
@@ -41,7 +41,7 @@ tasks_after() {
   for f in "$@"; do echo changed >>"$f"; done
   git add -A
   git commit -q -m change
-  factory_check_tasks HEAD~1 HEAD
+  pre_push_check_tasks HEAD~1 HEAD
 }
 
 spotless=":build-logic:convention:spotlessCheck"
