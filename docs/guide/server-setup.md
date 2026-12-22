@@ -34,7 +34,7 @@ encrypted, never the password. You can revoke that token from the server's dashb
 Pick which of the server's libraries feed the channels. Change the choice later from the guide: **Settings →
 Libraries**. **Settings → Update library** reads the libraries again straight away.
 
-Channels are built from the metadata Jellyfin keeps for every title: genres, ratings, studios, tags and the like. The
+Channels are built from the metadata your server keeps for every title: genres, ratings, studios, tags and the like. The
 better your library's metadata, the better the channels. Library names and folder layout don't matter. If you made
 collections in Jellyfin, the built-in channels can use them: turn on **Use my collections** in **Channels**.
 
@@ -46,7 +46,7 @@ Titles that get a rating such as G, PG or TV-PG then fill the channel.
 
 ## Playback and transcoding
 
-The app plays files directly when the TV can decode them. When it can't, it asks Jellyfin to transcode, so leave
+The app plays files directly when the TV can decode them. When it can't, it asks your server to transcode, so leave
 transcoding allowed for the account if some of your files use formats an older Fire TV can't play.
 
 If dialogue is too quiet on a stereo TV, whoever runs the server can try Jellyfin's **Stereo downmix algorithm** and
