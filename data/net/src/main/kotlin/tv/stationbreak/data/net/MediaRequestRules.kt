@@ -14,8 +14,8 @@ import tv.stationbreak.core.model.ServerAddress
  * put in a URL.
  */
 object MediaRequestRules {
-    /** The headers a caller may not set: both servers read them as a token or auth. */
-    val TOKEN_HEADERS = listOf("X-Emby-Token", "X-MediaBrowser-Token", "X-Emby-Authorization")
+    /** The headers a caller may not set: the servers read them as a token or auth. */
+    val TOKEN_HEADERS = listOf("X-Emby-Token", "X-MediaBrowser-Token", "X-Emby-Authorization", "X-Plex-Token")
 
     /** Every query name either server reads as a token or auth (matched case-insensitively). */
     private val TOKEN_NAMES = listOf("api_key", "ApiKey") + TOKEN_HEADERS

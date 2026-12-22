@@ -50,8 +50,8 @@ internal fun plexPlanQuery(
 
 /**
  * Stream URLs for Plex, made from the session's address, numeric ids and the plan's own session id: never a `key`,
- * `file` or URL the server supplied, and no credential in the query or userinfo (the media call factory is
- * meant to add the token, but `PlexMediaClient` does not yet: playback is not wired, to verify). The file is
+ * `file` or URL the server supplied, and no credential in the query or userinfo (the media call factory,
+ * `PlexMediaCallFactory`, adds the token). The file is
  * `/library/parts/{id}/file.{ext}`, the playlist `/video/:/transcode/universal/start.m3u8`
  * (the same query as the decision, ADR-0036 section 7) and a sidecar subtitle `/library/streams/{id}`.
  *

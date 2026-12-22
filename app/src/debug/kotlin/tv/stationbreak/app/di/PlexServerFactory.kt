@@ -13,7 +13,6 @@ import tv.stationbreak.data.net.AdapterLog
 import tv.stationbreak.data.net.BaseHttpClient
 import tv.stationbreak.data.net.HttpClientSource
 import tv.stationbreak.data.net.MediaClientSource
-import tv.stationbreak.data.plex.PlexMediaClient
 import tv.stationbreak.data.plex.PlexMediaServer
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -33,9 +32,13 @@ internal class PlexServerFactory
         private val log: AdapterLog,
         private val secrets: SecretStore,
     ) : PlexAdapters {
-        override fun server(): MediaServer = PlexMediaServer(base, identity, deviceIds, log, secrets)
+        // One adapter for the process: the server and the player's media client share the tokens it has bound.
+        private val server by lazy { PlexMediaServer(base, identity, deviceIds, log, secrets) }
 
-        override fun mediaClient(): MediaClientSource = PlexMediaClient(base)
+        override fun server(): MediaServer = server
+
+        /** The same adapter as the player's media client: its requests carry the session's token as a header. */
+        override fun mediaClient(): MediaClientSource = server
     }
 
 /** Supplies the optional [PlexAdapters] binding in the debug build. */

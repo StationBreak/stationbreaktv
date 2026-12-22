@@ -6,14 +6,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.stationbreak.core.domain.DeviceIdProvider
-import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.SecretStore
 import tv.stationbreak.core.domain.SecretStoreResult
 import tv.stationbreak.core.model.ClientIdentity
 import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
 import tv.stationbreak.data.net.AdapterLog
-import tv.stationbreak.data.plex.PlexMediaClient
 import tv.stationbreak.data.plex.PlexMediaServer
 
 /** #1492: the Plex skeleton is registered only with its flag on; off, the maps hold Jellyfin alone. */
@@ -60,7 +58,7 @@ class PlexRegistrationTest {
             override suspend fun clear(key: String) = SecretStoreResult.Failure
         }
 
-    private fun plexServer(): MediaServer {
+    private fun plexServer(): PlexMediaServer {
         val ids = DeviceIdProvider { "d" }
         return PlexMediaServer({ OkHttpClient() }, identity, ids, AdapterLog.NONE, noSecrets)
     }
@@ -83,9 +81,9 @@ class PlexRegistrationTest {
                 embyEnabled = false,
                 emby = notBuilt,
                 plexEnabled = true,
-                plex = { PlexMediaClient { OkHttpClient() } },
+                plex = { plexServer() },
             )
         assertEquals(setOf(ServerKind.Jellyfin, ServerKind.Plex), clients.keys)
-        assertTrue(clients.getValue(ServerKind.Plex) is PlexMediaClient)
+        assertTrue(clients.getValue(ServerKind.Plex) is PlexMediaServer)
     }
 }

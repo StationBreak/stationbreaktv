@@ -3,6 +3,7 @@ package tv.stationbreak.data.plex
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onEach
+import okhttp3.Call
 import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.MediaServerError
@@ -30,6 +31,7 @@ import tv.stationbreak.core.model.StoredSession
 import tv.stationbreak.data.net.AdapterLog
 import tv.stationbreak.data.net.ClientFactory
 import tv.stationbreak.data.net.HttpClientSource
+import tv.stationbreak.data.net.MediaClientSource
 import tv.stationbreak.data.net.ProbeTimeouts
 import kotlin.time.Instant
 
@@ -44,8 +46,10 @@ import kotlin.time.Instant
 class PlexMediaServer internal constructor(
     private val signInFlow: PlexSignIn,
     private val calls: PlexAuthorizedCall,
-) : MediaServer {
-    private constructor(wiring: PlexWiring) : this(wiring.signIn, wiring.calls)
+    private val mediaCalls: ((() -> Session?) -> Call.Factory)? = null,
+) : MediaServer,
+    MediaClientSource {
+    private constructor(wiring: PlexWiring) : this(wiring.signIn, wiring.calls, wiring.mediaCalls)
 
     constructor(
         source: HttpClientSource,
@@ -54,6 +58,10 @@ class PlexMediaServer internal constructor(
         log: AdapterLog,
         secrets: SecretStore,
     ) : this(wire(source, PlexAuthInterceptor(identity), deviceIds, log, secrets))
+
+    /** The player's media client: its requests carry the session's server token to its own server only. */
+    override fun mediaCallFactory(currentSession: () -> Session?): Call.Factory =
+        checkNotNull(mediaCalls) { "no media client wired" }(currentSession)
 
     private val notYet = ServerResult.Failure(MediaServerError.NotAMediaServer())
 
@@ -271,6 +279,7 @@ class PlexMediaServer internal constructor(
 internal class PlexWiring(
     val signIn: PlexSignIn,
     val calls: PlexAuthorizedCall,
+    val mediaCalls: (() -> Session?) -> Call.Factory,
 )
 
 // The production wiring: plex.tv (PIN, user check) and clients.plex.tv (resources) over one client factory; each
@@ -294,5 +303,6 @@ private fun wire(
             log,
             PlexServerRefresher(tokens, discover),
         )
-    return PlexWiring(PlexSignIn(tv, PlexPinLimits(), log, tokens, discover), calls)
+    val media = { session: () -> Session? -> PlexMediaCallFactory(clients, calls, deviceIds, session) }
+    return PlexWiring(PlexSignIn(tv, PlexPinLimits(), log, tokens, discover), calls, media)
 }
