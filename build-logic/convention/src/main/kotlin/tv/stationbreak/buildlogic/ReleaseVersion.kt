@@ -2,12 +2,12 @@
 package tv.stationbreak.buildlogic
 
 /**
- * A release's version (ADR-0011): `MAJOR.MINOR.PATCH` with MINOR and PATCH 0 to 99 and no leading zeros, optionally
+ * A release's version (ADR-0011): `MAJOR.MINOR.PATCH` with MINOR and PATCH 0 to 999 and no leading zeros, optionally
  * followed by `-alpha.N`, `-beta.N` or `-rc.N` (N 0 to 29). MAJOR may be 0, so a beta can come before 1.0.0. The release
  * workflow's tag check (`.github/workflows/release.yml`) uses the same pattern, and so does `scripts/release-notes.sh`
  * for the tag it is given: change all three together.
  *
- * [code] is the Android versionCode, `(MAJOR * 10000 + MINOR * 100 + PATCH) * 100 + stage`. The stage is 99 for a final
+ * [code] is the Android versionCode, `((MAJOR * 1000 + MINOR) * 1000 + PATCH) * 100 + stage`. The stage is 99 for a final
  * version, `alpha.N` is N, `beta.N` is 30 + N and `rc.N` is 60 + N, so a pre-release always sorts
  * below its final release and above every earlier version: `0.9.0-beta.1` < `0.9.0` < `1.0.0-beta.1` < `1.0.0`. The
  * workflow's code check (`expected_code`) computes the same number: change both together.
@@ -18,7 +18,7 @@ data class ReleaseVersion(
 ) {
     companion object {
         private val PATTERN =
-            Regex("""(0|[1-9][0-9]*)\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)(?:-(alpha|beta|rc)\.(0|[1-9]|[12][0-9]))?""")
+            Regex("""(0|[1-9][0-9]*)\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})(?:-(alpha|beta|rc)\.(0|[1-9]|[12][0-9]))?""")
 
         private const val FINAL_STAGE = 99
         private const val BETA_STAGE = 30
@@ -27,10 +27,13 @@ data class ReleaseVersion(
         /** Android's versionCode limit. */
         private const val MAX_CODE = 2_100_000_000L
 
+        /** The largest MAJOR that can fit [MAX_CODE]: 21.0.0 already gives 2,100,000,099. */
+        private const val MAX_MAJOR = 20L
+
         fun parse(raw: String): ReleaseVersion {
             val match =
                 requireNotNull(PATTERN.matchEntire(raw)) {
-                    "RELEASE_VERSION must be MAJOR.MINOR.PATCH with MINOR and PATCH 0 to 99, optionally followed by " +
+                    "RELEASE_VERSION must be MAJOR.MINOR.PATCH with MINOR and PATCH 0 to 999, optionally followed by " +
                         "-alpha.N, -beta.N or -rc.N (N 0 to 29), not '$raw'"
                 }
             val (major, minor, patch, label, number) = match.destructured
@@ -41,8 +44,11 @@ data class ReleaseVersion(
                     "rc" -> RC_STAGE + number.toInt()
                     else -> FINAL_STAGE
                 }
-            // A huge MAJOR doesn't fit a Long: treat it as over the limit.
-            val core = (major.toLongOrNull() ?: Long.MAX_VALUE / 1_000_000) * 10_000 + minor.toLong() * 100 + patch.toLong()
+            // A MAJOR above 20 is over the limit; refuse it before multiplying, so a huge one cannot wrap a Long.
+            require((major.toLongOrNull() ?: Long.MAX_VALUE) <= MAX_MAJOR) {
+                "RELEASE_VERSION '$raw' gives a versionCode above Android's limit of $MAX_CODE"
+            }
+            val core = major.toLong() * 1_000_000 + minor.toLong() * 1_000 + patch.toLong()
             val code = core * 100 + stage
             require(code <= MAX_CODE) { "RELEASE_VERSION '$raw' gives a versionCode above Android's limit of $MAX_CODE" }
             return ReleaseVersion(raw, code.toInt())
@@ -66,7 +72,7 @@ data class ReleaseVersion(
             require(run in 1 until limit) { "CI_VERSION_CODE must be a whole number from 1 to ${limit - 1}, not '$run'" }
             val next =
                 base?.name?.split('.')?.let { (major, minor, patch) ->
-                    require(patch.toInt() < 99) { "'$baseTag' has no next patch version" }
+                    require(patch.toInt() < 999) { "'$baseTag' has no next patch version" }
                     "$major.$minor.${patch.toInt() + 1}"
                 } ?: "0.0.1"
             return ReleaseVersion("$next-dev+$sha", run)
