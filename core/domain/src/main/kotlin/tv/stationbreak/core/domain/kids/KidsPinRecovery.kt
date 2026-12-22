@@ -48,6 +48,9 @@ sealed interface PinRecovery {
     /** Quick Connect is switched off on the server, so the PIN cannot be reset this way. */
     data object Disabled : PinRecovery
 
+    /** This kind of server (Emby) has no Quick Connect, so the PIN cannot be reset from the TV. */
+    data object Unsupported : PinRecovery
+
     /** The server could not be reached or answered something unexpected. */
     data object Unreachable : PinRecovery
 
@@ -79,7 +82,7 @@ class KidsPinRecovery(
             // administrator (ADR-0036): no request is started, and the reset is not offered.
             // By the signed-in session's own kind, not the selection a later Test on the server screen may have moved.
             if (signedIn.server.kind == ServerKind.Emby || signedIn.server.kind == ServerKind.Plex) {
-                emit(PinRecovery.Disabled)
+                emit(PinRecovery.Unsupported)
                 return@flow
             }
             val steps =

@@ -266,6 +266,7 @@
     <string name="guide_reset_expired">The code ran out. Press OK for a new one.</string>
     <string name="guide_reset_denied">The server refused the code. Press OK for a new one.</string>
     <string name="guide_reset_disabled">Quick Connect is off on the server. An administrator can turn it on in the server\'s dashboard. Then press OK.</string>
+    <string name="guide_reset_unsupported">The PIN can\'t be reset from the TV with this server. You can clear the app\'s data in the TV\'s settings, which also signs out and removes your channels.</string>
     <string name="guide_reset_unreachable">Could not reach the server. Press OK to try again.</string>
     <string name="guide_reset_unavailable">Could not clear the PIN. Nothing changed. Press OK to try again.</string>
     <string name="guide_hint_reset_new_code">New code</string>

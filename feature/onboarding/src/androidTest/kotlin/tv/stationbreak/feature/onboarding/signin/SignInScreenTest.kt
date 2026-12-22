@@ -42,6 +42,7 @@ import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.QuickConnectState
 import tv.stationbreak.core.domain.ResolvedServer
+import tv.stationbreak.core.domain.ServerCapabilities
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.SessionRepository
 import tv.stationbreak.core.model.AccessToken
@@ -174,6 +175,19 @@ class SignInScreenTest {
     }
 
     // Step marker and help
+
+    @Test
+    fun aServerWithoutQuickConnectOffersNoButton_andFocusStaysOnSignIn() {
+        server.fake.capabilities = ServerCapabilities(quickConnect = false)
+        launch()
+        compose.onNodeWithTag(SignInTags.QUICK_CONNECT).assertDoesNotExist()
+
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.onNodeWithTag(SignInTags.SIGN_IN).assertIsFocused()
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.onNodeWithTag(SignInTags.SIGN_IN).assertIsFocused()
+    }
 
     @Test
     fun inTheWelcomeFlowStepTwoIsSpokenAsPartOfTheHeadlineAndIsNotAFocusStop() {

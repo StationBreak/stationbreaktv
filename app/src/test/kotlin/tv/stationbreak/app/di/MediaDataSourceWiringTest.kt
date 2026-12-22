@@ -28,7 +28,7 @@ class MediaDataSourceWiringTest {
     private val identity = ClientIdentity("StationBreak", "TV", "0.0.1")
     private val server = JellyfinMediaServer(OkHttpClient(), identity, DeviceIdProvider { "d" }, AdapterLog.NONE)
 
-    // No Emby or Plex adapters, as in the matrix and profile builds.
+    // No Emby or Plex adapters, as in the matrix build.
     private val noEmby = Optional.empty<EmbyAdapters>()
     private val noPlex = Optional.empty<PlexAdapters>()
 
