@@ -48,7 +48,7 @@ sealed interface PinRecovery {
     /** Quick Connect is switched off on the server, so the PIN cannot be reset this way. */
     data object Disabled : PinRecovery
 
-    /** This kind of server (Emby) has no Quick Connect, so the PIN cannot be reset from the TV. */
+    /** This kind of server (Emby, Plex) has no Quick Connect for an administrator: no PIN reset from the TV. */
     data object Unsupported : PinRecovery
 
     /** The server could not be reached or answered something unexpected. */
