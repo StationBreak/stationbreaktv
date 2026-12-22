@@ -128,7 +128,9 @@ jobs:
         run: bash .github/scripts/review-verdict.test.sh
 
       - name: Test the pre-push hook
-        run: bash scripts/pre-push-hook.test.sh
+        run: |
+          bash scripts/pre-push-hook.test.sh
+          bash scripts/pre-push-check.test.sh
 
       # Which PRs also build the release variants (the `release` output above).
       - name: Test the release-scope classifier

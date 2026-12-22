@@ -195,7 +195,7 @@ After it succeeds, `GET /repos/StationBreak/stationbreaktv/rules/branches/main` 
 
 ## Amendment (2026-12-22): `review-verdict` is a required check
 
-`review-verdict` joins the required status checks on `main`. It is a commit status, not a CI job: `.github/workflows/review-verdict.yml` sets it on a pull request's head from the review comment that `CLAUDE.md` asks for. It is pending with no review, success on `VERDICT: OK` or `CONCERN`, and failure on `BLOCK`. A verdict line it cannot read keeps it pending. A Renovate pull request holding only Renovate's signed commits needs no review.
+`review-verdict` joins the required status checks on `main`. It is a commit status, not a CI job: `.github/workflows/review-verdict.yml` sets it on a pull request's head from the review comment that `CLAUDE.md` asks for. It is pending with no review, success on `VERDICT: OK` or `CONCERN`, and failure on `BLOCK`. A verdict line it cannot read keeps it pending. A Renovate pull request holding only Renovate's signed commits needs no review. The status is posted with the Actions token, so anyone who can push a branch to this repository could forge it with a workflow of their own: it guards against forgetting a review, not against someone with write access. A separate GitHub App identity would close that.
 
 Why: the independent review is now enforced at merge. The local record that the pre-push hook used to require is gone; the hook keeps only its checks on the pushed code.
 

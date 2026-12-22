@@ -37,6 +37,8 @@ CI is metered, so iterate locally and let CI run once.
   a missing tool fails its step with an install hint. Add `--emulator` to also run the instrumented tests on a local
   API 25 emulator (it tells you the `sdkmanager` command if the SDK lacks one), and `--contract` to also run the
   [container contract tests](#container-contract-tests) against each Jellyfin version in the matrix.
+- To scan for secrets and check the changed modules on each push, switch on the pre-push hook once per clone:
+  `git config core.hooksPath .githooks`. Without it only CI scans.
 - Open the pull request as a draft. CI doesn't run on drafts.
 - When preflight passes, mark the pull request ready for review. That runs CI once.
 - Batch review fixes into one push. Every push to a ready pull request runs CI again.
