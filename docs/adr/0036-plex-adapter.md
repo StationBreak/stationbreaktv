@@ -133,7 +133,7 @@ final position, which stores the resume point and `lastViewedAt`. `markPlayed` i
 server (#1505) but is not in the docs. `userData` reads `viewOffset`, `viewCount` and
 `lastViewedAt` from the item. Plex marks an item watched itself near the end; we do not scrobble on top of it.
 
-**9. Off by default.** `BuildConfig.PLEX_ENABLED`, off, behind `-Pstationbreak.plex=true`, debug only, and stripped from
+**9. Off by default.** `BuildConfig.PLEX_ENABLED`, off, behind `-Pstationbreak.plex=true`, debug and benchmark only (the benchmark APK is for testing on a device; CI passes the property to it), and stripped from
 `amazonRelease` and `githubRelease`. Emby ships since #1580, so the small dex reader of ADR-0036 (Emby dex scan) is kept for Plex alone
 (`PlexDexScan`, `VerifyNoPlexInDex`, run after `assemble`, `bundle` and `package` of each release variant, #1504). Plex goes to `main` behind
 the switch; the owner turns it on after it passes against the owner's Plex server.

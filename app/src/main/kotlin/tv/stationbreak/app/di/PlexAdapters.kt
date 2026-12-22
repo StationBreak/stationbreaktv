@@ -10,10 +10,11 @@ import tv.stationbreak.data.net.MediaClientSource
 
 /**
  * The Plex adapter (#1492) as the graph sees it: a `MediaServer` and the player's media client, nothing of
- * `:data:plex`. As with [EmbyAdapters], only the debug build has an implementation (`src/debug`, with `:data:plex`
- * as a `debugImplementation`), so a release build holds no Plex class and the dex scan (#1504) has nothing to
- * find. The graph asks for an `Optional<PlexAdapters>` and reads it only when `BuildConfig.PLEX_ENABLED` is on,
- * which only a debug build can be.
+ * `:data:plex`. As with [EmbyAdapters], only the debug and benchmark builds have an implementation
+ * (`src/plexAdapters`, with `:data:plex` as a `debugImplementation` and a `benchmarkImplementation`), so a release
+ * build holds no Plex class and the dex scan (#1504) has nothing to find. The graph asks for an
+ * `Optional<PlexAdapters>` and reads it only when `BuildConfig.PLEX_ENABLED` is on, which only a debug or benchmark
+ * build can be.
  */
 internal interface PlexAdapters {
     fun server(): MediaServer

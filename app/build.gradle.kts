@@ -80,7 +80,7 @@ val crashReportUrl: String =
 // release builds. `-Pstationbreak.emby=false` is the off switch for a build that must go without it.
 val embyEnabled: Boolean = providers.gradleProperty("stationbreak.emby").map { it.toBoolean() }.getOrElse(true)
 
-// The Plex (#1492) flag: `-Pstationbreak.plex=true`, off by default and ignored by every build but debug, so no artifact that ships carries it (#1504).
+// The Plex (#1492) flag: `-Pstationbreak.plex=true`, off by default and ignored by every build but debug and benchmark, so no artifact that ships carries it (#1504).
 val plexEnabled: Boolean = providers.gradleProperty("stationbreak.plex").map { it.toBoolean() }.getOrElse(false)
 
 // The build types the Baseline Profile plugin generates (#416): (nonMinified, benchmark) x (release, benchmark).
@@ -138,7 +138,7 @@ androidComponents {
             BuildConfigField(
                 "boolean",
                 PlexFlagPolicy.enabled(variant.buildType, plexEnabled),
-                "Plex (#1492): -Pstationbreak.plex=true, debug builds only",
+                "Plex (#1492): -Pstationbreak.plex=true, debug and benchmark builds only",
             ),
         )
         // Fail closed on the application ID (#416). The Baseline Profile plugin adds a nonMinified* and a benchmark* build
@@ -366,6 +366,9 @@ android {
         getByName("debug").kotlin.directories.add("src/embyAdapters/kotlin")
         getByName("benchmark").kotlin.directories.add("src/embyAdapters/kotlin")
         getByName("release").kotlin.directories.add("src/embyAdapters/kotlin")
+        // The Plex factory and its binding (#1492): only where :data:plex is on the classpath (debug and benchmark).
+        getByName("debug").kotlin.directories.add("src/plexAdapters/kotlin")
+        getByName("benchmark").kotlin.directories.add("src/plexAdapters/kotlin")
         // The matrix build type reads the benchmark sources: the same test activities, no copy (#1454).
         getByName("matrix").apply {
             kotlin.directories.addAll(listOf("src/nonRelease/kotlin", "src/benchmark/kotlin"))
@@ -400,9 +403,10 @@ dependencies {
     debugImplementation(project(":data:emby"))
     "benchmarkImplementation"(project(":data:emby"))
     releaseImplementation(project(":data:emby"))
-    // The Plex adapter (#1492): in the debug build only, registered when the default-off stationbreak.plex flag is on. No other build type
+    // The Plex adapter (#1492): in the debug and benchmark builds only, registered when the default-off stationbreak.plex flag is on. No other build type
     // has it on its classpath, so a release dex holds no Plex class (#1504).
     debugImplementation(project(":data:plex"))
+    "benchmarkImplementation"(project(":data:plex"))
     // The TLS pinning (PinnedHttpClients, PinRegistry, SystemTrust), bound in di/MediaServerModule.
     implementation(project(":data:net"))
     // The Keystore-backed SecretStore, bound in di/MediaServerModule. Nothing else imports it.

@@ -480,14 +480,17 @@ jobs:
           echo "CI_SHORT_SHA=$CI_SHORT_SHA" >> "$GITHUB_ENV"
           echo "CI_BASE_TAG=$CI_BASE_TAG" >> "$GITHUB_ENV"
           tasks=(assembleGithubDebug)
+          props=()
           # Only an explicit false narrows it; an empty output runs everything.
           if [ "$RELEASE" != false ]; then
             tasks+=(assembleAmazonRelease assembleGithubRelease)
           fi
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
             tasks+=(assembleGithubBenchmark assembleGithubMatrix)
+            # The benchmark APK carries the off-by-default Plex adapter, switched on for testing on a device (ADR-0036).
+            props+=(-Pstationbreak.plex=true)
           fi
-          ./gradlew "${tasks[@]}" --continue
+          ./gradlew "${tasks[@]}" "${props[@]}" --continue
 
       # After the Gradle step, on main, as in `verify`.
       - name: Stop Gradle
