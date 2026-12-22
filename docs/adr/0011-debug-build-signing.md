@@ -183,3 +183,14 @@ Closes the "pending S4.1.1" note in item 2 (#98, #276). The workflow is `.github
 The version rises with every merge to `main`, so PATCH would pass 99 within weeks. MINOR and PATCH now run 0 to 999 and the
 versionCode is `((MAJOR * 1000 + MINOR) * 1000 + PATCH) * 100 + stage`, which keeps MAJOR 20 or below under Android's limit. Every
 code is at or above the old formula's code for the same version, so Amazon accepts it after earlier uploads.
+
+## Amendment, 2026-12-22: a release on every merge, signed on request
+
+This replaces the trigger and the outputs of the 2026-11-14 amendment. `semantic-release.yml` tags `vX.Y.Z` and
+publishes a GitHub release with notes on every merge to `main`, using a GitHub App that is a bypass actor of the `v*`
+tag ruleset. `release.yml` no longer starts on a pushed tag, because that would ask for the owner's approval after every
+merge: it is started by hand on a tag (`workflow_dispatch`, which a fork can't use) and refuses a branch. It adds the
+signed APKs, `SHA256SUMS` and fingerprints to the tag's release, or creates a draft for a tag without one. A release
+without APKs is not counted in the versionCode check. The other checks and the owner's settings stand: the `release`
+environment still needs the owner's approval and is still limited to tags `v*`. The App can now create `v*` tags, so
+the tag ruleset is no longer what protects the key; that approval is.
