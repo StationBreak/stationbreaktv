@@ -13,7 +13,8 @@ Install StationBreak on Fire TV from the [Amazon Appstore listing](https://www.a
 usual way.
 
 If you prefer to install by hand, StationBreak 1.0 is also on the
-[GitHub releases page](https://github.com/StationBreak/stationbreaktv/releases). Each release there lists the SHA-256 of
+[GitHub releases page](https://github.com/StationBreak/stationbreaktv/releases). Most releases there are notes only. One
+with APK files lists the SHA-256 of
 each APK and the fingerprint of the certificate it is signed with. Check both before installing an APK by hand.
 
 A copy from an app store and a copy installed by hand can be signed with different keys. Then Android won't install one

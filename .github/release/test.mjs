@@ -18,6 +18,7 @@ assert.equal(await release('fix: a'), 'patch');
 assert.equal(await release('docs: a/b.md (#1)'), 'patch');
 assert.equal(await release('chore(deps): update x/y to v2'), 'patch');
 assert.equal(await release('not a conventional subject'), 'patch');
+assert.equal(await release('chore: tidy scripts/.env.example'), 'patch');
 assert.equal(await release('fix: a', 'feat(ui): b', 'docs: c'), 'minor');
 assert.equal(await release('feat!: a'), 'major');
 assert.equal(await release('refactor(core)!: a'), 'major');

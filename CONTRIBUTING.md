@@ -291,7 +291,7 @@ Owner only. Releases are built and signed by CI from a tag ([ADR-0011](docs/adr/
 **Required before the first tag.** The release workflow runs from the tagged commit, so its own checks can't protect
 it from a tag pushed by someone else. These repository settings are the real gate:
 
-- a tag ruleset for `v*` that only the owner can create, update or delete;
+- a tag ruleset for `v*` that only the owner and the release App can create, update or delete;
 - a deployment policy on the environment `release` limited to tags `v*`, with the owner as required reviewer;
 - the four secrets (`RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`,
   `RELEASE_KEY_PASSWORD`) as **environment** secrets of `release`, never repository secrets;
@@ -299,13 +299,12 @@ it from a tag pushed by someone else. These repository settings are the real gat
   `keytool -list -v -keystore <keystore> -alias <alias> | sed -n 's/^[[:space:]]*SHA256: //p'` (the hex digest only; colons are
   allowed).
 
-Then:
-
 Every merge to `main` is a release: `.github/workflows/semantic-release.yml` runs semantic-release, which tags
 `vMAJOR.MINOR.PATCH` and publishes a GitHub release with notes. From the Conventional Commits since the previous tag, a
 breaking change (`!` or a `BREAKING CHANGE:` footer) bumps MAJOR, a `feat` bumps MINOR, anything else bumps PATCH
 (`.releaserc.json`). It needs a GitHub App that can create `v*` tags (variable `VERSION_BOT_APP_ID`, secret
-`VERSION_BOT_PRIVATE_KEY`); until then it does nothing. Such a release has no APKs.
+`VERSION_BOT_PRIVATE_KEY` of the environment `semantic-release`, limited to `main`; no bypass on the `main` ruleset);
+until then it does nothing. Such a release has no APKs.
 
 To ship signed APKs:
 

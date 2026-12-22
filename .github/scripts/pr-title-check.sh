@@ -3,7 +3,7 @@
 #
 # Fails unless a pull request title is a Conventional Commit: `type(scope)!: summary`, with a type from the list below
 # and an optional scope and `!`. The squash-merge commit takes the title (or, for a one-commit PR, that commit's
-# subject), and the version bump on main reads its type, so the type must be real.
+# subject), and semantic-release reads its type on main, so the type must be real.
 #
 # Usage: PR_TITLE='feat(guide): ...' bash pr-title-check.sh
 set -euo pipefail

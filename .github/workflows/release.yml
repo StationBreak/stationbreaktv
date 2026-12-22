@@ -11,7 +11,7 @@ name: Release
 # that the owner publishes by hand. Nothing goes to a store.
 #
 # REQUIRED repository settings (ADR-0011): this workflow runs from the tagged commit, so its own on-main check is not a
-# gate by itself. The real gates are a tag ruleset for `v*` that only the owner can create, update or delete, a
+# gate by itself. The real gates are a tag ruleset for `v*` that only the owner and the release App can create, update or delete, a
 # deployment policy on the `release` environment limited to tags `v*`, and the four RELEASE_* secrets (plus the
 # RELEASE_CERT_SHA256 variable) kept as ENVIRONMENT secrets of `release`, never repository secrets.
 on:
@@ -60,23 +60,23 @@ jobs:
           fi
           echo "version=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
 
-      # Fails before anything is built if this tag's release already has files. This job only has `contents: read`, and
+      # Fails before anything is built if this tag's release already has a SHA256SUMS, which `publish` uploads last. This job only has `contents: read`, and
       # GitHub shows draft releases only to a token with write access, so a draft is not seen here: `publish`, which has
       # write access, still refuses to add to one (`gh release upload` fails on a file that is there).
-      - name: Check the tag has no signed files yet
+      - name: Check the tag is not already released with APKs
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          found="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" | jq -r --arg tag "$TAG" '.[] | select(.tag_name == $tag and (.assets | length) > 0) | .html_url')"
+          found="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" | jq -r --arg tag "$TAG" '.[] | select(.tag_name == $tag and any(.assets[]; .name == "SHA256SUMS")) | .html_url')"
           if [ -n "$found" ]; then
-            echo "::error::the release for $TAG already has files: $found"
+            echo "::error::the release for $TAG already has its APKs: $found"
             exit 1
           fi
 
       # Amazon and Android reject an APK whose versionCode is not above the installed one, so a tag must out-rank every
-      # published (non-draft) release that carries an APK, pre-releases included: v1.0.0-rc.1 after v1.0.0 would build and then be refused.
+      # published (non-draft) release with a complete set of APKs (it has SHA256SUMS), pre-releases included: v1.0.0-rc.1 after v1.0.0 would build and then be refused.
       # MINOR and PATCH above 999 are already refused by the tag check. The code is the same formula as `expected_code`
       # in `sign` and ReleaseVersion in build-logic: change all three together.
       - name: Check the versionCode is above the last release
@@ -95,7 +95,7 @@ jobs:
           }
           new_code="$(code "$TAG")"
           # Captured first: a failed API call aborts here (pipefail + set -e) instead of leaving no releases to compare.
-          tags="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" | jq -r '.[] | select(.draft == false and any(.assets[]; .name | endswith(".apk"))) | .tag_name')"
+          tags="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" | jq -r '.[] | select(.draft == false and any(.assets[]; .name == "SHA256SUMS")) | .tag_name')"
           best=0
           best_tag=none
           while read -r tag; do
@@ -523,7 +523,7 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/out"
-          files=("stationbreak-github-v$VERSION.apk" "stationbreak-amazon-v$VERSION.apk" "$RUNNER_TEMP/SHA256SUMS")
+          apks=("stationbreak-github-v$VERSION.apk" "stationbreak-amazon-v$VERSION.apk")
           existing="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" | jq -r --arg tag "$TAG" '.[] | select(.tag_name == $tag) | .id')"
           {
             echo "## Signed APKs"
@@ -546,7 +546,9 @@ jobs:
             { echo; cat "$RUNNER_TEMP/signed.md"; } >> "$RUNNER_TEMP/notes.md"
             # Once more, right before the files go up.
             bash -eo pipefail "$RUNNER_TEMP/check-tag.sh"
-            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" "${files[@]}"
+            # --clobber: a re-run after a partial upload replaces what is there. SHA256SUMS goes last and marks it complete.
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "${apks[@]}"
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "$RUNNER_TEMP/SHA256SUMS"
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/notes.md"
             exit 0
           fi
@@ -574,4 +576,4 @@ jobs:
           prerelease=()
           if [[ "$VERSION" == *-* ]]; then prerelease=(--prerelease); fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft "${prerelease[@]}" --verify-tag --title "$TAG" \
-            --notes-file "$RUNNER_TEMP/notes.md" "${files[@]}"
+            --notes-file "$RUNNER_TEMP/notes.md" "${apks[@]}" "$RUNNER_TEMP/SHA256SUMS"

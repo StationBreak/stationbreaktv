@@ -75,7 +75,7 @@ jobs:
             if ! grep -qE '^(app/|core/|data/|feature/|build-logic/|gradle/|gradle\.properties$|settings\.gradle\.kts$|.*\.gradle\.kts$|\.github/workflows/ci\.yml$)' <<<"$files"; then
               emulator=false
             fi
-            if ! grep -qE '^(gradle/|gradle\.properties$|settings\.gradle\.kts$|.*\.gradle\.kts$|build-logic/)' <<<"$files"; then
+            if ! grep -qE '^(gradle/|gradle\.properties$|settings\.gradle\.kts$|.*\.gradle\.kts$|build-logic/|\.github/release/package)' <<<"$files"; then
               deps=false
             fi
             # The patch feeds the script's content rule. If it can't be read, run the release build, as for an
