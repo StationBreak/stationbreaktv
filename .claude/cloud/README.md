@@ -12,7 +12,12 @@ The prompts of the routines that run in this environment are [pr-review.md](pr-r
    - `release-assets.githubusercontent.com` (the host GitHub release downloads redirect to, for gitleaks and the fallback JDK)
 
    `github.com`, `maven.google.com`, `services.gradle.org` and `plugins.gradle.org` were on the default allowlist when this was written (checked 2026-12-03). If a download is blocked, add the host it names.
-3. Attach two repos: stationbreaktv, and the private memory repo as the second repo. With more than one repo a session loads no repo `.claude/settings.json` hooks, which is why the toolchain is installed here and not in a SessionStart hook.
+3. Attach repos by the kind of session:
+   - Build sessions: stationbreaktv, and the private memory repo as the second repo.
+   - `pr-review`: StationBreak/stationbreaktv, StationBreak/StationBreak-VegaOS and StationBreak/StationBreak-Roku only. Never the private repo.
+   - `daily-digest`: stationbreaktv only.
+
+   With more than one repo a session loads no repo `.claude/settings.json` hooks, which is why the toolchain is installed here and not in a SessionStart hook.
 4. Add `JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64` and `ANDROID_HOME=/opt/android-sdk` under **Environment variables** too (the image's default JDK may already be 21, but set it so the path is certain). Put no tokens or secrets in the script or the variables; GitHub access goes through the cloud GitHub proxy.
 
 ## Pins and where they come from

@@ -116,7 +116,7 @@ for you:
 
 All checks run in GitHub Actions on every pull request that is ready for review (not on drafts). Here's what each one does and how to fix a failure.
 
-A repository ruleset on `main` is what stops the merge. The job ids it requires, and the two an admin still has to add (`sign-debug` and `osv-scanner-result`), are in [ADR-0012](docs/adr/0012-ci-gates-advisory-until-flip.md) (amended 2026-11-06). A job that this workflow skips reports its id, and the ruleset treats that skip as a success. A workflow that never starts leaves the check pending and blocks the merge, which is why the Jellyfin contract workflow is not one of those ids.
+A repository ruleset on `main` is what stops the merge. The job ids it requires, and the ones an admin still has to add (`sign-debug`, `osv-scanner-result` and the `review-verdict` status), are in [ADR-0012](docs/adr/0012-ci-gates-advisory-until-flip.md) (amended 2026-12-22). A job that this workflow skips reports its id, and the ruleset treats that skip as a success. A workflow that never starts leaves the check pending and blocks the merge, which is why the Jellyfin contract workflow is not one of those ids.
 
 | Check | What it checks | How to fix a failure |
 | --- | --- | --- |

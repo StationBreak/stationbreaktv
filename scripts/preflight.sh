@@ -115,6 +115,7 @@ script_tests() {
   bash .github/scripts/release-scope.test.sh
   bash scripts/guard-tree.test.sh
   bash scripts/pre-push-check.test.sh
+  bash scripts/pre-push-hook.test.sh
   bash scripts/gitleaks-scanned.test.sh
   bash scripts/run-bounded.test.sh
   bash scripts/install-watchdog.test.sh

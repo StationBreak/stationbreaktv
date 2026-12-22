@@ -192,3 +192,13 @@ EOF
 ```
 
 After it succeeds, `GET /repos/StationBreak/stationbreaktv/rules/branches/main` lists those six contexts and still no bypass. This amendment's "Contexts to add" section is then historical: they are required.
+
+## Amendment (2026-12-22): `review-verdict` is a required check
+
+`review-verdict` joins the required status checks on `main`. It is a commit status, not a CI job: `.github/workflows/review-verdict.yml` sets it on a pull request's head from the review comment that `CLAUDE.md` asks for. It is pending with no review, success on `VERDICT: OK` or `CONCERN`, and failure on `BLOCK`.
+
+Why: the independent review is now enforced at merge. The local record that the pre-push hook used to require is gone; the hook keeps only its checks on the pushed code.
+
+The owner overrides a `BLOCK` by merging as administrator. Read on 2026-12-22, ruleset `25361384` has an always-on bypass for the administrator role, which replaces the empty bypass list of the 2026-11-06 amendment, and requires `checks`, `verify`, `assemble`, `emulator` and `pr-title`.
+
+An admin adds `review-verdict` (integration id `15368`) after the workflow is on `main`, under Settings → Rules → Rulesets → `main`. Do not apply the 2026-11-06 request body as it stands: it would drop `pr-title`, `review-verdict` and the bypass. A pull request already open then gets its status from a new review comment or a manual run of the workflow.
