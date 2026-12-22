@@ -36,7 +36,7 @@ Libraries**. **Settings → Update library** reads the libraries again straight 
 
 Channels are built from the metadata your server keeps for every title: genres, ratings, studios, tags and the like. The
 better your library's metadata, the better the channels. Library names and folder layout don't matter. If you made
-collections in Jellyfin, the built-in channels can use them: turn on **Use my collections** in **Channels**.
+collections on your server, the built-in channels can use them: turn on **Use my collections** in **Channels**.
 
 **Anime and age ratings.** Kids channels (numbers 34 to 66), **Little Spirits** (family anime, including Studio Ghibli) among them, only
 air titles that carry an age rating, and a title with no rating counts as adult. The AniList and AniDB plugins don't

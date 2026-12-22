@@ -247,7 +247,7 @@ private fun Form(
                 Modifier
                     .focusProperties {
                         up = focus.password
-                        right = if (state.quickConnect) focus.quickConnect else FocusRequester.Default
+                        right = if (state.quickConnect) focus.quickConnect else FocusRequester.Cancel
                     }.focusRequester(focus.signIn)
                     .testTag(SignInTags.SIGN_IN),
         )
