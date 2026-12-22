@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 #
-# Tests scripts/pre-push-check: which Gradle tasks a change maps to (pre_push_check_tasks), without running Gradle.
+# Tests scripts/pre-push-check: which Gradle tasks a change maps to (pre_push_check_tasks) and that the secret scan gates
+# the run, without running Gradle or gitleaks.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -77,5 +78,29 @@ if [ "$(wc -l <<<"$out")" -eq 1 ] \
   && [[ "$out" == *"$app_github"* ]] \
   && [[ "$out" == *":core:model:jvmTest :core:model:detekt"* ]]; then rc=0; else echo "  got: $out"; fi
 check "tasks_for_two_modules_one_invocation" "$rc"
+
+git reset -q --hard base
+rc=1
+out="$(pre_push_check_tasks 4b825dc642cb6eb9a060e54bf8d69288fbee4904 HEAD)"
+if [[ "$out" == *":core:ui:testDebugUnitTest"* ]]; then rc=0; else echo "  got: $out"; fi
+check empty_tree_base_lists_every_module "$rc"
+
+rc=0
+if pre_push_check_tasks no-such-rev HEAD >/dev/null 2>&1; then rc=1; fi
+check failing_diff_fails "$rc"
+
+# The whole script on a docs-only change, with a stub scan that records its arguments and exits with SCAN_EXIT.
+mkdir scripts
+cp "$here/pre-push-check" scripts/
+printf '#!/bin/sh\necho "$*" >"%s"\nexit "$SCAN_EXIT"\n' "$work/scan.args" >scripts/gitleaks-range.sh
+chmod +x scripts/gitleaks-range.sh
+echo changed >>docs/F.md
+git commit -q -am docs
+rc=1
+if SCAN_EXIT=0 bash scripts/pre-push-check base HEAD >/dev/null && [ "$(cat "$work/scan.args")" = "base HEAD" ]; then rc=0; fi
+check scan_gets_base_and_tip "$rc"
+rc=0
+if SCAN_EXIT=1 bash scripts/pre-push-check base HEAD >/dev/null; then rc=1; fi
+check failing_scan_fails_the_check "$rc"
 
 if [ "$failures" -ne 0 ]; then echo "$failures check(s) failed"; exit 1; fi

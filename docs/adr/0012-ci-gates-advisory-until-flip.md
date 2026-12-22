@@ -1,6 +1,6 @@
 # ADR-0012: CI gates on a private Free repo are advisory until the visibility flip
 
-- **Status:** Accepted, amended 2026-11-06
+- **Status:** Accepted, amended 2026-11-06 and 2026-12-22
 - **Date:** 2026-10-12
 - **Decided by:** the owner, with a security ruling from Angua (Security)
 - **Revisit:** done 2026-11-06. The repository is public. The amendment below is the current rule. The original revisit was [#156](https://github.com/StationBreak/stationbreaktv/issues/156).
@@ -195,7 +195,7 @@ After it succeeds, `GET /repos/StationBreak/stationbreaktv/rules/branches/main` 
 
 ## Amendment (2026-12-22): `review-verdict` is a required check
 
-`review-verdict` joins the required status checks on `main`. It is a commit status, not a CI job: `.github/workflows/review-verdict.yml` sets it on a pull request's head from the review comment that `CLAUDE.md` asks for. It is pending with no review, success on `VERDICT: OK` or `CONCERN`, and failure on `BLOCK`.
+`review-verdict` joins the required status checks on `main`. It is a commit status, not a CI job: `.github/workflows/review-verdict.yml` sets it on a pull request's head from the review comment that `CLAUDE.md` asks for. It is pending with no review, success on `VERDICT: OK` or `CONCERN`, and failure on `BLOCK`. A verdict line it cannot read keeps it pending. A Renovate pull request holding only Renovate's signed commits needs no review.
 
 Why: the independent review is now enforced at merge. The local record that the pre-push hook used to require is gone; the hook keeps only its checks on the pushed code.
 

@@ -11,8 +11,11 @@
 # Prints the Gradle tasks for steps 2 and 3 on one line, or nothing for a change that needs no Gradle.
 pre_push_check_tasks() { # <base> <tip>
   local base="$1" tip="$2" files path dir module plugins build_wide=false amazon=false benchmark=false
-  # Three dots: the branch's own changes. --no-renames lists a moved file's old path too, so its old module is checked.
-  files="$(git -c core.quotePath=false diff --name-only --no-renames "$base...$tip")"
+  # Three dots: the branch's own changes. The empty tree is not a commit, so it takes the two-argument form.
+  local range=("$base...$tip")
+  [ "$base" != 4b825dc642cb6eb9a060e54bf8d69288fbee4904 ] || range=("$base" "$tip")
+  # --no-renames lists a moved file's old path too, so its old module is checked.
+  files="$(git -c core.quotePath=false diff --name-only --no-renames "${range[@]}")" || return 1
   local modules=()
   while IFS= read -r path; do
     [ -n "$path" ] || continue
@@ -64,7 +67,7 @@ pre_push_check_main() { # <base> <tip>
   local base="${1:?usage: pre-push-check <base> <tip>}" tip="${2:?usage: pre-push-check <base> <tip>}" tasks
   cd "$(git rev-parse --show-toplevel)"
   scripts/gitleaks-range.sh "$base" "$tip"
-  tasks="$(pre_push_check_tasks "$base" "$tip")"
+  tasks="$(pre_push_check_tasks "$base" "$tip")" || return 1
   if [ -z "$tasks" ]; then
     echo "pre-push-check: no module or build change, Gradle skipped"
     return 0
