@@ -44,12 +44,12 @@ jobs:
         env:
           TAG: ${{ github.ref_name }}
         run: |
-          # MAJOR 0 or more, MINOR and PATCH 0 to 99, no leading zeros, optionally -alpha.N, -beta.N or -rc.N (N 0 to 29). The
-          # versionCode is (MAJOR*10000 + MINOR*100 + PATCH)*100 + a stage (see expected_code below), so a pre-release
+          # MAJOR 0 or more, MINOR and PATCH 0 to 999, no leading zeros, optionally -alpha.N, -beta.N or -rc.N (N 0 to 29). The
+          # versionCode is ((MAJOR*1000 + MINOR)*1000 + PATCH)*100 + a stage (see expected_code below), so a pre-release
           # sorts below its final release. The same pattern is ReleaseVersion's in build-logic, and release-notes.sh
           # checks its tag argument with it too: change all three together.
-          if ! [[ "$TAG" =~ ^v((0|[1-9][0-9]*)\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)(-(alpha|beta|rc)\.(0|[1-9]|[12][0-9]))?)$ ]]; then
-            echo "::error::tag '$TAG' is not vMAJOR.MINOR.PATCH, optionally with -alpha.N, -beta.N or -rc.N (MINOR and PATCH 0 to 99, N 0 to 29)"
+          if ! [[ "$TAG" =~ ^v((0|[1-9][0-9]*)\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})(-(alpha|beta|rc)\.(0|[1-9]|[12][0-9]))?)$ ]]; then
+            echo "::error::tag '$TAG' is not vMAJOR.MINOR.PATCH, optionally with -alpha.N, -beta.N or -rc.N (MINOR and PATCH 0 to 999, N 0 to 29)"
             exit 1
           fi
           echo "version=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
@@ -71,7 +71,7 @@ jobs:
 
       # Amazon and Android reject an APK whose versionCode is not above the installed one, so a tag must out-rank every
       # published (non-draft) release, pre-releases included: v1.0.0-rc.1 after v1.0.0 would build and then be refused.
-      # MINOR and PATCH above 99 are already refused by the tag check. The code is the same formula as `expected_code`
+      # MINOR and PATCH above 999 are already refused by the tag check. The code is the same formula as `expected_code`
       # in `sign` and ReleaseVersion in build-logic: change all three together.
       - name: Check the versionCode is above the last release
         env:
@@ -85,7 +85,7 @@ jobs:
             [ "${BASH_REMATCH[5]}" = alpha ] && stage=$((BASH_REMATCH[6]))
             [ "${BASH_REMATCH[5]}" = beta ] && stage=$((30 + BASH_REMATCH[6]))
             [ "${BASH_REMATCH[5]}" = rc ] && stage=$((60 + BASH_REMATCH[6]))
-            echo $(((BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3]) * 100 + stage))
+            echo $((((BASH_REMATCH[1] * 1000 + BASH_REMATCH[2]) * 1000 + BASH_REMATCH[3]) * 100 + stage))
           }
           new_code="$(code "$TAG")"
           # Captured first: a failed API call aborts here (pipefail + set -e) instead of leaving no releases to compare.
@@ -321,7 +321,7 @@ jobs:
           if [ "${BASH_REMATCH[5]}" = alpha ]; then stage=$((BASH_REMATCH[6])); fi
           if [ "${BASH_REMATCH[5]}" = beta ]; then stage=$((30 + BASH_REMATCH[6])); fi
           if [ "${BASH_REMATCH[5]}" = rc ]; then stage=$((60 + BASH_REMATCH[6])); fi
-          expected_code=$(((BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3]) * 100 + stage))
+          expected_code=$((((BASH_REMATCH[1] * 1000 + BASH_REMATCH[2]) * 1000 + BASH_REMATCH[3]) * 100 + stage))
           # As apksigner prints digests: lower-case hex, no colons.
           release_cert="$(tr -d ': ' <<<"$RELEASE_CERT_SHA256" | tr '[:upper:]' '[:lower:]')"
           if ! [[ "$release_cert" =~ ^[0-9a-f]{64}$ ]]; then
