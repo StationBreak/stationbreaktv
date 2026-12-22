@@ -15,7 +15,7 @@ The prompts of the routines that run in this environment are [pr-review.md](pr-r
 3. Attach repos by the kind of session:
    - Build sessions: stationbreaktv, and the private memory repo as the second repo.
    - `pr-review`: StationBreak/stationbreaktv, StationBreak/StationBreak-VegaOS and StationBreak/StationBreak-Roku only. Never the private repo.
-   - `daily-digest`: stationbreaktv only.
+   - `daily-digest`: the same three product repos only. Never the private repo.
 
    With more than one repo a session loads no repo `.claude/settings.json` hooks, which is why the toolchain is installed here and not in a SessionStart hook.
 4. Add `JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64` and `ANDROID_HOME=/opt/android-sdk` under **Environment variables** too (the image's default JDK may already be 21, but set it so the path is certain). Put no tokens or secrets in the script or the variables; GitHub access goes through the cloud GitHub proxy.
