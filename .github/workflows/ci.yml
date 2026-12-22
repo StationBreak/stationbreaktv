@@ -145,6 +145,8 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund --prefix .github/release
           npm test --prefix .github/release
+          # The guards read every file in the checkout, so the installed packages go again.
+          rm -rf .github/release/node_modules
 
       # The packaged channel marks check that `assemble` runs on every APK it inspects (#748).
       - name: Test the APK channel marks check

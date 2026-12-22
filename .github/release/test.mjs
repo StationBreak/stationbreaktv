@@ -25,5 +25,6 @@ assert.equal(await release('feat!: a'), 'major');
 assert.equal(await release('refactor(core)!: a'), 'major');
 assert.equal(await release('fix: a\n\nBREAKING CHANGE: b'), 'major');
 assert.equal(await release('fix: a\n\nbreaking change in prose'), 'patch');
+assert.equal(await release('fix: a\n\nBREAKING-CHANGE:\nb'), 'major');
 assert.equal(await release(), null);
 console.log('release rules: ok');
