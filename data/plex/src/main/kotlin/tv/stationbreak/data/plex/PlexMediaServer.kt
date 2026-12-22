@@ -36,11 +36,10 @@ import tv.stationbreak.data.net.ProbeTimeouts
 import kotlin.time.Instant
 
 /**
- * The Plex adapter, filled in step by step. Filled in (#1494, #1542): the plex.tv PIN link as `quickConnect` (which
- * ends in the account's first reachable server), `resume`, `signIn` (not supported) and `revoke` (reports not
- * revoked: no server call yet), the reads, and `playbackInfo` / `stopEncoding` (#1500). Every other call still
- * fails with [MediaServerError.NotAMediaServer] and touches no network. It is registered only when the default-off
- * `stationbreak.plex` flag is on, so no user can reach it.
+ * The Plex adapter. The plex.tv PIN link is `quickConnect` (it ends in the chosen server), `signIn` is not supported,
+ * `revoke` reports not revoked (no server call), and the reads, `playbackInfo` and `stopEncoding` go to the chosen
+ * server. `discover`, `connect` and `trust` fail with [MediaServerError.NotAMediaServer] and touch no network. It is
+ * registered only when the default-off `stationbreak.plex` flag is on, in debug builds.
  */
 @Suppress("TooManyFunctions") // The port's methods: one interface by decision (as MediaServerRouter).
 class PlexMediaServer internal constructor(
@@ -113,8 +112,8 @@ class PlexMediaServer internal constructor(
         address: ServerAddress,
         acknowledgement: CleartextAcknowledgement?,
     ): Flow<QuickConnectState> =
-        // plex.tv is fixed: the address and acknowledgement are unused. Discovery has just checked the chosen server's
-        // identity at its address, so the new session is bound without another probe.
+        // plex.tv is fixed: the address and acknowledgement are unused. The sign-in flow has checked the server the
+        // viewer chose (identity, at its address), so the new session is bound without another probe.
         signInFlow.run().onEach { if (it is QuickConnectState.SignedIn) calls.remember(it.session) }
 
     override fun chooseServer(id: ServerId) = signInFlow.choose(id)

@@ -73,7 +73,7 @@ internal interface MediaServerModule {
                     plex = { plex.get().server() },
                 ),
                 selection,
-                // Plex has no kind detection yet: the Plex flag alone does not turn it on (#1493 and later).
+                // Only Emby is detected from the address: Plex is reached through its plex.tv sign-in.
                 detectKind = BuildConfig.EMBY_ENABLED && emby.isPresent,
             )
 

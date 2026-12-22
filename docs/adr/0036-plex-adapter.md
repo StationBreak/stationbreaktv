@@ -23,7 +23,7 @@ on a real server (#1505). The pages are documentation, not a record of a real se
 
 ## Decision
 
-**1. Module.** `:data:plex` implements `MediaServer` and reuses `:data:net`, which lives on `feat/emby` until Emby reaches main (pinned client, scheme and probe helpers,
+**1. Module.** `:data:plex` implements `MediaServer` and reuses `:data:net` (pinned client, scheme and probe helpers,
 `KindRoutedMediaCalls`). No Plex SDK and no new HTTP stack (ADR-0005): none is used, and the endpoints are few. JSON only (`Accept: application/json`), through kotlinx.serialization. Every request carries the
 documented client headers (`X-Plex-Client-Identifier`, `X-Plex-Product`, `X-Plex-Version`, `X-Plex-Platform`,
 `X-Plex-Device`), and the token in `X-Plex-Token` as a header (never on a credential-free probe such as `GET /identity`, which goes to

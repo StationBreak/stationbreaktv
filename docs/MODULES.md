@@ -89,12 +89,12 @@ stationbreaktv/
 │   │                            Connect, which Emby does not have, fails. Built on
 │   │                            `data:net`; no Jellyfin SDK. `app` registers it unless the `stationbreak.emby` flag is off
 │   │                            (on by default in debug, benchmark and release builds; other build types ignore it). Implements MediaServer.
-│   ├── plex/           [JVM]    Plex adapter, in progress (#1492): `quickConnect` is the plex.tv PIN link (#1494); every other
-│   │                            `PlexMediaServer` call fails for now. Server discovery (#1495: the account's `resources`, connections
-│   │                            tried local, then remote, then relay, each confirmed by a credential-free `/identity`) is built but not
-│   │                            yet called. `PlexMediaServer` is also the media client: playback requests carry the server token as `X-Plex-Token` to the session's own server only. Built on `data:net`; no
-│   │                            Jellyfin SDK. `app` registers it only when the default-off `stationbreak.plex` flag is on (debug builds
-│   │                            only). Implements MediaServer.
+│   ├── plex/           [JVM]    Plex adapter (#1492): `quickConnect` is the plex.tv PIN link (#1494), then the account's servers are
+│   │                            discovered (#1495: `resources`, connections tried local, then remote, then relay, each confirmed by a
+│   │                            credential-free `/identity`) and the viewer picks one. Reads and playback go to that server. `PlexMediaServer`
+│   │                            is also the media client: playback requests carry the server token as `X-Plex-Token` to the session's
+│   │                            own server only. Built on `data:net`; no Jellyfin SDK. `app` registers it only when the default-off
+│   │                            `stationbreak.plex` flag is on (debug builds only). Implements MediaServer.
 │   ├── library/        [Android] Room DB: library cache (with tombstones and item history). Sync worker.
 │   │                            Implements LibraryRepository.
 │   └── settings/       [Android] DataStore: servers, prefs, last channel; the channel lineup files; Keystore-backed
