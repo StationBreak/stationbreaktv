@@ -61,7 +61,7 @@ ci: cache the Gradle wrapper
 docs: fix a broken link in the README
 ```
 
-Common types are `feat`, `fix`, `docs`, `test`, `build`, `ci` and `chore`. The pull request title must follow it too: CI checks it (`.github/workflows/pr-title.yml`), because the squash-merge commit takes the title and the version bump on main reads its type (`feat` raises MINOR, a `!` raises MAJOR, anything else PATCH).
+Common types are `feat`, `fix`, `docs`, `test`, `build`, `ci` and `chore`. The pull request title must follow it too: CI checks it (`.github/workflows/pr-title.yml`), because the squash-merge commit takes the title and semantic-release reads its type on main (`feat` raises MINOR, a `!` raises MAJOR, anything else PATCH).
 
 ## Sign off your commits (DCO)
 
@@ -289,9 +289,10 @@ Until 2026-10-18 debug builds were signed with a public key committed as `debug.
 Owner only. Releases are built and signed by CI from a tag ([ADR-0011](docs/adr/0011-debug-build-signing.md)).
 
 **Required before the first tag.** The release workflow runs from the tagged commit, so its own checks can't protect
-it from a tag pushed by someone else. These repository settings are the real gate:
+it from a tag pushed by someone else. These repository settings are the real gate, above all the required reviewer:
 
-- a tag ruleset for `v*` that only the owner can create, update or delete;
+- a tag ruleset for `v*` that only the owner can update or delete, and a second one that only the owner and the
+  release App can create;
 - a deployment policy on the environment `release` limited to tags `v*`, with the owner as required reviewer;
 - the four secrets (`RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`,
   `RELEASE_KEY_PASSWORD`) as **environment** secrets of `release`, never repository secrets;
@@ -299,21 +300,25 @@ it from a tag pushed by someone else. These repository settings are the real gat
   `keytool -list -v -keystore <keystore> -alias <alias> | sed -n 's/^[[:space:]]*SHA256: //p'` (the hex digest only; colons are
   allowed).
 
-Then:
+Every merge to `main` is a release: `.github/workflows/semantic-release.yml` runs semantic-release, which tags
+`vMAJOR.MINOR.PATCH` and publishes a GitHub release with notes. From the Conventional Commits since the previous tag, a
+breaking change (`!` or a `BREAKING CHANGE:` footer) bumps MAJOR, a `feat` bumps MINOR, anything else bumps PATCH
+(`.github/release/release.config.cjs`). It needs a GitHub App that can create `v*` tags (variable `VERSION_BOT_APP_ID`, secret
+`VERSION_BOT_PRIVATE_KEY` of the environment `semantic-release`, limited to `main`; no bypass on the `main` ruleset);
+until then it does nothing. Such a release has no APKs.
 
-1. Push a `vMAJOR.MINOR.PATCH` tag on a commit that is on `main`, for example `v1.2.3` (MAJOR 1 or more, MINOR and
-   PATCH 0 to 999). `main` carries its version in `version.txt`, which a bot raises after every merge
-   (`.github/workflows/version-bump.yml`, `scripts/version-bump.sh`: breaking is MAJOR, `feat` MINOR, anything else
-   PATCH), and the tag must be that version on the commit you tag. Any other `v*` tag, or a tag off `main`, fails the run.
+To ship signed APKs:
+
+1. Open Actions, Release, Run workflow, and pick the tag. To make a pre-release, first push a `vX.Y.Z-rc.N`,
+   `-beta.N` or `-alpha.N` tag on a commit of `main` yourself.
 2. CI builds both flavors unsigned with no secrets, then waits for your approval of the `release` environment. After
    you approve, a separate job (no checkout) signs and checks them against the pinned certificate, and a last job
-   attests them and creates a draft release.
-3. Read the draft (APKs, `SHA256SUMS`, signing certificate fingerprint), then publish it by hand. The draft's body
-   also carries release notes generated from the Conventional Commits since the previous `v*` tag
-   (`scripts/release-notes.sh`): edit them before publishing. The version follows SemVer from those commits since the
-   last final release: a breaking change (`!` or a `BREAKING CHANGE:` footer) bumps MAJOR (MINOR while MAJOR is 0), a
-   `feat` bumps MINOR, anything else bumps PATCH. A tag below that fails the run before the build
-   (`scripts/release-version.sh`); a higher one passes.
+   attests them and adds them to the tag's release, or creates a draft release for a tag that has none.
+3. On a release that is already published, your approval in step 2 is the last check: the files are public as soon as
+   they are added. A draft you check (APKs, `SHA256SUMS`, signing certificate fingerprint) and publish by hand.
+
+A tag below the SemVer of the commits since the last final release fails before the build
+(`scripts/release-version.sh`).
 
 ## Crash reports (a build setting)
 

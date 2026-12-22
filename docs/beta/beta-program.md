@@ -41,9 +41,9 @@ For outside testers on a non-Amazon Android TV (and, as a fallback, a Fire TV te
 invitation).
 
 **Where the APK comes from.** The same tagged release that feeds LAT. The release workflow builds both flavors from a
-`v*` tag and creates a draft release with the APKs, `SHA256SUMS` and the signing certificate's fingerprint
-(CONTRIBUTING.md, Cutting a release). The owner publishes that draft marked **pre-release**, so GitHub doesn't show it
-as the latest release. Testers get the `github` flavor's APK from it. It is a release build: the free tier's gates are
+`v*` tag, started by hand, and creates a draft release with the APKs, `SHA256SUMS` and the signing certificate's
+fingerprint (CONTRIBUTING.md, Cutting a release). For a beta tag the owner publishes that draft, which is marked
+**pre-release**, so GitHub doesn't show it as the latest release. Testers get the `github` flavor's APK from it. It is a release build: the free tier's gates are
 closed, as for every other tester.
 
 **What testers do.** Steps for the invitation. Menu names differ between TV makers, so they stay general:

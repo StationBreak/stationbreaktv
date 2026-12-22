@@ -25,8 +25,7 @@ jobs:
   checks:
     # Draft PRs don't run CI: the local preflight (scripts/preflight.sh) does the iterating. Every other job needs
     # this one, except osv-scanner, which has its own copy of the condition.
-    # The version bot's own push to main (version-bump.yml) changes only version.txt: no CI for it.
-    if: "${{ github.event.pull_request.draft != true && !(endsWith(github.actor, '[bot]') && startsWith(github.event.head_commit.message, 'chore(release): ')) }}"
+    if: ${{ github.event.pull_request.draft != true }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -76,7 +75,7 @@ jobs:
             if ! grep -qE '^(app/|core/|data/|feature/|build-logic/|gradle/|gradle\.properties$|settings\.gradle\.kts$|.*\.gradle\.kts$|\.github/workflows/ci\.yml$)' <<<"$files"; then
               emulator=false
             fi
-            if ! grep -qE '^(gradle/|gradle\.properties$|settings\.gradle\.kts$|.*\.gradle\.kts$|build-logic/)' <<<"$files"; then
+            if ! grep -qE '^(gradle/|gradle\.properties$|settings\.gradle\.kts$|.*\.gradle\.kts$|build-logic/|\.github/release/package)' <<<"$files"; then
               deps=false
             fi
             # The patch feeds the script's content rule. If it can't be read, run the release build, as for an
@@ -137,9 +136,17 @@ jobs:
       - name: Test the release version check
         run: bash scripts/release-version.test.sh
 
-      # The version bump that version-bump.yml runs after each merge to main.
-      - name: Test the version bump
-        run: bash scripts/version-bump.test.sh
+      # The release rules that semantic-release.yml runs on each merge to main.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+
+      - name: Test the release rules
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund --prefix .github/release
+          npm test --prefix .github/release
+          # The guards read every file in the checkout, so the installed packages go again.
+          rm -rf .github/release/node_modules
 
       # The packaged channel marks check that `assemble` runs on every APK it inspects (#748).
       - name: Test the APK channel marks check

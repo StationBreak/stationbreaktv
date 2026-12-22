@@ -41,3 +41,4 @@ stationbreak-audit/
 
 # Claude Code agent worktrees are local scratch checkouts.
 /.claude/worktrees/
+.github/release/node_modules/

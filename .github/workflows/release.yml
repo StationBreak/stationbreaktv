@@ -1,24 +1,27 @@
 name: Release
 
-# Tagged releases, built and signed by CI (ADR-0011, S4.1.1, #98, #276). Only a pushed `vX.Y.Z`, `vX.Y.Z-alpha.N`, `vX.Y.Z-beta.N` or `vX.Y.Z-rc.N` tag starts it: never
-# pull_request or pull_request_target, never workflow_dispatch, so a fork can't reach the release key.
+# Signed releases, built by CI (ADR-0011, S4.1.1, #98, #276). The owner starts it by hand on a `vX.Y.Z`,
+# `vX.Y.Z-alpha.N`, `vX.Y.Z-beta.N` or `vX.Y.Z-rc.N` tag (Actions, Release, Run workflow, pick the tag). A pushed tag
+# starts nothing, because semantic-release.yml tags every merge. Never pull_request or pull_request_target, so a fork
+# can't reach the release key.
 # Three jobs. `build` runs the repository's code (Gradle) and holds no secret, except CRASH_REPORT_URL (#1189), which is
 # not a credential: it is the crash endpoint's address, and the APK carries it. `sign` holds the release key and runs no
 # repository code: no checkout, no Gradle, no cache. `publish` holds no key and no checkout: it alone has the write
-# permissions. The result is a DRAFT GitHub release; the owner publishes it by hand, and nothing goes to a store.
+# permissions. The APKs go on the tag's GitHub release (semantic-release made it); a tag without one gets a DRAFT release
+# that the owner publishes by hand. Nothing goes to a store.
 #
 # REQUIRED repository settings (ADR-0011): this workflow runs from the tagged commit, so its own on-main check is not a
-# gate by itself. The real gates are a tag ruleset for `v*` that only the owner can create, update or delete, a
+# gate by itself. The real gates are the `release` environment's required reviewer above all, `v*` tag rulesets (the owner alone updates or deletes; the
+# owner and the release App create), a
 # deployment policy on the `release` environment limited to tags `v*`, and the four RELEASE_* secrets (plus the
 # RELEASE_CERT_SHA256 variable) kept as ENVIRONMENT secrets of `release`, never repository secrets.
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
 
 # Nothing by default: each job asks for what it needs.
 permissions: {}
 
-# One release run per tag; a second push of the same tag name waits rather than racing the first.
+# One release run per tag; a second run for the same tag waits rather than racing the first.
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
@@ -44,6 +47,10 @@ jobs:
         env:
           TAG: ${{ github.ref_name }}
         run: |
+          if [ "$GITHUB_REF_TYPE" != tag ]; then
+            echo "::error::run this workflow on a release tag, not on a branch"
+            exit 1
+          fi
           # MAJOR 0 or more, MINOR and PATCH 0 to 999, no leading zeros, optionally -alpha.N, -beta.N or -rc.N (N 0 to 29). The
           # versionCode is ((MAJOR*1000 + MINOR)*1000 + PATCH)*100 + a stage (see expected_code below), so a pre-release
           # sorts below its final release. The same pattern is ReleaseVersion's in build-logic, and release-notes.sh
@@ -54,23 +61,23 @@ jobs:
           fi
           echo "version=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
 
-      # Fails before anything is built if a release already exists for this tag. This job only has `contents: read`, and
+      # Fails before anything is built if this tag's release already has a SHA256SUMS, which `publish` uploads last. This job only has `contents: read`, and
       # GitHub shows draft releases only to a token with write access, so a draft is not seen here: `publish`, which has
-      # write access, still refuses to create a second release for the tag (`gh release create` fails on an existing one).
-      - name: Check no release exists for the tag
+      # write access, makes the same check again.
+      - name: Check the tag is not already released with APKs
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          found="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" | jq -r --arg tag "$TAG" '.[] | select(.tag_name == $tag) | .html_url')"
+          found="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" | jq -r --arg tag "$TAG" '.[] | select(.tag_name == $tag and any(.assets[]; .name == "SHA256SUMS")) | .html_url')"
           if [ -n "$found" ]; then
-            echo "::error::a release already exists for tag $TAG: $found"
+            echo "::error::the release for $TAG already has its APKs: $found"
             exit 1
           fi
 
       # Amazon and Android reject an APK whose versionCode is not above the installed one, so a tag must out-rank every
-      # published (non-draft) release, pre-releases included: v1.0.0-rc.1 after v1.0.0 would build and then be refused.
+      # published (non-draft) release with a complete set of APKs (it has SHA256SUMS), pre-releases included: v1.0.0-rc.1 after v1.0.0 would build and then be refused.
       # MINOR and PATCH above 999 are already refused by the tag check. The code is the same formula as `expected_code`
       # in `sign` and ReleaseVersion in build-logic: change all three together.
       - name: Check the versionCode is above the last release
@@ -89,7 +96,7 @@ jobs:
           }
           new_code="$(code "$TAG")"
           # Captured first: a failed API call aborts here (pipefail + set -e) instead of leaving no releases to compare.
-          tags="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" | jq -r '.[] | select(.draft == false) | .tag_name')"
+          tags="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" | jq -r '.[] | select(.draft == false and any(.assets[]; .name == "SHA256SUMS")) | .tag_name')"
           best=0
           best_tag=none
           while read -r tag; do
@@ -97,7 +104,7 @@ jobs:
             if [ -n "$c" ] && [ "$c" -gt "$best" ]; then best=$c; best_tag=$tag; fi
           done <<<"$tags"
           if [ "$new_code" -le "$best" ]; then
-            echo "::error::$TAG has versionCode $new_code, which is not above $best_tag ($best), the highest published release; tag a higher version"
+            echo "::error::$TAG has versionCode $new_code, which is not above $best_tag ($best), the highest published release with an APK; use a higher tag"
             exit 1
           fi
           echo "$TAG versionCode $new_code is above $best_tag ($best)"
@@ -123,20 +130,6 @@ jobs:
         env:
           TAG: ${{ github.ref_name }}
         run: bash scripts/release-version.sh "$TAG" "$GITHUB_SHA"
-
-      # main's version.txt is bumped after every merge (version-bump.yml), so a release is the version main carries: the
-      # tag's MAJOR.MINOR.PATCH must be the one in version.txt at the tagged commit. Tag the commit with the bump.
-      - name: Check the tag is main's version
-        env:
-          VERSION: ${{ steps.tag.outputs.version }}
-        run: |
-          set -euo pipefail
-          BASE="${VERSION%%-*}"
-          main_version="$(git show "$GITHUB_SHA:version.txt" | tr -d '[:space:]')"
-          if [ "$BASE" != "$main_version" ]; then
-            echo "::error::the tag is for $BASE but version.txt at the tagged commit is $main_version; tag the commit that carries the version"
-            exit 1
-          fi
 
       # Release notes from the Conventional Commits since the previous v* tag (scripts/release-notes.sh). Commit text is
       # untrusted: it is only written to a Markdown file, which `publish` puts in the draft's body for the owner to edit.
@@ -520,17 +513,27 @@ jobs:
             ${{ runner.temp }}/out/stationbreak-github-v${{ needs.build.outputs.version }}.apk
             ${{ runner.temp }}/out/stationbreak-amazon-v${{ needs.build.outputs.version }}.apk
 
-      # A draft: the owner reads it, then publishes it. `--verify-tag` refuses to create a tag from this call. There is
+      # A release that semantic-release made gets the APKs and their checksums added to its notes. A tag without a release
+      # (a hand-made pre-release) gets a draft: the owner reads it, then publishes it. `--verify-tag` refuses to create a tag from this call. There is
       # no checkout, so the repository is passed explicitly.
-      - name: Create the draft release
+      - name: Add the APKs to the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
           CERT_SHA256: ${{ needs.sign.outputs.cert-sha256 }}
         run: |
+          set -euo pipefail
           cd "$RUNNER_TEMP/out"
+          apks=("stationbreak-github-v$VERSION.apk" "stationbreak-amazon-v$VERSION.apk")
+          existing="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" | jq -r --arg tag "$TAG" '.[] | select(.tag_name == $tag) | .id')"
+          # The build job cannot see drafts, so the complete-release check is made again here, with write access.
+          complete="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" | jq -r --arg tag "$TAG" '.[] | select(.tag_name == $tag and any(.assets[]; .name == "SHA256SUMS")) | .id')"
+          if [ -n "$complete" ]; then
+            echo "::error::the release for $TAG already has its APKs"
+            exit 1
+          fi
           {
-            echo "StationBreak $VERSION. Draft: check the files below, then publish."
+            echo "## Signed APKs"
             echo
             echo "Signing certificate SHA-256 (both APKs):"
             echo
@@ -544,6 +547,22 @@ jobs:
             echo
             echo "Each APK has a build-provenance attestation: \`gh attestation verify <apk> --repo $GITHUB_REPOSITORY\`."
             echo "Check the certificate with \`apksigner verify --print-certs <apk>\`."
+          } > "$RUNNER_TEMP/signed.md"
+          if [ -n "$existing" ]; then
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$RUNNER_TEMP/notes.md"
+            { echo; cat "$RUNNER_TEMP/signed.md"; } >> "$RUNNER_TEMP/notes.md"
+            # Once more, right before the files go up.
+            bash -eo pipefail "$RUNNER_TEMP/check-tag.sh"
+            # --clobber: a re-run after a partial upload replaces what is there. SHA256SUMS goes last and marks it complete.
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "${apks[@]}"
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "$RUNNER_TEMP/SHA256SUMS"
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/notes.md"
+            exit 0
+          fi
+          {
+            echo "StationBreak $VERSION. Draft: check the files below, then publish."
+            echo
+            cat "$RUNNER_TEMP/signed.md"
             echo
             echo "## What's changed"
             echo
@@ -564,5 +583,4 @@ jobs:
           prerelease=()
           if [[ "$VERSION" == *-* ]]; then prerelease=(--prerelease); fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft "${prerelease[@]}" --verify-tag --title "$TAG" \
-            --notes-file "$RUNNER_TEMP/notes.md" \
-            "stationbreak-github-v$VERSION.apk" "stationbreak-amazon-v$VERSION.apk" "$RUNNER_TEMP/SHA256SUMS"
+            --notes-file "$RUNNER_TEMP/notes.md" "${apks[@]}" "$RUNNER_TEMP/SHA256SUMS"
