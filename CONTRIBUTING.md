@@ -61,7 +61,7 @@ ci: cache the Gradle wrapper
 docs: fix a broken link in the README
 ```
 
-Common types are `feat`, `fix`, `docs`, `test`, `build`, `ci` and `chore`.
+Common types are `feat`, `fix`, `docs`, `test`, `build`, `ci` and `chore`. The pull request title must follow it too: CI checks it (`.github/workflows/pr-title.yml`), because the squash-merge commit takes the title and the version bump on main reads its type (`feat` raises MINOR, a `!` raises MAJOR, anything else PATCH).
 
 ## Sign off your commits (DCO)
 
