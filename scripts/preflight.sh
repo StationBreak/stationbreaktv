@@ -29,10 +29,9 @@
 # Exit: 0 all passed, 1 a step failed, 2 usage error.
 set -euo pipefail
 
-# The tool versions CI uses (ci.yml, "Install actionlint" and "Install gitleaks"; zizmor's is the one the pinned
+# The tool versions CI uses (ci.yml, "Install actionlint"; zizmor's is the one the pinned
 # zizmor-action runs). Docker tags here, not the release checksums CI pins.
 ACTIONLINT_VERSION=1.7.12
-GITLEAKS_VERSION=8.30.1
 ZIZMOR_VERSION=1.30.1
 
 emulator=false
@@ -114,14 +113,17 @@ script_tests() {
   bash .github/scripts/instrumented-infra.test.sh
   bash .github/scripts/release-scope.test.sh
   bash scripts/guard-tree.test.sh
-  bash scripts/factory-check.test.sh
-  bash scripts/gitleaks-scanned.test.sh
+  bash scripts/pre-push-check.test.sh
+  bash scripts/pre-push-hook.test.sh
+  bash scripts/gitleaks-range.test.sh
+  bash .claude/hooks/block-no-verify.test.sh
   bash scripts/run-bounded.test.sh
   bash scripts/install-watchdog.test.sh
   bash scripts/adb-server.test.sh
   bash scripts/release-notes.test.sh
   bash scripts/release-version.test.sh
   bash .github/scripts/connected-results.test.sh
+  bash .github/scripts/review-verdict.test.sh
   bash scripts/playback-matrix/playback-matrix.test.sh
   bash tools/audit-export/audit-export.test.sh
 }
@@ -152,39 +154,10 @@ zizmor() {
   uvx "zizmor@$ZIZMOR_VERSION" --quiet --min-severity high .
 }
 
+# The scan the pre-push hook runs (it reads the base's config, as CI does).
 gitleaks() {
-  need docker "Install docker." || return 1
   have_base || return 1
-  local config common rc=0
-  local mounts=()
-  config="$(mktemp -d)"
-  # The base's config, as in CI, so a branch can't loosen the scan of its own commits.
-  if ! git show "$base:.gitleaks.toml" >"$config/gitleaks.toml" 2>/dev/null; then
-    printf '[extend]\nuseDefault = true\n' >"$config/gitleaks.toml"
-  fi
-  # In a git worktree, .git is a file naming a directory in the main checkout's git directory, and that directory names
-  # the worktree back by its path (#328). So the checkout and the common git directory are both mounted at their own
-  # paths, read-only.
-  common="$(git rev-parse --path-format=absolute --git-common-dir)"
-  mounts=(-v "$PWD:$PWD:ro")
-  case "$common/" in
-    "$PWD"/*) ;;
-    *) mounts+=(-v "$common:$common:ro") ;;
-  esac
-  # The container's user doesn't own the mounted repo; git refuses it unless told it's safe.
-  # shellcheck disable=SC2016
-  docker run --rm --entrypoint sh "${mounts[@]}" -v "$config":/cfg:ro -w "$PWD" \
-    "ghcr.io/gitleaks/gitleaks:v$GITLEAKS_VERSION" -c '
-      git config --global --add safe.directory "$1"
-      gitleaks git --config /cfg/gitleaks.toml --log-opts="'"$base"'..HEAD" \
-        --ignore-gitleaks-allow --gitleaks-ignore-path /cfg \
-        --redact --verbose --no-banner --no-color --exit-code 1' sh "$PWD" 2>&1 | tee "$config/gitleaks.log" || rc=$?
-  # gitleaks passes a scan that could not read the repo, so check it read the commits too.
-  if [ "$rc" -eq 0 ]; then
-    gitleaks_scanned_check "$config/gitleaks.log" "$(git rev-list --count "$base..HEAD")" || rc=1
-  fi
-  rm -rf "$config"
-  return "$rc"
+  bash scripts/gitleaks-range.sh "$base" HEAD
 }
 
 dco() {
@@ -253,8 +226,6 @@ contract_tests() {
 
 # --- the `emulator` job ---
 
-# shellcheck source=scripts/gitleaks-scanned.sh
-source scripts/gitleaks-scanned.sh
 # shellcheck source=scripts/run-bounded.sh
 source scripts/run-bounded.sh
 # shellcheck source=scripts/install-watchdog.sh
@@ -540,7 +511,7 @@ step "Script tests" script_tests
 step "Verification and device-proof guards" verification_guard
 step "actionlint $ACTIONLINT_VERSION" actionlint
 step "zizmor $ZIZMOR_VERSION" zizmor
-step "gitleaks $GITLEAKS_VERSION ($base..HEAD)" gitleaks
+step "gitleaks ($base..HEAD)" gitleaks
 step "Sign-offs (DCO, $base..HEAD)" dco
 step "Module dependency rules" module_rules
 step "KMP tests with no Android SDK" kmp_tests

@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
-# generated from StationBreak/Factory@b48b519958f53e85077ceb582025205de6d51002; edit it in Factory, not here
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 #
 # Scans the commits in <base>..<tip> for secrets with gitleaks 8.30.1, using the .gitleaks.toml from <base>.
-# Usage: factory-gitleaks <base> <tip>     (exit 0 clean, 1 findings or no tool available)
+# Usage: gitleaks-range.sh <base> <tip>     (exit 0 clean, 1 findings or no tool available)
 set -euo pipefail
 
-[ $# -eq 2 ] || { echo "usage: factory-gitleaks <base> <tip>" >&2; exit 2; }
+[ $# -eq 2 ] || { echo "usage: gitleaks-range.sh <base> <tip>" >&2; exit 2; }
 base="$1" tip="$2"
 version="8.30.1"
 # The multi-arch index digest of the tag above (ghcr.io/gitleaks/gitleaks); bump both together.
@@ -22,29 +21,33 @@ if ! git show "$base:.gitleaks.toml" >"$cfg/gitleaks.toml" 2>/dev/null; then
 fi
 # Fail closed: a <tip> that does not resolve must never read as a clean scan.
 if ! tipsha="$(git rev-parse --verify -q "$tip^{commit}")"; then
-  echo "factory-gitleaks: cannot resolve $tip to a commit; refusing to report a clean scan" >&2
+  echo "gitleaks-range: cannot resolve $tip to a commit; refusing to report a clean scan" >&2
   exit 1
 fi
 # Shas, not names: the scan runs against the common git dir, where HEAD is not this worktree's HEAD.
 # <emptytree>..<tip> is not a valid log range: scan the whole history of <tip>.
-if [ "$base" = "$empty_tree" ]; then range="$tipsha"; else if ! basesha="$(git rev-parse --verify -q "$base^{commit}")"; then
-    echo "factory-gitleaks: cannot resolve base $base to a commit (fetch it, or pass --base to the caller); refusing to report a clean scan" >&2
+if [ "$base" = "$empty_tree" ]; then range="$tipsha"; else
+  if ! basesha="$(git rev-parse --verify -q "$base^{commit}")"; then
+    echo "gitleaks-range: cannot resolve base $base to a commit (fetch it); refusing to report a clean scan" >&2
     exit 1
   fi
   range="$basesha..$tipsha"
 fi
 want="$(git rev-list --count "$range")"
 if [ "$want" -eq 0 ]; then
-  echo "factory-gitleaks: nothing new to scan"
+  echo "gitleaks-range: nothing new to scan"
   exit 0
 fi
 # --diff-merges: plain git log shows no diff for a merge, so a secret added only in a merge resolution would pass.
-opts="$range --diff-merges=first-parent"
+# --text: a .gitattributes `-diff` or `binary` entry, or a NUL byte, would otherwise hide a file's content.
+opts="$range --diff-merges=first-parent --text"
 # The scan source is the common git dir, not the working tree: gitleaks also reads <source>/.gitleaksignore,
 # and a branch must not be able to suppress findings in its own commits. A linked worktree shares this dir.
 common="$(git rev-parse --path-format=absolute --git-common-dir)"
 
-if command -v gitleaks >/dev/null 2>&1; then
+# A gitleaks on PATH is used only at the pinned version: another one has other rules.
+have="$(gitleaks version 2>/dev/null || true)"
+if [ "${have#v}" = "$version" ]; then
   gitleaks git "$common" --config "$cfg/gitleaks.toml" --log-opts="$opts" \
     --ignore-gitleaks-allow --gitleaks-ignore-path "$cfg" \
     --redact --no-banner --exit-code 1
@@ -57,11 +60,11 @@ elif command -v docker >/dev/null 2>&1; then
     while IFS= read -r a || [ -n "$a" ]; do
       [ -n "$a" ] || continue
       case "$a" in /*) ;; *) a="$common/objects/$a" ;; esac
-      case "$a" in *,* | *\"*) echo "factory-gitleaks: alternates entry contains a comma or quote, which a mount spec cannot carry; refusing a clean scan" >&2; exit 1 ;; esac
+      case "$a" in *,* | *\"*) echo "gitleaks-range: alternates entry contains a comma or quote, which a mount spec cannot carry; refusing a clean scan" >&2; exit 1 ;; esac
       entry="$a"
-      a="$(cd "$a" 2>/dev/null && pwd -P)" || { echo "factory-gitleaks: alternates entry $entry is not readable; refusing a clean scan" >&2; exit 1; }
+      a="$(cd "$a" 2>/dev/null && pwd -P)" || { echo "gitleaks-range: alternates entry $entry is not readable; refusing a clean scan" >&2; exit 1; }
       # Mounted under /alt/<n>, never over an image path; the container finds them through the env var (no ":" in a mount spec).
-      case "$a" in *,* | *\"*) echo "factory-gitleaks: resolved alternates path contains a comma or quote; refusing a clean scan" >&2; exit 1 ;; esac
+      case "$a" in *,* | *\"*) echo "gitleaks-range: resolved alternates path contains a comma or quote; refusing a clean scan" >&2; exit 1 ;; esac
       mounts+=(--mount "type=bind,src=$a,dst=/alt/$n,readonly")
       altenv="${altenv:+$altenv:}/alt/$n"
       n=$((n + 1))
@@ -72,13 +75,13 @@ elif command -v docker >/dev/null 2>&1; then
     "ghcr.io/gitleaks/gitleaks:v$version@$image_digest" -c '
       git config --global --add safe.directory "$GITDIR"
       got="$(git --git-dir="$GITDIR" rev-list --count "$RANGE" 2>/dev/null)" && [ "$got" = "$WANT" ] || {
-        echo "factory-gitleaks: git in the container cannot read the repository ($RANGE); refusing a clean scan" >&2
+        echo "gitleaks-range: git in the container cannot read the repository ($RANGE); refusing a clean scan" >&2
         exit 1
       }
       gitleaks git "$GITDIR" --config /cfg/gitleaks.toml --log-opts="$OPTS" \
         --ignore-gitleaks-allow --gitleaks-ignore-path /cfg \
         --redact --no-banner --exit-code 1'
 else
-  echo "factory-gitleaks: need gitleaks $version on PATH or docker (image ghcr.io/gitleaks/gitleaks:v$version@$image_digest). Install one." >&2
+  echo "gitleaks-range: need gitleaks $version on PATH or docker (image ghcr.io/gitleaks/gitleaks:v$version@$image_digest). Install one." >&2
   exit 1
 fi

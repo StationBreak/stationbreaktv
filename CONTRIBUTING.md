@@ -37,6 +37,8 @@ CI is metered, so iterate locally and let CI run once.
   a missing tool fails its step with an install hint. Add `--emulator` to also run the instrumented tests on a local
   API 25 emulator (it tells you the `sdkmanager` command if the SDK lacks one), and `--contract` to also run the
   [container contract tests](#container-contract-tests) against each Jellyfin version in the matrix.
+- To scan for secrets and check the changed modules on each push, switch on the pre-push hook once per clone:
+  `git config core.hooksPath .githooks`. Without it only CI scans.
 - Open the pull request as a draft. CI doesn't run on drafts.
 - When preflight passes, mark the pull request ready for review. That runs CI once.
 - Batch review fixes into one push. Every push to a ready pull request runs CI again.
@@ -116,7 +118,7 @@ for you:
 
 All checks run in GitHub Actions on every pull request that is ready for review (not on drafts). Here's what each one does and how to fix a failure.
 
-A repository ruleset on `main` is what stops the merge. The job ids it requires, and the two an admin still has to add (`sign-debug` and `osv-scanner-result`), are in [ADR-0012](docs/adr/0012-ci-gates-advisory-until-flip.md) (amended 2026-11-06). A job that this workflow skips reports its id, and the ruleset treats that skip as a success. A workflow that never starts leaves the check pending and blocks the merge, which is why the Jellyfin contract workflow is not one of those ids.
+A repository ruleset on `main` is what stops the merge. The job ids it requires, and the ones an admin still has to add (`sign-debug`, `osv-scanner-result` and the `review-verdict` status), are in [ADR-0012](docs/adr/0012-ci-gates-advisory-until-flip.md) (amended 2026-12-22). A job that this workflow skips reports its id, and the ruleset treats that skip as a success. A workflow that never starts leaves the check pending and blocks the merge, which is why the Jellyfin contract workflow is not one of those ids.
 
 | Check | What it checks | How to fix a failure |
 | --- | --- | --- |
@@ -144,6 +146,7 @@ A repository ruleset on `main` is what stops the merge. The job ids it requires,
 | `checks`: sign-offs (DCO) | Every commit is signed off | See [Sign off your commits](#sign-off-your-commits-dco) |
 | `sign-debug` | Re-signs the debug APK with the CI debug key. Skipped for a docs-only pull request, a fork, and Renovate, and when `assemble` did not succeed | The log names the signing step that failed. Forks and Renovate never receive the key ([ADR-0011](docs/adr/0011-debug-build-signing.md)) |
 | `publish` | Uploads the signed debug APK (and on `main` the benchmark APK and its R8 mapping) as the run's device-facing artifacts, only when `checks`, `verify`, `assemble`, `sign-debug` and `emulator` passed (`emulator` may be skipped), so an APK on a run is from a fully green run (#249). Same skips as `sign-debug`. CI debug and benchmark APKs carry the run number as `versionCode` (#146) | Nothing to fix in this job: look at the failing job it needs. The `internal-*` artifacts are hand-offs between jobs, kept a day: never install them |
+| `review-verdict` | A commit status, pending until a maintainer posts the independent review of the pull request's head ([ADR-0012](docs/adr/0012-ci-gates-advisory-until-flip.md)) | A maintainer's review clears it. A contributor does nothing |
 | `osv-scanner-result` | On a pull request that changes dependency files or build logic, passes only when the OSV scan succeeded. The scan job itself is `osv-scanner` / `osv-scan`. Every other pull request skips `osv-scanner-result` | The scan log names the new vulnerability. Fix it, or record an ignore in `gradle/osv-scanner.toml` with a reason and an `ignoreUntil` date |
 
 Device-facing APKs are uploaded by `publish`, only after `verify` and the other jobs it waits for have passed, so a red run has none. Still install only from a run whose conclusion is success: a green attempt followed by a red re-run keeps the first attempt's APK. To download one and install it on a Fire TV, see [Install a CI build on a Fire TV](docs/testing/install-ci-apk.md).
