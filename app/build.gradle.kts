@@ -207,7 +207,7 @@ abstract class VerifyNotice : DefaultTask() {
     }
 }
 
-// #1504: fails the build when the final dex of a shipping variant defines a Plex adapter class. The flag (PlexFlagPolicy) and the debug-only
+// #1504: fails the build when the final dex of a shipping variant defines a Plex adapter class. The flag (PlexFlagPolicy) and the debug and benchmark-only
 // `:data:plex` dependency keep the unfinished adapter out; this reads the packaged result, so a keep rule or a stray reference cannot ship it
 // unseen. The scan itself is PlexDexScan in build-logic (ADR-0036).
 abstract class VerifyNoPlexInDex : DefaultTask() {

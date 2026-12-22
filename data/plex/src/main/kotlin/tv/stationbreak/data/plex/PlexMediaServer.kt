@@ -39,7 +39,7 @@ import kotlin.time.Instant
  * The Plex adapter. The plex.tv PIN link is `quickConnect` (it ends in the chosen server), `signIn` is not supported,
  * `revoke` reports not revoked (no server call), and the reads, `playbackInfo` and `stopEncoding` go to the chosen
  * server. `discover`, `connect` and `trust` fail with [MediaServerError.NotAMediaServer] and touch no network. It is
- * registered only when the default-off `stationbreak.plex` flag is on, in debug builds.
+ * registered only when the default-off `stationbreak.plex` flag is on, in debug and benchmark builds.
  */
 @Suppress("TooManyFunctions") // The port's methods: one interface by decision (as MediaServerRouter).
 class PlexMediaServer internal constructor(

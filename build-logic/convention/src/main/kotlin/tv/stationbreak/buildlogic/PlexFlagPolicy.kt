@@ -11,5 +11,5 @@ object PlexFlagPolicy {
     fun enabled(
         buildType: String?,
         property: Boolean,
-    ): Boolean = property && buildType in setOf("debug", "benchmark")
+    ): Boolean = property && (buildType == "debug" || buildType == "benchmark")
 }
