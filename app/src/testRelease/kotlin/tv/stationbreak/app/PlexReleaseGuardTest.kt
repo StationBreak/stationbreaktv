@@ -6,8 +6,8 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 
 /**
- * #1504: Plex is not in the builds that ship. If the flag came on in a release, or `:data:plex` reached its classpath, a
- * release would carry the unfinished adapter and nothing else would fail before the dex scan after `assemble`.
+ * #1504: Plex is not in the builds that ship. If the flag came on in a release, or `:data:plex` reached its
+ * classpath, a release would carry the unfinished adapter and nothing but the dex scan after `assemble` would fail.
  */
 class PlexReleaseGuardTest {
     @Test
