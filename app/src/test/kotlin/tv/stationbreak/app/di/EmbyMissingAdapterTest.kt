@@ -17,7 +17,10 @@ class EmbyMissingAdapterTest {
 
     @Test
     fun flagOnWithoutAnAdapterRegistersOnlyJellyfin() {
-        assertEquals(setOf(ServerKind.Jellyfin), registeredServers(jellyfin, embyEnabled = true) { null }.keys)
-        assertEquals(setOf(ServerKind.Jellyfin), registeredMediaClients(jellyfin, embyEnabled = true) { null }.keys)
+        val plexOff = { error("Plex is off") }
+        val servers = registeredServers(jellyfin, true, { null }, plexEnabled = false, plex = plexOff)
+        val clients = registeredMediaClients(jellyfin, true, { null }, plexEnabled = false, plex = plexOff)
+        assertEquals(setOf(ServerKind.Jellyfin), servers.keys)
+        assertEquals(setOf(ServerKind.Jellyfin), clients.keys)
     }
 }

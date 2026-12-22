@@ -77,8 +77,8 @@ enum class Rule(
     ),
     OKHTTP_CONFINED(
         "okhttp-confined",
-        "a [KMP] or [JVM] module other than data:jellyfin, data:emby and data:net may not declare OkHttp (com.squareup.okhttp3:*), so no " +
-            "OkHttp type reaches a port signature (ADR-0005)",
+        "a [KMP] or [JVM] module other than data:jellyfin, data:emby, data:plex and data:net may not declare OkHttp " +
+            "(com.squareup.okhttp3:*), so no OkHttp type reaches a port signature (ADR-0005)",
     ),
     NO_ROOM_OR_WORK_IN_CORE(
         "no-room-or-work-in-core",
@@ -189,6 +189,7 @@ object ArchitectureRules {
             ":data:net" to ModuleSpec(Platform.PURE, setOf(":core:domain", ":core:model")),
             ":data:jellyfin" to ModuleSpec(Platform.PURE, setOf(":core:domain", ":core:model", ":data:net")),
             ":data:emby" to ModuleSpec(Platform.PURE, setOf(":core:domain", ":core:model", ":data:net")),
+            ":data:plex" to ModuleSpec(Platform.PURE, setOf(":core:domain", ":core:model", ":data:net")),
             ":data:library" to ModuleSpec(Platform.ANDROID, setOf(":core:domain", ":core:model")),
             ":data:settings" to ModuleSpec(Platform.ANDROID, setOf(":core:domain", ":core:model", ":core:rules")),
         )
@@ -213,7 +214,7 @@ object ArchitectureRules {
     private const val DATA_JELLYFIN = ":data:jellyfin"
 
     // The only [KMP] or [JVM] modules that may declare OkHttp: the adapters and the shared TLS pinning (data:net).
-    private val OKHTTP_MODULES = setOf(DATA_JELLYFIN, ":data:emby", ":data:net")
+    private val OKHTTP_MODULES = setOf(DATA_JELLYFIN, ":data:emby", ":data:plex", ":data:net")
     private const val SDK_GROUP = "org.jellyfin.sdk"
     private const val OKHTTP_GROUP = "com.squareup.okhttp3"
     private const val OKHTTP_LOGGING = "com.squareup.okhttp3:logging-interceptor"

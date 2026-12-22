@@ -153,4 +153,12 @@ class ServerTextTest {
     fun nothingLeftIsNull() {
         assertNull(overview("<p></p> ${ch(0x202E)}"))
     }
+
+    @Test
+    fun aLabelIsOneSafeLineCappedAtItsMaximum() {
+        assertEquals("English (AAC 5.1)", ServerText.label("<b>English</b> (AAC 5.1)${ch(7)}"))
+        assertEquals(ServerText.LABEL_MAX, ServerText.label("x".repeat(500))?.length)
+        assertNull(ServerText.label("<br>"))
+        assertNull(ServerText.label(null))
+    }
 }

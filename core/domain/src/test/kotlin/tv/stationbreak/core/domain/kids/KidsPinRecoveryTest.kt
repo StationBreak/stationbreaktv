@@ -8,6 +8,7 @@ import tv.stationbreak.core.domain.FakeMediaServer
 import tv.stationbreak.core.domain.InMemorySecretStore
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.QuickConnectState
+import tv.stationbreak.core.domain.ServerChoice
 import tv.stationbreak.core.domain.SessionRepository
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.Scheme
@@ -120,6 +121,7 @@ class KidsPinRecoveryTest {
             mapOf(
                 QuickConnectState.Expired to PinRecovery.Expired,
                 QuickConnectState.Denied to PinRecovery.Denied,
+                QuickConnectState.ChooseServer(listOf(ServerChoice(ServerId("a"), "A"))) to PinRecovery.Unreachable,
                 QuickConnectState.Failed(MediaServerError.QuickConnectDisabled()) to PinRecovery.Disabled,
                 QuickConnectState.Failed(MediaServerError.Timeout()) to PinRecovery.Unreachable,
             )
@@ -146,6 +148,20 @@ class KidsPinRecoveryTest {
         assertTrue(server.quickConnectCalls.isEmpty())
         assertNotNull(store.current.value.pin)
         assertTrue(lockState().enabled)
+    }
+
+    @Test
+    fun aPlexServerIsDisabledAndNoQuickConnectRequestIsStarted() {
+        runBlocking {
+            sessions.save(here.copy(server = info.copy(kind = ServerKind.Plex)))
+            lock.setPin("1234")
+            lock.setCap(KidsCap.Family, null)
+            lock.enable()
+        }
+        approvedBy(admin)
+        assertEquals(listOf<PinRecovery>(PinRecovery.Disabled), recover())
+        assertTrue(server.quickConnectCalls.isEmpty())
+        assertNotNull(store.current.value.pin)
     }
 
     @Test

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.domain
 
+import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.Session
 
 /**
@@ -14,6 +15,14 @@ sealed interface QuickConnectState {
     ) : QuickConnectState
 
     data object Waiting : QuickConnectState
+
+    /**
+     * The sign-in reached several servers (Plex): the UI offers [servers] and answers with
+     * [MediaServer.chooseServer]; the flow waits for it, up to the client-side limit.
+     */
+    data class ChooseServer(
+        val servers: List<ServerChoice>,
+    ) : QuickConnectState
 
     data class SignedIn(
         val session: Session,
@@ -29,3 +38,9 @@ sealed interface QuickConnectState {
         val error: MediaServerError,
     ) : QuickConnectState
 }
+
+/** One server the user can pick: its [id] and the [name] to show. */
+data class ServerChoice(
+    val id: ServerId,
+    val name: String,
+)

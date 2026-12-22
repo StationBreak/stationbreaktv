@@ -37,8 +37,8 @@ import javax.inject.Singleton
 internal object PlayerModule {
     /**
      * The player's media client: one call factory that sends each request through the adapter for the current
-     * session's server kind ([KindRoutedMediaCalls]). Jellyfin is always registered (Emby too
-     * unless the `stationbreak.emby` flag is off, #43), so a session of any other kind,
+     * session's server kind ([KindRoutedMediaCalls]). Jellyfin is always registered (Emby too unless the
+     * `stationbreak.emby` flag is off, #43; Plex only with its debug flag, #1492), so a session of any other kind,
      * or none, is sent without credentials. [SessionRepository.current] is asked for every request. The Jellyfin
      * client reads the device ID with `runBlocking` on its first call, which is Media3's loader thread, never the main
      * thread. Not a binding: the only way to a client that carries the session token is [mediaDataSource].
@@ -46,9 +46,13 @@ internal object PlayerModule {
     internal fun mediaCalls(
         server: JellyfinMediaServer,
         emby: () -> MediaClientSource?,
+        plex: () -> MediaClientSource,
         sessions: SessionRepository,
     ): Call.Factory =
-        KindRoutedMediaCalls(registeredMediaClients(server, BuildConfig.EMBY_ENABLED, emby), ServerKind.Jellyfin) {
+        KindRoutedMediaCalls(
+            registeredMediaClients(server, BuildConfig.EMBY_ENABLED, emby, BuildConfig.PLEX_ENABLED, plex),
+            ServerKind.Jellyfin,
+        ) {
             sessions.current.value
         }
 
@@ -63,8 +67,12 @@ internal object PlayerModule {
     fun mediaDataSource(
         server: JellyfinMediaServer,
         emby: Optional<EmbyAdapters>,
+        plex: Optional<PlexAdapters>,
         sessions: SessionRepository,
-    ): DataSource.Factory = OkHttpDataSource.Factory(mediaCalls(server, { emby.orElse(null)?.mediaClient() }, sessions))
+    ): DataSource.Factory =
+        OkHttpDataSource.Factory(
+            mediaCalls(server, { emby.orElse(null)?.mediaClient() }, { plex.get().mediaClient() }, sessions),
+        )
 
     /**
      * Volume levelling (#498): the per-TV setting (on by default) is read as audio is processed, so a change in

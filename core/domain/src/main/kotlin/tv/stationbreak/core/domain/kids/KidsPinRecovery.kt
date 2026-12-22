@@ -75,9 +75,10 @@ class KidsPinRecovery(
                 emit(PinRecovery.NoServer)
                 return@flow
             }
-            // No Quick Connect on an Emby server (#1350): no request is started, and the reset is not offered.
+            // No Quick Connect on an Emby server (#1350), and Plex's PIN link signs in the account, not a server
+            // administrator (ADR-0036): no request is started, and the reset is not offered.
             // By the signed-in session's own kind, not the selection a later Test on the server screen may have moved.
-            if (signedIn.server.kind == ServerKind.Emby) {
+            if (signedIn.server.kind == ServerKind.Emby || signedIn.server.kind == ServerKind.Plex) {
                 emit(PinRecovery.Disabled)
                 return@flow
             }
@@ -90,6 +91,7 @@ class KidsPinRecovery(
             emitAll(steps)
         }
 
+    // A server picker belongs to a sign-in: this recovery asks the one signed-in server and can't answer it.
     private suspend fun stepOf(
         state: QuickConnectState,
         signedIn: Session,
@@ -97,6 +99,7 @@ class KidsPinRecovery(
         when (state) {
             is QuickConnectState.CodeIssued -> PinRecovery.Code(state.code)
             QuickConnectState.Waiting -> null
+            is QuickConnectState.ChooseServer -> PinRecovery.Unreachable
             is QuickConnectState.SignedIn -> approved(state.session, signedIn)
             QuickConnectState.Expired -> PinRecovery.Expired
             QuickConnectState.Denied -> PinRecovery.Denied
