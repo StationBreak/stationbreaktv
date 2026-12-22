@@ -302,7 +302,9 @@ it from a tag pushed by someone else. These repository settings are the real gat
 Then:
 
 1. Push a `vMAJOR.MINOR.PATCH` tag on a commit that is on `main`, for example `v1.2.3` (MAJOR 1 or more, MINOR and
-   PATCH 0 to 999). Any other `v*` tag, or a tag off `main`, fails the run.
+   PATCH 0 to 999). `main` carries its version in `version.txt`, which a bot raises after every merge
+   (`.github/workflows/version-bump.yml`, `scripts/version-bump.sh`: breaking is MAJOR, `feat` MINOR, anything else
+   PATCH), and the tag must be that version on the commit you tag. Any other `v*` tag, or a tag off `main`, fails the run.
 2. CI builds both flavors unsigned with no secrets, then waits for your approval of the `release` environment. After
    you approve, a separate job (no checkout) signs and checks them against the pinned certificate, and a last job
    attests them and creates a draft release.

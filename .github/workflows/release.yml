@@ -124,6 +124,20 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: bash scripts/release-version.sh "$TAG" "$GITHUB_SHA"
 
+      # main's version.txt is bumped after every merge (version-bump.yml), so a release is the version main carries: the
+      # tag's MAJOR.MINOR.PATCH must be the one in version.txt at the tagged commit. Tag the commit with the bump.
+      - name: Check the tag is main's version
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          set -euo pipefail
+          BASE="${VERSION%%-*}"
+          main_version="$(git show "$GITHUB_SHA:version.txt" | tr -d '[:space:]')"
+          if [ "$BASE" != "$main_version" ]; then
+            echo "::error::the tag is for $BASE but version.txt at the tagged commit is $main_version; tag the commit that carries the version"
+            exit 1
+          fi
+
       # Release notes from the Conventional Commits since the previous v* tag (scripts/release-notes.sh). Commit text is
       # untrusted: it is only written to a Markdown file, which `publish` puts in the draft's body for the owner to edit.
       # A file in its own artifact rather than a job output, because the notes can be long.
