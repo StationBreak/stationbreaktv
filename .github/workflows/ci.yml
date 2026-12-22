@@ -131,6 +131,7 @@ jobs:
         run: |
           bash scripts/pre-push-hook.test.sh
           bash scripts/pre-push-check.test.sh
+          bash .claude/hooks/block-no-verify.test.sh
 
       # Which PRs also build the release variants (the `release` output above).
       - name: Test the release-scope classifier
@@ -247,10 +248,16 @@ jobs:
           # gitleaks reads one from the repo root even with --gitleaks-ignore-path set, so remove it from the
           # checkout (the scan reads commits, not the working tree).
           rm -f .gitleaksignore
+          # --diff-merges: plain git log shows no diff for a merge. --text: a .gitattributes `-diff` or `binary` entry, or a
+          # NUL byte, would otherwise hide a file's content from the scan.
           # --verbose prints each finding (rule, file, commit), with the secret redacted.
-          "$RUNNER_TEMP/gitleaks" git --config "$config" --log-opts="${BASE_SHA}..${HEAD_SHA}" \
+          "$RUNNER_TEMP/gitleaks" git --config "$config" --log-opts="${BASE_SHA}..${HEAD_SHA} --diff-merges=first-parent --text" \
             --ignore-gitleaks-allow --gitleaks-ignore-path "$RUNNER_TEMP" \
             --redact --verbose --no-banner --exit-code 1
+
+      - name: Test the local secret scan
+        if: github.event_name == 'pull_request'
+        run: PATH="$RUNNER_TEMP:$PATH" bash scripts/gitleaks-range.test.sh
 
   # `build` was split in two (verify, assemble) so each fits its timeout on a cold build cache. They run in parallel on
   # separate runners, each with its own Gradle caches, and both are skipped for docs-only PRs (see `checks`). Measured
