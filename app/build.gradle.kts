@@ -2,24 +2,30 @@
 
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.BuildConfigField
+import com.android.build.api.variant.BuiltArtifactsLoader
 import com.android.build.api.variant.HostTestBuilder
 import org.gradle.api.DefaultTask
 import org.gradle.api.attributes.Attribute
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.FileCollection
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.Property
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.process.CommandLineArgumentProvider
 import tv.stationbreak.buildlogic.EmbyFlagPolicy
+import tv.stationbreak.buildlogic.PlexDexScan
+import tv.stationbreak.buildlogic.PlexFlagPolicy
 import tv.stationbreak.buildlogic.ProSalePolicy
 import tv.stationbreak.buildlogic.ProUnlockPolicy
 import tv.stationbreak.buildlogic.ReleaseVersion
+import java.util.zip.ZipFile
 
 plugins {
     // SDK levels, flavors, desugaring, toolchain, Lint, Spotless and detekt: build-logic's AndroidAppPlugin.
@@ -74,6 +80,9 @@ val crashReportUrl: String =
 // release builds. `-Pstationbreak.emby=false` is the off switch for a build that must go without it.
 val embyEnabled: Boolean = providers.gradleProperty("stationbreak.emby").map { it.toBoolean() }.getOrElse(true)
 
+// The Plex (#1492) flag: `-Pstationbreak.plex=true`, off by default and ignored by every build but debug, so no artifact that ships carries it (#1504).
+val plexEnabled: Boolean = providers.gradleProperty("stationbreak.plex").map { it.toBoolean() }.getOrElse(false)
+
 // The build types the Baseline Profile plugin generates (#416): (nonMinified, benchmark) x (release, benchmark).
 val profileBuildTypes: Set<String> =
     setOf("nonMinifiedRelease", "benchmarkRelease", "nonMinifiedBenchmark", "benchmarkBenchmark", "nonMinifiedMatrix", "benchmarkMatrix")
@@ -122,6 +131,14 @@ androidComponents {
                 "boolean",
                 EmbyFlagPolicy.enabled(variant.buildType, embyEnabled),
                 "Emby (#43): on by default in debug, benchmark and release builds; -Pstationbreak.emby=false turns it off",
+            ),
+        )
+        variant.buildConfigFields?.put(
+            "PLEX_ENABLED",
+            BuildConfigField(
+                "boolean",
+                PlexFlagPolicy.enabled(variant.buildType, plexEnabled),
+                "Plex (#1492): -Pstationbreak.plex=true, debug builds only",
             ),
         )
         // Fail closed on the application ID (#416). The Baseline Profile plugin adds a nonMinified* and a benchmark* build
@@ -190,6 +207,36 @@ abstract class VerifyNotice : DefaultTask() {
     }
 }
 
+// #1504: fails the build when the final dex of a shipping variant defines a Plex adapter class. The flag (PlexFlagPolicy) and the debug-only
+// `:data:plex` dependency keep the unfinished adapter out; this reads the packaged result, so a keep rule or a stray reference cannot ship it
+// unseen. The scan itself is PlexDexScan in build-logic (ADR-0036).
+abstract class VerifyNoPlexInDex : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val apkDir: DirectoryProperty
+
+    @get:Internal
+    abstract val loader: Property<BuiltArtifactsLoader>
+
+    @TaskAction
+    fun verify() {
+        val built = checkNotNull(loader.get().load(apkDir.get())) { "no APK was built in ${apkDir.get().asFile}" }
+        val dexName = Regex("classes\\d*\\.dex")
+        val defined = mutableListOf<String>()
+        built.elements.forEach { element ->
+            ZipFile(File(element.outputFile)).use { zip ->
+                zip.entries().asSequence().filter { dexName.matches(it.name) }.forEach { entry ->
+                    defined += PlexDexScan.definedClasses(zip.getInputStream(entry).readBytes())
+                }
+            }
+        }
+        // A scan that read nothing must not pass: the app's own classes have to be there.
+        check("tv.stationbreak.app.MainActivity" in defined) { "no app class found in the dex: the scan read nothing" }
+        val offenders = PlexDexScan.offenders(defined)
+        check(offenders.isEmpty()) { "The Plex adapter is in the shipped dex (#1504): ${offenders.distinct().sorted().joinToString()}" }
+    }
+}
+
 val rootNotice = rootProject.layout.projectDirectory.file("NOTICE")
 androidComponents.onVariants { variant ->
     val cap = variant.name.replaceFirstChar { it.uppercase() }
@@ -202,7 +249,17 @@ androidComponents.onVariants { variant ->
         }
     // The two variants that ship (amazon store build, github release); the rest share the same source sets.
     if (variant.name == "amazonRelease" || variant.name == "githubRelease") {
+        val noPlex =
+            tasks.register<VerifyNoPlexInDex>("verify${cap}NoPlexInDex") {
+                apkDir.set(variant.artifacts.get(SingleArtifact.APK))
+                loader.set(variant.artifacts.getBuiltArtifactsLoader())
+            }
         tasks.named("check") { dependsOn(verify) }
+        // After the release APK is built, not in `check`: the CI and release workflows both run `assemble<Variant>Release`,
+        // and putting it in `check` would build both release variants (R8) in every pull request's `check` (#1344).
+        // The bundle and package tasks too: a pipeline that builds an AAB or only packages must not skip it (ADR-0036).
+        val shipping = setOf("assemble$cap", "bundle$cap", "package$cap")
+        tasks.matching { it.name in shipping }.configureEach { finalizedBy(noPlex) }
     }
 }
 
@@ -343,6 +400,9 @@ dependencies {
     debugImplementation(project(":data:emby"))
     "benchmarkImplementation"(project(":data:emby"))
     releaseImplementation(project(":data:emby"))
+    // The Plex adapter (#1492): in the debug build only, registered when the default-off stationbreak.plex flag is on. No other build type
+    // has it on its classpath, so a release dex holds no Plex class (#1504).
+    debugImplementation(project(":data:plex"))
     // The TLS pinning (PinnedHttpClients, PinRegistry, SystemTrust), bound in di/MediaServerModule.
     implementation(project(":data:net"))
     // The Keystore-backed SecretStore, bound in di/MediaServerModule. Nothing else imports it.

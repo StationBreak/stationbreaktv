@@ -76,6 +76,10 @@ private class RecordingServer(
         return flowOf(QuickConnectState.Denied)
     }
 
+    override fun chooseServer(id: ServerId) {
+        calls += "chooseServer"
+    }
+
     override suspend fun revoke(session: Session) = record("revoke")
 
     override suspend fun libraries(session: Session) = record("libraries")
@@ -444,5 +448,15 @@ class MediaServerRouterTest {
         val only = MediaServerRouter(mapOf(ServerKind.Jellyfin to jellyfin), selection, detectKind = true)
         runBlocking { only.discover("media.example.com") }
         assertOnly(jellyfin, "discover")
+    }
+
+    @Test
+    fun theUsersServerChoiceGoesToTheSelectedAdapterOnly() {
+        selection.kind = ServerKind.Emby
+
+        router.chooseServer(ServerId("abc"))
+
+        assertEquals(listOf("chooseServer"), emby.calls)
+        assertEquals(emptyList(), jellyfin.calls)
     }
 }

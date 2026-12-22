@@ -28,13 +28,14 @@ class MediaDataSourceWiringTest {
     private val identity = ClientIdentity("StationBreak", "TV", "0.0.1")
     private val server = JellyfinMediaServer(OkHttpClient(), identity, DeviceIdProvider { "d" }, AdapterLog.NONE)
 
-    // No Emby adapters, as in the matrix build.
+    // No Emby or Plex adapters, as in the matrix build.
     private val noEmby = Optional.empty<EmbyAdapters>()
+    private val noPlex = Optional.empty<PlexAdapters>()
 
     @Test
     fun theMediaDataSourceIsAnOkHttpSourceOverTheMediaCallFactory() {
         val sessions = SessionRepository(InMemorySecretStore(), server)
-        val factory = PlayerModule.mediaDataSource(server, noEmby, sessions)
+        val factory = PlayerModule.mediaDataSource(server, noEmby, noPlex, sessions)
 
         assertEquals(OkHttpDataSource.Factory::class.java, factory.javaClass)
         val field = OkHttpDataSource.Factory::class.java.declaredFields.single { it.type == Call.Factory::class.java }
@@ -47,7 +48,8 @@ class MediaDataSourceWiringTest {
     @Test
     fun theRouterHoldsTheJellyfinMediaCallFactoryAndACredentialFreeOne() {
         val sessions = SessionRepository(InMemorySecretStore(), server)
-        val calls = PlayerModule.mediaCalls(server, { null }, sessions)
+        val notRegistered = { null }
+        val calls = PlayerModule.mediaCalls(server, notRegistered, { error("not registered") }, sessions)
 
         val factories = privateField(calls, "factories") as Map<*, *>
         assertEquals("MediaCallFactory", factories[ServerKind.Jellyfin]?.javaClass?.simpleName)

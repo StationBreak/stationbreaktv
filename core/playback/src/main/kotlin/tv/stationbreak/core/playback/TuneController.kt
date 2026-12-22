@@ -1348,6 +1348,7 @@ private fun MediaServerError.stableName(): String =
         is MediaServerError.SessionExpired -> "SessionExpired"
         is MediaServerError.ServerMismatch -> "ServerMismatch"
         is MediaServerError.QuickConnectDisabled -> "QuickConnectDisabled"
+        is MediaServerError.NotSupported -> "NotSupported"
         is MediaServerError.ServerError -> "ServerError"
         is MediaServerError.InvalidAddress -> "InvalidAddress"
         is MediaServerError.NotFound -> "NotFound"

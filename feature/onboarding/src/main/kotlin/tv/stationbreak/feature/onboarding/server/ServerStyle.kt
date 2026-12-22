@@ -51,6 +51,18 @@ internal fun ServerButton(
     enabled: Boolean = true,
     emphasis: Boolean = false,
     description: String? = null,
+) = ServerButton(stringResource(label), onClick, modifier, enabled, emphasis, description)
+
+/** [ServerButton] with a label that is not a resource, such as a server's name. */
+@Suppress("LongParameterList") // The label and click, plus the optional look and spoken name.
+@Composable
+internal fun ServerButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    emphasis: Boolean = false,
+    description: String? = null,
 ) {
     Button(
         onClick = onClick,
@@ -61,7 +73,7 @@ internal fun ServerButton(
         scale = FocusStyle.buttonScale(),
         contentPadding = ButtonPadding,
     ) {
-        Text(stringResource(label), style = MaterialTheme.typography.screenBody)
+        Text(text, style = MaterialTheme.typography.screenBody)
     }
 }
 

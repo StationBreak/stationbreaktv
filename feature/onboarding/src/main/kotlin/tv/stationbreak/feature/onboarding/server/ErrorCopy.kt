@@ -129,6 +129,9 @@ internal object ErrorCopyTable {
                 other(R.string.error_server_mismatch_message, R.string.error_server_mismatch_details),
             MediaServerError.QuickConnectDisabled::class.java to
                 other(R.string.error_quick_connect_message, R.string.error_quick_connect_details),
+            // Placeholder: generic copy until the owner approves Plex's own words (no screen shows it yet).
+            MediaServerError.NotSupported::class.java to
+                other(R.string.error_unknown_message, R.string.error_unknown_details),
         )
 
     fun copyFor(error: MediaServerError): ErrorCopy =

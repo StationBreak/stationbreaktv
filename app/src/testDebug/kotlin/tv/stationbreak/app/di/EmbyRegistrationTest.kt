@@ -19,25 +19,54 @@ class EmbyRegistrationTest {
     private val emby = {
         EmbyMediaServer({ OkHttpClient() }, PinRegistry.NONE, identity, DeviceIdProvider { "d" }, AdapterLog.NONE)
     }
+    private val notBuilt = { error("an adapter was built with its flag off") }
     private val jellyfin = JellyfinMediaServer(OkHttpClient(), identity, DeviceIdProvider { "d" }, AdapterLog.NONE)
 
     @Test
     fun withTheFlagOffOnlyJellyfinIsRegistered() {
-        // The Emby adapter is not even built with the flag off.
-        val notBuilt = { error("the Emby adapter was built with the flag off") }
-        assertEquals(mapOf(ServerKind.Jellyfin to jellyfin), registeredServers(jellyfin, embyEnabled = false, notBuilt))
+        // No adapter is even built with its flag off.
+        assertEquals(
+            mapOf(ServerKind.Jellyfin to jellyfin),
+            registeredServers(
+                jellyfin = jellyfin,
+                embyEnabled = false,
+                emby = notBuilt,
+                plexEnabled = false,
+                plex = notBuilt,
+            ),
+        )
         assertEquals(
             setOf(ServerKind.Jellyfin),
-            registeredMediaClients(jellyfin, embyEnabled = false) { error("built with the flag off") }.keys,
+            registeredMediaClients(
+                jellyfin,
+                embyEnabled = false,
+                emby = notBuilt,
+                plexEnabled = false,
+                plex = notBuilt,
+            ).keys,
         )
     }
 
     @Test
     fun withTheFlagOnEmbyIsRegisteredBesideJellyfin() {
-        val servers = registeredServers(jellyfin, embyEnabled = true, emby)
+        val servers =
+            registeredServers(
+                jellyfin = jellyfin,
+                embyEnabled = true,
+                emby = emby,
+                plexEnabled = false,
+                plex = { error("Plex flag is off") },
+            )
         assertEquals(setOf(ServerKind.Jellyfin, ServerKind.Emby), servers.keys)
         assertTrue(servers.getValue(ServerKind.Emby) is EmbyMediaServer)
-        val clients = registeredMediaClients(jellyfin, embyEnabled = true) { emby() as EmbyMediaServer }
+        val clients =
+            registeredMediaClients(
+                jellyfin,
+                embyEnabled = true,
+                emby = { emby() as EmbyMediaServer },
+                plexEnabled = false,
+                plex = notBuilt,
+            )
         assertEquals(setOf(ServerKind.Jellyfin, ServerKind.Emby), clients.keys)
         assertTrue(clients.getValue(ServerKind.Emby) is EmbyMediaServer)
     }

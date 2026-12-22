@@ -51,8 +51,9 @@ internal interface MediaServerModule {
     @Suppress("TooManyFunctions") // One provider each for the port's collaborators.
     companion object {
         /**
-         * The port: the router, with Emby registered too unless the `stationbreak.emby` flag is off (#43). It is one
-         * instance, so the kind selection it reads is the one place that says which server type the calls before a
+         * The port: the router, with Emby registered too unless the `stationbreak.emby` flag is off (#43), and Plex
+         * only when the Plex (#1492) flag is on (debug builds). It is one instance, so the kind selection it reads is
+         * the one place that says which server type the calls before a
          * session go to.
          */
         @Provides
@@ -60,11 +61,19 @@ internal interface MediaServerModule {
         fun mediaServer(
             adapter: JellyfinMediaServer,
             emby: Optional<EmbyAdapters>,
+            plex: Optional<PlexAdapters>,
             selection: ServerKindSelection,
         ): MediaServer =
             MediaServerRouter(
-                registeredServers(adapter, BuildConfig.EMBY_ENABLED) { emby.orElse(null)?.server() },
+                registeredServers(
+                    jellyfin = adapter,
+                    embyEnabled = BuildConfig.EMBY_ENABLED,
+                    emby = { emby.orElse(null)?.server() },
+                    plexEnabled = BuildConfig.PLEX_ENABLED,
+                    plex = { plex.get().server() },
+                ),
                 selection,
+                // Only Emby is detected from the address: Plex is reached through its plex.tv sign-in.
                 detectKind = BuildConfig.EMBY_ENABLED && emby.isPresent,
             )
 
