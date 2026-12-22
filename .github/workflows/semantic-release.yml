@@ -1,7 +1,7 @@
 name: Semantic release
 
 # Every merge to main is a release: semantic-release reads the Conventional Commits since the last vX.Y.Z tag
-# (.releaserc.json: breaking is MAJOR, `feat` MINOR, anything else PATCH), tags the commit and publishes a GitHub
+# (.github/release/release.config.cjs: breaking is MAJOR, `feat` MINOR, anything else PATCH), tags the commit and publishes a GitHub
 # release with the notes. It builds and signs nothing: the owner starts release.yml on a tag to get signed APKs.
 # The tag ruleset for `v*` limits who makes tags, so this uses a GitHub App that is a bypass actor of it. The App must
 # not bypass the `main` ruleset. Until its id (variable VERSION_BOT_APP_ID) and private key (secret
@@ -57,7 +57,7 @@ jobs:
         if: ${{ env.APP_ID != '' }}
         env:
           GITHUB_TOKEN: ${{ steps.app.outputs.token }}
-        run: .github/release/node_modules/.bin/semantic-release
+        run: .github/release/node_modules/.bin/semantic-release --extends ./.github/release/release.config.cjs
 
       - name: Say releases are off
         if: ${{ env.APP_ID == '' }}

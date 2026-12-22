@@ -11,7 +11,8 @@ name: Release
 # that the owner publishes by hand. Nothing goes to a store.
 #
 # REQUIRED repository settings (ADR-0011): this workflow runs from the tagged commit, so its own on-main check is not a
-# gate by itself. The real gates are a tag ruleset for `v*` that only the owner and the release App can create, update or delete, a
+# gate by itself. The real gates are the `release` environment's required reviewer above all, `v*` tag rulesets (the owner alone updates or deletes; the
+# owner and the release App create), a
 # deployment policy on the `release` environment limited to tags `v*`, and the four RELEASE_* secrets (plus the
 # RELEASE_CERT_SHA256 variable) kept as ENVIRONMENT secrets of `release`, never repository secrets.
 on:
@@ -62,7 +63,7 @@ jobs:
 
       # Fails before anything is built if this tag's release already has a SHA256SUMS, which `publish` uploads last. This job only has `contents: read`, and
       # GitHub shows draft releases only to a token with write access, so a draft is not seen here: `publish`, which has
-      # write access, still refuses to add to one (`gh release upload` fails on a file that is there).
+      # write access, makes the same check again.
       - name: Check the tag is not already released with APKs
         env:
           GH_TOKEN: ${{ github.token }}
@@ -525,6 +526,12 @@ jobs:
           cd "$RUNNER_TEMP/out"
           apks=("stationbreak-github-v$VERSION.apk" "stationbreak-amazon-v$VERSION.apk")
           existing="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" | jq -r --arg tag "$TAG" '.[] | select(.tag_name == $tag) | .id')"
+          # The build job cannot see drafts, so the complete-release check is made again here, with write access.
+          complete="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" | jq -r --arg tag "$TAG" '.[] | select(.tag_name == $tag and any(.assets[]; .name == "SHA256SUMS")) | .id')"
+          if [ -n "$complete" ]; then
+            echo "::error::the release for $TAG already has its APKs"
+            exit 1
+          fi
           {
             echo "## Signed APKs"
             echo
