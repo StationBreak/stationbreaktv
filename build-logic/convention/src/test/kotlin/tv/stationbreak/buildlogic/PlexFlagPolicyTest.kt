@@ -6,9 +6,11 @@ import kotlin.test.assertEquals
 
 class PlexFlagPolicyTest {
     @Test
-    fun aDebugBuildFollowsTheProperty() {
-        assertEquals(true, PlexFlagPolicy.enabled("debug", true))
-        assertEquals(false, PlexFlagPolicy.enabled("debug", false))
+    fun aDebugOrBenchmarkBuildFollowsTheProperty() {
+        for (type in listOf("debug", "benchmark")) {
+            assertEquals(true, PlexFlagPolicy.enabled(type, true), type)
+            assertEquals(false, PlexFlagPolicy.enabled(type, false), type)
+        }
     }
 
     @Test
@@ -16,11 +18,11 @@ class PlexFlagPolicyTest {
         val others =
             listOf(
                 "release",
-                "benchmark",
                 "nonMinifiedRelease",
                 "benchmarkRelease",
                 "nonMinifiedBenchmark",
                 "benchmarkBenchmark",
+                "matrix",
                 "somethingNew",
             )
         for (type in others + listOf(null, "")) {

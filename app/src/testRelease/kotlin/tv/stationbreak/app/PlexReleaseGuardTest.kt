@@ -17,7 +17,7 @@ class PlexReleaseGuardTest {
 
     @Test
     fun thePlexFactoryIsNotCompiledIntoTheRelease() {
-        // Looked up by name: the factory is in src/debug, which only the debug build compiles.
+        // Looked up by name: the factory is in src/plexAdapters, which only debug and benchmark compile.
         assertThrows(ClassNotFoundException::class.java) { Class.forName("tv.stationbreak.app.di.PlexServerFactory") }
     }
 }

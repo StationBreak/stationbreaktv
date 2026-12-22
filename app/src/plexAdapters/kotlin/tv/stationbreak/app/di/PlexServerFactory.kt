@@ -18,9 +18,10 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Builds the Plex adapter (#1492, #1494) for [MediaServerModule.mediaServer]. It exists only in the debug build, where
- * the [PlexAdapters] binding below makes it available; the graph in `src/main` names [PlexAdapters] and `MediaServer`,
- * never `PlexMediaServer`, so the other variants and the security test APKs need no `:data:plex` on their classpath.
+ * Builds the Plex adapter (#1492, #1494) for [MediaServerModule.mediaServer]. It exists only in the debug and
+ * benchmark builds, where the [PlexAdapters] binding below makes it available; the graph in `src/main` names
+ * [PlexAdapters] and `MediaServer`, never `PlexMediaServer`, so the other variants and the security test APKs need
+ * no `:data:plex` on their classpath.
  */
 @Singleton
 internal class PlexServerFactory
@@ -41,7 +42,7 @@ internal class PlexServerFactory
         override fun mediaClient(): MediaClientSource = server
     }
 
-/** Supplies the optional [PlexAdapters] binding in the debug build. */
+/** Supplies the optional [PlexAdapters] binding in the debug and benchmark builds. */
 @Module
 @InstallIn(SingletonComponent::class)
 internal interface PlexServerFactoryModule {
