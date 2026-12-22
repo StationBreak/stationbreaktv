@@ -187,6 +187,13 @@ class SignInScreenTest {
         compose.onNodeWithTag(SignInTags.SIGN_IN).assertIsFocused()
         press(KeyEvent.KEYCODE_DPAD_RIGHT)
         compose.onNodeWithTag(SignInTags.SIGN_IN).assertIsFocused()
+
+        // Down from Show goes to Sign in too, not to the missing button.
+        press(KeyEvent.KEYCODE_DPAD_UP)
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.onNodeWithTag(SignInTags.SHOW_PASSWORD).assertIsFocused()
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.onNodeWithTag(SignInTags.SIGN_IN).assertIsFocused()
     }
 
     @Test

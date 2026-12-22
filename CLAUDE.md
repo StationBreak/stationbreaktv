@@ -73,7 +73,7 @@ on each other or on `data:*`. `checkArchitecture` fails the build when an edge b
   transport in ADR-0005, the `splitmix64` / `fnv1a64` primitives in
   [ADR-0004](docs/adr/0004-kmp-shared-core.md)). Call those functions; do not paste a second copy.
 - JSON bodies and files go through kotlinx.serialization. The wipeable password body in
-  `data/jellyfin/.../Wire.kt` (`PasswordBody`) is the exception, because the buffer has to be zeroed.
+  `data/net/.../PasswordBody.kt` is the exception, because the buffer has to be zeroed.
 - Viewer preferences go through Jetpack DataStore (`androidx.datastore`). Do not add another
   `SharedPreferences` file.
 - Durable files in `data:settings` use the staged `.new`, `fd.sync()`, rename, directory-fsync writer

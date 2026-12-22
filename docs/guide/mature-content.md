@@ -2,7 +2,7 @@
 
 The app plays what is on your own server. It doesn't supply, check or moderate that media, and it can't know what is
 in your library better than you do. Its content controls are conveniences for the person who runs the server and
-knows what is on it. They are not a safety guarantee, and they don't replace the controls in Jellyfin itself.
+knows what is on it. They are not a safety guarantee, and they don't replace the controls on your server.
 
 ## What the app does by default
 
@@ -88,7 +88,7 @@ could be explicit.
 
 ## The stronger lock is on your server
 
-Jellyfin's own parental controls apply to everything the app shows. If an account has a maximum rating, blocked tags
+Your server's own parental controls apply to everything the app shows. If an account has a maximum rating, blocked tags
 or limited library access on the server, the app can only narrow that further, never get around it. To make sure an
 account can't see something, set it up that way on the server, for the account that TV signs in with.
 

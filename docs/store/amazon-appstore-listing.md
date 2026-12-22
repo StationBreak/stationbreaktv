@@ -27,10 +27,10 @@ What the copy describes is the free V1: the planner's lineup and up to 5 custom 
 
 ### Short description
 
-Limit 1,200 characters. Fire TV shows only the first 200, so the point comes first. This draft is 381 characters; the first 200 end at "and browse a program", so they carry the whole idea.
+Limit 1,200 characters. Fire TV shows only the first 200, so the point comes first. This draft is 373 characters; the first 200 end at "a program guide. B", so they carry the whole idea.
 
 ```text
-Turn your own Jellyfin or Emby library into live TV. Your shows and films play on a schedule across themed channels, the way cable does: tune in to whatever is on, flip channels, and browse a program guide. Build up to 5 channels of your own. Tots channels show only titles rated for kids. Needs your own Jellyfin (12.0 or later) or Emby (4.8 or later) server. No ads, no tracking.
+Turn your own Jellyfin or Emby library into live TV. Your shows and films play on a schedule across themed channels, like cable: tune in to whatever is on, flip channels, and browse a program guide. Build up to 5 channels of your own. Tots channels show only titles rated for kids. Needs your own Jellyfin (12.0 or later) or Emby (4.8 or later) server. No ads, no tracking.
 ```
 
 ### Long description

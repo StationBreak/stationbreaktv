@@ -79,7 +79,7 @@ class KidsPinRecovery(
                 return@flow
             }
             // No Quick Connect on an Emby server (#1350), and Plex's PIN link signs in the account, not a server
-            // administrator (ADR-0036): no request is started, and the reset is not offered.
+            // administrator (ADR-0036): no request is started, and the answer says so.
             // By the signed-in session's own kind, not the selection a later Test on the server screen may have moved.
             if (signedIn.server.kind == ServerKind.Emby || signedIn.server.kind == ServerKind.Plex) {
                 emit(PinRecovery.Unsupported)
