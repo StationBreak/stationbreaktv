@@ -4,18 +4,18 @@ permalink: /privacy/
 
 # Privacy
 
-StationBreak is a trade name of Test Pattern Labs LLC. The app talks to the Jellyfin server you connect it
-to. The Amazon Appstore version also talks to Amazon's store, to check whether you have the optional Pro purchase and
+StationBreak is a trade name of Test Pattern Labs LLC. The app talks to the media server you connect it
+to, Jellyfin or Emby. The Amazon Appstore version also talks to Amazon's store, to check whether you have the optional Pro purchase and
 to buy or restore it. It has no analytics, no advertising and no account with us. The other exception is crash reports, which are off
-until you turn them on (see [Crash reports](#crash-reports-optional)). Nobody but you and whoever runs your Jellyfin
+until you turn them on (see [Crash reports](#crash-reports-optional)). Nobody but you and whoever runs your media
 server sees what you watch.
 
-## What the app sends to your Jellyfin server
+## What the app sends to your media server
 
-- Your sign-in: a username and password, or a Quick Connect request. The password is sent only to sign in, and only
+- Your sign-in: a username and password, or (Jellyfin only) a Quick Connect request. The password is sent only to sign in, and only
   after any warning about an unencrypted connection.
 - Requests to read your libraries and channel logos, and to play media.
-- What this TV is playing, as other Jellyfin apps do, so the server's dashboard shows it and watched status can
+- What this TV is playing, as other apps for your server do, so the server's dashboard shows it and watched status can
   update.
 
 ## What the app keeps on the TV
@@ -32,7 +32,7 @@ server sees what you watch.
 None of it is backed up to the cloud. Uninstalling the app removes all of it, and so does clearing the app's data
 (on Fire TV: **Settings → Applications → Manage Installed Applications**, then the app, then **Clear data**). That
 includes the lineup and any copy of a file that was only partly written when the TV lost power. Revoking the TV's device in your
-Jellyfin dashboard ends its sign-in.
+server's dashboard ends its sign-in.
 
 ## Crash reports (optional)
 

@@ -133,7 +133,7 @@ class KidsPinRecoveryTest {
     }
 
     @Test
-    fun anEmbyServerIsDisabledAndNoQuickConnectRequestIsStarted() {
+    fun anEmbyServerIsUnsupportedAndNoQuickConnectRequestIsStarted() {
         val emby = here.copy(server = info.copy(kind = ServerKind.Emby))
         runBlocking {
             sessions.save(emby)
@@ -142,7 +142,7 @@ class KidsPinRecoveryTest {
             lock.enable()
         }
         approvedBy(admin)
-        assertEquals(listOf<PinRecovery>(PinRecovery.Disabled), recover())
+        assertEquals(listOf<PinRecovery>(PinRecovery.Unsupported), recover())
         assertTrue(server.quickConnectCalls.isEmpty())
         assertNotNull(store.current.value.pin)
         assertTrue(lockState().enabled)

@@ -1,11 +1,11 @@
 # Set up your server
 
-## Jellyfin version
+## Server version
 
-The app needs Jellyfin **12.0 or later**. An older server is refused with a message naming the version it needs.
-Jellyfin 10.x is not supported.
+The app needs Jellyfin **12.0 or later** or Emby **4.8 or later**. An older server is refused with a message naming
+the version it needs. Jellyfin 10.x is not supported.
 
-The server must have finished its first-time setup (the setup wizard in the Jellyfin web page).
+The server must have finished its first-time setup (the setup wizard in the server's web page).
 
 ## Connect
 
@@ -21,9 +21,9 @@ it may ask you first: see [Certificates and http](certificates.md). Testing the 
 
 ## Sign in
 
-Sign in with a Jellyfin username and password, or with **Quick Connect** (approve the code from another signed-in
-Jellyfin app or the web page). Quick Connect has to be turned on in the server's settings; when it isn't, the app says
-so and you use the password instead.
+Sign in with your server username and password. A Jellyfin server also offers **Quick Connect** (approve the code
+from another signed-in Jellyfin app or the web page). Quick Connect has to be turned on in the server's settings; when
+it isn't, the app says so and you use the password instead.
 
 Any account works, admin or not. The account must be allowed to play media: if the server refuses, ask whoever runs
 it to check that this account and this TV are allowed. The TV keeps only the sign-in token the server issues, stored

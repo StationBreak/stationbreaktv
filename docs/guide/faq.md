@@ -1,11 +1,11 @@
 # FAQ
 
-**Do I need a Jellyfin server?**
-Yes. The app plays your own media from your own Jellyfin server (12.0 or later). It has no content of its own. See
+**Do I need a media server?**
+Yes. The app plays your own media from your own Jellyfin (12.0 or later) or Emby (4.8 or later) server. It has no content of its own. See
 [Set up your server](server-setup.md).
 
 **Does it need the internet?**
-To watch, it only needs to reach your Jellyfin server. A server on your home network is enough. The Amazon version also contacts Amazon's store for the optional Pro purchase.
+To watch, it only needs to reach your server. A server on your home network is enough. The Amazon version also contacts Amazon's store for the optional Pro purchase.
 
 **Can I pause, or catch the start of a show I tuned in to late?**
 Yes. Tuning in joins whatever is on, part-way through, but you can pause, go back as far as the start of the show
@@ -36,6 +36,9 @@ On the PIN pad, choose **Forgot PIN?**. The TV shows a code: a server administra
 Jellyfin, and the PIN is cleared and Family Mode turned off. See
 [If you forget the PIN](mature-content.md#if-you-forget-the-pin).
 
+Quick Connect is Jellyfin's, so an Emby server can't reset the PIN. Clearing the app's data on the TV removes it, and
+also signs you out and removes your channels.
+
 **Can I set hours for when the TV is limited to Tots, Kids or Teens, or off the air?**
 That is hours of operation. The **Hours of operation** row in Settings appears with StationBreak Pro. It needs a PIN first, and the PIN always
 overrides the hours. The TV follows the schedule, and the PIN always gets you past it. See
@@ -64,7 +67,7 @@ The certificate is probably from a private certificate authority, which the app 
 [What doesn't work](certificates.md#what-doesnt-work).
 
 **Does the app collect data about me?**
-No. It talks to your Jellyfin server, and the Amazon version talks to Amazon's store for the optional Pro purchase.
+No. It talks to your media server, and the Amazon version talks to Amazon's store for the optional Pro purchase.
 Crash reports are a separate, optional exception: they are off until you turn them on, and only then can the app
 send a crash report to the developer. See [Privacy](privacy.md).
 

@@ -107,8 +107,11 @@ class KidsPinResetTest {
             val step = resetOf(failure).press(Key.DirectionCenter)
             assertEquals(failure.toString(), SettingsStep(resetOf(null), resetStart = true), step)
         }
-        val done = resetOf(PinRecovery.Done).press(Key.DirectionCenter)
-        assertEquals(SettingsStep(SettingsPanel(SettingsRow.KidsMode)), done)
+        // Nothing to ask again where the server cannot do it (Emby): OK closes, as after it worked.
+        for (end in listOf(PinRecovery.Done, PinRecovery.Unsupported)) {
+            val step = resetOf(end).press(Key.DirectionCenter)
+            assertEquals(end.toString(), SettingsStep(SettingsPanel(SettingsRow.KidsMode)), step)
+        }
     }
 
     @Test

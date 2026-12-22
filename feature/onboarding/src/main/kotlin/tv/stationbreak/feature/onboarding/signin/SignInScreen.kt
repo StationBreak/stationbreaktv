@@ -219,8 +219,8 @@ private fun Form(
     onSignIn: () -> Unit,
     onQuickConnect: () -> Unit,
 ) {
-    // Focus order: username, password, Sign in, Quick Connect (spec 05, Unit 2). The Show toggle sits beside the
-    // password, reached by Right, so Down never has to pass through it.
+    // Focus order: username, password, Sign in, Quick Connect if offered (spec 05, Unit 2). The Show toggle sits
+    // beside the password, reached by Right, so Down never has to pass through it.
     TvTextField(
         value = state.username,
         onValueChange = onUsernameChange,
@@ -247,21 +247,23 @@ private fun Form(
                 Modifier
                     .focusProperties {
                         up = focus.password
-                        right = focus.quickConnect
+                        right = if (state.quickConnect) focus.quickConnect else FocusRequester.Default
                     }.focusRequester(focus.signIn)
                     .testTag(SignInTags.SIGN_IN),
         )
-        ServerButton(
-            label = R.string.signin_quick_connect,
-            onClick = onQuickConnect,
-            modifier =
-                Modifier
-                    .focusProperties {
-                        up = focus.password
-                        left = focus.signIn
-                    }.focusRequester(focus.quickConnect)
-                    .testTag(SignInTags.QUICK_CONNECT),
-        )
+        if (state.quickConnect) {
+            ServerButton(
+                label = R.string.signin_quick_connect,
+                onClick = onQuickConnect,
+                modifier =
+                    Modifier
+                        .focusProperties {
+                            up = focus.password
+                            left = focus.signIn
+                        }.focusRequester(focus.quickConnect)
+                        .testTag(SignInTags.QUICK_CONNECT),
+            )
+        }
     }
 }
 
@@ -310,7 +312,7 @@ private fun PasswordRow(
                     .focusProperties {
                         left = focus.password
                         up = focus.username
-                        down = focus.quickConnect
+                        down = if (state.quickConnect) focus.quickConnect else focus.signIn
                     }.focusRequester(focus.showPassword)
                     .testTag(SignInTags.SHOW_PASSWORD),
         )

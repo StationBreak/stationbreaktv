@@ -175,6 +175,9 @@ administrators, go to **Quick Connect** and enter the code. Nothing is typed on 
 approval works: a code approved by anyone else changes nothing. When the administrator approves, the PIN is cleared and
 Family Mode is off. The limit you chose (Tots, Kids or Teens) is kept. Choose **Family Mode** again to set a new PIN.
 
+Quick Connect is Jellyfin's. On an Emby server the PIN can't be reset from the TV; clearing the app's data removes it,
+and also signs you out and removes your channels.
+
 Back cancels at any time. If the code runs out, or the server refuses it, press OK for a new code. Quick Connect has to
 be switched on for the server: if it is off, the TV says so, and an administrator turns it on in the server's dashboard
 first. The reset needs the TV to reach the server. It does not sign the TV out or forget its channels. A damaged or
