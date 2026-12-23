@@ -185,6 +185,26 @@ class ChannelsForgetTest {
         }
 
     @Test
+    fun selectOnForgetWhileAForgetIsOutDoesNotOpenTheQuestion() =
+        channelsTest(trio) { rig ->
+            rig.open(this)
+            val gate = CompletableDeferred<Unit>()
+            rig.gated.forgetGate = gate
+            rig.focusForget()
+            rig.vm.select()
+            rig.vm.panelMove(PanelMove.Up)
+            rig.vm.panelSelect()
+            runCurrent()
+            rig.vm.select()
+            assertNull(rig.ui.panel)
+            assertFalse(rig.ui.dialogOpen)
+            gate.complete(Unit)
+            runCurrent()
+            assertEquals(ChannelsMessage.Forgotten, rig.ui.message)
+            assertEquals(1, rig.editor.forgets.size)
+        }
+
+    @Test
     fun theFocusStaysOnForgetWhenTheListEmpties() =
         channelsTest(trio) { rig ->
             rig.open(this)

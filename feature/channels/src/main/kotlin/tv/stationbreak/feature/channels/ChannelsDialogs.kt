@@ -39,8 +39,14 @@ internal fun swapChange(m: ChannelsModel): ChannelChange? {
     }
 }
 
-/** The question is open: [ChannelsPanel.ConfirmForget] starts on Cancel (see [startChoice]). */
-internal fun forgetAsked(m: ChannelsModel): ChannelsModel = m.copy(panel = ChannelsPanel.ConfirmForget)
+/**
+ * The question is open: [ChannelsPanel.ConfirmForget] starts on Cancel (see [startChoice]). While a forget or reset is
+ * out, or a choice is being made, nothing opens (a yes would be refused by [forgetStarted] with no word said).
+ */
+internal fun forgetAsked(m: ChannelsModel): ChannelsModel {
+    val busy = m.pending || m.choosing
+    return if (busy) m else m.copy(panel = ChannelsPanel.ConfirmForget)
+}
 
 /** The viewer said yes: the question closes and the forget is out; null when there is no question to answer. */
 internal fun forgetStarted(m: ChannelsModel): ChannelsModel? =
