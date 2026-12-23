@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import tv.stationbreak.core.domain.lineup.HiddenReason
+import tv.stationbreak.core.domain.lineup.isTrue
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.ItemId
@@ -178,10 +179,7 @@ internal object RepairsCodec {
 
     // The household key is written only as `true`: anything else is a bad record.
     private fun marker(element: JsonElement): Boolean {
-        val primitive = element as? JsonPrimitive
-        require(primitive != null && element !is JsonNull && !primitive.isString && primitive.content == "true") {
-            "household is true or absent"
-        }
+        require(isTrue(element)) { "household is true or absent" }
         return true
     }
 

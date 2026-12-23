@@ -831,7 +831,7 @@ private enum class StateV1(
 }
 
 // A JSON `true`, and nothing else: not `false`, `null`, a string or a number.
-private fun isTrue(element: JsonElement): Boolean {
+internal fun isTrue(element: JsonElement): Boolean {
     val primitive = element as? JsonPrimitive
     return primitive != null && !primitive.isString && primitive.booleanOrNull == true
 }
