@@ -48,16 +48,13 @@ import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.ProgramCopy
 import tv.stationbreak.core.ui.ProgramText
 import tv.stationbreak.core.ui.chip.ChipMark
-import tv.stationbreak.core.ui.chip.chipMarkText
 import tv.stationbreak.core.ui.guideFigures
 import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.core.ui.teletype
 import tv.stationbreak.feature.guide.CellDetails
 import tv.stationbreak.feature.guide.CellKind
 import tv.stationbreak.feature.guide.GuideCell
-import tv.stationbreak.feature.guide.PanelTag
 import tv.stationbreak.feature.guide.R
-import tv.stationbreak.feature.guide.panelTagsOf
 import java.time.ZoneId
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -108,7 +105,7 @@ internal fun DetailsPanel(
         if (shown != null) {
             val rested = restedOn(shown.channelNumber to shown.cell.startMs)
             val playing = current != null && shown.channel == current
-            val mark = shown.cell.info?.let { marked[it.id.value] ?: it.seriesId?.let { series -> marked[series.value] } }
+            val mark = markOf(shown.cell.info, marked)
             PanelLines(shown, now ?: shown.cell.startMs, describe = rested, playing = playing, mark = mark)
         }
     }
@@ -231,13 +228,7 @@ private fun PanelLines(
     }
     val onNow = cell.startMs <= nowMs && nowMs < cell.endMs
     if (onNow || meta != null) Slot(PanelSlot.Meta) { MetaRow(onNow, meta) }
-    val tagCopy = tagCopy()
-    // What the household did to the title (#991) is told after the server's tags, in the same plain tag.
-    val changed = chipMarkText(mark)
-    val tags =
-        remember(item, tagCopy, changed) {
-            item?.let { panelTagsOf(it, tagCopy) }.orEmpty() + listOfNotNull(changed?.let { PanelTag.Plain(it) })
-        }
+    val tags = tagsWith(item, mark)
     if (tags.isNotEmpty()) Slot(PanelSlot.Tags) { TagRow(tags) }
     if (onNow && cell.kind == CellKind.Program) Slot(PanelSlot.Progress) { Progress(cell.startMs, cell.endMs, nowMs) }
     Slot(PanelSlot.Time) { TimeRow(cell, nowMs, onNow, copy) }

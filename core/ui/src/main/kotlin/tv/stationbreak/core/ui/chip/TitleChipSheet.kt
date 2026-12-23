@@ -30,7 +30,6 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -48,12 +47,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import tv.stationbreak.core.ui.KeyHintPair
 import tv.stationbreak.core.ui.KeyHintRow
 import tv.stationbreak.core.ui.LeftSheet
 import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.LocalPanelColors
-import tv.stationbreak.core.ui.PIN_LENGTH
 import tv.stationbreak.core.ui.PinDots
 import tv.stationbreak.core.ui.PinPad
 import tv.stationbreak.core.ui.R
@@ -64,10 +61,6 @@ import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.core.ui.panelFocus
 import tv.stationbreak.core.ui.remoteKeyOf
 import tv.stationbreak.core.ui.remoteKeyToAct
-import kotlin.math.ceil
-
-private const val MILLIS_PER_MINUTE = 60_000.0
-private const val MILLIS_PER_SECOND = 1_000.0
 
 /**
  * The household title chip's sheet (#991), drawn on the left edge over whatever shows: the title's name, which of an
@@ -88,7 +81,6 @@ fun TitleChipSheet(
     onDone: () -> Unit,
     onSeePro: () -> Unit,
     modifier: Modifier = Modifier,
-    scrim: Boolean = true,
 ) {
     var sheet by remember(subject) { mutableStateOf(ChipSheet()) }
     val finish by rememberUpdatedState(onDone)
@@ -141,7 +133,6 @@ fun TitleChipSheet(
                 contentDescription = spoken
                 liveRegion = LiveRegionMode.Polite
             },
-        scrim = scrim,
     ) {
         SheetBody(sheet, subject)
     }
@@ -233,12 +224,6 @@ private fun Plain(text: Int) {
     )
 }
 
-/** One row of the sheet: its [label] on the left, [trail] on the right (a chevron, or the Pro flag). */
-private data class RowText(
-    val label: String,
-    val trail: String? = null,
-)
-
 @Composable
 private fun Rows(
     rows: List<RowText>,
@@ -328,16 +313,6 @@ private fun DoneStep(step: ChipStep.Done) {
     Rows(rows, step.focus)
 }
 
-@Composable
-private fun doneText(action: ChipDo): String =
-    when (action) {
-        ChipDo.Hide -> stringResource(R.string.chip_done_hidden)
-        ChipDo.Unhide -> stringResource(R.string.chip_done_unhidden)
-        ChipDo.Restore -> stringResource(R.string.chip_done_restored)
-        ChipDo.MarkExplicit -> stringResource(R.string.chip_done_explicit)
-        is ChipDo.MoveTo -> stringResource(R.string.chip_done_moved, stringResource(bandName(action.band)))
-    }
-
 // What the last answer said, in a room of its own so the rows do not jump when it comes and goes.
 @Composable
 private fun Notice(notice: ChipNotice?) {
@@ -353,140 +328,6 @@ private fun Notice(notice: ChipNotice?) {
         style = guideProse(SheetMeasures.CaptionSize, FontWeight.Medium),
         color = LocalPanelColors.current.text,
     )
-}
-
-@Composable
-private fun noticeText(notice: ChipNotice): String {
-    val resources = LocalContext.current.resources
-    return when (notice) {
-        ChipNotice.Refused -> {
-            stringResource(R.string.chip_notice_refused)
-        }
-
-        ChipNotice.Unavailable -> {
-            stringResource(R.string.chip_notice_unavailable)
-        }
-
-        ChipNotice.ProRequired -> {
-            stringResource(R.string.chip_notice_pro)
-        }
-
-        is ChipNotice.PinWrong -> {
-            resources.getQuantityString(R.plurals.chip_pin_wrong, notice.triesLeft, notice.triesLeft)
-        }
-
-        is ChipNotice.PinLocked -> {
-            if (notice.remainingMillis < MILLIS_PER_MINUTE) {
-                val seconds = ceil(notice.remainingMillis / MILLIS_PER_SECOND).toInt().coerceAtLeast(1)
-                resources.getQuantityString(R.plurals.chip_pin_locked_seconds, seconds, seconds)
-            } else {
-                val minutes = ceil(notice.remainingMillis / MILLIS_PER_MINUTE).toInt()
-                resources.getQuantityString(R.plurals.chip_pin_locked, minutes, minutes)
-            }
-        }
-    }
-}
-
-// The line under the title: which of an episode or its series is being changed, and what has been done to it.
-@Composable
-private fun sheetLine(sheet: ChipSheet): String? {
-    val offer = sheet.offer ?: return null
-    val step = sheet.step
-    if (step is ChipStep.Scopes) return stringResource(R.string.chip_scope_prompt)
-    if (step is ChipStep.Bands) return stringResource(R.string.chip_bands_prompt)
-    if (step !is ChipStep.Menu && step !is ChipStep.Done) return null
-    val scope = if (offer.scopes.size > 1) stringResource(scopeName(sheet.scope)) else null
-    val state = chipMarkText(sheet.menu?.let { ChipMark(it.state, it.placedOn) })
-    return listOfNotNull(scope, state).joinToString(" · ").ifEmpty { null }
-}
-
-private fun scopeName(scope: ChipScope): Int {
-    val series = scope == ChipScope.Series
-    return if (series) R.string.chip_scope_series else R.string.chip_scope_item
-}
-
-@Composable
-private fun scopeLabels(sheet: ChipSheet): List<RowText> =
-    sheet.offer
-        ?.scopes
-        .orEmpty()
-        .map { RowText(stringResource(scopeName(it))) }
-
-@Composable
-private fun menuLabels(sheet: ChipSheet): List<RowText> {
-    val pro = stringResource(R.string.chip_row_pro)
-    val chevron = stringResource(R.string.chip_row_chevron)
-    return sheet.menu?.rows.orEmpty().map { row ->
-        when (row) {
-            ChipRow.Hide -> RowText(stringResource(R.string.chip_row_hide))
-            ChipRow.Unhide -> RowText(stringResource(R.string.chip_row_unhide))
-            ChipRow.Restore -> RowText(stringResource(R.string.chip_row_restore))
-            ChipRow.MoveToBand -> RowText(stringResource(R.string.chip_row_move), chevron)
-            ChipRow.MarkExplicit -> RowText(stringResource(R.string.chip_row_explicit))
-            ChipRow.MoveToBandPro -> RowText(stringResource(R.string.chip_row_move), pro)
-            ChipRow.MarkExplicitPro -> RowText(stringResource(R.string.chip_row_explicit), pro)
-        }
-    }
-}
-
-@Composable
-private fun bandLabels(sheet: ChipSheet): List<RowText> =
-    sheet.menu
-        ?.bands
-        .orEmpty()
-        .map { RowText(stringResource(bandName(it))) }
-
-@Composable
-private fun hints(step: ChipStep): List<KeyHintPair> {
-    val ok = stringResource(R.string.hint_key_ok)
-    val back = stringResource(R.string.hint_key_back)
-    return when (step) {
-        is ChipStep.Pin -> {
-            listOf(
-                KeyHintPair(ok, stringResource(R.string.chip_hint_type), round = true),
-                KeyHintPair(back, stringResource(R.string.chip_hint_cancel)),
-            )
-        }
-
-        is ChipStep.Bands -> {
-            listOf(
-                KeyHintPair(ok, stringResource(R.string.hint_choose), round = true),
-                KeyHintPair(back, stringResource(R.string.chip_hint_cancel)),
-            )
-        }
-
-        else -> {
-            listOf(
-                KeyHintPair(ok, stringResource(R.string.hint_choose), round = true),
-                KeyHintPair(back, stringResource(R.string.hint_close)),
-            )
-        }
-    }
-}
-
-// What a screen reader says of the whole sheet: the title, where the viewer is, the row under the D-pad and the notice.
-@Composable
-private fun spokenSheet(
-    sheet: ChipSheet,
-    subject: ChipSubject,
-): String {
-    val title = subject.title.ifBlank { stringResource(R.string.chip_title_fallback) }
-    val line = sheetLine(sheet)
-    val rows =
-        when (val step = sheet.step) {
-            is ChipStep.Scopes -> scopeLabels(sheet).getOrNull(step.focus)?.label
-            is ChipStep.Menu -> menuLabels(sheet).getOrNull(step.focus)?.label
-            is ChipStep.Bands -> bandLabels(sheet).getOrNull(step.focus)?.label
-            is ChipStep.Pin -> stringResource(R.string.chip_pin_prompt)
-            is ChipStep.Done -> doneText(step.action)
-            ChipStep.Loading -> stringResource(R.string.chip_loading)
-            ChipStep.Nothing -> stringResource(R.string.chip_nothing)
-        }
-    val pin = sheet.step as? ChipStep.Pin
-    val entered = pin?.let { stringResource(R.string.chip_pin_entered, it.digits.length, PIN_LENGTH) }
-    val padKey = pin?.key?.let { key -> key.digit?.toString() ?: stringResource(R.string.chip_pin_delete) }
-    val notice = sheet.notice?.let { noticeText(it) }
-    return listOfNotNull(title, line, notice, rows.takeIf { padKey == null }, padKey, entered).joinToString(". ")
 }
 
 /**

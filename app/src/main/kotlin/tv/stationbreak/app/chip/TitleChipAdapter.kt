@@ -34,7 +34,10 @@ import tv.stationbreak.core.domain.lineup.chip.ChipSubject as DomainSubject
 internal class TitleChipAdapter(
     private val chip: TitleChip,
 ) : TitleChipPort {
-    override suspend fun offer(subject: ChipSubject): ChipOffer? = domain(subject)?.let { chip.offer(it) }?.let(::screen)
+    override suspend fun offer(subject: ChipSubject): ChipOffer? {
+        val asked = domain(subject) ?: return null
+        return chip.offer(asked)?.let(::screen)
+    }
 
     override suspend fun apply(
         subject: ChipSubject,
@@ -51,8 +54,11 @@ internal class TitleChipAdapter(
 }
 
 internal fun domain(subject: ChipSubject): DomainSubject? {
-    val id = CanonicalId.parseOrNull(subject.itemId) ?: return null
-    val series = subject.seriesId?.let { CanonicalId.parseOrNull(it) ?: return null }
+    val id = CanonicalId.parseOrNull(subject.itemId)
+    val series = subject.seriesId?.let { CanonicalId.parseOrNull(it) }
+    // A series ID that is no canonical ID is not dropped: the change would then be made on the wrong thing.
+    val seriesBad = subject.seriesId != null && series == null
+    if (id == null || seriesBad) return null
     return DomainSubject(id, series, subject.rating, subject.genres, subject.factsKnown)
 }
 

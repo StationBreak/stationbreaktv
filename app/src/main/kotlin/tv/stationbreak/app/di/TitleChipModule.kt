@@ -11,6 +11,7 @@ import tv.stationbreak.core.domain.ProEntitlement
 import tv.stationbreak.core.domain.kids.KidsLock
 import tv.stationbreak.core.domain.kids.MonotonicClock
 import tv.stationbreak.core.domain.lineup.HouseholdOverrideStore
+import tv.stationbreak.core.domain.lineup.chip.ChipPin
 import tv.stationbreak.core.domain.lineup.chip.PinGrace
 import tv.stationbreak.core.domain.lineup.chip.TitleChip
 import tv.stationbreak.core.domain.store.StoreEntitlement
@@ -31,14 +32,20 @@ internal object TitleChipModule {
 
     @Provides
     @Singleton
+    fun chipPin(
+        lock: KidsLock,
+        grace: PinGrace,
+    ): ChipPin = ChipPin(lock, grace)
+
+    @Provides
+    @Singleton
     fun titleChip(
         overrides: HouseholdOverrideStore,
         library: LibraryRepository,
-        lock: KidsLock,
+        pin: ChipPin,
         pro: ProEntitlement,
         entitlement: StoreEntitlement,
-        grace: PinGrace,
-    ): TitleChip = TitleChip(overrides, library.activeAccount(), lock, pro, entitlement.available, grace)
+    ): TitleChip = TitleChip(overrides, library.activeAccount(), pin, pro, entitlement.available)
 
     @Provides
     @Singleton

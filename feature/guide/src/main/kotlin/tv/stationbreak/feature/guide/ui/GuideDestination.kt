@@ -588,9 +588,9 @@ internal fun LibrariesBackdrop(
 /**
  * What covers the guide: channel management ([managing]), a channel's properties sheet ([properties]), Settings,
  * Libraries or the sign-out question ([settings], from the Settings sheet), the note of moved channels
- * ([movedNote], #1107) or the title chip ([chip], #991; the Pro screen it leads to counts as [signOut]). Any of them has the keys, and the guide stays composed under it ([covered]); channel
- * management and Settings, Libraries hide the guide ([hidden]), while the properties sheet, the sign-out question and
- * the note are drawn over it.
+ * ([movedNote], #1107) or the title chip ([chip], #991; the Pro screen it leads to counts as [signOut]). Any of them
+ * has the keys, and the guide stays composed under it ([covered]); channel management and Settings, Libraries hide
+ * the guide ([hidden]), while the properties sheet, the sign-out question and the note are drawn over it.
  */
 private class GuideCover(
     managing: Boolean,

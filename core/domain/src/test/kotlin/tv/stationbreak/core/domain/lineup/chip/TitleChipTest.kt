@@ -36,7 +36,7 @@ class TitleChipTest {
     private var now = 10_000L
     private val grace = PinGrace(MonotonicClock { now })
     private val accounts = MutableStateFlow<LibraryAccount?>(account)
-    private val chip = TitleChip(store, accounts, lock, pro, offered, grace)
+    private val chip = TitleChip(store, accounts, ChipPin(lock, grace), pro, offered)
 
     private val unrated = ChipSubject(movie, factsKnown = true)
     private val rated = ChipSubject(movie, rating = "R", factsKnown = true)

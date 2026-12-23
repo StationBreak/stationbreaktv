@@ -97,7 +97,6 @@ internal fun GuideMenuSheet(
     backLeaves: Boolean,
     aboutOf: () -> String? = { null },
     titleOf: () -> String? = { null },
-    modifier: Modifier = Modifier,
     kidsOn: Boolean = false,
 ) {
     val about by remember(aboutOf) { derivedStateOf(aboutOf) }
@@ -110,7 +109,7 @@ internal fun GuideMenuSheet(
     val what = stringResource(if (backLeaves) R.string.guide_hint_exit else R.string.guide_hint_close_menu)
     LeftSheet(
         MenuSheetWidth,
-        modifier.testTag(GuideTags.MENU_SCRIM),
+        Modifier.testTag(GuideTags.MENU_SCRIM),
         sheetModifier = Modifier.testTag(GuideTags.MENU_SHEET),
         innerPadding = SheetEndPadding,
     ) {

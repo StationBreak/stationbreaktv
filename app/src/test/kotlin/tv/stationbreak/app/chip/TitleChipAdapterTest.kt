@@ -13,6 +13,7 @@ import tv.stationbreak.core.domain.kids.FakeKidsLock
 import tv.stationbreak.core.domain.kids.MonotonicClock
 import tv.stationbreak.core.domain.lineup.InMemoryHouseholdOverrideStore
 import tv.stationbreak.core.domain.lineup.NumberBand
+import tv.stationbreak.core.domain.lineup.chip.ChipPin
 import tv.stationbreak.core.domain.lineup.chip.PinGrace
 import tv.stationbreak.core.domain.lineup.chip.TitleChip
 import tv.stationbreak.core.model.ServerId
@@ -36,10 +37,9 @@ class TitleChipAdapterTest {
         TitleChip(
             InMemoryHouseholdOverrideStore(),
             MutableStateFlow<LibraryAccount?>(account),
-            lock,
+            ChipPin(lock, PinGrace(MonotonicClock { 0L })),
             FakeProEntitlement(initial = true),
             MutableStateFlow(true),
-            PinGrace(MonotonicClock { 0L }),
         )
     private val port = TitleChipAdapter(chip)
     private val movie = ChipSubject("1".repeat(32), null, "A Movie", null, rating = "PG", factsKnown = true)

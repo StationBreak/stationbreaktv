@@ -170,7 +170,8 @@ class StationBreakApp :
                     intent: Intent,
                 ) = grace.end()
             }
-        ContextCompat.registerReceiver(this, off, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
+        val screenOff = IntentFilter(Intent.ACTION_SCREEN_OFF)
+        ContextCompat.registerReceiver(this, off, screenOff, ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
     private fun graph() = EntryPointAccessors.fromApplication(this, FirstSyncEntryPoint::class.java)

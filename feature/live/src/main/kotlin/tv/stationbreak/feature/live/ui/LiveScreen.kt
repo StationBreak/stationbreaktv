@@ -89,7 +89,19 @@ internal fun LiveScreen(
     LaunchedEffect(changeStyle) { if (changeStyle == ChannelChangeStyle.Snow) SnowFrames.get() }
     // One renderer for the screen's life: Stan's paths and glyphs are parsed once, not at each tune.
     ProvideStanRenderer {
-        LiveSurface(state, info, onCommand, guide, transport, nowMs, pictureLabel, overviewScroll, changeStyle, chip, surface)
+        LiveSurface(
+            state,
+            info,
+            onCommand,
+            guide,
+            transport,
+            nowMs,
+            pictureLabel,
+            overviewScroll,
+            changeStyle,
+            chip,
+            surface,
+        )
     }
 }
 

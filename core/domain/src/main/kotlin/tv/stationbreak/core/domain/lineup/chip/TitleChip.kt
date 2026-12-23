@@ -12,8 +12,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.domain.ProEntitlement
-import tv.stationbreak.core.domain.kids.KidsLock
-import tv.stationbreak.core.domain.kids.PinResult
 import tv.stationbreak.core.domain.lineup.HouseholdOverrideList
 import tv.stationbreak.core.domain.lineup.HouseholdOverrideStore
 import tv.stationbreak.core.domain.lineup.OverrideEntry
@@ -32,19 +30,19 @@ import tv.stationbreak.core.model.schedule.ScheduleItemKind
  * upsell only while the store is [offered] (the channel builder's rule). Every change goes through the household's
  * [store], so the hard limit lives in one place, and the chip never offers a move it would refuse.
  *
- * With a Family Mode PIN set, an action needs it ([ChipAnswer.NeedsPin]) unless the [grace] window runs; a correct PIN
+ * With a Family Mode PIN set, an action needs it ([ChipAnswer.NeedsPin]) unless the grace window runs; a correct PIN
  * opens the window and each action renews it. With no PIN set an action is a plain selection. The PIN is checked by the
- * Family Mode [lock], so its counting and lockout apply here as everywhere; the chip never turns the lock off.
+ * Family Mode lock, so its counting and lockout apply here as everywhere; the chip never turns the lock off (see
+ * [ChipPin]).
  *
  * Nothing here logs, and nothing names a title.
  */
 class TitleChip(
     private val store: HouseholdOverrideStore,
     private val accounts: Flow<LibraryAccount?>,
-    private val lock: KidsLock,
+    private val gate: ChipPin,
     private val pro: ProEntitlement,
     private val offered: StateFlow<Boolean>,
-    private val grace: PinGrace,
 ) {
     /** The chip for [subject], or null with no signed-in account. */
     suspend fun offer(subject: ChipSubject): ChipOffer? {
@@ -62,15 +60,40 @@ class TitleChip(
         action: ChipAction,
         pin: String? = null,
     ): ChipAnswer {
-        val account = accounts.first() ?: return ChipAnswer.Unavailable
-        val id = subject.idOf(scope) ?: return ChipAnswer.Done(OverrideResult.Refused)
+        val account = accounts.first()
+        val id = subject.idOf(scope)
+        return when {
+            account == null -> ChipAnswer.Unavailable
+            id == null -> ChipAnswer.Done(OverrideResult.Refused)
+            else -> attempt(account, id, subject, scope, action, pin)
+        }
+    }
+
+    private suspend fun attempt(
+        account: LibraryAccount,
+        id: CanonicalId,
+        subject: ChipSubject,
+        scope: ChipScope,
+        action: ChipAction,
+        pin: String?,
+    ): ChipAnswer {
+        val stopped = vetted(account, subject, scope, action) ?: gate.check(pin)
+        if (stopped != null) return stopped
+        // An action inside the window starts it over; one with no PIN set has no window to start.
+        gate.renew()
+        return ChipAnswer.Done(change(account, id, action))
+    }
+
+    // The answer that refuses [action] before any PIN is asked for, or null when the menu allows it.
+    private suspend fun vetted(
+        account: LibraryAccount,
+        subject: ChipSubject,
+        scope: ChipScope,
+        action: ChipAction,
+    ): ChipAnswer? {
         if (action.needsPro && !pro.pro.value) return ChipAnswer.ProRequired
         val menu = offerOf(subject, store.load(account)).menus[scope]
-        if (menu == null || !menu.allows(action)) return ChipAnswer.Done(OverrideResult.Refused)
-        authorize(pin)?.let { return it }
-        // An action inside the window starts it over; one with no PIN set has no window to start.
-        grace.renew()
-        return ChipAnswer.Done(change(account, id, action))
+        return if (menu == null || !menu.allows(action)) ChipAnswer.Done(OverrideResult.Refused) else null
     }
 
     /**
@@ -123,34 +146,6 @@ class TitleChip(
 
     private fun marksExplicit(override: TitleOverride?): Boolean =
         override == TitleOverride.Place(HouseholdPlacement.Explicit) || override == TitleOverride.HideMarkedExplicit
-
-    // Null when the action may go on; the answer that stops it otherwise.
-    private suspend fun authorize(pin: String?): ChipAnswer? {
-        if (!lock.state.first().pinSet || grace.isOpen) return null
-        if (pin == null) return ChipAnswer.NeedsPin
-        return when (val checked = lock.verify(pin)) {
-            PinResult.Ok -> {
-                grace.open()
-                null
-            }
-
-            PinResult.NoPin -> {
-                null
-            }
-
-            is PinResult.Wrong -> {
-                ChipAnswer.Wrong(checked.triesLeft)
-            }
-
-            is PinResult.LockedOut -> {
-                ChipAnswer.LockedOut(checked.remainingMillis)
-            }
-
-            PinResult.Unavailable -> {
-                ChipAnswer.Unavailable
-            }
-        }
-    }
 
     private suspend fun change(
         account: LibraryAccount,

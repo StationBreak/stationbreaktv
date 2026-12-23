@@ -6,19 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import tv.stationbreak.core.ui.R
 
-/** The test tags of the chip's sheet and button. */
-object ChipTags {
-    const val SHEET = "chip:sheet"
-    const val TITLE = "chip:title"
-    const val NOTICE = "chip:notice"
-    const val BUTTON = "chip:button"
-    const val PIN_DOTS = "chip:pin:dots"
-
-    fun row(index: Int): String = "chip:row:$index"
-
-    fun pinKey(name: String): String = "chip:pin:key:${name.lowercase()}"
-}
-
 @StringRes
 internal fun bandName(band: ChipBand): Int =
     when (band) {

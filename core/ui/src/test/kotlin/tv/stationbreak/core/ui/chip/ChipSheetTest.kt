@@ -86,7 +86,8 @@ class ChipSheetTest {
     fun theFocusStopsAtEitherEnd() {
         val sheet = ChipSheet().opened(movie(pro))
         assertEquals(ChipStep.Menu(0), sheet.press(RemoteKey.Up).sheet.step)
-        assertEquals(ChipStep.Menu(2), sheet.keys(RemoteKey.Down, RemoteKey.Down, RemoteKey.Down, RemoteKey.Down).sheet.step)
+        val pastTheEnd = sheet.keys(RemoteKey.Down, RemoteKey.Down, RemoteKey.Down, RemoteKey.Down)
+        assertEquals(ChipStep.Menu(2), pastTheEnd.sheet.step)
     }
 
     @Test

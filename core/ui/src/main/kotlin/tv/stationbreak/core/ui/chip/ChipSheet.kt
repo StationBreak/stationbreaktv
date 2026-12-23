@@ -4,7 +4,6 @@ package tv.stationbreak.core.ui.chip
 import tv.stationbreak.core.ui.PIN_LENGTH
 import tv.stationbreak.core.ui.PadKey
 import tv.stationbreak.core.ui.RemoteKey
-import tv.stationbreak.core.ui.moved
 
 // The chip sheet's state and its keys (#991), as a value with no Compose in it, as the guide's PIN pad is: the focus is
 // part of the state, and a key gives the next state and, at most, one thing for the host to do.
@@ -120,18 +119,18 @@ internal data class ChipSheet(
         val here = step
         return when (here) {
             ChipStep.Loading, ChipStep.Nothing -> ChipTurn(this, ChipEffect.Close.takeIf { key == RemoteKey.Back })
-            is ChipStep.Scopes -> scopes(here, key)
-            is ChipStep.Menu -> menu(here, key)
-            is ChipStep.Bands -> bands(here, key)
-            is ChipStep.Pin -> pin(here, key)
-            is ChipStep.Done -> done(here, key)
+            is ChipStep.Scopes -> onScopes(here, key)
+            is ChipStep.Menu -> onMenu(here, key)
+            is ChipStep.Bands -> onBands(here, key)
+            is ChipStep.Pin -> onPin(here, key)
+            is ChipStep.Done -> onDone(here, key)
         }
     }
 
     /** A digit typed on the PIN step, by the number keys or the pad. */
     fun digit(digit: Int): ChipTurn {
-        val here = step as? ChipStep.Pin ?: return ChipTurn(this)
-        if (busy || notice is ChipNotice.PinLocked || here.digits.length >= PIN_LENGTH) return ChipTurn(this)
+        val here = step as? ChipStep.Pin
+        if (here == null || !takesDigits() || here.digits.length >= PIN_LENGTH) return ChipTurn(this)
         val typed = here.copy(digits = here.digits + digit)
         val next = copy(step = typed, notice = null)
         return if (typed.digits.length < PIN_LENGTH) {
@@ -141,11 +140,17 @@ internal data class ChipSheet(
         }
     }
 
+    // The pad takes a key unless an answer is awaited or a lockout runs.
+    private fun takesDigits(): Boolean = !busy && notice !is ChipNotice.PinLocked
+
     /** Delete, on the PIN step. */
     fun deleted(): ChipTurn {
-        val here = step as? ChipStep.Pin ?: return ChipTurn(this)
-        if (busy || notice is ChipNotice.PinLocked) return ChipTurn(this)
-        return ChipTurn(copy(step = here.copy(digits = here.digits.dropLast(1))))
+        val here = step as? ChipStep.Pin
+        return if (here == null || !takesDigits()) {
+            ChipTurn(this)
+        } else {
+            ChipTurn(copy(step = here.copy(digits = here.digits.dropLast(1))))
+        }
     }
 
     /** The lockout on the PIN step has run out: PINs are taken again. */
@@ -173,135 +178,14 @@ internal data class ChipSheet(
     }
 
     // An answer that changed nothing returns to the menu with its notice.
-    private fun menuWith(notice: ChipNotice): ChipSheet = copy(step = ChipStep.Menu(), notice = notice)
+    internal fun menuWith(notice: ChipNotice): ChipSheet = copy(step = ChipStep.Menu(), notice = notice)
 
-    private fun scopes(
-        here: ChipStep.Scopes,
-        key: RemoteKey,
-    ): ChipTurn {
-        val scopes = offer?.scopes.orEmpty()
-        return when (key) {
-            RemoteKey.Up -> ChipTurn(copy(step = here.copy(focus = nudged(here.focus, -1, scopes.size))))
-            RemoteKey.Down -> ChipTurn(copy(step = here.copy(focus = nudged(here.focus, 1, scopes.size))))
-            RemoteKey.Select -> ChipTurn(copy(scope = scopes[here.focus], step = ChipStep.Menu(), notice = null))
-            RemoteKey.Back -> ChipTurn(this, ChipEffect.Close)
-            else -> ChipTurn(this)
-        }
-    }
-
-    private fun menu(
-        here: ChipStep.Menu,
-        key: RemoteKey,
-    ): ChipTurn {
-        val rows = menu?.rows.orEmpty()
-        return when (key) {
-            RemoteKey.Up -> ChipTurn(copy(step = here.copy(focus = nudged(here.focus, -1, rows.size))))
-            RemoteKey.Down -> ChipTurn(copy(step = here.copy(focus = nudged(here.focus, 1, rows.size))))
-            RemoteKey.Select -> rows.getOrNull(here.focus)?.let { chosen(it) } ?: ChipTurn(this)
-            RemoteKey.Back -> leaveMenu()
-            else -> ChipTurn(this)
-        }
-    }
-
-    private fun leaveMenu(): ChipTurn {
-        val scopes = offer?.scopes.orEmpty()
-        return if (scopes.size > 1) {
-            ChipTurn(copy(step = ChipStep.Scopes(scopes.indexOf(scope).coerceAtLeast(0)), notice = null))
-        } else {
-            ChipTurn(this, ChipEffect.Close)
-        }
-    }
-
-    private fun chosen(row: ChipRow): ChipTurn =
-        when (row) {
-            ChipRow.Hide -> apply(ChipDo.Hide)
-            ChipRow.Unhide -> apply(ChipDo.Unhide)
-            ChipRow.Restore -> apply(ChipDo.Restore)
-            ChipRow.MarkExplicit -> apply(ChipDo.MarkExplicit)
-            ChipRow.MoveToBand -> ChipTurn(copy(step = ChipStep.Bands(), notice = null))
-            ChipRow.MoveToBandPro, ChipRow.MarkExplicitPro -> ChipTurn(this, ChipEffect.SeePro)
-        }
-
-    private fun apply(action: ChipDo): ChipTurn {
+    /** Asks for [action] on the scope being edited. */
+    internal fun apply(action: ChipDo): ChipTurn {
         val ask = ChipEffect.Apply(scope, action, null)
         return ChipTurn(copy(busy = true, notice = null), ask)
     }
-
-    private fun bands(
-        here: ChipStep.Bands,
-        key: RemoteKey,
-    ): ChipTurn {
-        val bands = menu?.bands.orEmpty()
-        return when (key) {
-            RemoteKey.Up -> ChipTurn(copy(step = here.copy(focus = nudged(here.focus, -1, bands.size))))
-            RemoteKey.Down -> ChipTurn(copy(step = here.copy(focus = nudged(here.focus, 1, bands.size))))
-            RemoteKey.Select -> bands.getOrNull(here.focus)?.let { apply(ChipDo.MoveTo(it)) } ?: ChipTurn(this)
-            RemoteKey.Back -> ChipTurn(copy(step = ChipStep.Menu(), notice = null))
-            else -> ChipTurn(this)
-        }
-    }
-
-    private fun pin(
-        here: ChipStep.Pin,
-        key: RemoteKey,
-    ): ChipTurn =
-        when (key) {
-            RemoteKey.Back -> {
-                ChipTurn(copy(step = ChipStep.Menu(), notice = null))
-            }
-
-            RemoteKey.Select -> {
-                when (val pad = here.key) {
-                    PadKey.Delete -> deleted()
-                    else -> pad.digit?.let { digit(it) } ?: ChipTurn(this)
-                }
-            }
-
-            RemoteKey.Up, RemoteKey.Down, RemoteKey.Left, RemoteKey.Right -> {
-                ChipTurn(copy(step = here.copy(key = here.key.moved(key, withForgot = false))))
-            }
-        }
-
-    private fun done(
-        here: ChipStep.Done,
-        key: RemoteKey,
-    ): ChipTurn {
-        val last = if (here.undoable) 1 else 0
-        return when (key) {
-            RemoteKey.Up -> {
-                ChipTurn(copy(step = here.copy(focus = nudged(here.focus, -1, last + 1))))
-            }
-
-            RemoteKey.Down -> {
-                ChipTurn(copy(step = here.copy(focus = nudged(here.focus, 1, last + 1))))
-            }
-
-            RemoteKey.Back -> {
-                ChipTurn(this, ChipEffect.Close)
-            }
-
-            RemoteKey.Select -> {
-                val undo = undoOf(here.action)
-                if (here.undoable && here.focus == 0 && undo != null) {
-                    ChipTurn(copy(busy = true), ChipEffect.Apply(scope, undo, null))
-                } else {
-                    ChipTurn(this, ChipEffect.Close)
-                }
-            }
-
-            else -> {
-                ChipTurn(this)
-            }
-        }
-    }
 }
-
-// [focus] moved by [by] in a list of [count] rows, stopping at either end.
-private fun nudged(
-    focus: Int,
-    by: Int,
-    count: Int,
-): Int = (focus + by).coerceIn(0, maxOf(count - 1, 0))
 
 /** The action that takes [action] back, or null when none does (a title put back has no earlier state to return to). */
 internal fun undoOf(action: ChipDo): ChipDo? =

@@ -34,10 +34,17 @@ internal fun GuideSnapshot.aboutRow(): GuideRow? = if (noLibraries) null else fo
  * a break, and not the channel column) that the library still knows; null (the entry is absent) otherwise.
  */
 internal fun GuideSnapshot.titleCell(): GuideCell? {
-    val model = (state as? GuideState.Ready)?.model ?: return null
-    val located = focus?.let { model.indexOf(it) } ?: return null
-    val cell = model.rows[located.first].cells[located.second]
-    return cell.takeIf { !noLibraries && !onChannel && it.kind == CellKind.Program && it.info != null }
+    val model = (state as? GuideState.Ready)?.model
+    val located = focus?.let { model?.indexOf(it) }
+    val cell =
+        located?.let {
+            model
+                ?.rows
+                ?.get(it.first)
+                ?.cells
+                ?.get(it.second)
+        }
+    return cell?.takeIf { !noLibraries && !onChannel && it.kind == CellKind.Program && it.info != null }
 }
 
 /**

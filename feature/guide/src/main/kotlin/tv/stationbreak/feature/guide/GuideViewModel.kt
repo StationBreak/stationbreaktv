@@ -694,32 +694,24 @@ internal class GuideViewModel
             current: GuideSnapshot,
             entry: GuideMenuEntry,
         ) {
-            if (entry == GuideMenuEntry.About) {
-                // The event OK on the channel column sends; the sheet stays, and is there again afterwards.
-                current.aboutRow()?.let { eventChannel.trySend(GuideEvent.OpenChannelProperties(it.channel)) }
-                return
-            }
-            if (entry == GuideMenuEntry.Title) {
-                current.titleCell()?.let { eventChannel.trySend(GuideEvent.OpenTitleChip(chipSubjectOf(it))) }
-                return
-            }
-            if (entry == GuideMenuEntry.Exit) {
-                // The screen leaves by dispatching Back, which the guide handles first: from a sheet the Menu key
-                // opened that Back would only close it. So Back leaves from here, as from a sheet Back opened; the
-                // opener comes back if the viewer moves, closes the sheet, or that Back arrives and does not leave.
-                if (!current.menuByBack) {
-                    openerBeforeExit = false
-                    shownSnapshot.value = current.copy(menuByBack = true)
-                }
-            }
-            eventChannel.trySend(
+            // About sends the event OK on the channel column does, and Title the chip's; the sheet stays, and is there
+            // again afterwards. A row the sheet no longer has sends nothing.
+            val event =
                 when (entry) {
-                    GuideMenuEntry.About, GuideMenuEntry.Title -> return
+                    GuideMenuEntry.About -> current.aboutRow()?.let { GuideEvent.OpenChannelProperties(it.channel) }
+                    GuideMenuEntry.Title -> current.titleCell()?.let { GuideEvent.OpenTitleChip(chipSubjectOf(it)) }
                     GuideMenuEntry.Channels -> GuideEvent.OpenChannels
                     GuideMenuEntry.Settings -> GuideEvent.OpenSettings
                     GuideMenuEntry.Exit -> GuideEvent.Exit
-                },
-            )
+                }
+            if (entry == GuideMenuEntry.Exit && !current.menuByBack) {
+                // The screen leaves by dispatching Back, which the guide handles first: from a sheet the Menu key
+                // opened that Back would only close it. So Back leaves from here, as from a sheet Back opened; the
+                // opener comes back if the viewer moves, closes the sheet, or that Back arrives and does not leave.
+                openerBeforeExit = false
+                shownSnapshot.value = current.copy(menuByBack = true)
+            }
+            event?.let { eventChannel.trySend(it) }
         }
 
         /**

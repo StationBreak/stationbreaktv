@@ -14,11 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -44,9 +42,7 @@ import kotlinx.coroutines.launch
 import tv.stationbreak.core.domain.lineup.GuideOpening
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.ui.ChannelChangeStyle
-import tv.stationbreak.core.ui.chip.ChipSubject
 import tv.stationbreak.core.ui.chip.TitleChipPort
-import tv.stationbreak.core.ui.chip.TitleChipSheet
 import tv.stationbreak.core.ui.rememberChannelChangeStore
 import tv.stationbreak.core.ui.stepOverview
 import tv.stationbreak.feature.live.LiveCommand
@@ -223,17 +219,11 @@ internal fun LiveKeysRoot(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val composed = overlayUpOf(state, info, guideOpen, transport)
-    // The chip (#991) of the program the info overlay was describing when Select opened it, and the Pro screen its Pro
-    // rows lead to. The sheet and that screen have the keys while they show; the info overlay stays under the sheet.
-    var chipOf by remember { mutableStateOf<ChipSubject?>(null) }
-    var chipPro by remember { mutableStateOf(false) }
-    val chipShown = chipOf != null || chipPro
-    // The program is no longer the one on screen once the overlay is gone (it timed out, or a flip closed it).
-    LaunchedEffect(info == null) { if (info == null) chipOf = null }
+    val chipHost = remember { ChipHost() }
     // The actions banner's buttons or the guide held the focus; when they go the root takes it back, or no key would
     // arrive.
-    LaunchedEffect(focus, composed.actions, guideOpen, chipShown) {
-        if (!composed.actions && !guideOpen && !chipShown) focus.requestFocus()
+    LaunchedEffect(focus, composed.actions, guideOpen, chipHost.shown) {
+        if (!composed.actions && !guideOpen && !chipHost.shown) focus.requestFocus()
     }
     Box(
         Modifier
@@ -241,12 +231,9 @@ internal fun LiveKeysRoot(
             .focusRequester(focus)
             .onPreviewKeyEvent { event ->
                 // The chip's sheet, or the Pro screen under it, has every key while it shows.
-                if (chipShown) return@onPreviewKeyEvent false
+                if (chipHost.shown) return@onPreviewKeyEvent false
                 val up = upNow?.invoke() ?: composed
-                if (opensChip(event.key, event.type, event.nativeKeyEvent.repeatCount, up)) {
-                    info?.chipSubject()?.let { chipOf = it }
-                    return@onPreviewKeyEvent true
-                }
+                if (chipHost.takes(event, up, info)) return@onPreviewKeyEvent true
                 val step = { forward: Boolean ->
                     scope.launch { overview.stepOverview(forward, density) }
                     Unit
@@ -269,26 +256,7 @@ internal fun LiveKeysRoot(
     ) {
         val shown: (@Composable (DpRect) -> Unit)? = if (guideOpen) ({ hole -> guide(hole, tune) }) else null
         LiveScreen(state, info, onCommand, shown, transport, nowMs, pictureLabel, overview, changeStyle, chip, video)
-        chipOf?.let { subject ->
-            TitleChipSheet(
-                chip,
-                subject,
-                onDone = {
-                    chipOf = null
-                    focus.requestFocus()
-                },
-                onSeePro = {
-                    chipOf = null
-                    chipPro = true
-                },
-            )
-        }
-        if (chipPro) {
-            pro {
-                chipPro = false
-                focus.requestFocus()
-            }
-        }
+        chipHost.Layer(info, chip, pro)
     }
 }
 
