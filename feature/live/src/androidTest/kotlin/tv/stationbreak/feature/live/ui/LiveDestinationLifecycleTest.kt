@@ -253,7 +253,7 @@ class LiveDestinationLifecycleTest {
         signedOut: () -> Unit = {},
     ) {
         compose.setContent {
-            StationBreakTheme { LiveRoot(vm, signedOut) { _, _ -> RecordingTuner(closeMs) } }
+            StationBreakTheme { LiveRoot(vm, signedOut, tuners = { _, _ -> RecordingTuner(closeMs) }) }
         }
     }
 
@@ -414,13 +414,13 @@ class LiveDestinationLifecycleTest {
     ) {
         compose.setContent {
             StationBreakTheme {
-                LiveRoot(vm, {}, guide = { opening, _, _ ->
+                LiveRoot(vm, {}, tuners = { _, _ -> RecordingTuner() }, guide = { opening, _, _ ->
                     val openedAtNanos = opening.openedAtNanos
                     DisposableEffect(openedAtNanos) {
                         showings += "start@$openedAtNanos"
                         onDispose { showings += "end" }
                     }
-                }) { _, _ -> RecordingTuner() }
+                })
             }
         }
         awaitLog("create#1")
@@ -478,7 +478,7 @@ class LiveDestinationLifecycleTest {
         var host: View? = null
         compose.setContent {
             host = LocalView.current
-            StationBreakTheme { if (shown) LiveRoot(viewModel(), {}) { _, _ -> RecordingTuner() } }
+            StationBreakTheme { if (shown) LiveRoot(viewModel(), {}, tuners = { _, _ -> RecordingTuner() }) }
         }
         compose.waitUntil(WAIT_MS) { host?.keepScreenOn == true }
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)

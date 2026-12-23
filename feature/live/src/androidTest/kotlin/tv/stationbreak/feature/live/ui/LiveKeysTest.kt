@@ -180,7 +180,7 @@ class LiveKeysTest {
     private fun show() {
         val vm = viewModel()
         compose.setContent {
-            StationBreakTheme { LiveRoot(vm, {}, { sent += it }) { _, _ -> IdleTuner } }
+            StationBreakTheme { LiveRoot(vm, {}, { sent += it }, tuners = { _, _ -> IdleTuner }) }
         }
         compose.waitForIdle()
     }
