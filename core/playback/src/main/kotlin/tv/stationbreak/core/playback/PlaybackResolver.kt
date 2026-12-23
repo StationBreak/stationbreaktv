@@ -31,7 +31,8 @@ import kotlin.time.TimeSource
  * MP4 whose header would take more than [headerBudgetBytes] of the heap to parse ([Mp4HeaderCost], #735): that file
  * takes the server's direct stream (or a transcode) instead. The app passes the device's budget
  * ([Mp4HeaderCost.budgetFor]); the default, [Mp4HeaderCost.NO_GUARD], refuses nothing, so the route never depends on
- * the heap of the JVM a test runs in.
+ * the heap of the JVM a test runs in. [versionPreference] is read at each resolve, so a change in Settings applies to
+ * the next tune: it ranks an item's playable versions (issue #578, [chooseVersion]).
  *
  * [capabilities] is called on the caller's thread by [resolve], and so by `TuneController.tune`. The app's supplier
  * (`DeviceCapabilitiesCache.get`) runs the slow device probe on its first call, which `StationBreakApp` makes off the
@@ -42,6 +43,7 @@ import kotlin.time.TimeSource
 class PlaybackResolver(
     private val server: MediaServer,
     private val headerBudgetBytes: Long = Mp4HeaderCost.NO_GUARD,
+    private val versionPreference: () -> VersionPreference = { VersionPreference.PreferHighest },
     private val capabilities: () -> DeviceCapabilities,
 ) {
     /**
@@ -134,41 +136,10 @@ class PlaybackResolver(
         val preferred = if (prefer != null) info.sources.filter { it.id == prefer } else emptyList()
         val sources = preferred.ifEmpty { info.sources }
         val candidates = sources.map { resolveSource(info, it, inputs) }
-        val resolved = choose(candidates, inputs.limits)
+        val resolved = chooseVersion(candidates, inputs.limits, versionPreference())
         // Every version the server offered, not only the preferred one: a version picker needs them all.
         return resolved?.let { ServerResult.Success(it.copy(sources = info.sources)) }
             ?: ServerResult.Failure(MediaServerError.NotFound())
-    }
-
-    /**
-     * An item can have several versions (issue #496). Each is resolved on its own, so the choice sees the route the
-     * client would really take. In order: a version this device can direct-play, the biggest picture among those that
-     * fit its decoder, else Jellyfin's order (the first). The URL and the report both carry the chosen version's id,
-     * because they are built from the one [ResolvedPlayback.media].
-     */
-    private fun choose(
-        candidates: List<ResolvedPlayback>,
-        limits: DeviceCapabilities,
-    ): ResolvedPlayback? {
-        val direct = candidates.filter { it.route == Route.DIRECT_PLAY }
-        val fitting = direct.filter { it.media.fits(limits) }
-        // maxByOrNull keeps the first of equal pictures, so a tie is Jellyfin's order.
-        return fitting.maxByOrNull { it.media.pixels() } ?: direct.firstOrNull() ?: candidates.firstOrNull()
-    }
-
-    private fun MediaSource.video(): MediaStreamInfo? = streams.firstOrNull { it.kind == StreamKind.VIDEO }
-
-    private fun MediaSource.pixels(): Long {
-        val video = video() ?: return 0L
-        return (video.width ?: 0).toLong() * (video.height ?: 0)
-    }
-
-    /** True unless the video is bigger than its codec's decoder allows; an unreported size is let be. */
-    private fun MediaSource.fits(limits: DeviceCapabilities): Boolean {
-        val video = video()
-        val support = limits.videoCodecs.firstOrNull { it.codec == Codecs.normalize(video?.codec) }
-        return video == null || support == null ||
-            ((video.width ?: 0) <= support.maxWidth && (video.height ?: 0) <= support.maxHeight)
     }
 
     private fun resolveSource(

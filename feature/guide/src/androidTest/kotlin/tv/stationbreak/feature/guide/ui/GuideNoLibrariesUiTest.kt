@@ -71,6 +71,7 @@ import tv.stationbreak.core.domain.selection.ChoiceView
 import tv.stationbreak.core.domain.selection.FakeLibraryChoices
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.ItemId
+import tv.stationbreak.core.ui.DefaultVersion
 import tv.stationbreak.core.ui.ScreenLayout
 import tv.stationbreak.core.ui.StationBreakTheme
 import tv.stationbreak.feature.guide.GuideMenuEntry
@@ -107,6 +108,9 @@ class GuideNoLibrariesUiTest {
 
     // The Even out volume setting the host holds (on by default, as the store is).
     private val levelling = mutableStateOf(true)
+
+    // The Default version setting the host holds (Best by default, as the store is).
+    private val defaultVersion = mutableStateOf(DefaultVersion.Best)
     private lateinit var vm: GuideViewModel
 
     // The ways out the slots were given, and the keys that got past the guide to its host.
@@ -161,6 +165,8 @@ class GuideNoLibrariesUiTest {
                         signOut = { onDone -> SignOutSlot(onDone) },
                         levelling = levelling.value,
                         onLevelling = { enabled, _ -> levelling.value = enabled },
+                        defaultVersion = defaultVersion.value,
+                        onDefaultVersion = { version, _ -> defaultVersion.value = version },
                     )
                 }
             }
@@ -229,7 +235,7 @@ class GuideNoLibrariesUiTest {
         awaitSelected(GuideTags.SETTINGS_BUTTON)
 
         // Select opens the sheet on Appearance; Down is its Screen fit row (Safe, the default), and Libraries is past
-        // When changing channel and Even out volume.
+        // When changing channel, Even out volume and Default version.
         openSettings()
         press(KeyEvent.KEYCODE_DPAD_DOWN)
         awaitSelected(GuideTags.SETTINGS_SCREEN_FIT)
@@ -316,6 +322,27 @@ class GuideNoLibrariesUiTest {
         awaitSelected(GuideTags.SETTINGS_BUTTON)
     }
 
+    // The Default version row (#578), the one after Even out volume: Best by default, Left and Right and OK change it
+    // in place, and the setting the host holds follows. It stops at Lowest on Right; OK goes round.
+    @Test
+    fun defaultVersionRow_changesInPlace_andTheHostHoldsTheChoice() {
+        showGone()
+        openSettings()
+        repeat(ROWS_TO_DEFAULT_VERSION) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        awaitSelected(GuideTags.SETTINGS_DEFAULT_VERSION)
+        awaitValue(GuideTags.SETTINGS_DEFAULT_VERSION, "Best")
+        assertEquals(DefaultVersion.Best, defaultVersion.value)
+
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        awaitValue(GuideTags.SETTINGS_DEFAULT_VERSION, "Lowest")
+        assertEquals(DefaultVersion.Lowest, defaultVersion.value)
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        awaitValue(GuideTags.SETTINGS_DEFAULT_VERSION, "Best")
+        assertEquals(DefaultVersion.Best, defaultVersion.value)
+        assertTrue("OK closed the sheet", sheetOpen())
+        awaitSelected(GuideTags.SETTINGS_DEFAULT_VERSION)
+    }
+
     // What a screen reader is told (#336): one node a row; a choice says its value as its state and has no button role,
     // a link and an action are buttons, and only the row under the D-pad is selected. The flags are headings.
     @Test
@@ -330,6 +357,7 @@ class GuideNoLibrariesUiTest {
                 GuideTags.SETTINGS_SCREEN_FIT to ("Screen fit" to "Safe"),
                 GuideTags.SETTINGS_CHANNEL_CHANGE to ("When changing channel" to "Stand-by card"),
                 GuideTags.SETTINGS_LEVELLING to ("Even out volume" to "On"),
+                GuideTags.SETTINGS_DEFAULT_VERSION to ("Default version" to "Best"),
             )
         for ((tag, labelAndValue) in choices) {
             compose
@@ -497,11 +525,12 @@ class GuideNoLibrariesUiTest {
         const val HEIGHT_DP = 540
         const val TIMEOUT_MS = 5_000L
 
-        // Down presses from Appearance: to Even out volume (Screen fit, When changing channel, it), and to Libraries
-        // (past Family Mode and its Cap row; Hours of operation is on the sheet only with Pro, which this guide does
-        // not have).
+        // Down presses from Appearance: to Even out volume (Screen fit, When changing channel, it), to Default version
+        // (one more), and to Libraries (past Family Mode and its Cap row; Hours of operation is on the sheet only with
+        // Pro, which this guide does not have).
         const val ROWS_TO_LEVELLING = 3
-        const val ROWS_TO_LIBRARIES = 6
+        const val ROWS_TO_DEFAULT_VERSION = 4
+        const val ROWS_TO_LIBRARIES = 7
         val HOLE = ScreenLayout.pictureRect(ScreenLayout.safeArea(DpSize(WIDTH_DP.dp, HEIGHT_DP.dp)))
     }
 }

@@ -90,6 +90,7 @@ private fun explainerOf(row: SettingsRow): Int =
         SettingsRow.ScreenFit -> R.string.guide_help_screen_fit
         SettingsRow.ChannelChange -> R.string.guide_help_channel_change
         SettingsRow.VolumeLevelling -> R.string.guide_help_levelling
+        SettingsRow.DefaultVersion -> R.string.guide_help_default_version
         SettingsRow.KidsMode, SettingsRow.KidsCap -> R.string.guide_help_family_off
         SettingsRow.ChangePin, SettingsRow.RemovePin, SettingsRow.TurnOffFamily -> pinExplainerOf(row)
         SettingsRow.Hours -> R.string.guide_help_hours

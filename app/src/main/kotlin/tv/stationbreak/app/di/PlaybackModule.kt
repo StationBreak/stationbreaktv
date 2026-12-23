@@ -16,9 +16,12 @@ import dagger.hilt.components.SingletonComponent
 import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.playback.Mp4HeaderCost
 import tv.stationbreak.core.playback.PlaybackResolver
+import tv.stationbreak.core.playback.VersionPreference
 import tv.stationbreak.core.playback.probe.AndroidCodecInventory
 import tv.stationbreak.core.playback.probe.CapabilityProbe
 import tv.stationbreak.core.playback.probe.DeviceCapabilitiesCache
+import tv.stationbreak.core.ui.DefaultVersion
+import tv.stationbreak.core.ui.DefaultVersions
 import javax.inject.Singleton
 
 /**
@@ -58,15 +61,29 @@ internal object PlaybackModule {
         return cache
     }
 
+    /**
+     * The resolver. The viewer's default version (#578, Settings) is read at each resolve, so a change applies to the
+     * next tune: core:ui keeps the choice, core:playback ranks by it, and this is the one place that joins them.
+     */
     @Provides
     fun playbackResolver(
         server: MediaServer,
         capabilities: DeviceCapabilitiesCache,
-    ): PlaybackResolver =
-        PlaybackResolver(
+        @ApplicationContext context: Context,
+    ): PlaybackResolver {
+        val defaultVersion = DefaultVersions.get(context).version
+        return PlaybackResolver(
             server,
             // #735: the direct-play MP4 header budget, a share of this process's heap limit.
             headerBudgetBytes = Mp4HeaderCost.budgetFor(Runtime.getRuntime().maxMemory()),
+            versionPreference = { defaultVersion.value.toPreference() },
             capabilities = capabilities::get,
         )
+    }
+
+    private fun DefaultVersion.toPreference(): VersionPreference =
+        when (this) {
+            DefaultVersion.Best -> VersionPreference.PreferHighest
+            DefaultVersion.Lowest -> VersionPreference.PreferLowest
+        }
 }
