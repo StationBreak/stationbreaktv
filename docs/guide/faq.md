@@ -49,6 +49,28 @@ Yes. On the **Channels up to** row in Settings, right under **Family Mode**, pre
 Tots (channels 1 to 33), Kids (1 to 66) or Teens (1 to 99). While Family Mode is on, changing it asks for the PIN. See
 [Choosing how far it reaches](mature-content.md#choosing-how-far-it-reaches).
 
+**A title is on the wrong channel, or I don't want it on my channels. What can I do?**
+Hide it, or with Pro move it to the band it belongs on, or mark it explicit so it goes to After Hours. This is your
+household's own list: it changes nothing on your server. See [Hiding and moving titles](mature-content.md#hiding-and-moving-titles).
+
+**Where do I see, or undo, what I've hidden or moved?**
+In the guide, open the menu, choose **Settings** and then **Lineup changes**. Each row has an **Undo**. The list is the same with or
+without Pro. If your Pro has lapsed, you still see, and can undo, the moves and marks you made earlier. Someone who never
+had Pro only has hides. A change applies from the next day's schedule at 6 AM; today's guide stays as already built, so a
+title you hide today can still air later today.
+
+**Does hiding a title ask for my PIN?**
+Only if you've set a Family Mode PIN. A right PIN then covers further changes and undos for 5 minutes, and each one starts
+the 5 minutes over. The window ends if the app goes to the background or the screen turns off. See
+[The PIN and the 5-minute grace window](mature-content.md#the-pin-and-the-5-minute-grace-window).
+
+**Why can't I move a title to Kids or Teens?**
+A title rated R, NC-17 or TV-MA, or marked explicit, can't be moved into Tots, Kids or Teens. See
+[The limit](mature-content.md#the-limit).
+
+**I hid a title, but it's still on. Why?**
+A change shows from the next time the lineup is planned. What is on now stays on until it ends.
+
 **How do I sign out, or change server?**
 In the guide, open the menu and choose **Settings → Sign out**. The app asks first, with **Stay signed in** highlighted, so
 pressing OK by accident keeps you signed in. Choose **Sign out** to sign out of this TV. You'll need to sign in again on

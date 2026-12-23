@@ -86,6 +86,81 @@ episode off the Tots, Kids and Teens channels. An episode whose series the app h
 either, and a grown-up channel with no rating limit and Odds & Ends (199) leave it out as well, because its series
 could be explicit.
 
+## Hiding and moving titles
+
+The app sometimes puts a title where it doesn't belong, because your server's information about it is thin or wrong. You
+can correct that on this TV, for your household. It is your own list. It is not a kids allowlist you build title by
+title, it doesn't change anything on your server, and the app never writes to your server's information about a title.
+
+- **Hide** (free). From the next day's schedule on, the title is not scheduled. It stays in your library; it is just not on your channels.
+- **Move to band** (Pro). Choose where the title belongs: **Tots**, **Kids**, **Teens** or **Adults**. From the next day's
+  schedule on, it is scheduled on channels in that band.
+- **Mark explicit** (Pro). The title goes to **After Hours**, the channel for adult content.
+
+Your choice beats the server's rating and the app's own placing, with one limit below. It works on a film, a series or a
+single episode. Hide a series and the series and all its episodes go. Hide one episode and only that episode goes. A
+move or an explicit mark on a series covers its episodes, unless an episode has a choice of its own.
+
+Each household keeps its own list: it is stored on this TV for the account that's signed in, and two accounts on one
+TV don't share one. A different TV has a different list.
+
+### Where to change a title
+
+- **In the guide**, move to the program, press Menu and choose **Change** and the title's name.
+- **In live TV**, press OK to show what's on, then OK again on **Change this title**.
+
+If it is an episode, the app asks whether you mean **This episode** or **The whole series**.
+
+### The limit
+
+A title rated R, NC-17 or TV-MA, or one that is explicit, can't be moved down into **Tots**, **Kids** or **Teens**. A
+title you marked explicit can't either. The app doesn't offer those bands for such a title, and it refuses if one is asked
+for. If you hide a title you had marked explicit, it stays under the limit, and putting the hide back gives the mark back.
+This is separate from how the app places titles by itself, which only ever moves a title up. Your own list may move a
+title to any band the limit allows.
+
+### The Lineup changes screen
+
+Everything you've hidden, moved or marked explicit on this TV is on one screen: open the guide's menu, choose
+**Settings**, then **Lineup changes**. It is there even when nothing in the guide is selected. Each row shows the
+title's name, what you did to it (**Hidden**, **Moved to Kids**, **Marked explicit**), and **Undo**. A hidden series
+says **Whole series** and a hidden episode says **Episode of** and its series, so the two are never mixed up. A title
+that is no longer in your library shows as **A title that is no longer in your library**, and can still be undone.
+
+The list is in alphabetical order, with the titles that are gone at the end. Use Up and Down to move through a long
+list, and press OK to undo the one you're on. Undoing a hide returns the title to its normal place; undoing a move or an
+explicit mark takes the title back to where the app would have put it.
+
+The list is the same with or without Pro: it shows your hides, moves and explicit marks. If your Pro has ended, any move
+or mark you made before still shows, with a note, so you can take it back, and it keeps working until you do. Someone who
+never had Pro only has hides to show.
+While Family Mode is on, the **Lineup changes** row does nothing and says **Turn off Family Mode first**, the same as
+**Change** in the menu.
+
+### When a change shows
+
+A change applies from the next day's schedule, which starts at 6 AM, the next time the guide's day rolls over. Today's
+guide stays as it was already built, so a title you hide today can still air later today. After you undo, the title is
+back in its normal place from the next day's schedule.
+
+### The PIN and the 5-minute grace window
+
+If you've set a Family Mode PIN, hiding, unhiding, moving, marking and undoing all need it. If you haven't set one,
+there is no prompt: it is just a choice you make.
+
+So that fixing several titles in a row isn't a chore, a right PIN opens a **5-minute window**. While it is open,
+further changes and undos don't ask again, and **each change starts the 5 minutes over**. The window ends early when the
+app goes to the background (for example the TV goes to the home screen) or the screen turns off, and a restart of the
+app doesn't keep it. It is only for this: it doesn't turn off Family Mode and doesn't change your hours of operation.
+The PIN pad is the same one as in Settings, and a wrong PIN counts toward the same wait.
+
+### Family Mode and hours
+
+Your list doesn't replace Family Mode or hours of operation. From the next day's schedule on, a hidden title is not
+scheduled, whatever the limit or the hour (today's guide stays as already built). A move or explicit mark only changes which channels may carry the title.
+Family Mode and the hours still decide which channels are shown at a given time, and a PIN that turns Family Mode off
+still overrides the hours.
+
 ## The stronger lock is on your server
 
 Your server's own parental controls apply to everything the app shows. If an account has a maximum rating, blocked tags
@@ -131,7 +206,7 @@ says how many tries are left; after too many, the pad says how long to wait and 
 
 While Family Mode is on, anything that could undo it does nothing and says **Turn off Family Mode first**: **Channels**
 and **About** this channel in the menu, a channel's properties, and **Libraries**, **Update library** and **Sign out**
-in Settings. Flipping channels, opening the guide and watching all work as usual, and so do the look, screen fit and
+in Settings. The menu's **Change** row and Settings' **Lineup changes** row, which edit your lineup, do nothing either. Flipping channels, opening the guide and watching all work as usual, and so do the look, screen fit and
 volume settings.
 
 ### Choosing how far it reaches

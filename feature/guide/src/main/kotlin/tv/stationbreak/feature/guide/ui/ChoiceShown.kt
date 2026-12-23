@@ -39,6 +39,7 @@ internal fun choiceShown(
         SettingsRow.KidsCap, SettingsRow.ChangePin, SettingsRow.Hours, SettingsRow.Pro -> null
         SettingsRow.RemovePin, SettingsRow.TurnOffFamily -> null
         SettingsRow.Libraries, SettingsRow.SyncNow, SettingsRow.SignOut, SettingsRow.UserGuide -> null
+        SettingsRow.Changes -> null
     }
 
 private fun <T> shown(

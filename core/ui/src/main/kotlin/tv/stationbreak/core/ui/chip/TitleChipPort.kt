@@ -117,6 +117,9 @@ interface TitleChipPort {
     /** The household's marks, by item or series ID, now and at each change. */
     val marks: Flow<Map<String, ChipMark>>
 
+    /** The Lineup changes screen's calls: the household's own list of what it hid, moved or marked, and its undo. */
+    val changes: LineupChangesPort get() = LineupChangesPort.None
+
     companion object {
         /** A port with nothing behind it: no offer, so the chip says there is nothing to change. For a test's host. */
         val None: TitleChipPort =

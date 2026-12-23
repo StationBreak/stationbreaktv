@@ -54,7 +54,10 @@ class GuideSettingsRowsTest {
             ),
             SettingsGroup.Kids.rows,
         )
-        assertEquals(listOf(SettingsRow.Libraries, SettingsRow.SyncNow), SettingsGroup.Library.rows)
+        assertEquals(
+            listOf(SettingsRow.Libraries, SettingsRow.SyncNow, SettingsRow.Changes),
+            SettingsGroup.Library.rows,
+        )
         assertEquals(listOf(SettingsRow.Pro, SettingsRow.SignOut), SettingsGroup.Account.rows)
         assertEquals(listOf(SettingsRow.CrashReports), SettingsGroup.Privacy.rows)
         assertEquals(listOf(SettingsRow.UserGuide), SettingsGroup.Help.rows)
@@ -114,6 +117,7 @@ class GuideSettingsRowsTest {
                 SettingsRow.Hours to (RowKind.Link to "Hours of operation"),
                 SettingsRow.Libraries to (RowKind.Link to "Libraries"),
                 SettingsRow.SyncNow to (RowKind.Action to "Update library"),
+                SettingsRow.Changes to (RowKind.Link to "Lineup changes"),
                 SettingsRow.Pro to (RowKind.Link to "StationBreak Pro"),
                 SettingsRow.SignOut to (RowKind.Action to "Sign out"),
                 SettingsRow.CrashReports to (RowKind.Choice to "Send crash reports"),
@@ -292,6 +296,7 @@ class GuideSettingsRowsTest {
                 SettingsRow.Hours,
                 SettingsRow.Libraries,
                 SettingsRow.SyncNow,
+                SettingsRow.Changes,
                 SettingsRow.Pro,
                 SettingsRow.SignOut,
                 SettingsRow.UserGuide,
@@ -365,7 +370,7 @@ class GuideSettingsRowsTest {
     fun noExplainerNamesAWayRoundFamilyModeOrAPriceATrialOrWhenItArrives() {
         val banned = listOf("forgot", "grown-up", "switch", "price", "trial", "free", "soon", "later", "coming")
         val all = strings.filterKeys { it.startsWith("guide_help_") }.values
-        assertEquals(22, all.size)
+        assertEquals(23, all.size)
         for (words in all) {
             for (word in banned) assertTrue("$words has $word", !words.lowercase().contains(word))
         }

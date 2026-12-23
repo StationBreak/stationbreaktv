@@ -25,6 +25,7 @@ import tv.stationbreak.core.ui.chip.ChipRow
 import tv.stationbreak.core.ui.chip.ChipScope
 import tv.stationbreak.core.ui.chip.ChipState
 import tv.stationbreak.core.ui.chip.ChipSubject
+import tv.stationbreak.core.ui.chip.LineupChangesPort
 import tv.stationbreak.core.domain.lineup.chip.ChipRow as DomainRow
 import tv.stationbreak.core.domain.lineup.chip.ChipScope as DomainScope
 import tv.stationbreak.core.domain.lineup.chip.ChipState as DomainState
@@ -41,7 +42,7 @@ class TitleChipAdapterTest {
             FakeProEntitlement(initial = true),
             MutableStateFlow(true),
         )
-    private val port = TitleChipAdapter(chip)
+    private val port = TitleChipAdapter(chip, LineupChangesPort.None)
     private val movie = ChipSubject("1".repeat(32), null, "A Movie", null, rating = "PG", factsKnown = true)
 
     @Test

@@ -116,6 +116,9 @@ object GuideTags {
     const val FAMILY_QUESTION_TEXT = "guide:familyQuestion:text"
     const val FAMILY_QUESTION_HINT = "guide:familyQuestion:hint"
 
+    /** The Lineup changes row (#991) of the Settings sheet. */
+    const val SETTINGS_CHANGES = "guide:settings:changes"
+
     /** The Hours of operation row (#789, Pro) of the Settings sheet. */
     const val SETTINGS_HOURS = "guide:settings:hours"
 
@@ -193,6 +196,8 @@ object GuideTags {
             SettingsRow.Libraries -> SETTINGS_LIBRARIES
 
             SettingsRow.SyncNow -> SETTINGS_SYNC_NOW
+
+            SettingsRow.Changes -> SETTINGS_CHANGES
 
             SettingsRow.SignOut -> SETTINGS_SIGN_OUT
 

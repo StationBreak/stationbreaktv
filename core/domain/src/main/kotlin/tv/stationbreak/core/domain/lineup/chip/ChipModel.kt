@@ -3,6 +3,7 @@ package tv.stationbreak.core.domain.lineup.chip
 
 import tv.stationbreak.core.domain.lineup.NumberBand
 import tv.stationbreak.core.domain.lineup.OverrideResult
+import tv.stationbreak.core.domain.lineup.band
 import tv.stationbreak.core.domain.lineup.placement
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.HouseholdPlacement
@@ -98,7 +99,7 @@ data class ChipMenu(
             offered: Boolean,
         ): ChipMenu {
             val place = (override as? TitleOverride.Place)?.placement
-            val placedOn = NumberBand.entries.firstOrNull { it.placement() == place }
+            val placedOn = place?.band()
             val state =
                 when {
                     override?.hides == true -> ChipState.Hidden

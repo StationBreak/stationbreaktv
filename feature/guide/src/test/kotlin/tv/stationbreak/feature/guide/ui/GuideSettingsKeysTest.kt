@@ -53,6 +53,28 @@ class GuideSettingsKeysTest {
     }
 
     @Test
+    fun okOnLineupChangesShowsItsScreen_theSheetHoldsEveryKeyUnderIt_andDoneReturnsToTheRow() {
+        val row = on(SettingsRow.Changes)
+        val shown = row.press(Key.DirectionCenter)
+        assertEquals(SettingsStep(SettingsPanel(SettingsRow.Changes, changesShown = true)), shown)
+        val open = checkNotNull(shown.panel)
+        assertTrue(open.covered)
+        for (key in listOf(Key.DirectionDown, Key.DirectionRight, Key.DirectionCenter, Key.Back)) {
+            assertEquals(SettingsStep(open), open.press(key))
+        }
+        assertEquals(row, open.changesDone())
+    }
+
+    @Test
+    fun lineupChangesIsShownWithOrWithoutPro_andFamilyModeShutsItForViewingToo() {
+        assertTrue(SettingsRow.Changes.isShown(SettingsValues()))
+        assertTrue(SettingsRow.Changes.isShown(SettingsValues(pro = true)))
+        val locked = defaults.copy(kidsOn = true)
+        assertTrue(SettingsRow.Changes.isInert(locked))
+        assertEquals(SettingsStep(on(SettingsRow.Changes)), on(SettingsRow.Changes).press(Key.DirectionCenter, locked))
+    }
+
+    @Test
     fun okOnTheProRowShowsTheProScreen_andBackFromItReturnsToTheSheetOnTheRow() {
         val pro = on(SettingsRow.Pro)
         val shown = pro.press(Key.DirectionCenter, defaults.copy(storeAvailable = true))

@@ -1,0 +1,104 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
+package tv.stationbreak.core.ui.chip
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import tv.stationbreak.core.ui.KeyHintPair
+import tv.stationbreak.core.ui.PIN_LENGTH
+import tv.stationbreak.core.ui.R
+
+// The words of the Lineup changes screen (#991): a row's name and what was done to it, the hints and a screen reader.
+
+/** The title's name, or neutral words for one the library no longer has. */
+@Composable
+internal fun changeName(row: ChangeRow): String = row.name ?: stringResource(R.string.changes_gone)
+
+/** What was done to the title, and what it is when that is not a single film or show: "Hidden · Whole series". */
+@Composable
+internal fun changeCaption(row: ChangeRow): String {
+    val what =
+        when (row.what) {
+            ChangeWhat.Hidden -> stringResource(R.string.changes_hidden)
+            ChangeWhat.HiddenMarkedExplicit -> stringResource(R.string.changes_hidden_explicit)
+            ChangeWhat.Explicit -> stringResource(R.string.changes_explicit)
+            ChangeWhat.Moved -> stringResource(R.string.chip_button_moved, bandWord(row.band))
+        }
+    val kind =
+        when (row.title) {
+            ChangeTitleKind.Series -> stringResource(R.string.changes_series)
+            ChangeTitleKind.Episode -> episodeWord(row.seriesName)
+            ChangeTitleKind.Movie, ChangeTitleKind.Gone -> null
+        }
+    return listOfNotNull(what, kind).joinToString(" · ")
+}
+
+@Composable
+private fun bandWord(band: ChipBand?): String = band?.let { stringResource(bandName(it)) }.orEmpty()
+
+@Composable
+private fun episodeWord(seriesName: String?): String =
+    seriesName?.let { stringResource(R.string.changes_episode_of, it) } ?: stringResource(R.string.changes_episode)
+
+@Composable
+internal fun changesNoticeText(notice: ChangesNotice): String =
+    when (notice) {
+        ChangesNotice.Undone -> stringResource(R.string.changes_notice_undone)
+        is ChangesNotice.Said -> noticeText(notice.notice)
+    }
+
+@Composable
+internal fun changesHints(step: ChangesStep): List<KeyHintPair> {
+    val ok = stringResource(R.string.hint_key_ok)
+    val back = stringResource(R.string.hint_key_back)
+    return when (step) {
+        is ChangesStep.Pin -> {
+            listOf(
+                KeyHintPair(ok, stringResource(R.string.chip_hint_type), round = true),
+                KeyHintPair(back, stringResource(R.string.chip_hint_cancel)),
+            )
+        }
+
+        is ChangesStep.Rows -> {
+            listOf(
+                KeyHintPair(ok, stringResource(R.string.changes_undo), round = true),
+                KeyHintPair(back, stringResource(R.string.hint_close)),
+            )
+        }
+
+        else -> {
+            listOf(KeyHintPair(back, stringResource(R.string.hint_close)))
+        }
+    }
+}
+
+/** One row as a screen reader says it: the name, what was done, "Undo" and its place among the rows. */
+@Composable
+internal fun changeSpoken(
+    row: ChangeRow,
+    index: Int,
+    count: Int,
+): String =
+    listOf(
+        changeName(row),
+        changeCaption(row),
+        stringResource(R.string.changes_undo),
+        stringResource(R.string.chip_row_position, index + 1, count),
+    ).joinToString(". ")
+
+// What a screen reader says of the whole screen: its title, the notice, then where the viewer is.
+@Composable
+internal fun changesSpoken(sheet: ChangesSheet): String {
+    val title = stringResource(R.string.changes_title)
+    val notice = sheet.notice?.let { changesNoticeText(it) }
+    val rows = sheet.list?.rows.orEmpty()
+    val here =
+        when (val step = sheet.step) {
+            ChangesStep.Loading -> stringResource(R.string.chip_loading)
+            ChangesStep.Nothing -> stringResource(R.string.changes_nothing)
+            ChangesStep.Empty -> stringResource(R.string.changes_empty)
+            is ChangesStep.Rows -> rows.getOrNull(step.focus)?.let { changeSpoken(it, step.focus, rows.size) }
+            is ChangesStep.Pin -> stringResource(R.string.chip_pin_entered, step.digits.length, PIN_LENGTH)
+        }
+    val prompt = (sheet.step as? ChangesStep.Pin)?.let { stringResource(R.string.chip_pin_prompt) }
+    return listOfNotNull(title, notice, prompt, here).joinToString(". ")
+}

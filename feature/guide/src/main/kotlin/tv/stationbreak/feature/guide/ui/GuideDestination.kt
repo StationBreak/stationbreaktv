@@ -48,6 +48,7 @@ import tv.stationbreak.core.ui.ProvideGuideColors
 import tv.stationbreak.core.ui.RemoteKey
 import tv.stationbreak.core.ui.ScreenFit
 import tv.stationbreak.core.ui.chip.ChipSubject
+import tv.stationbreak.core.ui.chip.LineupChangesSheet
 import tv.stationbreak.core.ui.chip.TitleChipSheet
 import tv.stationbreak.core.ui.mark.LocalMarkCache
 import tv.stationbreak.core.ui.mark.MarkCaches
@@ -293,6 +294,7 @@ internal fun GuideRoot(
     val librariesShown = settings?.librariesShown == true
     val signOutShown = settings?.signOutShown == true
     val proShown = settings?.proShown == true
+    val changesShown = settings?.changesShown == true
     // The note of moved channels (#1107): read when the guide opens, and only with Family Mode off. It has the keys
     // while it shows, over the guide.
     val moved by viewModel.movedNote.collectAsStateWithLifecycle()
@@ -305,7 +307,7 @@ internal fun GuideRoot(
             managing,
             propertiesOf != null,
             librariesShown,
-            signOutShown || proShown || chipPro,
+            signOutShown || proShown || chipPro || changesShown,
             movedShown,
             chip = chipOf != null,
         )
@@ -403,7 +405,7 @@ internal fun GuideRoot(
                             managingSince != NOT_MANAGING,
                             propertiesOf != null,
                             open?.librariesShown == true,
-                            open?.signOutShown == true || open?.proShown == true,
+                            open?.signOutShown == true || open?.proShown == true || open?.changesShown == true,
                             viewModel.movedNote.value.isNotEmpty(),
                             chipOf != null || chipPro,
                         )
@@ -532,6 +534,12 @@ internal fun GuideRoot(
                 runCatching { keys.requestFocus() }
                 settings = settings?.signOutDone()
             }
+        }
+        if (changesShown) {
+            LineupChangesSheet(viewModel.chip.changes, onDone = {
+                runCatching { keys.requestFocus() }
+                settings = settings?.changesDone()
+            })
         }
         if (proShown) {
             pro {

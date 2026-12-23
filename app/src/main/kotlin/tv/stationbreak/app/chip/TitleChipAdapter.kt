@@ -17,6 +17,7 @@ import tv.stationbreak.core.ui.chip.ChipRow
 import tv.stationbreak.core.ui.chip.ChipScope
 import tv.stationbreak.core.ui.chip.ChipState
 import tv.stationbreak.core.ui.chip.ChipSubject
+import tv.stationbreak.core.ui.chip.LineupChangesPort
 import tv.stationbreak.core.ui.chip.TitleChipPort
 import tv.stationbreak.core.domain.lineup.chip.ChipAction as DomainAction
 import tv.stationbreak.core.domain.lineup.chip.ChipAnswer as DomainAnswer
@@ -33,6 +34,7 @@ import tv.stationbreak.core.domain.lineup.chip.ChipSubject as DomainSubject
  */
 internal class TitleChipAdapter(
     private val chip: TitleChip,
+    override val changes: LineupChangesPort,
 ) : TitleChipPort {
     override suspend fun offer(subject: ChipSubject): ChipOffer? {
         val asked = domain(subject) ?: return null

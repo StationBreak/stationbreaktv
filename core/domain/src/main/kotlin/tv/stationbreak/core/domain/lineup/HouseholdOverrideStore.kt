@@ -184,3 +184,6 @@ fun NumberBand.placement(): HouseholdPlacement =
         NumberBand.Teens -> HouseholdPlacement.Teens
         NumberBand.Adults -> HouseholdPlacement.Adults
     }
+
+/** The band a placement names, or null for [HouseholdPlacement.Explicit]: After Hours is no band. */
+fun HouseholdPlacement.band(): NumberBand? = NumberBand.entries.firstOrNull { it.placement() == this }

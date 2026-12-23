@@ -93,12 +93,20 @@ private fun explainerOf(row: SettingsRow): Int =
         SettingsRow.KidsMode, SettingsRow.KidsCap -> R.string.guide_help_family_off
         SettingsRow.ChangePin, SettingsRow.RemovePin, SettingsRow.TurnOffFamily -> pinExplainerOf(row)
         SettingsRow.Hours -> R.string.guide_help_hours
-        SettingsRow.Libraries -> R.string.guide_help_libraries
-        SettingsRow.SyncNow -> R.string.guide_help_sync_now
+        SettingsRow.Libraries, SettingsRow.SyncNow, SettingsRow.Changes -> libraryExplainerOf(row)
         SettingsRow.Pro -> R.string.guide_help_pro
         SettingsRow.SignOut -> R.string.guide_help_sign_out
         SettingsRow.CrashReports -> R.string.guide_help_crash_reports
         SettingsRow.UserGuide -> R.string.guide_help_guide
+    }
+
+// The Library section's explainers, apart so that explainerOf stays under the complexity limit.
+@StringRes
+private fun libraryExplainerOf(row: SettingsRow): Int =
+    when (row) {
+        SettingsRow.SyncNow -> R.string.guide_help_sync_now
+        SettingsRow.Changes -> R.string.guide_help_changes
+        else -> R.string.guide_help_libraries
     }
 
 // The PIN rows' explainers, apart so that explainerOf stays under the complexity limit.
