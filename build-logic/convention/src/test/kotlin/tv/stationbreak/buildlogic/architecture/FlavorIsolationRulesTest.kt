@@ -22,7 +22,20 @@ class FlavorIsolationRulesTest {
 
     @Test
     fun amazonSdkInSharedOrGithubOrDebugCodeIsRefusedWithItsLine() {
-        for (set in listOf("main", "github", "githubRelease", "play", "playRelease", "testPlay", "testPlayRelease", "debug", "release", "test", "androidTest", "nonRelease")) {
+        for (set in listOf(
+            "main",
+            "github",
+            "githubRelease",
+            "play",
+            "playRelease",
+            "testPlay",
+            "testPlayRelease",
+            "debug",
+            "release",
+            "test",
+            "androidTest",
+            "nonRelease",
+        )) {
             val found = violations(":app", "src/$set/kotlin/a/Iap.kt" to sdkUse)
             assertEquals(1, found.size, set)
             assertTrue(found[0].startsWith("src/$set/kotlin/a/Iap.kt:2 "), found[0])

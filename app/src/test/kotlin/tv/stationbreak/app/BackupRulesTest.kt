@@ -354,9 +354,12 @@ class BackupRulesTest {
     @Test
     fun theMergedManifestStaysATvManifestAndOnlyAmazonNamesTheAppstore() {
         val merged = allElements(mergedManifest)
-        for (feature in listOf("android.software.leanback", "android.hardware.touchscreen")) {
+        // Leanback is required only in the play variants (#1641), so Play lists the app on TV devices alone.
+        val leanbackRequired = if (variantDirectory.startsWith("play")) "true" else "false"
+        val expected = mapOf("android.software.leanback" to leanbackRequired, "android.hardware.touchscreen" to "false")
+        for ((feature, required) in expected) {
             val declared = merged.single { it.tagName == "uses-feature" && nameOf(it) == feature }
-            assertEquals("$feature must stay optional", "false", declared.getAttributeNS(androidNamespace, "required"))
+            assertEquals("$variantDirectory $feature required", required, declared.getAttributeNS(androidNamespace, "required"))
         }
         assertTrue(
             "no LEANBACK_LAUNCHER category",

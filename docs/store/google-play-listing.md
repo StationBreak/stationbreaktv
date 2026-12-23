@@ -36,7 +36,7 @@ Answers marked **Owner** are recommendations only.
 ## Android TV setup in Play Console
 
 1. Setup, Advanced settings, Form factors: opt in to **Android TV**. This triggers the TV quality review.
-2. Limit distribution to TV. Leanback and touchscreen are both optional in the manifest, so Play would otherwise offer the app to phones and tablets ([`docs/BACKLOG.md`](../BACKLOG.md), F4.3). Remove the phone and tablet form factors.
+2. Limit distribution to TV in the console as well. The play build's manifest requires `android.software.leanback` (`required="true"`, `app/src/play/AndroidManifest.xml`; touchscreen stays optional, and amazon and github keep leanback optional), which keeps phones and tablets off the device list. Still remove the phone and tablet form factors ([`docs/BACKLOG.md`](../BACKLOG.md), F4.3).
 3. Turn on Play App Signing.
 4. Create a closed-testing track, add testers, upload the bundle.
 
@@ -51,7 +51,7 @@ The output is `app/build/outputs/bundle/playRelease/app-play-release.aab`, **uns
 
 - **Upload key:** whether it is the existing release key or a new one is the owner's call. The build does not depend on it.
 - **Version code:** the same scheme as the other builds (`ReleaseVersion`). Play rejects a versionCode it has seen, so each upload needs a new one.
-- **Checks that run with the bundle:** `verifyPlayReleaseBundle` fails the build if the bundle's minSdk is not 25, its targetSdk is below 34 (Play requires 34 or higher for new Android TV apps), or it holds a `.so` file (64-bit and 16 KB alignment would then need checking). The merged manifest test (`BackupRulesTest`) checks the TV entries and that no Appstore entries are present.
+- **Checks that run with the bundle:** `verifyPlayReleaseBundle` fails the build if the bundle's minSdk is not 25, its targetSdk is below 34 (Play requires 34 or higher for new Android TV apps), or it holds a `.so` file (64-bit and 16 KB alignment would then need checking). The merged manifest test (`BackupRulesTest`) checks the TV entries and each flavor's leanback `required` value and that no Appstore entries are present.
 - **What the beta is:** `PRO_UNLOCKED` is false, the store is never available and the offer is `ProOffer.Store`, so there is no Pro row, note or purchase screen. No Play Billing or Play Services dependency exists yet.
 
 ## Before uploading

@@ -282,7 +282,7 @@ abstract class VerifyPlayBundle : DefaultTask() {
         check(minSdk.get() == 25) { "the Play bundle's minSdk must be 25, not ${minSdk.get()}" }
         check(targetSdk.get() >= 34) { "the Play bundle's targetSdk must be 34 or higher, not ${targetSdk.get()}" }
         ZipFile(bundle.get().asFile).use { zip ->
-            val names = zip.entries().asSequence().map { it.name }.toList()
+            val names = zip.stream().map { it.name }.toList()
             check(names.any { it == "base/manifest/AndroidManifest.xml" }) { "the scan read no bundle: no base manifest" }
             val native = names.filter { it.endsWith(".so") }
             check(native.isEmpty()) { "the Play bundle holds native libraries (check 64-bit and 16 KB alignment): $native" }
@@ -310,6 +310,7 @@ class ShippedClasspath(
 }
 
 for (flavor in listOf("github", "play")) {
+    val unitTest = "test${flavor.replaceFirstChar { it.uppercase() }}ReleaseUnitTest"
     androidComponents.onVariants(androidComponents.selector().withName("${flavor}Release")) { variant ->
         // The variant's own runtime configuration: a plain configuration lookup cannot choose between the flavors. Each
         // library arrives as its classes jar, so the scan reads the same bytes the APK is built from.
@@ -318,7 +319,7 @@ for (flavor in listOf("github", "play")) {
                 .artifactView {
                     attributes.attribute(Attribute.of("artifactType", String::class.java), "android-classes-jar")
                 }.files
-        tasks.withType<Test>().matching { it.name == "test${flavor.replaceFirstChar { c -> c.uppercase() }}ReleaseUnitTest" }.configureEach {
+        tasks.withType<Test>().matching { it.name == unitTest }.configureEach {
             jvmArgumentProviders.add(ShippedClasspath(shipped))
         }
     }

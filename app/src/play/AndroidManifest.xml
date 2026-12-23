@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+        Play lists the app only on TV devices (#1457, #1641): the Play build requires leanback, so Play does not offer it to
+        phones and tablets, whatever the console's form factors say. The shared manifest keeps it optional for the amazon and
+        github builds. Touchscreen stays optional.
+    -->
+    <uses-feature
+        android:name="android.software.leanback"
+        android:required="true"
+        tools:replace="android:required" />
+</manifest>
