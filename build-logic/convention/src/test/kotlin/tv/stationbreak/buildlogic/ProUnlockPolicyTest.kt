@@ -26,6 +26,21 @@ class ProUnlockPolicyTest {
     }
 
     @Test
+    fun `the Play release is baked locked and its other builds are unlocked`() {
+        assertEquals(false, ProUnlockPolicy.unlocked("release", "play"))
+        assertEquals(false, ProUnlockPolicy.matrix.getValue("release" to "play"))
+        for (buildType in listOf("debug", "benchmark", "matrix")) {
+            assertEquals(true, ProUnlockPolicy.unlocked(buildType, "play"), buildType)
+        }
+    }
+
+    @Test
+    fun `a matrix that bakes the Play release unlocked fails the build`() {
+        val bad = ProUnlockPolicy.matrix + (("release" to "play") to true)
+        assertFailsWith<IllegalStateException> { ProUnlockPolicy.unlocked("release", "play", bad) }
+    }
+
+    @Test
     fun `a pair that is not listed is locked`() {
         assertEquals(false, ProUnlockPolicy.unlocked("release", "somestore"))
         assertEquals(false, ProUnlockPolicy.unlocked("debug", "somestore"))

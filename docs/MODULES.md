@@ -780,23 +780,22 @@ CI (F0.2). It now forbids only `javax.inject` in the `[KMP]` modules (`config/de
 | Flavor | Store | Billing | Notes |
 | --- | --- | --- | --- |
 | `amazon` | Amazon Appstore | Amazon IAP (Appstore SDK) | Primary target. No Google Play Services. |
-| `play` | Google Play | Play Billing | Google TV / Shield / Sony / TCL etc. |
+| `play` | Google Play | None yet: closed beta with Pro hidden (#1457); Play Billing is #1458 | Google TV / Shield / Sony / TCL etc. |
 | `github` | GitHub Releases (sideload) | None (see Q-BIZ-1) | Fully FOSS dependency set. Potential F-Droid candidate. |
 
 Billing sits behind the `StoreEntitlement` port in `core:domain` (`store` package), with a flavor-specific binding in
 `app/src/<flavor>/`: the `amazon` source set holds the Appstore adapter (only `PurchasingServiceSdk.kt` names the SDK; `PRO_ON_SALE` decides whether it runs), the `github` source set binds
-a store that never owns, and no other source set or test names a billing SDK. `ProEntitlement` is "the build's
+a store that never owns, the `play` source set binds a store that is never available (Pro hidden, #1457), and no other source set or test names a billing SDK. `ProEntitlement` is "the build's
 `PRO_UNLOCKED` OR the store's verified entitlement" (`StoreBackedPro`; [ADR-0032](adr/0032-purchase-switch.md)). The
 code stays public for every flavor, as the spec requires.
 
 Flavor isolation is checked in the build (A-REL-1, ADR-0023). `checkArchitecture` fails if `com.amazon.device:*` is
 declared anywhere but `app`'s `amazon*` configurations, or if Google Play Services or Play Billing is declared at all
-until the `play` flavor exists. `checkFlavorIsolation` fails if a source file names Amazon's SDK (`com.amazon.`)
+until the `play` flavor gets Play Billing (#1458). `checkFlavorIsolation` fails if a source file names Amazon's SDK (`com.amazon.`)
 outside `app/src/amazon*` (shared code, `github` and the other variants included), or names Play's. Pro has one SKU:
 `const val PRO_SKU` in a file named `ProSku.kt`, declared once, and its string is written nowhere else.
 
-**Phasing (decided 2026-10-10):** F0.2 creates only the `amazon` and `github` flavors. `play` is added at
-F4.3, along with Play Billing, so CI doesn't build an empty flavor until then. How Play Billing fits the "no
+**Phasing (decided 2026-10-10, changed 2026-12-14):** F0.2 created only the `amazon` and `github` flavors. `play` came in #1457 as a closed beta with Pro hidden and no billing; Play Billing follows in #1458. How Play Billing fits the "no
 Google Play Services" rule (R-PLAT-3) is settled at that point.
 
 ## Toolchain baseline

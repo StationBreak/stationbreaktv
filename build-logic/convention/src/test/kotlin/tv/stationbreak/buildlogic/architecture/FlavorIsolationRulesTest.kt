@@ -22,7 +22,7 @@ class FlavorIsolationRulesTest {
 
     @Test
     fun amazonSdkInSharedOrGithubOrDebugCodeIsRefusedWithItsLine() {
-        for (set in listOf("main", "github", "githubRelease", "debug", "release", "test", "androidTest", "nonRelease")) {
+        for (set in listOf("main", "github", "githubRelease", "play", "playRelease", "testPlay", "testPlayRelease", "debug", "release", "test", "androidTest", "nonRelease")) {
             val found = violations(":app", "src/$set/kotlin/a/Iap.kt" to sdkUse)
             assertEquals(1, found.size, set)
             assertTrue(found[0].startsWith("src/$set/kotlin/a/Iap.kt:2 "), found[0])
@@ -44,6 +44,14 @@ class FlavorIsolationRulesTest {
         )) {
             assertEquals(1, violations(":app", "src/amazon/kotlin/a/B.kt" to line).size, line)
             assertEquals(1, violations(":app", "src/main/kotlin/a/B.kt" to line).size, line)
+        }
+    }
+
+    @Test
+    fun playServicesAndBillingAreRefusedInThePlaySourceSets() {
+        val line = "import com.android.billingclient.api.BillingClient"
+        for (set in listOf("play", "playRelease", "testPlay", "testPlayRelease")) {
+            assertEquals(1, violations(":app", "src/$set/kotlin/a/B.kt" to line).size, set)
         }
     }
 
