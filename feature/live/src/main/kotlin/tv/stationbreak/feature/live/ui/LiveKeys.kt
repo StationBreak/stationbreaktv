@@ -114,7 +114,8 @@ internal class HeldKeys(
             (action as? KeyAction.Send)?.command is LiveCommand.Flip && !stale(key, nowMs)
         }
 
-    private fun stale(
+    /** True when [key]'s consumed press has had no down or repeat for longer than the release fallback at [nowMs]. */
+    fun stale(
         key: Key,
         nowMs: Long?,
     ): Boolean {
