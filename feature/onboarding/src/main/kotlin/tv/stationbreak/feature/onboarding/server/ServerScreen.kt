@@ -125,10 +125,11 @@ internal fun ServerScreen(
                 ServerButton(
                     label = R.string.server_sign_in_with_plex,
                     onClick = onSignInWithPlex,
-                    modifier = Modifier.testTag(ServerTags.SIGN_IN_WITH_PLEX),
+                    modifier = Modifier.focusRequester(focus.plex).testTag(ServerTags.SIGN_IN_WITH_PLEX),
                 )
             }
             if (phase == ServerPhase.NotTrusted) NotTrustedNotice()
+            if (phase == ServerPhase.PlexFound) PlexFoundNotice()
             if (phase == ServerPhase.Testing) {
                 TestingStatus()
                 ServerButton(
@@ -181,6 +182,7 @@ private class ServerFocus {
     val cancel = FocusRequester()
     val continueButton = FocusRequester()
     val action = FocusRequester()
+    val plex = FocusRequester()
 }
 
 /**
@@ -202,6 +204,8 @@ private fun FocusFollowsPhase(
             ServerPhase.Testing -> focus.cancel.requestFocus()
 
             is ServerPhase.Connected -> focus.continueButton.requestFocus()
+
+            ServerPhase.PlexFound -> focus.plex.requestFocus()
 
             is ServerPhase.Failed -> focus.action.requestFocus()
 

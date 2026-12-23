@@ -13,7 +13,7 @@ internal fun serverCue(phase: ServerPhase): StanCue =
 
         ServerPhase.Testing -> StanCue(StanMood.Busy, R.string.stan_server_testing)
 
-        is ServerPhase.Connected -> StanCue(StanMood.Pleased, R.string.stan_server_found)
+        is ServerPhase.Connected, ServerPhase.PlexFound -> StanCue(StanMood.Pleased, R.string.stan_server_found)
 
         is ServerPhase.Failed, is ServerPhase.InvalidInput -> StanCue(StanMood.Shrug, R.string.stan_server_failed)
 
@@ -35,5 +35,6 @@ internal fun serverCovered(phase: ServerPhase): Boolean =
         is ServerPhase.InvalidInput,
         is ServerPhase.Failed,
         is ServerPhase.Connected,
+        ServerPhase.PlexFound,
         -> false
     }

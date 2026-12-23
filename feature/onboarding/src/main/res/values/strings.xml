@@ -286,4 +286,5 @@
     <string name="plex_no_server">No Plex server on this account could be reached.</string>
     <string name="plex_try_again">Try again</string>
     <string name="server_sign_in_with_plex">Sign in with Plex</string>
+    <string name="server_plex_found">That address is a Plex server. Choose Sign in with Plex to connect.</string>
 </resources>

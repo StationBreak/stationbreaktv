@@ -133,7 +133,10 @@ class ServerViewModelTest {
             sessions,
         )
 
-    private fun found(address: ServerAddress) = ServerResult.Success(ResolvedServer(address, info))
+    private fun found(
+        address: ServerAddress,
+        server: ServerInfo = info,
+    ) = ServerResult.Success(ResolvedServer(address, server))
 
     private fun fails(error: MediaServerError) = ServerResult.Failure(error)
 
@@ -162,6 +165,26 @@ class ServerViewModelTest {
         assertEquals(ServerVersion(12, 2, 0), phase.server.server.version)
         assertNull(phase.acknowledgement)
         assertEquals(listOf("jellyfin.example.test"), server.fake.discoverCalls)
+    }
+
+    // #1604: a Plex build finds a Plex address: not an error, nothing saved, the screen points to Sign in with Plex.
+    @Test
+    fun aPlexAddressIsFoundAsPlexAndNothingIsSaved() {
+        server.fake.discoverResult = found(https, info.copy(kind = ServerKind.Plex))
+        val vm = viewModel()
+        vm.test("plexdemo.example.test")
+        assertEquals(ServerPhase.PlexFound, vm.phase())
+        assertNull(runBlocking { settings.load() })
+    }
+
+    // Plex off: no Plex adapter exists, so the same address is still not a supported media server.
+    @Test
+    fun withPlexOffAPlexAddressIsStillNotAMediaServer() {
+        server.fake.discoverResult = fails(MediaServerError.NotAMediaServer())
+        val vm = viewModel()
+        vm.test("plexdemo.example.test")
+        val phase = vm.phase() as ServerPhase.Failed
+        assertEquals(MediaServerError.NotAMediaServer(), phase.error)
     }
 
     @Test

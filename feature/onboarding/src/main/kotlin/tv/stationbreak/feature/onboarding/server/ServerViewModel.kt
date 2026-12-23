@@ -23,6 +23,7 @@ import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.ServerSettings
 import tv.stationbreak.core.domain.SessionRepository
 import tv.stationbreak.core.model.CleartextAcknowledgement
+import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.feature.onboarding.signin.SignedInHandOff
 import tv.stationbreak.feature.onboarding.trust.CertificateTrust
 import tv.stationbreak.feature.onboarding.trust.TrustOutcome
@@ -69,6 +70,9 @@ internal sealed interface ServerPhase {
     data class ConfirmCleartext(
         val server: ResolvedServer,
     ) : ServerPhase
+
+    /** The address is a Plex server (#1604). Nothing is saved; the screen points to Sign in with Plex. */
+    data object PlexFound : ServerPhase
 
     data class Connected(
         val server: ResolvedServer,
@@ -296,7 +300,9 @@ internal class ServerViewModel
             when (result) {
                 is ServerResult.Success -> {
                     val server = result.value
-                    if (server.address.cleartextNeedsConfirmation) {
+                    if (server.server.kind == ServerKind.Plex) {
+                        ServerPhase.PlexFound
+                    } else if (server.address.cleartextNeedsConfirmation) {
                         ServerPhase.ConfirmCleartext(server)
                     } else {
                         ServerPhase.Connected(server, acknowledgement = null)

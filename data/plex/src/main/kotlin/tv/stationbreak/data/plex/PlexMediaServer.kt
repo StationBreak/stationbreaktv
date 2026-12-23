@@ -8,6 +8,7 @@ import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.QuickConnectState
+import tv.stationbreak.core.domain.ResolvedServer
 import tv.stationbreak.core.domain.SecretStore
 import tv.stationbreak.core.domain.ServerCapabilities
 import tv.stationbreak.core.domain.ServerResult
@@ -29,16 +30,20 @@ import tv.stationbreak.core.model.SignInRequest
 import tv.stationbreak.core.model.SpkiPin
 import tv.stationbreak.core.model.StoredSession
 import tv.stationbreak.data.net.AdapterLog
+import tv.stationbreak.data.net.AddressParser
+import tv.stationbreak.data.net.AddressProbe
 import tv.stationbreak.data.net.ClientFactory
 import tv.stationbreak.data.net.HttpClientSource
 import tv.stationbreak.data.net.MediaClientSource
 import tv.stationbreak.data.net.ProbeTimeouts
+import tv.stationbreak.data.net.SchemeResolver
 import kotlin.time.Instant
 
 /**
  * The Plex adapter. The plex.tv PIN link is `quickConnect` (it ends in the chosen server), `signIn` is not supported,
  * `revoke` reports not revoked (no server call), and the reads, `playbackInfo` and `stopEncoding` go to the chosen
- * server. `discover`, `connect` and `trust` fail with [MediaServerError.NotAMediaServer] and touch no network. It is
+ * server. `discover` (the Connect screen's Test) asks `/identity` with no credentials; `connect` and `trust` fail with
+ * [MediaServerError.NotAMediaServer] and touch no network. It is
  * registered only when the default-off `stationbreak.plex` flag is on, in debug and benchmark builds.
  */
 @Suppress("TooManyFunctions") // The port's methods: one interface by decision (as MediaServerRouter).
@@ -46,9 +51,13 @@ class PlexMediaServer internal constructor(
     private val signInFlow: PlexSignIn,
     private val calls: PlexAuthorizedCall,
     private val mediaCalls: ((() -> Session?) -> Call.Factory)? = null,
+    identity: AddressProbe? = null,
 ) : MediaServer,
     MediaClientSource {
-    private constructor(wiring: PlexWiring) : this(wiring.signIn, wiring.calls, wiring.mediaCalls)
+    private constructor(wiring: PlexWiring) : this(wiring.signIn, wiring.calls, wiring.mediaCalls, wiring.identity)
+
+    // The address check behind the Connect screen's Test (#1604); with none wired, Test finds no Plex server.
+    private val schemes = identity?.let(::SchemeResolver)
 
     constructor(
         source: HttpClientSource,
@@ -87,7 +96,13 @@ class PlexMediaServer internal constructor(
 
     override val capabilities = ServerCapabilities(quickConnect = true)
 
-    override suspend fun discover(input: String) = notYet
+    // Test on an address: a real Plex `/identity` answer is a Plex server (no credentials sent), and the screen then
+    // points to Sign in with Plex. Anything else is not one. Nothing is signed in or saved here.
+    override suspend fun discover(input: String): ServerResult<ResolvedServer> =
+        when (val parsed = AddressParser.parse(input)) {
+            is ServerResult.Success -> schemes?.discover(parsed.value) ?: notYet
+            is ServerResult.Failure -> parsed
+        }
 
     override suspend fun connect(
         address: ServerAddress,
@@ -279,6 +294,7 @@ internal class PlexWiring(
     val signIn: PlexSignIn,
     val calls: PlexAuthorizedCall,
     val mediaCalls: (() -> Session?) -> Call.Factory,
+    val identity: AddressProbe,
 )
 
 // The production wiring: plex.tv (PIN, user check) and clients.plex.tv (resources) over one client factory; each
@@ -303,5 +319,5 @@ private fun wire(
             PlexServerRefresher(tokens, discover),
         )
     val media = { session: () -> Session? -> PlexMediaCallFactory(clients, calls, deviceIds, session) }
-    return PlexWiring(PlexSignIn(tv, PlexPinLimits(), log, tokens, discover), calls, media)
+    return PlexWiring(PlexSignIn(tv, PlexPinLimits(), log, tokens, discover), calls, media, PlexIdentityProbe(source))
 }
