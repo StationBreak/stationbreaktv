@@ -29,3 +29,15 @@ Tots' Odds & Ends channel, 33).
 | `Band.Kids` (1 to 33) | Tots |
 | `Band.Family` (34 to 66) | Kids |
 | `Band.Teen` (67 to 99) | Teens |
+
+## Hiding and moving titles
+
+| Term | What it means |
+| --- | --- |
+| **Hide** | Keeps a title off your channels. Free. The title stays in your library. |
+| **Move to band** | Pro. Puts a title on the band you pick: Tots, Kids, Teens or Adults. |
+| **Mark explicit** | Pro. Sends a title to After Hours. |
+| **Lineup changes** | The screen under Settings that lists what this household has hidden, moved or marked, each with an Undo. |
+| **Grace window** | The 5 minutes after a right PIN when more changes and undos don't ask for it again. |
+
+These are this household's own choices on this TV. They never change your server.

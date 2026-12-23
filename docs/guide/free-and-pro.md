@@ -7,6 +7,7 @@ in the Amazon Appstore version for Fire TV. It adds the ways to change your line
 
 - The channels StationBreak builds from your library, up to 52, refreshed every morning at 6 AM. You can open and browse
   every channel, including built-in channels that aren't in your lineup right now.
+- **Hide a title** you don't want scheduled, and unhide it. See [Hiding and moving titles](mature-content.md#hiding-and-moving-titles).
 - Up to **5 channels of your own**. Deleting one is always free.
 - **Use my collections**, choosing your libraries, and any Jellyfin or Emby server.
 - The kids rules in [Mature content and kids](mature-content.md): Tots channels hold back anything that isn't made for
@@ -19,6 +20,9 @@ in the Amazon Appstore version for Fire TV. It adds the ways to change your line
 - **Reset** your lineup back to the one StationBreak builds.
 - More than 5 channels of your own, and copying **After Hours**.
 - For parents, **hours of operation**: a weekly pattern of which levels apply when.
+- **Move to band** and **Mark explicit** for a single title, when the app has put it on the wrong band. These change only
+  this household's own list, never your server. The **Lineup changes** screen shows your hides, moves and marks, and
+  lets you undo each one.
 - Planned for later, and not in version 1.0: a bedtime card with optional white noise, and a holiday or sick-day mode.
 
 Pro is bought once and doesn't expire. Buying Pro never takes anything away from the free app.
