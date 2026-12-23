@@ -13,6 +13,8 @@ import tv.stationbreak.core.domain.LibraryRepository
 import tv.stationbreak.core.domain.lineup.BackgroundSaves
 import tv.stationbreak.core.domain.lineup.BuildProbes
 import tv.stationbreak.core.domain.lineup.BuiltInScheduleSource
+import tv.stationbreak.core.domain.lineup.ChannelDay
+import tv.stationbreak.core.domain.lineup.HouseholdOverrideList
 import tv.stationbreak.core.domain.lineup.LineupDays
 import tv.stationbreak.core.domain.lineup.LineupEvent
 import tv.stationbreak.core.domain.lineup.LineupService
@@ -93,7 +95,8 @@ internal suspend fun refuseInTurn() {
  *
  * - [selectionChanged] pins every channel's programme on air and records the rest of its day laid out again for the
  *   new selection.
- * - [repairLost] fixes the blocks whose item has left the library and records the pieces.
+ * - [repairLost] fixes the blocks whose item has left the library, or that the household took out, and records the
+ *   pieces.
  * - [dropSelection] takes a selection change's repairs back out (Part 4's start-up resume, for a change a crash left
  *   recorded but not saved).
  * - [saveWithoutRepair] saves a selection change that needs no repair under the next seq; [resetSelection] does a
@@ -118,16 +121,19 @@ class TodayRepairer internal constructor(
     private val storedSeq: suspend () -> Long?,
     private val dispatcher: CoroutineDispatcher,
     private val planning: CoroutineDispatcher,
+    private val household: suspend (LibraryAccount) -> HouseholdOverrideList = { HouseholdOverrideList.EMPTY },
 ) {
     /**
      * [storedSeq] is `ServerSettings.loadSelectionSeq`: the stored seq, which outlives the selection (a sign-out keeps
-     * it), for [resetSelection]. Null when it cannot be read.
+     * it), for [resetSelection]. Null when it cannot be read. [household] is `HouseholdOverrideStore.load`: what
+     * [repairLost] takes out of the rest of today.
      */
     constructor(
         service: LineupService,
         source: BuiltInScheduleSource,
         library: LibraryRepository,
         successors: Successors = Successors.None,
+        household: suspend (LibraryAccount) -> HouseholdOverrideList = { HouseholdOverrideList.EMPTY },
         storedSeq: suspend () -> Long?,
     ) : this(
         service,
@@ -138,6 +144,7 @@ class TodayRepairer internal constructor(
         BackgroundSaves.dispatcher,
         // Made once per repairer: a pool of its own, at the configured priority, not the day-saves thread.
         planningDispatcher(service.repairConfig),
+        household,
     )
 
     // The service's own: one instance of the tunables for the record's saves and for the repair.
@@ -343,8 +350,13 @@ class TodayRepairer internal constructor(
      * The libraries a match or a fill may come from are the saved selection's [SavedSelection.playable], read in this
      * turn from the same provider read as the saved seq, so a selection that changes while the call waits for its turn
      * is the one it uses. Null there means the selection is gone, and then nothing is taken from the libraries (the
-     * recorded tail only); that is not the same as no saved selection read at all. The result of [RepairOutcome.Saved]
-     * is how many blocks were fixed.
+     * recorded tail only); that is not the same as no saved selection read at all.
+     *
+     * In the same check, what the household took out ([household]) goes from the rest of those days ([HouseholdRepair],
+     * #1611): a title it hid from every channel, one it moved or marked explicit from the channels that no longer take
+     * it. A change of its list moves the content generation (`HouseholdOverlay`), so the check is due again. Where
+     * a block is both, the household's fix is the one recorded. The result of [RepairOutcome.Saved] is how many blocks
+     * were fixed.
      */
     suspend fun repairLost(
         account: LibraryAccount,
@@ -368,11 +380,46 @@ class TodayRepairer internal constructor(
                 // The days of the same read: the provider is read once in this turn.
                 val today = source.currentDays(account, saved, Instant.fromEpochMilliseconds(atMs))
                 if (today.isEmpty()) return@run RepairOutcome.Saved(0)
-                val fixes = LostRepair(days, library, successors, account, held, saved.playable, atMs).fixes(today)
+                val fixes = fixesOf(account, held, saved, atMs, today)
                 val check = LostCheck(generation, today.minOf { it.epochEndMs })
-                record(account, held, fixes.size) { it.withFixes(fixes, check).pruned(applied, saved.resetSeq) }
+                val recorded =
+                    record(account, held, fixes.size) { it.withFixes(fixes, check).pruned(applied, saved.resetSeq) }
+                if (recorded is RepairOutcome.Saved) reportDropped(account, fixes)
+                recorded
             }
         }
+
+    // A full record drops fixes to fit, and a hidden title would then air without a word: say so, and take the check
+    // back out of the record, so the next one tries again instead of counting these days as done. Fixes are compared by
+    // the block they are of, not as values.
+    private suspend fun reportDropped(
+        account: LibraryAccount,
+        fixes: List<LostFix>,
+    ) {
+        val held = service.loaded(account) ?: return
+        val kept = held.repairs.fixes.mapTo(HashSet()) { FixKey.of(it) }
+        if (fixes.any { FixKey.of(it) !in kept }) {
+            service.reportEvent(LineupEvent.LostRepairNotSaved)
+            record(account, held, 0) { it.copy(lostCheck = null) }
+        }
+    }
+
+    // The fixes of [today]'s lost blocks and of what the household took out. The list is read after the generation the
+    // check is recorded under, so a change made meanwhile asks for a check of its own.
+    private suspend fun fixesOf(
+        account: LibraryAccount,
+        held: Revisioned,
+        saved: SavedSelection,
+        atMs: Long,
+        today: List<ChannelDay>,
+    ): List<LostFix> {
+        val now = AdmittedNow(days, library, account, held, saved.playable, atMs)
+        val fills = Fills(library, account, Removal(household(account), now))
+        val lost = LostRepair(successors, account, fills, now, saved.playable, atMs).fixes(today)
+        val removed = HouseholdRepair(library, account, fills, now, atMs).fixes(today)
+        val taken = removed.mapTo(HashSet()) { FixKey.of(it) }
+        return lost.filterNot { FixKey.of(it) in taken } + removed
+    }
 
     /**
      * Takes the selection repairs of [seq] back out of the record (Part 4's start-up resume, for a change a crash left

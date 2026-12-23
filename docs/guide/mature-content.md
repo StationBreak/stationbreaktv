@@ -92,10 +92,13 @@ The app sometimes puts a title where it doesn't belong, because your server's in
 can correct that on this TV, for your household. It is your own list. It is not a kids allowlist you build title by
 title, it doesn't change anything on your server, and the app never writes to your server's information about a title.
 
-- **Hide** (free). From the next day's schedule on, the title is not scheduled. It stays in your library; it is just not on your channels.
-- **Move to band** (Pro). Choose where the title belongs: **Tots**, **Kids**, **Teens** or **Adults**. From the next day's
-  schedule on, it is scheduled on channels in that band.
-- **Mark explicit** (Pro). The title goes to **After Hours**, the channel for adult content.
+- **Hide** (free). The title leaves the rest of today's guide and is not scheduled again. It stays in your library; it
+  is just not on your channels.
+- **Move to band** (Pro). Choose where the title belongs: **Tots**, **Kids**, **Teens** or **Adults**. It leaves
+  the rest of today's guide on channels it no longer belongs on, and is scheduled on channels in that band from the next
+  day's schedule.
+- **Mark explicit** (Pro). The title goes to **After Hours**, the channel for adult content, from the next day's
+  schedule. It leaves the rest of today's guide on channels that can't carry it.
 
 Your choice beats the server's rating and the app's own placing, with one limit below. It works on a film, a series or a
 single episode. Hide a series and the series and all its episodes go. Hide one episode and only that episode goes. A
@@ -139,9 +142,16 @@ While Family Mode is on, the **Lineup changes** row does nothing and says **Turn
 
 ### When a change shows
 
-A change applies from the next day's schedule, which starts at 6 AM standard time (7 AM on the clock during daylight
-saving time), the next time the guide's day rolls over. Today's guide stays as it was already built, so a title you hide
-today can still air later today. After you undo, the title is back in its normal place from the next day's schedule.
+A title you hide, move or mark explicit comes out of the rest of today's guide on the channels that may no longer carry
+it. Something else that fits fills its time, or a slate card when nothing does. The rest of the guide stays as it was,
+and what already aired stays in the guide. If the app is updating your library, the change to today's guide waits until
+that is done. The guide changes at once, but a programme already playing on the TV carries on until you change channel
+or its slot ends.
+
+Anything that puts a title **on** a channel waits for the next day's schedule, which starts at 6 AM standard time (7 AM
+on the clock during daylight saving time). That covers the new band of a title you moved, After Hours for one you
+marked explicit, and a title you unhide or undo: today's guide keeps the change, and the title is back in its normal
+place the next day.
 
 ### The PIN and the 5-minute grace window
 
@@ -156,8 +166,8 @@ The PIN pad is the same one as in Settings, and a wrong PIN counts toward the sa
 
 ### Family Mode and hours
 
-Your list doesn't replace Family Mode or hours of operation. From the next day's schedule on, a hidden title is not
-scheduled, whatever the limit or the hour (today's guide stays as already built). A move or explicit mark only changes which channels may carry the title.
+Your list doesn't replace Family Mode or hours of operation. A hidden title is not
+scheduled, whatever the limit or the hour. A move or explicit mark only changes which channels may carry the title.
 Family Mode and the hours still decide which channels are shown at a given time, and a PIN that turns Family Mode off
 still overrides the hours.
 

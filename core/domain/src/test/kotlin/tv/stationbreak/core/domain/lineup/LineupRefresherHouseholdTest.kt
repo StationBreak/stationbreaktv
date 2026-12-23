@@ -15,11 +15,13 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
- * A saved hide or move of the household (#991) leaves the lineup behind, and the refresher plans it again. Nothing here
+ * A saved hide or move of the household (#991) leaves the lineup behind, and the refresher plans it again, then runs
+ * the check that takes the title out of today (#1611), held to a run's end while a sync writes. Nothing here
  * waits for a time to pass: each plan is waited for, and a change of nothing is shown by the store's own signal (what
  * the refresher listens to) not firing, read in order after the two changes that do.
  */
@@ -36,12 +38,22 @@ class LineupRefresherHouseholdTest {
     private val service = LineupService(RecordingStore(), library, clock, { 0 }, {}, TestCatalog)
     private val title = CanonicalId.parse("1".repeat(32))
 
+    private val writing = MutableStateFlow(false)
+
+    // The reads made by the time of each check, so a check is known to come after its plan.
+    private val checks = CopyOnWriteArrayList<Int>()
+
     init {
         runBlocking { raw.delegate.useAccount(ACCOUNT) }
-        LineupRefresher(service, library, {
-            LIBRARIES
-        }, SyncActivity { MutableStateFlow(false) }, NO_CHANGES, householdChanges = overrides.changes) {}
-            .start(scope)
+        LineupRefresher(
+            service,
+            library,
+            { LIBRARIES },
+            SyncActivity { writing },
+            NO_CHANGES,
+            afterSync = { checks += reads },
+            householdChanges = overrides.changes,
+        ) {}.start(scope)
     }
 
     @AfterTest
@@ -84,6 +96,40 @@ class LineupRefresherHouseholdTest {
             until { signals.size >= 2 }
             listener.cancel()
             assertEquals(listOf(ACCOUNT, ACCOUNT), signals.toList(), "the change of nothing signalled nothing")
+        }
+
+    @Test
+    fun aHide_runsTheCheckOnce_afterItsPlan() =
+        runBlocking<Unit> {
+            until { checks.size == 1 }
+            val first = settledReads()
+
+            overrides.hide(ACCOUNT, title)
+            until { checks.size == 2 }
+
+            assertTrue(checks[1] > first, "the lineup was planned before the check")
+            overrides.moveToBand(ACCOUNT, title, NumberBand.Kids)
+            until { checks.size == 3 }
+            settledReads()
+            assertEquals(3, checks.size, "the start's, the hide's and the move's")
+        }
+
+    @Test
+    fun aHideWhileASyncWrites_isPlannedAtOnce_andCheckedOnceAtTheRunsEnd() =
+        runBlocking<Unit> {
+            until { checks.size == 1 }
+            val first = settledReads()
+            writing.value = true
+
+            overrides.hide(ACCOUNT, title)
+            until { reads > first }
+            settledReads()
+            assertEquals(1, checks.size, "not while the run writes")
+
+            writing.value = false
+            until { checks.size == 2 }
+            settledReads()
+            assertEquals(2, checks.size, "once for the hide and the run's end")
         }
 
     private companion object {

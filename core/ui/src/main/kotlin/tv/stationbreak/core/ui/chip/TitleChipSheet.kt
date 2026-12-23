@@ -236,7 +236,7 @@ private fun DoneStep(step: ChipStep.Done) {
         color = colors.text,
     )
     Text(
-        text = stringResource(R.string.chip_done_note),
+        text = stringResource(doneNote(step.action)),
         modifier = Modifier.padding(horizontal = SheetMeasures.RowTextPadding),
         style = guideProse(SheetMeasures.CaptionSize, FontWeight.Normal),
         color = colors.secondary,

@@ -30,6 +30,14 @@ internal fun doneText(action: ChipDo): String =
         is ChipDo.MoveTo -> stringResource(R.string.chip_done_moved, stringResource(bandName(action.band)))
     }
 
+/** When [action] shows: what takes a title off a channel shows today, what puts one back shows the next day. */
+internal fun doneNote(action: ChipDo): Int =
+    when (action) {
+        ChipDo.Hide -> R.string.chip_done_note_hide
+        ChipDo.MarkExplicit, is ChipDo.MoveTo -> R.string.chip_done_note
+        ChipDo.Unhide, ChipDo.Restore -> R.string.chip_done_note_back
+    }
+
 @Composable
 internal fun noticeText(notice: ChipNotice): String {
     val resources = LocalContext.current.resources

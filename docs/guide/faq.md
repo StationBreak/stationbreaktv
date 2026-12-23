@@ -57,8 +57,9 @@ household's own list: it changes nothing on your server. See [Hiding and moving 
 **Where do I see, or undo, what I've hidden or moved?**
 In the guide, open the menu, choose **Settings** and then **Lineup changes**. Each row has an **Undo**. The list is the same with or
 without Pro. If your Pro has lapsed, you still see, and can undo, the moves and marks you made earlier. Someone who never
-had Pro only has hides. A change applies from the next day's schedule at 6 AM standard time (7 AM on the clock during
-daylight saving time); today's guide stays as already built, so a title you hide today can still air later today.
+had Pro only has hides. Hiding, moving or marking a title takes it out of the rest of today's guide on the channels that
+may no longer carry it. Undo puts it back from the next day's schedule at 6 AM standard time (7 AM on the clock during
+daylight saving time).
 
 **How long do my channel changes take?**
 In the guide, open the menu, choose **Settings** and then **Channel change times** (the last row). It lists your recent channel

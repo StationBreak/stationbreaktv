@@ -462,20 +462,40 @@ internal object LineupModule {
     /**
      * The repair engine (spec 26): one per process, as its calls take turns on one lock. Its successors are the
      * library's own conservative matches of an item that came back under a new id; its stored seq is the one the
-     * settings keep after a sign-out, for a setup.
+     * settings keep after a sign-out, for a setup; its household list is the store the library's overlay reads (#1611).
      */
     @Provides
     @Singleton
+    @Suppress("LongParameterList") // What the repairer reads, one for one.
     fun todayRepairer(
         service: LineupService,
         source: BuiltInScheduleSource,
         library: LibraryRepository,
         settings: ServerSettings,
         room: RoomLibraryRepository,
+        overrides: HouseholdOverrideStore,
     ): TodayRepairer =
-        TodayRepairer(service, source, library, Successors { a, l, g -> library.successors(a, l, g) }) {
+        repairerOf(service, source, library, settings, overrides).also {
+            checkHoldGuard(room.holdClockGuard, it.pauseHold)
+        }
+
+    /** [todayRepairer]'s own, without the library cache its hold guard is checked against. */
+    fun repairerOf(
+        service: LineupService,
+        source: BuiltInScheduleSource,
+        library: LibraryRepository,
+        settings: ServerSettings,
+        overrides: HouseholdOverrideStore,
+    ): TodayRepairer =
+        TodayRepairer(
+            service,
+            source,
+            library,
+            Successors { a, l, g -> library.successors(a, l, g) },
+            household = overrides::load,
+        ) {
             settings.loadSelectionSeq()
-        }.also { checkHoldGuard(room.holdClockGuard, it.pauseHold) }
+        }
 
     /**
      * The library cache's hold-expiry clock guard must be no longer than the pause hold the repairer is configured

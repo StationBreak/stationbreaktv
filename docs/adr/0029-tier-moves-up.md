@@ -64,3 +64,6 @@ bump list ([#990](https://github.com/StationBreak/stationbreaktv/issues/990)) st
 is not that population: it may move a title to a band the parent chooses, up or down, or flag it explicit, subject to
 the hard limit of ADR-0028 (a title rated R, NC-17 or TV-MA, flagged explicit by the engine, or marked explicit by the
 household is never lowered onto Tots, Kids or Teens). See the amendment in ADR-0028.
+
+Since [#1611](https://github.com/StationBreak/stationbreaktv/issues/1611) a move also takes the title out of the rest of
+today on the channels that may no longer carry it ([ADR-0025](0025-repairing-today.md), amendment of 2026-12-23).

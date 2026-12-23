@@ -7,6 +7,7 @@ import kotlin.time.Duration.Companion.minutes
 private const val DEFAULT_PAUSE_HOLD_MINUTES = 60
 private const val DEFAULT_MARGIN_KIB = 64
 private const val KIB = 1024
+private const val DEFAULT_MAX_FIXES = 1024
 private const val DEFAULT_PLAN_THREADS = 2
 private const val MIN_PLAN_THREADS = 1
 private const val MAX_PLAN_THREADS = 4
@@ -25,7 +26,8 @@ val DEFAULT_PAUSE_HOLD: Duration = DEFAULT_PAUSE_HOLD_MINUTES.minutes
  *
  * - [pauseHold]: how long a library stays held after its last pinned programme ends, so a paused programme can still
  *   be resumed (`TodayRepairer.pauseHold`, for the caller that makes the hold).
- * - [maxFixes]: the most fixes of lost blocks the record keeps; the oldest go first.
+ * - [maxFixes]: the most fixes the record keeps; the oldest go first. A hidden series has a fix for each of its blocks
+ *   left today on every channel (#1611), so the default is above what a day of one-programme channels can hold.
  * - [fileMargin]: bytes kept free under the lineup file's cap (`LineupLimits.MAX_FILE_BYTES`), so the store never has
  *   to refuse a save of the record.
  * - [planThreads]: how many threads the repair's planning pool has (1 to 4; `TodayRepairer`'s `planning`
@@ -40,7 +42,7 @@ val DEFAULT_PAUSE_HOLD: Duration = DEFAULT_PAUSE_HOLD_MINUTES.minutes
  */
 internal data class RepairConfig(
     val pauseHold: Duration = DEFAULT_PAUSE_HOLD,
-    val maxFixes: Int = 256,
+    val maxFixes: Int = DEFAULT_MAX_FIXES,
     val fileMargin: Int = DEFAULT_MARGIN_KIB * KIB,
     val planThreads: Int = DEFAULT_PLAN_THREADS,
     val planPriority: Int = Thread.NORM_PRIORITY,
