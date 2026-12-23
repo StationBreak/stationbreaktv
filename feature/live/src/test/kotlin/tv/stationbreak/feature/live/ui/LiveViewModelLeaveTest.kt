@@ -14,6 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.stationbreak.core.domain.kids.FakeKidsLock
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.CH7
+import tv.stationbreak.core.domain.lineup.ScheduleFixtures.CH9
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.program
 import tv.stationbreak.core.domain.selection.FakeLibraryChoices
 import tv.stationbreak.core.domain.tracks.InMemoryTrackChoiceStore
@@ -25,7 +26,10 @@ import tv.stationbreak.core.playback.VideoPlayerFactory
 import tv.stationbreak.core.playback.WarmConfig
 import tv.stationbreak.core.playback.WarmSwitches
 import tv.stationbreak.feature.live.DisplayOutput
+import tv.stationbreak.feature.live.FlipDirection
+import tv.stationbreak.feature.live.LiveCommand
 import tv.stationbreak.feature.live.LiveTimings
+import tv.stationbreak.feature.live.RecentFlips
 import tv.stationbreak.feature.live.ReportFacts
 import tv.stationbreak.feature.live.Rig
 import tv.stationbreak.feature.live.report.RecordingServer
@@ -46,14 +50,15 @@ class LiveViewModelLeaveTest {
         val vm: LiveViewModel,
     )
 
-    private suspend fun TestScope.setup(): Setup {
+    private suspend fun TestScope.setup(recent: RecentFlips = RecentFlips()): Setup {
         val server = RecordingServer({ currentTime })
         val r = Rig(this, startMin = 10, server = server)
         r.schedule.channel(CH7, 7, listOf(program(0, 60, 1), program(60, 120, 2)))
         r.tune.reportFacts = facts
         r.sessions.save(r.session)
         r.library.useAccount(r.account)
-        r.channels.publish(CH7 to 7)
+        r.schedule.channel(CH9, 9, listOf(program(0, 60, 3), program(60, 120, 4)))
+        r.channels.publish(CH7 to 7, CH9 to 9)
         val vm =
             LiveViewModel(
                 r.schedule,
@@ -77,11 +82,24 @@ class LiveViewModelLeaveTest {
                 DisplayOutput.Present,
                 r.firstLineup,
                 FakeKidsLock(),
+                recent = recent,
             )
         return Setup(r, server, vm)
     }
 
     private suspend fun Setup.sit(player: RecordingPlayer) = vm.sit({ player }, null, { _, _ -> r.tune }, { 0L }) {}
+
+    // One flip on the running sitting, so its log (what RecentFlips reads) holds an entry.
+    private fun TestScope.flip(
+        s: Setup,
+        sittings: Int = 1,
+    ) {
+        // Sittings read one command queue in turn: a press and its release go to each of them.
+        repeat(sittings) { s.vm.send(LiveCommand.Flip(FlipDirection.Up)) }
+        repeat(sittings) { s.vm.send(LiveCommand.FlipReleased) }
+        advanceTimeBy(2.seconds)
+        runCurrent()
+    }
 
     private fun RecordingServer.count(kind: String) = calls.count { it.kind == kind }
 
@@ -111,6 +129,43 @@ class LiveViewModelLeaveTest {
             advanceTimeBy(60.seconds)
             runCurrent()
             assertEquals(1, s.server.count("stopped"))
+        }
+
+    @Test
+    fun theRecentFlipsAreOfTheRunningSittingAndGoWhenItEnds() =
+        runTest {
+            val recent = RecentFlips()
+            val s = setup(recent)
+            assertTrue(recent.flips.isEmpty())
+            backgroundScope.launch { s.sit(RecordingPlayer()) }
+            advanceTimeBy(45.seconds)
+            runCurrent()
+            flip(s)
+            assertTrue("the running sitting's flips are shown", recent.flips.isNotEmpty())
+
+            s.vm.leave()
+            runCurrent()
+            assertTrue("none once the sitting has ended", recent.flips.isEmpty())
+        }
+
+    @Test
+    fun anOlderSittingsEndDoesNotClearANewerOnesRecentFlips() =
+        runTest {
+            val recent = RecentFlips()
+            val s = setup(recent)
+            val older = backgroundScope.launch { s.sit(RecordingPlayer()) }
+            advanceTimeBy(45.seconds)
+            runCurrent()
+            backgroundScope.launch { s.sit(RecordingPlayer()) }
+            advanceTimeBy(45.seconds)
+            runCurrent()
+            flip(s, sittings = 2)
+            assertTrue("the newer sitting has a flip", recent.flips.isNotEmpty())
+
+            older.cancel()
+            runCurrent()
+
+            assertTrue("the newer sitting's flips stay", recent.flips.isNotEmpty())
         }
 
     @Test

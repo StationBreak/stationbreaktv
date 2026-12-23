@@ -24,10 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.KeyEvent
-import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -45,13 +42,11 @@ import tv.stationbreak.core.ui.KeyHintRow
 import tv.stationbreak.core.ui.LeftSheet
 import tv.stationbreak.core.ui.LocalPanelColors
 import tv.stationbreak.core.ui.R
-import tv.stationbreak.core.ui.RemoteKey
 import tv.stationbreak.core.ui.SheetMeasures
+import tv.stationbreak.core.ui.chip.remoteSheetKey
 import tv.stationbreak.core.ui.guideProse
 import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.core.ui.panelFocus
-import tv.stationbreak.core.ui.remoteKeyOf
-import tv.stationbreak.core.ui.remoteKeyToAct
 
 /**
  * The Tune timings screen (#553), drawn on the left edge over whatever shows: the recent channel changes of live TV,
@@ -83,7 +78,7 @@ fun TuneTimingsSheet(
         modifier
             .focusRequester(requester)
             .onPreviewKeyEvent { event ->
-                tuneKey(event) { key ->
+                remoteSheetKey(event) { key ->
                     val step = tuneStep(focus, flips.size, key)
                     focus = step.focus
                     if (step.close) finish()
@@ -97,16 +92,6 @@ fun TuneTimingsSheet(
     ) {
         TuneBody(flips, summary, focus)
     }
-}
-
-// Consumes every key a remote has, in both its down and its up, so nothing under the sheet acts on half a press.
-private fun tuneKey(
-    event: KeyEvent,
-    onPress: (RemoteKey) -> Unit,
-): Boolean {
-    if (remoteKeyOf(event.key) == null) return false
-    remoteKeyToAct(event.key, event.type, event.nativeKeyEvent.repeatCount)?.let(onPress)
-    return true
 }
 
 @Composable
