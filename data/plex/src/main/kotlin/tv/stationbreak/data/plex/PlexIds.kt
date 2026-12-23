@@ -24,7 +24,7 @@ internal object PlexIds {
                     .getInstance("SHA-256")
                     .digest(machineIdentifier.toByteArray(Charsets.UTF_8))
                     .copyOf(BYTES)
-                    .joinToString("") { "%02x".format(it) },
+                    .toHexString(),
         )
 
     fun user(accountId: String): UserId = UserId(NumericIds.fromWire(accountId).value)
