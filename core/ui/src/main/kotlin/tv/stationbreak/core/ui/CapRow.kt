@@ -18,7 +18,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
@@ -65,15 +64,14 @@ fun CapRow(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // The label gives way (it is cut with an ellipsis, never wrapped onto a second line) so an option never does:
-        // every option stays whole on one line.
+        // The label is sized to its text, on one line (#1320): it is measured first and never cut, so the options take
+        // what is left, and each stays whole on one line as well.
         Text(
             label,
-            Modifier.weight(1f, fill = false),
             style = MaterialTheme.typography.bodyLarge,
             color = text,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
         options.forEachIndexed { i, option ->
             val on = i == selected

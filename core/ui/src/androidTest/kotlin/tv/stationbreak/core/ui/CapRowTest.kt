@@ -11,11 +11,13 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -103,6 +105,18 @@ class CapRowTest {
         label.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         val layout = layouts.single()
         assertEquals("one line", 1, layout.lineCount)
-        assertFalse("not cut short by an ellipsis", layout.hasVisualOverflow)
+        assertFalse("not cut short", layout.hasVisualOverflow)
+        // And every option still fits inside the row beside it.
+        val row =
+            compose
+                .onRoot()
+                .fetchSemanticsNode()
+                .size.width
+        val right =
+            compose
+                .onNodeWithText("Teens")
+                .fetchSemanticsNode()
+                .boundsInRoot.right
+        assertTrue("Teens ends at $right px inside a $row px row", right <= row)
     }
 }
