@@ -14,10 +14,12 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import tv.stationbreak.core.domain.kids.KidsCap
 import tv.stationbreak.core.domain.kids.KidsLockRecord
 import tv.stationbreak.core.domain.kids.KidsLockStore
@@ -94,17 +96,29 @@ class DataStoreKidsLockStore internal constructor(
                     encode(KidsLockRecord(cap = if (resetCap) KidsCap.DEFAULT else decode(it).cap, exited = exited), it)
                 },
             )
-        } catch (e: IOException) {
-            // The record still holds the PIN, so put the marker back: a PIN with no marker would read as no PIN once
-            // the record is lost. If even that fails, the failure is the first one.
-            if (markerRemoved) {
-                try {
-                    writeStaged(armed, ByteArray(0), syncDirectory)
-                } catch (restore: IOException) {
-                    e.addSuppressed(restore)
-                }
-            }
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Throwable,
+        ) {
+            // Rethrown: any stop returns the marker.
+            restoreMarker(markerRemoved, e)
             throw e
+        }
+    }
+
+    // The record still holds the PIN, so put the marker back: a PIN with no marker would read as no PIN once the
+    // record is lost. It runs under NonCancellable, so a cancelled removal restores it too. If even that fails, the
+    // failure is the first one.
+    private suspend fun restoreMarker(
+        removed: Boolean,
+        failure: Throwable,
+    ) {
+        if (!removed) return
+        withContext(NonCancellable) {
+            try {
+                writeStaged(armed, ByteArray(0), syncDirectory)
+            } catch (restore: IOException) {
+                failure.addSuppressed(restore)
+            }
         }
     }
 

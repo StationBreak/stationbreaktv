@@ -5,7 +5,9 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -301,6 +303,19 @@ class DataStoreKidsLockStoreTest {
             file.mkdirs() // the record can no longer be read or written, after the marker is gone
             val store = open()
             assertTrue(runCatching { store.forgetPin(exited = true) }.exceptionOrNull() is java.io.IOException)
+            assertTrue(armedFile.exists())
+        }
+
+    @Test
+    fun aRemovalCancelledAfterTheMarkerWentPutsTheMarkerBack() =
+        runBlocking {
+            lockOver(open()).setPin("1234")
+            close()
+            lateinit var removal: Job
+            val store = open { if (!armedFile.exists()) removal.cancel() } // cancelled once the marker is gone
+            removal = launch { store.forgetPin(exited = true) }
+            removal.join()
+            assertTrue(removal.isCancelled)
             assertTrue(armedFile.exists())
         }
 
