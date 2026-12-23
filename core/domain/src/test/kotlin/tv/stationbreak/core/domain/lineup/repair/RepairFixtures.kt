@@ -74,6 +74,7 @@ internal fun fixOf(
     gone: Int = 90,
     piece: Int = 50,
     seq: Long = 0L,
+    household: Boolean = false,
 ): LostFix =
     LostFix(
         channel = ChannelId(channel),
@@ -88,6 +89,7 @@ internal fun fixOf(
                 KeptBlock(blockStartMs + HALF_HOUR_MS, blockStartMs + lengthMs, KeptContent.Slate),
             ),
         seq = seq,
+        household = household,
     )
 
 /**

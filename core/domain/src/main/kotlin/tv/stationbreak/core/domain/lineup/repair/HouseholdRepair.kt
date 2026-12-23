@@ -90,7 +90,17 @@ internal class HouseholdRepair(
         // The fix patches the day as it shows now: of the seq its record shows, or 0 on a day as built.
         val seq = day.record?.seq ?: 0L
         val gone = ahead.content.itemId
-        return LostFix(day.channel.id, day.n, day.epochEndMs, block.startMs, block.endMs, gone, pieces, seq)
+        return LostFix(
+            day.channel.id,
+            day.n,
+            day.epochEndMs,
+            block.startMs,
+            block.endMs,
+            gone,
+            pieces,
+            seq,
+            household = true,
+        )
     }
 
     // [holding] with each of its [removed] blocks replaced in place.
@@ -108,7 +118,7 @@ internal class HouseholdRepair(
         }
         val pieces = holding.pieces.flatMap { replaced.remove(it.startMs) ?: listOf(it) }
         // What is left to place is the fix's rest, which no piece covers and which comes last.
-        return holding.copy(pieces = pieces + replaced.values.flatten())
+        return holding.copy(pieces = pieces + replaced.values.flatten(), household = true)
     }
 
     // What airs in [ahead]'s whole block: what has aired of it, the fill from [atMs] (or the block's start) and a slate

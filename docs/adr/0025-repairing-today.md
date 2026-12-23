@@ -135,16 +135,17 @@ The record must never make a save fail. It is rolled at each save (days that hav
 cap with 64 KiB kept free:
 
 - **A repair's own save:** at most 256 fixes stay (1024 since the amendment of 2026-12-23). When it does not fit, the
-  oldest fixes go first (the oldest day, then the earliest block), never one whose block is on air. If it still does
-  not fit, the repair is refused and nothing changes.
+  oldest fixes of lost items go first (the oldest day, then the earliest block), then a household's, the latest airing
+  first (amendment of 2026-12-23 (b)), never one whose block is on air. If it still does not fit, the repair is refused
+  and nothing changes.
 - **Any other save of the lineup** (a refresh, say) trims the record instead of failing. The selection repairs above the
-  saved seq go first, because they are not shown. Then the oldest fixes not on air go, then fixes on air, then the other
-  selection repairs by oldest repair time. A selection repair takes its fixes with it. The saved seq is read before
-  the lineup's lock is taken. While a change's save is under way, its seq counts as shown, so its repair is not
-  dropped first. When the saved seq is unknown (no provider, or a read that fails), every repair counts as shown, and
-  the order is the older one: fixes first, then repairs by age. Dropping a fix or a shown repair also forgets the
-  lost-block check, so the next check runs over the days as they then show. If dropping everything still does not
-  fit, the record is emptied.
+  saved seq go first, because they are not shown. Then the fixes not on air go (a lost item's, oldest first, then a
+  household's, latest airing first), then fixes on air in the same order, then the other selection repairs by oldest
+  repair time. A selection repair takes its fixes with it. The saved seq is read before the lineup's lock is taken.
+  While a change's save is under way, its seq counts as shown, so its repair is not dropped first. When the saved seq
+  is unknown (no provider, or a read that fails), every repair counts as shown, and the order is the older one: fixes
+  first, then repairs by age. Dropping a fix or a shown repair also forgets the lost-block check, so the next check
+  runs over the days as they then show. If dropping everything still does not fit, the record is emptied.
 
 What was dropped is reported as three counts and nothing else. A dropped selection repair means that day is then built
 from the saved selection, which can change the programme on air. This only happens near the file cap.
@@ -406,9 +407,27 @@ not change.
   removed piece inside an earlier fix is replaced in place, and that fix's other pieces stay.
 - **Undo.** A fix stays for its day. A title unhidden or undone comes back at the boundary.
 - **The cap.** A hidden series can hold many blocks across the lineup, so a repair's own save now keeps at most 1024
-  fixes,
-  not 256. When a fix is dropped to fit, that is reported as `LostRepairNotSaved`.
+  fixes, not 256. When a fix is dropped to fit, that is reported as `LostRepairNotSaved`.
 - **Per TV**, as section 5 says: two TVs can differ for the rest of the day and agree again at the boundary.
+
+## Amendment 2026-12-23 (b): a full record keeps a household's fixes longest ([#1628](https://github.com/StationBreak/stationbreaktv/issues/1628))
+
+A household's removal must not lose its place to a lost item's fix, or a hidden title could air again today.
+
+- **Order.** Wherever this ADR says the oldest fixes go first (section 6, the fit of a repair's own save, and the trim of
+  any other save), the order is now: the fixes of lost items, the oldest day then the earliest block first; then the
+  household's, the latest airing first (the latest day, then the latest block), so what the household removed stays off
+  the nearest airings longest. A fix whose block is on air still goes after every other fix, in the same order, and in a
+  repair's own save never goes. The selection repairs are dropped after the fixes as before.
+- **The marker.** `LostFix.household` is true for a fix `HouseholdRepair` makes, and for a fix of a lost item that the
+  household then refills in place. It is stored as the optional key `"household": true` on the fix, written only when
+  true and read only as `true`. A record with no household fix is byte for byte what it was, and a record from before
+  the key reads every fix as a lost item's. The digest of a day does not hold it: it changes nothing a day airs.
+- **Versioning.** The key is a second exception inside lineup file version 4, on the grounds of the one for `-2` rows:
+  the record is per TV and rebuilt by the next repair. An older build reads the key as unknown, so `RepairsCodec.decode`
+  throws, and `LineupCodec` drops the whole record (every channel's selection repairs and fixes on that TV) and loads
+  the lineup, with `LineupEvent.RepairsUnreadable` and the one-time `repairs-unreadable` copy, as in the amendment of
+  2026-11-13. The lineup is never set aside.
 
 ## Consequences
 
