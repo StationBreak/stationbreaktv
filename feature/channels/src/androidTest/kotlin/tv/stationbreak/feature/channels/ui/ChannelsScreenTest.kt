@@ -473,10 +473,14 @@ class ChannelsScreenTest {
             .onNodeWithTag(ChannelsTags.reason(BRAVO), useUnmergedTree = true)
             .assertTextContains("Nothing in your libraries fits this channel", substring = true)
         assertTrue(!exists(ChannelsTags.reason(ALPHA)))
+        // The walk to the headings left Alpha's row out of composition: bring it back before asserting its focus.
+        scrollListTo(hasTestTag(ChannelsTags.row(ALPHA)))
         compose.onNodeWithTag(ChannelsTags.row(ALPHA)).assertIsSelected()
-        // Reset is the list's last line; with the app's type it can sit below the fold, so walk the list to it.
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag(ChannelsTags.RESET))
+        // Forget follows Reset as the list's last line; both can sit below the fold, so walk to each.
+        scrollListTo(hasTestTag(ChannelsTags.RESET))
         assertTrue(exists(ChannelsTags.RESET))
+        scrollListTo(hasTestTag(ChannelsTags.FORGET))
+        assertTrue(exists(ChannelsTags.FORGET))
     }
 
     @Test
