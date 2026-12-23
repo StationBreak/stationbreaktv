@@ -23,14 +23,18 @@ class PlayIsolationTest {
         val entries = (shipped ?: System.getProperty("java.class.path")).split(File.pathSeparator).map(::File)
         assertTrue("the scan reads jar contents", entries.any { it.holds("kotlin/") })
         for (prefix in listOf("com/amazon/device/", "com/android/billingclient/", "com/google/android/gms/")) {
-            assertEquals("$prefix classes on the play classpath", emptyList<String>(), entries.filter { it.holds(prefix) }.map { it.name })
+            val found = entries.filter { it.holds(prefix) }.map { it.name }
+            assertEquals("$prefix classes on the play classpath", emptyList<String>(), found)
         }
     }
 
     private fun File.holds(prefix: String): Boolean =
         when {
             isDirectory -> File(this, prefix).exists()
-            isFile && name.endsWith(".jar") -> ZipFile(this).use { zip -> zip.entries().asSequence().any { it.name.startsWith(prefix) } }
+            isFile && name.endsWith(".jar") -> jarHolds(prefix)
             else -> false
         }
+
+    private fun File.jarHolds(prefix: String): Boolean =
+        ZipFile(this).use { zip -> zip.entries().asSequence().any { it.name.startsWith(prefix) } }
 }
