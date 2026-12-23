@@ -90,6 +90,13 @@ internal enum class SettingsRow(
     SyncNow(RowKind.Action, R.string.guide_settings_sync_now),
 
     /**
+     * Lineup changes (#991): opens the household's list of hidden, moved and explicit titles over the sheet, each with
+     * an Undo. Always shown, with or without Pro (a lapsed Pro can still take its moves back); Family Mode switches the
+     * row off, as it does the Title entry of the menu sheet, for viewing as well as editing.
+     */
+    Changes(RowKind.Link, R.string.guide_settings_changes),
+
+    /**
      * StationBreak Pro (#99): opens its screen over the sheet, which is the purchase screen in a build that sells Pro
      * and the Support StationBreak page in one that does not ([SettingsValues.offer]; the row's words follow it).
      * Shown only with something to open ([isShown]: a Support page, or a store that is available), and the only
@@ -148,6 +155,7 @@ private val KIDS_LOCKED_ROWS =
         SettingsRow.Hours,
         SettingsRow.Libraries,
         SettingsRow.SyncNow,
+        SettingsRow.Changes,
         SettingsRow.Pro,
         SettingsRow.SignOut,
         SettingsRow.UserGuide,
@@ -171,7 +179,10 @@ internal enum class SettingsGroup(
             SettingsRow.Hours,
         ),
     ),
-    Library(R.string.guide_settings_group_library, listOf(SettingsRow.Libraries, SettingsRow.SyncNow)),
+    Library(
+        R.string.guide_settings_group_library,
+        listOf(SettingsRow.Libraries, SettingsRow.SyncNow, SettingsRow.Changes),
+    ),
     Account(R.string.guide_settings_group_account, listOf(SettingsRow.Pro, SettingsRow.SignOut)),
     Privacy(R.string.guide_settings_group_privacy, listOf(SettingsRow.CrashReports)),
     Help(R.string.guide_settings_group_help, listOf(SettingsRow.UserGuide)),
@@ -227,18 +238,23 @@ internal data class SettingsPanel(
     val proShown: Boolean = false,
     /** The user guide's QR screen shows over the sheet (#1105); the guide draws it and its keys are [guideKey]'s. */
     val guideShown: Boolean = false,
+    /** The Lineup changes screen shows over the sheet (#991); core:ui draws it and its keys are its own. */
+    val changesShown: Boolean = false,
 ) {
     /** The hours screen or the user guide's QR screen, which the guide draws itself, has the keys. */
     val ownsKeys: Boolean get() = hours != null || guideShown || question != null
 
     /** A screen over the guide has the keys. */
-    val covered: Boolean get() = librariesShown || signOutShown || proShown
+    val covered: Boolean get() = librariesShown || signOutShown || proShown || changesShown
 
     /** The Libraries screen has finished: back to the sheet, on Libraries. */
     fun librariesDone(): SettingsPanel = copy(librariesShown = false)
 
     /** The viewer stayed signed in: back to the sheet, on Sign out. */
     fun signOutDone(): SettingsPanel = copy(signOutShown = false)
+
+    /** The Lineup changes screen has finished: back to the sheet, on its row. */
+    fun changesDone(): SettingsPanel = copy(changesShown = false)
 
     /** The Pro screen has finished (Back): back to the sheet, on its row. */
     fun proDone(): SettingsPanel = copy(proShown = false)
@@ -406,6 +422,8 @@ private fun SettingsPanel.selected(values: SettingsValues): SettingsStep =
         row == SettingsRow.TurnOffFamily -> SettingsStep(copy(question = FamilyQuestion(FamilyAsk.TurnOff)))
 
         row == SettingsRow.Hours -> SettingsStep(copy(hours = HoursScreen()))
+
+        row == SettingsRow.Changes -> SettingsStep(copy(changesShown = true))
 
         row == SettingsRow.Pro -> SettingsStep(copy(proShown = true))
 

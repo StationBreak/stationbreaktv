@@ -24,12 +24,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEvent
-import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -42,7 +38,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
@@ -51,16 +46,11 @@ import tv.stationbreak.core.ui.KeyHintRow
 import tv.stationbreak.core.ui.LeftSheet
 import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.LocalPanelColors
-import tv.stationbreak.core.ui.PinDots
-import tv.stationbreak.core.ui.PinPad
 import tv.stationbreak.core.ui.R
 import tv.stationbreak.core.ui.SheetMeasures
-import tv.stationbreak.core.ui.digitOf
 import tv.stationbreak.core.ui.guideProse
 import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.core.ui.panelFocus
-import tv.stationbreak.core.ui.remoteKeyOf
-import tv.stationbreak.core.ui.remoteKeyToAct
 
 /**
  * The household title chip's sheet (#991), drawn on the left edge over whatever shows: the title's name, which of an
@@ -126,8 +116,9 @@ fun TitleChipSheet(
         SheetMeasures.Width,
         modifier
             .focusRequester(focus)
-            .onPreviewKeyEvent { event -> chipKey(event, sheet, ::run) }
-            .focusable()
+            .onPreviewKeyEvent { event ->
+                sheetKey(event, { run(sheet.digit(it)) }, { run(sheet.deleted()) }, { run(sheet.press(it)) })
+            }.focusable()
             .testTag(ChipTags.SHEET)
             .semantics {
                 contentDescription = spoken
@@ -135,39 +126,6 @@ fun TitleChipSheet(
             },
     ) {
         SheetBody(sheet, subject)
-    }
-}
-
-// Consumes every key the sheet owns, in both its down and its up, so nothing under it acts on a stray half of a press.
-private fun chipKey(
-    event: KeyEvent,
-    sheet: ChipSheet,
-    run: (ChipTurn) -> Unit,
-): Boolean {
-    val key = event.key
-    val type = event.type
-    val repeat = event.nativeKeyEvent.repeatCount
-    val once = type == KeyEventType.KeyDown && repeat == 0
-    val typed = digitOf(key)
-    return when {
-        typed != null -> {
-            if (once) run(sheet.digit(typed))
-            true
-        }
-
-        key == Key.Delete || key == Key.Backspace -> {
-            if (once) run(sheet.deleted())
-            true
-        }
-
-        remoteKeyOf(key) == null -> {
-            false
-        }
-
-        else -> {
-            remoteKeyToAct(key, type, repeat)?.let { run(sheet.press(it)) }
-            true
-        }
     }
 }
 
@@ -207,7 +165,7 @@ private fun ColumnScope.SheetBody(
         is ChipStep.Scopes -> Rows(scopeLabels(sheet), step.focus)
         is ChipStep.Menu -> Rows(menuLabels(sheet), step.focus)
         is ChipStep.Bands -> Rows(bandLabels(sheet), step.focus)
-        is ChipStep.Pin -> PinStep(step)
+        is ChipStep.Pin -> PinStep(step.digits, step.key)
         is ChipStep.Done -> DoneStep(step)
     }
     Spacer(Modifier.weight(1f))
@@ -266,27 +224,6 @@ private fun Rows(
         }
         Spacer(Modifier.height(SheetMeasures.RowGap))
     }
-}
-
-@Composable
-private fun PinStep(step: ChipStep.Pin) {
-    val colors = LocalPanelColors.current
-    Text(
-        text = stringResource(R.string.chip_pin_prompt),
-        modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
-        style = guideProse(SheetMeasures.BodySize, FontWeight.Medium),
-        color = colors.text,
-        textAlign = TextAlign.Center,
-    )
-    Spacer(Modifier.height(SheetMeasures.InnerPadding))
-    PinDots(step.digits.length, Modifier.testTag(ChipTags.PIN_DOTS))
-    Spacer(Modifier.height(SheetMeasures.InnerPadding))
-    PinPad(
-        focus = step.key,
-        withForgot = false,
-        label = { key -> key.digit?.toString() ?: stringResource(R.string.chip_pin_delete) },
-        tagOf = { key -> ChipTags.pinKey(key.name) },
-    )
 }
 
 @Composable

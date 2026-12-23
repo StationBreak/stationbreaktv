@@ -279,6 +279,8 @@
     <string name="guide_runtime_hours">%1$d h</string>
 
     <!-- Hours of operation (#789, Pro): its section flag, its Settings row, and its screen over the Settings sheet. -->
+    <string name="guide_settings_changes">Lineup changes</string>
+    <string name="guide_help_changes">What you\'ve hidden, moved or marked explicit. Undo any of it.</string>
     <string name="guide_settings_hours">Hours of operation</string>
     <string name="guide_hours_title">Hours of operation</string>
     <string name="guide_hours_title_add">Add a period</string>

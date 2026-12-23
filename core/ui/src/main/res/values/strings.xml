@@ -143,5 +143,18 @@
     <string name="chip_pin_delete">Delete</string>
     <string name="chip_hint_type">Type</string>
     <string name="chip_hint_cancel">Cancel</string>
+    <string name="changes_title">Lineup changes</string>
+    <string name="changes_nothing">Your changes can\'t be shown right now.</string>
+    <string name="changes_empty">Nothing here yet. Titles you hide show up here, and so do any you move or mark explicit with Pro.</string>
+    <string name="changes_from_pro">These were set with Pro. You can still take them back here.</string>
+    <string name="changes_gone">A title that is no longer in your library</string>
+    <string name="changes_hidden">Hidden</string>
+    <string name="changes_hidden_explicit">Hidden, marked explicit</string>
+    <string name="changes_explicit">Marked explicit</string>
+    <string name="changes_series">Whole series</string>
+    <string name="changes_episode">Episode</string>
+    <string name="changes_episode_of">Episode of %1$s</string>
+    <string name="changes_undo">Undo</string>
+    <string name="changes_notice_undone">Undone. It shows from the next schedule build.</string>
     <string name="chip_row_position">%1$d of %2$d</string>
 </resources>

@@ -5,6 +5,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import tv.stationbreak.app.chip.LineupChangesAdapter
 import tv.stationbreak.app.chip.TitleChipAdapter
 import tv.stationbreak.core.domain.LibraryRepository
 import tv.stationbreak.core.domain.ProEntitlement
@@ -12,16 +13,19 @@ import tv.stationbreak.core.domain.kids.KidsLock
 import tv.stationbreak.core.domain.kids.MonotonicClock
 import tv.stationbreak.core.domain.lineup.HouseholdOverrideStore
 import tv.stationbreak.core.domain.lineup.chip.ChipPin
+import tv.stationbreak.core.domain.lineup.chip.LineupChanges
 import tv.stationbreak.core.domain.lineup.chip.PinGrace
 import tv.stationbreak.core.domain.lineup.chip.TitleChip
 import tv.stationbreak.core.domain.store.StoreEntitlement
+import tv.stationbreak.core.ui.chip.LineupChangesPort
 import tv.stationbreak.core.ui.chip.TitleChipPort
 import javax.inject.Singleton
 
 /**
  * The hide and age-gate chip (#991): the one PIN grace window (in memory, ended by [StationBreakApp] when the app goes
  * to the background or the screen turns off), the chip over the household's list, and the port the guide and live TV
- * show it through. The chip only reads the Family Mode PIN; it has no way to change or turn off the lock.
+ * show it through, and the Lineup changes screen's list and undo, over the same list and the same grace window. The
+ * chip only reads the Family Mode PIN; it has no way to change or turn off the lock.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -49,5 +53,21 @@ internal object TitleChipModule {
 
     @Provides
     @Singleton
-    fun titleChipPort(chip: TitleChip): TitleChipPort = TitleChipAdapter(chip)
+    fun lineupChanges(
+        overrides: HouseholdOverrideStore,
+        library: LibraryRepository,
+        pin: ChipPin,
+        pro: ProEntitlement,
+    ): LineupChanges = LineupChanges(overrides, library, library.activeAccount(), pin, pro)
+
+    @Provides
+    @Singleton
+    fun lineupChangesPort(changes: LineupChanges): LineupChangesPort = LineupChangesAdapter(changes)
+
+    @Provides
+    @Singleton
+    fun titleChipPort(
+        chip: TitleChip,
+        changes: LineupChangesPort,
+    ): TitleChipPort = TitleChipAdapter(chip, changes)
 }
