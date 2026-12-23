@@ -150,8 +150,9 @@ internal class ChannelsViewModel
                     )
                 visible = true
                 shown.value = uiOf(model)
+                // Inside the lock, so a close() or another open() never sees the old job beside the new model.
+                session = scope.launch { run(generation) }
             }
-            session = scope.launch { run(generation) }
         }
 
         /**
