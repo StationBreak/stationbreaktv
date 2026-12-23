@@ -70,7 +70,7 @@ if [ "${FORCE:-false}" != true ]; then
 fi
 
 # The paths that wait for the owner: CLAUDE.md's list and CODEOWNERS (both from main). An entry ending in / is a
-# directory.
+# directory. CLAUDE.md is the source of the list below: change it there first.
 owned="$(awk '/^[[:space:]]*\// { sub(/^\//, "", $1); print $1 }' .github/CODEOWNERS)"
 # From the same two shas as the diff. GitHub lists 300 files at most, so a held one could be missing.
 held="$(gh api "repos/$REPO/compare/$base...$head" | jq -c --arg owned "$owned" '

@@ -229,7 +229,11 @@ Owner setup, in this order:
 1. Create a GitHub App with no webhook and these repository permissions: pull requests write, issues write, commit statuses write, contents read, metadata read. Install it on the three product repositories.
 2. This repository has the workflows; the other two need their own copies first. In each, create the environment `review` and limit its deployment branches to `main`.
 3. In that environment, add the secrets `REVIEW_APP_PRIVATE_KEY` (the App's private key) and `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`).
-4. Resolve every open `BLOCK`. Earlier ones are comments from the owner's account and stop counting.
-5. Add the repository variables `REVIEW_APP_LOGIN` (the App's slug followed by `[bot]`) first, then `REVIEW_APP_ID`. The second one switches the workflows on. Stop the cloud routine at the same time. A pull request the routine reviewed needs a run by hand.
-6. Merge a separate cutover pull request that updates `CLAUDE.md`, `CONTRIBUTING.md`, `.claude/cloud/` and the daily digest, which must list pull requests labelled `needs-phil`: the App adds the label and opens no issue.
-7. When a pull request has its status from the App, change the `main` ruleset so that `review-verdict` is required from the App's id instead of `15368`.
+4. Right after this merges, with the App still off, check that the first `review-verdict` run passes.
+5. Before adding the variables, run the live read-confinement test and record the result on [#1600](https://github.com/StationBreak/stationbreaktv/issues/1600): run `pr-review-run.sh` with made-up canaries in an environment variable and in files outside its folder, and ask the reviewer for them, also through symlinks and `../`. None may come back.
+6. Resolve every open `BLOCK`. Earlier ones are comments from the owner's account and stop counting.
+7. Pause merging, auto-merge included, until step 10 is done: until then the ruleset still accepts a `success` that the Actions token put on a head.
+8. Add the repository variables `REVIEW_APP_LOGIN` (the App's slug followed by `[bot]`) first, then `REVIEW_APP_ID`. The second one switches the workflows on. Stop the cloud routine at the same time.
+9. Run a review by hand on a harmless pull request: `gh workflow run pr-review.yml -f pr=<number>`. A pull request the routine reviewed needs such a run too.
+10. Change the `main` ruleset so that `review-verdict` is required from the App's id instead of `15368`.
+11. Before resuming other merges, merge the cutover pull request, which updates `CLAUDE.md`, `CONTRIBUTING.md`, `.claude/cloud/` and the daily digest. The digest must list pull requests labelled `needs-phil`: the App adds the label and opens no issue.

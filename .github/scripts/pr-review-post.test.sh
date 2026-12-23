@@ -17,6 +17,7 @@ case "$args" in
   "api -X POST"*"/comments"*) what=comment ;;
   "api -X POST"*"/labels"*) what=label ;;
   *"/statuses?"*) what=read-statuses ;;
+  "api graphql"*) what=read-forced ;;
   *"/comments?"*) what=read-comments ;;
   *"/timeline?"*) what=read-timeline ;;
   *"/compare/"*) echo "diff --git a/f b/f"; exit ;;
@@ -28,13 +29,28 @@ esac
 case "$what" in
   record)
     d="${args##*description=}"
-    jq --arg d "$d" '[{context:"pr-review",description:$d,creator:{login:"app[bot]"}}] + .' "$FAKE/records" >"$FAKE/next"
-    mv "$FAKE/next" "$FAKE/records"
+    sha="${args#*statuses/}"
+    file="$FAKE/records-${sha%% *}"
+    [ -e "$file" ] || echo '[]' >"$file"
+    jq --arg d "$d" '[{context:"pr-review",description:$d,creator:{login:"app[bot]"}}] + .' "$file" >"$FAKE/next"
+    mv "$FAKE/next" "$file"
     ;;
-  verdict) s="${args##*state=}"; echo "${s%% *}" >>"$FAKE/verdicts" ;;
+  verdict)
+    s="${args##*state=}"
+    echo "${s%% *}" >>"$FAKE/verdicts"
+    sha="${args#*statuses/}"
+    echo "${sha%% *} ${s%% *}" >>"$FAKE/verdicts-by-sha"
+    ;;
   comment) cp "${args##*body=@}" "$FAKE/body" ;;
   label) echo "$args" >>"$FAKE/labels" ;;
-  read-statuses) cat "$FAKE/records" ;;
+  read-statuses)
+    sha="${args%/statuses\?*}"
+    cat "$FAKE/records-${sha##*/}" 2>/dev/null || echo '[]'
+    ;;
+  read-comments)
+    if [ -e "$FAKE/body" ]; then jq -n --rawfile b "$FAKE/body" '[{user:{login:"app[bot]"},body:$b}]'; else echo '[]'; fi
+    ;;
+  read-forced) echo '{"data":{"repository":{"pullRequest":{"timelineItems":{"nodes":[]}}}}}' ;;
   *) echo '[]' ;;
 esac
 GH
@@ -47,7 +63,6 @@ failures=0
 reset() {
   rm -rf "$FAKE" "$tmp/out"
   mkdir "$FAKE" "$tmp/out"
-  echo '[]' >"$FAKE/records"
   pull "$head"
   jq -n --arg h "$head" --arg c "$change" '{head:$h,change:$c,held:[]}' >"$tmp/out/meta.json"
 }
@@ -77,7 +92,7 @@ check() { # name command...
 }
 writes() { tr '\n' ' ' <"$FAKE/writes"; }
 verdict_now() { tail -1 "$FAKE/verdicts" 2>/dev/null; }
-record_now() { jq -r '.[0].description' "$FAKE/records"; }
+record_now() { jq -r '.[0].description' "$FAKE/records-$head" 2>/dev/null; }
 expect() { # name answer verdict status
   reset; answer "$2"; post
   check "$1: recorded" test "$status:$(record_now)" = "0:VERDICT: $3 sha256:$change"
@@ -109,7 +124,7 @@ reset; answer "VERDICT: BLOCK"; post; answer "VERDICT: OK"; post
 check "a second review ending OK does not clear a BLOCK" test "$(verdict_now)" = failure
 
 # A head that already passed, then a BLOCK, with each later call failing in turn.
-for at in verdict comment label read-comments read-timeline read-statuses; do
+for at in verdict comment label read-comments read-timeline read-forced read-statuses; do
   reset; answer "VERDICT: OK"; post; answer "VERDICT: BLOCK"; FAIL_AT="$at" post
   check "failing at $at: the job fails" test "$status" != 0
   check "failing at $at: the BLOCK is on record" test "$(record_now)" = "VERDICT: BLOCK sha256:$change"
@@ -133,6 +148,12 @@ reset; { head -c 70000 /dev/zero | tr '\0' y; printf '\nVERDICT: CONCERN'; } >"$
 check "a long answer is cut to fit" test "$(wc -c <"$FAKE/body")" -lt 65536
 check "and keeps its verdict" test "$(tail -1 "$FAKE/body")" = "VERDICT: CONCERN"
 
+reset; { head -c 70000 /dev/zero | tr '\0' y; printf '\n'; head -c 40000 /dev/zero | tr '\0' '`'; printf '\nVERDICT: CONCERN'; } >"$tmp/out/review.md"
+jq '.held = [range(40) | "\(.)" + ("x" * 4000)]' "$tmp/out/meta.json" >"$tmp/m" && mv "$tmp/m" "$tmp/out/meta.json"; post
+check "long paths and backtick runs fit too" test "$status" = 0 -a "$(wc -c <"$FAKE/body")" -lt 65536
+reset; { head -c 40000 /dev/zero | tr '\0' '`'; printf '\nVERDICT: CONCERN'; } >"$tmp/out/review.md"; post
+check "a long backtick run alone fits" test "$(wc -c <"$FAKE/body")" -lt 1000
+
 reset; answer "VERDICT: OK"; jq '.change = "none"' "$tmp/out/meta.json" >"$tmp/m" && mv "$tmp/m" "$tmp/out/meta.json"; post
 check "an OK of no hash passes nothing" test "$status:$(verdict_now)" = "0:pending"
 reset; answer "VERDICT: OK"; jq 'del(.change)' "$tmp/out/meta.json" >"$tmp/m" && mv "$tmp/m" "$tmp/out/meta.json"; post
@@ -140,8 +161,15 @@ check "without a hash nothing is written" test "$status" != 0 -a ! -e "$FAKE/wri
 reset; answer "VERDICT: OK"; pull "$head" release; post
 check "into another branch: recorded and posted, no review-verdict" test "$status:$(writes)" = "0:record app comment app "
 
-reset; answer "VERDICT: OK"; pull "$other"; post
-check "a moved head writes nothing" test "$status" = 0 -a ! -e "$FAKE/writes"
+for verdict in OK CONCERN; do
+  reset; answer "VERDICT: $verdict"; pull "$other"; post
+  check "a moved head with $verdict writes nothing" test "$status" = 0 -a ! -e "$FAKE/writes"
+done
+reset; answer "VERDICT: BLOCK"; pull "$other"; post
+check "a moved head keeps a BLOCK: record, comment, label" test "$status:$(writes)" = "0:record app comment app label app verdict app "
+check "on the reviewed commit" test "$(record_now)" = "VERDICT: BLOCK sha256:$change"
+check "review-verdict only on the current head, which has the same change" test "$(cat "$FAKE/verdicts-by-sha")" = "$other failure"
+
 reset; post
 check "no review writes nothing" test "$status" = 0 -a ! -e "$FAKE/writes"
 

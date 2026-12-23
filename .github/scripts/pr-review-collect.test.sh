@@ -18,6 +18,7 @@ case "$args" in
     if [ -e "$FAKE/error-$sha" ]; then cat "$FAKE/error-$sha" >&2; exit 1; fi
     cat "$FAKE/diff-$sha" 2>/dev/null || exit 1
     ;;
+  "api graphql"*) cat "$FAKE/forced" ;;
   *"/comments?"*) cat "$FAKE/comments" ;;
   *"/compare/base..."*) cat "$FAKE/compare" ;;
   *"/timeline?"*) cat "$FAKE/timeline" ;;
@@ -59,6 +60,11 @@ record() { # login sha [verdict] [hash, by default the head's]
 }
 review() { comment "$1" "$2"; record "$1" "$2"; }
 files() { echo "{\"files\":$1}" >"$FAKE/compare"; }
+# What GraphQL returns: a page per object, the head each force push replaced (null when GitHub has lost it).
+forced() { # before-sha...
+  jq -n '{data:{repository:{pullRequest:{timelineItems:{pageInfo:{hasNextPage:false,endCursor:null},
+    nodes:[$ARGS.positional[] | {beforeCommit:(if . == "null" then null else {oid:.} end)}]}}}}}' --args "$@" >"$FAKE/forced"
+}
 reset() {
   export FAKE="$tmp/fake"
   rm -rf "$FAKE" "$tmp/input" "$tmp/out"
@@ -66,6 +72,7 @@ reset() {
   echo '[]' >"$FAKE/comments"
   files '[{"filename":"app/A.kt"}]'
   echo '[]' >"$FAKE/timeline"
+  forced
   echo '{"total_count":0}' >"$FAKE/merged"
   echo '{"title":"issue five","body":"text"}' >"$FAKE/issue-5"
   pull .
@@ -120,7 +127,7 @@ reset; review 'app[bot]' "$head"; expect "a head the App reviewed" skip
 reset; review owner "$head"; expect "someone else's review does not count" review
 reset; comment 'app[bot]' "$head"; expect "an App comment with no record, as if edited, does not count" review
 reset; record 'app[bot]' "$head" BLOCK; expect "a record without its comment counts" skip
-reset; record 'app[bot]' "$old" BLOCK; echo "[{\"event\":\"head_ref_force_pushed\",\"commit_id\":\"$old\"}]" >"$FAKE/timeline"; diff_of "$old" 9 x; expect "an earlier record found by the timeline" skip
+reset; record 'app[bot]' "$old" BLOCK; forced "$old"; diff_of "$old" 9 x; expect "an earlier record found by a force push" skip
 reset; review 'app[bot]' "$old"; echo broken >"$FAKE/timeline"; expect "an unreadable timeline fails the job" fail
 reset; review 'app[bot]' "$old"; diff_of "$head" 9 x; expect "the same change reviewed before a rebase" skip
 reset; review 'app[bot]' "$old"; diff_of "$head" 1 y; expect "a changed diff" review

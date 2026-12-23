@@ -40,19 +40,27 @@ hash_change() {
 }
 
 # records <app-login> <head>: a "sha verdict hash" line for each review the App recorded, on the head and on earlier commits.
-# The App's comments and the pull request's timeline only say WHICH earlier commits to ask about.
+# The App's comments and the pull request's history only say WHICH earlier commits to ask about.
 records() {
-  local commented pushed sha
+  local commented listed forced sha
   commented="$(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" | jq -rs --arg me "$1" '
     add // [] | .[] | select(.user.login == $me) | (.body // "") | split("\n")[]
     | capture("^Reviewed sha: (?<sha>[0-9a-f]{40})\r?$").sha')" || return 1
-  pushed="$(gh api --paginate "repos/$REPO/issues/$PR/timeline?per_page=100" | jq -rs '
+  # REST lists the pull request's commits and the commits of GitHub reviews.
+  listed="$(gh api --paginate "repos/$REPO/issues/$PR/timeline?per_page=100" | jq -rs '
     add // [] | .[]
-    | if .event == "committed" then .sha
-      elif .event == "head_ref_force_pushed" or .event == "reviewed" then .commit_id
-      else empty end
+    | if .event == "committed" then .sha elif .event == "reviewed" then .commit_id else empty end
     | strings | select(test("^[0-9a-f]{40}$"))')" || return 1
-  for sha in $(printf '%s\n' "$2" "$commented" "$pushed" | awk 'NF && !seen[$0]++'); do
+  # The heads a force push replaced come from GraphQL only: REST's event names the new head.
+  # shellcheck disable=SC2016 # GraphQL variables
+  forced="$(gh api graphql --paginate -F owner="${REPO%/*}" -F repo="${REPO#*/}" -F pr="$PR" -f query='
+    query($owner: String!, $repo: String!, $pr: Int!, $endCursor: String) {
+      repository(owner: $owner, name: $repo) { pullRequest(number: $pr) {
+        timelineItems(first: 100, itemTypes: [HEAD_REF_FORCE_PUSHED_EVENT], after: $endCursor) {
+          pageInfo { hasNextPage endCursor }
+          nodes { ... on HeadRefForcePushedEvent { beforeCommit { oid } } }
+        } } } }' | jq -rs '.[] | .data.repository.pullRequest.timelineItems.nodes[] | .beforeCommit.oid // empty')" || return 1
+  for sha in $(printf '%s\n' "$2" "$commented" "$listed" "$forced" | awk 'NF && !seen[$0]++'); do
     records_on "$1" "$sha" || return 1
   done
 }

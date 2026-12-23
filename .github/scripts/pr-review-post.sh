@@ -21,10 +21,6 @@ head="$(jq -r .head "$OUT/meta.json")"
 [[ "$head" =~ ^[0-9a-f]{40}$ ]] || { echo "no head sha" >&2; exit 2; }
 change="$(jq -r .change "$OUT/meta.json")"
 [[ "$change" =~ ^([0-9a-f]{64}|none)$ ]] || { echo "no change hash" >&2; exit 2; }
-# A newer head gets its own run.
-now="$(gh api "repos/$REPO/pulls/$PR" | jq -r .head.sha)"
-[ "$now" = "$head" ] || { echo "the head moved: nothing posted"; exit 0; }
-
 # The verdict is the last line with text on it, exactly; anything else counts as BLOCK.
 tr -d '\r' <"$OUT/review.md" >"$tmp/review"
 last="$(awk 'NF { line = $0 } END { print line }' "$tmp/review")"
@@ -36,7 +32,19 @@ else
   note="Malformed reviewer verdict: counted as BLOCK."
 fi
 
-# A comment holds 65536 characters.
+# A newer head gets its own run, but a BLOCK is kept: a later review does not clear it, and may not repeat it.
+now="$(gh api "repos/$REPO/pulls/$PR" | jq -r .head.sha)"
+moved=""
+[ "$now" = "$head" ] || moved=true
+if [ -n "$moved" ] && [ "$verdict" != BLOCK ]; then
+  echo "the head moved: nothing posted"
+  exit 0
+fi
+
+# A comment holds 65536 characters. What is added around the review is bounded too: file names are cut below, and so
+# are absurd backtick runs, which the fence has to outdo.
+# shellcheck disable=SC2016 # the backticks are literal
+sed 's/`\{100,\}/```/g' "$tmp/review" >"$tmp/short" && mv "$tmp/short" "$tmp/review"
 if [ "$(wc -c <"$tmp/review")" -gt 60000 ]; then
   head -c 60000 "$tmp/review" | iconv -c -f UTF-8 -t UTF-8 >"$tmp/cut" || true
   printf '\n(cut: too long for a comment)\n' >>"$tmp/cut"
@@ -51,7 +59,7 @@ fence="$(printf '%*s' "$((longest < 3 ? 4 : longest + 1))" '' | tr ' ' '`')"
   # File names are the author's: in code spans, so they mention nobody.
   jq -r 'if (.held | length) > 0 then
       "Held paths changed (they need the owner'\''s approval): "
-      + ([.held[:20][] | "`" + gsub("[[:cntrl:]`]"; "?") + "`"] | join(", "))
+      + ([.held[:20][] | "`" + (.[0:200] | gsub("[[:cntrl:]`]"; "?")) + "`"] | join(", "))
       + (if (.held | length) > 20 then " and more" else "" end) + "\n"
     else empty end' "$OUT/meta.json"
   [ -z "$note" ] || printf '%s\n\n' "$note"
@@ -69,7 +77,7 @@ status() { # context state description
 state=success
 [ "$verdict" != BLOCK ] || state=failure
 status pr-review "$state" "VERDICT: $verdict sha256:$change"
-[ "$verdict" != BLOCK ] || status review-verdict failure "A review ended BLOCK: it needs the owner"
+[ "$verdict" != BLOCK ] || [ -n "$moved" ] || status review-verdict failure "A review ended BLOCK: it needs the owner"
 as_app "repos/$REPO/issues/$PR/comments" -F body=@"$tmp/body"
 [ "$verdict" != BLOCK ] || as_app "repos/$REPO/issues/$PR/labels" -f 'labels[]=needs-phil'
 APP_MODE=true STATUS_TOKEN="$APP_TOKEN" bash "$(dirname "$0")/review-verdict.sh"

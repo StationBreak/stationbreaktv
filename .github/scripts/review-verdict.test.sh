@@ -14,6 +14,7 @@ args="$*"
 case "$args" in
   *"/statuses/"*) printf '%s\n' "$args" >>"$FAKE/posted"; echo "${GH_TOKEN:-}" >"$FAKE/posted-as" ;;
   *"/compare/"*) cat "$FAKE/diff-${args##*...}" 2>/dev/null || exit 1 ;;
+  "api graphql"*) cat "$FAKE/forced" ;;
   *"/comments?"*) cat "$FAKE/comments" ;;
   *"/timeline?"*) cat "$FAKE/timeline" ;;
   *"/statuses?"*)
@@ -35,12 +36,18 @@ head="$(printf 'a%.0s' {1..40})"
 old="$(printf 'b%.0s' {1..40})"
 failures=0
 
+# What GraphQL returns: a page per object, the head each force push replaced (null when GitHub has lost it).
+forced() { # before-sha...
+  jq -n '{data:{repository:{pullRequest:{timelineItems:{pageInfo:{hasNextPage:false,endCursor:null},
+    nodes:[$ARGS.positional[] | {beforeCommit:(if . == "null" then null else {oid:.} end)}]}}}}}' --args "$@" >"$FAKE/forced"
+}
 reset() {
   export FAKE="$tmp/fake"
   rm -rf "$FAKE"
   mkdir "$FAKE"
   echo '[]' >"$FAKE/comments"
   echo '[]' >"$FAKE/timeline"
+  forced
   pull owner
 }
 pull() { # author [base-branch]
@@ -137,7 +144,7 @@ reset; record "$head" OK; expect "without the App, a status is no review" pendin
 # With the App: its statuses are the record, and comments are only hints.
 app() { APP_MODE=true REVIEWER='app[bot]' expect "$@"; }
 hint() { comment 'app[bot]' "Reviewed sha: $1"$'\r\n\r\nVERDICT: OK'; }
-pushed() { # event sha
+pushed() { # event sha, as REST reports it
   jq --arg e "$1" --arg s "$2" '. + [if $e == "committed" then {event:$e,sha:$s} else {event:$e,commit_id:$s} end]' \
     "$FAKE/timeline" >"$FAKE/next"
   mv "$FAKE/next" "$FAKE/timeline"
@@ -176,9 +183,13 @@ areset; record "$old" BLOCK 'app[bot]' pr-review "VERDICT: BLOCK sha256:none"; h
 areset; record "$head" BLOCK 'app[bot]' pr-review "VERDICT: BLOCK sha256:none"; app "App: a too-large BLOCK on the head" failure
 
 # A rebase: another commit, the same change. Its diff is never fetched.
-for event in committed head_ref_force_pushed reviewed; do
+for event in committed reviewed; do
   areset; record "$old" BLOCK; pushed "$event" "$old"; record "$head" OK; app "App: a BLOCK carried over a rebase ($event)" failure
 done
+# REST's force-push event names the new head; only GraphQL has the old one.
+areset; record "$old" BLOCK; pushed head_ref_force_pushed "$head"; forced null "$old"; record "$head" OK; app "App: a BLOCK carried over a force push, no comment left" failure
+areset; record "$old" BLOCK; forced; { forced null; cat "$FAKE/forced"; forced "$old"; cat "$FAKE/forced"; } >"$FAKE/pages"; cp "$FAKE/pages" "$FAKE/forced"; app "App: every page of force pushes is read" failure
+areset; record "$head" OK; echo '{"errors":[{}]}' >"$FAKE/forced"; app "App: an unreadable GraphQL answer sets an error" exit
 areset; record "$old" BLOCK; hint "$old"; app "App: a BLOCK carried over a rebase (comment)" failure
 areset; record "$old" OK; hint "$old"; app "App: a rebase keeps its OK" success
 areset; record "$old" OK; hint "$old"; diff_of "$head" 9 x; app "App: line numbers do not count" success
