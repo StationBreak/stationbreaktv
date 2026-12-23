@@ -34,7 +34,7 @@ Tots' Odds & Ends channel, 33).
 
 | Term               | What it means                                                                                            |
 | ------------------ | -------------------------------------------------------------------------------------------------------- |
-| **Hide**           | Keeps a title off your channels from the next day's schedule. Free. The title stays in your library.     |
+| **Hide**           | Keeps a title off your channels, today's guide included. Free. The title stays in your library.          |
 | **Move to band**   | Pro. Puts a title on the band you pick: Tots, Kids, Teens or Adults.                                     |
 | **Mark explicit**  | Pro. Sends a title to After Hours.                                                                       |
 | **Lineup changes** | The screen under Settings that lists what this household has hidden, moved or marked, each with an Undo. |

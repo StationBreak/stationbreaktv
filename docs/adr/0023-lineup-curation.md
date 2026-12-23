@@ -135,6 +135,9 @@ for the next broadcast-day start (06:00 at the lineup's offset). That includes:
 - "Use my collections";
 - the first use of the extras filter.
 
+One exception came later: a title the household hides, moves or marks explicit leaves the rest of today (see the addendum
+of 2026-12-23).
+
 How it works:
 
 - **The basis.** When the curated on-set or the household flag changes, the lineup records a basis: the on-set and flag
@@ -595,3 +598,14 @@ change can still change once, early in the day; that window is accepted. Items t
 the repair record (ADR-0025), and a lineup edit that changes a day input still builds that day. When an edit rebuilds a
 leftovers day after the library moved, it claims from the kept days of the other channels, so it can air a title that
 its starter takes over the next day.
+
+## Addendum (2026-12-23): a household's change leaves today ([#1611](https://github.com/StationBreak/stationbreaktv/issues/1611))
+
+Owner decision of 2026-12-23 (Phil). D1 made a hide, a move or an explicit mark wait for the next day, so a title a
+parent had just taken off a channel could still air there that day. Now such a title leaves the rest of today at once,
+on every channel that may no longer carry it. This narrows D1 for that title's own blocks only:
+
+- Every other block of every channel stays as built, and the day input keys do not change. The removal is a fix in the
+  repair record ([ADR-0025](0025-repairing-today.md), amendment of the same date), not a new build of the day.
+- Only taking out is immediate. A title moved to another band, or unhidden or undone, joins a channel from the next day.
+- It is per TV, like the list and the repair record. Two TVs can differ for the rest of the day.

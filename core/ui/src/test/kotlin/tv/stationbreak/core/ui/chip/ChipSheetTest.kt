@@ -7,6 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.stationbreak.core.ui.PadKey
+import tv.stationbreak.core.ui.R
 import tv.stationbreak.core.ui.RemoteKey
 
 /** The chip sheet's steps and keys (#991): what each key does, what each answer does, and the undo. */
@@ -330,5 +331,15 @@ class ChipSheetTest {
         val sheet = ChipSheet().opened(movie(free))
         assertEquals(sheet, sheet.digit(3).sheet)
         assertEquals(sheet, sheet.deleted().sheet)
+    }
+
+    // Taking a title off a channel changes today's guide (#1611); putting one back waits for the next day.
+    @Test
+    fun theDoneNote_saysToday_onlyWhenTheTitleIsTakenOut() {
+        val out = listOf(ChipDo.Hide, ChipDo.MarkExplicit, ChipDo.MoveTo(ChipBand.Kids))
+
+        assertEquals(setOf(R.string.chip_done_note), out.map(::doneNote).toSet())
+        assertEquals(R.string.chip_done_note_back, doneNote(ChipDo.Unhide))
+        assertEquals(R.string.chip_done_note_back, doneNote(ChipDo.Restore))
     }
 }

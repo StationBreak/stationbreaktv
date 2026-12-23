@@ -562,3 +562,6 @@ rating and the automatic placement. The list is kept on the TV and never written
 a title the engine rates R, NC-17 or TV-MA or flags Explicit (an explicit rating, tag or adult genre), or the household
 marked explicit, cannot be moved onto Tots, Kids or Teens; the engine ignores that choice (`HouseholdOverrides`). No
 hold version moves: with no list every answer is the one above.
+
+Since [#1611](https://github.com/StationBreak/stationbreaktv/issues/1611) a choice also takes the title out of the rest of
+today on the channels that may no longer carry it ([ADR-0025](0025-repairing-today.md), amendment of 2026-12-23).
