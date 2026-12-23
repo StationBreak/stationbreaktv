@@ -22,9 +22,12 @@ class LineupChangesSheetTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private val hidden = ChangeRow("a".repeat(32), ChangeTitleKind.Series, ChangeWhat.Hidden, null, "Golden Girls", null)
-    private val moved = ChangeRow("b".repeat(32), ChangeTitleKind.Movie, ChangeWhat.Moved, ChipBand.Kids, "Sky High", null)
-    private val gone = ChangeRow("c".repeat(32), ChangeTitleKind.Gone, ChangeWhat.Explicit, null, null, null)
+    private val hidden =
+        ChangeRow("a".repeat(32), ChangeTitleKind.Series, ChangeWhat.Hidden, null, "Golden Girls", null)
+    private val moved =
+        ChangeRow("b".repeat(32), ChangeTitleKind.Movie, ChangeWhat.Moved, ChipBand.Kids, "Sky High", null)
+    private val gone =
+        ChangeRow("c".repeat(32), ChangeTitleKind.Gone, ChangeWhat.Explicit, null, null, null)
 
     private class Port(
         var list: ChangeList?,
@@ -47,12 +50,20 @@ class LineupChangesSheetTest {
         compose.setContent { StationBreakTheme { LineupChangesSheet(port, onDone = {}) } }
     }
 
+    private fun awaitDisplayed(tag: String) {
+        compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag(tag).assertIsDisplayed() }.isSuccess }
+    }
+
     @Test
     fun eachRowSaysTheTitleTheActionAndUndoToATalkBackUser() {
         show(Port(ChangeList(listOf(hidden, moved, gone), fromPro = false)))
-        compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag(ChangesTags.row(0)).assertIsDisplayed() }.isSuccess }
-        compose.onNodeWithTag(ChangesTags.row(0)).assertContentDescriptionEquals("Golden Girls. Hidden · Whole series. Undo. 1 of 3")
-        compose.onNodeWithTag(ChangesTags.row(1)).assertContentDescriptionEquals("Sky High. Moved to Kids. Undo. 2 of 3")
+        awaitDisplayed(ChangesTags.row(0))
+        compose
+            .onNodeWithTag(ChangesTags.row(0))
+            .assertContentDescriptionEquals("Golden Girls. Hidden · Whole series. Undo. 1 of 3")
+        compose
+            .onNodeWithTag(ChangesTags.row(1))
+            .assertContentDescriptionEquals("Sky High. Moved to Kids. Undo. 2 of 3")
         compose
             .onNodeWithTag(ChangesTags.row(2))
             .assertContentDescriptionEquals("A title that is no longer in your library. Marked explicit. Undo. 3 of 3")
@@ -62,7 +73,7 @@ class LineupChangesSheetTest {
     fun okOnARowUndoesIt() {
         val port = Port(ChangeList(listOf(hidden, moved), fromPro = false))
         show(port)
-        compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag(ChangesTags.row(0)).assertIsDisplayed() }.isSuccess }
+        awaitDisplayed(ChangesTags.row(0))
         compose.onNodeWithTag(ChangesTags.SHEET).performKeyInput { pressKey(Key.DirectionCenter) }
         compose.waitUntil(5_000) { port.undone.isNotEmpty() }
         assertEquals(listOf(hidden), port.undone)
@@ -71,6 +82,6 @@ class LineupChangesSheetTest {
     @Test
     fun anEmptyListSaysSo() {
         show(Port(ChangeList(emptyList(), fromPro = false)))
-        compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag(ChangesTags.EMPTY).assertIsDisplayed() }.isSuccess }
+        awaitDisplayed(ChangesTags.EMPTY)
     }
 }
