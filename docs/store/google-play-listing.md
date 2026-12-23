@@ -51,7 +51,7 @@ The output is `app/build/outputs/bundle/playRelease/app-play-release.aab`, **uns
 
 - **Upload key:** whether it is the existing release key or a new one is the owner's call. The build does not depend on it.
 - **Version code:** the same scheme as the other builds (`ReleaseVersion`). Play rejects a versionCode it has seen, so each upload needs a new one.
-- **Checks that run with the bundle:** `verifyPlayReleaseBundle` runs after `:app:bundlePlayRelease` (CI wiring of the bundle build is a follow-up PR) and fails the build if the bundle's minSdk is not 25, its targetSdk is below 34 (Play requires 34 or higher for new Android TV apps), or it holds a `.so` file (64-bit and 16 KB alignment would then need checking). The merged manifest test (`BackupRulesTest`) checks the TV entries and each flavor's leanback `required` value and that no Appstore entries are present.
+- **Checks that run with the bundle:** `verifyPlayReleaseBundle` runs after `:app:bundlePlayRelease` (CI wiring of the bundle build is a follow-up PR) and fails the build if the play release's minSdk is not 25, its targetSdk is below 34 (Play requires 34 or higher for new Android TV apps), the bundle has no base manifest, or it holds a `.so` file (64-bit and 16 KB alignment would then need checking). The merged manifest test (`BackupRulesTest`) checks the TV entries and each flavor's leanback `required` value and that no Appstore entries are present.
 - **What the beta is:** `PRO_UNLOCKED` is false, the store is never available and the offer is `ProOffer.Store`, so there is no Pro row, note or purchase screen. No Play Billing or Play Services dependency exists yet.
 
 ## Before uploading

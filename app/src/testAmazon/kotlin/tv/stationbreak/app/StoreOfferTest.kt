@@ -6,9 +6,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
-import tv.stationbreak.app.di.ClosedStore
 import tv.stationbreak.app.di.StoreModule
 import tv.stationbreak.app.di.storeFor
+import tv.stationbreak.core.domain.store.ClosedStore
 import tv.stationbreak.core.domain.store.FakeStoreEntitlement
 import tv.stationbreak.core.domain.store.ProOffer
 import tv.stationbreak.core.domain.store.PurchaseOutcome

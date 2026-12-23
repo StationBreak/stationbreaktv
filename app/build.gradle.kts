@@ -21,6 +21,7 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.process.CommandLineArgumentProvider
 import tv.stationbreak.buildlogic.EmbyFlagPolicy
+import tv.stationbreak.buildlogic.PlayBundleCheck
 import tv.stationbreak.buildlogic.PlexDexScan
 import tv.stationbreak.buildlogic.PlexFlagPolicy
 import tv.stationbreak.buildlogic.ProSalePolicy
@@ -264,9 +265,9 @@ androidComponents.onVariants { variant ->
     }
 }
 
-// #1457: fails the build when the Play App Bundle has a native library or its SDK levels are below what Play needs (new Android
-// TV apps must target API 34 or higher, #1457). The bundle holds no .so today (Media3 is used without its FFmpeg extension), so
-// 64-bit and 16 KB page-size support hold; a library that adds one must fail here until each ABI is checked.
+// #1457: fails the build when the Play App Bundle has a native library or SDK levels Play would not take (PlayBundleCheck in
+// build-logic holds the rules and their tests, #1649). The bundle holds no .so today (Media3 is used without its FFmpeg
+// extension), so 64-bit and 16 KB page-size support hold; a library that adds one must fail here until each ABI is checked.
 abstract class VerifyPlayBundle : DefaultTask() {
     @get:InputFile
     abstract val bundle: RegularFileProperty
@@ -279,15 +280,9 @@ abstract class VerifyPlayBundle : DefaultTask() {
 
     @TaskAction
     fun verify() {
-        // Exactly 25 on purpose (#1457): a minSdk change has to be a decision about Play devices, so it fails here first.
-        check(minSdk.get() == 25) { "the Play bundle's minSdk must be 25, not ${minSdk.get()}" }
-        check(targetSdk.get() >= 34) { "the Play bundle's targetSdk must be 34 or higher, not ${targetSdk.get()}" }
-        ZipFile(bundle.get().asFile).use { zip ->
-            val names = zip.stream().map { it.name }.toList()
-            check(names.any { it == "base/manifest/AndroidManifest.xml" }) { "the scan read no bundle: no base manifest" }
-            val native = names.filter { it.endsWith(".so") }
-            check(native.isEmpty()) { "the Play bundle holds native libraries (check 64-bit and 16 KB alignment): $native" }
-        }
+        val entries = ZipFile(bundle.get().asFile).use { zip -> zip.stream().map { it.name }.toList() }
+        val found = PlayBundleCheck.violations(entries, minSdk.get(), targetSdk.get())
+        check(found.isEmpty()) { "The Play bundle fails its checks (#1457): ${found.joinToString("; ")}" }
     }
 }
 

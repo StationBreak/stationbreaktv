@@ -14,11 +14,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import tv.stationbreak.app.BuildConfig
+import tv.stationbreak.core.domain.store.ClosedStore
 import tv.stationbreak.core.domain.store.ProOffer
-import tv.stationbreak.core.domain.store.PurchaseOutcome
-import tv.stationbreak.core.domain.store.RestoreOutcome
 import tv.stationbreak.core.domain.store.StoreEntitlement
 import javax.inject.Singleton
 
@@ -82,18 +80,4 @@ private fun attach(
             },
         )
     }
-}
-
-/** What the store release ships while Pro is not on sale: nothing owned and nothing to buy. */
-internal object ClosedStore : StoreEntitlement {
-    override val verified: StateFlow<Boolean?> = MutableStateFlow(false)
-
-    override suspend fun purchase(): PurchaseOutcome = PurchaseOutcome.Failed
-
-    // No store behind it, so nothing Pro-facing shows.
-    override val available: StateFlow<Boolean> = MutableStateFlow(false)
-
-    override val price: StateFlow<String?> = MutableStateFlow(null)
-
-    override suspend fun restore(): RestoreOutcome = RestoreOutcome.Failed
 }
