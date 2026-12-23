@@ -61,6 +61,17 @@ internal fun NotTrustedNotice() {
     }
 }
 
+/** After Test on a Plex address: not an error. It says what the address is and where to go next. */
+@Composable
+internal fun PlexFoundNotice() {
+    Text(
+        text = stringResource(R.string.server_plex_found),
+        style = MaterialTheme.typography.screenBody,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.testTag(ServerTags.PLEX_FOUND).politeLiveRegion(),
+    )
+}
+
 @Composable
 internal fun TestingStatus() {
     // The status text is there at once; the spinner joins it if the Test takes more than about 400 ms.
