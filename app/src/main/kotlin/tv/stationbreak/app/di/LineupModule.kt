@@ -475,6 +475,18 @@ internal object LineupModule {
         room: RoomLibraryRepository,
         overrides: HouseholdOverrideStore,
     ): TodayRepairer =
+        repairerOf(service, source, library, settings, overrides).also {
+            checkHoldGuard(room.holdClockGuard, it.pauseHold)
+        }
+
+    /** [todayRepairer]'s own, without the library cache its hold guard is checked against. */
+    fun repairerOf(
+        service: LineupService,
+        source: BuiltInScheduleSource,
+        library: LibraryRepository,
+        settings: ServerSettings,
+        overrides: HouseholdOverrideStore,
+    ): TodayRepairer =
         TodayRepairer(
             service,
             source,
@@ -483,7 +495,7 @@ internal object LineupModule {
             household = overrides::load,
         ) {
             settings.loadSelectionSeq()
-        }.also { checkHoldGuard(room.holdClockGuard, it.pauseHold) }
+        }
 
     /**
      * The library cache's hold-expiry clock guard must be no longer than the pause hold the repairer is configured

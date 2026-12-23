@@ -279,12 +279,17 @@ internal class CountingLibrary(
     val walks: Int get() = walkCount.get()
     val walkSizes: MutableList<Int> = java.util.Collections.synchronizedList(mutableListOf())
 
-    private fun held(read: RuleSnapshot): RuleSnapshot =
-        if (createdBeforeCutoff) {
-            read.copy(items = read.items.filter { it.item.createdAtMs < read.cutoffMs })
-        } else {
-            read
-        }
+    /** The ratings a snapshot holds in place of the seeded ones, by item: a server that rated a title again. */
+    val rerated: MutableMap<CanonicalId, String> = HashMap()
+
+    private fun held(read: RuleSnapshot): RuleSnapshot {
+        if (!createdBeforeCutoff && rerated.isEmpty()) return read
+        val items =
+            read.items
+                .filter { !createdBeforeCutoff || it.item.createdAtMs < read.cutoffMs }
+                .map { item -> rerated[item.item.id]?.let { item.copy(officialRating = it) } ?: item }
+        return read.copy(items = items)
+    }
 
     override suspend fun scheduleItems(
         account: LibraryAccount,

@@ -4,10 +4,13 @@ package tv.stationbreak.core.domain.lineup.repair
 import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.domain.LibraryRepository
 import tv.stationbreak.core.domain.lineup.Admitted
+import tv.stationbreak.core.domain.lineup.Allowed
 import tv.stationbreak.core.domain.lineup.LineupDays
 import tv.stationbreak.core.domain.lineup.Revisioned
+import tv.stationbreak.core.domain.lineup.Scheduled
 import tv.stationbreak.core.domain.lineup.snapshotsOf
 import tv.stationbreak.core.model.ItemId
+import tv.stationbreak.core.model.RuleSnapshot
 
 /**
  * What the channels of [held]'s lineup admit of the [playable] libraries now, for one check of today at [atMs]
@@ -23,14 +26,35 @@ internal class AdmittedNow(
     private val playable: Set<ItemId>?,
     private val atMs: Long,
 ) {
+    // The snapshots of the days on air, once read.
+    private class Read(
+        val libraries: Set<ItemId>,
+        val scheduled: List<Scheduled>,
+        val plain: Map<Long, RuleSnapshot>,
+        val filtered: Map<Long, RuleSnapshot>,
+    )
+
+    private var read: Read? = null
     private var admitted: Admitted? = null
+    private var allowed: Allowed? = null
 
     /** What each channel admits now; null with no playable libraries. */
-    suspend fun get(): Admitted? = admitted ?: playable?.let { read(it) }?.also { admitted = it }
+    suspend fun admitted(): Admitted? =
+        admitted ?: snapshots()
+            ?.let { days.admitted(held.lineup, it.scheduled, it.plain, it.filtered, it.libraries) }
+            ?.also { admitted = it }
 
-    private suspend fun read(libraries: Set<ItemId>): Admitted {
+    /** What each channel's rules let it air now; null with no playable libraries. */
+    suspend fun allowed(): Allowed? =
+        allowed ?: snapshots()
+            ?.let { days.allowed(held.lineup, it.scheduled, it.plain, it.filtered) }
+            ?.also { allowed = it }
+
+    private suspend fun snapshots(): Read? {
+        val libraries = playable
+        if (libraries == null || read != null) return read
         val scheduled = days.scheduled(held.lineup, atMs, held.meta.extrasFromMs, held.moveMarkerMs)
         val (plain, filtered) = snapshotsOf(library, account, libraries, scheduled.map { it.cut }.distinct())
-        return days.admitted(held.lineup, scheduled, plain, filtered, libraries)
+        return Read(libraries, scheduled, plain, filtered).also { read = it }
     }
 }

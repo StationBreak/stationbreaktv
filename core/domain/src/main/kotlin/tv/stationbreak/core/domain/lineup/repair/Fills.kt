@@ -119,7 +119,7 @@ internal class Fills(
         fixPieces: Set<CanonicalId>,
     ): List<KeptBlock> {
         val live = live(pool.map { it.id })
-        val exclude = fillExclusions(pool, live, gone, fixPieces) + removal.barred(pool)
+        val exclude = fillExclusions(pool, live, gone, fixPieces) + removal.barred(day.channel.id, pool)
         val pieces =
             GapFill.pick(day.channel.id, pool, startMs, endMs, exclude) {
                 day.settings.isAirable(it.runtimeMs, it.kind)

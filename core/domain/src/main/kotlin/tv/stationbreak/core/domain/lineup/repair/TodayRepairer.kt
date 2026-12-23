@@ -352,8 +352,9 @@ class TodayRepairer internal constructor(
      * is the one it uses. Null there means the selection is gone, and then nothing is taken from the libraries (the
      * recorded tail only); that is not the same as no saved selection read at all.
      *
-     * In the same check, what the household hid ([household]) goes from the rest of those days ([HouseholdRepair],
-     * #1611). A change of its list moves the content generation (`HouseholdOverlay`), so the check is due again. Where
+     * In the same check, what the household took out ([household]) goes from the rest of those days ([HouseholdRepair],
+     * #1611): a title it hid from every channel, one it moved or marked explicit from the channels that no longer take
+     * it. A change of its list moves the content generation (`HouseholdOverlay`), so the check is due again. Where
      * a block is both, the household's fix is the one recorded. The result of [RepairOutcome.Saved] is how many blocks
      * were fixed.
      */
@@ -414,7 +415,7 @@ class TodayRepairer internal constructor(
         today: List<ChannelDay>,
     ): List<LostFix> {
         val now = AdmittedNow(days, library, account, held, saved.playable, atMs)
-        val fills = Fills(library, account, Removal(household(account)))
+        val fills = Fills(library, account, Removal(household(account), now))
         val lost = LostRepair(successors, account, fills, now, saved.playable, atMs).fixes(today)
         val removed = HouseholdRepair(library, account, fills, now, atMs).fixes(today)
         val taken = removed.mapTo(HashSet()) { FixKey.of(it) }

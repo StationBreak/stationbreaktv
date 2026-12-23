@@ -58,7 +58,7 @@ internal class LostRepair(
         val matches = matchesOf(gone)
         fills.live(matches.values)
         val needsAdmitted = matches.isNotEmpty() || gone.any { !it.onAir && it.day.record?.repair != null }
-        if (needsAdmitted) admitted = now.get()
+        if (needsAdmitted) admitted = now.admitted()
         val out = LinkedHashMap<FixKey, LostFix>()
         for (g in gone) {
             val fix = fixOf(g, matches[g.item]?.takeIf { accepts(g, it, goneIds) })

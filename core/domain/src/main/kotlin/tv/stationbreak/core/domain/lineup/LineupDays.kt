@@ -996,6 +996,21 @@ internal class LineupDays(
     }
 
     /**
+     * What the rules of each channel of [scheduled] let it air from [snapshots] (and [filteredSnapshots], as [days]
+     * reads them), whatever its curation or the leftovers' claims make of it ([Allowed]). A channel is worked out when
+     * it is first asked about. Reads nothing.
+     */
+    internal fun allowed(
+        lineup: Lineup,
+        scheduled: List<Scheduled>,
+        snapshots: Map<Long, RuleSnapshot>,
+        filteredSnapshots: Map<Long, RuleSnapshot>,
+    ): Allowed {
+        val build = Build(lineup, markerOf(scheduled), snapshots, filteredSnapshots)
+        return Allowed(scheduled.associate { it.channel.id to lazy { build.rulingOf(it) } })
+    }
+
+    /**
      * A repaired day's tail pool (spec 26) for [day]: [base] without what the new selection no longer holds (an item
      * not in [present]), then what the channel takes of [added] (its admitted items of the libraries the change adds,
      * [Admitted.pool]): a curated starter only the titles [homes] gives it a home (its home alone, never a guest spot
@@ -1470,6 +1485,24 @@ internal class LineupDays(
                 }
             }
 
+        /** What [s]'s rules of the day, ceiling and hold say of its snapshot; null when no rules are in force. */
+        fun rulingOf(s: Scheduled): Allowed.Ruling? {
+            val snapshot = snapshotOf(s.cut)
+            val pool =
+                if (s.channel.source is ChannelSource.Leftovers) {
+                    leftoversPool(s.channel, snapshot, emptySet(), s.cut)
+                } else {
+                    rulesAt(s.channel, s.dayStartMs, snapshot)?.let { rules ->
+                        val (ruled, policy) = ceilings.policyRules(rules, s.channel)
+                        evaluate(ruled, s.cut, policy)
+                    }
+                }
+            return pool?.let { allowed ->
+                val known = snapshot.items.mapTo(HashSet()) { it.item.id }
+                Allowed.Ruling(known, allowed.items.mapTo(HashSet()) { it.id })
+            }
+        }
+
         private fun ruledDay(s: Scheduled): ChannelDay {
             val snapshot = snapshotOf(s.cut)
             val rules =
@@ -1848,6 +1881,36 @@ internal class Admitted(
         val item = pool(channel).firstOrNull { it.id == candidate }
         return item != null && day.settings.isAirable(item.runtimeMs, item.kind)
     }
+}
+
+/**
+ * What each channel's rules let it air today ([LineupDays.allowed]): its sources, filters, ceiling and the kid and
+ * grown-up holds, and not where the curation homes a title or what another channel claims ([Admitted] answers that).
+ * So a title is refused only when it is not suited to the channel, never because it has a better home.
+ */
+internal class Allowed(
+    private val rulings: Map<ChannelId, Lazy<Ruling?>>,
+) {
+    /** One channel's answer: every item of the snapshot its day reads ([known]) and those its rules let in. */
+    class Ruling(
+        val known: Set<CanonicalId>,
+        val allowed: Set<CanonicalId>,
+    )
+
+    /** Whether [channel]'s rules let [item] in. */
+    fun allows(
+        channel: ChannelId,
+        item: CanonicalId,
+    ): Boolean = rulings[channel]?.value?.let { item in it.allowed } == true
+
+    /**
+     * Whether [channel]'s rules keep [item] out. False for an item they cannot judge: one that is not in the snapshot,
+     * such as the pinned programme of a library that is no longer chosen (ADR-0025).
+     */
+    fun refuses(
+        channel: ChannelId,
+        item: CanonicalId,
+    ): Boolean = rulings[channel]?.value?.let { item in it.known && item !in it.allowed } == true
 }
 
 /**

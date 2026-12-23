@@ -34,6 +34,7 @@ import tv.stationbreak.core.rules.Source
 import tv.stationbreak.core.scheduler.EpochPool
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
@@ -108,6 +109,29 @@ class CuratedDaysTest {
                 .weights.entries
                 .isNotEmpty(),
         )
+    }
+
+    // #1611: what a household's move takes out of today is judged by the rules alone, so a better home elsewhere, or
+    // another channel's claim, never takes a title off a channel that is suited to it.
+    @Test
+    fun whatAChannelsRulesAllow_isNotNarrowedByHomesOrClaims() {
+        val lineup = lib.lineup()
+        val scheduled = days.scheduled(lineup, noon, null, null)
+        val snapshots = scheduled.map { it.cutoffMs }.distinct().associateWith { lib.snapshotAt(it) }
+        val allowed = days.allowed(lineup, scheduled, snapshots, emptyMap())
+        val admitted = days.admitted(lineup, scheduled, snapshots, emptyMap(), LIBRARIES)
+
+        val oddsId = ChannelId(odds)
+        for (film in ids(lib.comedyCrime)) {
+            assertFalse(admitted.admits(oddsId, film), "the starters claim it")
+            for (channel in listOf(lib.laughsId, lib.whodunitId, oddsId)) {
+                assertTrue(allowed.allows(channel, film), "$channel is suited to it")
+                assertFalse(allowed.refuses(channel, film))
+            }
+            assertTrue(allowed.refuses(lib.westernsId, film), "no western")
+        }
+        val unknown = id(0xFFFF)
+        assertFalse(allowed.refuses(lib.laughsId, unknown) || allowed.allows(lib.laughsId, unknown), "not judged")
     }
 
     @Test

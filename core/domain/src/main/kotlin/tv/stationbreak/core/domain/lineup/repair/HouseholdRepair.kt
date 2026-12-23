@@ -42,7 +42,8 @@ internal class HouseholdRepair(
         val ahead = today.map { day -> day to aheadOf(day) }
         val series = seriesOf(ahead)
         return ahead.flatMap { (day, blocks) ->
-            val removed = blocks.filter { removal.removes(it.content.itemId, series[it.content.itemId]) }
+            val channel = day.channel.id
+            val removed = blocks.filter { removal.removes(channel, it.content.itemId, series[it.content.itemId]) }
             removed.groupBy { holdingOf(day, it) }.flatMap { (holding, of) ->
                 if (holding == null) of.map { fixOf(day, it) } else listOf(refilled(day, holding, of))
             }
@@ -132,7 +133,7 @@ internal class HouseholdRepair(
 
     // The repair fill pool (ADR-0025): on a repaired day what the channel admits now is read too.
     private suspend fun poolOf(day: ChannelDay): List<ScheduleItem> {
-        val admitted = if (day.record?.repair == null) null else now.get()
+        val admitted = if (day.record?.repair == null) null else now.admitted()
         return fills.repairPool(day, admitted)
     }
 }
