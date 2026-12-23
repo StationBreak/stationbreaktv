@@ -77,7 +77,7 @@ class TitleChipAdapterTest {
     @Test
     fun theSeriesRatingReachesTheHardLimit() =
         runBlocking {
-            val episode = ChipSubject("2".repeat(32), "3".repeat(32), "Ep", "Series", factsKnown = true, seriesRating = "TV-MA")
+            val episode = ChipSubject("2".repeat(32), "3".repeat(32), "Ep", "Series", null, emptyList(), true, "TV-MA")
             val offer = checkNotNull(port.offer(episode))
             assertEquals(listOf(ChipBand.Adults), offer.menus.getValue(ChipScope.Item).bands)
         }

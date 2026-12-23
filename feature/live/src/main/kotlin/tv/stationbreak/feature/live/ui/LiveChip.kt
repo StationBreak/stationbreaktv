@@ -46,7 +46,10 @@ internal fun opensChip(
     repeat: Int,
     up: OverlayUp,
     locked: Boolean,
-): Boolean = !locked && remoteKeyToAct(key, type, repeat) == RemoteKey.Select && up.info && !up.actions && !up.guide && !up.picker
+): Boolean {
+    val overInfoAlone = up.info && !up.actions && !up.guide && !up.picker
+    return !locked && overInfoAlone && remoteKeyToAct(key, type, repeat) == RemoteKey.Select
+}
 
 /**
  * The chip (#991) over live TV: the program the info overlay was describing when Select opened it, and the Pro screen
