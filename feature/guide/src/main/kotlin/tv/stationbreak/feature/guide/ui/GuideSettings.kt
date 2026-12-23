@@ -116,11 +116,18 @@ internal enum class SettingsRow(
     CrashReports(RowKind.Choice, R.string.guide_settings_crash_reports),
 
     /**
-     * Opens the QR screen for the public user guide (#1105), over the sheet; the last row, in the Help section. The
+     * Opens the QR screen for the public user guide (#1105), over the sheet; in the Help section. The
      * screen is a picture and a line of text: no browser, no link out. Kids Mode switches the row off (the guide
      * describes PIN recovery and settings, and a child should not be one scan from it).
      */
     UserGuide(RowKind.Link, R.string.guide_settings_guide),
+
+    /**
+     * Channel change times (#553): opens a read-only list of the recent channel changes over the sheet, numbers only.
+     * Always shown, with or without Pro, and not switched off by Family Mode: it names nothing and changes nothing.
+     * The last row, in the Help section.
+     */
+    TuneTimings(RowKind.Link, R.string.guide_settings_tune_timings),
     ;
 
     /**
@@ -192,7 +199,7 @@ internal enum class SettingsGroup(
     ),
     Account(R.string.guide_settings_group_account, listOf(SettingsRow.Pro, SettingsRow.SignOut)),
     Privacy(R.string.guide_settings_group_privacy, listOf(SettingsRow.CrashReports)),
-    Help(R.string.guide_settings_group_help, listOf(SettingsRow.UserGuide)),
+    Help(R.string.guide_settings_group_help, listOf(SettingsRow.UserGuide, SettingsRow.TuneTimings)),
 }
 
 /** The values the choice rows show: the viewer's own, as their stores hold them. */
@@ -248,12 +255,14 @@ internal data class SettingsPanel(
     val guideShown: Boolean = false,
     /** The Lineup changes screen shows over the sheet (#991); core:ui draws it and its keys are its own. */
     val changesShown: Boolean = false,
+    /** The Channel change times screen shows over the sheet (#553); core:ui draws it and its keys are its own. */
+    val tuneTimingsShown: Boolean = false,
 ) {
     /** The hours screen or the user guide's QR screen, which the guide draws itself, has the keys. */
     val ownsKeys: Boolean get() = hours != null || guideShown || question != null
 
     /** A screen over the guide has the keys. */
-    val covered: Boolean get() = librariesShown || signOutShown || proShown || changesShown
+    val covered: Boolean get() = librariesShown || signOutShown || proShown || changesShown || tuneTimingsShown
 
     /** The Libraries screen has finished: back to the sheet, on Libraries. */
     fun librariesDone(): SettingsPanel = copy(librariesShown = false)
@@ -263,6 +272,9 @@ internal data class SettingsPanel(
 
     /** The Lineup changes screen has finished: back to the sheet, on its row. */
     fun changesDone(): SettingsPanel = copy(changesShown = false)
+
+    /** The Channel change times screen has finished: back to the sheet, on its row. */
+    fun tuneTimingsDone(): SettingsPanel = copy(tuneTimingsShown = false)
 
     /** The Pro screen has finished (Back): back to the sheet, on its row. */
     fun proDone(): SettingsPanel = copy(proShown = false)
@@ -438,6 +450,8 @@ private fun SettingsPanel.selected(values: SettingsValues): SettingsStep =
         row == SettingsRow.Pro -> SettingsStep(copy(proShown = true))
 
         row == SettingsRow.UserGuide -> SettingsStep(copy(guideShown = true))
+
+        row == SettingsRow.TuneTimings -> SettingsStep(copy(tuneTimingsShown = true))
 
         else -> selectedRow(values)
     }

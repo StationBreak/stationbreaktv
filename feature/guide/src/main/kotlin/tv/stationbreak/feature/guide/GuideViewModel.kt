@@ -65,6 +65,7 @@ import tv.stationbreak.core.model.ItemLogo
 import tv.stationbreak.core.ui.ProgramText
 import tv.stationbreak.core.ui.chip.ChipSubject
 import tv.stationbreak.core.ui.chip.TitleChipPort
+import tv.stationbreak.core.ui.timings.TuneTimingsPort
 import javax.inject.Inject
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
@@ -135,6 +136,8 @@ internal class GuideViewModel
         private val clearHours: suspend () -> Boolean = { true },
         /** The hide and age-gate chip (#991): what the Title entry opens, and the tags the panel draws from it. */
         val chip: TitleChipPort = TitleChipPort.None,
+        /** The recent channel changes (#553): what the Settings row Channel change times lists. */
+        val tuneTimings: TuneTimingsPort = TuneTimingsPort.None,
     ) : ViewModel() {
         @Inject
         constructor(
@@ -157,6 +160,7 @@ internal class GuideViewModel
             library: LibraryRepository,
             editor: ChannelEditor,
             chip: TitleChipPort,
+            tuneTimings: TuneTimingsPort,
         ) : this(
             schedule,
             details,
@@ -187,6 +191,7 @@ internal class GuideViewModel
             { library.activeAccount().first()?.let { editor.acknowledgeMoved(it) } ?: true },
             hours::clear,
             chip,
+            tuneTimings,
         )
 
         private val shownSnapshot = MutableStateFlow(GuideSnapshot.Closed)

@@ -38,13 +38,22 @@ internal fun sheetKey(
             true
         }
 
-        remoteKeyOf(key) == null -> {
-            false
-        }
-
         else -> {
-            remoteKeyToAct(key, type, repeat)?.let(onPress)
-            true
+            remoteSheetKey(event, onPress)
         }
     }
+}
+
+/**
+ * The keys of a sheet with no PIN step (the Tune timings screen): consumes every key a remote has, in both its down
+ * and its up, so nothing under it acts on a stray half of a press, and sends the ones that act to [onPress] through
+ * `remoteKeyToAct`. A key a remote does not have is left alone.
+ */
+internal fun remoteSheetKey(
+    event: KeyEvent,
+    onPress: (RemoteKey) -> Unit,
+): Boolean {
+    if (remoteKeyOf(event.key) == null) return false
+    remoteKeyToAct(event.key, event.type, event.nativeKeyEvent.repeatCount)?.let(onPress)
+    return true
 }

@@ -157,4 +157,23 @@
     <string name="changes_undo">Undo</string>
     <string name="changes_notice_undone">Undone. It applies from the next day\'s schedule. Today\'s guide stays as it is.</string>
     <string name="chip_row_position">%1$d of %2$d</string>
+    <string name="tune_title">Channel change times</string>
+    <string name="tune_note">Starts empty each time live TV starts. Nothing here leaves this TV.</string>
+    <string name="tune_empty">No channel changes yet. They show up here as you change channel.</string>
+    <string name="tune_summary">Changes kept: %1$d · Typical %2$s · Slowest %3$s</string>
+    <string name="tune_summary_count">Changes kept: %1$d</string>
+    <string name="tune_row_headline">%1$s · %2$s</string>
+    <string name="tune_row_first_picture">First picture %1$s</string>
+    <string name="tune_outcome_playing">Played</string>
+    <string name="tune_outcome_slate">Showed a card</string>
+    <string name="tune_outcome_standin">Showed a stand-in</string>
+    <string name="tune_outcome_failed">Did not play</string>
+    <string name="tune_outcome_superseded">Skipped past</string>
+    <string name="tune_outcome_abandoned">Stopped early</string>
+    <string name="tune_outcome_other">Ended</string>
+    <string name="tune_route_direct">Played as stored</string>
+    <string name="tune_route_stream">Repackaged by the server</string>
+    <string name="tune_route_transcode">Converted by the server</string>
+    <string name="tune_retry_seek_miss">Second try: missed its place</string>
+    <string name="tune_retry_load_failed">Second try: first load failed</string>
 </resources>

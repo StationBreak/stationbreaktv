@@ -144,6 +144,9 @@ class LiveChannel(
     private var lineup: suspend () -> FlipOrder = { FlipOrder(emptyList()) }
     private var looking: Job? = null
     private var lookingAt: ChannelId? = null
+
+    // Read by the screen that lists the flips (#553) from another thread: a whole list, replaced, never changed.
+    @Volatile
     private var flipLog: List<TuneReport.Flip> = emptyList()
     private var sittings = 0L
 

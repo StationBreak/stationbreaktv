@@ -98,15 +98,17 @@ private fun explainerOf(row: SettingsRow): Int =
         SettingsRow.Pro -> R.string.guide_help_pro
         SettingsRow.SignOut -> R.string.guide_help_sign_out
         SettingsRow.CrashReports -> R.string.guide_help_crash_reports
-        SettingsRow.UserGuide -> R.string.guide_help_guide
+        SettingsRow.UserGuide, SettingsRow.TuneTimings -> libraryExplainerOf(row)
     }
 
-// The Library section's explainers, apart so that explainerOf stays under the complexity limit.
+// The Library and Help sections' explainers, apart so that explainerOf stays under the complexity limit.
 @StringRes
 private fun libraryExplainerOf(row: SettingsRow): Int =
     when (row) {
         SettingsRow.SyncNow -> R.string.guide_help_sync_now
         SettingsRow.Changes -> R.string.guide_help_changes
+        SettingsRow.UserGuide -> R.string.guide_help_guide
+        SettingsRow.TuneTimings -> R.string.guide_help_tune_timings
         else -> R.string.guide_help_libraries
     }
 

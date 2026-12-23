@@ -60,6 +60,12 @@ without Pro. If your Pro has lapsed, you still see, and can undo, the moves and 
 had Pro only has hides. A change applies from the next day's schedule at 6 AM standard time (7 AM on the clock during
 daylight saving time); today's guide stays as already built, so a title you hide today can still air later today.
 
+**How long do my channel changes take?**
+In the guide, open the menu, choose **Settings** and then **Channel change times** (the last row). It lists your recent channel
+changes, the newest first, with how each one ended, how long the picture took and how it came, under one line with the
+typical and the slowest time. It is the same with or without Pro, and Family Mode does not shut it. It starts empty each
+time live TV starts, shows only numbers (no titles, channel names or server address), and nothing leaves the TV.
+
 **Does hiding a title ask for my PIN?**
 Only if you've set a Family Mode PIN. A right PIN then covers further changes and undos for 5 minutes, and each one starts
 the 5 minutes over. The window ends if the app goes to the background or the screen turns off. See

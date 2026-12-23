@@ -64,9 +64,9 @@ class GuideSettingsRowsTest {
         )
         assertEquals(listOf(SettingsRow.Pro, SettingsRow.SignOut), SettingsGroup.Account.rows)
         assertEquals(listOf(SettingsRow.CrashReports), SettingsGroup.Privacy.rows)
-        assertEquals(listOf(SettingsRow.UserGuide), SettingsGroup.Help.rows)
+        assertEquals(listOf(SettingsRow.UserGuide, SettingsRow.TuneTimings), SettingsGroup.Help.rows)
         assertEquals(
-            SettingsRow.UserGuide,
+            SettingsRow.TuneTimings,
             SettingsGroup.entries
                 .last()
                 .rows
@@ -127,6 +127,7 @@ class GuideSettingsRowsTest {
                 SettingsRow.SignOut to (RowKind.Action to "Sign out"),
                 SettingsRow.CrashReports to (RowKind.Choice to "Send crash reports"),
                 SettingsRow.UserGuide to (RowKind.Link to "User guide"),
+                SettingsRow.TuneTimings to (RowKind.Link to "Channel change times"),
             )
         assertEquals(SettingsRow.entries.toSet(), expected.keys)
         for ((row, kindAndLabel) in expected) {
@@ -347,6 +348,25 @@ class GuideSettingsRowsTest {
     }
 
     @Test
+    fun theChannelChangeTimesRowIsLastAndAlwaysShown_andFamilyModeDoesNotShutIt() {
+        assertEquals(SettingsRow.TuneTimings, SettingsRow.entries.last())
+        assertEquals(true, SettingsRow.TuneTimings.isShown(SettingsValues()))
+        assertEquals(true, SettingsRow.TuneTimings.isShown(SettingsValues(pro = true)))
+        val on = SettingsValues(kidsOn = true, kidsPinSet = true)
+        assertEquals(false, SettingsRow.TuneTimings.isInert(on))
+        assertEquals(null, choiceShown(SettingsRow.TuneTimings, SettingsValues()))
+    }
+
+    @Test
+    fun theChannelChangeTimesRowsWordsAreTheDraftedOnes() {
+        assertEquals("Channel change times", text(R.string.guide_settings_tune_timings))
+        val said = "How long your recent channel changes took. It stays on this TV."
+        assertEquals(said, helpWords(SettingsRow.TuneTimings, SettingsValues()))
+        val hint = settingsHintOf(SettingsRow.TuneTimings).map { "${text(it.key)} ${text(it.action)}" }
+        assertEquals(listOf("OK Open", "Back Close"), hint)
+    }
+
+    @Test
     fun theUserGuideRowShowsTheLockedNoteInTheWellUnderFamilyMode() {
         val on = SettingsValues(kidsOn = true, kidsPinSet = true)
         assertTrue(SettingsRow.UserGuide.isInert(on))
@@ -384,7 +404,7 @@ class GuideSettingsRowsTest {
     fun noExplainerNamesAWayRoundFamilyModeOrAPriceATrialOrWhenItArrives() {
         val banned = listOf("forgot", "grown-up", "switch", "price", "trial", "free", "soon", "later", "coming")
         val all = strings.filterKeys { it.startsWith("guide_help_") }.values
-        assertEquals(24, all.size)
+        assertEquals(25, all.size)
         for (words in all) {
             for (word in banned) assertTrue("$words has $word", !words.lowercase().contains(word))
         }

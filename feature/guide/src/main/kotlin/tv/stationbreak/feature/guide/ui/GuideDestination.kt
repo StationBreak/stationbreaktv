@@ -59,6 +59,7 @@ import tv.stationbreak.core.ui.rememberDefaultVersionStore
 import tv.stationbreak.core.ui.rememberScreenFitStore
 import tv.stationbreak.core.ui.rememberVolumeLevellingStore
 import tv.stationbreak.core.ui.remoteKeyToAct
+import tv.stationbreak.core.ui.timings.TuneTimingsSheet
 import tv.stationbreak.feature.guide.GuideDirection
 import tv.stationbreak.feature.guide.GuideEvent
 import tv.stationbreak.feature.guide.GuideState
@@ -305,6 +306,7 @@ internal fun GuideRoot(
     val signOutShown = settings?.signOutShown == true
     val proShown = settings?.proShown == true
     val changesShown = settings?.changesShown == true
+    val tuneTimingsShown = settings?.tuneTimingsShown == true
     // The note of moved channels (#1107): read when the guide opens, and only with Family Mode off. It has the keys
     // while it shows, over the guide.
     val moved by viewModel.movedNote.collectAsStateWithLifecycle()
@@ -317,7 +319,7 @@ internal fun GuideRoot(
             managing,
             propertiesOf != null,
             librariesShown,
-            signOutShown || proShown || chipPro || changesShown,
+            signOutShown || proShown || chipPro || changesShown || tuneTimingsShown,
             movedShown,
             chip = chipOf != null,
         )
@@ -417,7 +419,8 @@ internal fun GuideRoot(
                             managingSince != NOT_MANAGING,
                             propertiesOf != null,
                             open?.librariesShown == true,
-                            open?.signOutShown == true || open?.proShown == true || open?.changesShown == true,
+                            open?.signOutShown == true || open?.proShown == true || open?.changesShown == true ||
+                                open?.tuneTimingsShown == true,
                             viewModel.movedNote.value.isNotEmpty(),
                             chipOf != null || chipPro,
                         )
@@ -554,6 +557,12 @@ internal fun GuideRoot(
             LineupChangesSheet(viewModel.chip.changes, onDone = {
                 runCatching { keys.requestFocus() }
                 settings = settings?.changesDone()
+            })
+        }
+        if (tuneTimingsShown) {
+            TuneTimingsSheet(viewModel.tuneTimings, onDone = {
+                runCatching { keys.requestFocus() }
+                settings = settings?.tuneTimingsDone()
             })
         }
         if (proShown) {
