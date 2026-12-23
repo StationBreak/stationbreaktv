@@ -13,6 +13,7 @@ import tv.stationbreak.core.model.PlaybackInfo
 import tv.stationbreak.core.model.PlaybackRequest
 import tv.stationbreak.core.model.StreamKind
 import tv.stationbreak.core.model.SubtitleDelivery
+import tv.stationbreak.data.net.NumericIds
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -57,7 +58,7 @@ class PlexPlaybackTest {
     private val plex = FakePlexTv { json(DIRECT) }
     private val raw = fake("server")
     private val token = AccessToken(raw)
-    private val item = ItemId("7")
+    private val item = NumericIds.fromWire("7")
     private val caps = DeviceCapabilities(setOf("mkv"), emptyList(), setOf("aac"), emptySet(), 6, 20_000_000)
     private val playback = PlexPlayback(plex.transport(), plex.address) { "sess-1" }
 

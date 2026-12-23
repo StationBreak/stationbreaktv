@@ -36,7 +36,7 @@ internal fun plexPlanQuery(
     val copy = if (plan.allowCopy) "1" else "0"
     // The first part only, and from the start: the playlist covers the whole runtime and the player seeks.
     return listOf(
-        "path" to "/library/metadata/${item.value}",
+        "path" to "/library/metadata/${item.wire}",
         "mediaIndex" to mediaIndex.toString(),
         "partIndex" to "0",
         "protocol" to "hls",

@@ -69,6 +69,6 @@ internal object PlexSections {
     private fun section(entry: JsonObject): PlexSection? {
         val id = itemId(entry["key"])
         val title = text(entry["title"])?.takeIf(::usableTitle)
-        return id?.let { PlexSection(it, text(entry["type"]), title ?: "Library ${it.value}") }
+        return id?.let { PlexSection(it, text(entry["type"]), title ?: "Library ${it.wire}") }
     }
 }

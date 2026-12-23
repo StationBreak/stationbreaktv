@@ -14,6 +14,7 @@ import tv.stationbreak.core.domain.QuickConnectState
 import tv.stationbreak.core.domain.ServerChoice
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
+import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.SecretAccess
 import tv.stationbreak.core.model.ServerAddress
@@ -60,7 +61,7 @@ class PlexSignInTest {
     private val chosenAddress = ServerAddress(Scheme.Https, "chosen.example.net", 32400)
     private val chosen =
         PlexChosenServer(
-            ServerInfo("Home", ServerId("machine-1"), ServerVersion(1, 41, 3), ServerKind.Plex),
+            ServerInfo("Home", PlexIds.server("machine-1"), ServerVersion(1, 41, 3), ServerKind.Plex),
             chosenAddress,
             AccessToken(serverRaw),
             relayed = false,
@@ -118,7 +119,7 @@ class PlexSignInTest {
 
     private val other =
         PlexChosenServer(
-            ServerInfo("Den", ServerId("machine-2"), ServerVersion(1, 41, 3), ServerKind.Plex),
+            ServerInfo("Den", PlexIds.server("machine-2"), ServerVersion(1, 41, 3), ServerKind.Plex),
             ServerAddress(Scheme.Https, "other.example.net", 32400),
             AccessToken(fake("server-2")),
             relayed = false,
@@ -138,15 +139,17 @@ class PlexSignInTest {
     @Test
     fun severalReachableServersAreOfferedAndTheChosenOneIsSignedInWithItsOwnRecord() =
         runBlocking {
-            val states = linkAnswering(ServerId("machine-2"))
+            val states = linkAnswering(PlexIds.server("machine-2"))
 
             val offered = states.filterIsInstance<QuickConnectState.ChooseServer>().single()
-            val names = listOf(ServerChoice(ServerId("machine-1"), "Home"), ServerChoice(ServerId("machine-2"), "Den"))
+            val home = ServerChoice(PlexIds.server("machine-1"), "Home")
+            val names = listOf(home, ServerChoice(PlexIds.server("machine-2"), "Den"))
             assertEquals(names, offered.servers)
             val session = assertIs<QuickConnectState.SignedIn>(states.last()).session
-            assertEquals(ServerId("machine-2"), session.server.id)
+            assertEquals(PlexIds.server("machine-2"), session.server.id)
             assertEquals(other.accessToken, session.token)
-            assertEquals(setOf(PlexUserTokens.keyFor(ServerId("machine-2"), UserId("4242"))), secrets.values.keys)
+            val denKey = PlexUserTokens.keyFor(PlexIds.server("machine-2"), PlexIds.user("4242"))
+            assertEquals(setOf(denKey), secrets.values.keys)
         }
 
     @Test
@@ -181,7 +184,7 @@ class PlexSignInTest {
 
     @Test
     fun anAnswerWithNoSignInWaitingDoesNothing() {
-        server().chooseServer(ServerId("machine-1"))
+        server().chooseServer(PlexIds.server("machine-1"))
         assertTrue(secrets.values.isEmpty())
     }
 
@@ -251,13 +254,13 @@ class PlexSignInTest {
         }
 
     // The same server, as the account the sign-in is for (4242) and as a second account on it (kids PIN recovery).
-    private val ownKey = PlexUserTokens.keyFor(ServerId("machine-1"), UserId("4242"))
-    private val otherKey = PlexUserTokens.keyFor(ServerId("machine-1"), UserId("777"))
-    private val userId = UserId("4242")
+    private val ownKey = PlexUserTokens.keyFor(PlexIds.server("machine-1"), PlexIds.user("4242"))
+    private val otherKey = PlexUserTokens.keyFor(PlexIds.server("machine-1"), PlexIds.user("777"))
+    private val userId = PlexIds.user("4242")
 
     private fun stored(): StoredSession {
         val token = AccessToken(serverRaw)
-        return StoredSession(userId, token, ServerId("machine-1"), chosenAddress, null, ServerKind.Plex)
+        return StoredSession(userId, token, PlexIds.server("machine-1"), chosenAddress, null, ServerKind.Plex)
     }
 
     private fun withUserToken() {
@@ -287,12 +290,13 @@ class PlexSignInTest {
             tv.reply = { json("{}") }
             val chosen = ServerAddress(Scheme.Https, "chosen.example.net", 32400)
             val token = AccessToken(serverRaw)
-            val stored = StoredSession(UserId("4242"), token, ServerId("machine-1"), chosen, null, ServerKind.Plex)
+            val home = PlexIds.server("machine-1")
+            val stored = StoredSession(PlexIds.user("4242"), token, home, chosen, null, ServerKind.Plex)
 
             val session = assertIs<Session>(assertIs<ServerResult.Success<*>>(server().resume(stored)).value)
 
-            assertEquals(UserId("4242"), session.userId)
-            assertEquals(ServerId("machine-1"), session.server.id)
+            assertEquals(PlexIds.user("4242"), session.userId)
+            assertEquals(PlexIds.server("machine-1"), session.server.id)
             assertEquals(chosen, session.address)
             assertEquals(listOf("/api/v2/user"), tv.log.map { it.url.encodedPath })
         }
@@ -378,7 +382,7 @@ class PlexSignInTest {
             assertEquals(chosen.info, session.server)
             assertEquals(chosenAddress, session.address)
             assertEquals(AccessToken(serverRaw), session.token)
-            assertEquals(UserId("4242"), session.userId)
+            assertEquals(PlexIds.user("4242"), session.userId)
         }
 
     @Test
@@ -393,8 +397,11 @@ class PlexSignInTest {
 
             val resumed = assertIs<Session>(assertIs<ServerResult.Success<*>>(server().resume(stored)).value)
 
-            assertEquals(UserId("4242"), session.userId)
-            assertEquals(UserId("4242"), resumed.userId)
+            assertEquals(PlexIds.user("4242"), session.userId)
+            assertEquals(PlexIds.user("4242"), resumed.userId)
+            // The lineup (`LineupService.ownerOf`) takes an account only when both of its ids are canonical.
+            assertTrue(CanonicalId.parseCanonicalOrNull(session.server.id.value) != null)
+            assertTrue(CanonicalId.parseCanonicalOrNull(session.userId.value) != null)
         }
 
     @Test
@@ -536,7 +543,7 @@ class PlexSignInTest {
             server().revoke(second)
 
             assertEquals(setOf(ownKey), secrets.values.keys)
-            assertEquals(UserId("4242"), first.userId)
+            assertEquals(PlexIds.user("4242"), first.userId)
         }
 
     @Test
@@ -583,6 +590,22 @@ class PlexSignInTest {
         script(pin(userToken))
         return server().quickConnect(tv.address).toList().last()
     }
+
+    @Test
+    fun aSessionStoredWithPlexsOwnIdsIsASignInToRedoAndItsOldRecordIsRemoved() =
+        runBlocking {
+            // A build before #1602 stored the machine identifier and the account number as they are.
+            val rawServer = ServerId("machine-1")
+            val rawUser = UserId("4242")
+            val legacyKey = PlexUserTokens.keyFor(rawServer, rawUser)
+            secrets.values[legacyKey] = userToken
+            val legacy = StoredSession(rawUser, AccessToken(serverRaw), rawServer, chosenAddress, null, ServerKind.Plex)
+
+            assertEquals(ServerResult.Failure(MediaServerError.SessionExpired()), server().resume(legacy))
+
+            assertEquals(emptyMap(), secrets.values)
+            assertEquals(0, tv.log.size)
+        }
 
     @Test
     fun resumeWithNoUserTokenOnRecordIsASignInToRedoAndSendsNothing() =

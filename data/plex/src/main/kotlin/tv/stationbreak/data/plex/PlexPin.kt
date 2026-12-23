@@ -56,7 +56,7 @@ internal object PlexWire {
         try {
             val dto = json.decodeFromString<PlexAccountDto>(text)
             require(dto.id > 0)
-            ServerResult.Success(UserId(dto.id.toString()))
+            ServerResult.Success(PlexIds.user(dto.id.toString()))
         } catch (_: SerializationException) {
             ServerResult.Failure(MediaServerError.ServerError())
         } catch (_: IllegalArgumentException) {

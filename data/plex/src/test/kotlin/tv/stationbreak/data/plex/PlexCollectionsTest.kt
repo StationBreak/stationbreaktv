@@ -12,7 +12,7 @@ import tv.stationbreak.core.model.CollectionMemberKind.Episode
 import tv.stationbreak.core.model.CollectionMemberKind.Movie
 import tv.stationbreak.core.model.CollectionMemberKind.Series
 import tv.stationbreak.core.model.CollectionPage
-import tv.stationbreak.core.model.ItemId
+import tv.stationbreak.data.net.NumericIds
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -139,12 +139,12 @@ class PlexCollectionsTest {
             }
 
             val listed = ok(collections.collections(token, 0, 10, Instant.fromEpochSeconds(1)))
-            val page = ok(collections.members(token, ItemId("138"), 0, 2))
+            val page = ok(collections.members(token, NumericIds.fromWire("138"), 0, 2))
 
             assertEquals(listOf("Demo child"), names(listed))
             assertEquals(1, listed.totalCount)
             // The server's own order is kept (not by title) and the total comes from the paging header's `totalSize`.
-            assertEquals(listOf("9", "4"), page.members.map { it.id.value })
+            assertEquals(listOf("9", "4"), page.members.map { NumericIds.toWire(it.id) })
             assertEquals(5, page.totalCount)
         }
 
@@ -190,9 +190,9 @@ class PlexCollectionsTest {
             val first = ok(collections.collectionIds(token, 0, 2))
             val second = ok(collections.collectionIds(token, 2, 2))
 
-            assertEquals(listOf("21", "30"), first.ids.map { it.value })
+            assertEquals(listOf("21", "30"), first.ids.map { NumericIds.toWire(it) })
             assertEquals(4, first.totalCount)
-            assertEquals(listOf("31", "20"), second.ids.map { it.value })
+            assertEquals(listOf("31", "20"), second.ids.map { NumericIds.toWire(it) })
             assertNull(second.totalCount)
         }
 
@@ -210,7 +210,8 @@ class PlexCollectionsTest {
     fun aBadPageIsTheCallersBug() {
         assertFailsWith<IllegalArgumentException> { runBlocking { collections.collections(token, -1, 5, null) } }
         assertFailsWith<IllegalArgumentException> { runBlocking { collections.collectionIds(token, 0, 0) } }
-        assertFailsWith<IllegalArgumentException> { runBlocking { collections.members(token, ItemId("9"), 0, 201) } }
+        val tooMany = NumericIds.fromWire("9")
+        assertFailsWith<IllegalArgumentException> { runBlocking { collections.members(token, tooMany, 0, 201) } }
     }
 
     @Test
@@ -227,7 +228,7 @@ class PlexCollectionsTest {
                     ).build()
             }
 
-            val page = ok(collections.members(token, ItemId("20"), 0, 5))
+            val page = ok(collections.members(token, NumericIds.fromWire("20"), 0, 5))
 
             assertEquals(9, page.totalCount)
             val kinds = listOf(Movie, Series, Episode, CollectionMemberKind.Other)
@@ -244,9 +245,9 @@ class PlexCollectionsTest {
         runBlocking {
             val movie = """{"ratingKey":"1","type":"movie"}"""
             plex.reply = { json(container(movie, """{"ratingKey":"2","type":"movie"}""")) }
-            assertNull(ok(collections.members(token, ItemId("20"), 5, 5)).totalCount)
+            assertNull(ok(collections.members(token, NumericIds.fromWire("20"), 5, 5)).totalCount)
 
-            val overfull = collections.members(token, ItemId("20"), 5, 1)
+            val overfull = collections.members(token, NumericIds.fromWire("20"), 5, 1)
             assertEquals(ServerResult.Failure(MediaServerError.ServerError()), overfull)
         }
 }

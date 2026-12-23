@@ -44,7 +44,7 @@ internal class PlexPlayback(
         item: ItemId,
         request: PlaybackRequest,
     ): ServerResult<PlaybackInfo> {
-        if (!NUMBER.matches(item.value)) return ServerResult.Failure(MediaServerError.NotFound())
+        if (!NUMBER.matches(item.wire)) return ServerResult.Failure(MediaServerError.NotFound())
         val session = newSession()
         val first = decide(token, item, request, session)
         return finish(chosen(token, item, request, session, first), item, session)

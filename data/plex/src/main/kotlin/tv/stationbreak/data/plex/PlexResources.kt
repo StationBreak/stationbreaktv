@@ -85,7 +85,7 @@ internal object PlexResources {
     ): PlexServer {
         val connections = (device["connections"] as? JsonArray).orEmpty().mapNotNull(::connection).take(MAX_CONNECTIONS)
         val name = text(device["name"])?.takeIf { it.isNotBlank() && it.length <= NAME_MAX && noControl(it) }
-        return PlexServer(ServerId(id), name ?: DEFAULT_NAME, AccessToken(token), connections)
+        return PlexServer(PlexIds.server(id), name ?: DEFAULT_NAME, AccessToken(token), connections)
     }
 
     private fun noControl(name: String) = name.none { it.isISOControl() }

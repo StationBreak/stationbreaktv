@@ -12,6 +12,7 @@ import tv.stationbreak.core.model.ItemLogo
 import tv.stationbreak.core.model.MediaSourceId
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
+import tv.stationbreak.data.net.NumericIds
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -74,7 +75,7 @@ class EmbyNumericIdsTest {
     @Test
     fun aRequestForAnItemUsesTheServersNumber() {
         emby.on("POST", "/emby/Users/user1/PlayedItems/147") { emby.json("{\"Played\":true,\"PlayCount\":1}") }
-        val done = runBlocking { testAdapter().markPlayed(session, EmbyIds.fromWire("147")) }.getOrNull()
+        val done = runBlocking { testAdapter().markPlayed(session, NumericIds.fromWire("147")) }.getOrNull()
         assertEquals(Unit, done)
         assertEquals(1, emby.requests("/emby/Users/user1/PlayedItems/147").size)
     }
@@ -82,10 +83,11 @@ class EmbyNumericIdsTest {
     @Test
     fun theLogoAndTheStreamUrlsUseTheServersNumber() {
         emby.on("GET", "/emby/Items/147/Images/Logo") { image(byteArrayOf(1)) }
-        val bytes = runBlocking { testAdapter().logo(session, ItemLogo(EmbyIds.fromWire("147"), "t"), 100) }.getOrNull()
+        val logo = ItemLogo(NumericIds.fromWire("147"), "t")
+        val bytes = runBlocking { testAdapter().logo(session, logo, 100) }.getOrNull()
         assertEquals(listOf<Byte>(1), bytes!!.toList())
 
-        val urls = EmbyHlsUrls(ServerAddress(Scheme.Https, "emby.example", 8920), EmbyIds.fromWire("147"), null)
+        val urls = EmbyHlsUrls(ServerAddress(Scheme.Https, "emby.example", 8920), NumericIds.fromWire("147"), null)
         val source = MediaSourceId("mediasource_147")
         assertEquals(listOf("emby", "Videos", "147", "stream"), urls.original(source).toHttpUrl().pathSegments)
     }

@@ -12,6 +12,7 @@ import tv.stationbreak.core.model.MediaItem
 import tv.stationbreak.core.model.SeriesInfo
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.cleanStudioName
+import tv.stationbreak.data.net.NumericIds
 import tv.stationbreak.data.net.ProviderIds
 import tv.stationbreak.data.net.ticksToDuration
 import java.time.DateTimeException
@@ -89,7 +90,7 @@ internal fun embyLibrary(view: EmbyItemDto): Library? {
             "musicvideos" -> LibraryKind.MusicVideos
             else -> null
         } ?: return null
-    val id = EmbyIds.fromWire(view.id)
+    val id = NumericIds.fromWire(view.id)
     // Builds before #1559 saved the plain number: a saved choice of it follows to the new ID (#1561).
     val previous = setOfNotNull(ItemId(view.id).takeIf { it != id })
     return Library(id, view.name, kind, previous)
@@ -98,11 +99,11 @@ internal fun embyLibrary(view: EmbyItemDto): Library? {
 /** One item. An id the domain model refuses fails the page, which the caller turns into `NotAMediaServer`. */
 internal fun embyMediaItem(dto: EmbyItemDto): MediaItem =
     MediaItem(
-        id = EmbyIds.fromWire(dto.id),
+        id = NumericIds.fromWire(dto.id),
         name = dto.name,
         kind = ITEM_KINDS[dto.type] ?: ItemKind.Other,
         runtime = dto.runTimeTicks?.let(::ticksToDuration),
-        parentId = dto.parentId?.let(EmbyIds::fromWire),
+        parentId = dto.parentId?.let(NumericIds::fromWire),
         dateCreated = embyCreatedAt(dto.dateCreated),
         premiereDate = embyPremiereDate(dto.premiereDate),
         productionYear = dto.productionYear,
@@ -111,8 +112,8 @@ internal fun embyMediaItem(dto: EmbyItemDto): MediaItem =
         tags = dto.tags.orEmpty(),
         studios = embyStudios(dto.studios),
         providerIds = ProviderIds.of(dto.providerIds),
-        seriesId = dto.seriesId?.let(EmbyIds::fromWire),
-        seasonId = dto.seasonId?.let(EmbyIds::fromWire),
+        seriesId = dto.seriesId?.let(NumericIds::fromWire),
+        seasonId = dto.seasonId?.let(NumericIds::fromWire),
         seriesName = dto.seriesName,
         // Item Information: IndexNumber is the season number on a season and the episode number on an episode.
         // ParentIndexNumber is the season number on an episode.
@@ -123,7 +124,7 @@ internal fun embyMediaItem(dto: EmbyItemDto): MediaItem =
 /** The rating is the server's text, including blank. Genres and tags are empty when the server sends none. */
 internal fun embySeries(dto: EmbyItemDto): SeriesInfo =
     SeriesInfo(
-        id = EmbyIds.fromWire(dto.id),
+        id = NumericIds.fromWire(dto.id),
         name = dto.name,
         officialRating = dto.officialRating,
         genres = dto.genres.orEmpty(),

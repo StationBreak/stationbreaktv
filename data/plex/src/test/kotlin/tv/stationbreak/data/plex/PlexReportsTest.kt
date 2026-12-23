@@ -5,12 +5,12 @@ import kotlinx.coroutines.runBlocking
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
-import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.MediaSourceId
 import tv.stationbreak.core.model.PlaybackReport
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.UserItemState
+import tv.stationbreak.data.net.NumericIds
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,7 +28,7 @@ class PlexReportsTest {
     private val plex = FakePlexTv { json(ITEM_JSON) }
     private val raw = fake("server")
     private val token = AccessToken(raw)
-    private val item = ItemId("7")
+    private val item = NumericIds.fromWire("7")
     private val memo = PlexDurationMemo()
     private val reports = PlexReports(plex.transport(), plex.address, memo)
 

@@ -11,7 +11,6 @@ import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ResolvedServer
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.ServerAddress
-import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.ServerInfo
 import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.ServerVersion
@@ -75,7 +74,7 @@ internal class PlexIdentityProbe(
             return if (id == null || version == null) {
                 ServerResult.Failure(MediaServerError.NotAMediaServer())
             } else {
-                ServerResult.Success(ServerInfo(PRODUCT, ServerId(id), version, ServerKind.Plex))
+                ServerResult.Success(ServerInfo(PRODUCT, PlexIds.server(id), version, ServerKind.Plex))
             }
         }
     }

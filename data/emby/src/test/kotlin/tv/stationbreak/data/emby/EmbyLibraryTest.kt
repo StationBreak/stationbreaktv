@@ -10,6 +10,7 @@ import tv.stationbreak.core.model.ItemKind
 import tv.stationbreak.core.model.Library
 import tv.stationbreak.core.model.LibraryKind
 import tv.stationbreak.core.model.UserId
+import tv.stationbreak.data.net.NumericIds
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -131,8 +132,8 @@ class EmbyLibraryTest {
             emby.json("""{"Items":[{"Id":"3","Name":"Movies"},{"Id":"9","Name":"Other"}],"TotalRecordCount":2}""")
         }
         // The caller's IDs are the canonical ones the adapter handed out; the server is asked with its own numbers.
-        val three = EmbyIds.fromWire("3")
-        val found = runBlocking { testAdapter().existingLibraryIds(session, setOf(three, EmbyIds.fromWire("5"))) }
+        val three = NumericIds.fromWire("3")
+        val found = runBlocking { testAdapter().existingLibraryIds(session, setOf(three, NumericIds.fromWire("5"))) }
         assertEquals(setOf(three), found.getOrNull())
         val sent = emby.requests("/emby/Users/user1/Items").single()
         assertEquals("3,5", sent.url.queryParameter("Ids"))

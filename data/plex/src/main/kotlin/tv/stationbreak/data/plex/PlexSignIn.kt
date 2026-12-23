@@ -191,9 +191,20 @@ internal class PlexSignIn(
      * sign-in to redo; no answer ([PlexTokenCheck.Unknown]) is neither.
      */
     suspend fun resume(stored: StoredSession): ServerResult<Session> =
-        when (val user = tokens.load(stored.serverId, stored.userId)) {
-            SecretStoreResult.Failure -> ServerResult.Failure(MediaServerError.Unknown())
-            is SecretStoreResult.Success -> user.value?.let { check(stored, it) } ?: EXPIRED
+        when {
+            // Stored by a build that kept Plex's own IDs: the lineup rejected it (#1602). Its record is removed and
+            // the viewer signs in again, which stores the IDs in the canonical form.
+            !PlexIds.isCanonical(stored.serverId, stored.userId) -> {
+                tokens.clear(stored.serverId, stored.userId)
+                EXPIRED
+            }
+
+            else -> {
+                when (val user = tokens.load(stored.serverId, stored.userId)) {
+                    SecretStoreResult.Failure -> ServerResult.Failure(MediaServerError.Unknown())
+                    is SecretStoreResult.Success -> user.value?.let { check(stored, it) } ?: EXPIRED
+                }
+            }
         }
 
     private suspend fun check(

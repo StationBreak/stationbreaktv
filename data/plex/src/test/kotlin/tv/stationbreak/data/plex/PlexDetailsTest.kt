@@ -8,9 +8,9 @@ import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
-import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.ItemLogo
 import tv.stationbreak.core.model.MediaSummary
+import tv.stationbreak.data.net.NumericIds
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -35,7 +35,7 @@ class PlexDetailsTest {
     private val raw = fake("server")
     private val token = AccessToken(raw)
     private val details = PlexDetails(plex.transport())
-    private val item = ItemId("7")
+    private val item = NumericIds.fromWire("7")
 
     @AfterTest
     fun close() = plex.close()

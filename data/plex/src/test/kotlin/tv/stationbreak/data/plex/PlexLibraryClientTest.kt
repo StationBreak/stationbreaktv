@@ -5,9 +5,9 @@ import kotlinx.coroutines.runBlocking
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
-import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.Library
 import tv.stationbreak.core.model.LibraryKind
+import tv.stationbreak.data.net.NumericIds
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -31,7 +31,7 @@ class PlexLibraryClientTest {
     @AfterTest
     fun close() = plex.close()
 
-    private fun id(value: String) = ItemId(value)
+    private fun id(value: String) = NumericIds.fromWire(value)
 
     private fun <T> ok(result: ServerResult<T>): T = (result as ServerResult.Success).value
 

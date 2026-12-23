@@ -7,6 +7,7 @@ import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.map
 import tv.stationbreak.core.model.PlaybackReport
 import tv.stationbreak.core.model.Session
+import tv.stationbreak.data.net.NumericIds
 import kotlin.time.Duration
 
 /**
@@ -60,7 +61,7 @@ internal class EmbyReports(
     ): ServerResult<Unit> {
         val body =
             EmbyPlaybackReportDto(
-                itemId = EmbyIds.toWire(report.itemId),
+                itemId = NumericIds.toWire(report.itemId),
                 mediaSourceId = report.sourceId.value,
                 positionTicks = embyTicks(report.position),
                 playSessionId = report.playSessionId?.value,

@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
-package tv.stationbreak.data.emby
+package tv.stationbreak.data.net
 
 import tv.stationbreak.core.model.ItemId
 
 /**
- * Emby's item and library IDs are decimal numbers (`"Id":"147"`). The rules format, the lineup and the cache take only
- * a 32-character hexadecimal [tv.stationbreak.core.model.CanonicalId] and drop everything else (ScheduleInputs), so an
- * Emby library gave no channels. The adapter therefore hands out every item ID in the canonical form and turns it back
- * into the server's own number on each request.
+ * Emby and Plex hand out item, library and account IDs as decimal numbers (`"147"`). The rules format, the lineup and
+ * the cache take only a 32-character hexadecimal [tv.stationbreak.core.model.CanonicalId] and drop everything else
+ * (ScheduleInputs), so such a library gave no channels. An adapter therefore hands out every ID in the canonical form
+ * and turns it back into the server's own number on each request.
  *
  * The form is 16 zeros, then the number as 16 lower-case hexadecimal digits (`"147"` is `...0000000000000093`). It is
  * reversible, the same number always gives the same ID, and it needs no stored table. An ID that is not a plain decimal
@@ -15,7 +15,7 @@ import tv.stationbreak.core.model.ItemId
  * not in this form as it is. A GUID that began with sixteen zeros would be read as a number: that is a chance of one in
  * 2^64 on a server that mixes both kinds, and the lookup would then fail as not found.
  */
-internal object EmbyIds {
+object NumericIds {
     private const val PAD = "0000000000000000"
     private const val HEX_DIGITS = 16
     private const val HEX_RADIX = 16
