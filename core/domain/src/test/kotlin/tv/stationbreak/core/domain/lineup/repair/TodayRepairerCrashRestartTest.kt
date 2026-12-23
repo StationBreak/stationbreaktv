@@ -8,7 +8,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** A crash between recording a change and saving it (spec 26): the next start repairs the lost block again. */
+/**
+ * A crash between recording a change and saving it (spec 26): the next start repairs the lost block again.
+ * The crash is modelled by its state (a recorded change above the TV's saved seq), not by killing a save in flight.
+ */
 internal class TodayRepairerCrashRestartTest : RepairTestBase() {
     @Test
     fun aCrashBetweenRecordingAndSaving_thenARestart_repairsTheLostBlockWithANewRepairer() {
