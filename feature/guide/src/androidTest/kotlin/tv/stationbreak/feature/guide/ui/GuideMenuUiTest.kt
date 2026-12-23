@@ -380,11 +380,20 @@ class GuideMenuUiTest {
         showReady()
         press(Key.Menu)
         awaitOnChannels()
-        // With a grid the sheet has the About row (#803) above Channels, and Up stops there.
+        // With a grid and the focus on a programme the sheet has the About row (#803) and the Title row (#991) above
+        // Channels, in that order; Up steps through them and stops at About.
+        val about = compose.onNodeWithTag(GuideTags.ABOUT_BUTTON)
+        val title = compose.onNodeWithTag(GuideTags.TITLE_BUTTON)
         press(Key.DirectionUp)
-        compose.onNodeWithTag(GuideTags.ABOUT_BUTTON).assertIsSelected()
+        title.assertIsSelected()
+        channels().assertIsNotSelected()
         press(Key.DirectionUp)
-        compose.onNodeWithTag(GuideTags.ABOUT_BUTTON).assertIsSelected()
+        about.assertIsSelected()
+        title.assertIsNotSelected()
+        press(Key.DirectionUp)
+        about.assertIsSelected()
+        press(Key.DirectionDown)
+        title.assertIsSelected()
         press(Key.DirectionDown)
         channels().assertIsSelected()
         press(Key.DirectionDown)
