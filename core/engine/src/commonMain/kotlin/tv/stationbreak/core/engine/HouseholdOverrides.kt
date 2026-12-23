@@ -36,29 +36,16 @@ object HouseholdOverrides {
         var changed = false
         val items = ArrayList<RuleItem>(snapshot.items.size)
         for (entry in snapshot.items) {
-            val seriesId = entry.item.seriesId
-            val own = overrides[entry.item.id]
-            val inherited = if (seriesId == null) null else overrides[seriesId]
-            if (own == null && inherited == null) {
-                items.add(entry)
-                continue
-            }
-            val series = if (seriesId == null) null else snapshot.series[seriesId]
-            if (own == TitleOverride.Hide || inherited == TitleOverride.Hide) {
-                changed = true
-                continue
-            }
-            val placement = placementOf(entry, series, own, inherited)
-            if (placement == entry.placement) {
-                items.add(entry)
-            } else {
-                changed = true
-                items.add(entry.copy(placement = placement))
-            }
+            val overlaid = overlay(entry, snapshot, overrides)
+            if (overlaid !== entry) changed = true
+            if (overlaid != null) items.add(overlaid)
         }
         val hiddenSeries = snapshot.series.keys.filter { overrides[it] == TitleOverride.Hide }
-        if (!changed && hiddenSeries.isEmpty()) return snapshot
-        return snapshot.copy(items = items, series = snapshot.series - hiddenSeries.toSet())
+        return if (changed || hiddenSeries.isNotEmpty()) {
+            snapshot.copy(items = items, series = snapshot.series - hiddenSeries.toSet())
+        } else {
+            snapshot
+        }
     }
 
     /** [items] without those a hide in [overrides] removes (the item's own, or its series'). */
@@ -86,6 +73,32 @@ object HouseholdOverrides {
         placement: HouseholdPlacement,
         markedExplicit: Boolean = false,
     ): Boolean = !placement.young || !(markedExplicit || RatingTier.hardLimited(entry, series))
+
+    // [entry] itself when the overrides leave it as it is, null when a hide removes it, else a copy with its placement.
+    private fun overlay(
+        entry: RuleItem,
+        snapshot: RuleSnapshot,
+        overrides: Map<CanonicalId, TitleOverride>,
+    ): RuleItem? {
+        val seriesId = entry.item.seriesId
+        val own = overrides[entry.item.id]
+        val inherited = if (seriesId == null) null else overrides[seriesId]
+        return when {
+            own == null && inherited == null -> {
+                entry
+            }
+
+            own == TitleOverride.Hide || inherited == TitleOverride.Hide -> {
+                null
+            }
+
+            else -> {
+                val series = if (seriesId == null) null else snapshot.series[seriesId]
+                val placement = placementOf(entry, series, own, inherited)
+                if (placement == entry.placement) entry else entry.copy(placement = placement)
+            }
+        }
+    }
 
     private fun placementOf(
         entry: RuleItem,

@@ -166,16 +166,6 @@ enum class RatingTier {
             series: RuleSeries?,
         ): RatingTier = entry.placement?.tier() ?: natural(entry, series)
 
-        /** The tier a [HouseholdPlacement] puts a title in: Tots is [Kids], Kids is [Family], and so on. */
-        private fun HouseholdPlacement.tier(): RatingTier =
-            when (this) {
-                HouseholdPlacement.Tots -> Kids
-                HouseholdPlacement.Kids -> Family
-                HouseholdPlacement.Teens -> Teen
-                HouseholdPlacement.Adults -> Adult
-                HouseholdPlacement.Explicit -> Explicit
-            }
-
         /**
          * The tier the engine puts [entry] in on its own, whatever the household did ([RuleItem.placement] is not
          * read). The rating is [decisiveLevel]; tags and genres are the entry's and its known series'. Up only
@@ -293,3 +283,13 @@ enum class RatingTier {
         }
     }
 }
+
+/** The tier a [HouseholdPlacement] puts a title in: Tots is [Kids], Kids is [Family], and so on. */
+private fun HouseholdPlacement.tier(): RatingTier =
+    when (this) {
+        HouseholdPlacement.Tots -> RatingTier.Kids
+        HouseholdPlacement.Kids -> RatingTier.Family
+        HouseholdPlacement.Teens -> RatingTier.Teen
+        HouseholdPlacement.Adults -> RatingTier.Adult
+        HouseholdPlacement.Explicit -> RatingTier.Explicit
+    }

@@ -190,15 +190,22 @@ object PoolEvaluator {
                 }
 
                 PoolPolicy.ExplicitOnly -> {
-                    when {
-                        KidHold.admits(entry, series) -> madeForKidsOut++
-
-                        // A title the household put on a young band (#991) is not on After Hours.
-                        entry.placement?.young == true -> heldOut++
-
-                        else -> admit(entry, series)
-                    }
+                    applyExplicitOnly(entry, series)
                 }
+            }
+        }
+
+        private fun applyExplicitOnly(
+            entry: RuleItem,
+            series: RuleSeries?,
+        ) {
+            when {
+                KidHold.admits(entry, series) -> madeForKidsOut++
+
+                // A title the household put on a young band (#991) is not on After Hours.
+                entry.placement?.young == true -> heldOut++
+
+                else -> admit(entry, series)
             }
         }
 
