@@ -280,6 +280,7 @@ internal class ChannelsViewModel
             }
             next = builderWhenKnown(next)
             next = aboutRead(old, next)
+            next = choiceWithinList(next)
             val ids = next.rows.map { it.id }
             val pending = next.pendingFocus
             next =
@@ -290,6 +291,14 @@ internal class ChannelsViewModel
                 }
             model = next.copy(focus = mended(next, old.rows.map { it.id }, ids))
             if (visible) shown.value = uiOf(model)
+        }
+
+        // The choices of an open panel can shrink under it (its row goes, or its rules change): the highlight stays on
+        // the last one that is left.
+        private fun choiceWithinList(m: ChannelsModel): ChannelsModel {
+            if (m.panel == null && !m.confirmingReset && m.about == null) return m
+            val last = choicesOf(uiOf(m)).lastIndex.coerceAtLeast(0)
+            return if (m.choice > last) m.copy(choice = last) else m
         }
 
         // The sheet's rules are read when it opens and again when its channel (or why it has nothing to air) changes.
