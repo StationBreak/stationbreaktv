@@ -8,6 +8,7 @@ import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import tv.stationbreak.core.model.MediaSourceId
 import tv.stationbreak.core.model.PlaybackRequest
 import tv.stationbreak.core.model.UserId
 import kotlin.test.Test
@@ -157,6 +158,15 @@ class DeviceProfilesTest {
         assertNull(none["SubtitleStreamIndex"])
         assertEquals("2", chosen.text("AudioStreamIndex"))
         assertEquals("5", chosen.text("SubtitleStreamIndex"))
+    }
+
+    @Test
+    fun aTrackIndexTravelsWithTheSourceItBelongsTo() {
+        val chosen = body(requestFor(audioIndex = 2).copy(sourceId = MediaSourceId("src1")))
+
+        assertEquals("src1", chosen.text("MediaSourceId"))
+        assertEquals("2", chosen.text("AudioStreamIndex"))
+        assertNull(body()["MediaSourceId"])
     }
 
     @Test

@@ -68,7 +68,8 @@ data class MediaSource(
 /**
  * How a player wants to start: the device [capabilities], where to [start], and which tracks. A null [audioIndex] or
  * [subtitleIndex] lets the server apply the user's preferences; [SUBTITLES_OFF] turns subtitles off. [forceTranscode]
- * asks for a transcode even where the file could be played as stored.
+ * asks for a transcode even where the file could be played as stored. [sourceId] names the version the track indices
+ * belong to; a server that scopes them by version (Jellyfin does) ignores them without it.
  */
 data class PlaybackRequest(
     val capabilities: DeviceCapabilities,
@@ -76,6 +77,7 @@ data class PlaybackRequest(
     val audioIndex: Int?,
     val subtitleIndex: Int?,
     val forceTranscode: Boolean,
+    val sourceId: MediaSourceId? = null,
 ) {
     init {
         require(!start.isNegative()) { "start must not be negative" }
