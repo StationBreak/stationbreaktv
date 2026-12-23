@@ -167,10 +167,16 @@ internal sealed interface ChannelsFocus {
 }
 
 /** A panel, the reset question or the properties sheet is open over the list: the keys are theirs. */
-internal val ChannelsUi.dialogOpen: Boolean get() = panel != null || confirmingReset || about != null
+internal val ChannelsUi.dialogOpen: Boolean get() = dialogShown(panel, confirmingReset, about)
 
 /** The same question on the model, for code that has no [ChannelsUi] yet. */
-internal val ChannelsModel.dialogOpen: Boolean get() = panel != null || confirmingReset || about != null
+internal val ChannelsModel.dialogOpen: Boolean get() = dialogShown(panel, confirmingReset, about)
+
+private fun dialogShown(
+    panel: ChannelsPanel?,
+    confirmingReset: Boolean,
+    about: ChannelId?,
+): Boolean = panel != null || confirmingReset || about != null
 
 /** What the channel screen draws. */
 internal data class ChannelsUi(
