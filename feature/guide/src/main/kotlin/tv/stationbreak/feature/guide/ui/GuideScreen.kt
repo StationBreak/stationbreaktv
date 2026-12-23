@@ -166,7 +166,7 @@ internal class GuideGeometry(
  * on it, and is null until then. While [settings] is open its sheet is drawn over the guide with [settingsValues] and
  * [syncNow].
  */
-@Suppress("LongParameterList", "LongMethod") // The guide's flows, the sheet, the channel, the hole.
+@Suppress("LongParameterList", "LongMethod") // The guide's flows, the overlay, the channel and the picture's hole.
 @Composable
 internal fun GuideScreen(
     snapshot: StateFlow<GuideSnapshot>,

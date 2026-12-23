@@ -202,7 +202,8 @@ internal class Flipper(
         earlyRead?.cancel()
         val presses = early.take()
         // Each press the viewer waited out is a commit that the next one absorbed.
-        earlyLogged = writeLines(presses, presses.size - 1, "superseded")
+        // Appended: an earlier hand-off's logged presses may still wait in [queued].
+        earlyLogged += writeLines(presses, presses.size - 1, "superseded")
         earlyTail = presses.last()
         queued += presses
         if (reading?.isActive != true) reading = scope.launch { readThenStep(fromEarly = true) }
