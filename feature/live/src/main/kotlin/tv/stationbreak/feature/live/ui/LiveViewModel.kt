@@ -45,6 +45,7 @@ import tv.stationbreak.core.playback.VideoPlayer
 import tv.stationbreak.core.playback.VideoPlayerFactory
 import tv.stationbreak.core.playback.WarmConfig
 import tv.stationbreak.core.playback.WarmSwitches
+import tv.stationbreak.core.ui.chip.TitleChipPort
 import tv.stationbreak.feature.live.DisplayOutput
 import tv.stationbreak.feature.live.Kept
 import tv.stationbreak.feature.live.LiveChannel
@@ -170,6 +171,8 @@ internal class LiveViewModel
         private val firstLineup: FirstLineup,
         // Kids Mode or the hours (#789): the schedule and lineup already hide what it hides; live follows it.
         private val kidsLock: KidsLockView,
+        // The hide and age-gate chip (#991): what Select over the program info opens. A test leaves it off.
+        val chip: TitleChipPort = TitleChipPort.None,
     ) : ViewModel() {
         private val shown = MutableStateFlow<LiveState>(LiveState.Starting)
         val state: StateFlow<LiveState> = shown.asStateFlow()

@@ -14,9 +14,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -42,6 +44,9 @@ import kotlinx.coroutines.launch
 import tv.stationbreak.core.domain.lineup.GuideOpening
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.ui.ChannelChangeStyle
+import tv.stationbreak.core.ui.chip.ChipSubject
+import tv.stationbreak.core.ui.chip.TitleChipPort
+import tv.stationbreak.core.ui.chip.TitleChipSheet
 import tv.stationbreak.core.ui.rememberChannelChangeStore
 import tv.stationbreak.core.ui.stepOverview
 import tv.stationbreak.feature.live.LiveCommand
@@ -62,6 +67,13 @@ typealias GuideSlot = @Composable (
     pictureHole: DpRect,
     onTune: (ChannelId) -> Unit,
 ) -> Unit
+
+/**
+ * StationBreak Pro as live TV draws it over the picture, when a Pro row of the chip (#991) is chosen: the purchase
+ * screen, or Support StationBreak in a build that does not sell it. [onDone] is called once, when the viewer leaves
+ * it. A slot, as [GuideSlot] is, because a feature never depends on another.
+ */
+typealias ProSlot = @Composable (onDone: () -> Unit) -> Unit
 
 /**
  * The live channel screen (spec 14, F1.3). It owns the player for each STARTED period of its lifecycle, not the
@@ -85,9 +97,10 @@ fun LiveDestination(
     onSignedOut: () -> Unit,
     guide: GuideSlot,
     onStandByOver: () -> Unit,
+    pro: ProSlot,
 ) {
     val viewModel: LiveViewModel = hiltViewModel()
-    LiveRoot(viewModel, onSignedOut, guide = guide, onStandByOver = onStandByOver)
+    LiveRoot(viewModel, onSignedOut, guide = guide, onStandByOver = onStandByOver, pro = pro)
 }
 
 /** [LiveDestination] without Hilt, so a test can bring its own ViewModel and tuner. */
@@ -100,6 +113,7 @@ internal fun LiveRoot(
     guide: GuideSlot = { _, _, _ -> },
     onStandByOver: () -> Unit = {},
     tuners: TunerFactory? = null,
+    pro: ProSlot = { onDone -> LaunchedEffect(Unit) { onDone() } },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val info by viewModel.info.collectAsStateWithLifecycle()
@@ -153,6 +167,8 @@ internal fun LiveRoot(
         nowMs = viewModel::nowMs,
         pictureLabel = pictureLabel,
         changeStyle = changeStyle,
+        chip = viewModel.chip,
+        pro = pro,
     ) { VideoFrame(surface, aspect, viewModel.cues, captionsHidden = guideOpen) }
 }
 
@@ -180,6 +196,8 @@ internal fun LiveKeysRoot(
     nowMs: () -> Long = System::currentTimeMillis,
     pictureLabel: PictureLabel? = null,
     changeStyle: ChannelChangeStyle,
+    chip: TitleChipPort = TitleChipPort.None,
+    pro: ProSlot = { onDone -> LaunchedEffect(Unit) { onDone() } },
     video: @Composable () -> Unit,
 ) {
     val command by rememberUpdatedState(onCommand)
@@ -205,15 +223,30 @@ internal fun LiveKeysRoot(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val composed = overlayUpOf(state, info, guideOpen, transport)
+    // The chip (#991) of the program the info overlay was describing when Select opened it, and the Pro screen its Pro
+    // rows lead to. The sheet and that screen have the keys while they show; the info overlay stays under the sheet.
+    var chipOf by remember { mutableStateOf<ChipSubject?>(null) }
+    var chipPro by remember { mutableStateOf(false) }
+    val chipShown = chipOf != null || chipPro
+    // The program is no longer the one on screen once the overlay is gone (it timed out, or a flip closed it).
+    LaunchedEffect(info == null) { if (info == null) chipOf = null }
     // The actions banner's buttons or the guide held the focus; when they go the root takes it back, or no key would
     // arrive.
-    LaunchedEffect(focus, composed.actions, guideOpen) { if (!composed.actions && !guideOpen) focus.requestFocus() }
+    LaunchedEffect(focus, composed.actions, guideOpen, chipShown) {
+        if (!composed.actions && !guideOpen && !chipShown) focus.requestFocus()
+    }
     Box(
         Modifier
             .fillMaxSize()
             .focusRequester(focus)
             .onPreviewKeyEvent { event ->
+                // The chip's sheet, or the Pro screen under it, has every key while it shows.
+                if (chipShown) return@onPreviewKeyEvent false
                 val up = upNow?.invoke() ?: composed
+                if (opensChip(event.key, event.type, event.nativeKeyEvent.repeatCount, up)) {
+                    info?.chipSubject()?.let { chipOf = it }
+                    return@onPreviewKeyEvent true
+                }
                 val step = { forward: Boolean ->
                     scope.launch { overview.stepOverview(forward, density) }
                     Unit
@@ -235,7 +268,27 @@ internal fun LiveKeysRoot(
             }.focusable(),
     ) {
         val shown: (@Composable (DpRect) -> Unit)? = if (guideOpen) ({ hole -> guide(hole, tune) }) else null
-        LiveScreen(state, info, onCommand, shown, transport, nowMs, pictureLabel, overview, changeStyle, video)
+        LiveScreen(state, info, onCommand, shown, transport, nowMs, pictureLabel, overview, changeStyle, chip, video)
+        chipOf?.let { subject ->
+            TitleChipSheet(
+                chip,
+                subject,
+                onDone = {
+                    chipOf = null
+                    focus.requestFocus()
+                },
+                onSeePro = {
+                    chipOf = null
+                    chipPro = true
+                },
+            )
+        }
+        if (chipPro) {
+            pro {
+                chipPro = false
+                focus.requestFocus()
+            }
+        }
     }
 }
 
