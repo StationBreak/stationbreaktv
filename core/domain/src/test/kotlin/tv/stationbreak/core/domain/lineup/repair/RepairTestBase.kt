@@ -2,6 +2,7 @@
 package tv.stationbreak.core.domain.lineup.repair
 
 import kotlinx.coroutines.runBlocking
+import tv.stationbreak.core.domain.LibraryRepository
 import tv.stationbreak.core.domain.ServerSettings
 import tv.stationbreak.core.domain.lineup.ACCOUNT
 import tv.stationbreak.core.domain.lineup.ADDED_MS
@@ -10,6 +11,8 @@ import tv.stationbreak.core.domain.lineup.BuiltInScheduleSource
 import tv.stationbreak.core.domain.lineup.ChannelDay
 import tv.stationbreak.core.domain.lineup.CountingLibrary
 import tv.stationbreak.core.domain.lineup.DayBuild
+import tv.stationbreak.core.domain.lineup.HouseholdOverlay
+import tv.stationbreak.core.domain.lineup.InMemoryHouseholdOverrideStore
 import tv.stationbreak.core.domain.lineup.LIBRARY_ID
 import tv.stationbreak.core.domain.lineup.LineupCodec
 import tv.stationbreak.core.domain.lineup.LineupEvent
@@ -90,7 +93,8 @@ internal open class RepairTestBase {
      * One TV: its library, its lineup store, a service, a source over the [chosen] libraries and a repairer. With
      * [disk] its days are kept on disk too; [sharedLibrary] is another TV's library (the same account's). With
      * [settings] the source reads the app's provider over them, and the repairer their stored seq, instead of the
-     * rig's own fields ([chosen], [applied], [playable], [resetSeq], [storedSeq]).
+     * rig's own fields ([chosen], [applied], [playable], [resetSeq], [storedSeq]). With [overrides] everything
+     * reads the library through that household's list ([HouseholdOverlay]), as the app does.
      */
     @Suppress("LongParameterList") // A TV's setup, one for one; all but the first three defaulted.
     protected inner class Rig(
@@ -100,11 +104,19 @@ internal open class RepairTestBase {
         repairs: TodayRepairs = TodayRepairs.NONE,
         successors: Successors = Successors.None,
         private val restart: Rig? = null,
-        disk: MemoryDayStore? = null,
+        private val disk: MemoryDayStore? = restart?.disk,
         sharedLibrary: CountingLibrary? = null,
         settings: ServerSettings? = null,
+        overrides: InMemoryHouseholdOverrideStore? = null,
     ) {
         val library: CountingLibrary = restart?.library ?: sharedLibrary ?: CountingLibrary()
+
+        /** The household's list; one of its own, that nothing reads, unless given. */
+        val household = overrides ?: restart?.overlaid ?: InMemoryHouseholdOverrideStore()
+        private val overlaid: InMemoryHouseholdOverrideStore? = overrides ?: restart?.overlaid
+
+        /** The library as the household sees it. */
+        val seen: LibraryRepository = overlaid?.let { HouseholdOverlay(library, it) } ?: library
 
         /**
          * The seq saved with this TV's selection, as Part 4 keeps it: a seeded record counts as saved, and [change]
@@ -145,12 +157,12 @@ internal open class RepairTestBase {
                 override fun now(): Instant = NOON
             }
         val events: MutableList<LineupEvent> = Collections.synchronizedList(mutableListOf())
-        val service = LineupService(store, library, clock, { 0 }, { events += it }, LineupSeams(TestCatalog))
+        val service = LineupService(store, seen, clock, { 0 }, { events += it }, LineupSeams(TestCatalog))
         val builds: MutableList<DayBuild> = Collections.synchronizedList(mutableListOf())
         val source =
             BuiltInScheduleSource(
                 service,
-                library,
+                seen,
                 built = { builds += it },
                 persisted = disk?.let { PersistedDays(it, "1:100", {}) },
             ) {
@@ -166,7 +178,7 @@ internal open class RepairTestBase {
 
         // With [settings], the repairer's stored seq is theirs too (as in the app), not [storedSeq].
         val repairer =
-            TodayRepairer(service, source, library, successors) {
+            TodayRepairer(service, source, seen, successors, household::load) {
                 val given = settings
                 if (given != null) given.loadSelectionSeq() else storedSeq()
             }
@@ -384,6 +396,7 @@ internal open class RepairTestBase {
         successors: Successors = Successors.None,
         offset: Long = 0,
         extra: List<KeptBlock> = emptyList(),
+        overrides: InMemoryHouseholdOverrideStore? = null,
     ): Rig {
         val settings = laughsRules.toSchedulerSettings()
         val n = Epochs.epochNumber(settings, atMs)
@@ -409,7 +422,8 @@ internal open class RepairTestBase {
                 blocks + KeptBlock(last, end, KeptContent.Slate),
                 null,
             )
-        val rig = Rig(lineupOf(laughs), lostItems, setOf(libA), TodayRepairs(selection = listOf(repair)), successors)
+        val repairs = TodayRepairs(selection = listOf(repair))
+        val rig = Rig(lineupOf(laughs), lostItems, setOf(libA), repairs, successors, overrides = overrides)
         rig.gone(lost.item.id)
         return rig
     }

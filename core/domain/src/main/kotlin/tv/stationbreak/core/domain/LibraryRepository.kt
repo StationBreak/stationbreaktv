@@ -280,6 +280,15 @@ interface LibraryRepository : AccountCache {
     ): List<ScheduleItem>
 
     /**
+     * [items], which a day built earlier already holds, without those the household has hidden since (#1611): all of
+     * them here, as the saved library knows no household. A fill or a stand-in picks only from what is left.
+     */
+    suspend fun visibleItems(
+        account: LibraryAccount,
+        items: List<ScheduleItem>,
+    ): List<ScheduleItem> = items
+
+    /**
      * The current names of [account]'s collections that are not deleted (spec 12), by ID. A [RuleSnapshot] holds no
      * names, so this is where a collection hint is matched. Each ID is normalised with `CanonicalId.parseOrNull`, and
      * only text that is not an ID at all is left out (the first name wins if two spellings give one ID). This is

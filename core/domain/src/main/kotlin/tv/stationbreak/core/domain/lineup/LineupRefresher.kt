@@ -84,6 +84,10 @@ import kotlin.time.Instant
  * active one. One that throws is reported ([LineupEvent.AfterSyncFailed]) and
  * changes nothing else.
  *
+ * A change of the household's list ([householdChanges]: a hide, a move or an explicit mark, #1611) refreshes if the
+ * lineup is behind and then runs [afterSync] too, so what the parent took out leaves the rest of today now and not at
+ * the next day. It is held to a run's end while a sync writes, by the start check's rule.
+ *
  * Refreshes run one at a time: one collector handles every trigger in turn. A refresh that throws never stops later
  * ones or reaches the app scope. A trigger source that itself fails is reported the same way and listened to again
  * after a wait that starts at one second and doubles up to five minutes. Nothing runs while nobody is signed in or no
@@ -111,7 +115,8 @@ class LineupRefresher(
     // The account whose choice the libraries are, or null when not known (an older build's record): see
     // [SavedSelection.owner]. A selection owned by another account than the one refreshed is not refreshed from (#305).
     private val selectionOwner: suspend () -> LibraryAccount? = { null },
-    // The accounts whose household list was changed (#991): the day build keys on it, so the lineup is behind then.
+    // The accounts whose household list was changed (#991): the day build keys on it, so the lineup is behind then, and
+    // what the change took out is still in today's schedule until [afterSync] has run.
     private val householdChanges: Flow<LibraryAccount> = emptyFlow(),
     private val report: (LineupEvent) -> Unit,
 ) {
@@ -192,8 +197,9 @@ class LineupRefresher(
                 .map { Trigger.SyncEnded }
         // A household change reached its boundary (said by the background roll): the lineup is behind then.
         val replans = service.replanRequests.filter { it == account }.map { Trigger.Replan }
-        // A hide or a move of this household (#991) moved the generation the days are keyed on: behind, as a replan is.
-        val household = householdChanges.filter { it == account }.map { Trigger.Replan }
+        // A hide or a move of this household (#991) moved the generation the days are keyed on: behind, as a replan
+        // is, and what it took out is still in today's days, so the check after it is owed.
+        val household = householdChanges.filter { it == account }.map { Trigger.Household }
         // The selection's seq as this follow began counts as seen: only a later, different value is a change.
         val owed = Owed(selectionChanges.value)
         // A state: listened to again after a failure, it gives its newest value, so no change is lost (D14).
@@ -226,7 +232,8 @@ class LineupRefresher(
      * What one followed account owes: the check after the start check, and after a selection change. A resubscription
      * asks the start check again; the check after it is owed once for this account. When the first start meets a sync
      * writing, it stays owed: the next trigger that finds no sync writing (a run's end, or the Start a resubscription
-     * sends after a run ended unseen) makes it, and clears it. A selection change owes it by the same rule.
+     * sends after a run ended unseen) makes it, and clears it. A selection change and a household change owe it by the
+     * same rule.
      *
      * A selection change is judged by the seq now, not by the value its trigger came with (D14): the first trigger
      * that finds a seq other than [lastSeen] handles every change up to it, and the triggers queued behind it find the
@@ -248,6 +255,7 @@ class LineupRefresher(
                 lastSeen = now
                 check = true
             }
+            if (trigger == Trigger.Household) check = true
             if ((trigger == Trigger.Start || trigger == Trigger.StartCurrent) && !startChecked) {
                 startChecked = true
                 check = true
@@ -363,7 +371,9 @@ class LineupRefresher(
         pass: Instant?,
     ): Boolean =
         when (trigger) {
-            Trigger.Start, Trigger.StartCurrent, Trigger.Success, Trigger.Replan, Trigger.Selection -> {
+            Trigger.Start, Trigger.StartCurrent, Trigger.Success, Trigger.Replan, Trigger.Household,
+            Trigger.Selection,
+            -> {
                 behind(account, held, chosen)
             }
 
@@ -440,6 +450,9 @@ class LineupRefresher(
         data object SyncEnded : Trigger
 
         data object Replan : Trigger
+
+        /** The household's list changed (#1611): refresh if behind, then the check (held while a run writes). */
+        data object Household : Trigger
 
         /** The selection's seq changed: refresh if behind, then the check after it (held while a run writes). */
         data object Selection : Trigger

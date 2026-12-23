@@ -6,6 +6,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import tv.stationbreak.core.domain.LibraryAccount
+import tv.stationbreak.core.domain.LibraryRepository
 import tv.stationbreak.core.domain.lineup.repair.ChannelRepair
 import tv.stationbreak.core.domain.lineup.repair.Composed
 import tv.stationbreak.core.engine.GroupCollections
@@ -1846,6 +1848,18 @@ internal class Admitted(
         val item = pool(channel).firstOrNull { it.id == candidate }
         return item != null && day.settings.isAirable(item.runtimeMs, item.kind)
     }
+}
+
+/**
+ * This day's day pool ([ChannelDay.dayPool]) without what the household has hidden since the day was built
+ * ([LibraryRepository.visibleItems]): what a fill or a stand-in may pick from. The pool itself stays as built.
+ */
+internal suspend fun ChannelDay.visiblePool(
+    library: LibraryRepository,
+    account: LibraryAccount,
+): List<ScheduleItem> {
+    val pool = dayPool { ids, cutoffMs -> library.scheduleItemsOf(account, ids, cutoffMs) }
+    return library.visibleItems(account, pool)
 }
 
 /** No title has a weight: a day that is not curated. */

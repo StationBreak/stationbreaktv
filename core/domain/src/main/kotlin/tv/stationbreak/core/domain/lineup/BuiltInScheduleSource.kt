@@ -36,7 +36,6 @@ import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.RuleSnapshot
 import tv.stationbreak.core.model.schedule.ScheduleBlock
 import tv.stationbreak.core.model.schedule.ScheduleContent
-import tv.stationbreak.core.model.schedule.ScheduleItem
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Instant
@@ -587,7 +586,7 @@ class BuiltInScheduleSource(
         block: AiringBlock,
         exclude: Set<CanonicalId>,
     ): List<AiringBlock> {
-        val pool = dayPoolOf(account, day)
+        val pool = day.visiblePool(library, account)
         val ids = pool.mapTo(HashSet()) { it.id }
         // A pool item with no current row is gone from the library: never a stand-in (a liveness read, not names).
         val live = if (ids.isEmpty()) emptySet() else library.currentIds(account, ids)
@@ -636,12 +635,6 @@ class BuiltInScheduleSource(
         fun itemId(): CanonicalId? = (block.content as? ScheduleContent.Program)?.itemId
     }
 
-    /** [day]'s day pool ([ChannelDay.dayPool]): on a repaired day the tail pool, read by id on first use only. */
-    private suspend fun dayPoolOf(
-        account: LibraryAccount,
-        day: ChannelDay,
-    ): List<ScheduleItem> = day.dayPool { ids, cutoffMs -> library.scheduleItemsOf(account, ids, cutoffMs) }
-
     /**
      * The airings of each group of [groups], named with one `programInfo` read over every item. A block whose item has
      * no current row is gone: it is replaced by [GapFill] programmes from its day's pool ([ChannelDay.dayPool]), and
@@ -663,7 +656,7 @@ class BuiltInScheduleSource(
             val day = laid.day
             val startMs = laid.block.startMs
             if (startMs in day.fixRemainders) continue
-            val pool = dayPoolOf(account, day)
+            val pool = day.visiblePool(library, account)
             val liveIds = live.getOrPut(day) { library.currentIds(account, pool.mapTo(HashSet()) { it.id }) }
             val goneId = (laid.block.content as ScheduleContent.Program).itemId
             val fixPieces =

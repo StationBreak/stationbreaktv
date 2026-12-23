@@ -3,9 +3,11 @@ package tv.stationbreak.core.domain.lineup.repair
 
 import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.domain.LibraryRepository
+import tv.stationbreak.core.domain.lineup.Admitted
 import tv.stationbreak.core.domain.lineup.ChannelDay
 import tv.stationbreak.core.domain.lineup.GapFill
 import tv.stationbreak.core.domain.lineup.fillExclusions
+import tv.stationbreak.core.domain.lineup.visiblePool
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.scheduler.Epochs
@@ -15,11 +17,13 @@ import tv.stationbreak.core.scheduler.Epochs
  * (`currentIds`, asked only for ids not asked before), each day's day pool (`ChannelDay.dayPool`: on a repaired
  * day the tail pool, read by id), and items by id at a day's cut-off ([itemsAt], `scheduleItemsOf`: what a spread
  * day's past airings name that neither pool holds). And the one gap fill, [GapFill.pick] with [fillExclusions], as
- * the schedule source names a gone block: the same inputs give the same pieces.
+ * the schedule source names a gone block: the same inputs give the same pieces. A fill never picks what the household
+ * took out of today ([removal], #1611).
  */
 internal class Fills(
     private val library: LibraryRepository,
     private val account: LibraryAccount,
+    val removal: Removal = Removal.NONE,
 ) {
     private val known = HashMap<CanonicalId, Boolean>()
 
@@ -75,15 +79,35 @@ internal class Fills(
         return library.scheduleItemsOf(account, ids, Epochs.cutoff(day.settings, day.n))
     }
 
-    /** [day]'s day pool: its build's pool, or on a repaired day its tail pool, read by id once. */
-    suspend fun dayPool(day: ChannelDay): List<ScheduleItem> =
-        pools[day] ?: day.dayPool { ids, cutoffMs -> library.scheduleItemsOf(account, ids, cutoffMs) }.also {
-            pools[day] = it
-        }
+    /**
+     * [day]'s day pool: its build's pool, or on a repaired day its tail pool, read by id once; without what the
+     * household has hidden since, as the schedule source reads it.
+     */
+    suspend fun dayPool(day: ChannelDay): List<ScheduleItem> {
+        pools[day]?.let { return it }
+        return day.visiblePool(library, account).also { pools[day] = it }
+    }
+
+    /**
+     * The repair fill pool of [day] (ADR-0025): its day pool, and on a repaired day also what the channel admits now
+     * ([admitted], null when that is not known).
+     */
+    suspend fun repairPool(
+        day: ChannelDay,
+        admitted: Admitted?,
+    ): List<ScheduleItem> {
+        val dayPool = dayPool(day)
+        if (day.record?.repair == null || admitted == null) return dayPool
+        val out = LinkedHashMap<CanonicalId, ScheduleItem>()
+        for (item in dayPool) out[item.id] = item
+        for (item in admitted.pool(day.channel.id)) out.putIfAbsent(item.id, item)
+        return out.values.toList()
+    }
 
     /**
      * The gap fill of `[startMs, endMs)` of [day] for the gone item [gone] from [pool]: never [gone], an item with no
-     * current row, or one of [fixPieces] (the fix being filled around); each piece airs from its start (media 0).
+     * current row, one the household took out, or one of [fixPieces] (the fix being filled around); each piece
+     * airs from its start (media 0).
      */
     @Suppress("LongParameterList") // The pick's inputs, one for one.
     suspend fun pick(
@@ -95,7 +119,7 @@ internal class Fills(
         fixPieces: Set<CanonicalId>,
     ): List<KeptBlock> {
         val live = live(pool.map { it.id })
-        val exclude = fillExclusions(pool, live, gone, fixPieces)
+        val exclude = fillExclusions(pool, live, gone, fixPieces) + removal.barred(pool)
         val pieces =
             GapFill.pick(day.channel.id, pool, startMs, endMs, exclude) {
                 day.settings.isAirable(it.runtimeMs, it.kind)

@@ -18,8 +18,8 @@ import kotlin.time.Instant
  * It also moves the content generation ([HouseholdOverrideList.keyed]) when the household's list is not empty and
  * changes. Every cache of the day build keys on that generation (the snapshot cache, the built days in memory and on
  * disk, the lineup's `plannedGeneration`), so a hide or a move builds the next day and plans the lineup again, as a
- * sync that changed the library does; the day on air stays as it is (ADR-0023). With no list, the generation, and so
- * every key, is the library's own.
+ * sync that changed the library does. The day on air is not built again (ADR-0023): the repair takes the titles out of
+ * what is left of it (`HouseholdRepair`, #1611). With no list, the generation, and so every key, is the library's own.
  *
  * Everything else is the library's. The list is read on each call from [overrides]: after the first read it is
  * served from memory, but each read still waits for the store's lock.
@@ -60,6 +60,11 @@ class HouseholdOverlay(
         ids: Set<CanonicalId>,
         cutoffMs: Long,
     ): List<ScheduleItem> = library.scheduleItemsOf(account, ids, cutoffMs).visible(account)
+
+    override suspend fun visibleItems(
+        account: LibraryAccount,
+        items: List<ScheduleItem>,
+    ): List<ScheduleItem> = items.visible(account)
 
     private suspend fun RuleSnapshot.overlaid(account: LibraryAccount): RuleSnapshot =
         HouseholdOverrides.apply(this, overrides.load(account).overrides)

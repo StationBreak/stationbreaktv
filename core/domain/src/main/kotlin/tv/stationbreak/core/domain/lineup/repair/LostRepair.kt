@@ -2,12 +2,8 @@
 package tv.stationbreak.core.domain.lineup.repair
 
 import tv.stationbreak.core.domain.LibraryAccount
-import tv.stationbreak.core.domain.LibraryRepository
 import tv.stationbreak.core.domain.lineup.Admitted
 import tv.stationbreak.core.domain.lineup.ChannelDay
-import tv.stationbreak.core.domain.lineup.LineupDays
-import tv.stationbreak.core.domain.lineup.Revisioned
-import tv.stationbreak.core.domain.lineup.snapshotsOf
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.ItemId
@@ -34,15 +30,13 @@ import tv.stationbreak.core.model.schedule.ScheduleItem
  */
 @Suppress("LongParameterList") // The reads it makes, then the one check: whose, from which libraries, and when.
 internal class LostRepair(
-    private val days: LineupDays,
-    private val library: LibraryRepository,
     private val successors: Successors,
     private val account: LibraryAccount,
-    private val held: Revisioned,
+    private val fills: Fills,
+    private val now: AdmittedNow,
     private val playable: Set<ItemId>?,
     private val atMs: Long,
 ) {
-    private val fills = Fills(library, account)
     private var admitted: Admitted? = null
 
     // A gone block of [day]: the fix whose block holds it, when it is a piece of one; whether it is on air.
@@ -64,7 +58,7 @@ internal class LostRepair(
         val matches = matchesOf(gone)
         fills.live(matches.values)
         val needsAdmitted = matches.isNotEmpty() || gone.any { !it.onAir && it.day.record?.repair != null }
-        if (playable != null && needsAdmitted) admitted = admittedOf(playable)
+        if (needsAdmitted) admitted = now.get()
         val out = LinkedHashMap<FixKey, LostFix>()
         for (g in gone) {
             val fix = fixOf(g, matches[g.item]?.takeIf { accepts(g, it, goneIds) })
@@ -91,12 +85,6 @@ internal class LostRepair(
         val asked = gone.filter { it.holding == null && !it.onAir }.mapTo(HashSet()) { it.item }
         val libraries = playable
         return if (libraries == null || asked.isEmpty()) emptyMap() else successors.of(account, libraries, asked)
-    }
-
-    private suspend fun admittedOf(libraries: Set<ItemId>): Admitted {
-        val scheduled = days.scheduled(held.lineup, atMs, held.meta.extrasFromMs, held.moveMarkerMs)
-        val (plain, filtered) = snapshotsOf(library, account, libraries, scheduled.map { it.cut }.distinct())
-        return days.admitted(held.lineup, scheduled, plain, filtered, libraries)
     }
 
     // A match is taken only when the channel admits it today, it has a current row and it is not gone itself.
@@ -153,15 +141,7 @@ internal class LostRepair(
 
     // The repair fill pool of [g]'s block: on a repaired day, the tail pool plus what the channel admits now, but for
     // the block on air, which is filled from the day pool alone, as the source fills it.
-    private suspend fun poolOf(g: Gone): List<ScheduleItem> {
-        val dayPool = fills.dayPool(g.day)
-        val now = admitted
-        if (g.onAir || g.day.record?.repair == null || now == null) return dayPool
-        val out = LinkedHashMap<CanonicalId, ScheduleItem>()
-        for (item in dayPool) out[item.id] = item
-        for (item in now.pool(g.day.channel.id)) out.putIfAbsent(item.id, item)
-        return out.values.toList()
-    }
+    private suspend fun poolOf(g: Gone): List<ScheduleItem> = fills.repairPool(g.day, admitted.takeUnless { g.onAir })
 }
 
 /** This record with [fixes] in place of the fixes of the same blocks, and [check] as where the lost-block check ran. */
