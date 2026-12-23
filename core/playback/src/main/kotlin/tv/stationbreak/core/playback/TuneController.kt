@@ -33,6 +33,7 @@ import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.logName
 import tv.stationbreak.core.domain.tracks.TrackPreferences
 import tv.stationbreak.core.model.ItemId
+import tv.stationbreak.core.model.MediaSource
 import tv.stationbreak.core.model.MediaSourceId
 import tv.stationbreak.core.model.PlaySessionId
 import tv.stationbreak.core.model.Session
@@ -781,6 +782,12 @@ class TuneController(
         val broke: Broke? = null,
     )
 
+    /** The versions the last resolve of [item] listed: an override's answer names one, and must not shrink them. */
+    private fun knownVersions(item: ItemId): List<MediaSource> {
+        val last = current?.takeIf { it.source.itemKey == item.value }
+        return last?.sources.orEmpty()
+    }
+
     @Suppress("TooGenericExceptionCaught", "LongParameterList") // A resolver failure becomes a stable name.
     private suspend fun resolve(
         session: Session,
@@ -790,7 +797,9 @@ class TuneController(
         forceTranscode: Boolean,
     ): Resolution =
         try {
-            when (val answer = resolver.resolve(session, item, start, ask.choice, forceTranscode, ask.preferences)) {
+            val known = knownVersions(item)
+            val answered = resolver.resolve(session, item, start, ask.choice, forceTranscode, ask.preferences, known)
+            when (val answer = answered) {
                 is ServerResult.Failure -> {
                     val error = answer.error
                     Resolution(null, Broke(null, TuneFailure.SERVER, error.stableName(), error.refusesSession()))

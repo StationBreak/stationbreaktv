@@ -57,6 +57,10 @@ class PlaybackResolver(
      * choice of tracks, and only after resolving, because the indices are in the answer: the tracks they pick are asked
      * for in a second `PlaybackInfo` call when they differ from what the server's defaults gave (the route and the
      * delivery depend on the tracks), and not at all when they agree. A failed second call leaves the first answer.
+     *
+     * A request that names a version (an override) gets an answer that lists only that version (Jellyfin filters
+     * `MediaSources` by `MediaSourceId`). [known] is the item's versions from an earlier answer: the result keeps them
+     * all, with the played one fresh from this answer, so a version picker survives a track override.
      */
     @Suppress("LongParameterList") // One call's context.
     suspend fun resolve(
@@ -66,9 +70,10 @@ class PlaybackResolver(
         choice: TrackChoice?,
         forceTranscode: Boolean = false,
         preferences: TrackPreferences? = null,
+        known: List<MediaSource> = emptyList(),
     ): ServerResult<ResolvedPlayback> {
         val limits = capabilities()
-        val first = resolveOnce(session, item, start, choice, forceTranscode, limits)
+        val first = resolveOnce(session, item, start, choice, forceTranscode, limits, known)
         val played = (first as? ServerResult.Success)?.value ?: return first
         return when {
             choice?.tracks != null && played.sources.none { it.id == choice.source } -> {
@@ -99,7 +104,16 @@ class PlaybackResolver(
         val override = TrackOverride(tracks.audioIndex, tracks.subtitles.toChoice())
         if (tracks.isServerDefault || played.alreadyPlays(override)) return null
         val began = TimeSource.Monotonic.markNow()
-        val second = resolveOnce(session, item, start, TrackChoice(played.media.id, override), forceTranscode, limits)
+        val second =
+            resolveOnce(
+                session,
+                item,
+                start,
+                TrackChoice(played.media.id, override),
+                forceTranscode,
+                limits,
+                played.sources,
+            )
         val tookMs = began.elapsedNow().inWholeMilliseconds
         return (second as? ServerResult.Success)?.let { ServerResult.Success(it.value.copy(carriedMs = tookMs)) }
     }
@@ -112,6 +126,7 @@ class PlaybackResolver(
         choice: TrackChoice?,
         forceTranscode: Boolean,
         limits: DeviceCapabilities,
+        known: List<MediaSource>,
     ): ServerResult<ResolvedPlayback> {
         val override = choice?.tracks
         val subtitleIndex =
@@ -126,8 +141,14 @@ class PlaybackResolver(
         val request = PlaybackRequest(limits, start, override?.audioIndex, subtitleIndex, forceTranscode, sourceId)
         val inputs = ResolveInputs(limits, start, override, forceTranscode)
         return when (val answer = server.playbackInfo(session, item, request)) {
-            is ServerResult.Failure -> answer
-            is ServerResult.Success -> resolveAnswer(answer.value, inputs, choice?.source)
+            is ServerResult.Failure -> {
+                answer
+            }
+
+            is ServerResult.Success -> {
+                val narrowed = if (sourceId != null) known else emptyList()
+                resolveAnswer(answer.value, inputs, choice?.source, narrowed)
+            }
         }
     }
 
@@ -135,14 +156,30 @@ class PlaybackResolver(
         info: PlaybackInfo,
         inputs: ResolveInputs,
         prefer: MediaSourceId?,
+        known: List<MediaSource>,
     ): ServerResult<ResolvedPlayback> {
         val preferred = if (prefer != null) info.sources.filter { it.id == prefer } else emptyList()
         val sources = preferred.ifEmpty { info.sources }
         val candidates = sources.map { resolveSource(info, it, inputs) }
         val resolved = chooseVersion(candidates, inputs.limits, versionPreference())
         // Every version the server offered, not only the preferred one: a version picker needs them all.
-        return resolved?.let { ServerResult.Success(it.copy(sources = info.sources)) }
+        return resolved?.let { ServerResult.Success(it.copy(sources = allVersions(info.sources, known))) }
             ?: ServerResult.Failure(MediaServerError.NotFound())
+    }
+
+    /**
+     * [offered] (this answer) over [known] (an earlier, wider one). A call that named a version is answered with that
+     * version alone, so a shorter [offered] never replaces a longer [known]: the known list stays, each version the
+     * answer carries replaces its older entry, and one the list lacks is added.
+     */
+    private fun allVersions(
+        offered: List<MediaSource>,
+        known: List<MediaSource>,
+    ): List<MediaSource> {
+        if (known.size <= offered.size) return offered
+        val fresh = offered.associateBy { it.id }
+        val merged = known.map { fresh[it.id] ?: it }
+        return merged + offered.filter { v -> known.none { it.id == v.id } }
     }
 
     private fun resolveSource(
