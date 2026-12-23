@@ -389,20 +389,19 @@ class TodayRepairer internal constructor(
             }
         }
 
-    // A full record drops fixes to fit, and a hidden title would then air without a word: say so.
+    // A full record drops fixes to fit, and a hidden title would then air without a word: say so, and take the check
+    // back out of the record, so the next one tries again instead of counting these days as done. Fixes are compared by
+    // the block they are of, not as values.
     private suspend fun reportDropped(
         account: LibraryAccount,
         fixes: List<LostFix>,
     ) {
-        if (fixes.isEmpty()) return
-        val kept =
-            service
-                .loaded(account)
-                ?.repairs
-                ?.fixes
-                .orEmpty()
-                .toHashSet()
-        if (!kept.containsAll(fixes)) service.reportEvent(LineupEvent.LostRepairNotSaved)
+        val held = service.loaded(account) ?: return
+        val kept = held.repairs.fixes.mapTo(HashSet()) { FixKey.of(it) }
+        if (fixes.any { FixKey.of(it) !in kept }) {
+            service.reportEvent(LineupEvent.LostRepairNotSaved)
+            record(account, held, 0) { it.copy(lostCheck = null) }
+        }
     }
 
     // The fixes of [today]'s lost blocks and of what the household took out. The list is read after the generation the

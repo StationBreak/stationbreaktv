@@ -135,7 +135,8 @@ for the next broadcast-day start (06:00 at the lineup's offset). That includes:
 - "Use my collections";
 - the first use of the extras filter.
 
-One exception came later: a title the household hides, moves or marks explicit leaves the rest of today (see the addendum
+One exception came later: a title the household hides, moves or marks explicit leaves the rest of today (see the
+addendum
 of 2026-12-23).
 
 How it works:
@@ -601,9 +602,10 @@ its starter takes over the next day.
 
 ## Addendum (2026-12-23): a household's change leaves today ([#1611](https://github.com/StationBreak/stationbreaktv/issues/1611))
 
-Owner decision of 2026-12-23 (Phil). D1 made a hide, a move or an explicit mark wait for the next day, so a title a
-parent had just taken off a channel could still air there that day. Now such a title leaves the rest of today at once,
-on every channel that may no longer carry it. This narrows D1 for that title's own blocks only:
+Decided on issue [#1611](https://github.com/StationBreak/stationbreaktv/issues/1611) (2026-12-23). D1 made a hide, a
+move or an explicit mark wait for the next day, so a title a parent had just taken off a channel could still air there
+that day. Now such a title leaves the rest of today at once, on every channel that may no longer carry it. This narrows
+D1 for that title's own blocks only:
 
 - Every other block of every channel stays as built, and the day input keys do not change. The removal is a fix in the
   repair record ([ADR-0025](0025-repairing-today.md), amendment of the same date), not a new build of the day.

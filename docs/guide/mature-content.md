@@ -92,8 +92,8 @@ The app sometimes puts a title where it doesn't belong, because your server's in
 can correct that on this TV, for your household. It is your own list. It is not a kids allowlist you build title by
 title, it doesn't change anything on your server, and the app never writes to your server's information about a title.
 
-- **Hide** (free). The title leaves the rest of today's guide and is not scheduled again. It stays in your library; it is
-  just not on your channels.
+- **Hide** (free). The title leaves the rest of today's guide and is not scheduled again. It stays in your library; it
+  is just not on your channels.
 - **Move to band** (Pro). Choose where the title belongs: **Tots**, **Kids**, **Teens** or **Adults**. It leaves
   the rest of today's guide on channels it no longer belongs on, and is scheduled on channels in that band from the next
   day's schedule.
@@ -145,8 +145,8 @@ While Family Mode is on, the **Lineup changes** row does nothing and says **Turn
 A title you hide, move or mark explicit comes out of the rest of today's guide on the channels that may no longer carry
 it. Something else that fits fills its time, or a slate card when nothing does. The rest of the guide stays as it was,
 and what already aired stays in the guide. If the app is updating your library, the change to today's guide waits until
-that is done. A title that is playing on the TV when you change it can play on until its time is up or you change the
-channel.
+that is done. The guide changes at once, but a programme already playing on the TV carries on until you change channel
+or its slot ends.
 
 Anything that puts a title **on** a channel waits for the next day's schedule, which starts at 6 AM standard time (7 AM
 on the clock during daylight saving time). That covers the new band of a title you moved, After Hours for one you

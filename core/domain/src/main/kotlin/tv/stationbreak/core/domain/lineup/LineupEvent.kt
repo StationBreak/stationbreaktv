@@ -87,7 +87,8 @@ enum class LineupEvent {
     /**
      * The lost-block repair (spec 26) was not saved (refused, undone, or the lineup moved twice): nothing on air
      * changed, and the next check after a sync tries again. Or it was saved without some of its fixes, as the record
-     * was full (`RepairConfig.maxFixes`, the file's cap): those blocks are as they were.
+     * was full (`RepairConfig.maxFixes`, the file's cap): those blocks are as they were, and the check is not
+     * recorded as done, so the next one tries again.
      */
     LostRepairNotSaved,
 

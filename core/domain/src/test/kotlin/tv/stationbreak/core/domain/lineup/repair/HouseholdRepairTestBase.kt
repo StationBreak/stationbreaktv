@@ -26,10 +26,12 @@ internal open class HouseholdRepairTestBase : RepairTestBase() {
         vararg channels: LineupChannel,
         repairs: TodayRepairs = TodayRepairs.NONE,
         successors: Successors = Successors.None,
+        config: RepairConfig = RepairConfig(),
     ): Rig {
-        val overrides = InMemoryHouseholdOverrideStore()
+        val list = InMemoryHouseholdOverrideStore()
         val disk = MemoryDayStore()
-        val rig = Rig(lineupOf(*channels), items, setOf(libA), repairs, successors, disk = disk, overrides = overrides)
+        val lineup = lineupOf(*channels)
+        val rig = Rig(lineup, items, setOf(libA), repairs, successors, disk = disk, overrides = list, config = config)
         rig.days()
         return rig
     }

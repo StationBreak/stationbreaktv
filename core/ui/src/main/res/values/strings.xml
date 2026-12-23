@@ -120,7 +120,8 @@
     <string name="chip_done_moved">Moved to %1$s.</string>
     <string name="chip_done_explicit">Marked explicit. It goes to After Hours.</string>
     <string name="chip_done_restored">Put back where it was.</string>
-    <string name="chip_done_note">Taken out of the rest of today\'s guide on the channels that had it. What already aired stays in the guide.</string>
+    <string name="chip_done_note_hide">Taken out of the rest of today\'s guide on every channel that had it. What already aired stays in the guide.</string>
+    <string name="chip_done_note">Taken out of the rest of today\'s guide on any channel that no longer allows it. What already aired stays in the guide.</string>
     <string name="chip_done_note_back">It is back in its normal place from the next day\'s schedule. Today\'s guide stays as it is.</string>
     <string name="chip_done_undo">Undo</string>
     <string name="chip_done_close">Done</string>

@@ -336,9 +336,10 @@ class ChipSheetTest {
     // Taking a title off a channel changes today's guide (#1611); putting one back waits for the next day.
     @Test
     fun theDoneNote_saysToday_onlyWhenTheTitleIsTakenOut() {
-        val out = listOf(ChipDo.Hide, ChipDo.MarkExplicit, ChipDo.MoveTo(ChipBand.Kids))
+        val moves = listOf(ChipDo.MarkExplicit, ChipDo.MoveTo(ChipBand.Kids))
 
-        assertEquals(setOf(R.string.chip_done_note), out.map(::doneNote).toSet())
+        assertEquals(R.string.chip_done_note_hide, doneNote(ChipDo.Hide))
+        assertEquals(setOf(R.string.chip_done_note), moves.map(::doneNote).toSet())
         assertEquals(R.string.chip_done_note_back, doneNote(ChipDo.Unhide))
         assertEquals(R.string.chip_done_note_back, doneNote(ChipDo.Restore))
     }

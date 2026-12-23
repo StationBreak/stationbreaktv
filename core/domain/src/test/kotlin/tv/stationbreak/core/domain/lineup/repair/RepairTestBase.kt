@@ -108,6 +108,7 @@ internal open class RepairTestBase {
         sharedLibrary: CountingLibrary? = null,
         settings: ServerSettings? = null,
         overrides: InMemoryHouseholdOverrideStore? = null,
+        config: RepairConfig = RepairConfig(),
     ) {
         val library: CountingLibrary = restart?.library ?: sharedLibrary ?: CountingLibrary()
 
@@ -157,7 +158,8 @@ internal open class RepairTestBase {
                 override fun now(): Instant = NOON
             }
         val events: MutableList<LineupEvent> = Collections.synchronizedList(mutableListOf())
-        val service = LineupService(store, seen, clock, { 0 }, { events += it }, LineupSeams(TestCatalog))
+        private val seams = LineupSeams(TestCatalog, repairConfig = config)
+        val service = LineupService(store, seen, clock, { 0 }, { events += it }, seams)
         val builds: MutableList<DayBuild> = Collections.synchronizedList(mutableListOf())
         val source =
             BuiltInScheduleSource(

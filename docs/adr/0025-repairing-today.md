@@ -135,7 +135,8 @@ The record must never make a save fail. It is rolled at each save (days that hav
 cap with 64 KiB kept free:
 
 - **A repair's own save:** at most 256 fixes stay (1024 since the amendment of 2026-12-23). When it does not fit, the
-  oldest fixes go first (the oldest day, then the earliest block), never one whose block is on air. If it still does not fit, the repair is refused and nothing changes.
+  oldest fixes go first (the oldest day, then the earliest block), never one whose block is on air. If it still does
+  not fit, the repair is refused and nothing changes.
 - **Any other save of the lineup** (a refresh, say) trims the record instead of failing. The selection repairs above the
   saved seq go first, because they are not shown. Then the oldest fixes not on air go, then fixes on air, then the other
   selection repairs by oldest repair time. A selection repair takes its fixes with it. The saved seq is read before
@@ -382,8 +383,10 @@ This rule is ADR-0025's, not the rules format's: the rules format describes a da
 
 ## Amendment 2026-12-23: a household's change ([#1611](https://github.com/StationBreak/stationbreaktv/issues/1611))
 
-Owner decision (Phil): a title the household hides, moves or marks explicit leaves the rest of today. This is a fourth
-trigger, (d), and the record now carries these removals as fixes beside the fixes of lost items. The record's format does
+Decided on issue #1611 (2026-12-23): a title the household hides, moves or marks explicit leaves the rest of today. This
+is a fourth
+trigger, (d), and the record now carries these removals as fixes beside the fixes of lost items. The record's format
+does
 not change.
 
 - **When.** A change of the list runs the refresh and then the repair. While a sync writes, it waits for the run's end.
@@ -392,15 +395,18 @@ not change.
   (sources, filters, ceiling and holds) do not allow it with the list applied. The curation homes are not asked: a home
   can shift for other reasons, and that alone must not take a title off today. Only titles on the list are judged, so a
   title that would no longer be admitted for any other reason stays until the boundary.
-- **On air too.** The programme on air has no pin here. Its block is cut at the time of the change: the part that aired
-  stays, and the fill starts there.
-- **Fills.** They come from the repair fill pool less every title the list removes. No successor is looked for: the title
+- **On air too.** The programme on air has no pin here. Its schedule block is cut at once at the time of the change: the
+  part that aired stays, and the fill starts there. Playback that has already started is not interrupted: it carries on
+  until the viewer changes channel or the slot ends.
+- **Fills.** They come from the repair fill pool less every title the list removes. No successor is looked for: the
+  title
   is still in the library, and its replacement must not be a copy of it. Time that nothing fits is always recorded as a
   slate up to the block's end, because time no piece covers is shown as the block's own title.
 - **Beside a lost fix.** When a block's item is both gone and on the list, there is one fix and the household's wins. A
   removed piece inside an earlier fix is replaced in place, and that fix's other pieces stay.
 - **Undo.** A fix stays for its day. A title unhidden or undone comes back at the boundary.
-- **The cap.** A hidden series can hold many blocks across the lineup, so a repair's own save now keeps at most 1024 fixes,
+- **The cap.** A hidden series can hold many blocks across the lineup, so a repair's own save now keeps at most 1024
+  fixes,
   not 256. When a fix is dropped to fit, that is reported as `LostRepairNotSaved`.
 - **Per TV**, as section 5 says: two TVs can differ for the rest of the day and agree again at the boundary.
 
@@ -408,7 +414,8 @@ not change.
 
 - The rest of today follows the viewer's change, a Sync now or a background pass, and no block is blank. The tune path reads
   the record and does no repair work.
-- D1 is relaxed for three triggers, plus the household's list (amendment of 2026-12-23), and no more. Everything else about ADR-0023 §3 stands.
+- D1 is relaxed for three triggers, plus the household's list (amendment of 2026-12-23), and no more. Everything else
+  about ADR-0023 §3 stands.
 - **A title added mid-day airs on its home channel only.** It does not guest, and it does not claim a place on a channel
   that has a different home for it, until the next boundary.
 - **A title that moves channel under the after-selection homing starts airing there from the next day.** Its new episodes in
