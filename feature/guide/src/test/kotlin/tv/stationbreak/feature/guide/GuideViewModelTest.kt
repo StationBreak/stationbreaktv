@@ -307,6 +307,23 @@ class GuideViewModelTest : GuideRig() {
         }
 
     @Test
+    fun aTickThatShowedTheMinuteBeforeTicksAtItsMinuteEvenIfTheClockCrossedItBetweenReads() =
+        guideTest { vm ->
+            vm.open(CH7)
+            runCurrent()
+            // Only the tick's own read is short: the tick due at 66 reads 65 min 58.5 s and shows it. The clock is on
+            // time for any read after, and so is at 66 min by then. The next tick must not be worked out from a second,
+            // later read (a whole minute away, the earlier minute on screen); it is due at the minute of the first.
+            after(MIN - 1)
+            lagNextReadMs = 1_500
+            after(1)
+            assertTrue(vm.ready().nowMs < min(66))
+            after(2_000)
+            assertTrue("shown ${vm.ready().nowMs - min(66)} ms from 66 min", vm.ready().nowMs >= min(66))
+            assertTrue(vm.ready().nowMs < min(67))
+        }
+
+    @Test
     fun aTickThatWakesLateIsCounted() =
         guideTest { vm ->
             vm.open(CH7)

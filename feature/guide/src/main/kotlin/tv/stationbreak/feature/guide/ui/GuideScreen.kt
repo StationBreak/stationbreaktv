@@ -162,8 +162,9 @@ internal class GuideGeometry(
  * The guide: the details [panel] top-left, the picture's place top-right, the clock strip above the time columns, the
  * grid of [snapshot] below, and the hint row. The grid reads [snapshot] as one value, so a model and a focus from
  * different moments are never drawn together; each cell reads only whether it is the focused one, so a move recomposes
- * the two cells it touched and the panel. [info] is the overlay Select opened on a later program; the panel is not
- * shown under it. While [settings] is open its sheet is drawn over the guide with [settingsValues] and [syncNow].
+ * the two cells it touched and the panel. The [panel] holds the details of the focused cell once the focus has stayed
+ * on it, and is null until then. While [settings] is open its sheet is drawn over the guide with [settingsValues] and
+ * [syncNow].
  */
 @Suppress("LongParameterList", "LongMethod") // The guide's flows, the overlay, the channel and the picture's hole.
 @Composable

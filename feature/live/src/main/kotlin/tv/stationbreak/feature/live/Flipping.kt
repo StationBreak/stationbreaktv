@@ -202,24 +202,31 @@ internal class Flipper(
         earlyRead?.cancel()
         val presses = early.take()
         // Each press the viewer waited out is a commit that the next one absorbed.
-        writeLines(presses, presses.size - 1, "superseded")
+        // Appended: an earlier hand-off's logged presses may still wait in [queued].
+        earlyLogged += writeLines(presses, presses.size - 1, "superseded")
         earlyTail = presses.last()
         queued += presses
         if (reading?.isActive != true) reading = scope.launch { readThenStep(fromEarly = true) }
     }
 
-    /** Writes a line for each of the first [count] [presses] that waited out the settle before the next (or now). */
+    /**
+     * Writes a line for each of the first [count] [presses] that waited out the settle before the next (or now), and
+     * returns those presses (the very objects, not equal ones).
+     */
     private fun writeLines(
         presses: List<Press>,
         count: Int,
         outcome: String,
-    ) {
+    ): List<Press> {
         val now = clock.now()
+        val written = ArrayList<Press>()
         for (i in 0 until count) {
             val at = presses[i].second
             if ((presses.getOrNull(i + 1)?.second ?: now) - at < timings.flipSettle) continue
             report(FlipTiming(at, timings.flipSettle.inWholeMilliseconds).ended(outcome, now))
+            written += presses[i]
         }
+        return written
     }
 
     /**
@@ -236,6 +243,9 @@ internal class Flipper(
 
     /** The last early press, until its settle owns its line (or the read for it failed and wrote one). */
     private var earlyTail: Press? = null
+
+    // The early presses before the tail that already have their line, while they wait in [queued] (by identity).
+    private var earlyLogged: List<Press> = emptyList()
 
     /** The lineup as of the last refresh, or a fresh read when there is none yet (not kept: a refresh sets it). */
     suspend fun lineup(): FlipOrder {
@@ -422,6 +432,7 @@ internal class Flipper(
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
                 queued.clear()
+                earlyLogged = emptyList()
                 closeEarlyTail("failed")
                 failed(e)
                 return
@@ -433,6 +444,10 @@ internal class Flipper(
             if (fromEarly || onScreen) step(steps, direction, at) else dropped("off-screen-queued")
         }
         earlyTail = null
+        // Safe to clear all: nothing above suspends after [lineup] returns ([step] is not a suspend function) and the
+        // flip state is collected on one coroutine, so a hand-off ([anchored]) cannot add entries between the
+        // [queued] snapshot and this clear. One that arrived during the read is in [queued] and was applied above.
+        earlyLogged = emptyList()
     }
 
     private fun closeEarlyTail(outcome: String) {
@@ -677,9 +692,13 @@ internal class Flipper(
         }
         reading?.cancel()
         // One line per press: the early press handed on last has its flip's line (closed below), not a dropped one too.
+        // Compared by identity: two presses can be equal (same direction, same instant) and are still two presses.
         val tail = earlyTail
-        queued.forEach { if (it != tail) dropped("superseded-by-tune") }
+        queued.forEach { press ->
+            if (press !== tail && earlyLogged.none { it === press }) dropped("superseded-by-tune")
+        }
         queued.clear()
+        earlyLogged = emptyList()
         // Early presses too: stepped from the guide's channel once it plays, they would undo the viewer's pick.
         closeEarlyTail("superseded")
         abandonEarly("superseded")

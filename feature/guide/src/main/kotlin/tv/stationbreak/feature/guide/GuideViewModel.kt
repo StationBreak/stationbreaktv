@@ -1139,21 +1139,22 @@ internal class GuideViewModel
 
         // Each tick is due at a moment (the next minute, or a block's end) and is told it, so a wake-up a little before
         // that moment by the clock still shows it: see [tick].
-        // The next is worked out from no earlier than the last moment shown, so a clock still short of it does not tick
-        // that moment again. Never from the moment due when an earlier one was shown: a tick that read the clock too
-        // far short of its minute showed the minute before, and the next must come at the clock's minute, not a whole
-        // minute later.
+        // One clock read per tick, and the next is worked out from that same read (what [tick] returns), never from a
+        // fresh one: a tick that read the clock a little short of its minute showed the minute before, and the next
+        // must come at the clock's minute; a second read taken after the minute began would wait a whole minute and
+        // leave the minute before on screen. Never earlier than the moment shown, so a clock still short of it does not
+        // tick that moment again.
         private suspend fun tickLoop(s: CoroutineScope) {
-            var lastShown = Long.MIN_VALUE
+            var read = nowMs()
             while (true) {
                 val (wait, due) =
                     synchronized(lock) {
-                        val now = maxOf(nowMs(), lastShown)
+                        val now = maxOf(read, shownNowMs())
                         val wait = (shownSnapshot.value.state as? GuideState.Ready).nextTickDelayMs(now)
                         wait to now + wait
                     }
                 delay(wait)
-                lastShown = minOf(due, tick(s, due))
+                read = tick(s, due)
             }
         }
 
@@ -1170,20 +1171,21 @@ internal class GuideViewModel
          * read, which may be the minute before; the loop then ticks again at the clock's minute, and [tickLagMaxMs]
          * counts it. A read after [due] is counted in [tickLateMaxMs]. Both are for the device check (#440).
          *
-         * Returns the moment shown ([due] when nothing was shown).
+         * Returns the moment the next tick counts from: the moment shown, or when nothing was shown the later of the
+         * clock's reading and [due]. The loop makes no clock read of its own.
          */
         private fun tick(
             s: CoroutineScope,
             due: Long,
         ): Long {
-            val built = synchronized(lock) { if (session === s) window else null } ?: return due
             val read = nowMs()
+            val built = synchronized(lock) { if (session === s) window else null } ?: return maxOf(read, due)
             val now = if (due - read in 1..EARLY_WAKE_MS) due else read
             val model = modelAt(built, now)
             return synchronized(lock) {
                 // A window that was replaced while this one was built has its own newer grid; a later moment is shown.
                 if (session !== s || window !== built || now < shownNowMs()) {
-                    due
+                    maxOf(read, due)
                 } else {
                     commit(model, now)
                     // Measured: how far the shown minute is behind the minute this tick was for, and how late it read.
