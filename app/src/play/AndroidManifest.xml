@@ -1,14 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="MissingLeanbackLauncher">
 
+    <!-- Lint reads this file alone: the launcher activity with LEANBACK_LAUNCHER is in the shared manifest and merges in. -->
     <!--
         Play lists the app only on TV devices (#1457, #1641): the Play build requires leanback, so Play does not offer it to
         phones and tablets, whatever the console's form factors say. The shared manifest keeps it optional for the amazon and
-        github builds. Touchscreen stays optional.
+        github builds. Touchscreen stays optional (declared again so Lint, which reads this file alone, sees it).
     -->
     <uses-feature
         android:name="android.software.leanback"
         android:required="true"
         tools:replace="android:required" />
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false" />
 </manifest>
