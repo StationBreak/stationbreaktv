@@ -72,13 +72,17 @@ class GuideKidsLockTest : GuideRig() {
             vm.toggleMenu()
             kidsLock.lock()
             runCurrent()
-            // Channels, then About, then Settings: all stops, so the sheet's keys are as they were.
+            // Channels, then Title, then About, then Settings: all stops, so the sheet's keys are as they were.
+            vm.select()
+            vm.press(GuideDirection.Up)
+            assertEquals(GuideMenuEntry.Title, vm.snapshot.value.menu)
             vm.select()
             vm.press(GuideDirection.Up)
             assertEquals(GuideMenuEntry.About, vm.snapshot.value.menu)
             vm.select()
             runCurrent()
             assertTrue(got.isEmpty())
+            vm.press(GuideDirection.Down)
             vm.press(GuideDirection.Down)
             vm.press(GuideDirection.Down)
             assertEquals(GuideMenuEntry.Settings, vm.snapshot.value.menu)

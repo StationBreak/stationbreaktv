@@ -30,6 +30,17 @@ internal fun GuideModel.isEarliestCell(
 internal fun GuideSnapshot.aboutRow(): GuideRow? = if (noLibraries) null else focusedRow()
 
 /**
+ * The program the menu sheet's Title entry is for: the focused cell, when it is a program of the grid (not a slate or
+ * a break, and not the channel column) that the library still knows; null (the entry is absent) otherwise.
+ */
+internal fun GuideSnapshot.titleCell(): GuideCell? {
+    val model = (state as? GuideState.Ready)?.model ?: return null
+    val located = focus?.let { model.indexOf(it) } ?: return null
+    val cell = model.rows[located.first].cells[located.second]
+    return cell.takeIf { !noLibraries && !onChannel && it.kind == CellKind.Program && it.info != null }
+}
+
+/**
  * Whether Left from the focused cell goes to the channel column: the grid is shown, the focus is on the grid (not on
  * the channel column or the menu sheet) and on the first stop of its row. The hint row says so; the view model does it
  * by the same rule.

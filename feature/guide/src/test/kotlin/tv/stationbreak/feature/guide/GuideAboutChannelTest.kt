@@ -72,7 +72,7 @@ class GuideAboutChannelTest : GuideRig() {
         }
 
     @Test
-    fun theSheetOpensOnChannelsAndAboutIsOneUpFromIt() =
+    fun theSheetOpensOnChannelsAndAboutIsTwoUpFromItPastTheTitleRow() =
         guideTest { vm ->
             vm.open(CH7)
             runCurrent()
@@ -82,9 +82,12 @@ class GuideAboutChannelTest : GuideRig() {
             assertEquals(CH7, row?.channel)
             assertTrue(row?.name?.isNotBlank() == true)
             vm.press(GuideDirection.Up)
+            assertEquals(GuideMenuEntry.Title, vm.menu())
+            vm.press(GuideDirection.Up)
             assertEquals(GuideMenuEntry.About, vm.menu())
             vm.press(GuideDirection.Up)
             assertEquals(GuideMenuEntry.About, vm.menu())
+            vm.press(GuideDirection.Down)
             vm.press(GuideDirection.Down)
             assertEquals(GuideMenuEntry.Channels, vm.menu())
         }
@@ -112,6 +115,7 @@ class GuideAboutChannelTest : GuideRig() {
             vm.open(CH7)
             runCurrent()
             vm.toggleMenu()
+            vm.press(GuideDirection.Up)
             vm.press(GuideDirection.Up)
             vm.select()
             runCurrent()

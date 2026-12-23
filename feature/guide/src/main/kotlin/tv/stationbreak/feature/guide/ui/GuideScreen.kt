@@ -48,7 +48,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import tv.stationbreak.core.domain.SyncNowState
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.ui.GuideColors
@@ -59,6 +61,7 @@ import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.LocalScreenFit
 import tv.stationbreak.core.ui.ScreenFit
 import tv.stationbreak.core.ui.ScreenLayout
+import tv.stationbreak.core.ui.chip.ChipMark
 import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.core.ui.spokenHint
 import tv.stationbreak.feature.guide.CellDetails
@@ -176,6 +179,7 @@ internal fun GuideScreen(
     channelBox: ChannelBoxReaders = ChannelBoxReaders(),
     onNarrowBreakBelow: (Long) -> Unit = {},
     firstVisitNote: Boolean = false,
+    chipMarks: Flow<Map<String, ChipMark>> = emptyFlow(),
 ) {
     val shown = snapshot.collectAsStateWithLifecycle()
     // The snapshot is read inside the parts that draw it, never here, so this level does not recompose on a move.
@@ -224,7 +228,7 @@ internal fun GuideScreen(
                 // The panel takes the whole band: the description has the lines the menu row used to take (#756).
                 val panelSize = Modifier.size(geometry.panelWidth, geometry.topHeight)
                 val kind = guidePanelOf(noLibraries, onChannel, firstVisitNote)
-                val parts = TopPanelParts(panel, nowOf, snapshotOf, channelBox)
+                val parts = TopPanelParts(panel, nowOf, snapshotOf, channelBox, chipMarks)
                 TopPanel(kind, parts, panelSize, current)
                 Spacer(Modifier.height(TopGap))
                 GuideBody(

@@ -47,6 +47,8 @@ import tv.stationbreak.core.ui.LocalScreenFit
 import tv.stationbreak.core.ui.ProvideGuideColors
 import tv.stationbreak.core.ui.RemoteKey
 import tv.stationbreak.core.ui.ScreenFit
+import tv.stationbreak.core.ui.chip.ChipSubject
+import tv.stationbreak.core.ui.chip.TitleChipSheet
 import tv.stationbreak.core.ui.mark.LocalMarkCache
 import tv.stationbreak.core.ui.mark.MarkCaches
 import tv.stationbreak.core.ui.rememberChannelChangeStore
@@ -295,7 +297,18 @@ internal fun GuideRoot(
     // while it shows, over the guide.
     val moved by viewModel.movedNote.collectAsStateWithLifecycle()
     val movedShown = moved.isNotEmpty()
-    val cover = GuideCover(managing, propertiesOf != null, librariesShown, signOutShown || proShown, movedShown)
+    // The chip (#991) of the program the menu sheet's Title entry opened, and the Pro screen its Pro rows lead to.
+    var chipOf by remember(viewModel, openedAtNanos) { mutableStateOf<ChipSubject?>(null) }
+    var chipPro by remember(viewModel, openedAtNanos) { mutableStateOf(false) }
+    val cover =
+        GuideCover(
+            managing,
+            propertiesOf != null,
+            librariesShown,
+            signOutShown || proShown || chipPro,
+            movedShown,
+            chip = chipOf != null,
+        )
     // The Libraries screen hides the guide as channel management does, so the clock and the lineup reloads stop
     // under it (a reload no one can see is wasted work on a slow TV) and start again when it closes.
     DisposableEffect(viewModel, librariesShown) {
@@ -377,6 +390,10 @@ internal fun GuideRoot(
                     managingSince = System.nanoTime().coerceAtLeast(1L)
                 },
                 openSettings = { settings = SettingsPanel() },
+                openTitleChip = {
+                    // Not over another screen, as for the properties sheet; read as the keys left things.
+                    if (chipOf == null && !chipPro) chipOf = it
+                },
                 openProperties = {
                     // Only one screen is over the guide at a time: an open while one shows is ignored. All are read
                     // as they stand now, not as this composition saw them, so a second OK in a frame is ignored too.
@@ -388,6 +405,7 @@ internal fun GuideRoot(
                             open?.librariesShown == true,
                             open?.signOutShown == true || open?.proShown == true,
                             viewModel.movedNote.value.isNotEmpty(),
+                            chipOf != null || chipPro,
                         )
                     if (!now.covered) {
                         viewModel.channelsOpened()
@@ -423,6 +441,7 @@ internal fun GuideRoot(
             settingsValues = settingsValues,
             syncNow = syncNow,
             firstVisitNote = firstVisitNote,
+            chipMarks = viewModel.chip.marks,
             onNarrowBreakBelow = { viewModel.narrowBreakBelowMs = it },
             modifier =
                 Modifier
@@ -520,6 +539,26 @@ internal fun GuideRoot(
                 settings = settings?.proDone()
             }
         }
+        chipOf?.let { subject ->
+            TitleChipSheet(
+                viewModel.chip,
+                subject,
+                onDone = {
+                    runCatching { keys.requestFocus() }
+                    chipOf = null
+                },
+                onSeePro = {
+                    chipOf = null
+                    chipPro = true
+                },
+            )
+        }
+        if (chipPro) {
+            pro {
+                runCatching { keys.requestFocus() }
+                chipPro = false
+            }
+        }
         if (movedShown) {
             GuideMovedNote(moved, onDone = {
                 // As for the slots: the key focus comes back first, then the note goes and its dismissal is saved.
@@ -548,8 +587,8 @@ internal fun LibrariesBackdrop(
 
 /**
  * What covers the guide: channel management ([managing]), a channel's properties sheet ([properties]), Settings,
- * Libraries or the sign-out question ([settings], from the Settings sheet), or the note of moved channels
- * ([movedNote], #1107). Any of them has the keys, and the guide stays composed under it ([covered]); channel
+ * Libraries or the sign-out question ([settings], from the Settings sheet), the note of moved channels
+ * ([movedNote], #1107) or the title chip ([chip], #991; the Pro screen it leads to counts as [signOut]). Any of them has the keys, and the guide stays composed under it ([covered]); channel
  * management and Settings, Libraries hide the guide ([hidden]), while the properties sheet, the sign-out question and
  * the note are drawn over it.
  */
@@ -559,8 +598,9 @@ private class GuideCover(
     libraries: Boolean,
     signOut: Boolean,
     movedNote: Boolean,
+    chip: Boolean = false,
 ) {
-    val covered = managing || properties || libraries || signOut || movedNote
+    val covered = managing || properties || libraries || signOut || movedNote || chip
     val hidden = managing || libraries
 }
 
@@ -582,6 +622,7 @@ private fun handleGuideEvent(
     openChannels: () -> Unit,
     openSettings: () -> Unit,
     openProperties: (ChannelId) -> Unit,
+    openTitleChip: (ChipSubject) -> Unit,
 ) {
     when (event) {
         is GuideEvent.Tune -> tune(event.channel)
@@ -589,6 +630,7 @@ private fun handleGuideEvent(
         GuideEvent.OpenChannels -> openChannels()
         GuideEvent.OpenSettings -> openSettings()
         is GuideEvent.OpenChannelProperties -> openProperties(event.channel)
+        is GuideEvent.OpenTitleChip -> openTitleChip(event.subject)
     }
 }
 

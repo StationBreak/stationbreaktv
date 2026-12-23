@@ -63,6 +63,8 @@ import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.ItemDetails
 import tv.stationbreak.core.model.ItemLogo
 import tv.stationbreak.core.ui.ProgramText
+import tv.stationbreak.core.ui.chip.ChipSubject
+import tv.stationbreak.core.ui.chip.TitleChipPort
 import javax.inject.Inject
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
@@ -131,6 +133,8 @@ internal class GuideViewModel
         private val acknowledgeMoved: suspend () -> Boolean = { true },
         /** Deletes the stored hours ([HoursOfOperation.clear]), for Turn off Family Mode with the settings cleared. */
         private val clearHours: suspend () -> Boolean = { true },
+        /** The hide and age-gate chip (#991): what the Title entry opens, and the tags the panel draws from it. */
+        val chip: TitleChipPort = TitleChipPort.None,
     ) : ViewModel() {
         @Inject
         constructor(
@@ -152,6 +156,7 @@ internal class GuideViewModel
             store: StoreEntitlement,
             library: LibraryRepository,
             editor: ChannelEditor,
+            chip: TitleChipPort,
         ) : this(
             schedule,
             details,
@@ -181,6 +186,7 @@ internal class GuideViewModel
             },
             { library.activeAccount().first()?.let { editor.acknowledgeMoved(it) } ?: true },
             hours::clear,
+            chip,
         )
 
         private val shownSnapshot = MutableStateFlow(GuideSnapshot.Closed)
@@ -574,13 +580,21 @@ internal class GuideViewModel
                     GuideDirection.Left, GuideDirection.Right -> 0
                 }
             if (step != 0) {
-                // About is a stop only while the sheet has that row.
-                GuideMenuEntry.entries
-                    .getOrNull(entry.ordinal + step)
-                    ?.takeIf { it != GuideMenuEntry.About || current.aboutRow() != null }
+                // About and Title are stops only while the sheet has those rows; an absent one is stepped over.
+                generateSequence(entry.ordinal + step) { it + step }
+                    .map { GuideMenuEntry.entries.getOrNull(it) }
+                    .takeWhile { it != null }
+                    .firstOrNull { it != null && current.hasRow(it) }
                     ?.let { shownSnapshot.value = current.withOpenerRestored().copy(menu = it) }
             }
         }
+
+        private fun GuideSnapshot.hasRow(entry: GuideMenuEntry): Boolean =
+            when (entry) {
+                GuideMenuEntry.About -> aboutRow() != null
+                GuideMenuEntry.Title -> titleCell() != null
+                else -> true
+            }
 
         // The opener the sheet had before Select on Exit changed it, if it did; under [lock].
         private fun GuideSnapshot.withOpenerRestored(): GuideSnapshot =
@@ -685,6 +699,10 @@ internal class GuideViewModel
                 current.aboutRow()?.let { eventChannel.trySend(GuideEvent.OpenChannelProperties(it.channel)) }
                 return
             }
+            if (entry == GuideMenuEntry.Title) {
+                current.titleCell()?.let { eventChannel.trySend(GuideEvent.OpenTitleChip(chipSubjectOf(it))) }
+                return
+            }
             if (entry == GuideMenuEntry.Exit) {
                 // The screen leaves by dispatching Back, which the guide handles first: from a sheet the Menu key
                 // opened that Back would only close it. So Back leaves from here, as from a sheet Back opened; the
@@ -696,7 +714,7 @@ internal class GuideViewModel
             }
             eventChannel.trySend(
                 when (entry) {
-                    GuideMenuEntry.About -> return
+                    GuideMenuEntry.About, GuideMenuEntry.Title -> return
                     GuideMenuEntry.Channels -> GuideEvent.OpenChannels
                     GuideMenuEntry.Settings -> GuideEvent.OpenSettings
                     GuideMenuEntry.Exit -> GuideEvent.Exit
@@ -1397,6 +1415,21 @@ internal class GuideViewModel
                 // The cache gives null for what the server could not say; anything else is the same to the panel.
                 null
             }
+
+        // What the chip is told of [cell]'s program: its names and ids, and the rating and genres the hard limit reads.
+        private fun chipSubjectOf(cell: GuideCell): ChipSubject {
+            val info = checkNotNull(cell.info)
+            val facts = cell.detailsId()?.let(details::cached)
+            return ChipSubject(
+                itemId = info.id.value,
+                seriesId = info.seriesId?.value,
+                title = info.title,
+                seriesName = info.seriesName,
+                rating = facts?.officialRating,
+                genres = facts?.genres.orEmpty(),
+                factsKnown = facts != null,
+            )
+        }
 
         /** The item whose details are fetched: none for a slate or a program that left the library. */
         private fun GuideCell.detailsId(): CanonicalId? = itemId.takeIf { kind == CellKind.Program }
