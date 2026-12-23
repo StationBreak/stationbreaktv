@@ -113,7 +113,7 @@ class CapRowTest {
         return layouts.single()
     }
 
-    /** #1320: "Channels up to" wrapped, leaving "to" alone. In the settings sheet's content width it is one whole line. */
+    /** #1320: "Channels up to" wrapped, leaving "to" alone. At the settings sheet's content width it is one line. */
     @Test
     fun theLabelIsOneWholeLineInTheSettingsSheet() {
         showChannelsUpTo(sheetContentWidth)
