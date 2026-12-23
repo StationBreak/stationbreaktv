@@ -43,21 +43,40 @@ class HouseholdOverrideList private constructor(
     /**
      * This list with [override] on [id], replacing what was there; null when it may not be: a title marked explicit
      * cannot be moved onto a young band (undo the mark first), the same hard limit the engine keeps
-     * (`HouseholdOverrides.canPlace`).
+     * (`HouseholdOverrides.canPlace`), and a hide over such a title keeps the mark
+     * ([TitleOverride.HideMarkedExplicit]), so hiding cannot get round the limit.
      */
     fun with(
         id: CanonicalId,
         override: TitleOverride,
     ): HouseholdOverrideList? {
         val now = overrides[id]
-        val markedExplicit = now == TitleOverride.Place(HouseholdPlacement.Explicit)
+        val markedExplicit =
+            now == TitleOverride.Place(HouseholdPlacement.Explicit) || now == TitleOverride.HideMarkedExplicit
         val toYoung = override is TitleOverride.Place && override.placement.young
-        return if (markedExplicit && toYoung) null else HouseholdOverrideList(overrides + (id to override))
+        val stored =
+            if (override == TitleOverride.Hide && markedExplicit) TitleOverride.HideMarkedExplicit else override
+        return if (markedExplicit && toYoung) null else HouseholdOverrideList(overrides + (id to stored))
     }
 
-    /** This list without [entry], or itself when it holds no such row (a row that changed since is not removed). */
+    /**
+     * This list without [entry], or itself when it holds no such row (a row that changed since is not removed). A
+     * hide over an explicit mark gives the mark back; anything else goes back to its natural place.
+     */
     fun without(entry: OverrideEntry): HouseholdOverrideList =
-        if (overrides[entry.id] == entry.override) HouseholdOverrideList(overrides - entry.id) else this
+        when {
+            overrides[entry.id] != entry.override -> {
+                this
+            }
+
+            entry.override == TitleOverride.HideMarkedExplicit -> {
+                HouseholdOverrideList(overrides + (entry.id to TitleOverride.Place(HouseholdPlacement.Explicit)))
+            }
+
+            else -> {
+                HouseholdOverrideList(overrides - entry.id)
+            }
+        }
 
     /**
      * [generation] (the library's content generation) as the day build must key it with this list: itself when the
@@ -70,7 +89,7 @@ class HouseholdOverrideList private constructor(
 
     private fun canonicalText(): String =
         entries.joinToString(";") { (id, override) ->
-            "${id.value}=" + if (override is TitleOverride.Place) override.placement.name else "Hide"
+            "${id.value}=" + if (override is TitleOverride.Place) override.placement.name else override.toString()
         }
 
     override fun equals(other: Any?): Boolean = other is HouseholdOverrideList && other.overrides == overrides
@@ -125,11 +144,17 @@ interface HouseholdOverrideStore {
         id: CanonicalId,
     ): OverrideResult = edit(account) { it.with(id, TitleOverride.Hide) }
 
-    /** Takes [id] off the ignore list; a title that is not hidden is left as it is. */
+    /**
+     * Takes [id] off the ignore list (a title that was marked explicit is marked again); a title that is not hidden
+     * is left as it is.
+     */
     suspend fun unhide(
         account: LibraryAccount,
         id: CanonicalId,
-    ): OverrideResult = edit(account) { it.without(OverrideEntry(id, TitleOverride.Hide)) }
+    ): OverrideResult =
+        edit(account) { list ->
+            list.overrides[id]?.takeIf { it.hides }?.let { list.without(OverrideEntry(id, it)) } ?: list
+        }
 
     /** Moves [id] to [band]. A title marked explicit is [OverrideResult.Refused] a young band. */
     suspend fun moveToBand(

@@ -40,7 +40,7 @@ object HouseholdOverrides {
             if (overlaid !== entry) changed = true
             if (overlaid != null) items.add(overlaid)
         }
-        val hiddenSeries = snapshot.series.keys.filter { overrides[it] == TitleOverride.Hide }
+        val hiddenSeries = snapshot.series.keys.filter { overrides[it]?.hides == true }
         return if (changed || hiddenSeries.isNotEmpty()) {
             snapshot.copy(items = items, series = snapshot.series - hiddenSeries.toSet())
         } else {
@@ -57,8 +57,8 @@ object HouseholdOverrides {
             items
         } else {
             items.filterNot { item ->
-                overrides[item.id] == TitleOverride.Hide ||
-                    (item.seriesId != null && overrides[item.seriesId] == TitleOverride.Hide)
+                overrides[item.id]?.hides == true ||
+                    (item.seriesId != null && overrides[item.seriesId]?.hides == true)
             }
         }
 
@@ -88,7 +88,7 @@ object HouseholdOverrides {
                 entry
             }
 
-            own == TitleOverride.Hide || inherited == TitleOverride.Hide -> {
+            own?.hides == true || inherited?.hides == true -> {
                 null
             }
 

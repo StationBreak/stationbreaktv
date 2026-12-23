@@ -25,8 +25,17 @@ enum class HouseholdPlacement {
  * [HouseholdPlacement.Explicit]).
  */
 sealed interface TitleOverride {
+    /** Whether the title is never scheduled: [Hide] and [HideMarkedExplicit]. */
+    val hides: Boolean get() = this === Hide || this === HideMarkedExplicit
+
     /** The title is never scheduled. A hidden series hides its episodes. */
     data object Hide : TitleOverride
+
+    /**
+     * [Hide] over a title the household had marked explicit: still hidden, and still under the hard limit (it cannot be
+     * moved onto a young band while hidden), and an unhide or undo gives back the mark.
+     */
+    data object HideMarkedExplicit : TitleOverride
 
     /** The title is scheduled where [placement] says, so far as the hard limit allows. */
     data class Place(

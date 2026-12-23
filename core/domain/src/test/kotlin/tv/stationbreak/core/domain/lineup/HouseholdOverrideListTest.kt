@@ -67,6 +67,44 @@ class HouseholdOverrideListTest {
         }
 
     @Test
+    fun aHideOverAnExplicitMarkKeepsItSoNoYoungBandTakesTheTitle() =
+        runBlocking {
+            store.markExplicit(account, title)
+            store.hide(account, title)
+            assertEquals(TitleOverride.HideMarkedExplicit, entries().single().override)
+            for (band in listOf(NumberBand.Tots, NumberBand.Kids, NumberBand.Teens)) {
+                assertEquals(OverrideResult.Refused, store.moveToBand(account, title, band))
+            }
+            assertEquals(TitleOverride.HideMarkedExplicit, entries().single().override)
+            store.hide(account, title)
+            assertEquals(TitleOverride.HideMarkedExplicit, entries().single().override)
+        }
+
+    @Test
+    fun unhideAndUndoOfAHideOverAnExplicitMarkGiveTheMarkBack() =
+        runBlocking {
+            val marked = TitleOverride.Place(HouseholdPlacement.Explicit)
+            store.markExplicit(account, title)
+            store.hide(account, title)
+            assertEquals(OverrideResult.Saved, store.unhide(account, title))
+            assertEquals(marked, entries().single().override)
+            assertEquals(OverrideResult.Refused, store.moveToBand(account, title, NumberBand.Teens))
+
+            store.hide(account, title)
+            assertEquals(OverrideResult.Saved, store.undo(account, entries().single()))
+            assertEquals(marked, entries().single().override)
+        }
+
+    @Test
+    fun aHideOverAnOrdinaryPlacementIsAnOrdinaryHide() =
+        runBlocking {
+            store.moveToBand(account, title, NumberBand.Teens)
+            store.hide(account, title)
+            assertEquals(TitleOverride.Hide, entries().single().override)
+            assertEquals(OverrideResult.Saved, store.moveToBand(account, title, NumberBand.Kids))
+        }
+
+    @Test
     fun undoRemovesExactlyThatRowAndOnlyWhileItIsStillThere() =
         runBlocking {
             store.moveToBand(account, title, NumberBand.Kids)

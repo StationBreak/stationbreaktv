@@ -17,8 +17,9 @@ import tv.stationbreak.core.model.TitleOverride
 
 /**
  * The stored text of one household's overrides (#991): JSON with a version, and a row per title, `{"id", "kind"}` where
- * the kind is `hide` or, with a `band`, `place`. The ID is an item or series ID and nothing else is in it: no title, no
- * name. A reader that finds anything it did not write gets [Decoded.Foreign] for the whole file, and a file of a
+ * the kind is `hide` (with `"explicit": true` when the title was marked explicit before) or, with a `band`,
+ * `place`. The ID is an item or series ID and nothing else is in it: no title, no name. A reader that finds anything it
+ * did not write gets [Decoded.Foreign] for the whole file, and a file of a
  * newer version is [Decoded.Newer] (not ours to replace). A row it cannot read (a missing or unknown kind or band, a
  * field of the wrong type, a missing ID or one that is not canonical) is dropped alone, and a key it does not know is
  * ignored, so a later version can add one.
@@ -37,6 +38,7 @@ internal object HouseholdOverrideCodec {
         val id: String? = null,
         val kind: String? = null,
         val band: String? = null,
+        val explicit: Boolean? = null,
     )
 
     /** What [decode] made of a stored text. */
@@ -80,6 +82,7 @@ internal object HouseholdOverrideCodec {
     private fun rowOf(entry: OverrideEntry): Row =
         when (val override = entry.override) {
             TitleOverride.Hide -> Row(entry.id.value, HIDE)
+            TitleOverride.HideMarkedExplicit -> Row(entry.id.value, HIDE, explicit = true)
             is TitleOverride.Place -> Row(entry.id.value, PLACE, override.placement.name)
         }
 
@@ -97,7 +100,7 @@ internal object HouseholdOverrideCodec {
         val id = row.id?.let(CanonicalId::parseCanonicalOrNull)
         val override =
             when (row.kind) {
-                HIDE -> TitleOverride.Hide
+                HIDE -> if (row.explicit == true) TitleOverride.HideMarkedExplicit else TitleOverride.Hide
                 PLACE -> HouseholdPlacement.entries.firstOrNull { it.name == row.band }?.let(TitleOverride::Place)
                 else -> null
             }

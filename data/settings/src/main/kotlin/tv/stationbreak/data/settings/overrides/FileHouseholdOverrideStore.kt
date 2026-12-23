@@ -26,9 +26,10 @@ import java.io.IOException
  * backed up, never the starter catalog, never the repo and never sent to the media server. Sign-out leaves the
  * file: the same account signing in again has its list, and another account has its own.
  *
- * A file is read on first use and then served from memory, so the day build reads it on every snapshot at no cost. A
- * missing file is the empty list. One that cannot be read (an I/O fault) is the empty list for that read, is not
- * remembered, and is never written over: a change then reports [OverrideResult.Unavailable]. One that was read but is
+ * A file is read on first use and then served from memory, so the day build does not read the disk on every
+ * snapshot (a read still takes the store's lock and hops to the IO dispatcher). A missing file is the empty list.
+ * One that cannot be read (an I/O fault) is the empty list for that read, is not remembered, and is never written
+ * over: a change then reports [OverrideResult.Unavailable]. One that was read but is
  * not a document of ours (torn by something else) is the empty list too, and the next change replaces it, since
  * nothing in it can be recovered. One of a newer version (a downgrade) is treated as unreadable: empty, and never
  * written over. A failed write leaves the old file and the old list.

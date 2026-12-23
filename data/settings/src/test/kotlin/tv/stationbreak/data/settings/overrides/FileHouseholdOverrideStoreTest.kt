@@ -146,6 +146,38 @@ class FileHouseholdOverrideStoreTest {
         }
 
     @Test
+    fun aHideOverAnExplicitMarkSurvivesARestartAndStillRefusesYoungBands() =
+        runBlocking {
+            store.markExplicit(mine, film)
+            store.hide(mine, film)
+            val back = restarted()
+            assertEquals(listOf(OverrideEntry(film, TitleOverride.HideMarkedExplicit)), back.load(mine).entries)
+            assertEquals(OverrideResult.Refused, back.moveToBand(mine, film, NumberBand.Kids))
+            assertEquals(OverrideResult.Saved, back.unhide(mine, film))
+            assertEquals(
+                listOf(OverrideEntry(film, TitleOverride.Place(HouseholdPlacement.Explicit))),
+                restarted().load(mine).entries,
+            )
+        }
+
+    @Test
+    fun aVersionOneHideRowWithoutTheFlagStillReadsAsAPlainHide() =
+        runBlocking {
+            store.hide(mine, show)
+            files.values.single().text =
+                """{"version":1,"entries":[{"id":"${show.value}","kind":"hide"},""" +
+                """{"id":"${film.value}","kind":"hide","explicit":true},""" +
+                """{"id":"${"7".repeat(32)}","kind":"hide","explicit":"yes"}]}"""
+            assertEquals(
+                listOf(
+                    OverrideEntry(show, TitleOverride.Hide),
+                    OverrideEntry(film, TitleOverride.HideMarkedExplicit),
+                ),
+                restarted().load(mine).entries.sortedBy { it.id.value },
+            )
+        }
+
+    @Test
     fun aRowItCannotReadIsDroppedAndTheRestKept() =
         runBlocking {
             store.hide(mine, show)

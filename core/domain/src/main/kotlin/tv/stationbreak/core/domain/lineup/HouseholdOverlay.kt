@@ -21,12 +21,15 @@ import kotlin.time.Instant
  * sync that changed the library does; the day on air stays as it is (ADR-0023). With no list, the generation, and so
  * every key, is the library's own.
  *
- * Everything else is the library's. The list is read on each call from [overrides], which holds it in memory.
+ * Everything else is the library's. The list is read on each call from [overrides]: after the first read it is
+ * served from memory, but each read still waits for the store's lock.
  */
 class HouseholdOverlay(
     private val library: LibraryRepository,
     private val overrides: HouseholdOverrideStore,
 ) : LibraryRepository by library {
+    // A caller must read the generation before the snapshot it keys, as the library contract requires, so a change
+    // between the two leaves the snapshot newer than its key, never older. This only adds the list to the number.
     override suspend fun contentGeneration(account: LibraryAccount): Long =
         overrides.load(account).keyed(library.contentGeneration(account))
 

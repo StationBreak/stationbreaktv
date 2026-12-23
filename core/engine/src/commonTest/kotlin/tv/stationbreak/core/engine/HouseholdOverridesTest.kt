@@ -75,6 +75,15 @@ class HouseholdOverridesTest {
     }
 
     @Test
+    fun aHideOverAnExplicitMarkHidesLikeAnyHide() {
+        val series = applied(show to TitleOverride.HideMarkedExplicit)
+        assertEquals(setOf(idOf(1), idOf(2), idOf(3)), series.items.mapTo(HashSet()) { it.item.id })
+        assertFalse(show in series.series)
+        val one = applied(idOf(11) to TitleOverride.HideMarkedExplicit)
+        assertFalse(idOf(11) in one.items.map { it.item.id })
+    }
+
+    @Test
     fun aHiddenTitleAirsOnNoChannelUnderAnyCapOrPolicy() {
         val hidden = applied(idOf(1) to TitleOverride.Hide, show to TitleOverride.Hide)
         for (policy in policies) {
