@@ -194,7 +194,9 @@ internal data class ItemVersionEntity(
  * [ItemEntity]. Deleting a `library` row deletes its series.
  *
  * A series listed in two ticked libraries has one row: each write flips [libraryId] to the library that wrote it (an
- * unversioned update), and unticking either library removes the series. Items behave the same way (spec 09).
+ * unversioned update). Unticking the library that holds the row moves the series to a staying library that a live
+ * episode of it names (`rehomeSharedSeries` in `LibraryDao`), and only then deletes the library's rows, so the cascade
+ * takes the series only when no staying library uses it. Items behave the same way (spec 09).
  */
 @Entity(
     tableName = "series",

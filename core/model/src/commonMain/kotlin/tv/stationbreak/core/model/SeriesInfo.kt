@@ -16,7 +16,10 @@ data class SeriesInfo(
     val tags: List<String>,
     val studios: List<String> = emptyList(),
     val providerIds: Map<String, String> = emptyMap(),
-)
+) {
+    /** Names, ids and provider ids are the server's and the viewer's: only the counts print. */
+    override fun toString(): String = "SeriesInfo(genres=${genres.size}, tags=${tags.size}, providerIds=${providerIds.size})"
+}
 
 /** One page of a library's series for the cache. [totalCount] works as in [LibraryItemsPage]: page one only. */
 data class SeriesPage(

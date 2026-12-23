@@ -49,7 +49,10 @@ data class MediaItem(
     val studios: List<String> = emptyList(),
     val providerIds: Map<String, String> = emptyMap(),
     val seriesName: String? = null,
-)
+) {
+    /** Titles, ids and provider ids never print: only the kind and the counts. */
+    override fun toString(): String = "MediaItem(kind=$kind, providerIds=${providerIds.size})"
+}
 
 /** One page of a library: [totalCount] counts every item, [items] the ones from [startIndex] on. */
 data class ItemPage(
