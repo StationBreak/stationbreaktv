@@ -13,7 +13,6 @@ import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
-import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.ServerInfo
 import tv.stationbreak.core.model.ServerKind
 import tv.stationbreak.core.model.ServerVersion
@@ -72,7 +71,7 @@ class PlexDiscoveryTest {
         at: ServerAddress,
     ): ServerResult<ResolvedServer> =
         ServerResult.Success(
-            ResolvedServer(at, ServerInfo("Plex Media Server", ServerId(machineId), VERSION, ServerKind.Plex)),
+            ResolvedServer(at, ServerInfo("Plex Media Server", PlexIds.server(machineId), VERSION, ServerKind.Plex)),
         )
 
     @Test
@@ -94,7 +93,7 @@ class PlexDiscoveryTest {
 
             assertEquals(listOf("192-0-2-10.abc.plex.direct", "198-51-100-2.abc.plex.direct"), tried)
             assertEquals("198-51-100-2.abc.plex.direct", chosen.address.host)
-            assertEquals(ServerId("machine-0001"), chosen.info.id)
+            assertEquals(PlexIds.server("machine-0001"), chosen.info.id)
             assertEquals("Demo", chosen.info.name)
             assertEquals(ServerKind.Plex, chosen.info.kind)
             assertFalse(chosen.relayed)
@@ -225,7 +224,7 @@ class PlexDiscoveryTest {
 
             val found = (discovery(probe).discover(userToken) as ServerResult.Success).value
 
-            assertEquals(listOf("s1"), found.map { it.info.id.value })
+            assertEquals(listOf(PlexIds.server("s1").value), found.map { it.info.id.value })
             assertEquals(3, tried.count { it == "s1" })
             assertEquals(PlexDiscovery.MAX_PROBES - 3, tried.count { it == "s2" })
         }
@@ -280,7 +279,7 @@ class PlexDiscoveryTest {
             val found = discovery(probe).discover(userToken) { it == loopback() }
             val chosen = (found as ServerResult.Success).value.single()
 
-            assertEquals(ServerId("machine-0001"), chosen.info.id)
+            assertEquals(PlexIds.server("machine-0001"), chosen.info.id)
             assertEquals(1, plexTv.log.size)
             val listed = plexTv.log.single()
             assertEquals(userRaw, listed.headers["X-Plex-Token"])
@@ -301,7 +300,7 @@ class PlexDiscoveryTest {
     @Test
     fun anIdentityAnswerNeedsAMachineIdentifierAndAVersion() {
         val ok = PlexIdentityProbe.check(IDENTITY) as ServerResult.Success
-        assertEquals(ServerId("machine-0001"), ok.value.id)
+        assertEquals(PlexIds.server("machine-0001"), ok.value.id)
         assertEquals(VERSION, ok.value.version)
         val bare = """{"machineIdentifier":"m","version":"1.0.0"}"""
         assertIs<ServerResult.Success<ServerInfo>>(PlexIdentityProbe.check(bare))

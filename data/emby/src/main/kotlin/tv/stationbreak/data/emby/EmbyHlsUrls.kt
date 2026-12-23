@@ -14,6 +14,7 @@ import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.StreamKind
 import tv.stationbreak.core.model.StreamUrls
 import tv.stationbreak.core.model.SubtitleDelivery
+import tv.stationbreak.data.net.NumericIds
 
 /**
  * Stream URLs for Emby, made from the base address, IDs and the device's own limits and nothing else: never the
@@ -34,7 +35,7 @@ internal class EmbyHlsUrls(
             .newBuilder()
             .addPathSegment("emby")
             .addPathSegment("Videos")
-            .addPathSegment(segment(EmbyIds.toWire(item)))
+            .addPathSegment(segment(NumericIds.toWire(item)))
 
     override fun original(source: MediaSourceId): String =
         base()

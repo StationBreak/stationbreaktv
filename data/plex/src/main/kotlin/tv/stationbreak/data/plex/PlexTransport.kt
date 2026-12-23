@@ -59,7 +59,7 @@ internal class PlexEndpoint(
             changedSince: Instant? = null,
         ) = PlexEndpoint(
             "GET",
-            listOf("library", "sections", section.value, "all"),
+            listOf("library", "sections", section.wire, "all"),
             listOfNotNull(
                 type?.let { "type" to it.toString() },
                 "sort" to "titleSort",
@@ -70,7 +70,7 @@ internal class PlexEndpoint(
 
         /** One item by its `ratingKey`, with its provider ids (a list answer carries none). */
         fun metadata(id: ItemId): PlexEndpoint {
-            val path = listOf("library", "metadata", id.value)
+            val path = listOf("library", "metadata", id.wire)
             return PlexEndpoint("GET", path, listOf("includeGuids" to "1"))
         }
 
@@ -78,7 +78,7 @@ internal class PlexEndpoint(
         fun logo(
             owner: ItemId,
             tag: String,
-        ) = PlexEndpoint("GET", listOf("library", "metadata", owner.value, "clearLogo", tag))
+        ) = PlexEndpoint("GET", listOf("library", "metadata", owner.wire, "clearLogo", tag))
 
         /** The server's plan for playing the item's first `Media` and `Part` (ADR-0036 section 7). */
         fun decision(

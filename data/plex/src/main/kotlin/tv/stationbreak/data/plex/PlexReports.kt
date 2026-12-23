@@ -126,8 +126,8 @@ internal object PlexReportEndpoints {
         "PUT",
         listOf(":", "timeline"),
         listOfNotNull(
-            "ratingKey" to item.value,
-            "key" to "/library/metadata/${item.value}",
+            "ratingKey" to item.wire,
+            "key" to "/library/metadata/${item.wire}",
             "state" to state,
             "time" to timeMs.toString(),
             // Unknown (the item named none) is left out: a made-up zero would be a false length.
@@ -138,7 +138,7 @@ internal object PlexReportEndpoints {
 
     /** Marks the item watched: it sets the state only, no view history (the docs' own words). */
     fun scrobble(item: ItemId) =
-        PlexEndpoint("PUT", listOf(":", "scrobble"), listOf("identifier" to LIBRARY_IDENTIFIER, "key" to item.value))
+        PlexEndpoint("PUT", listOf(":", "scrobble"), listOf("identifier" to LIBRARY_IDENTIFIER, "key" to item.wire))
 }
 
 /**

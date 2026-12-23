@@ -14,6 +14,7 @@ import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.UserItemState
 import tv.stationbreak.data.net.ItemDetailsDto
 import tv.stationbreak.data.net.ItemDetailsMapper
+import tv.stationbreak.data.net.NumericIds
 import tv.stationbreak.data.net.ticksToDuration
 import kotlin.time.Duration
 
@@ -63,7 +64,7 @@ internal class EmbyDetails(
         itemId: ItemId,
     ): ServerResult<Unit> {
         val user = embyUserSegment(session) ?: return notAnId()
-        return calls.send(session, EmbyEndpoint.post("Users", user, "PlayedItems", EmbyIds.toWire(itemId))).map { }
+        return calls.send(session, EmbyEndpoint.post("Users", user, "PlayedItems", NumericIds.toWire(itemId))).map { }
     }
 
     suspend fun logo(
@@ -72,7 +73,7 @@ internal class EmbyDetails(
         maxHeight: Int,
     ): ServerResult<ByteArray> {
         val query = listOf("tag" to logo.tag, "maxHeight" to maxHeight.coerceIn(1, MAX_LOGO_HEIGHT).toString())
-        val endpoint = EmbyEndpoint.get("Items", EmbyIds.toWire(logo.owner), "Images", "Logo", query = query)
+        val endpoint = EmbyEndpoint.get("Items", NumericIds.toWire(logo.owner), "Images", "Logo", query = query)
         return calls.sendImage(session, endpoint)
     }
 
@@ -82,7 +83,7 @@ internal class EmbyDetails(
         query: List<Pair<String, String>>,
     ): ServerResult<String> {
         val user = embyUserSegment(session) ?: return notAnId()
-        return calls.send(session, EmbyEndpoint.get("Users", user, "Items", EmbyIds.toWire(itemId), query = query))
+        return calls.send(session, EmbyEndpoint.get("Users", user, "Items", NumericIds.toWire(itemId), query = query))
     }
 
     private fun notAnId(): ServerResult<Nothing> = ServerResult.Failure(MediaServerError.NotAMediaServer())

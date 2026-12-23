@@ -7,15 +7,17 @@ import mockwebserver3.RecordedRequest
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
-import tv.stationbreak.core.model.ItemId
+import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ItemKind
 import tv.stationbreak.core.model.Library
 import tv.stationbreak.core.model.LibraryKind
+import tv.stationbreak.data.net.NumericIds
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -45,8 +47,8 @@ class PlexItemsClientTest {
     private val listing = PlexListing(transport)
     private val client = PlexItemsClient(transport, listing)
     private val seasons = PlexSeasonIds(PlexLibraryClient(transport), listing)
-    private val movies = Library(ItemId("1"), "Movies", LibraryKind.Movies)
-    private val shows = Library(ItemId("2"), "TV Shows", LibraryKind.TvShows)
+    private val movies = Library(NumericIds.fromWire("1"), "Movies", LibraryKind.Movies)
+    private val shows = Library(NumericIds.fromWire("2"), "TV Shows", LibraryKind.TvShows)
 
     @AfterTest
     fun close() = plex.close()
@@ -57,7 +59,7 @@ class PlexItemsClientTest {
 
     private fun <T> ok(result: ServerResult<T>): T = (result as ServerResult.Success).value
 
-    private fun id(value: String) = ItemId(value)
+    private fun id(value: String) = NumericIds.fromWire(value)
 
     private fun RecordedRequest.type() = url.queryParameter("type")
 
@@ -160,6 +162,33 @@ class PlexItemsClientTest {
     }
 
     @Test
+    fun everyIdTheLineupReadsIsCanonicalAndAsksTheServerWithItsOwnNumber() =
+        runBlocking {
+            plex.reply = { json(list(2, entry("10", "movie"), entry("11", "show"))) }
+
+            val page = ok(client.libraryItems(token, movies, 0, 2, null))
+            val itemIds = ok(client.libraryItemIds(token, movies, 0, 2)).ids
+            val seriesIds = ok(client.librarySeriesIds(token, shows, 0, 2)).ids
+
+            // The rule the lineup applies to every item (ScheduleInputs) and to the account (ownerOf).
+            for (found in page.items.map { it.id } + itemIds + seriesIds + movies.id + shows.id) {
+                assertNotNull(CanonicalId.parseCanonicalOrNull(found.value), "$found is canonical")
+            }
+            assertEquals(
+                "/library/sections/1/all",
+                plex.log
+                    .first()
+                    .url.encodedPath,
+            )
+            assertEquals(
+                "/library/sections/2/all",
+                plex.log
+                    .last()
+                    .url.encodedPath,
+            )
+        }
+
+    @Test
     fun seriesComeFromTheShowTypeAndAMovieSectionHasNoneWithoutACall() =
         runBlocking {
             plex.reply = { json(list(1, entry("100", "show", "Harbor"))) }
@@ -249,11 +278,11 @@ class PlexItemsClientTest {
             val second = ok(seasons.seasonIds(token, 4, 4))
             val middle = ok(seasons.seasonIds(token, 2, 2))
 
-            assertEquals(listOf("21", "22", "23", "31"), first.ids.map { it.value })
+            assertEquals(listOf("21", "22", "23", "31"), first.ids.map { NumericIds.toWire(it) })
             assertEquals(5, first.totalCount)
-            assertEquals(listOf("32"), second.ids.map { it.value })
+            assertEquals(listOf("32"), second.ids.map { NumericIds.toWire(it) })
             assertNull(second.totalCount)
-            assertEquals(listOf("23", "31"), middle.ids.map { it.value })
+            assertEquals(listOf("23", "31"), middle.ids.map { NumericIds.toWire(it) })
             assertTrue(plex.log.none { it.url.encodedPath == "/library/sections/1/all" })
             assertTrue(plex.log.all { it.type() in setOf(null, "3") })
         }
@@ -303,7 +332,7 @@ class PlexItemsClientTest {
     @Test
     fun aLibraryOfAnotherKindHasNoItemsAndNoCall() =
         runBlocking {
-            val mixed = Library(ItemId("5"), "Mixed", LibraryKind.Mixed)
+            val mixed = Library(NumericIds.fromWire("5"), "Mixed", LibraryKind.Mixed)
 
             assertEquals(emptyList(), ok(client.libraryItems(token, mixed, 0, 5, null)).items)
             assertEquals(emptyList(), ok(client.libraryItemIds(token, mixed, 0, 5)).ids)
@@ -343,7 +372,7 @@ class PlexItemsClientTest {
 
             val page = ok(seasons.seasonIds(token, 1, 1))
 
-            assertEquals(listOf("22"), page.ids.map { it.value })
+            assertEquals(listOf("22"), page.ids.map { NumericIds.toWire(it) })
             assertTrue(plex.log.none { it.url.encodedPath == "/library/sections/3/all" })
         }
 
@@ -354,7 +383,7 @@ class PlexItemsClientTest {
 
             val page = ok(seasons.seasonIds(token, 0, 3))
 
-            assertEquals(listOf("21", "22", "23"), page.ids.map { it.value })
+            assertEquals(listOf("21", "22", "23"), page.ids.map { NumericIds.toWire(it) })
             assertEquals(5, page.totalCount)
             assertTrue(plex.log.any { it.url.encodedPath == "/library/sections/3/all" })
         }
@@ -391,7 +420,7 @@ class PlexItemsClientTest {
     @Test
     fun aSectionBrowseOfAnotherKindHasNoItemsAndNoCall() =
         runBlocking {
-            val mixed = Library(ItemId("5"), "Mixed", LibraryKind.Mixed)
+            val mixed = Library(NumericIds.fromWire("5"), "Mixed", LibraryKind.Mixed)
 
             val page = ok(client.items(token, mixed, 0, 5))
 

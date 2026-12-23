@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.data.plex
 
-import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.ItemKind
 import tv.stationbreak.core.model.MediaItem
+import tv.stationbreak.data.net.NumericIds
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -37,7 +37,7 @@ class PlexItemsTest {
     fun aMovieMapsEveryField() {
         val item = one(movie)
 
-        assertEquals(ItemId("101"), item.id)
+        assertEquals(NumericIds.fromWire("101"), item.id)
         assertEquals("Lantern", item.name)
         assertEquals(ItemKind.Movie, item.kind)
         assertEquals(100.minutes, item.runtime)
@@ -56,8 +56,8 @@ class PlexItemsTest {
         val item = one(episode)
 
         assertEquals(ItemKind.Episode, item.kind)
-        assertEquals(ItemId("100"), item.seriesId)
-        assertEquals(ItemId("150"), item.seasonId)
+        assertEquals(NumericIds.fromWire("100"), item.seriesId)
+        assertEquals(NumericIds.fromWire("150"), item.seasonId)
         assertEquals("Harbor", item.seriesName)
         assertEquals(2, item.seasonNumber)
         assertEquals(3, item.episodeNumber)
@@ -68,7 +68,7 @@ class PlexItemsTest {
     fun aSeasonsIndexIsItsSeasonNumberAndItsParentIsTheShow() {
         val item = one("""{"ratingKey":"150","type":"season","index":2,"parentRatingKey":"100"}""")
 
-        assertEquals(ItemId("100"), item.seriesId)
+        assertEquals(NumericIds.fromWire("100"), item.seriesId)
         assertEquals(2, item.seasonNumber)
         assertNull(item.episodeNumber)
         assertNull(item.seasonId)
@@ -89,14 +89,14 @@ class PlexItemsTest {
         val shows = series(page(show))!!
 
         assertEquals("Not Rated", shows.single().officialRating)
-        assertEquals(ItemId("100"), shows.single().id)
+        assertEquals(NumericIds.fromWire("100"), shows.single().id)
     }
 
     @Test
     fun everyFieldMissingStillMapsAnItemWithAKey() {
         val item = one("""{"ratingKey":"9"}""")
 
-        assertEquals(ItemId("9"), item.id)
+        assertEquals(NumericIds.fromWire("9"), item.id)
         assertEquals("", item.name)
         assertEquals(ItemKind.Other, item.kind)
         assertNull(item.runtime)
@@ -137,7 +137,7 @@ class PlexItemsTest {
         val keys = arrayOf("true", "[1]", "{\"a\":1}", "7", "\"8\"")
         val items = items(page(*keys.map { """{"ratingKey":$it,"type":"movie"}""" }.toTypedArray()))!!
 
-        assertEquals(listOf("7", "8"), items.map { it.id.value })
+        assertEquals(listOf("7", "8"), items.map { NumericIds.toWire(it.id) })
     }
 
     @Test
@@ -145,12 +145,12 @@ class PlexItemsTest {
         val bad = arrayOf("""{"title":"no key"}""", """{"ratingKey":"a b"}""", """{"ratingKey":[1]}""")
         val items = items(page(*bad, movie))!!
 
-        assertEquals(listOf(ItemId("101")), items.map { it.id })
+        assertEquals(listOf(NumericIds.fromWire("101")), items.map { it.id })
     }
 
     @Test
     fun aNumericRatingKeyIsRead() {
-        assertEquals(ItemId("12"), one("""{"ratingKey":12}""").id)
+        assertEquals(NumericIds.fromWire("12"), one("""{"ratingKey":12}""").id)
     }
 
     @Test

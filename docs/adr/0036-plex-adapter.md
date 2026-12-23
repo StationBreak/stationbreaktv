@@ -142,6 +142,10 @@ the switch; the owner turns it on after it passes against the owner's Plex serve
 server's answers replace them. Real-server answers go on a record issue, as #1347 did for Emby. The owner's server was used once for the
 record #1505; tests never use a real server or plex.tv account.
 
+**11. IDs (#1602).** The lineup keeps only 32-hex IDs. Item, library, collection and account numbers go through
+`NumericIds` (shared with Emby) and back to the number on each request. The server ID is a digest of `machineIdentifier`;
+it is never sent to a server. A session stored with Plex's own IDs is a sign-in to redo.
+
 ## Consequences
 
 - One more adapter, and a second sign-in shape, but the port, the router and the rules do not change.

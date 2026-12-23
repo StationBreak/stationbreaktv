@@ -12,6 +12,7 @@ import tv.stationbreak.core.model.PlaySessionId
 import tv.stationbreak.core.model.PlaybackInfo
 import tv.stationbreak.core.model.PlaybackRequest
 import tv.stationbreak.core.model.Session
+import tv.stationbreak.data.net.NumericIds
 import tv.stationbreak.data.net.PlaybackInfoDto
 import tv.stationbreak.data.net.PlaybackWire
 
@@ -51,7 +52,7 @@ internal class EmbyPlayback(
         val endpoint =
             EmbyEndpoint(
                 method = "POST",
-                segments = listOf("emby", "Items", EmbyIds.toWire(item), "PlaybackInfo"),
+                segments = listOf("emby", "Items", NumericIds.toWire(item), "PlaybackInfo"),
                 body = EmbyWire.encode(EmbyPlaybackInfoBodyDto.serializer(), body),
             )
         return calls.send(session, endpoint).flatMap { text ->

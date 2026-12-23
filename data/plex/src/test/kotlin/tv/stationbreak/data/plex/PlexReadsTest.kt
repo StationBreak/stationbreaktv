@@ -11,7 +11,6 @@ import tv.stationbreak.core.domain.ResolvedServer
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.DeviceCapabilities
-import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.ItemLogo
 import tv.stationbreak.core.model.Library
 import tv.stationbreak.core.model.LibraryKind
@@ -29,6 +28,7 @@ import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.UserId
 import tv.stationbreak.data.net.AdapterLog
 import tv.stationbreak.data.net.AddressProbe
+import tv.stationbreak.data.net.NumericIds
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -113,7 +113,7 @@ class PlexReadsTest {
         kind: ServerKind = ServerKind.Plex,
     ) = Session(UserId("plex-account"), AccessToken(token), info(machine, kind), server.address, null, false)
 
-    private val movies = Library(ItemId("1"), "Movies", LibraryKind.Movies)
+    private val movies = Library(NumericIds.fromWire("1"), "Movies", LibraryKind.Movies)
 
     @Test
     fun aPlexSessionReadsLibrariesFromItsServerWithTheServerTokenAndNeverFromPlexTv() =
@@ -132,7 +132,7 @@ class PlexReadsTest {
             assertTrue(plexTv.log.isEmpty())
         }
 
-    private val shows = Library(ItemId("2"), "Shows", LibraryKind.TvShows)
+    private val shows = Library(NumericIds.fromWire("2"), "Shows", LibraryKind.TvShows)
 
     // Every read of the port that the Plex adapter serves, as a call on a session.
     private val reads: List<suspend (Session) -> ServerResult<*>> =
@@ -144,11 +144,11 @@ class PlexReadsTest {
             { plex.libraryItemIds(it, movies, 0, 5) },
             { plex.librarySeries(it, shows, 0, 5, null) },
             { plex.librarySeriesIds(it, shows, 0, 5) },
-            { plex.seriesById(it, ItemId("9")) },
+            { plex.seriesById(it, NumericIds.fromWire("9")) },
             { plex.seasonIds(it, 0, 5) },
             { plex.collections(it, 0, 5, null) },
             { plex.collectionIds(it, 0, 5) },
-            { plex.collectionMembers(it, ItemId("9"), 0, 5) },
+            { plex.collectionMembers(it, NumericIds.fromWire("9"), 0, 5) },
         )
 
     @Test
@@ -203,7 +203,7 @@ class PlexReadsTest {
     fun playbackCallsGoToThePlexServerWithItsTokenAndNothingIsSentForAnotherKind() =
         runBlocking {
             server.reply = { json("""{"MediaContainer":{"Metadata":[{"Media":[{"id":1,"Part":[{"id":2}]}]}]}}""") }
-            val info = plex.playbackInfo(session(), ItemId("7"), playRequest) as ServerResult.Success
+            val info = plex.playbackInfo(session(), NumericIds.fromWire("7"), playRequest) as ServerResult.Success
             val stopped = plex.stopEncoding(session(), checkNotNull(info.value.playSessionId))
 
             assertEquals(ServerResult.Success(Unit), stopped)
@@ -216,7 +216,7 @@ class PlexReadsTest {
 
             val notPlex = session(kind = ServerKind.Jellyfin)
             val refused = ServerResult.Failure(MediaServerError.NotAMediaServer())
-            assertEquals(refused, plex.playbackInfo(notPlex, ItemId("7"), playRequest))
+            assertEquals(refused, plex.playbackInfo(notPlex, NumericIds.fromWire("7"), playRequest))
             assertEquals(refused, plex.stopEncoding(notPlex, PlaySessionId("p1")))
             assertTrue(server.log.isEmpty() && plexTv.log.isEmpty())
         }
@@ -344,9 +344,9 @@ class PlexReadsTest {
     @Test
     fun detailsAndLogoGoToTheSessionsServerOnlyAndAreRefusedForAnotherKind() =
         runBlocking {
-            val logo = ItemLogo(ItemId("7"), "1")
+            val logo = ItemLogo(NumericIds.fromWire("7"), "1")
             server.reply = { json("""{"MediaContainer":{"Metadata":[{"ratingKey":"7"}]}}""") }
-            assertTrue(plex.itemDetails(session(), ItemId("7")) is ServerResult.Success)
+            assertTrue(plex.itemDetails(session(), NumericIds.fromWire("7")) is ServerResult.Success)
             server.reply = { imageOf(byteArrayOf(1)) }
             assertTrue(plex.logo(session(), logo, 100) is ServerResult.Success)
 
@@ -358,7 +358,7 @@ class PlexReadsTest {
 
             val notPlex = session(kind = ServerKind.Jellyfin)
             val refusal = ServerResult.Failure(MediaServerError.NotAMediaServer())
-            assertEquals(refusal, plex.itemDetails(notPlex, ItemId("7")))
+            assertEquals(refusal, plex.itemDetails(notPlex, NumericIds.fromWire("7")))
             assertEquals(refusal, plex.logo(notPlex, logo, 100))
             assertEquals(2, server.log.size)
         }
@@ -374,13 +374,13 @@ class PlexReadsTest {
     @Test
     fun reportsAndWatchedStateGoToTheSessionsServerOnlyAndAreRefusedForAnotherKind() =
         runBlocking {
-            val report = PlaybackReport(ItemId("7"), MediaSourceId("11"), null, 5.seconds)
+            val report = PlaybackReport(NumericIds.fromWire("7"), MediaSourceId("11"), null, 5.seconds)
             server.reply = { json("""{"MediaContainer":{"Metadata":[{"ratingKey":"7","duration":1000}]}}""") }
             assertTrue(plex.reportStart(session(), report) is ServerResult.Success)
             assertTrue(plex.reportProgress(session(), report) is ServerResult.Success)
             assertTrue(plex.reportStopped(session(), report, false) is ServerResult.Success)
-            assertTrue(plex.userData(session(), ItemId("7")) is ServerResult.Success)
-            assertTrue(plex.markPlayed(session(), ItemId("7")) is ServerResult.Success)
+            assertTrue(plex.userData(session(), NumericIds.fromWire("7")) is ServerResult.Success)
+            assertTrue(plex.markPlayed(session(), NumericIds.fromWire("7")) is ServerResult.Success)
 
             val sent = server.log.size
             assertTrue(server.log.all { it.headers["X-Plex-Token"] == serverRaw })
@@ -392,8 +392,8 @@ class PlexReadsTest {
             assertEquals(refusal, plex.reportStart(notPlex, report))
             assertEquals(refusal, plex.reportProgress(notPlex, report))
             assertEquals(refusal, plex.reportStopped(notPlex, report, false))
-            assertEquals(refusal, plex.userData(notPlex, ItemId("7")))
-            assertEquals(refusal, plex.markPlayed(notPlex, ItemId("7")))
+            assertEquals(refusal, plex.userData(notPlex, NumericIds.fromWire("7")))
+            assertEquals(refusal, plex.markPlayed(notPlex, NumericIds.fromWire("7")))
             assertEquals(sent, server.log.size)
         }
 }

@@ -188,7 +188,7 @@ internal object PlexCollectionEndpoints {
         section: ItemId,
         start: Int,
         size: Int,
-    ) = PlexEndpoint("GET", listOf("library", "sections", section.value, "collections"), headers = window(start, size))
+    ) = PlexEndpoint("GET", listOf("library", "sections", section.wire, "collections"), headers = window(start, size))
 
     /** `GET /library/collections/{id}/children`: one window of a collection's direct members. */
     fun children(
@@ -196,7 +196,7 @@ internal object PlexCollectionEndpoints {
         start: Int,
         size: Int,
     ): PlexEndpoint {
-        val path = listOf("library", "collections", collection.value, "children")
+        val path = listOf("library", "collections", collection.wire, "children")
         return PlexEndpoint("GET", path, headers = window(start, size))
     }
 

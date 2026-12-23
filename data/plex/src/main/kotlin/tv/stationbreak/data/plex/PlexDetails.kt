@@ -91,7 +91,7 @@ internal class PlexDetails(
         val images = (entry["Image"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
         val url = images.firstOrNull { text(it["type"]) == "clearLogo" }?.let { text(it["url"]) }
         val (owner, tag) = url?.let(LOGO_URL::matchEntire)?.destructured ?: return null
-        return if (owner == itemId.value) ItemLogo(itemId, tag) else null
+        return if (owner == itemId.wire) ItemLogo(itemId, tag) else null
     }
 
     // The first media: its picture size and audio channels, and whether any of its tracks is a subtitle.

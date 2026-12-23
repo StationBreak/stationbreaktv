@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.cleanStudioName
+import tv.stationbreak.data.net.NumericIds
 import tv.stationbreak.data.net.ProviderIds
 import java.time.DateTimeException
 import java.time.LocalDate
@@ -27,17 +28,21 @@ private const val TAGS_MAX = 64
 private const val TAG_MAX = 256
 private const val STUDIO_NAME_MAX = 256
 
-// A `ratingKey` is a decimal string, a number is read as its text. One the domain model refuses is no id.
+// A `ratingKey` is a decimal string, a number is read as its text; the lineup gets it in canonical form.
+// One the domain model refuses is no id.
 internal fun itemId(element: JsonElement?): ItemId? {
     val primitive = (element as? JsonPrimitive)?.takeIf { it.isString || it.longOrNull != null } ?: return null
     return primitive.content.takeIf { it.length <= ID_MAX }?.let {
         try {
-            ItemId(it)
+            NumericIds.fromWire(it)
         } catch (_: IllegalArgumentException) {
             null
         }
     }
 }
+
+/** The ID as the server wrote it (see [NumericIds]): what goes in a path or a query. */
+internal val ItemId.wire: String get() = NumericIds.toWire(this)
 
 /** A server's own identifier (`clientIdentifier`, `machineIdentifier`): printable, no space, at most [ID_MAX]. */
 internal fun identifier(element: JsonElement?): String? {

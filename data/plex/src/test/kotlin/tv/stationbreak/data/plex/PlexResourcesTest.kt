@@ -48,7 +48,7 @@ class PlexResourcesTest {
         val list = servers(resourcesJson(token))
 
         assertEquals(1, list.size)
-        assertEquals("machine-0001", list.single().id.value)
+        assertEquals(PlexIds.server("machine-0001").value, list.single().id.value)
         assertEquals("Demo", list.single().name)
         assertEquals(3, list.single().connections.size)
     }
@@ -114,7 +114,8 @@ class PlexResourcesTest {
             )
         val good = """{"provides":"server,client","clientIdentifier":"ok","accessToken":"$token","connections":[]}"""
 
-        assertEquals(listOf("ok"), servers("[${bad.joinToString(",")},$good]").map { it.id.value })
+        val kept = servers("[${bad.joinToString(",")},$good]").map { it.id.value }
+        assertEquals(listOf(PlexIds.server("ok").value), kept)
     }
 
     @Test
