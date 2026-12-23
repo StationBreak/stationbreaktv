@@ -123,6 +123,20 @@ reset; pull '.author_association = "NONE" | .labels = [{name:"ok-to-review"}]'; 
 reset; pull '.author_association = "MEMBER"'; expect "a member" review
 reset; pull '.author_association = "COLLABORATOR"'; expect "a collaborator" review
 
+FORCE=true; export FORCE
+reset; pull '.user = {login:"renovate[bot]",type:"Bot"} | .author_association = "NONE"'; expect "a bot's, asked by hand" review
+reset; pull '.author_association = "NONE"'; expect "a first-time contributor's, asked by hand" skip
+unset FORCE
+
+# The held paths are written twice: CLAUDE.md is the source.
+root="$(cd "$(dirname "$script")/../.." && pwd)"
+# shellcheck disable=SC2016 # the backticks are literal
+in_claude="$(grep '^- Held paths wait for' "$root/CLAUDE.md" | sed 's/and the other paths.*//' | grep -o '`[^`]*`' | tr -d '`' | sed 's|/\*\*$|/|' | sort)"
+# shellcheck disable=SC2016 # literal sed and grep patterns
+in_script="$(sed -n '/(\["\.github\/",/,/as \$held/p' "$script" | sed 's/+ (\$owned.*//' | grep -o '"[^"]*"' | tr -d '"' | sort)"
+: >"$tmp/log"
+check "the held paths match CLAUDE.md's" test -n "$in_claude" -a "$in_claude" = "$in_script"
+
 reset; review 'app[bot]' "$head"; expect "a head the App reviewed" skip
 reset; review owner "$head"; expect "someone else's review does not count" review
 reset; comment 'app[bot]' "$head"; expect "an App comment with no record, as if edited, does not count" review

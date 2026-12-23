@@ -214,7 +214,7 @@ With the App on:
 - `review-verdict` is computed from those records and posted as the App. A record counts only for a pull request whose change has the same hash, because a status belongs to a commit and the same commit is a different change against another base. A `BLOCK` on the head, and one for a change too large to review (`sha256:none`), always count; when the current diff cannot be fetched, no pass does.
 - Only a pull request into the default branch gets a `review-verdict`, so a pass for a diff against another branch is never left on a commit.
 - The App's private key and the Claude token are secrets of the environment `review`, limited to `main`, so a workflow on another branch cannot read them.
-- After a usage limit or another failed run, after adding `ok-to-review`, and after changing a pull request's base (CI does not run on that, so nothing else does), a review is started by hand: `gh workflow run pr-review.yml -f pr=<number>`.
+- After a usage limit or another failed run, after adding `ok-to-review`, and after changing a pull request's base (CI does not run on that, so nothing else does), a review is started by hand: `gh workflow run pr-review.yml -f pr=<number>`. A bot's pull request, which gets no automatic review, is reviewed the same way.
 
 What remains:
 

@@ -34,11 +34,16 @@ author="$(jq -r .user.login <<<"$pull")"
 
 [ "$(jq -r .state <<<"$pull")" = open ] || skip "not open"
 [ "$(jq -r .draft <<<"$pull")" = false ] || skip "a draft"
-if [ "$(jq -r .user.type <<<"$pull")" = Bot ] || [[ "$author" == *"[bot]" ]]; then skip "a bot's"; fi
+# A bot's is reviewed only when asked by hand, which takes write access, so the outsider rule below is not for it.
+bot=false
+if [ "$(jq -r .user.type <<<"$pull")" = Bot ] || [[ "$author" == *"[bot]" ]]; then
+  [ "${FORCE:-false}" = true ] || skip "a bot's"
+  bot=true
+fi
 
 # An outsider costs review quota only after a merged pull request here, or the owner's label.
-case "$(jq -r .author_association <<<"$pull")" in
-  OWNER | MEMBER | COLLABORATOR) ;;
+case "$bot $(jq -r .author_association <<<"$pull")" in
+  true\ * | *\ OWNER | *\ MEMBER | *\ COLLABORATOR) ;;
   *)
     if ! jq -e 'any(.labels[]?; .name == "ok-to-review")' <<<"$pull" >/dev/null; then
       merged="$(gh api -X GET search/issues -f q="repo:$REPO is:pr is:merged author:$author" | jq -r .total_count)"
