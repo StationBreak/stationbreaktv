@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
@@ -82,9 +83,7 @@ class CapRowTest {
         assertEquals("the options are one height, none wrapped: $heights", 1, heights.toSet().size)
     }
 
-    /** #1320: "Channels up to" wrapped, leaving "to" alone. In the settings sheet's width it is one whole line. */
-    @Test
-    fun theLabelIsOneWholeLineInTheSettingsSheet() {
+    private fun showChannelsUpTo(width: Dp) =
         compose.setContent {
             StationBreakTheme {
                 CapRow(
@@ -94,19 +93,38 @@ class CapRowTest {
                     false,
                     true,
                     tag = "cap",
-                    modifier = Modifier.width(SheetMeasures.Width),
+                    modifier = Modifier.width(width),
                     horizontalPadding = SheetMeasures.RowTextPadding,
                 )
             }
         }
 
-        val label = compose.onNodeWithText("Channels up to").fetchSemanticsNode()
+    private fun labelLayout(): TextLayoutResult {
         val layouts = mutableListOf<TextLayoutResult>()
-        label.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
-        val layout = layouts.single()
-        assertEquals("one line", 1, layout.lineCount)
-        assertFalse("not cut short", layout.hasVisualOverflow)
-        // And every option still fits inside the row beside it.
+        compose
+            .onNodeWithText("Channels up to")
+            .fetchSemanticsNode()
+            .config[SemanticsActions.GetTextLayoutResult]
+            .action
+            ?.invoke(layouts)
+        return layouts.single()
+    }
+
+    /** #1320: "Channels up to" wrapped, leaving "to" alone. In the settings sheet's width it is one whole line. */
+    @Test
+    fun theLabelIsOneWholeLineInTheSettingsSheet() {
+        showChannelsUpTo(SheetMeasures.Width)
+
+        assertEquals("one line", 1, labelLayout().lineCount)
+        assertFalse("not cut short", labelLayout().hasVisualOverflow)
+    }
+
+    /** Too narrow for the label and the options: the label stays one line (cut), and the options stay in the row. */
+    @Test
+    fun aNarrowRowCutsTheLabelNeverWrapsItAndKeepsTheOptionsInside() {
+        showChannelsUpTo(260.dp)
+
+        assertEquals("one line", 1, labelLayout().lineCount)
         val row =
             compose
                 .onRoot()
