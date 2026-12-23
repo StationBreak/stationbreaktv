@@ -80,11 +80,13 @@ enum class OnlyKind { Films, Shows }
 /**
  * Settings of a copied built-in channel that the builder cannot show or change, as the screen's read-only "Kept from"
  * lines. Structured values only: the screen words them. [fromName] is the built-in channel they were copied from, or
- * null when that is not known (a saved copy being edited).
+ * null when that is not known (a saved copy being edited). [yearExclusions] counts the year ranges the copy leaves out:
+ * they show only as [KeptItem.OtherSettings], yet each is a left-out entry of the rules and counts toward the 256.
  */
 data class KeptSettings(
     val fromName: String?,
     val items: List<KeptItem>,
+    val yearExclusions: Int = 0,
 )
 
 sealed interface KeptItem {
@@ -260,7 +262,8 @@ data class ChannelDraft(
 
     private fun isKeptSource(item: KeptItem) = item is KeptItem.YearsSource || item is KeptItem.StudioSource
 
-    private fun keptLeftOut(): Int = kept?.items.orEmpty().count { it is KeptItem.StudioExclusion }
+    private fun keptLeftOut(): Int =
+        kept?.let { settings -> settings.items.count { it is KeptItem.StudioExclusion } + settings.yearExclusions } ?: 0
 
     /** The kept items that are still in force: the viewer has not chosen an order or caps that replace them. */
     val keptInForce: List<KeptItem>

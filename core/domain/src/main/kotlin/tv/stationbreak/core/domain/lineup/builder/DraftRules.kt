@@ -308,12 +308,14 @@ internal object DraftRules {
             filmCap = if (uncapped) null else caps?.effectiveFilm ?: ChannelDraft.DEFAULT_FILM_CAP,
             tier = FamilyTier.of(number),
             number = number,
-            kept = kept.takeIf { it.isNotEmpty() }?.let { KeptSettings(rules.name, it) },
+            kept = kept.takeIf { it.isNotEmpty() }?.let { KeptSettings(rules.name, it, yearExclusionsOf(rules)) },
             numberChosen = false,
             seed = rules.seed,
             adult = AdultMark.isMarked(rules),
         )
     }
+
+    private fun yearExclusionsOf(rules: ChannelRules): Int = rules.effectiveExclusions.count { it is Source.YearRange }
 
     private fun draftFiltersOf(rules: ChannelRules): DraftFilters {
         val filters = rules.filters
