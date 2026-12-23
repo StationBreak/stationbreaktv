@@ -374,11 +374,10 @@ internal data class Trimmed(
  * setup), the oldest [ChannelRepair.atMs] first; then the fixes whose block is not on air at [nowMs] ([dropOrder]: the
  * fixes of lost items, the oldest first, then a household's, the latest airing first); then fixes whose block is, in
  * the same order; then the other selection repairs, the oldest [ChannelRepair.atMs] first. A selection repair takes
- * its fixes with it. With no [savedSeq] (unknown) every
- * selection repair counts as shown. When a fix or a shown selection repair goes the [TodayRepairs.lostCheck] goes too,
- * so the next check runs over the days as they then show. When dropping everything still does not fit, the record is
- * emptied ([TodayRepairs.NONE]). [TodayRepairs.lastSeq] stays while a selection repair does. The same instance when
- * it already fits.
+ * its fixes with it. With no [savedSeq] (unknown) every selection repair counts as shown. When a fix or a shown
+ * selection repair goes the [TodayRepairs.lostCheck] goes too, so the next check runs over the days as they then show.
+ * When dropping everything still does not fit, the record is emptied ([TodayRepairs.NONE]). [TodayRepairs.lastSeq]
+ * stays while a selection repair does. The same instance when it already fits.
  */
 internal fun TodayRepairs.trimmedToFit(
     nowMs: Long,
@@ -432,11 +431,10 @@ internal fun TodayRepairs.trimmedToFit(
 /**
  * This record made to fit: [sizeOf] is the whole file's size with a record in it and [limit] the most it may be.
  * Fixes go first when it does not fit, never one whose block is on air at [nowMs] ([dropOrder]: the fixes of lost
- * items,
- * the oldest day then the earliest block first; then a household's, the latest airing first, so what the household
- * removed stays off the nearest airings longest); and never more than [RepairConfig.maxFixes] stay. Null when it still
- * does not fit with every fix that may go gone (a selection repair too big, or fixes covering now too many): the
- * caller changes nothing.
+ * items, the oldest day then the earliest block first; then a household's, the latest airing first, so what the
+ * household removed stays off the nearest airings longest); and never more than [RepairConfig.maxFixes] stay. Null when
+ * it still does not fit with every fix that may go gone (a selection repair too big, or fixes covering now too many):
+ * the caller changes nothing.
  */
 internal fun TodayRepairs.fitted(
     nowMs: Long,

@@ -90,8 +90,17 @@ internal class HouseholdRepair(
         // The fix patches the day as it shows now: of the seq its record shows, or 0 on a day as built.
         val seq = day.record?.seq ?: 0L
         val gone = ahead.content.itemId
-        val (start, end) = block.startMs to block.endMs
-        return LostFix(day.channel.id, day.n, day.epochEndMs, start, end, gone, pieces, seq, household = true)
+        return LostFix(
+            day.channel.id,
+            day.n,
+            day.epochEndMs,
+            block.startMs,
+            block.endMs,
+            gone,
+            pieces,
+            seq,
+            household = true,
+        )
     }
 
     // [holding] with each of its [removed] blocks replaced in place.

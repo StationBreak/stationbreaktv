@@ -1031,9 +1031,8 @@ class LineupService internal constructor(
      * Replaces [account]'s repair record (spec 26) with what [change] makes of the lineup as held now, under the
      * account's lock, saved with the lineup in one write and then published. The record is first rolled (what has
      * ended goes) and made to fit the file: [RepairConfig.fileMargin] stays free under the cap, the fixes of lost
-     * items go
-     * first when it does not fit (the oldest first), then a household's (the latest airing first), never one whose
-     * block is on air now, and at most [RepairConfig.maxFixes] stay.
+     * items go first when it does not fit (the oldest first), then a household's (the latest airing first), never one
+     * whose block is on air now, and at most [RepairConfig.maxFixes] stay.
      * [Recorded.NoLineup] when there is no lineup or the file may not be written; [Recorded.Refused] when the record
      * cannot be made to fit, or the save failed or was rejected: then nothing changed (not the file, not the published
      * lineup or record). The first version-4 save keeps a copy of a version-3 file. A change of the in-memory
