@@ -1,14 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.onboarding.server
 
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -64,6 +69,7 @@ fun ServerDestination(
 
 /** The stateless screen: everything it shows comes from [state], and every action goes back out as a callback. */
 @Suppress("LongMethod", "LongParameterList") // One screen's layout and its callbacks; splitting hides the focus flow.
+@OptIn(ExperimentalComposeUiApi::class) // FocusProperties.enter: the row is entered at Test (#1605).
 @Composable
 internal fun ServerScreen(
     state: ServerUiState,
@@ -92,9 +98,10 @@ internal fun ServerScreen(
 
     SetupScaffold(serverCue(phase), modifier, covered = serverCovered(phase)) { contentPadding ->
         // The safe area (overscan), Stan's column taking the end side. The content starts at a fixed height, so
-        // the headline and the field don't move when a result appears below them.
+        // the headline and the field don't move when a result appears below them, unless the result would not fit
+        // below it: then the top gap closes up to the safe area (fitTop) rather than push the headline off (#1605).
         // The page scrolls if a large font or a long error doesn't fit; the padding is inside the scroll area.
-        SetupColumn(contentPadding, TOP_OFFSET) {
+        SetupColumn(contentPadding, TOP_OFFSET, fitTop = true) {
             StepHeadline(
                 headline =
                     stringResource(R.string.server_headline, serverProductName()),
@@ -114,19 +121,26 @@ internal fun ServerScreen(
                 error = (phase as? ServerPhase.InvalidInput)?.let { stringResource(it.copy.message) },
             )
             (phase as? ServerPhase.InvalidInput)?.let { FieldError(it.copy) }
-            ServerButton(
-                label = R.string.server_test,
-                onClick = runTest,
-                enabled = phase != ServerPhase.Testing,
-                modifier = Modifier.focusRequester(focus.test).testTag(ServerTags.TEST),
-            )
-            // Plex has no address to test: it signs in with a code (behind the default-off Plex switch).
-            if (onSignInWithPlex != null) {
+            // Side by side, so the Plex button costs no row of its own and a result below still fits (#1605).
+            // Down from the field enters the row at Test, not at whichever button is nearer.
+            Row(
+                modifier = Modifier.focusProperties { enter = { focus.test } }.focusGroup(),
+                horizontalArrangement = Arrangement.spacedBy(Gap),
+            ) {
                 ServerButton(
-                    label = R.string.server_sign_in_with_plex,
-                    onClick = onSignInWithPlex,
-                    modifier = Modifier.focusRequester(focus.plex).testTag(ServerTags.SIGN_IN_WITH_PLEX),
+                    label = R.string.server_test,
+                    onClick = runTest,
+                    enabled = phase != ServerPhase.Testing,
+                    modifier = Modifier.focusRequester(focus.test).testTag(ServerTags.TEST),
                 )
+                // Plex has no address to test: it signs in with a code (behind the default-off Plex switch).
+                if (onSignInWithPlex != null) {
+                    ServerButton(
+                        label = R.string.server_sign_in_with_plex,
+                        onClick = onSignInWithPlex,
+                        modifier = Modifier.focusRequester(focus.plex).testTag(ServerTags.SIGN_IN_WITH_PLEX),
+                    )
+                }
             }
             if (phase == ServerPhase.NotTrusted) NotTrustedNotice()
             if (phase == ServerPhase.PlexFound) PlexFoundNotice()

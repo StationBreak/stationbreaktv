@@ -3,17 +3,21 @@ package tv.stationbreak.feature.onboarding.server
 
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasImeAction
 import androidx.compose.ui.test.hasText
@@ -24,6 +28,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.printToString
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -88,6 +94,7 @@ class ServerScreenTest {
     private fun launch(
         showStep: Boolean = false,
         onSignInWithPlex: (() -> Unit)? = null,
+        fontScale: Float = 1f,
     ) {
         val settings = InMemoryServerSettings()
         val sessions = SessionRepository(InMemorySecretStore(), server)
@@ -95,21 +102,24 @@ class ServerScreenTest {
         viewModel = ServerViewModel(server, ServerHandOff(), SignedInHandOff(), settings, certificateTrust, sessions)
         compose.setContent {
             StationBreakTheme {
-                val state by viewModel.state.collectAsState()
-                ServerScreen(
-                    state = state,
-                    onInputChange = viewModel::onInputChange,
-                    onTest = viewModel::onTest,
-                    onCancel = viewModel::onCancel,
-                    onEditAddress = viewModel::onEditAddress,
-                    onConfirmCleartext = viewModel::onConfirmCleartext,
-                    onDismissCleartext = viewModel::onDismissCleartext,
-                    onTrustCertificate = viewModel::onTrustCertificate,
-                    onDontTrust = viewModel::onDontTrust,
-                    onContinue = { continued += it },
-                    showStep = showStep,
-                    onSignInWithPlex = onSignInWithPlex,
-                )
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                    val state by viewModel.state.collectAsState()
+                    ServerScreen(
+                        state = state,
+                        onInputChange = viewModel::onInputChange,
+                        onTest = viewModel::onTest,
+                        onCancel = viewModel::onCancel,
+                        onEditAddress = viewModel::onEditAddress,
+                        onConfirmCleartext = viewModel::onConfirmCleartext,
+                        onDismissCleartext = viewModel::onDismissCleartext,
+                        onTrustCertificate = viewModel::onTrustCertificate,
+                        onDontTrust = viewModel::onDontTrust,
+                        onContinue = { continued += it },
+                        showStep = showStep,
+                        onSignInWithPlex = onSignInWithPlex,
+                    )
+                }
             }
         }
         compose.waitForIdle()
@@ -153,12 +163,52 @@ class ServerScreenTest {
         launch(onSignInWithPlex = { opened++ })
 
         compose.onNodeWithTag(ServerTags.SIGN_IN_WITH_PLEX).assertExists()
-        // Field, Test, then Sign in with Plex.
+        // Field, Test, then Sign in with Plex beside it.
         press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
         press(KeyEvent.KEYCODE_DPAD_CENTER)
 
         assertEquals(1, opened)
+    }
+
+    @Test
+    fun withPlexOfferedDownFromTheFieldStillLandsOnTestAndRightReachesPlex() {
+        launch(onSignInWithPlex = {})
+
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.onNodeWithTag(ServerTags.TEST).assertIsFocused()
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.onNodeWithTag(ServerTags.SIGN_IN_WITH_PLEX).assertIsFocused()
+    }
+
+    // #1605: Test, Sign in with Plex and an error with its action are all showing; the headline is not pushed off.
+    private fun headline() = compose.onNode(hasText("Connect to your", substring = true))
+
+    private fun withPlexAndAnError(fontScale: Float) {
+        server.fake.discoverResult = ServerResult.Failure(MediaServerError.NotAMediaServer())
+        launch(onSignInWithPlex = {}, fontScale = fontScale)
+        typeAndTest()
+        compose.onNodeWithTag(ServerTags.ERROR_PANEL).assertExists()
+    }
+
+    @Test
+    fun theHeadlineIsFullyVisibleWithPlexAndAnErrorShowing() {
+        withPlexAndAnError(fontScale = 1f)
+
+        headline().assertIsDisplayed()
+        assertTrue(headline().getBoundsInRoot().top >= 0.dp)
+        compose.onNodeWithTag(ServerTags.EDIT_ADDRESS).assertIsDisplayed()
+    }
+
+    @Test
+    fun atALargeFontTheFocusedActionIsVisibleAndTheHeadlineIsNeverCutInHalf() {
+        withPlexAndAnError(fontScale = 1.3f)
+
+        compose.onNodeWithTag(ServerTags.EDIT_ADDRESS).assertIsDisplayed()
+        // The page may scroll to keep the focused action in view (the issue's allowed outcome), but never leaves the
+        // headline cut in half at the top edge.
+        val bounds = headline().getBoundsInRoot()
+        assertTrue("whole or scrolled clear away, not straddling the top", bounds.top >= 0.dp || bounds.bottom <= 0.dp)
     }
 
     @Test
