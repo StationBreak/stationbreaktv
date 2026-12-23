@@ -62,4 +62,21 @@ class DayBoundaryWallClockTest {
             assertEquals(Instant.parse(now.substring(0, 8) + "16T00:30:00Z"), boundary, now)
         }
     }
+
+    @Test
+    fun aSouthernZoneIsSevenAmInItsSummerJanuaryAndSixAmInJuly() {
+        val january = boundaryAfter(600, "2026-01-15T12:00:00Z")
+        val july = boundaryAfter(600, "2026-07-15T12:00:00Z")
+        assertEquals(Instant.parse("2026-01-15T20:00:00Z"), january)
+        assertEquals(Instant.parse("2026-07-15T20:00:00Z"), july)
+        assertEquals("07:00", wallClock(january, "Australia/Sydney"))
+        assertEquals("06:00", wallClock(july, "Australia/Sydney"))
+    }
+
+    @Test
+    fun aSavedLineupsOwnOffsetWinsOverTheDevicesCurrentOne() {
+        val saved = lineupOf(offset = -300)
+        val boundary = service(600).nextBoundary(saved, Instant.parse("2026-01-15T12:00:00Z").toEpochMilliseconds())
+        assertEquals(Instant.parse("2026-01-16T11:00:00Z"), Instant.fromEpochMilliseconds(boundary))
+    }
 }

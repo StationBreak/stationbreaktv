@@ -5,9 +5,9 @@ in the Amazon Appstore version for Fire TV. It adds the ways to change your line
 
 ## What's free
 
-- The channels StationBreak builds from your library, up to 52, refreshed every morning at 6 AM standard time (7 AM on the clock
-  while daylight saving time is on). You can open and browse
-  every channel, including built-in channels that aren't in your lineup right now.
+- The channels StationBreak builds from your library, up to 52, refreshed every morning at 6 AM standard time
+  (7 AM on the clock during daylight saving time). You can open and browse every channel, including built-in channels
+  that aren't in your lineup right now.
 - **Hide a title** you don't want scheduled, and unhide it. See [Hiding and moving titles](mature-content.md#hiding-and-moving-titles).
 - Up to **5 channels of your own**. Deleting one is always free.
 - **Use my collections**, choosing your libraries, and any Jellyfin or Emby server.
