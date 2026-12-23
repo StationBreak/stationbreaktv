@@ -133,8 +133,9 @@ internal fun ServerScreen(
                     enabled = phase != ServerPhase.Testing,
                     modifier = Modifier.focusRequester(focus.test).testTag(ServerTags.TEST),
                 )
-                // Plex has no address to test: it signs in with a code (behind the default-off Plex switch).
-                if (onSignInWithPlex != null) {
+                // Plex has no address to test: it signs in with a code (behind the default-off Plex switch). Once Test
+                // has found a Jellyfin or Emby server it is not offered; editing the address brings it back (#1624).
+                if (onSignInWithPlex != null && phase !is ServerPhase.Connected) {
                     ServerButton(
                         label = R.string.server_sign_in_with_plex,
                         onClick = onSignInWithPlex,
