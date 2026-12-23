@@ -120,7 +120,10 @@ class PlaybackResolver(
                 SubtitleChoice.Off -> PlaybackRequest.SUBTITLES_OFF
                 is SubtitleChoice.Track -> subtitle.index
             }
-        val request = PlaybackRequest(limits, start, override?.audioIndex, subtitleIndex, forceTranscode)
+        // Jellyfin applies a track index only to the version named in the request: without it the server decides
+        // the route for its own default tracks, not the viewer's (#357).
+        val sourceId = choice?.source?.takeIf { override != null }
+        val request = PlaybackRequest(limits, start, override?.audioIndex, subtitleIndex, forceTranscode, sourceId)
         val inputs = ResolveInputs(limits, start, override, forceTranscode)
         return when (val answer = server.playbackInfo(session, item, request)) {
             is ServerResult.Failure -> answer

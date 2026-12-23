@@ -18,7 +18,9 @@ import tv.stationbreak.core.model.VideoCodecSupport
 /**
  * The `PlaybackInfo` request body: the device profile built from what the player's probe found, plus the start and the
  * choices (spec 13). Nothing in it is a credential. A null track index is left out so the server applies the user's
- * own preferences, which it can only do for the `UserId` sent here.
+ * own preferences, which it can only do for the `UserId` sent here. A track index is sent with the `MediaSourceId` it
+ * belongs to: the server applies `AudioStreamIndex` and `SubtitleStreamIndex` only to the source of that id, and for
+ * any other plans the route from its own default tracks.
  */
 internal object DeviceProfiles {
     private val json = Json
@@ -33,6 +35,7 @@ internal object DeviceProfiles {
             buildJsonObject {
                 put("UserId", userId.value)
                 put("StartTimeTicks", PlaybackTicks.of(request.start))
+                request.sourceId?.let { put("MediaSourceId", it.value) }
                 request.audioIndex?.let { put("AudioStreamIndex", it) }
                 request.subtitleIndex?.let { put("SubtitleStreamIndex", it) }
                 put("MaxStreamingBitrate", caps.maxStreamingBitrate)

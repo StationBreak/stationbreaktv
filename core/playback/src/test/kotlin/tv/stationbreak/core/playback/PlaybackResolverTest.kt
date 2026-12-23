@@ -67,6 +67,28 @@ class PlaybackResolverTest {
         }
 
     @Test
+    fun anOverrideAsksForItsTracksOnTheVersionTheyBelongTo() =
+        runTest {
+            answer(source())
+            resolve(choice = onSrc1(TrackOverride(audioIndex = 2, subtitle = SubtitleChoice.Off)))
+            val request = server.playbackInfoCalls.single().second
+            assertEquals(MediaSourceId("src1"), request.sourceId)
+            assertEquals(2, request.audioIndex)
+        }
+
+    @Test
+    fun noOverrideNamesNoVersion() =
+        runTest {
+            answer(source())
+            resolve(choice = TrackChoice(MediaSourceId("src1"), null))
+            assertNull(
+                server.playbackInfoCalls
+                    .single()
+                    .second.sourceId,
+            )
+        }
+
+    @Test
     fun theSourceNamesItsItemForLevellingByTheMediaSourceId() =
         runTest {
             answer(source())
