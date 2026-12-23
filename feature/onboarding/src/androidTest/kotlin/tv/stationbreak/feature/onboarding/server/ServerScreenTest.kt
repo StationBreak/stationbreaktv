@@ -195,6 +195,8 @@ class ServerScreenTest {
         withPlexAndAnError(fontScale = 1.3f)
 
         compose.onNodeWithTag(ServerTags.EDIT_ADDRESS).assertIsDisplayed()
+        // The page may scroll to keep the focused action in view (the issue's allowed outcome), but never leaves the
+        // headline cut in half at the top edge.
         val bounds = headline().getBoundsInRoot()
         assertTrue("whole or scrolled clear away, not straddling the top", bounds.top >= 0.dp || bounds.bottom <= 0.dp)
     }

@@ -54,8 +54,8 @@ internal fun SetupColumn(
         val wanted = maxHeight * topOffset
         val used = with(LocalDensity.current) { contentHeight.toDp() }
         val room = maxHeight - used - contentPadding.calculateBottomPadding()
-        val fits = fitTop && contentHeight > 0
-        val top = if (fits) minOf(wanted, maxOf(room, contentPadding.calculateTopPadding())) else wanted
+        val fitting = fitTop && contentHeight > 0
+        val top = if (fitting) minOf(wanted, maxOf(room, contentPadding.calculateTopPadding())) else wanted
         Column(
             modifier =
                 Modifier
