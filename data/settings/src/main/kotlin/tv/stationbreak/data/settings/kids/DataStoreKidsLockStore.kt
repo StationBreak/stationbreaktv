@@ -18,6 +18,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import tv.stationbreak.core.domain.kids.KidsCap
@@ -105,8 +106,10 @@ class DataStoreKidsLockStore internal constructor(
         }
     }
 
-    // The record still holds the PIN, so put the marker back: a PIN with no marker would read as no PIN once the
-    // record is lost. It runs under NonCancellable, so a cancelled removal restores it too. If even that fails, the
+    // Put the marker back when the record still holds the PIN: a PIN with no marker would read as no PIN once the
+    // record is lost. A failure after the edit committed (a cancellation at its end) left a record with no PIN, and a
+    // marker beside that would read as damaged, so it stays gone. A record that cannot be read gets the marker: it
+    // fails closed. It runs under NonCancellable, so a cancelled removal restores it too. If even that fails, the
     // failure is the first one.
     private suspend fun restoreMarker(
         removed: Boolean,
@@ -114,10 +117,18 @@ class DataStoreKidsLockStore internal constructor(
     ) {
         if (!removed) return
         withContext(NonCancellable) {
-            try {
-                writeStaged(armed, ByteArray(0), syncDirectory)
-            } catch (restore: IOException) {
-                failure.addSuppressed(restore)
+            val holdsPin =
+                try {
+                    decode(data.data.first()).pin != null
+                } catch (_: IOException) {
+                    true
+                }
+            if (holdsPin) {
+                try {
+                    writeStaged(armed, ByteArray(0), syncDirectory)
+                } catch (restore: IOException) {
+                    failure.addSuppressed(restore)
+                }
             }
         }
     }
