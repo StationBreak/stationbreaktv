@@ -88,4 +88,16 @@ class HouseholdOverrideListTest {
                 ?.with(title, TitleOverride.Place(HouseholdPlacement.Kids)),
         )
     }
+
+    @Test
+    fun aFailedWriteIsUnavailableAndTheListIsUnchanged() =
+        runBlocking {
+            store.hide(account, title)
+            store.failWrites = true
+            assertEquals(OverrideResult.Unavailable, store.unhide(account, title))
+            assertEquals(listOf(OverrideEntry(title, TitleOverride.Hide)), entries())
+            store.failWrites = false
+            assertEquals(OverrideResult.Saved, store.unhide(account, title))
+            assertTrue(entries().isEmpty())
+        }
 }

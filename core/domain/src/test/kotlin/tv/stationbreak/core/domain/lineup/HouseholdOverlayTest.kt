@@ -107,6 +107,24 @@ class HouseholdOverlayTest {
         }
 
     @Test
+    fun aHiddenItemIsInNoSnapshotOrRecordEvenWhenTheRecordNamesIt() =
+        runBlocking {
+            store.hide(mine, movie)
+            val record = setOf(movie, episode, id(11))
+            assertTrue(movie !in overlay.scheduleItemsOf(mine, record, 1_000).map { it.id })
+            assertTrue(movie !in overlay.scheduleItems(mine, libraries, cutoff).map { it.id })
+            assertTrue(movie !in ids(mine))
+            assertTrue(
+                movie !in
+                    overlay
+                        .ruleSnapshots(mine, listOf(libraries), cutoff)
+                        .single()
+                        .items
+                        .map { it.item.id },
+            )
+        }
+
+    @Test
     fun aPlacementIsOnTheItemsTheLineupReads() =
         runBlocking {
             store.moveToBand(mine, show, NumberBand.Adults)

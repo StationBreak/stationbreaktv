@@ -164,6 +164,22 @@ class FileHouseholdOverrideStoreTest {
         }
 
     @Test
+    fun aRowMissingItsKindOrIdIsDroppedAloneAndTheNextChangeKeepsTheRest() =
+        runBlocking {
+            store.hide(mine, show)
+            files.values.single().text =
+                """{"version":1,"entries":[
+                   {"id":"${show.value}","kind":"hide"},
+                   {"id":"${film.value}"},
+                   {"kind":"hide"}]}"""
+            val fresh = restarted()
+            assertEquals(listOf(OverrideEntry(show, TitleOverride.Hide)), fresh.load(mine).entries)
+            val other = CanonicalId.parse("8".repeat(32))
+            assertEquals(OverrideResult.Saved, fresh.hide(mine, other))
+            assertEquals(setOf(show, other), restarted().load(mine).entries.mapTo(HashSet()) { it.id })
+        }
+
+    @Test
     fun anUnreadableFileIsNeverWrittenOver() =
         runBlocking {
             store.hide(mine, show)

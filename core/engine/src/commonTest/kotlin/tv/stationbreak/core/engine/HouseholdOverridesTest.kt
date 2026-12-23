@@ -181,6 +181,19 @@ class HouseholdOverridesTest {
     }
 
     @Test
+    fun aMadeForKidsTitleMarkedExplicitStillReachesAfterHoursInThePoolAndInLeftovers() {
+        val kidsTitle = movie(idOf(4), rating = "TV-Y", genres = listOf("Children", "Animation", "Family"))
+        val base = snapshot(items = listOf(kidsTitle), series = emptyList())
+        assertTrue(KidHold.isMadeForKids(kidsTitle, null), "the fixture is made for kids")
+        assertFalse(idOf(4) in afterHours(base), "without the mark the kids hold keeps it off After Hours")
+        val marked = HouseholdOverrides.apply(base, mapOf(place(idOf(4), HouseholdPlacement.Explicit)))
+        assertTrue(idOf(4) in afterHours(marked))
+        val rest = Leftovers.pool(marked, emptySet(), null, PoolPolicy.ExplicitOnly).items.map { it.id }
+        assertEquals(listOf(idOf(4)), rest)
+        assertFalse(idOf(4) in kids(marked) || idOf(4) in tots(marked))
+    }
+
+    @Test
     fun aYoungPlacementIsNotOnAfterHours() {
         val moved = applied(place(idOf(1), HouseholdPlacement.Kids), place(idOf(2), HouseholdPlacement.Tots))
         assertFalse(idOf(1) in afterHours(moved))

@@ -14,9 +14,9 @@ import tv.stationbreak.core.model.TitleOverride
 /**
  * The stored text of one household's overrides (#991): JSON with a version, and a row per title, `{"id", "kind"}` where
  * the kind is `hide` or, with a `band`, `place`. The ID is an item or series ID and nothing else is in it: no title, no
- * name. A reader that finds anything it did not write gets null for the whole file; a row it cannot read (an unknown
- * kind or band, an ID that is not canonical) is dropped alone, and a key it does not know is ignored, so a later
- * version can add one.
+ * name. A reader that finds anything it did not write gets null for the whole file; a row it cannot read (a missing or
+ * unknown kind or band, a missing ID or one that is not canonical) is dropped alone, and a key it does not know is
+ * ignored, so a later version can add one.
  */
 internal object HouseholdOverrideCodec {
     private const val VERSION = 1
@@ -27,8 +27,8 @@ internal object HouseholdOverrideCodec {
 
     @Serializable
     private class Row(
-        val id: String,
-        val kind: String,
+        val id: String? = null,
+        val kind: String? = null,
         val band: String? = null,
     )
 
@@ -59,7 +59,7 @@ internal object HouseholdOverrideCodec {
         }
 
     private fun entryOf(row: Row): OverrideEntry? {
-        val id = CanonicalId.parseCanonicalOrNull(row.id)
+        val id = row.id?.let(CanonicalId::parseCanonicalOrNull)
         val override =
             when (row.kind) {
                 HIDE -> TitleOverride.Hide
