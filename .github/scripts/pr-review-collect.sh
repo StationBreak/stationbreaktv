@@ -47,10 +47,26 @@ case "$(jq -r .author_association <<<"$pull")" in
     ;;
 esac
 
-# Never review a change twice, unless asked to by hand.
+# Pinned to both shas, so a push in between cannot change what is reviewed.
+too_large=""
+hash=""
+if gh api -H 'Accept: application/vnd.github.diff' "repos/$REPO/compare/$base...$head" >"$INPUT/diff.patch" 2>"$INPUT/error"; then
+  size="$(wc -c <"$INPUT/diff.patch")"
+  [ "$size" -gt 0 ] || { echo "GitHub served an empty diff" >&2; exit 1; }
+  hash="$(normalise <"$INPUT/diff.patch" | hash_change)"
+  [ "$size" -le "$max_bytes" ] || too_large="its diff is $size bytes, over the limit of $max_bytes"
+elif grep -qE 'HTTP (406|422)' "$INPUT/error"; then
+  too_large="GitHub will not serve its diff"
+else
+  # Anything else may pass next time: fail, and the status stays pending.
+  cat "$INPUT/error" >&2
+  exit 1
+fi
+rm "$INPUT/error"
+# Never review a change twice, unless asked to by hand. A commit's review counts only for the change it was of.
 if [ "${FORCE:-false}" != true ]; then
   reviews="$(records "$REVIEWER" "$head")"
-  [ -z "$(counted "$head" <<<"$reviews")" ] || skip "this change has a review"
+  [ -z "$(counted "$head" "$hash" <<<"$reviews")" ] || skip "this change has a review"
 fi
 
 # The paths that wait for the owner: CLAUDE.md's list and CODEOWNERS (both from main). An entry ending in / is a
@@ -67,22 +83,11 @@ held="$(gh api "repos/$REPO/compare/$base...$head" | jq -c --arg owned "$owned" 
   | unique
   | if ($files | length) >= 300 then ["(300 or more files changed)"] + . else . end')"
 jq -r '.[] | gsub("[[:cntrl:]]"; "?")' <<<"$held" >"$INPUT/held-paths.txt"
-jq -n --arg head "$head" --argjson held "$held" '{head: $head, held: $held}' >"$OUT/meta.json"
+# The hash of what is reviewed goes into the record.
+recorded="$hash"
+[ -z "$too_large" ] || recorded=none
+jq -n --arg head "$head" --arg change "$recorded" --argjson held "$held" '{head: $head, change: $change, held: $held}' >"$OUT/meta.json"
 
-# Pinned to both shas, so a push in between cannot change what is reviewed.
-too_large=""
-if gh api -H 'Accept: application/vnd.github.diff' "repos/$REPO/compare/$base...$head" >"$INPUT/diff.patch" 2>"$INPUT/error"; then
-  size="$(wc -c <"$INPUT/diff.patch")"
-  [ "$size" -gt 0 ] || { echo "GitHub served an empty diff" >&2; exit 1; }
-  [ "$size" -le "$max_bytes" ] || too_large="its diff is $size bytes, over the limit of $max_bytes"
-elif grep -qE 'HTTP (406|422)' "$INPUT/error"; then
-  too_large="GitHub will not serve its diff"
-else
-  # Anything else may pass next time: fail, and the status stays pending.
-  cat "$INPUT/error" >&2
-  exit 1
-fi
-rm "$INPUT/error"
 if [ -n "$too_large" ]; then
   printf 'Too large to review automatically: %s. It needs a review by hand.\n\nVERDICT: BLOCK\n' "$too_large" >"$OUT/review.md"
   echo "#$PR: too large to review"

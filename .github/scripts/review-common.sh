@@ -1,30 +1,45 @@
 # shellcheck shell=bash
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 #
-# Sourced by review-verdict.sh and pr-review-collect.sh, so both agree on which reviews count and when a rebase keeps
-# one. Needs REPO and PR; change() also needs base (the pull request's base sha).
+# Sourced by review-verdict.sh and pr-review-collect.sh, so both agree on what a change is and which reviews count.
+# Needs REPO and PR; change() also needs base (the pull request's base sha).
 #
 # With the review App, the record of a review is a commit status of context `pr-review` that the App puts on the reviewed
-# commit. Statuses cannot be edited or deleted and carry their creator, unlike a comment, which anyone with write access
-# can rewrite while it still shows the App as its author.
+# commit, described `VERDICT: <verdict> sha256:<hash of the reviewed change>`. Statuses cannot be edited or deleted and
+# carry their creator, unlike a comment, which anyone with write access can rewrite while it still shows the App as its
+# author. The hash is there because a status belongs to a commit, and the same commit is a different change against
+# another base: a pass for a small diff must not count for a larger one. A change too large to review is `sha256:none`.
 #
 # Callers use these in $(...), where errexit is off: every command that can fail says `|| return 1`.
 
-# change <sha>: the change a commit makes, without what a rebase moves: line numbers and blob ids. A binary file keeps
-# its blob ids, as the diff does not show its content. Fails when GitHub will not serve the diff (an error, or one that
+# normalise: a diff without what a rebase moves, line numbers and blob ids. A binary file keeps its blob ids, as the
+# diff does not show its content.
+normalise() {
+  awk '/^index [0-9a-f]+\.\.[0-9a-f]+/ { ids = $0; next }
+    /^(Binary files |GIT binary patch)/ { print ids }
+    /^@@ -[0-9,]+ \+[0-9,]+ @@/ { print "@@"; next }
+    { print }'
+}
+
+# change <sha>: the change a commit makes, normalised. Fails when GitHub will not serve the diff (an error, or one that
 # is too large).
 # shellcheck disable=SC2154 # base is the caller's
 change() {
   local diff
   diff="$(gh api -H 'Accept: application/vnd.github.diff' "repos/$REPO/compare/$base...$1")" || return 1
   [ -n "$diff" ] || return 1
-  awk '/^index [0-9a-f]+\.\.[0-9a-f]+/ { ids = $0; next }
-    /^(Binary files |GIT binary patch)/ { print ids }
-    /^@@ -[0-9,]+ \+[0-9,]+ @@/ { print "@@"; next }
-    { print }' <<<"$diff"
+  normalise <<<"$diff"
 }
 
-# records <app-login> <head>: a "sha verdict" line for each review the App recorded, on the head and on earlier commits.
+# hash_change: the sha256 of a normalised change on stdin. Trailing newlines do not count.
+hash_change() {
+  local text sum
+  text="$(cat)" || return 1
+  sum="$(printf '%s' "$text" | sha256sum)" || return 1
+  echo "${sum%% *}"
+}
+
+# records <app-login> <head>: a "sha verdict hash" line for each review the App recorded, on the head and on earlier commits.
 # The App's comments and the pull request's timeline only say WHICH earlier commits to ask about.
 records() {
   local commented pushed sha
@@ -45,23 +60,22 @@ records() {
 records_on() { # app-login sha
   gh api --paginate "repos/$REPO/commits/$2/statuses?per_page=100" | jq -rs --arg me "$1" --arg sha "$2" '
     add // [] | .[] | select(.context == "pr-review" and .creator.login == $me)
-    | .description | select(. == "VERDICT: OK" or . == "VERDICT: CONCERN" or . == "VERDICT: BLOCK")
-    | "\($sha) \(ltrimstr("VERDICT: "))"'
+    | .description | strings | select(contains("\n") | not)
+    | capture("^VERDICT: (?:(?<v>OK|CONCERN|BLOCK) sha256:(?<h>[0-9a-f]{64})|(?<n>BLOCK) sha256:none)$")
+    | "\($sha) \(.v // .n) \(.h // "none")"'
 }
 
-# counted <head>: reads "sha verdict" lines and prints the verdicts that count for the head: its own, those of a commit
-# with the same change, and any BLOCK that cannot be compared with it.
+# counted <head> <hash>: reads records and prints the verdicts that count for the head, whose change has that hash:
+# those of the same change, and every BLOCK on the head itself or of a change too large to hash. With no hash (the diff
+# cannot be fetched) no pass counts, and every BLOCK does.
 counted() {
-  local head_change="" sha_change sha verdict
-  while read -r sha verdict; do
+  local sha verdict hash
+  while read -r sha verdict hash; do
     [ -n "$sha" ] || continue
-    if [ "$sha" != "$1" ]; then
-      [ -n "$head_change" ] || head_change="$(change "$1")" || head_change=none
-      if [ "$head_change" = none ] || ! sha_change="$(change "$sha")"; then
-        [ "$verdict" = BLOCK ] || continue
-      elif [ "$sha_change" != "$head_change" ]; then
-        continue
-      fi
+    if [ -n "$2" ] && [ "$hash" = "$2" ]; then
+      :
+    elif [ "$verdict" != BLOCK ] || { [ -n "$2" ] && [ "$sha" != "$1" ] && [ "$hash" != none ]; }; then
+      continue
     fi
     printf '%s ' "$verdict"
   done

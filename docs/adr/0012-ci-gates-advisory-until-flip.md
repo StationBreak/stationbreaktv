@@ -209,14 +209,16 @@ An admin adds `review-verdict` (integration id `15368`) after the workflow is on
 
 With the App on:
 
-- The record of a review is a commit status that the App puts on the reviewed commit: context `pr-review`, description `VERDICT: OK`, `CONCERN` or `BLOCK`. A commit status cannot be edited or deleted and names its creator, so only the holder of the App's key can make one that counts.
+- The record of a review is a commit status that the App puts on the reviewed commit: context `pr-review`, description `VERDICT: OK`, `CONCERN` or `BLOCK` followed by `sha256:` and a hash of the reviewed change. A commit status cannot be edited or deleted and names its creator, so only the holder of the App's key can make one that counts.
 - The App's comment is for people to read. It is not the record, because anyone with write access can edit it while it still shows the App as its author. `review-verdict.yml` no longer reacts to comments.
-- `review-verdict` is computed from those records and posted as the App. A `BLOCK` on the head, or on an earlier commit with the same change, stays a failure.
+- `review-verdict` is computed from those records and posted as the App. A record counts only for a pull request whose change has the same hash, because a status belongs to a commit and the same commit is a different change against another base. A `BLOCK` on the head, and one for a change too large to review (`sha256:none`), always count; when the current diff cannot be fetched, no pass does.
+- Only a pull request into the default branch gets a `review-verdict`, so a pass for a diff against another branch is never left on a commit.
 - The App's private key and the Claude token are secrets of the environment `review`, limited to `main`, so a workflow on another branch cannot read them.
-- After a usage limit or another failed run, and after adding `ok-to-review`, a review is started by hand: `gh workflow run pr-review.yml -f pr=<number>`.
+- After a usage limit or another failed run, after adding `ok-to-review`, and after changing a pull request's base (CI does not run on that, so nothing else does), a review is started by hand: `gh workflow run pr-review.yml -f pr=<number>`.
 
 What remains:
 
+- Changing the base of a pull request sets off no run. A pull request moved onto the default branch has no `review-verdict` until the run by hand, unless its head already got one as a change into the default branch.
 - Anyone, or any agent, with administrator rights can change the ruleset, the variables or the environment, or merge past the check.
 - Which earlier commits are looked up comes from the App's comments and the pull request's timeline. Removing those hints cannot forge a pass, but after a rebase it can cause a fresh, genuine review of the same change, and that review may not repeat an earlier `BLOCK`.
 

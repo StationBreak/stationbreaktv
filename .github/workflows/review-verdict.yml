@@ -10,7 +10,8 @@ name: review-verdict
 # What counts as a review, and who posts the status:
 #   - Until the repository variable REVIEW_APP_ID is set: PCritchfield's comments, posted with the Actions token.
 #   - Once it is set: only the `pr-review` statuses that the review App (variable REVIEW_APP_LOGIN) puts on reviewed
-#     commits; comments are not trusted, as write access can edit them. pr-review.yml runs this script after each review.
+#     commits, for the change they were of; comments are not trusted, as write access can edit them. Only a pull request
+#     into the default branch gets a status. pr-review.yml runs this script after each review.
 #     The status is posted with a token of that App that can write commit statuses and nothing else. Its key is in the
 #     environment `review`, which the owner limits to main, so a workflow on another branch cannot post as the App.
 #

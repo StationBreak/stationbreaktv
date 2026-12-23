@@ -19,6 +19,8 @@ trap 'rm -rf "$tmp"' EXIT
 
 head="$(jq -r .head "$OUT/meta.json")"
 [[ "$head" =~ ^[0-9a-f]{40}$ ]] || { echo "no head sha" >&2; exit 2; }
+change="$(jq -r .change "$OUT/meta.json")"
+[[ "$change" =~ ^([0-9a-f]{64}|none)$ ]] || { echo "no change hash" >&2; exit 2; }
 # A newer head gets its own run.
 now="$(gh api "repos/$REPO/pulls/$PR" | jq -r .head.sha)"
 [ "$now" = "$head" ] || { echo "the head moved: nothing posted"; exit 0; }
@@ -66,7 +68,7 @@ status() { # context state description
 # The record first. A BLOCK then fails review-verdict at once, so that no failure further down leaves an earlier pass.
 state=success
 [ "$verdict" != BLOCK ] || state=failure
-status pr-review "$state" "VERDICT: $verdict"
+status pr-review "$state" "VERDICT: $verdict sha256:$change"
 [ "$verdict" != BLOCK ] || status review-verdict failure "A review ended BLOCK: it needs the owner"
 as_app "repos/$REPO/issues/$PR/comments" -F body=@"$tmp/body"
 [ "$verdict" != BLOCK ] || as_app "repos/$REPO/issues/$PR/labels" -f 'labels[]=needs-phil'

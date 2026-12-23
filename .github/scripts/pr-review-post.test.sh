@@ -19,7 +19,7 @@ case "$args" in
   *"/statuses?"*) what=read-statuses ;;
   *"/comments?"*) what=read-comments ;;
   *"/timeline?"*) what=read-timeline ;;
-  *"/compare/"*) exit 1 ;;
+  *"/compare/"*) echo "diff --git a/f b/f"; exit ;;
   *"/pulls/7") cat "$FAKE/pull"; exit ;;
   *) echo "unexpected: $args" >&2; exit 9 ;;
 esac
@@ -49,9 +49,15 @@ reset() {
   mkdir "$FAKE" "$tmp/out"
   echo '[]' >"$FAKE/records"
   pull "$head"
-  jq -n --arg h "$head" '{head:$h,held:[]}' >"$tmp/out/meta.json"
+  jq -n --arg h "$head" --arg c "$change" '{head:$h,change:$c,held:[]}' >"$tmp/out/meta.json"
 }
-pull() { jq -n --arg h "$1" '{head:{sha:$h},base:{sha:"base"},user:{login:"owner"}}' >"$FAKE/pull"; }
+# What the fake compare serves, hashed as collect.sh would.
+# shellcheck source=review-common.sh
+change="$(. "$dir/review-common.sh" && echo "diff --git a/f b/f" | hash_change)"
+pull() { # head [base-branch]
+  jq -n --arg h "$1" --arg r "${2:-main}" \
+    '{head:{sha:$h},base:{sha:"base",ref:$r,repo:{default_branch:"main"}},user:{login:"owner"}}' >"$FAKE/pull"
+}
 answer() { printf '%s' "$1" >"$tmp/out/review.md"; }
 post() {
   status=0
@@ -74,7 +80,7 @@ verdict_now() { tail -1 "$FAKE/verdicts" 2>/dev/null; }
 record_now() { jq -r '.[0].description' "$FAKE/records"; }
 expect() { # name answer verdict status
   reset; answer "$2"; post
-  check "$1: recorded" test "$status:$(record_now)" = "0:VERDICT: $3"
+  check "$1: recorded" test "$status:$(record_now)" = "0:VERDICT: $3 sha256:$change"
   check "$1: the comment's last line" test "$(tail -1 "$FAKE/body" 2>/dev/null)" = "VERDICT: $3"
   check "$1: review-verdict" test "$(verdict_now)" = "$4"
   if [ "$3" = BLOCK ]; then
@@ -106,7 +112,7 @@ check "a second review ending OK does not clear a BLOCK" test "$(verdict_now)" =
 for at in verdict comment label read-comments read-timeline read-statuses; do
   reset; answer "VERDICT: OK"; post; answer "VERDICT: BLOCK"; FAIL_AT="$at" post
   check "failing at $at: the job fails" test "$status" != 0
-  check "failing at $at: the BLOCK is on record" test "$(record_now)" = "VERDICT: BLOCK"
+  check "failing at $at: the BLOCK is on record" test "$(record_now)" = "VERDICT: BLOCK sha256:$change"
   [ "$at" = verdict ] || check "failing at $at: no pass is left" test "$(verdict_now)" != success
 done
 reset; answer "VERDICT: BLOCK"; FAIL_AT=record post
@@ -126,6 +132,13 @@ check "held paths, kept inside code spans" grep -qF '`CLAUDE.md`, `.github/a?b?@
 reset; { head -c 70000 /dev/zero | tr '\0' y; printf '\nVERDICT: CONCERN'; } >"$tmp/out/review.md"; post
 check "a long answer is cut to fit" test "$(wc -c <"$FAKE/body")" -lt 65536
 check "and keeps its verdict" test "$(tail -1 "$FAKE/body")" = "VERDICT: CONCERN"
+
+reset; answer "VERDICT: OK"; jq '.change = "none"' "$tmp/out/meta.json" >"$tmp/m" && mv "$tmp/m" "$tmp/out/meta.json"; post
+check "an OK of no hash passes nothing" test "$status:$(verdict_now)" = "0:pending"
+reset; answer "VERDICT: OK"; jq 'del(.change)' "$tmp/out/meta.json" >"$tmp/m" && mv "$tmp/m" "$tmp/out/meta.json"; post
+check "without a hash nothing is written" test "$status" != 0 -a ! -e "$FAKE/writes"
+reset; answer "VERDICT: OK"; pull "$head" release; post
+check "into another branch: recorded and posted, no review-verdict" test "$status:$(writes)" = "0:record app comment app "
 
 reset; answer "VERDICT: OK"; pull "$other"; post
 check "a moved head writes nothing" test "$status" = 0 -a ! -e "$FAKE/writes"

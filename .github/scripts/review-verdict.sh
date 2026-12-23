@@ -6,8 +6,10 @@
 #
 #   REPO=owner/name PR=123 REVIEWER=login [APP_MODE=true] review-verdict.sh
 #
-# With APP_MODE=true (REVIEWER is the review App), comments are not reviews: the App's `pr-review` statuses are
-# (review-common.sh), and the rules about comments below do not apply.
+# With APP_MODE=true (REVIEWER is the review App), comments are not reviews: the App's `pr-review` statuses are, each
+# bound to the change it reviewed (review-common.sh), and the rules about comments below do not apply. Only a pull request
+# into the default branch gets a status then: a status belongs to the commit, so a pass for a diff against another branch
+# would be left there for a pull request into the default branch.
 #
 # A review is a comment by REVIEWER with `Reviewed sha: <40 hex>` as its first or second line and `VERDICT: OK`,
 # `VERDICT: CONCERN` or `VERDICT: BLOCK` as its last (Claude's attribution footer may follow).
@@ -50,12 +52,30 @@ reviews_by() {
 }
 
 if [ "${APP_MODE:-false}" = true ]; then
+  if [ "$(jq -r '.base.ref == .base.repo.default_branch' <<<"$pull")" != true ]; then
+    echo "not into the default branch: no status set"
+    exit 0
+  fi
+  head_hash="$(change "$head" | hash_change)" || head_hash=""
   reviews="$(records "$REVIEWER" "$head")"
+  verdicts="$(counted "$head" "$head_hash" <<<"$reviews")"
 else
   reviews="$(reviews_by "$REVIEWER")"
+  verdicts=""
+  head_change=""
+  while read -r sha verdict; do
+    [ -n "$sha" ] || continue
+    if [ "$sha" != "$head" ]; then
+      [ -n "$head_change" ] || head_change="$(change "$head")" || head_change=none
+      if [ "$head_change" = none ] || ! sha_change="$(change "$sha")"; then
+        [ "$verdict" = BLOCK ] || continue
+      elif [ "$sha_change" != "$head_change" ]; then
+        continue
+      fi
+    fi
+    verdicts+="$verdict "
+  done <<<"$reviews"
 fi
-
-verdicts="$(counted "$head" <<<"$reviews")"
 
 # The committer too: a commit someone else amended keeps Renovate as its author.
 only_renovate() {
@@ -82,7 +102,7 @@ post "$state" "$text"
 # A BLOCK recorded while this ran must not be left under a pass.
 if [ "${APP_MODE:-false}" = true ] && [ "$state" != failure ]; then
   late="$(records_on "$REVIEWER" "$head")"
-  if grep -q ' BLOCK$' <<<"$late"; then
+  if grep -q ' BLOCK ' <<<"$late"; then
     state=failure text="A review ended BLOCK: it needs the owner"
     post "$state" "$text"
   fi

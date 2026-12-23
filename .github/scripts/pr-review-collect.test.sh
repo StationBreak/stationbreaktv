@@ -48,8 +48,14 @@ pull() { # jq filter over the default pull request
 comment() { # login sha
   jq -n --arg u "$1" --arg b "Reviewed sha: $2"$'\n\nVERDICT: OK' '[{user:{login:$u},body:$b}]' >"$FAKE/comments"
 }
-record() { # login sha [verdict]
-  jq -n --arg u "$1" --arg d "VERDICT: ${3:-OK}" '[{context:"pr-review",description:$d,creator:{login:$u}}]' >"$FAKE/statuses-$2"
+# The hash of the head's diff, as collect.sh takes it.
+hash_of_head() {
+  # shellcheck source=review-common.sh
+  (. "$(dirname "$script")/review-common.sh" && normalise <"$FAKE/diff-$head" | hash_change)
+}
+record() { # login sha [verdict] [hash, by default the head's]
+  jq -n --arg u "$1" --arg d "VERDICT: ${3:-OK} sha256:${4:-$(hash_of_head)}" \
+    '[{context:"pr-review",description:$d,creator:{login:$u}}]' >"$FAKE/statuses-$2"
 }
 review() { comment "$1" "$2"; record "$1" "$2"; }
 files() { echo "{\"files\":$1}" >"$FAKE/compare"; }
@@ -98,6 +104,7 @@ reset; expect "an owner's pull request" review
 check "the diff, the text and the issue are gathered" grep -q "issue five" "$tmp/input/issue-5.txt"
 check "the title and body" grep -q "a title" "$tmp/input/pr.txt"
 check "the head is recorded" test "$(jq -r .head "$tmp/out/meta.json")" = "$head"
+check "and the change" test "$(jq -r .change "$tmp/out/meta.json")" = "$(hash_of_head)"
 reset; pull '.state = "closed"'; expect "a closed pull request" skip
 reset; pull '.draft = true'; expect "a draft" skip
 reset; pull '.user.type = "Bot"'; expect "a bot" skip
@@ -115,9 +122,12 @@ reset; comment 'app[bot]' "$head"; expect "an App comment with no record, as if 
 reset; record 'app[bot]' "$head" BLOCK; expect "a record without its comment counts" skip
 reset; record 'app[bot]' "$old" BLOCK; echo "[{\"event\":\"head_ref_force_pushed\",\"commit_id\":\"$old\"}]" >"$FAKE/timeline"; diff_of "$old" 9 x; expect "an earlier record found by the timeline" skip
 reset; review 'app[bot]' "$old"; echo broken >"$FAKE/timeline"; expect "an unreadable timeline fails the job" fail
-reset; review 'app[bot]' "$old"; diff_of "$old" 9 x; expect "the same change reviewed before a rebase" skip
-reset; review 'app[bot]' "$old"; diff_of "$old" 1 y; expect "a changed diff" review
-reset; review 'app[bot]' "$old"; expect "an earlier diff that cannot be fetched" review
+reset; review 'app[bot]' "$old"; diff_of "$head" 9 x; expect "the same change reviewed before a rebase" skip
+reset; review 'app[bot]' "$old"; diff_of "$head" 1 y; expect "a changed diff" review
+reset; record 'app[bot]' "$head"; diff_of "$head" 1 'x and much more'; expect "the head reviewed as a smaller change" review
+reset; record 'app[bot]' "$head" BLOCK; diff_of "$head" 1 y; expect "a BLOCK on the head, whatever the change" skip
+reset; record 'app[bot]' "$old" BLOCK none; comment 'app[bot]' "$old"; expect "an earlier too-large BLOCK" skip
+reset; jq -n '[{context:"pr-review",description:"VERDICT: OK",creator:{login:"app[bot]"}}]' >"$FAKE/statuses-$head"; expect "a record without a hash" review
 reset; review 'app[bot]' "$head"; FORCE=true; export FORCE; expect "asked by hand" review; unset FORCE
 
 reset; files '[{"filename":"app/A.kt"},{"filename":"CLAUDE.md"},{"filename":"docs/x","previous_filename":".github/y"},{"filename":"gradle/verification-metadata.xml"},{"filename":"scripts/pre-push-check.test.sh"}]'
@@ -139,6 +149,7 @@ reset; rm "$FAKE/issue-5"; export ISSUE_ERROR=502; expect "any other issue error
 
 reset; export MAX_DIFF_BYTES=10; expect "a diff over the cap" toolarge; unset MAX_DIFF_BYTES
 check "it is a BLOCK" test "$(tail -1 "$tmp/out/review.md")" = "VERDICT: BLOCK"
+check "of no hash" test "$(jq -r .change "$tmp/out/meta.json")" = none
 reset; echo "gh: Sorry, the diff is too large (HTTP 406)" >"$FAKE/error-$head"; expect "a diff GitHub will not serve" toolarge
 check "that is a BLOCK too" test "$(tail -1 "$tmp/out/review.md")" = "VERDICT: BLOCK"
 reset; echo "gh: Server Error (HTTP 502)" >"$FAKE/error-$head"; expect "any other error fails the job" fail

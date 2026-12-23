@@ -43,8 +43,9 @@ reset() {
   echo '[]' >"$FAKE/timeline"
   pull owner
 }
-pull() {
-  jq -n --arg h "$head" --arg u "$1" '{head:{sha:$h},base:{sha:"base"},user:{login:$u}}' >"$FAKE/pull"
+pull() { # author [base-branch]
+  jq -n --arg h "$head" --arg u "$1" --arg r "${2:-main}" \
+    '{head:{sha:$h},base:{sha:"base",ref:$r,repo:{default_branch:"main"}},user:{login:$u}}' >"$FAKE/pull"
 }
 comment() { # login body
   jq --arg u "$1" --arg b "$2" '. + [{user:{login:$u},body:$b}]' "$FAKE/comments" >"$FAKE/next"
@@ -118,13 +119,19 @@ reset; review "$head" OK; GH_TOKEN=actions STATUS_TOKEN='' expect "with an empty
 if [ "$(cat "$FAKE/posted-as")" = actions ]; then echo "ok: the status is posted as before"; else echo "FAIL: the status is posted as before"; failures=$((failures + 1)); fi
 
 # Dormant, the App's records mean nothing.
-record() { # sha verdict [login] [context] [description]
+# The hash the App records for a commit's diff.
+hash_of() {
+  # shellcheck source=review-common.sh
+  (. "$(dirname "$script")/review-common.sh" && normalise <"$FAKE/diff-$1" | hash_change)
+}
+record() { # sha verdict [login] [context] [description]; the change is that of $H
   local file="$FAKE/statuses-$1"
   [ -e "$file" ] || echo '[]' >"$file"
-  jq --arg u "${3:-app[bot]}" --arg c "${4:-pr-review}" --arg d "${5:-VERDICT: $2}" \
+  jq --arg u "${3:-app[bot]}" --arg c "${4:-pr-review}" --arg d "${5:-VERDICT: $2 sha256:$H}" \
     '[{context:$c,description:$d,creator:{login:$u}}] + .' "$file" >"$FAKE/next"
   mv "$FAKE/next" "$file"
 }
+H="$(printf '0%.0s' {1..64})"
 reset; record "$head" OK; expect "without the App, a status is no review" pending
 
 # With the App: its statuses are the record, and comments are only hints.
@@ -137,36 +144,61 @@ pushed() { # event sha
 }
 same_change() { diff_of "$old" 1 x; diff_of "$head" 9 x; }
 
-reset; record "$head" OK; app "App: a recorded OK" success
-reset; record "$head" CONCERN; app "App: a recorded CONCERN" success
-reset; record "$head" BLOCK; app "App: a recorded BLOCK" failure
-reset; hint "$head"; app "App: a comment alone, edited or forged, counts for nothing" pending
-reset; record "$head" BLOCK; hint "$head"; app "App: a comment edited to OK changes nothing" failure
-reset; record "$head" OK 'github-actions[bot]'; app "App: a status by another creator" pending
-reset; record "$head" BLOCK; record "$head" OK PCritchfield; app "App: nor does theirs clear a BLOCK" failure
-reset; record "$head" OK 'app[bot]' review-verdict; app "App: another context" pending
-for bad in "VERDICT: ok" "VERDICT: OK " "VERDICT: OK"$'\n' "Reviewed: VERDICT: OK" "OK"; do
-  reset; record "$head" OK 'app[bot]' pr-review "$bad"; app "App: a malformed description: $(printf %q "$bad")" pending
+# A fresh pull request whose change is known: $H is its hash.
+areset() {
+  reset
+  diff_of "$head" 1 x
+  H="$(hash_of "$head")"
+}
+areset; record "$head" OK; app "App: a recorded OK" success
+areset; record "$head" CONCERN; app "App: a recorded CONCERN" success
+areset; record "$head" BLOCK; app "App: a recorded BLOCK" failure
+areset; hint "$head"; app "App: a comment alone, edited or forged, counts for nothing" pending
+areset; record "$head" BLOCK; hint "$head"; app "App: a comment edited to OK changes nothing" failure
+areset; record "$head" OK 'github-actions[bot]'; app "App: a status by another creator" pending
+areset; record "$head" BLOCK; record "$head" OK PCritchfield; app "App: nor does theirs clear a BLOCK" failure
+areset; record "$head" OK 'app[bot]' review-verdict; app "App: another context" pending
+for bad in "VERDICT: OK" "VERDICT: ok sha256:$H" "VERDICT: OK sha256:$H " "VERDICT: OK sha256:$H"$'\n' \
+  "Reviewed: VERDICT: OK sha256:$H" "VERDICT: OK sha256:${H:1}" "VERDICT: OK sha256:none" "VERDICT: BLOCK"; do
+  areset; record "$head" OK 'app[bot]' pr-review "$bad"; app "App: a description that does not count: $(printf %q "${bad//"$H"/H}")" pending
 done
-reset; record "$head" BLOCK; record "$head" OK; app "App: a later OK does not clear a BLOCK" failure
-reset; record "$head" BLOCK; app "App: no comment left, the BLOCK stays" failure
-reset; record "$head" OK; record "$head" BLOCK
+areset; record "$head" BLOCK; record "$head" OK; app "App: a later OK does not clear a BLOCK" failure
+areset; record "$head" BLOCK; app "App: no comment left, the BLOCK stays" failure
+areset; record "$head" OK; record "$head" BLOCK
 jq -c '.[0:1], .[1:]' "$FAKE/statuses-$head" >"$FAKE/next"; mv "$FAKE/next" "$FAKE/statuses-$head"; app "App: every page of statuses is read" failure
+
+# The same commit against another base is another change.
+areset; record "$head" OK; diff_of "$head" 1 'x and much more'; app "App: a pass does not follow the head to a larger diff" pending
+areset; record "$head" BLOCK; diff_of "$head" 1 'x and much more'; app "App: a BLOCK on the head does" failure
+areset; record "$head" OK; rm "$FAKE/diff-$head"; app "App: no pass when the diff cannot be fetched" pending
+areset; record "$old" BLOCK; hint "$old"; rm "$FAKE/diff-$head"; app "App: an earlier BLOCK counts when the diff cannot be fetched" failure
+areset; record "$old" BLOCK 'app[bot]' pr-review "VERDICT: BLOCK sha256:none"; hint "$old"; app "App: a too-large BLOCK sticks" failure
+areset; record "$head" BLOCK 'app[bot]' pr-review "VERDICT: BLOCK sha256:none"; app "App: a too-large BLOCK on the head" failure
+
+# A rebase: another commit, the same change. Its diff is never fetched.
 for event in committed head_ref_force_pushed reviewed; do
-  reset; record "$old" BLOCK; pushed "$event" "$old"; same_change; record "$head" OK; app "App: a BLOCK carried over a rebase ($event)" failure
+  areset; record "$old" BLOCK; pushed "$event" "$old"; record "$head" OK; app "App: a BLOCK carried over a rebase ($event)" failure
 done
-reset; record "$old" BLOCK; hint "$old"; same_change; app "App: a BLOCK carried over a rebase (comment)" failure
-reset; record "$old" OK; hint "$old"; same_change; app "App: a rebase keeps its OK" success
-reset; record "$old" OK; hint "$old"; diff_of "$old" 1 x; diff_of "$head" 1 y; app "App: a changed diff" pending
-reset; record "$old" BLOCK; hint "$old"; app "App: a BLOCK that cannot be compared" failure
-reset; record "$old" BLOCK; comment outsider "Reviewed sha: $old"; app "App: only the App's comments give hints" pending
-reset; record "$head" OK; echo '[{"context":"pr-review","description":"VERDICT: BLOCK","creator":{"login":"app[bot]"}}]' >"$FAKE/later-$head"
+areset; record "$old" BLOCK; hint "$old"; app "App: a BLOCK carried over a rebase (comment)" failure
+areset; record "$old" OK; hint "$old"; app "App: a rebase keeps its OK" success
+areset; record "$old" OK; hint "$old"; diff_of "$head" 9 x; app "App: line numbers do not count" success
+areset; record "$old" OK; hint "$old"; diff_of "$head" 1 y; app "App: a changed diff" pending
+areset; record "$old" BLOCK; hint "$old"; diff_of "$head" 1 y; app "App: a BLOCK of a changed diff" pending
+areset; record "$old" BLOCK; comment outsider "Reviewed sha: $old"; app "App: only the App's comments give hints" pending
+
+# A status belongs to the commit: a pull request into another branch leaves none.
+areset; record "$head" OK; pull owner release
+if got="$(PATH="$tmp/bin:$PATH" REPO=o/r PR=7 APP_MODE=true REVIEWER='app[bot]' bash "$script")" && [ ! -e "$FAKE/posted" ]; then
+  echo "ok: App: no status into another branch"
+else
+  echo "FAIL: App: no status into another branch: $got"; failures=$((failures + 1))
+fi
+
+areset; record "$head" OK; echo "[{\"context\":\"pr-review\",\"description\":\"VERDICT: BLOCK sha256:$H\",\"creator\":{\"login\":\"app[bot]\"}}]" >"$FAKE/later-$head"
 app "App: a BLOCK recorded while it ran" failure
-reset; record "$head" OK; echo broken >"$FAKE/timeline"; APP_MODE=true REVIEWER='app[bot]' expect "App: an unreadable timeline" "exit"
-grep -q "state=error" "$FAKE/posted" || { echo "FAIL: App: no error for an unreadable timeline"; failures=$((failures + 1)); }
-reset; record "$head" OK; echo broken >"$FAKE/statuses-$head"; APP_MODE=true REVIEWER='app[bot]' expect "App: unreadable statuses" "exit"
-if grep -q "state=success" "$FAKE/posted"; then echo "FAIL: App: unreadable statuses passed"; failures=$((failures + 1)); fi
-reset; record "$head" OK
+areset; record "$head" OK; echo broken >"$FAKE/timeline"; app "App: an unreadable timeline sets an error" exit
+areset; record "$head" OK; echo broken >"$FAKE/statuses-$head"; app "App: unreadable statuses set an error" exit
+areset; record "$head" OK
 if PATH="$tmp/bin:$PATH" REPO=o/r PR=7 APP_MODE=true REVIEWER="" bash "$script" >/dev/null 2>&1 || [ -e "$FAKE/posted" ]; then
   echo "FAIL: App: an empty login must fail"; failures=$((failures + 1))
 else
