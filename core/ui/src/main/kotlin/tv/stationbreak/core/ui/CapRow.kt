@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
@@ -32,6 +33,8 @@ private const val DIMMED_ALPHA = 0.7f
  * (Left and Right move [selected]; this row only draws), so it is [focused] by the screen's say-so, drawn with the
  * panel's ring as the other rows are. While [enabled] is false it is dimmed and says so to a screen reader, and the
  * screen skips it in its focus order. [options] are the words as the screen words them (all of them stay visible).
+ * The [label] takes its text's width on one line (#1320); only a row too narrow for the options as well cuts it with an
+ * ellipsis, never wraps it.
  * [horizontalPadding] is the row's inset, so a sheet can line it up with its own rows.
  */
 @Composable
@@ -61,18 +64,26 @@ fun CapRow(
                 selected?.let { stateDescription = options[it] }
                 if (!enabled) disabled()
             },
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // The label gives way (it may wrap) so an option never does: every option stays whole on one line.
-        Text(label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge, color = text)
+        // The label is sized to its text, on one line (#1320): it never wraps. It gives way only when the row is too
+        // narrow for the options as well, and is then cut with an ellipsis, so an option never wraps or leaves the row.
+        Text(
+            label,
+            Modifier.weight(1f, fill = false),
+            style = MaterialTheme.typography.bodyLarge,
+            color = text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         options.forEachIndexed { i, option ->
             val on = i == selected
             Text(
                 option,
                 Modifier
                     .background(if (on) text else panel.ground, RoundedCornerShape(SEGMENT_RADIUS))
-                    .padding(horizontal = 12.dp, vertical = 2.dp),
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (on) panel.ground else text,
                 maxLines = 1,
