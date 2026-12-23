@@ -461,7 +461,7 @@ class GuideMenuUiTest {
         sheet().assertExists()
         awaitOnChannels()
         // The row names the channel the focus was on (the guide opens on channel 5) and is first; Channels has focus.
-        // The focus is on a programme, so the "Change <title>" row (#991) sits between About and Channels.
+        // The focus is on a programme, so the "Hide or move <title>" row (#991) sits between About and Channels.
         val about = compose.onNodeWithTag(GuideTags.ABOUT_BUTTON)
         about.assertExists()
         about.assertIsNotSelected()

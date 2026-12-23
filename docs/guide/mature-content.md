@@ -109,10 +109,10 @@ TV don't share one. A different TV has a different list.
 
 ### Where to change a title
 
-- **In the guide**, move to the program, press Menu and choose **Change** and the title's name.
-- **In live TV**, press OK to show what's on, then OK again on **Change this title**.
+- **In the guide**, move to the program, press Menu and choose **Hide or move** and the title's name.
+- **In live TV**, press OK to show what's on, then OK again on **Hide or move this title**.
 
-If it is an episode, the app asks whether you mean **This episode** or **The whole series**.
+If it is an episode, the app asks whether you mean **This episode** or **The whole series**. While you choose, and once you pick the series, the heading is the series' name; if you pick the episode, it is the episode's title.
 
 ### The limit
 
@@ -138,7 +138,7 @@ The list is the same with or without Pro: it shows your hides, moves and explici
 or mark you made before still shows, with a note, so you can take it back, and it keeps working until you do. Someone who
 never had Pro only has hides to show.
 While Family Mode is on, the **Lineup changes** row does nothing and says **Turn off Family Mode first**, the same as
-**Change** in the menu.
+**Hide or move** in the menu.
 
 ### When a change shows
 
@@ -216,7 +216,7 @@ says how many tries are left; after too many, the pad says how long to wait and 
 
 While Family Mode is on, anything that could undo it does nothing and says **Turn off Family Mode first**: **Channels**
 and **About** this channel in the menu, a channel's properties, and **Libraries**, **Update library** and **Sign out**
-in Settings. The menu's **Change** row and Settings' **Lineup changes** row, which edit your lineup, do nothing either. Flipping channels, opening the guide and watching all work as usual, and so do the look, screen fit and
+in Settings. The menu's **Hide or move** row and Settings' **Lineup changes** row, which edit your lineup, do nothing either. Flipping channels, opening the guide and watching all work as usual, and so do the look, screen fit and
 volume settings.
 
 ### Choosing how far it reaches

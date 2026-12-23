@@ -78,8 +78,8 @@ internal enum class GuideMenuEntry {
     About,
 
     /**
-     * "Change <title>": opens the hide and age-gate chip (#991) for the focused program. In the sheet only while the
-     * focus is on a program of the grid ([titleCell]); the sheet never opens on it.
+     * "Hide or move <title>": opens the hide and age-gate chip (#991) for the focused program. In the sheet only while
+     * the focus is on a program of the grid ([titleCell]); the sheet never opens on it.
      */
     Title,
 

@@ -169,7 +169,7 @@ internal fun spokenSheet(
     sheet: ChipSheet,
     subject: ChipSubject,
 ): String {
-    val title = subject.title.ifBlank { stringResource(R.string.chip_title_fallback) }
+    val title = sheet.headingName(subject) ?: stringResource(R.string.chip_title_fallback)
     val line = sheetLine(sheet)
     val rows =
         when (val step = sheet.step) {
