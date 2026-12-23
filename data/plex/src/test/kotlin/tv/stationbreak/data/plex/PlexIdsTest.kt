@@ -4,6 +4,7 @@ package tv.stationbreak.data.plex
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.UserId
+import tv.stationbreak.data.net.NumericIds
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -22,6 +23,34 @@ class PlexIdsTest {
         assertNotNull(CanonicalId.parseCanonicalOrNull(id.value))
         assertEquals(id, PlexIds.server(machine))
         assertNotEquals(id, PlexIds.server(machine.replace('7', '8')))
+    }
+
+    @Test
+    fun aServerIdIsPinnedSoAChangedDigestCannotOrphanStoredSessions() {
+        // SHA-256 of the machine identifier, first 16 bytes. Changing this value signs every viewer out.
+        assertEquals("deb87fabd17715bb31ad4cf4ffb9494e", PlexIds.server(machine).value)
+    }
+
+    @Test
+    fun everyEndpointCarriesPlexsOwnNumberNeverTheCanonicalId() {
+        val id = NumericIds.fromWire("147")
+        val endpoints =
+            listOf(
+                PlexEndpoint.metadata(id),
+                PlexEndpoint.logo(id, "9"),
+                PlexEndpoint.items(id, null, 0, 1),
+                PlexCollectionEndpoints.inSection(id, 0, 1),
+                PlexCollectionEndpoints.children(id, 0, 1),
+                PlexReportEndpoints.timeline(id, "playing", 1, 2),
+                PlexReportEndpoints.scrobble(id),
+            )
+        for (endpoint in endpoints) {
+            val sent = endpoint.segments + endpoint.query.flatMap { listOf(it.first, it.second) }
+            assertTrue(sent.any { "147" in it }, "$sent names the number")
+            assertTrue(sent.none { id.value in it }, "$sent holds no canonical ID")
+        }
+        val plan = plexPlanQuery(id, 0, PlexPlan("s", true, 4000)).toMap()
+        assertEquals("/library/metadata/147", plan["path"])
     }
 
     @Test
