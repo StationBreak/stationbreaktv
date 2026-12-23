@@ -444,6 +444,9 @@ internal class Flipper(
             if (fromEarly || onScreen) step(steps, direction, at) else dropped("off-screen-queued")
         }
         earlyTail = null
+        // Safe to clear all: nothing above suspends after [lineup] returns ([step] is not a suspend function) and the
+        // flip state is collected on one coroutine, so a hand-off ([anchored]) cannot add entries between the
+        // [queued] snapshot and this clear. One that arrived during the read is in [queued] and was applied above.
         earlyLogged = emptyList()
     }
 
