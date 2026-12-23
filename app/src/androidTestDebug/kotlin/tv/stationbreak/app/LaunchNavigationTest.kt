@@ -665,9 +665,9 @@ class LaunchNavigationTest {
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.onNodeWithTag(GuideTags.SETTINGS_SYNC_NOW).assertIsSelected()
 
-        // Down reaches Sign out (#336), past the Pro row where the build has one (the GitHub build's Support row; the
-        // Amazon stand-in has no store, so no row). Select asks first, over the sheet, with the focus on Stay signed
-        // in, and Back stays.
+        // Down reaches Sign out (#336), past Lineup changes (#991) and the Pro row where the build has one (the GitHub
+        // build's Support row; the Amazon stand-in has no store, so no row). Select asks first, over the sheet, with
+        // the focus on Stay signed in, and Back stays.
         repeat(MAX_ROWS_TO_SIGN_OUT) {
             val there =
                 compose
@@ -916,8 +916,8 @@ class LaunchNavigationTest {
         // its Cap row, Hours of operation (there with Pro, which a debug build has), then it.
         const val ROWS_TO_LIBRARIES = 7
 
-        // Update library to Sign out: at most the one Pro row between them.
-        const val MAX_ROWS_TO_SIGN_OUT = 2
+        // Update library to Sign out: Lineup changes, and at most the one Pro row.
+        const val MAX_ROWS_TO_SIGN_OUT = 3
 
         // Short of the Channels screen's ten-second wait for the lineup, so a note it shows is seen before it gives up.
         const val SHORT_WAIT_MS = 3_000L
