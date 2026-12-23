@@ -295,7 +295,7 @@ internal class ChannelsViewModel
         // The choices of an open panel can shrink under it (its row goes, or its rules change): the highlight stays on
         // the last one that is left.
         private fun choiceWithinList(m: ChannelsModel): ChannelsModel {
-            if (m.panel == null && !m.confirmingReset && m.about == null) return m
+            if (!m.dialogOpen) return m
             val last = choicesOf(uiOf(m)).lastIndex.coerceAtLeast(0)
             return if (m.choice > last) m.copy(choice = last) else m
         }
