@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
+#
+# Tests pr-review-collect.sh against a fake `gh` that serves files. No network.
+set -euo pipefail
+
+script="$(cd "$(dirname "$0")" && pwd)/pr-review-collect.sh"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+mkdir "$tmp/bin" "$tmp/checkout" "$tmp/checkout/.github"
+printf '# a comment\n\n/.github/          @o\n/gradle/verification-metadata.xml  @o\n' >"$tmp/checkout/.github/CODEOWNERS"
+cat >"$tmp/bin/gh" <<'GH'
+#!/usr/bin/env bash
+args="$*"
+case "$args" in
+  *"/compare/"*)
+    sha="${args##*...}"
+    if [ -e "$FAKE/error-$sha" ]; then cat "$FAKE/error-$sha" >&2; exit 1; fi
+    cat "$FAKE/diff-$sha" 2>/dev/null || exit 1
+    ;;
+  *"/comments?"*) cat "$FAKE/comments" ;;
+  *"/files?"*) cat "$FAKE/files" ;;
+  *"search/issues"*) cat "$FAKE/merged" ;;
+  *"/pulls/7") cat "$FAKE/pull" ;;
+  *"/issues/"*) cat "$FAKE/issue-${args##*/}" 2>/dev/null || exit 1 ;;
+  *) echo "unexpected: $args" >&2; exit 9 ;;
+esac
+GH
+chmod +x "$tmp/bin/gh"
+
+head="$(printf 'a%.0s' {1..40})"
+old="$(printf 'b%.0s' {1..40})"
+failures=0
+
+diff_of() { # sha line-number added-text
+  printf 'diff --git a/f b/f\nindex %s..%s 100644\n--- a/f\n+++ b/f\n@@ -%s,1 +%s,2 @@ fn\n a\n+%s\n' \
+    "${1:0:7}" "${1:0:7}" "$2" "$2" "$3" >"$FAKE/diff-$1"
+}
+pull() { # jq filter over the default pull request
+  jq -n --arg h "$head" '{state:"open",draft:false,head:{sha:$h},base:{sha:"base"},user:{login:"owner",type:"User"},
+    author_association:"OWNER",labels:[],title:"a title",body:"Closes #5"}' | jq "$1" >"$FAKE/pull"
+}
+review() { # login sha
+  jq -n --arg u "$1" --arg b "Reviewed sha: $2"$'\n\nVERDICT: OK' '[{user:{login:$u},body:$b}]' >"$FAKE/comments"
+}
+reset() {
+  export FAKE="$tmp/fake"
+  rm -rf "$FAKE" "$tmp/input" "$tmp/out"
+  mkdir "$FAKE"
+  echo '[]' >"$FAKE/comments"
+  echo '[{"filename":"app/A.kt"}]' >"$FAKE/files"
+  echo '{"total_count":0}' >"$FAKE/merged"
+  echo '{"title":"issue five","body":"text"}' >"$FAKE/issue-5"
+  pull .
+  diff_of "$head" 1 x
+}
+run() {
+  : >"$tmp/output"
+  status=0
+  (cd "$tmp/checkout" && PATH="$tmp/bin:$PATH" REPO=o/r PR=7 REVIEWER='app[bot]' INPUT="$tmp/input" OUT="$tmp/out" \
+    GITHUB_OUTPUT="$tmp/output" bash "$script") >"$tmp/log" 2>&1 || status=$?
+  got="exit $status"
+  [ "$status" != 0 ] || got="$(tr '\n' ' ' <"$tmp/output")"
+}
+check() { # name command...
+  local name="$1"
+  shift
+  if "$@"; then
+    echo "ok: $name"
+  else
+    echo "FAIL: $name"
+    cat "$tmp/log"
+    failures=$((failures + 1))
+  fi
+}
+expect() { # name review|skip|toolarge|fail
+  run
+  case "$2" in
+    review) check "$1" test "$got" = "review=true post=true " ;;
+    skip) check "$1" test "$got" = "review=false post=false " ;;
+    toolarge) check "$1" test "$got" = "review=false post=true " ;;
+    fail) check "$1" test "$got" = "exit 1" ;;
+  esac
+}
+
+reset; expect "an owner's pull request" review
+check "the diff, the text and the issue are gathered" grep -q "issue five" "$tmp/input/issue-5.txt"
+check "the title and body" grep -q "a title" "$tmp/input/pr.txt"
+check "the head is recorded" test "$(jq -r .head "$tmp/out/meta.json")" = "$head"
+reset; pull '.state = "closed"'; expect "a closed pull request" skip
+reset; pull '.draft = true'; expect "a draft" skip
+reset; pull '.user.type = "Bot"'; expect "a bot" skip
+reset; pull '.user.login = "x[bot]"'; expect "a bot by name" skip
+reset; pull '.author_association = "NONE"'; expect "a first-time contributor" skip
+reset; pull '.author_association = "CONTRIBUTOR"'; expect "a contributor with nothing merged" skip
+reset; pull '.author_association = "NONE"'; echo '{"total_count":1}' >"$FAKE/merged"; expect "an outsider with a merged pull request" review
+reset; pull '.author_association = "NONE" | .labels = [{name:"ok-to-review"}]'; expect "an outsider with ok-to-review" review
+reset; pull '.author_association = "MEMBER"'; expect "a member" review
+reset; pull '.author_association = "COLLABORATOR"'; expect "a collaborator" review
+
+reset; review 'app[bot]' "$head"; expect "a head the App reviewed" skip
+reset; review owner "$head"; expect "someone else's review comment does not count" review
+reset; review 'app[bot]' "$old"; diff_of "$old" 9 x; expect "the same change reviewed before a rebase" skip
+reset; review 'app[bot]' "$old"; diff_of "$old" 1 y; expect "a changed diff" review
+reset; review 'app[bot]' "$old"; expect "an earlier diff that cannot be fetched" review
+reset; review 'app[bot]' "$head"; FORCE=true; export FORCE; expect "asked by hand" review; unset FORCE
+
+reset; echo '[{"filename":"app/A.kt"},{"filename":"CLAUDE.md"},{"filename":"docs/x","previous_filename":".github/y"},{"filename":"gradle/verification-metadata.xml"},{"filename":"scripts/pre-push-check.test.sh"}]' >"$FAKE/files"
+expect "held paths" review
+check "the held ones, old names too" test "$(tr '\n' ' ' <"$tmp/input/held-paths.txt")" = ".github/y CLAUDE.md gradle/verification-metadata.xml "
+reset; jq -n '[range(3000) | {filename: "a/\(.)"}]' >"$FAKE/files"; run
+check "3000 files count as held" grep -q "3000 or more" "$tmp/input/held-paths.txt"
+
+reset; pull '.body = "fixes #1, Addresses: #2 closes o/x#9 Closes #x\nresolved #3 fixes #4 closes #1"'
+for n in 1 2 4; do echo '{"title":"t","body":null}' >"$FAKE/issue-$n"; done
+expect "several issues, one missing" review
+check "the first three of this repository, a missing one left out" test "$(cd "$tmp/input" && echo issue*)" = "issue-1.txt issue-2.txt"
+
+reset; export MAX_DIFF_BYTES=10; expect "a diff over the cap" toolarge; unset MAX_DIFF_BYTES
+check "it is a BLOCK" test "$(tail -1 "$tmp/out/review.md")" = "VERDICT: BLOCK"
+reset; echo "gh: Sorry, the diff is too large (HTTP 406)" >"$FAKE/error-$head"; expect "a diff GitHub will not serve" toolarge
+check "that is a BLOCK too" test "$(tail -1 "$tmp/out/review.md")" = "VERDICT: BLOCK"
+reset; echo "gh: Server Error (HTTP 502)" >"$FAKE/error-$head"; expect "any other error fails the job" fail
+reset; : >"$FAKE/diff-$head"; expect "an empty diff fails the job" fail
+
+[ "$failures" = 0 ] || { echo "$failures failed"; exit 1; }

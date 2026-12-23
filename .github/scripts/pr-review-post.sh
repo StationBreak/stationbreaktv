@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
+#
+# Posts the review that pr-review.yml produced as a pull request comment, in the shape review-verdict.sh reads.
+#
+#   REPO=owner/name PR=123 OUT=dir pr-review-post.sh
+#
+# OUT holds meta.json and review.md. Without them there is nothing to post. The reviewer's text is untrusted: only this
+# script writes the `Reviewed sha:` line and the closing `VERDICT:` line, and the text goes inside a code fence.
+set -euo pipefail
+
+: "${REPO:?}" "${PR:?}" "${OUT:?}"
+[[ "$PR" =~ ^[0-9]+$ ]] || { echo "PR must be a number" >&2; exit 2; }
+[ -s "$OUT/meta.json" ] && [ -s "$OUT/review.md" ] || { echo "nothing to post"; exit 0; }
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+head="$(jq -r .head "$OUT/meta.json")"
+[[ "$head" =~ ^[0-9a-f]{40}$ ]] || { echo "no head sha" >&2; exit 2; }
+# A newer head gets its own run.
+now="$(gh api "repos/$REPO/pulls/$PR" | jq -r .head.sha)"
+[ "$now" = "$head" ] || { echo "the head moved: nothing posted"; exit 0; }
+
+# The verdict is the last line with text on it, exactly; anything else counts as BLOCK.
+tr -d '\r' <"$OUT/review.md" >"$tmp/review"
+last="$(awk 'NF { line = $0 } END { print line }' "$tmp/review")"
+note=""
+if [[ "$last" =~ ^VERDICT:\ (BLOCK|CONCERN|OK)$ ]]; then
+  verdict="${BASH_REMATCH[1]}"
+else
+  verdict=BLOCK
+  note="Malformed reviewer verdict: counted as BLOCK."
+fi
+
+# A comment holds 65536 characters.
+if [ "$(wc -c <"$tmp/review")" -gt 60000 ]; then
+  head -c 60000 "$tmp/review" | iconv -c -f UTF-8 -t UTF-8 >"$tmp/cut" || true
+  printf '\n(cut: too long for a comment)\n' >>"$tmp/cut"
+  mv "$tmp/cut" "$tmp/review"
+fi
+# Longer than any backtick run inside, so the text cannot close it.
+longest="$({ grep -o '`\+' "$tmp/review" || true; } | awk '{ if (length > n) n = length } END { print n + 0 }')"
+fence="$(printf '%*s' "$((longest < 3 ? 4 : longest + 1))" '' | tr ' ' '`')"
+
+{
+  printf 'Reviewed sha: %s\n\n' "$head"
+  # File names are the author's: in code spans, so they mention nobody.
+  jq -r 'if (.held | length) > 0 then
+      "Held paths changed (they need the owner'\''s approval): "
+      + ([.held[:20][] | "`" + gsub("[[:cntrl:]`]"; "?") + "`"] | join(", "))
+      + (if (.held | length) > 20 then " and more" else "" end) + "\n"
+    else empty end' "$OUT/meta.json"
+  [ -z "$note" ] || printf '%s\n\n' "$note"
+  printf '%s\n' "$fence"
+  cat "$tmp/review"
+  printf '\n%s\n\nVERDICT: %s\n' "$fence" "$verdict"
+} >"$tmp/body"
+
+gh api -X POST "repos/$REPO/issues/$PR/comments" -F body=@"$tmp/body" >/dev/null
+[ "$verdict" != BLOCK ] || gh api -X POST "repos/$REPO/issues/$PR/labels" -f 'labels[]=needs-phil' >/dev/null
+echo "posted: $verdict"

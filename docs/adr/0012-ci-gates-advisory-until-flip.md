@@ -1,6 +1,6 @@
 # ADR-0012: CI gates on a private Free repo are advisory until the visibility flip
 
-- **Status:** Accepted, amended 2026-11-06 and 2026-12-22
+- **Status:** Accepted, amended 2026-11-06, 2026-12-22 and 2026-12-23
 - **Date:** 2026-10-12
 - **Decided by:** the owner, with a security ruling from Angua (Security)
 - **Revisit:** done 2026-11-06. The repository is public. The amendment below is the current rule. The original revisit was [#156](https://github.com/StationBreak/stationbreaktv/issues/156).
@@ -202,3 +202,20 @@ Why: the independent review is now enforced at merge. The local record that the 
 The owner overrides a `BLOCK` by merging as administrator. Read on 2026-12-22, ruleset `25361384` has an always-on bypass for the administrator role, which replaces the empty bypass list of the 2026-11-06 amendment, and requires `checks`, `verify`, `assemble`, `emulator` and `pr-title`.
 
 An admin adds `review-verdict` (integration id `15368`) after the workflow is on `main`, under Settings → Rules → Rulesets → `main`. Do not apply the 2026-11-06 request body as it stands: it would drop `pr-title`, `review-verdict` and the bypass. A pull request already open then gets its status from a new review comment or a manual run of the workflow.
+
+## Amendment (2026-12-23): reviews from a GitHub App, off until the owner sets it up
+
+`.github/workflows/pr-review.yml` runs the independent review when CI passes on a pull request, and posts it as a GitHub App of its own. Once the repository variable `REVIEW_APP_ID` is set, `review-verdict.yml` counts only that App's comments (variable `REVIEW_APP_LOGIN`) and posts the status as the App. Until then nothing changes: the hourly cloud routine reviews, and the Actions token posts the status. This replaces the 2026-12-22 note that the status could be forged by anyone who can push a branch, once the ruleset change below is made.
+
+The App's private key and the Claude token are secrets of the environment `review`, limited to `main`, so a workflow on another branch cannot read them. A review needs the owner by hand (`gh workflow run pr-review.yml -f pr=<number>`) after a usage limit or another failed run, and after adding `ok-to-review`.
+
+What it does not stop: anyone, or any agent, with administrator rights can change the ruleset, the variables or the environment, or merge past the check.
+
+Owner setup, in this order:
+
+1. Create a GitHub App with no webhook and these repository permissions: pull requests write, issues write, commit statuses write, contents read, metadata read. Install it on the three product repositories.
+2. This repository has the workflows; the other two need their own copies first. In each, create the environment `review` and limit its deployment branches to `main`.
+3. In that environment, add the secrets `REVIEW_APP_PRIVATE_KEY` (the App's private key) and `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`).
+4. Add the repository variables `REVIEW_APP_LOGIN` (the App's slug followed by `[bot]`) first, then `REVIEW_APP_ID`. The second one switches the workflows on. Stop the cloud routine at the same time.
+5. When a pull request has its status from the App, change the `main` ruleset so that `review-verdict` is required from the App's id instead of `15368`.
+

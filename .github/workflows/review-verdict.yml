@@ -7,6 +7,12 @@ name: review-verdict
 #   - issue_comment: the reviewing account posted, edited or deleted a comment.
 #   - workflow_dispatch: sets it again by hand, for a pull request that was open before this workflow.
 #
+# Which account's comments count, and who posts the status:
+#   - Until the repository variable REVIEW_APP_ID is set: PCritchfield's comments, posted with the Actions token.
+#   - Once it is set: only comments of the review App (variable REVIEW_APP_LOGIN, written by pr-review.yml), posted with a
+#     token of that App that can write commit statuses and nothing else. Its key is in the environment `review`, which
+#     the owner limits to main, so a workflow on another branch cannot post a status as the App.
+#
 # zizmor flags the first two triggers because they run with a write token on outsiders' events. They are safe here, and must
 # stay so: the workflow and script come from main, nothing from the pull request is checked out or run, its text and diff
 # are only compared, and the token can write commit statuses and nothing else. A plain `pull_request` run would be worse:
@@ -32,7 +38,7 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch'
       || (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request')
-      || (github.event_name == 'issue_comment' && github.event.issue.pull_request && github.event.comment.user.login == 'PCritchfield')
+      || (github.event_name == 'issue_comment' && github.event.issue.pull_request && github.event.comment.user.login == (vars.REVIEW_APP_ID == '' && 'PCritchfield' || vars.REVIEW_APP_LOGIN))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -70,6 +76,8 @@ jobs:
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # An empty name is no environment: without the App, nothing waits for its approval or reads its secrets.
+    environment: ${{ vars.REVIEW_APP_ID != '' && 'review' || '' }}
     permissions:
       contents: read
       pull-requests: read
@@ -82,11 +90,22 @@ jobs:
           persist-credentials: false
           sparse-checkout: .github/scripts
 
+      - name: Make a token for the review App
+        if: ${{ vars.REVIEW_APP_ID != '' }}
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.REVIEW_APP_ID }}
+          private-key: ${{ secrets.REVIEW_APP_PRIVATE_KEY }}
+          permission-statuses: write
+
       - name: Set the status
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ matrix.pr }}
-          # The account that review comments are posted from (also in the `if` of `find`).
-          REVIEWER: PCritchfield
+          STATUS_TOKEN: ${{ steps.app.outputs.token }}
+          # The account that review comments are posted from (also in the `if` of `find`). With the App on and no
+          # login set this is empty, and the script fails rather than trust anyone.
+          REVIEWER: ${{ vars.REVIEW_APP_ID == '' && 'PCritchfield' || vars.REVIEW_APP_LOGIN }}
         run: bash .github/scripts/review-verdict.sh

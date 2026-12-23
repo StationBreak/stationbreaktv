@@ -12,7 +12,7 @@ cat >"$tmp/bin/gh" <<'GH'
 #!/usr/bin/env bash
 args="$*"
 case "$args" in
-  *"/statuses/"*) printf '%s\n' "$args" >>"$FAKE/posted" ;;
+  *"/statuses/"*) printf '%s\n' "$args" >>"$FAKE/posted"; echo "${GH_TOKEN:-}" >"$FAKE/posted-as" ;;
   *"/compare/"*) cat "$FAKE/diff-${args##*...}" 2>/dev/null || exit 1 ;;
   *"/comments?"*) cat "$FAKE/comments" ;;
   *"/commits?"*) cat "$FAKE/commits" ;;
@@ -97,5 +97,11 @@ expect "Renovate with an unsigned commit" pending
 reset; pull "renovate[bot]"; echo '[{"author":{"login":"renovate[bot]"},"committer":{"login":"other"},"commit":{"verification":{"verified":true}}}]' >"$FAKE/commits"
 expect "a Renovate commit someone else amended" pending
 reset; pull "renovate[bot]"; review "$head" BLOCK; expect "Renovate with a BLOCK" failure
+
+# With the review App on, only the status is written with its token.
+reset; review "$head" OK; GH_TOKEN=actions STATUS_TOKEN=app expect "with a status token" success
+if [ "$(cat "$FAKE/posted-as")" = app ]; then echo "ok: the status is posted with it"; else echo "FAIL: the status is posted with it"; failures=$((failures + 1)); fi
+reset; review "$head" OK; GH_TOKEN=actions STATUS_TOKEN='' expect "with an empty status token" success
+if [ "$(cat "$FAKE/posted-as")" = actions ]; then echo "ok: the status is posted as before"; else echo "FAIL: the status is posted as before"; failures=$((failures + 1)); fi
 
 [ "$failures" = 0 ] || { echo "$failures failed"; exit 1; }
