@@ -119,7 +119,11 @@ class CapRowTest {
         showChannelsUpTo(sheetContentWidth)
 
         assertEquals("one line", 1, labelLayout().lineCount)
-        assertFalse("not cut short", labelLayout().hasVisualOverflow)
+        val layout = labelLayout()
+        assertFalse(
+            "not cut short: ${layout.size.width} px of ${layout.multiParagraph.intrinsics.maxIntrinsicWidth}",
+            layout.hasVisualOverflow,
+        )
     }
 
     /** Too narrow for the label and the options: the label stays one line (cut), and the options stay in the row. */

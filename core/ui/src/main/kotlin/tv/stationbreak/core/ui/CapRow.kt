@@ -62,7 +62,7 @@ fun CapRow(
                 selected?.let { stateDescription = options[it] }
                 if (!enabled) disabled()
             },
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // The label is sized to its text, on one line (#1320): it never wraps. It gives way only when the row is too
@@ -81,7 +81,7 @@ fun CapRow(
                 option,
                 Modifier
                     .background(if (on) text else panel.ground, RoundedCornerShape(SEGMENT_RADIUS))
-                    .padding(horizontal = 12.dp, vertical = 2.dp),
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (on) panel.ground else text,
                 maxLines = 1,
