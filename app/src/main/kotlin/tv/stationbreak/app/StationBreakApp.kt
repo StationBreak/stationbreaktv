@@ -2,7 +2,14 @@
 package tv.stationbreak.app
 
 import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.util.Log
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -20,6 +27,7 @@ import tv.stationbreak.app.di.StoreStartup
 import tv.stationbreak.core.domain.kids.KidsIdleFallback
 import tv.stationbreak.core.domain.lineup.LineupRefresher
 import tv.stationbreak.core.domain.lineup.ScheduleWarmer
+import tv.stationbreak.core.domain.lineup.chip.PinGrace
 import tv.stationbreak.core.domain.selection.ResumeGate
 import tv.stationbreak.core.domain.selection.SelectionResume
 import tv.stationbreak.core.playback.probe.DeviceCapabilitiesCache
@@ -64,6 +72,8 @@ class StationBreakApp :
         fun kidsIdleFallback(): KidsIdleFallback
 
         fun proRevocationWatch(): ProRevocationWatch
+
+        fun pinGrace(): PinGrace
     }
 
     /** The app's start's own reach into the graph: the selection's resume and the gate it opens, for nothing else. */
@@ -109,6 +119,8 @@ class StationBreakApp :
         val idle = graph().kidsIdleFallback()
         scope.launch { idle.run() }
         ProcessLifecycleOwner.get().lifecycle.addObserver(ForegroundTrigger(scope) { idle.recheck() })
+        // The chip's PIN grace window (#991) ends at once when the app goes to the background or the screen turns off.
+        endGraceWhenAway(graph().pinGrace())
         // The channel lineup follows the saved library: at start, and after each sync (spec 12), once per quiet sync
         // run, when its writing ends (#434). In a process WorkManager started for the sync, that refresh is best
         // effort: it starts as the worker's doWork returns, so the system may kill the then cached process before it
@@ -140,6 +152,25 @@ class StationBreakApp :
                 .deviceCapabilities()
                 .get()
         }
+    }
+
+    // ON_STOP of the process is the platform's "no activity is showing" (it waits a moment after the last one stops, so
+    // a rotation does not end it); the screen turning off is its own broadcast. A receiver for it must be registered
+    // in code, and lives as long as the process.
+    private fun endGraceWhenAway(grace: PinGrace) {
+        ProcessLifecycleOwner.get().lifecycle.addObserver(
+            object : DefaultLifecycleObserver {
+                override fun onStop(owner: LifecycleOwner) = grace.end()
+            },
+        )
+        val off =
+            object : BroadcastReceiver() {
+                override fun onReceive(
+                    context: Context,
+                    intent: Intent,
+                ) = grace.end()
+            }
+        ContextCompat.registerReceiver(this, off, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
     private fun graph() = EntryPointAccessors.fromApplication(this, FirstSyncEntryPoint::class.java)

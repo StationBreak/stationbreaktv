@@ -331,6 +331,8 @@ private fun AppNavHostContent(
                     },
                     // The picture is up, or a card says why not: setup's cheer, if it is held over live TV, lifts.
                     onStandByOver = handOver::end,
+                    // The chip's Pro rows (#991) lead to the same purchase screen the guide's Pro row does.
+                    pro = { onDone -> ProDestination(onDone) },
                 )
             }
         }
