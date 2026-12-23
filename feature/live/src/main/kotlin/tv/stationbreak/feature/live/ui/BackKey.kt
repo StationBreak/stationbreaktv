@@ -48,6 +48,12 @@ private fun backDown(
     up: OverlayUp,
     held: HeldKeys,
 ): Boolean {
+    // A Back whose release will open the guide is already the guide's opening (#451): a second down before that release
+    // is a guide Back, not another open. It passes and leaves the first press's hold, which still opens the guide.
+    if (held.consumedPress(key) == KeyAction.Guide(open = true)) {
+        held.pass(key)
+        return false
+    }
     held.releases(key, KeyEventType.KeyDown) // A release lost earlier must not outlive this press.
     val action = keyAction(key, up)
     if (action != null) held.hold(key, action) else held.pass(key)
