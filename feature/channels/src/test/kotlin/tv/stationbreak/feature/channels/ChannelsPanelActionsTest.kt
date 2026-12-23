@@ -33,7 +33,8 @@ class ChannelsPanelActionsTest {
             assertEquals(0, rig.ui.choice)
         }
 
-    // #536: the highlight is never left past the end when the panel's list shrinks under it.
+    // #536: the highlight is never left past the end when the panel's list shrinks under it. (The lock move in
+    // `open()` is a race window and has no test of its own.)
     @Test
     fun theChoiceIsClampedWhenThePanelsListShrinksUnderIt() =
         channelsTest(trio) { rig ->
