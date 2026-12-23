@@ -136,7 +136,7 @@ private fun ColumnScope.SheetBody(
 ) {
     val colors = LocalPanelColors.current
     Text(
-        text = subject.title.ifBlank { stringResource(R.string.chip_title_fallback) },
+        text = sheet.headingName(subject) ?: stringResource(R.string.chip_title_fallback),
         modifier =
             Modifier
                 .padding(horizontal = SheetMeasures.RowTextPadding)
@@ -269,8 +269,8 @@ private fun Notice(notice: ChipNotice?) {
 
 /**
  * The chip as the stream info panel draws it (#991): one line, in the focus fill, since OK is the only thing the panel
- * can do and it acts on this. Says what the household has done to the title (or [chipMarkText]'s nothing, as "Change
- * this title") and that OK changes it. It holds no Compose focus: the host's key handler opens [TitleChipSheet].
+ * can do and it acts on this. Says what the household has done to the title (or [chipMarkText]'s nothing, as "Hide or
+ * move this title") and that OK opens the choices. It holds no Compose focus: the host's key handler opens [TitleChipSheet].
  */
 @Composable
 fun TitleChipButton(

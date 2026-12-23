@@ -91,20 +91,20 @@
     <string name="band_range_open">%1$d+</string>
     <!-- The household title chip (#991): hide a title, or, with Pro, move it to a band or mark it explicit. It is on the
          guide's menu sheet and the stream info panel. Bands are named as everywhere: Tots, Kids, Teens, Adults. -->
-    <string name="chip_button_normal">Change this title</string>
+    <string name="chip_button_normal">Hide or move this title</string>
     <string name="chip_button_hidden">Hidden from your lineup</string>
     <string name="chip_button_hidden_with_series">Hidden with its series</string>
     <string name="chip_button_moved">Moved to %1$s</string>
     <string name="chip_button_explicit">Marked explicit (After Hours)</string>
-    <string name="chip_button_action">OK to change</string>
+    <string name="chip_button_action">OK to choose</string>
     <string name="chip_band_tots">Tots</string>
     <string name="chip_band_kids">Kids</string>
     <string name="chip_band_teens">Teens</string>
     <string name="chip_band_adults">Adults</string>
     <string name="chip_title_fallback">This title</string>
     <string name="chip_loading">One moment…</string>
-    <string name="chip_nothing">This title can\'t be changed right now.</string>
-    <string name="chip_scope_prompt">Change which?</string>
+    <string name="chip_nothing">This title can\'t be hidden or moved right now.</string>
+    <string name="chip_scope_prompt">Apply to which?</string>
     <string name="chip_scope_item">This episode</string>
     <string name="chip_scope_series">The whole series</string>
     <string name="chip_row_hide">Hide</string>

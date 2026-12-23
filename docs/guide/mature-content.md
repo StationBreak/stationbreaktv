@@ -109,10 +109,10 @@ TV don't share one. A different TV has a different list.
 
 ### Where to change a title
 
-- **In the guide**, move to the program, press Menu and choose **Change** and the title's name.
-- **In live TV**, press OK to show what's on, then OK again on **Change this title**.
+- **In the guide**, move to the program, press Menu and choose **Hide or move** and the title's name.
+- **In live TV**, press OK to show what's on, then OK again on **Hide or move this title**.
 
-If it is an episode, the app asks whether you mean **This episode** or **The whole series**.
+If it is an episode, the app asks whether you mean **This episode** or **The whole series**. While you choose, and once you pick the series, the heading is the series' name; if you pick the episode, it is the episode's title.
 
 ### The limit
 
