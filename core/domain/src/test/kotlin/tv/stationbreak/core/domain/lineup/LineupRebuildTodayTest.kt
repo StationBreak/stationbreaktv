@@ -140,15 +140,17 @@ class LineupRebuildTodayTest {
         }
 
     @Test
-    fun forgettingTheLineupStillForgetsTheDaysStore() =
+    fun forgettingTheLineupDeletesTheDaysAndStillAcceptsTheNextSave() =
         runBlocking<Unit> {
             refresher.rebuildToday()
             days()
+            assertTrue(disk.files.isNotEmpty())
 
             service.forget(ACCOUNT)
 
-            assertEquals(1, disk.forgets.get())
-            assertTrue(disk.files.isEmpty())
+            assertEquals(0, disk.forgets.get(), "the viewer stays signed in: the account is not tombstoned")
+            assertTrue(disk.files.isEmpty(), "the old days are deleted")
+            assertTrue(disk.write(ACCOUNT, "probe", byteArrayOf(1)), "the days built next are saved")
         }
 
     // A lineup planned under an older catalog whose Whodunit still has rules that match nothing: the newer catalog's
