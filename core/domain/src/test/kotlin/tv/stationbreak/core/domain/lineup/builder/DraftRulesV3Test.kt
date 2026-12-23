@@ -146,6 +146,18 @@ class DraftRulesV3Test {
     }
 
     @Test
+    fun aCopyCarryingYearRangeExclusionsCountsThemTowardTheLeftOutLimit() {
+        val years = (1..100).map { Source.YearRange(1900 + it, 1900 + it) }
+        val draft = fromRules(rules(ordering = null, exclusions = years))
+
+        assertEquals(100, assertNotNull(draft.kept).yearExclusions)
+        assertEquals(emptyList(), draft.leaveOut)
+        val genres = { count: Int -> List(count) { DraftSource.Genre("G$it", "G$it") } }
+        assertNull(draft.copy(leaveOut = genres(156)).problem())
+        assertEquals(DraftProblem.TooManyLeftOut, draft.copy(leaveOut = genres(157)).problem())
+    }
+
+    @Test
     fun aCuratedCopySwitchedToShuffleIsWrittenAsV2WithItsOrderingExtrasKept() {
         val extras = JsonObject(mapOf("future" to JsonPrimitive(1)))
         val curated = rules(ordering = Ordering(OrderingMode.Curated, repeatGapMinutes = 90, extras = extras))

@@ -321,6 +321,15 @@ class DraftRulesTest {
     }
 
     @Test
+    fun keptYearRangeExclusionsCountTowardTheLeftOutLimit() {
+        val carried = KeptSettings("x", listOf(KeptItem.OtherSettings), yearExclusions = 100)
+        val leaveOut = { count: Int -> List(count) { DraftSource.Genre("G$it", "G$it") } }
+
+        assertEquals(DraftProblem.TooManyLeftOut, draft().copy(kept = carried, leaveOut = leaveOut(157)).problem())
+        assertNull(draft().copy(kept = carried, leaveOut = leaveOut(156)).problem())
+    }
+
+    @Test
     fun theFormatsListLimitsAreProblems() {
         val many = List(257) { DraftSource.Genre("G$it", "G$it") }
         assertEquals(DraftProblem.TooManySources, draft(sources = many).problem())
