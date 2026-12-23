@@ -9,6 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.stationbreak.feature.live.LiveCommand
 import tv.stationbreak.feature.live.LiveTimings
+import kotlin.time.Duration.Companion.milliseconds
 
 /** A flip key whose up never came is not held for ever (#447): past the release fallback it no longer counts. */
 class StaleHeldKeyTest {
@@ -64,5 +65,18 @@ class StaleHeldKeyTest {
         assertFalse(held.flipHeld(1_000))
         assertEquals(null, held.consumedPress(Key.DirectionUp))
         assertFalse(held.passedThrough(Key.DirectionUp))
+    }
+
+    @Test
+    fun aSlowRepeatStaysHeldUnderAStretchedFallbackButGoesStaleUnderTheDefault() {
+        val stretched = LiveTimings.forKeyRepeatTimeout(1_500.milliseconds)
+        assertEquals(3_000L, stretched.flipReleaseFallback.inWholeMilliseconds)
+        val stretchedMs = stretched.flipReleaseFallback.inWholeMilliseconds
+        for ((threshold, expected) in listOf(stretchedMs to true, fallbackMs to false)) {
+            val slow = HeldKeys(threshold)
+            handleLiveKey(KeyEventType.KeyDown, Key.DirectionUp, OverlayUp.None, slow, 0, atMs = 1_000) { sent += it }
+            handleLiveKey(KeyEventType.KeyDown, Key.DirectionUp, OverlayUp.None, slow, 1, atMs = 2_500) { sent += it }
+            assertEquals(expected, slow.flipHeld(4_000))
+        }
     }
 }

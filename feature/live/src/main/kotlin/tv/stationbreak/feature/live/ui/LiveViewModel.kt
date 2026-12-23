@@ -225,6 +225,9 @@ internal class LiveViewModel
          */
         val guideOpen: StateFlow<Boolean> = guide.shown
 
+        /** How long a held flip key may go without a down or repeat before its release is taken as lost (#447). */
+        val heldStaleAfterMs: Long get() = timings.flipReleaseFallback.inWholeMilliseconds
+
         /** The channel that was playing when the guide last opened: the guide opens with focus on it. */
         val guideChannel: ChannelId? get() = guide.channel
 
