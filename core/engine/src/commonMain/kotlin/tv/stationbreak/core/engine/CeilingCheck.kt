@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.engine
 
+import tv.stationbreak.core.model.HouseholdPlacement
 import tv.stationbreak.core.model.RuleItem
 import tv.stationbreak.core.model.RuleSeries
 import tv.stationbreak.core.model.schedule.ScheduleItemKind
@@ -85,11 +86,15 @@ private fun isApproved(rating: String?): Boolean = rating != null && RatingLadde
  * own, or an episode's own when it has no series id; for an episode of a known series, the series rating when it is
  * present ([EpisodeRating.isAbsent] is false), otherwise the episode's own. Null when the episode's series id is set
  * and the snapshot has no such series, so the ceiling fails closed. [RatingTier.decisiveLevel] reads this same value.
+ *
+ * A title the household placed ([RuleItem.placement], #991) reads as a rating typical of where it was put, so a title
+ * moved down is not failed on the rating it came with, and one moved up is.
  */
 internal fun ceilingRatingOf(
     entry: RuleItem,
     series: RuleSeries?,
 ): String? {
+    entry.placement?.let { return it.standInRating() }
     val item = entry.item
     return when {
         item.kind == ScheduleItemKind.Movie || item.seriesId == null -> entry.officialRating
@@ -97,3 +102,13 @@ internal fun ceilingRatingOf(
         else -> EpisodeRating.decisive(entry, series)
     }
 }
+
+// A representative rating of each placement: the top of its band's ladder, so a ceiling of that band passes it.
+private fun HouseholdPlacement.standInRating(): String =
+    when (this) {
+        HouseholdPlacement.Tots -> "G"
+        HouseholdPlacement.Kids -> "PG"
+        HouseholdPlacement.Teens -> "PG-13"
+        HouseholdPlacement.Adults -> "R"
+        HouseholdPlacement.Explicit -> "NC-17"
+    }

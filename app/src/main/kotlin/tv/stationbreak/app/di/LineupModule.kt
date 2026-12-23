@@ -50,6 +50,7 @@ import tv.stationbreak.core.domain.lineup.ChannelReadiness
 import tv.stationbreak.core.domain.lineup.ChannelRepository
 import tv.stationbreak.core.domain.lineup.ChannelSwitchOns
 import tv.stationbreak.core.domain.lineup.CollectionsAtSetup
+import tv.stationbreak.core.domain.lineup.HouseholdOverrideStore
 import tv.stationbreak.core.domain.lineup.HouseholdSetting
 import tv.stationbreak.core.domain.lineup.InMemoryDays
 import tv.stationbreak.core.domain.lineup.LineupEvent
@@ -627,6 +628,7 @@ internal object LineupModule {
         sync: SyncActivity,
         repairer: TodayRepairer,
         @AppStart selection: LibrarySelection,
+        overrides: HouseholdOverrideStore,
     ): LineupRefresher {
         val report: (LineupEvent) -> Unit = { Log.i(TAG, it.name) }
         // After a run that wrote the library, and once after the start check, the blocks whose item left it are
@@ -645,6 +647,7 @@ internal object LineupModule {
             selection.selectionChanges,
             afterSync = afterSync::invoke,
             selectionOwner = { settings.loadSelection()?.owner },
+            householdChanges = overrides.changes,
             report = report,
         )
     }

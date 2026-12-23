@@ -7,6 +7,7 @@ import tv.stationbreak.core.engine.lineup.CurationTables
 import tv.stationbreak.core.engine.lineup.NameMatcher
 import tv.stationbreak.core.engine.lineup.TEEN_TAGS
 import tv.stationbreak.core.model.CanonicalId
+import tv.stationbreak.core.model.HouseholdPlacement
 import tv.stationbreak.core.model.RuleItem
 import tv.stationbreak.core.model.RuleSeries
 import tv.stationbreak.core.model.RuleSnapshot
@@ -36,6 +37,8 @@ internal class Title(
     val adultRated: Boolean = false,
     /** The folded name of a series, or of a film (`NameMatcher.fold`): what a title anchor reads (catalog 19). */
     val names: List<String> = emptyList(),
+    /** Where the household put the title (#991), when it put every one of its items in the same place; else null. */
+    val placement: HouseholdPlacement? = null,
 )
 
 private const val ADULT_RANK = 4
@@ -89,13 +92,19 @@ private val TEEN_TAG_SET: Set<String> = TEEN_TAGS.toSet()
 /**
  * Kid evidence of a title (#1440): made for kids, the #1302 kid signal ([hasKidSignal], given as [kidSignal] when the
  * caller has it already) or a TV-Y, TV-Y7 or TV-Y7-FV rating ([hasKidRating]). A title tagged adult animation has none
- * of it: conflicting metadata fails toward adult.
+ * of it: conflicting metadata fails toward adult. A title the household placed (#991) has kid evidence when it was
+ * put on Tots or Kids, and teen evidence when put on Teens, whatever its tags say.
  */
 internal fun Title.hasKidEvidence(kidSignal: Boolean = hasKidSignal(genres.map(::foldNameAscii))): Boolean =
-    !hasAdultAnimationTag() && (madeForKids || kidSignal || hasKidRating())
+    if (placement != null) {
+        placement == HouseholdPlacement.Tots || placement == HouseholdPlacement.Kids
+    } else {
+        !hasAdultAnimationTag() && (madeForKids || kidSignal || hasKidRating())
+    }
 
 /** Teen evidence of a title (#1440): one of the exact [TEEN_TAGS] once folded. No studio or network counts. */
-internal fun Title.hasTeenEvidence(): Boolean = tags.any { foldNameAscii(it) in TEEN_TAG_SET }
+internal fun Title.hasTeenEvidence(): Boolean =
+    if (placement != null) placement == HouseholdPlacement.Teens else tags.any { foldNameAscii(it) in TEEN_TAG_SET }
 
 internal object Titles {
     /**
@@ -166,6 +175,7 @@ internal object Titles {
             adultAnimation = adult,
             adultRated = allAdultRated(series, entries),
             names = namesOf(series, entries),
+            placement = entries.mapTo(HashSet()) { it.placement }.singleOrNull(),
         )
     }
 

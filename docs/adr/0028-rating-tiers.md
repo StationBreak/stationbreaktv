@@ -552,3 +552,13 @@ channels 1 to 99 only.
   rebuilt once. Vectors: `kid-hold-17.json`, a delta (`kid-hold-16.json` is now pinned by `FrozenHoldVectorsTest`). It
   supersedes the tier rows `TV-Y alone is not kid evidence` (`kid-hold-6.json`) and `TV-Y7 film from TV Tokyo alone`
   (`kid-hold-7.json`), which are kids now, and the checker holds those files to the new answer.
+
+## Amendment (2026-12-23): a household's list ([#991](https://github.com/StationBreak/stationbreaktv/issues/991))
+
+Owner decision of 2026-12-05 (Phil). Everything above, up-only included, describes the engine's **automatic** channel
+population (`RatingTier.natural` and the holds). A household's own list is not part of it: a parent may hide a title,
+move it to a band they choose (Tots, Kids, Teens or Adults), or mark it explicit (After Hours), and that beats the server
+rating and the automatic placement. The list is kept on the TV and never written to the server. The hard limit stands:
+a title the engine rates R, NC-17 or TV-MA or flags Explicit (an explicit rating, tag or adult genre), or the household
+marked explicit, cannot be moved onto Tots, Kids or Teens; the engine ignores that choice (`HouseholdOverrides`). No
+hold version moves: with no list every answer is the one above.
