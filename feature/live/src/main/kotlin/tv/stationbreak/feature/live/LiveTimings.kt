@@ -29,6 +29,10 @@ import kotlin.time.Duration.Companion.seconds
  *   pause of a cable box or TV, so a press that lingers moves one channel, not two.
  * @property flipRepeatEvery how often a held Up or Down steps after that pause (#430): slow enough to read each channel
  *   and let go on the one wanted, whatever rate the remote repeats at (about 20 a second on a Fire TV remote).
+ * @property flipFastAfter how long a held Up or Down must be held before it steps faster, at [flipFastEvery]: a
+ *   default, for big lineups (#447). Taken as [flipRepeatDelay] when that is later.
+ * @property flipFastEvery how often a held Up or Down steps once it has been held [flipFastAfter] (#447): a default, a
+ *   little over twice the remote's repeat period, so each step is still one repeat's worth.
  * @property flipReleaseFallback how long after a held key's last down or repeat the channel is tuned when its release
  *   never arrives (#430). Longer than [keyRepeatTimeout], so the gap between a press and its first auto-repeat
  *   never passes for a release.
@@ -68,6 +72,8 @@ data class LiveTimings(
     val flipSettle: Duration = 400.milliseconds,
     val flipRepeatDelay: Duration = 400.milliseconds,
     val flipRepeatEvery: Duration = 250.milliseconds,
+    val flipFastAfter: Duration = 2.seconds,
+    val flipFastEvery: Duration = 120.milliseconds,
     val flipReleaseFallback: Duration = 1.seconds,
     val flipLogSize: Int = 50,
     val keyRepeatTimeout: Duration = DEFAULT_KEY_REPEAT_TIMEOUT,
@@ -87,6 +93,7 @@ data class LiveTimings(
         require(standInAttempts >= 1) { "At least one stand-in must be tried" }
         require(flipRepeatDelay >= Duration.ZERO) { "flipRepeatDelay must not be negative" }
         require(flipRepeatEvery > Duration.ZERO) { "flipRepeatEvery must be positive" }
+        require(flipFastEvery > Duration.ZERO) { "flipFastEvery must be positive" }
         require(pauseReportMax >= Duration.ZERO) { "pauseReportMax must not be negative" }
         require(stepBack > Duration.ZERO) { "stepBack must be positive" }
         require(stepAhead > Duration.ZERO) { "stepAhead must be positive" }

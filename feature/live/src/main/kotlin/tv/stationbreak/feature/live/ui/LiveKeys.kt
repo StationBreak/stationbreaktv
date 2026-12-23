@@ -12,6 +12,7 @@ import tv.stationbreak.core.ui.remoteKeyOf
 import tv.stationbreak.feature.live.LiveCommand
 import tv.stationbreak.feature.live.LiveInfo
 import tv.stationbreak.feature.live.LiveState
+import tv.stationbreak.feature.live.LiveTimings
 import tv.stationbreak.feature.live.TransportView
 
 /** Which overlay is up: the keys mean something else over it (Select, Back), and nothing at all over the guide. */
@@ -91,15 +92,50 @@ internal fun keyAction(
  * of the press, not new ones. It also keeps the presses whose first down passed through untaken, so their repeats keep
  * going where that down went; a repeat of a press whose first down never came here at all is no press of live TV's.
  */
-internal class HeldKeys {
+internal class HeldKeys(
+    private val staleAfterMs: Long = LiveTimings().flipReleaseFallback.inWholeMilliseconds,
+) {
     private val consumed = mutableMapOf<Key, KeyAction>()
     private val passed = mutableSetOf<Key>()
+
+    // The key event time (uptime ms) of each consumed press's last down or repeat; absent when the event had none.
+    private val lastDownMs = mutableMapOf<Key, Long>()
 
     /** What the consumed press of [key], now being held, did; null when [key] is not held after a consumed press. */
     fun consumedPress(key: Key): KeyAction? = consumed[key]
 
-    /** True while any consumed press that flipped (Up, Down, CH+, CH-) is still down. */
-    fun flipHeld(): Boolean = consumed.values.any { (it as? KeyAction.Send)?.command is LiveCommand.Flip }
+    /**
+     * True while any consumed press that flipped (Up, Down, CH+, CH-) is still down. A press whose last down or repeat
+     * is older than the release fallback at [nowMs] (the key event's time) is not: its release was lost, and a live
+     * repeat comes far more often than that. With no [nowMs], or no time recorded, a press never goes stale.
+     */
+    fun flipHeld(nowMs: Long? = null): Boolean =
+        consumed.any { (key, action) ->
+            (action as? KeyAction.Send)?.command is LiveCommand.Flip && !stale(key, nowMs)
+        }
+
+    private fun stale(
+        key: Key,
+        nowMs: Long?,
+    ): Boolean {
+        val last = lastDownMs[key] ?: return false
+        return nowMs != null && nowMs - last > staleAfterMs
+    }
+
+    /** Notes a repeat of [key]'s consumed press at [atMs]: the press is still down. */
+    fun repeated(
+        key: Key,
+        atMs: Long?,
+    ) {
+        if (atMs != null && key in consumed) lastDownMs[key] = atMs
+    }
+
+    /** Forgets every press: the screen left, and no release will come for them. */
+    fun clear() {
+        consumed.clear()
+        passed.clear()
+        lastDownMs.clear()
+    }
 
     /** True while any consumed press that sought (a media step key, or Left or Right while paused) is still down. */
     fun seekHeld(): Boolean = consumed.values.any { (it as? KeyAction.Send)?.command is LiveCommand.Seek }
@@ -118,6 +154,7 @@ internal class HeldKeys {
         val held = type == KeyEventType.KeyUp && key in consumed
         consumed -= key
         passed -= key
+        lastDownMs -= key
         return held
     }
 
@@ -130,8 +167,10 @@ internal class HeldKeys {
     fun hold(
         key: Key,
         action: KeyAction,
+        atMs: Long? = null,
     ) {
         consumed[key] = action
+        if (atMs != null) lastDownMs[key] = atMs else lastDownMs -= key
     }
 }
 
@@ -190,12 +229,12 @@ private fun handlePress(
     atMs: Long?,
     send: (LiveCommand) -> Unit,
 ): Boolean {
-    val release = release(key, type, held, send)
+    val release = release(key, type, held, atMs, send)
     if (type == KeyEventType.KeyDown && movesBetweenButtons(key, up)) send(LiveCommand.ShowBanner)
     val action = keyAction(key, up)
     if (action != null && type == KeyEventType.KeyDown) {
         perform(action, guide, atMs, send)
-        held.hold(key, action)
+        held.hold(key, action, atMs)
     } else if (type == KeyEventType.KeyDown) {
         held.pass(key)
     }
@@ -216,6 +255,7 @@ private fun handleRepeat(
     send: (LiveCommand) -> Unit,
 ): Boolean {
     val press = held.consumedPress(key)
+    held.repeated(key, atMs)
     val command = (press as? KeyAction.Send)?.command
     if (command is LiveCommand.Flip || command is LiveCommand.Seek) send(command.timed(repeat = true, atMs = atMs))
     return press != null || !held.passedThrough(key)
@@ -230,13 +270,14 @@ private fun release(
     key: Key,
     type: KeyEventType,
     held: HeldKeys,
+    atMs: Long?,
     send: (LiveCommand) -> Unit,
 ): Boolean {
     val pressed = held.consumedPress(key)
     val release = held.releases(key, type)
     // With rollover (Up held, Down pressed, Up let go) the flip is still held: only the last flip key's release counts.
     val flipped = (pressed as? KeyAction.Send)?.command is LiveCommand.Flip
-    if (release && flipped && !held.flipHeld()) send(LiveCommand.FlipReleased)
+    if (release && flipped && !held.flipHeld(atMs)) send(LiveCommand.FlipReleased)
     // The same for seeking: the last seek key's release ends it.
     val sought = (pressed as? KeyAction.Send)?.command is LiveCommand.Seek
     if (release && sought && !held.seekHeld()) send(LiveCommand.SeekReleased)

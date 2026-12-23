@@ -48,6 +48,7 @@ import tv.stationbreak.core.ui.stepOverview
 import tv.stationbreak.feature.live.LiveCommand
 import tv.stationbreak.feature.live.LiveInfo
 import tv.stationbreak.feature.live.LiveState
+import tv.stationbreak.feature.live.LiveTimings
 import tv.stationbreak.feature.live.PictureLabel
 import tv.stationbreak.feature.live.TransportView
 
@@ -163,6 +164,7 @@ internal fun LiveRoot(
         },
         // The machine's own clock, which the transport view's times are in.
         nowMs = viewModel::nowMs,
+        heldStaleAfterMs = viewModel.heldStaleAfterMs,
         pictureLabel = pictureLabel,
         changeStyle = changeStyle,
         chip = viewModel.chip,
@@ -193,6 +195,7 @@ internal fun LiveKeysRoot(
     onGuide: (open: Boolean) -> Unit = {},
     guide: @Composable (pictureHole: DpRect, onTune: (ChannelId) -> Unit) -> Unit = { _, _ -> },
     nowMs: () -> Long = System::currentTimeMillis,
+    heldStaleAfterMs: Long = LiveTimings().flipReleaseFallback.inWholeMilliseconds,
     pictureLabel: PictureLabel? = null,
     changeStyle: ChannelChangeStyle,
     chip: TitleChipPort = TitleChipPort.None,
@@ -217,7 +220,8 @@ internal fun LiveKeysRoot(
     LaunchedEffect(focus, owner) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { focus.requestFocus() }
     }
-    val held = remember { HeldKeys() }
+    val held = remember(heldStaleAfterMs) { HeldKeys(heldStaleAfterMs) }
+    ClearHeldOnStop(owner, held)
     // A fresh panel starts at the top of its overview.
     val overview = remember(info == null) { ScrollState(0) }
     val density = LocalDensity.current
@@ -291,6 +295,19 @@ internal fun keepsScreenOn(transport: TransportView?): Boolean = transport?.paus
  */
 internal fun isStandingBy(state: LiveState): Boolean =
     state == LiveState.Starting || state == LiveState.BuildingChannels || isChangingChannel(state)
+
+/** A key whose release never comes (the window left) is not still down when the screen is back (#447). */
+@Composable
+private fun ClearHeldOnStop(
+    owner: LifecycleOwner,
+    held: HeldKeys,
+) {
+    DisposableEffect(owner, held) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) held.clear() }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
+}
 
 /**
  * A TV channel never lets the device sleep while it is on screen (snow and Stan's screens, the empty ones included):
