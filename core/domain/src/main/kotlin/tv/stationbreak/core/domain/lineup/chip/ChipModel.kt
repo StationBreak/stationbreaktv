@@ -11,7 +11,8 @@ import tv.stationbreak.core.model.TitleOverride
 /**
  * What the household title chip is on (#991): a movie or an episode, by its [id], and, for an episode, its [seriesId].
  * [rating] and [genres] are what the server says of it, which the hard limit reads; [factsKnown] is false while those
- * have not arrived, and the chip then offers nothing that the hard limit could forbid.
+ * have not arrived, and the chip then offers nothing that the hard limit could forbid. [seriesRating] is the series' own
+ * rating when it is known: an unrated episode of a TV-MA series is held by it.
  */
 data class ChipSubject(
     val id: CanonicalId,
@@ -19,6 +20,7 @@ data class ChipSubject(
     val rating: String? = null,
     val genres: List<String> = emptyList(),
     val factsKnown: Boolean = false,
+    val seriesRating: String? = null,
 ) {
     // The ID of what [scope] names, or null when the subject has no series.
     internal fun idOf(scope: ChipScope): CanonicalId? = if (scope == ChipScope.Series) seriesId else id

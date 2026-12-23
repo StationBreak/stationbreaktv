@@ -1420,6 +1420,8 @@ internal class GuideViewModel
                 rating = facts?.officialRating,
                 genres = facts?.genres.orEmpty(),
                 factsKnown = facts != null,
+                // What the cache already holds of the series: an unrated episode is held by its series' rating.
+                seriesRating = info.seriesId?.let(details::cached)?.officialRating,
             )
         }
 

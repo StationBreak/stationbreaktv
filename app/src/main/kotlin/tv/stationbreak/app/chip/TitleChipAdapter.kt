@@ -59,7 +59,7 @@ internal fun domain(subject: ChipSubject): DomainSubject? {
     // A series ID that is no canonical ID is not dropped: the change would then be made on the wrong thing.
     val seriesBad = subject.seriesId != null && series == null
     if (id == null || seriesBad) return null
-    return DomainSubject(id, series, subject.rating, subject.genres, subject.factsKnown)
+    return DomainSubject(id, series, subject.rating, subject.genres, subject.factsKnown, subject.seriesRating)
 }
 
 internal fun domain(action: ChipDo): DomainAction =

@@ -132,6 +132,17 @@ class TitleChipTest {
     }
 
     @Test
+    fun anUnratedEpisodeOfATvMaSeriesIsUnderTheLimitToo() {
+        val unratedEpisode = ChipSubject(episode, series, rating = null, factsKnown = true, seriesRating = "TV-MA")
+        assertEquals(listOf(NumberBand.Adults), menu(unratedEpisode).bands)
+        assertEquals(listOf(NumberBand.Adults), menu(unratedEpisode, ChipScope.Series).bands)
+        assertEquals(
+            ChipAnswer.Done(OverrideResult.Refused),
+            act(unratedEpisode, ChipAction.MoveTo(NumberBand.Kids), ChipScope.Series),
+        )
+    }
+
+    @Test
     fun anAdultGenreIsUnderTheLimitToo() {
         val adult = ChipSubject(movie, genres = listOf("Erotica"), factsKnown = true)
         assertEquals(listOf(NumberBand.Adults), menu(adult).bands)
@@ -292,6 +303,29 @@ class TitleChipTest {
         // That action started the window over: another four minutes on, it still runs.
         now += 4.minutes.inWholeMilliseconds
         assertEquals(ChipAnswer.Done(OverrideResult.Saved), act(unrated, ChipAction.Hide))
+    }
+
+    @Test
+    fun aWriteThatFailsDoesNotStartTheWindowOver() {
+        withPin()
+        act(unrated, ChipAction.Hide, pin = "1234")
+        now += 4.minutes.inWholeMilliseconds
+        store.failWrites = true
+        assertEquals(ChipAnswer.Done(OverrideResult.Unavailable), act(unrated, ChipAction.Unhide))
+        store.failWrites = false
+        // Only the first PIN started the window: the failed write four minutes in did not renew it.
+        now += 2.minutes.inWholeMilliseconds
+        assertEquals(ChipAnswer.NeedsPin, act(unrated, ChipAction.Unhide))
+    }
+
+    @Test
+    fun anActionRefusedDoesNotStartTheWindowOver() {
+        withPin()
+        act(unrated, ChipAction.Hide, pin = "1234")
+        now += 4.minutes.inWholeMilliseconds
+        assertEquals(ChipAnswer.Done(OverrideResult.Refused), act(unrated, ChipAction.Restore))
+        now += 2.minutes.inWholeMilliseconds
+        assertEquals(ChipAnswer.NeedsPin, act(unrated, ChipAction.Unhide))
     }
 
     @Test

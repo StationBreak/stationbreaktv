@@ -8,8 +8,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.util.Log
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.DefaultLifecycleObserver
-import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -20,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import tv.stationbreak.app.chip.GraceEnder
 import tv.stationbreak.app.crash.CrashReporting
 import tv.stationbreak.app.di.AppStart
 import tv.stationbreak.app.di.ProRevocationWatch
@@ -154,21 +153,17 @@ class StationBreakApp :
         }
     }
 
-    // ON_STOP of the process is the platform's "no activity is showing" (it waits a moment after the last one stops, so
-    // a rotation does not end it); the screen turning off is its own broadcast. A receiver for it must be registered
-    // in code, and lives as long as the process.
+    // The ender listens to the process lifecycle, and to the screen turning off: a broadcast a receiver must be
+    // registered in code for, and which lives as long as the process.
     private fun endGraceWhenAway(grace: PinGrace) {
-        ProcessLifecycleOwner.get().lifecycle.addObserver(
-            object : DefaultLifecycleObserver {
-                override fun onStop(owner: LifecycleOwner) = grace.end()
-            },
-        )
+        val ender = GraceEnder(grace)
+        ProcessLifecycleOwner.get().lifecycle.addObserver(ender)
         val off =
             object : BroadcastReceiver() {
                 override fun onReceive(
                     context: Context,
                     intent: Intent,
-                ) = grace.end()
+                ) = ender.onBroadcast(intent.action)
             }
         val screenOff = IntentFilter(Intent.ACTION_SCREEN_OFF)
         ContextCompat.registerReceiver(this, off, screenOff, ContextCompat.RECEIVER_NOT_EXPORTED)

@@ -20,6 +20,7 @@ import tv.stationbreak.core.engine.RatingTier
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.HouseholdPlacement
 import tv.stationbreak.core.model.RuleItem
+import tv.stationbreak.core.model.RuleSeries
 import tv.stationbreak.core.model.TitleOverride
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.ScheduleItemKind
@@ -79,9 +80,11 @@ class TitleChip(
     ): ChipAnswer {
         val stopped = vetted(account, subject, scope, action) ?: gate.check(pin)
         if (stopped != null) return stopped
-        // An action inside the window starts it over; one with no PIN set has no window to start.
-        gate.renew()
-        return ChipAnswer.Done(change(account, id, action))
+        val result = change(account, id, action)
+        // A saved change inside the window starts it over; one refused or not written does not, and with no PIN set
+        // there is no window to start.
+        if (result == OverrideResult.Saved) gate.renew()
+        return ChipAnswer.Done(result)
     }
 
     // The answer that refuses [action] before any PIN is asked for, or null when the menu allows it.
@@ -199,5 +202,7 @@ internal fun hardLimited(subject: ChipSubject): Boolean {
             genres = subject.genres,
             tags = emptyList(),
         )
-    return RatingTier.hardLimited(entry, null)
+    val series =
+        subject.seriesId?.let { RuleSeries(it, subject.seriesRating, genres = emptyList(), tags = emptyList()) }
+    return RatingTier.hardLimited(entry, series)
 }

@@ -14,9 +14,11 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
@@ -176,6 +178,12 @@ internal class LiveViewModel
     ) : ViewModel() {
         private val shown = MutableStateFlow<LiveState>(LiveState.Starting)
         val state: StateFlow<LiveState> = shown.asStateFlow()
+
+        /**
+         * Whether Family Mode is on, which shuts what edits the lineup, the chip (#991) among it, as the guide's Title
+         * entry is shut. The screen reads it as on until it has been read.
+         */
+        val lineupLocked: Flow<Boolean> = kidsLock.state.map { it.enabled }
 
         private val shownInfo = MutableStateFlow<LiveInfo?>(null)
 

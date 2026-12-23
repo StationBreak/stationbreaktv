@@ -33,20 +33,46 @@ class LiveChipTest {
         up: OverlayUp,
         type: KeyEventType = KeyEventType.KeyDown,
         repeat: Int = 0,
-    ) = opensChip(Key.DirectionCenter, type, repeat, up)
+        locked: Boolean = false,
+    ) = opensChip(Key.DirectionCenter, type, repeat, up, locked)
 
     @Test
     fun selectOverTheInfoAloneOpensIt() {
         assertTrue(select(infoUp))
-        assertTrue(opensChip(Key.Enter, KeyEventType.KeyDown, 0, infoUp))
+        assertTrue(opensChip(Key.Enter, KeyEventType.KeyDown, 0, infoUp, locked = false))
     }
 
     @Test
     fun noOtherKeyOrPartOfThePressOpensIt() {
         assertFalse(select(infoUp, repeat = 1))
         assertFalse(select(infoUp, type = KeyEventType.KeyUp))
-        assertFalse(opensChip(Key.DirectionDown, KeyEventType.KeyDown, 0, infoUp))
-        assertFalse(opensChip(Key.Back, KeyEventType.KeyUp, 0, infoUp))
+        assertFalse(opensChip(Key.DirectionDown, KeyEventType.KeyDown, 0, infoUp, locked = false))
+        assertFalse(opensChip(Key.Back, KeyEventType.KeyUp, 0, infoUp, locked = false))
+    }
+
+    @Test
+    fun familyModeShutsItLikeTheGuidesTitleEntry() {
+        assertFalse(select(infoUp, locked = true))
+        assertFalse(opensChip(Key.Enter, KeyEventType.KeyDown, 0, infoUp, locked = true))
+    }
+
+    @Test
+    fun theSheetKeepsItsProgramWhenTheOverlayIsGone() {
+        val host = ChipHost()
+        host.open(LiveInfo(banner(episode), null, loading = true))
+        assertTrue(host.shown)
+        // The overlay going away (a new program, a flip) is not an input of the host: nothing here can close it.
+        host.open(null)
+        assertFalse(host.shown)
+    }
+
+    @Test
+    fun onlyAnExplicitShutClosesTheSheet() {
+        val host = ChipHost()
+        host.open(LiveInfo(banner(episode), null, loading = true))
+        assertTrue(host.shown)
+        host.shut()
+        assertFalse(host.shown)
     }
 
     @Test

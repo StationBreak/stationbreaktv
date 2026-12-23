@@ -37,18 +37,21 @@ internal fun LiveInfo.chipSubject(): ChipSubject? {
 
 /**
  * Whether this key event opens the chip: Select (as the shared policy takes it, once per press) over the info overlay
- * alone, with no actions banner, picker or guide, whose own Select it is.
+ * alone, with no actions banner, picker or guide, whose own Select it is. Never while Family Mode is on ([locked]):
+ * the chip edits the lineup, which the guide's Title entry shuts the same way.
  */
 internal fun opensChip(
     key: Key,
     type: KeyEventType,
     repeat: Int,
     up: OverlayUp,
-): Boolean = remoteKeyToAct(key, type, repeat) == RemoteKey.Select && up.info && !up.actions && !up.guide && !up.picker
+    locked: Boolean,
+): Boolean = !locked && remoteKeyToAct(key, type, repeat) == RemoteKey.Select && up.info && !up.actions && !up.guide && !up.picker
 
 /**
  * The chip (#991) over live TV: the program the info overlay was describing when Select opened it, and the Pro screen
- * its Pro rows lead to. While either shows ([shown]) it has the keys, and the overlay stays under it.
+ * its Pro rows lead to. While either shows ([shown]) it has the keys. The sheet's life is its own: it is not tied to
+ * the overlay under it, which a new program or channel closes, so a PIN being typed is never cut short by that.
  */
 internal class ChipHost {
     private var subject by mutableStateOf<ChipSubject?>(null)
@@ -56,27 +59,41 @@ internal class ChipHost {
 
     val shown: Boolean get() = subject != null || seesPro
 
-    /** True when [event] was Select over [info] alone, which opens the chip for its program (if it has one). */
+    /**
+     * True when [event] was Select over [info] alone, which opens the chip for its program (if it has one). With
+     * Family Mode on ([locked]) the chip is shut like the guide's Title entry: the key is then the overlay's own.
+     */
     fun takes(
         event: KeyEvent,
         up: OverlayUp,
         info: LiveInfo?,
+        locked: Boolean,
     ): Boolean {
-        val opens = opensChip(event.key, event.type, event.nativeKeyEvent.repeatCount, up)
-        if (opens) subject = info?.chipSubject()
+        val opens = opensChip(event.key, event.type, event.nativeKeyEvent.repeatCount, up, locked)
+        if (opens) open(info)
         return opens
     }
 
-    /** The sheet, or the Pro screen after it. The program is no longer the one on screen once [info] is gone. */
+    /** Opens the chip for the program [info] describes, if it describes one. */
+    fun open(info: LiveInfo?) {
+        subject = info?.chipSubject()
+    }
+
+    /** Closes the sheet (the Pro screen, if it is up, stays until it is done). */
+    fun shut() {
+        subject = null
+    }
+
+    /** The sheet, or the Pro screen after it. Family Mode turning on ([locked]) closes the sheet. */
     @Composable
     fun Layer(
-        info: LiveInfo?,
         chip: TitleChipPort,
+        locked: Boolean,
         pro: ProSlot,
     ) {
-        LaunchedEffect(info == null) { if (info == null) subject = null }
+        LaunchedEffect(locked) { if (locked) shut() }
         subject?.let {
-            TitleChipSheet(chip, it, onDone = { subject = null }, onSeePro = { openPro() })
+            TitleChipSheet(chip, it, onDone = ::shut, onSeePro = { openPro() })
         }
         if (seesPro) pro { seesPro = false }
     }

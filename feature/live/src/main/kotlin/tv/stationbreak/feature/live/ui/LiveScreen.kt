@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.emptyFlow
 import tv.stationbreak.core.ui.BroadcastColors
 import tv.stationbreak.core.ui.ChannelChangeStyle
 import tv.stationbreak.core.ui.LocalScreenFit
@@ -81,7 +82,7 @@ internal fun LiveScreen(
     pictureLabel: PictureLabel? = null,
     overviewScroll: ScrollState = rememberScrollState(),
     changeStyle: ChannelChangeStyle,
-    chip: TitleChipPort = TitleChipPort.None,
+    chip: TitleChipPort? = TitleChipPort.None,
     surface: @Composable () -> Unit,
 ) {
     // The snow's frames are made off the main thread when the screen comes up, ready before the first tune needs them:
@@ -117,7 +118,7 @@ private fun LiveSurface(
     pictureLabel: PictureLabel?,
     overviewScroll: ScrollState,
     changeStyle: ChannelChangeStyle,
-    chip: TitleChipPort,
+    chip: TitleChipPort?,
     surface: @Composable () -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().background(BroadcastColors.Ink)) {
@@ -231,7 +232,7 @@ private fun LiveLayers(
     overviewScroll: ScrollState,
     changeStyle: ChannelChangeStyle,
     nowMs: () -> Long,
-    chip: TitleChipPort,
+    chip: TitleChipPort?,
 ) {
     Box(Modifier.fillMaxSize()) {
         when (state) {
@@ -288,7 +289,7 @@ private fun LiveLayers(
 private fun InfoPanel(
     info: LiveInfo,
     overviewScroll: ScrollState,
-    chip: TitleChipPort,
+    chip: TitleChipPort?,
 ) {
     val context = LocalContext.current
     val copy = remember(context) { ProgramCopy.from(context.resources) }
@@ -304,7 +305,7 @@ private fun InfoPanel(
         }
     val episode = remember(banner) { BannerText.episodeLine(banner.info, copy) }
     val details = info.details
-    val marks by chip.marks.collectAsStateWithLifecycle(emptyMap())
+    val marks by remember(chip) { chip?.marks ?: emptyFlow() }.collectAsStateWithLifecycle(emptyMap())
     // What the household did to this title (#991): the program's own mark, else its series'.
     val mark = banner.info?.let { marks[it.id.value] ?: it.seriesId?.let { series -> marks[series.value] } }
     // Over the picture, so the guide's Dark tokens whatever the guide's own theme is: not the composition default.
@@ -321,7 +322,7 @@ private fun InfoPanel(
             loading = info.loading,
             modifier = Modifier.testTag(LiveTags.INFO),
             overviewScroll = overviewScroll,
-            chip = banner.info?.let { { TitleChipButton(mark) } },
+            chip = banner.info?.takeIf { chip != null }?.let { { TitleChipButton(mark) } },
         )
     }
 }

@@ -113,6 +113,8 @@ internal fun LiveRoot(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val info by viewModel.info.collectAsStateWithLifecycle()
+    // Read as on until it has been: the chip is shut while Family Mode is on, or not yet known.
+    val lineupLocked by viewModel.lineupLocked.collectAsStateWithLifecycle(true)
     val guideOpen by viewModel.guideOpen.collectAsStateWithLifecycle()
     val transport by viewModel.transport.collectAsStateWithLifecycle()
     val guideOpenedAt by viewModel.guideOpenedAt.collectAsStateWithLifecycle()
@@ -164,6 +166,7 @@ internal fun LiveRoot(
         pictureLabel = pictureLabel,
         changeStyle = changeStyle,
         chip = viewModel.chip,
+        lineupLocked = lineupLocked,
         pro = pro,
     ) { VideoFrame(surface, aspect, viewModel.cues, captionsHidden = guideOpen) }
 }
@@ -193,6 +196,7 @@ internal fun LiveKeysRoot(
     pictureLabel: PictureLabel? = null,
     changeStyle: ChannelChangeStyle,
     chip: TitleChipPort = TitleChipPort.None,
+    lineupLocked: Boolean = true,
     pro: ProSlot = { onDone -> LaunchedEffect(Unit) { onDone() } },
     video: @Composable () -> Unit,
 ) {
@@ -233,7 +237,7 @@ internal fun LiveKeysRoot(
                 // The chip's sheet, or the Pro screen under it, has every key while it shows.
                 if (chipHost.shown) return@onPreviewKeyEvent false
                 val up = upNow?.invoke() ?: composed
-                if (chipHost.takes(event, up, info)) return@onPreviewKeyEvent true
+                if (chipHost.takes(event, up, info, lineupLocked)) return@onPreviewKeyEvent true
                 val step = { forward: Boolean ->
                     scope.launch { overview.stepOverview(forward, density) }
                     Unit
@@ -255,8 +259,9 @@ internal fun LiveKeysRoot(
             }.focusable(),
     ) {
         val shown: (@Composable (DpRect) -> Unit)? = if (guideOpen) ({ hole -> guide(hole, tune) }) else null
-        LiveScreen(state, info, onCommand, shown, transport, nowMs, pictureLabel, overview, changeStyle, chip, video)
-        chipHost.Layer(info, chip, pro)
+        val chipOn = chip.takeUnless { lineupLocked }
+        LiveScreen(state, info, onCommand, shown, transport, nowMs, pictureLabel, overview, changeStyle, chipOn, video)
+        chipHost.Layer(chip, lineupLocked, pro)
     }
 }
 

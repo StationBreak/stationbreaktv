@@ -84,7 +84,8 @@ sealed interface ChipReply {
 /**
  * What the chip is on: a movie or an episode by [itemId] and, for an episode, [seriesId]. [title] and [seriesName] are
  * the names the library gave it, for the sheet's heading. [rating], [genres] and [factsKnown] are what the server said
- * of it, which the hard limit reads ([factsKnown] is false while they have not arrived).
+ * of it, which the hard limit reads ([factsKnown] is false while they have not arrived); [seriesRating] is its series'
+ * own rating, when known.
  */
 data class ChipSubject(
     val itemId: String,
@@ -94,6 +95,7 @@ data class ChipSubject(
     val rating: String? = null,
     val genres: List<String> = emptyList(),
     val factsKnown: Boolean = false,
+    val seriesRating: String? = null,
 ) {
     // The names are text a person typed: they never reach a log.
     override fun toString(): String = "ChipSubject(itemId=$itemId, seriesId=$seriesId, factsKnown=$factsKnown)"
