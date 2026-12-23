@@ -279,6 +279,7 @@ abstract class VerifyPlayBundle : DefaultTask() {
 
     @TaskAction
     fun verify() {
+        // Exactly 25 on purpose (#1457): a minSdk change has to be a decision about Play devices, so it fails here first.
         check(minSdk.get() == 25) { "the Play bundle's minSdk must be 25, not ${minSdk.get()}" }
         check(targetSdk.get() >= 34) { "the Play bundle's targetSdk must be 34 or higher, not ${targetSdk.get()}" }
         ZipFile(bundle.get().asFile).use { zip ->

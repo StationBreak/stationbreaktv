@@ -30,6 +30,7 @@ internal object StoreModule {
     fun proOffer(): ProOffer = ProOffer.Store
 }
 
+// One stand-in per flavor on purpose: each flavor's store is replaced by its own adapter (Play Billing in #1458).
 private object ClosedStore : StoreEntitlement {
     override val verified: StateFlow<Boolean?> = MutableStateFlow(false)
 
