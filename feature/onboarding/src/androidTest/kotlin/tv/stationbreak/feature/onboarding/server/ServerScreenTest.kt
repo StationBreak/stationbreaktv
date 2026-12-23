@@ -171,6 +171,21 @@ class ServerScreenTest {
         assertEquals(1, opened)
     }
 
+    // #1624: Test has found a Jellyfin or Emby server, so Plex is not offered; another address brings it back.
+    @Test
+    fun signInWithPlexIsHiddenOnceTestFoundAServerAndBackAfterTheAddressChanges() {
+        server.fake.discoverResult = found()
+        launch(onSignInWithPlex = {})
+        typeAndTest()
+
+        compose.onNodeWithTag(ServerTags.CONTINUE).assertIsFocused()
+        compose.onNodeWithTag(ServerTags.SIGN_IN_WITH_PLEX).assertDoesNotExist()
+
+        compose.runOnIdle { viewModel.onInputChange("other.example.test") }
+        compose.waitForIdle()
+        compose.onNodeWithTag(ServerTags.SIGN_IN_WITH_PLEX).assertExists()
+    }
+
     @Test
     fun withPlexOfferedDownFromTheFieldStillLandsOnTestAndRightReachesPlex() {
         launch(onSignInWithPlex = {})
