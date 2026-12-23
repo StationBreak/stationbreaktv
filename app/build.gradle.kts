@@ -296,7 +296,7 @@ androidComponents.onVariants(androidComponents.selector().withName("playRelease"
     tasks.matching { it.name == "bundlePlayRelease" }.configureEach { finalizedBy(verifyBundle) }
 }
 
-// The GitHub and Play releases' runtime classpaths, handed to ProGithubUnlockTest (#1072) and ProPlayIsolationTest (#1457):
+// The GitHub and Play releases' runtime classpaths, handed to ProGithubUnlockTest (#1072) and PlayIsolationTest (#1457):
 // the unit-test classpath is not what ships, so the "no Amazon SDK" scan reads this one. Only those release unit tests get
 // it; every other variant scans its own classpath, and the Amazon guard (ProReleaseGuardTest) reads BuildConfig only.
 class ShippedClasspath(
