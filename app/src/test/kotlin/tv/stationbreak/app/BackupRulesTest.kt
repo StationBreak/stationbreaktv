@@ -359,7 +359,8 @@ class BackupRulesTest {
         val expected = mapOf("android.software.leanback" to leanbackRequired, "android.hardware.touchscreen" to "false")
         for ((feature, required) in expected) {
             val declared = merged.single { it.tagName == "uses-feature" && nameOf(it) == feature }
-            assertEquals("$variantDirectory $feature required", required, declared.getAttributeNS(androidNamespace, "required"))
+            val actual = declared.getAttributeNS(androidNamespace, "required")
+            assertEquals("$variantDirectory $feature required", required, actual)
         }
         assertTrue(
             "no LEANBACK_LAUNCHER category",
