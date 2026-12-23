@@ -120,7 +120,7 @@
     <string name="chip_done_moved">Moved to %1$s.</string>
     <string name="chip_done_explicit">Marked explicit. It goes to After Hours.</string>
     <string name="chip_done_restored">Put back where it was.</string>
-    <string name="chip_done_note">The change shows from the next schedule build. What is on now stays on.</string>
+    <string name="chip_done_note">It applies from the next day\'s schedule. Today\'s guide stays as it is.</string>
     <string name="chip_done_undo">Undo</string>
     <string name="chip_done_close">Done</string>
     <string name="chip_notice_refused">That isn\'t allowed for this title. Nothing changed.</string>
@@ -155,6 +155,6 @@
     <string name="changes_episode">Episode</string>
     <string name="changes_episode_of">Episode of %1$s</string>
     <string name="changes_undo">Undo</string>
-    <string name="changes_notice_undone">Undone. It shows from the next schedule build.</string>
+    <string name="changes_notice_undone">Undone. It applies from the next day\'s schedule. Today\'s guide stays as it is.</string>
     <string name="chip_row_position">%1$d of %2$d</string>
 </resources>

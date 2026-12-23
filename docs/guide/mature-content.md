@@ -92,9 +92,9 @@ The app sometimes puts a title where it doesn't belong, because your server's in
 can correct that on this TV, for your household. It is your own list. It is not a kids allowlist you build title by
 title, it doesn't change anything on your server, and the app never writes to your server's information about a title.
 
-- **Hide** (free). The title is never scheduled again. It stays in your library; it is just not on your channels.
-- **Move to band** (Pro). Choose where the title belongs: **Tots**, **Kids**, **Teens** or **Adults**. It is then
-  scheduled on channels in that band.
+- **Hide** (free). From the next day's schedule on, the title is not scheduled. It stays in your library; it is just not on your channels.
+- **Move to band** (Pro). Choose where the title belongs: **Tots**, **Kids**, **Teens** or **Adults**. From the next day's
+  schedule on, it is scheduled on channels in that band.
 - **Mark explicit** (Pro). The title goes to **After Hours**, the channel for adult content.
 
 Your choice beats the server's rating and the app's own placing, with one limit below. It works on a film, a series or a
@@ -131,16 +131,17 @@ The list is in alphabetical order, with the titles that are gone at the end. Use
 list, and press OK to undo the one you're on. Undoing a hide returns the title to its normal place; undoing a move or an
 explicit mark takes the title back to where the app would have put it.
 
-Without Pro the screen lists your hidden titles. With Pro it lists your hides, moves and explicit marks. If your Pro has
-ended, any move or mark you made before still shows, with a note, so you can take it back. They keep working until you do.
+The list is the same with or without Pro: it shows your hides, moves and explicit marks. If your Pro has ended, any move
+or mark you made before still shows, with a note, so you can take it back, and it keeps working until you do. Someone who
+never had Pro only has hides to show.
 While Family Mode is on, the **Lineup changes** row does nothing and says **Turn off Family Mode first**, the same as
 **Change** in the menu.
 
 ### When a change shows
 
-A change shows from the next time the lineup is planned. The app asks for a new plan when you save a change, but the
-plan is not instant, so a title may stay on a little longer. What is on now stays on until it ends. After you undo, the
-title is back in its normal place from the next plan.
+A change applies from the next day's schedule, which starts at 6 AM, the next time the guide's day rolls over. Today's
+guide stays as it was already built, so a title you hide today can still air later today. After you undo, the title is
+back in its normal place from the next day's schedule.
 
 ### The PIN and the 5-minute grace window
 
@@ -155,8 +156,8 @@ The PIN pad is the same one as in Settings, and a wrong PIN counts toward the sa
 
 ### Family Mode and hours
 
-Your list doesn't replace Family Mode or hours of operation. A hidden title is never scheduled, whatever the limit or
-the hour (what is already on air finishes). A move or explicit mark only changes which channels may carry the title.
+Your list doesn't replace Family Mode or hours of operation. From the next day's schedule on, a hidden title is not
+scheduled, whatever the limit or the hour (today's guide stays as already built). A move or explicit mark only changes which channels may carry the title.
 Family Mode and the hours still decide which channels are shown at a given time, and a PIN that turns Family Mode off
 still overrides the hours.
 

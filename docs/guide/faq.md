@@ -54,9 +54,10 @@ Hide it, or with Pro move it to the band it belongs on, or mark it explicit so i
 household's own list: it changes nothing on your server. See [Hiding and moving titles](mature-content.md#hiding-and-moving-titles).
 
 **Where do I see, or undo, what I've hidden or moved?**
-In the guide, open the menu, choose **Settings** and then **Lineup changes**. Each row has an **Undo**. Without Pro it
-lists your hidden titles, and any moves or marks you made while you had Pro, so you can undo them. With Pro it lists
-your hides, moves and explicit marks.
+In the guide, open the menu, choose **Settings** and then **Lineup changes**. Each row has an **Undo**. The list is the same with or
+without Pro. If your Pro has lapsed, you still see, and can undo, the moves and marks you made earlier. Someone who never
+had Pro only has hides. A change applies from the next day's schedule at 6 AM; today's guide stays as already built, so a
+title you hide today can still air later today.
 
 **Does hiding a title ask for my PIN?**
 Only if you've set a Family Mode PIN. A right PIN then covers further changes and undos for 5 minutes, and each one starts
