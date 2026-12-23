@@ -142,7 +142,8 @@ internal class Flipper(
     private var lastDownAt: Instant? = null
     private var waiting = false
     private var keyDown = false
-    private val held = HeldFlip(timings.flipRepeatDelay, timings.flipRepeatEvery)
+    private val held =
+        HeldFlip(timings.flipRepeatDelay, timings.flipRepeatEvery, timings.flipFastAfter, timings.flipFastEvery)
 
     // Presses made while there was no lineup to step through, and the read being made for them.
     private val queued = ArrayList<Pair<FlipDirection, Instant>>()

@@ -218,6 +218,7 @@ internal fun LiveKeysRoot(
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { focus.requestFocus() }
     }
     val held = remember { HeldKeys() }
+    ClearHeldOnStop(owner, held)
     // A fresh panel starts at the top of its overview.
     val overview = remember(info == null) { ScrollState(0) }
     val density = LocalDensity.current
@@ -291,6 +292,19 @@ internal fun keepsScreenOn(transport: TransportView?): Boolean = transport?.paus
  */
 internal fun isStandingBy(state: LiveState): Boolean =
     state == LiveState.Starting || state == LiveState.BuildingChannels || isChangingChannel(state)
+
+/** A key whose release never comes (the window left) is not still down when the screen is back (#447). */
+@Composable
+private fun ClearHeldOnStop(
+    owner: LifecycleOwner,
+    held: HeldKeys,
+) {
+    DisposableEffect(owner, held) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) held.clear() }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
+}
 
 /**
  * A TV channel never lets the device sleep while it is on screen (snow and Stan's screens, the empty ones included):
