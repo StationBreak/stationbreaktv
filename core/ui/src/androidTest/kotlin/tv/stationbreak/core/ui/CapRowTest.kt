@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -75,5 +76,36 @@ class CapRowTest {
                     .size.height
             }
         assertEquals("the options are one height, none wrapped: $heights", 1, heights.toSet().size)
+    }
+
+    @Test
+    fun theLabelIsOneLineInTheSettingsSheet() { // #1320: "Channels up to" wrapped, leaving "to" alone
+        compose.setContent {
+            StationBreakTheme {
+                CapRow(
+                    "Channels up to",
+                    options,
+                    1,
+                    false,
+                    true,
+                    tag = "cap",
+                    modifier = Modifier.width(SheetMeasures.Width),
+                    horizontalPadding = SheetMeasures.RowTextPadding,
+                )
+            }
+        }
+
+        val label =
+            compose
+                .onNodeWithText("Channels up to")
+                .fetchSemanticsNode()
+                .size.height
+        val option =
+            compose
+                .onNodeWithText("Kids")
+                .fetchSemanticsNode()
+                .size.height
+        // An option is one line plus its padding, so a label taller than it is on two lines.
+        assertTrue("the label is one line: label $label px, option $option px", label <= option)
     }
 }
