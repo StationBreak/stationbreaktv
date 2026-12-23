@@ -186,6 +186,25 @@ class ServerScreenTest {
         compose.onNodeWithTag(ServerTags.SIGN_IN_WITH_PLEX).assertExists()
     }
 
+    // Only a found server hides it: while Test is still running, or after it failed, Plex is still the way in.
+    @Test
+    fun signInWithPlexStaysWhileTestIsRunningAndAfterItFailed() {
+        server.gate = CompletableDeferred()
+        launch(onSignInWithPlex = {})
+        typeAndTest()
+        compose.onNodeWithTag(ServerTags.SIGN_IN_WITH_PLEX).assertExists()
+
+        server.gate = null
+        server.fake.discoverResult = ServerResult.Failure(MediaServerError.Timeout())
+        compose.runOnIdle {
+            viewModel.onCancel()
+            viewModel.onTest()
+        }
+        compose.waitForIdle()
+        assertTrue(viewModel.state.value.phase is ServerPhase.Failed)
+        compose.onNodeWithTag(ServerTags.SIGN_IN_WITH_PLEX).assertExists()
+    }
+
     @Test
     fun withPlexOfferedDownFromTheFieldStillLandsOnTestAndRightReachesPlex() {
         launch(onSignInWithPlex = {})
