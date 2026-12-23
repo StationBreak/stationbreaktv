@@ -26,7 +26,7 @@ internal fun handleBack(
     send: (LiveCommand) -> Unit,
 ): Boolean =
     if (type == KeyEventType.KeyDown) {
-        backDown(key, up, held)
+        backDown(key, up, held, atMs)
     } else {
         val pressed = held.consumedPress(key)
         val passed = held.passedThrough(key)
@@ -47,16 +47,18 @@ private fun backDown(
     key: Key,
     up: OverlayUp,
     held: HeldKeys,
+    atMs: Long?,
 ): Boolean {
     // A Back whose release will open the guide is already the guide's opening (#451): a second down before that release
     // is a guide Back, not another open. It passes and leaves the first press's hold, which still opens the guide.
-    if (held.consumedPress(key) == KeyAction.Guide(open = true)) {
+    // A hold gone stale (its release was lost) is not that press: it is cleared below and this down judged afresh.
+    if (held.consumedPress(key) == KeyAction.Guide(open = true) && !held.stale(key, atMs)) {
         held.pass(key)
         return false
     }
     held.releases(key, KeyEventType.KeyDown) // A release lost earlier must not outlive this press.
     val action = keyAction(key, up)
-    if (action != null) held.hold(key, action) else held.pass(key)
+    if (action != null) held.hold(key, action, atMs) else held.pass(key)
     return action != null
 }
 
