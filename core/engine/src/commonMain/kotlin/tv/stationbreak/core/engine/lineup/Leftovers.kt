@@ -245,7 +245,8 @@ object Leftovers {
                         passesCeiling(entry, series, maxRating, approvedIsUnrated = true)
                     }
                 }
-            if (passes && (tier == null || tier <= tierLimit)) kept.add(item) else blocked++
+            val fits = tier == null || GrownUpHold.admitsTier(entry, tier, tierLimit, policy == PoolPolicy.GrownUp)
+            if (passes && fits) kept.add(item) else blocked++
         }
     }
 }

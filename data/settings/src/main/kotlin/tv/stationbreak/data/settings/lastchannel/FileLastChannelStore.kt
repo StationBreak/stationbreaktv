@@ -11,11 +11,11 @@ import tv.stationbreak.core.domain.LastChannelStore
 import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.ItemId
+import tv.stationbreak.data.settings.accountFileName
 import tv.stationbreak.data.settings.server.DiskRecordFile
 import tv.stationbreak.data.settings.server.RecordFile
 import java.io.File
 import java.io.IOException
-import java.security.MessageDigest
 
 /**
  * The [LastChannelStore] on one small file per account in `noBackupFilesDir/lastchannel`, holding only the channel
@@ -60,7 +60,7 @@ class FileLastChannelStore internal constructor(
     private suspend fun lines(account: LibraryAccount): List<String>? =
         locked {
             try {
-                open(fileName(account)).read()?.lines()
+                open(accountFileName(account)).read()?.lines()
             } catch (_: IOException) {
                 null
             }
@@ -74,7 +74,7 @@ class FileLastChannelStore internal constructor(
     ): Boolean =
         locked {
             try {
-                open(fileName(account)).write(textOf(channel, number, item))
+                open(accountFileName(account)).write(textOf(channel, number, item))
                 true
             } catch (_: IOException) {
                 false
@@ -98,16 +98,8 @@ class FileLastChannelStore internal constructor(
 
     private suspend fun <T> locked(block: () -> T): T = lock.withLock { withContext(io) { block() } }
 
-    private fun fileName(account: LibraryAccount): String {
-        val key = "${account.server.value}/${account.user.value}"
-        val digest = MessageDigest.getInstance("SHA-256").digest(key.toByteArray(Charsets.UTF_8))
-        return digest.joinToString("") { HEX[it.toInt() and BYTE_MASK] }
-    }
-
     private companion object {
         const val DIR_NAME = "lastchannel"
         const val MAX_LENGTH = 256
-        const val BYTE_MASK = 0xff
-        val HEX = Array(256) { (if (it < 16) "0" else "") + it.toString(16) }
     }
 }

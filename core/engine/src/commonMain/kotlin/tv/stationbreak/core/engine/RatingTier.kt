@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.engine
 
+import tv.stationbreak.core.model.HouseholdPlacement
 import tv.stationbreak.core.model.RuleItem
 import tv.stationbreak.core.model.RuleSeries
 
@@ -158,9 +159,29 @@ enum class RatingTier {
 
         /**
          * The tier of [entry], with [series] its series from the snapshot (null when it has none or the snapshot lacks
-         * it). The rating is [decisiveLevel]; tags and genres are the entry's and its known series'.
+         * it): where the household put it ([RuleItem.placement], #991) when it did, else [natural].
          */
         fun of(
+            entry: RuleItem,
+            series: RuleSeries?,
+        ): RatingTier = entry.placement?.tier() ?: natural(entry, series)
+
+        /** The tier a [HouseholdPlacement] puts a title in: Tots is [Kids], Kids is [Family], and so on. */
+        private fun HouseholdPlacement.tier(): RatingTier =
+            when (this) {
+                HouseholdPlacement.Tots -> Kids
+                HouseholdPlacement.Kids -> Family
+                HouseholdPlacement.Teens -> Teen
+                HouseholdPlacement.Adults -> Adult
+                HouseholdPlacement.Explicit -> Explicit
+            }
+
+        /**
+         * The tier the engine puts [entry] in on its own, whatever the household did ([RuleItem.placement] is not
+         * read). The rating is [decisiveLevel]; tags and genres are the entry's and its known series'. Up only
+         * (ADR-0029): this is the automatic population.
+         */
+        fun natural(
             entry: RuleItem,
             series: RuleSeries?,
         ): RatingTier {
@@ -217,6 +238,21 @@ enum class RatingTier {
                                 anyIn(explicitTierGenres, series.foldedGenres)
                         )
                 )
+
+        /**
+         * Whether the household may not put [entry] on a young band ([HouseholdPlacement.young], #991): the hard
+         * limit. It holds for a title the engine itself places [Explicit], one with an adult tag or genre, and one
+         * rated R, NC-17, TV-MA or above (a level above [TEEN_LEVEL]) on itself or its series. An unrated or unknown
+         * title is not held: a parent may place it. A title the household marked explicit is held by the caller.
+         */
+        fun hardLimited(
+            entry: RuleItem,
+            series: RuleSeries?,
+        ): Boolean =
+            explicitTier(entry, series) ||
+                explicit(entry, series) ||
+                (RatingMap.levelOf(entry.officialRating) ?: 0) > TEEN_LEVEL ||
+                (RatingMap.levelOf(series?.officialRating) ?: 0) > TEEN_LEVEL
 
         private fun explicit(
             entry: RuleItem,

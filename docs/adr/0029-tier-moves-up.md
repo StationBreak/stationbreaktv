@@ -56,3 +56,11 @@ This record keeps the names of its date. Since [#1100](https://github.com/Statio
 **Kids** (34 to 66, was the Family band) and **Teens** (67 to 99, was the Teen band). Where this record says Kids Mode,
 the Kids band or the Family band, read Family Mode, Tots and Kids. Code names, `kid-hold-*`, `kidsOnly`, the
 `kids-odds-and-ends` key and stored values keep the old words. See the [glossary](../guide/glossary.md).
+
+## Amendment (2026-12-23): a household's list ([#991](https://github.com/StationBreak/stationbreaktv/issues/991))
+
+Owner decision of 2026-12-05 (Phil). "Moves up only" is a rule of the engine's **automatic** channel population, and the
+bump list ([#990](https://github.com/StationBreak/stationbreaktv/issues/990)) stays up-only. A parent's household list
+is not that population: it may move a title to a band the parent chooses, up or down, or flag it explicit, subject to
+the hard limit of ADR-0028 (a title rated R, NC-17 or TV-MA, flagged explicit by the engine, or marked explicit by the
+household is never lowered onto Tots, Kids or Teens). See the amendment in ADR-0028.

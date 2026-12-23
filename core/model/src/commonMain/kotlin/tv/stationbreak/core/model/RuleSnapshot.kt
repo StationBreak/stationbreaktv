@@ -46,7 +46,9 @@ data class RuleSnapshot(
  * One item of a [RuleSnapshot]: the scheduler's [item], composed rather than copied so it is built once, through
  * `ScheduleItem`'s own checks, with what the rules read beside it. [officialRating] is as stored: null, `""` and `" "`
  * are three values. [genres], [tags] and [studios] keep the server's order; [studios] is empty until the library
- * holds them. [name] is the item's name as stored, never folded.
+ * holds them. [name] is the item's name as stored, never folded. [placement] is where the household put the item
+ * (#991), resolved from its own and its series' overrides by `HouseholdOverrides.apply`; null when it did not, which is
+ * every item the library reads.
  */
 data class RuleItem(
     val item: ScheduleItem,
@@ -57,13 +59,14 @@ data class RuleItem(
     val tags: List<String>,
     val studios: List<String> = emptyList(),
     val name: String? = null,
+    val placement: HouseholdPlacement? = null,
 ) {
     // The name is text a person typed: it shows as "<name>", never as itself, so it cannot reach a log.
     override fun toString(): String =
         "RuleItem(item=$item, libraryId=$libraryId, seasonId=$seasonId, " +
             "officialRating=$officialRating, genres=$genres, tags=$tags, " +
             "studios=$studios, " +
-            "name=${if (name == null) "null" else "<name>"})"
+            "name=${if (name == null) "null" else "<name>"}, placement=$placement)"
 
     @Volatile private var foldedGenresCache: List<String>? = null
 

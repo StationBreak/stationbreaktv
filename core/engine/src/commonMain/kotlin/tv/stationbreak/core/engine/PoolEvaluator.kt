@@ -190,7 +190,14 @@ object PoolEvaluator {
                 }
 
                 PoolPolicy.ExplicitOnly -> {
-                    if (KidHold.admits(entry, series)) madeForKidsOut++ else admit(entry, series)
+                    when {
+                        KidHold.admits(entry, series) -> madeForKidsOut++
+
+                        // A title the household put on a young band (#991) is not on After Hours.
+                        entry.placement?.young == true -> heldOut++
+
+                        else -> admit(entry, series)
+                    }
                 }
             }
         }
@@ -222,7 +229,8 @@ object PoolEvaluator {
                         passesCeiling(entry, series, maxRating, approvedIsUnrated = true)
                     }
                 }
-            if (passes && (tier == null || tier <= tierLimit)) kept.add(item) else blocked++
+            val fits = tier == null || GrownUpHold.admitsTier(entry, tier, tierLimit, policy == PoolPolicy.GrownUp)
+            if (passes && fits) kept.add(item) else blocked++
         }
 
         private fun requireNew(id: String) {

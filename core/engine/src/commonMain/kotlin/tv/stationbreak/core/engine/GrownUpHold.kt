@@ -71,6 +71,19 @@ object GrownUpHold {
     }
 
     /**
+     * Whether a grown-up pool whose limit is [limit] takes [entry], of tier [tier] ([tierLimit]'s answer for the
+     * channel). A title is in the pool's tiers up to [limit]; a title the household placed (#991) is on exactly the
+     * band it was placed on, so one moved to Kids leaves the Teens channels it would otherwise share ([exact], for the
+     * built-in channels; a custom channel keeps the tiers up to its limit).
+     */
+    fun admitsTier(
+        entry: RuleItem,
+        tier: RatingTier,
+        limit: RatingTier,
+        exact: Boolean,
+    ): Boolean = tier <= limit && (!exact || entry.placement == null || tier == limit)
+
+    /**
      * Whether [entry] is an episode whose series ID is set but whose series the snapshot lacks (#1078, fail up): the
      * series' explicit signals can't be read, so a grown-up pool with no ceiling and every grown-up leftovers pool drop
      * it. (Under a ceiling rule 4 already blocks it.)

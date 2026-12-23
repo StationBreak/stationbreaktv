@@ -14,11 +14,11 @@ import tv.stationbreak.core.domain.tracks.TrackPreferences
 import tv.stationbreak.core.domain.tracks.VersionMemory
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.MediaSourceId
+import tv.stationbreak.data.settings.accountFileName
 import tv.stationbreak.data.settings.server.DiskRecordFile
 import tv.stationbreak.data.settings.server.RecordFile
 import java.io.File
 import java.io.IOException
-import java.security.MessageDigest
 
 /**
  * The [TrackChoiceStore] on one small text file per account in `noBackupFilesDir/trackchoices`, replaced atomically.
@@ -84,7 +84,7 @@ class FileTrackChoiceStore internal constructor(
     ): Boolean =
         locked {
             try {
-                val file = open(fileName(account))
+                val file = open(accountFileName(account))
                 val current = parse(file.read())
                 file.write(render(change(current)))
                 true
@@ -95,7 +95,7 @@ class FileTrackChoiceStore internal constructor(
 
     private fun read(account: LibraryAccount): Record? =
         try {
-            parse(open(fileName(account)).read())
+            parse(open(accountFileName(account)).read())
         } catch (_: IOException) {
             null
         }
@@ -168,19 +168,11 @@ class FileTrackChoiceStore internal constructor(
     private fun validId(value: String): Boolean =
         value.isNotBlank() && value.length <= MAX_ID && value.none { it == '\t' || it == '\n' || it == '\r' }
 
-    private fun fileName(account: LibraryAccount): String {
-        val key = "${account.server.value}/${account.user.value}"
-        val digest = MessageDigest.getInstance("SHA-256").digest(key.toByteArray(Charsets.UTF_8))
-        return digest.joinToString("") { HEX[it.toInt() and BYTE_MASK] }
-    }
-
     private companion object {
         const val DIR_NAME = "trackchoices"
         const val SDH = "sdh"
         const val MAX_LANGUAGE = 16
         const val MAX_ID = 128
         const val MAX_LINES = TrackChoiceStore.MAX_VERSIONS + 8
-        const val BYTE_MASK = 0xff
-        val HEX = Array(256) { (if (it < 16) "0" else "") + it.toString(16) }
     }
 }

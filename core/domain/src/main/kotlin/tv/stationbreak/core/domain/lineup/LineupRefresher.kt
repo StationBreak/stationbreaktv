@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -110,6 +111,8 @@ class LineupRefresher(
     // The account whose choice the libraries are, or null when not known (an older build's record): see
     // [SavedSelection.owner]. A selection owned by another account than the one refreshed is not refreshed from (#305).
     private val selectionOwner: suspend () -> LibraryAccount? = { null },
+    // The accounts whose household list was changed (#991): the day build keys on it, so the lineup is behind then.
+    private val householdChanges: Flow<LibraryAccount> = emptyFlow(),
     private val report: (LineupEvent) -> Unit,
 ) {
     private var started: Job? = null
@@ -189,12 +192,14 @@ class LineupRefresher(
                 .map { Trigger.SyncEnded }
         // A household change reached its boundary (said by the background roll): the lineup is behind then.
         val replans = service.replanRequests.filter { it == account }.map { Trigger.Replan }
+        // A hide or a move of this household (#991) moved the generation the days are keyed on: behind, as a replan is.
+        val household = householdChanges.filter { it == account }.map { Trigger.Replan }
         // The selection's seq as this follow began counts as seen: only a later, different value is a change.
         val owed = Owed(selectionChanges.value)
         // A state: listened to again after a failure, it gives its newest value, so no change is lost (D14).
         val selections = selectionChanges.map { Trigger.Selection }
         val backoff = Backoff(initialBackoffMs)
-        merge(start, passes, successes, runEnds, replans, selections)
+        merge(start, passes, successes, runEnds, replans, household, selections)
             // A trigger from a real source (a pass or a sync) got through: it is healthy again, so the next failure
             // waits the initial time. Start is not one: every resubscription emits it while the lineup is stale. Nor is
             // Selection: every resubscription replays the seq.
