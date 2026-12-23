@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.onboarding.server
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -94,7 +96,7 @@ internal fun ServerScreen(
         // The safe area (overscan), Stan's column taking the end side. The content starts at a fixed height, so
         // the headline and the field don't move when a result appears below them.
         // The page scrolls if a large font or a long error doesn't fit; the padding is inside the scroll area.
-        SetupColumn(contentPadding, TOP_OFFSET) {
+        SetupColumn(contentPadding, TOP_OFFSET, fitTop = true) {
             StepHeadline(
                 headline =
                     stringResource(R.string.server_headline, serverProductName()),
@@ -114,19 +116,22 @@ internal fun ServerScreen(
                 error = (phase as? ServerPhase.InvalidInput)?.let { stringResource(it.copy.message) },
             )
             (phase as? ServerPhase.InvalidInput)?.let { FieldError(it.copy) }
-            ServerButton(
-                label = R.string.server_test,
-                onClick = runTest,
-                enabled = phase != ServerPhase.Testing,
-                modifier = Modifier.focusRequester(focus.test).testTag(ServerTags.TEST),
-            )
-            // Plex has no address to test: it signs in with a code (behind the default-off Plex switch).
-            if (onSignInWithPlex != null) {
+            // Side by side, so the Plex button costs no row of its own and a result below still fits (#1605).
+            Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
                 ServerButton(
-                    label = R.string.server_sign_in_with_plex,
-                    onClick = onSignInWithPlex,
-                    modifier = Modifier.focusRequester(focus.plex).testTag(ServerTags.SIGN_IN_WITH_PLEX),
+                    label = R.string.server_test,
+                    onClick = runTest,
+                    enabled = phase != ServerPhase.Testing,
+                    modifier = Modifier.focusRequester(focus.test).testTag(ServerTags.TEST),
                 )
+                // Plex has no address to test: it signs in with a code (behind the default-off Plex switch).
+                if (onSignInWithPlex != null) {
+                    ServerButton(
+                        label = R.string.server_sign_in_with_plex,
+                        onClick = onSignInWithPlex,
+                        modifier = Modifier.focusRequester(focus.plex).testTag(ServerTags.SIGN_IN_WITH_PLEX),
+                    )
+                }
             }
             if (phase == ServerPhase.NotTrusted) NotTrustedNotice()
             if (phase == ServerPhase.PlexFound) PlexFoundNotice()
