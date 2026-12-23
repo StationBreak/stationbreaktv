@@ -6,7 +6,8 @@ After you choose libraries, the app builds a lineup of built-in channels from wh
 based on genre, rating and similar metadata. Each show or film gets one home channel, so the same title doesn't turn
 up everywhere. A channel with nothing to air today is hidden from the guide and comes back when it has something.
 
-The schedule is worked out on each TV from your library, and a new day's schedule starts at 6 AM.
+The schedule is worked out on each TV from your library, and a new day's schedule starts at 6 AM standard time. While daylight saving time is on, that shows as 7 AM on the TV's
+clock, because the start doesn't move with the clocks. A TV in a zone with no daylight saving time always shows 6 AM.
 
 ## The Channels screen
 

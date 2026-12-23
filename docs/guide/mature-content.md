@@ -139,7 +139,7 @@ While Family Mode is on, the **Lineup changes** row does nothing and says **Turn
 
 ### When a change shows
 
-A change applies from the next day's schedule, which starts at 6 AM, the next time the guide's day rolls over. Today's
+A change applies from the next day's schedule, which starts at 6 AM standard time (7 AM on the clock while daylight saving time is on), the next time the guide's day rolls over. Today's
 guide stays as it was already built, so a title you hide today can still air later today. After you undo, the title is
 back in its normal place from the next day's schedule.
 
