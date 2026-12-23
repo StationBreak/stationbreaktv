@@ -16,6 +16,10 @@ import kotlin.test.assertEquals
 class SnapshotShapeTest {
     private fun fields(type: Class<*>): Int = type.methods.count { Regex("component\\d+(-.*)?").matches(it.name) }
 
+    // RuleItem.placement is household state (#991) applied after the library read, not part of the audit-snapshot
+    // format, so it is counted out here: the format still has a field for each of the other eight.
+    private val householdOnly = mapOf(RuleItem::class.java to 1)
+
     @Test
     fun theTypesTheSnapshotMirrorsHaveTheFieldsTheFormatHas() {
         val expected =
@@ -29,7 +33,7 @@ class SnapshotShapeTest {
         for ((type, count) in expected) {
             assertEquals(
                 count,
-                fields(type),
+                fields(type) - (householdOnly[type] ?: 0),
                 "${type.simpleName} changed: bump audit-snapshot version and update FORMAT.md, export.py, " +
                     "AuditExportFixtureTest, SnapshotWriter",
             )

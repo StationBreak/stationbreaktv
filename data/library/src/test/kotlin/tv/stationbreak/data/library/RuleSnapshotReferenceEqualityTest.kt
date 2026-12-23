@@ -4,6 +4,7 @@ package tv.stationbreak.data.library
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.stationbreak.core.model.CanonicalId
@@ -116,9 +117,12 @@ class RuleSnapshotReferenceEqualityTest {
         val out = StringBuilder(label).append('\n').append(snapshot.cutoffMs).append(snapshot.collectionsSynced)
         out.append(snapshot.libraries.map { it.value }.sorted())
         for (item in snapshot.items) {
+            // placement is household state (#991), not part of the rules-format snapshot: the library never reads it,
+            // so it must be null here, and it is left out of the rendering so the golden fingerprint stays the reference's.
+            assertNull("$label: the library reads no placement", item.placement)
             out
                 .append('\n')
-                .append(item)
+                .append(item.toString().replace(", placement=null)", ")"))
                 .append(item.name)
                 .append(item.foldedGenres)
                 .append(item.foldedTags)
