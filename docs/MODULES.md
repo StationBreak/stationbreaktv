@@ -311,9 +311,10 @@ and to pick the first allowed channel when the remembered one is hidden.
 **Privacy and removal of the lineup** ([#308](https://github.com/StationBreak/stationbreaktv/issues/308)). By design,
 sign-out, session expiry and an account switch never delete a household's lineup; only an explicit user action does. The
 lineup is the per-account file plus up to three set-aside copies. It holds channel names and rules, with no credentials and no
-media titles, and it is app-private and excluded from backup. A user removes it today by clearing app data. A "forget this account's channels" action
-is planned: `LineupService.forget` exists (it deletes the file, its set-aside copies and any half-written `<name>.new` an
-interrupted write left), with no UI yet. The privacy policy
+media titles, and it is app-private and excluded from backup. A user removes it with "Forget this account's channels", the last line of the Channels screen
+(#554; device check pending), or by clearing app data. The action calls `ChannelEditor.forget`, which calls
+`LineupService.forget` (it deletes the file, its set-aside copies and any half-written `<name>.new` an interrupted write
+left); it is free, asks first with the cursor on Cancel, and is shut where a reset is. The privacy policy
 must cover this (F4.6).
 
 `data:library` exists since F0.6 task 2.0. It holds the saved copy of the user's chosen libraries in Room (`RoomLibraryRepository`,

@@ -20,6 +20,12 @@ class FakeChannelEditor(
     /** The accounts reset, in order. */
     val resets = mutableListOf<LibraryAccount>()
 
+    /** The accounts forgotten, in order. */
+    val forgets = mutableListOf<LibraryAccount>()
+
+    /** What [forget] answers next: false is a lineup that could not be removed. */
+    var forgetResult = true
+
     /** What [change] answers next. */
     var changeResult: ChangeResult = ChangeResult.Done
 
@@ -55,6 +61,11 @@ class FakeChannelEditor(
     override suspend fun reset(account: LibraryAccount): ResetResult {
         resets += account
         return resetResult
+    }
+
+    override suspend fun forget(account: LibraryAccount): Boolean {
+        forgets += account
+        return forgetResult
     }
 
     override suspend fun peekMovedNotices(account: LibraryAccount): List<MovedChannel> {

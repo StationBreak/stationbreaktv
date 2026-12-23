@@ -160,19 +160,6 @@ class ChannelManager(
             }
         }
 
-    private fun resultOf(saved: EditSaved<EditOutcome>?): ChangeResult =
-        saved.mapped(
-            done = { ChangeResult.Done },
-            refused = { ChangeResult.Refused(it.toRefusal()) },
-        ) {
-            when (it) {
-                Unsaved.NotEditable -> ChangeResult.NotEditable
-                Unsaved.SaveFailed -> ChangeResult.SaveFailed
-                Unsaved.Invalid -> ChangeResult.Refused(ChangeRefusal.Invalid)
-                Unsaved.Denied -> ChangeResult.Refused(ChangeRefusal.NeedsPro)
-            }
-        }
-
     // A read only: nothing is cleared, so a glance, a crash or a power cut while the note shows loses nothing. A
     // lineup that may not be written shows none, since the viewer's dismissal could not be kept.
     @Suppress("TooGenericExceptionCaught")
@@ -231,6 +218,18 @@ class ChannelManager(
         return if (chosen.isNullOrEmpty()) ResetResult.LibrariesUnavailable else resetFrom(account, chosen)
     }
 
+    // The service's own forget, for the viewer's explicit choice and free of Pro (a privacy action). A store that
+    // throws is the same as one that could not remove the lineup: false. Only cancellation goes through.
+    @Suppress("TooGenericExceptionCaught")
+    override suspend fun forget(account: LibraryAccount): Boolean =
+        try {
+            service.forget(account)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            false
+        }
+
     // Only the service's call is guarded: the mapping of its result cannot fail.
     @Suppress("TooGenericExceptionCaught") // Any failure of the plan or the save: see [reset].
     private suspend fun resetFrom(
@@ -255,6 +254,19 @@ class ChannelManager(
         }
     }
 }
+
+private fun resultOf(saved: EditSaved<EditOutcome>?): ChangeResult =
+    saved.mapped(
+        done = { ChangeResult.Done },
+        refused = { ChangeResult.Refused(it.toRefusal()) },
+    ) {
+        when (it) {
+            Unsaved.NotEditable -> ChangeResult.NotEditable
+            Unsaved.SaveFailed -> ChangeResult.SaveFailed
+            Unsaved.Invalid -> ChangeResult.Refused(ChangeRefusal.Invalid)
+            Unsaved.Denied -> ChangeResult.Refused(ChangeRefusal.NeedsPro)
+        }
+    }
 
 private fun EditRefusal.toRefusal(): ChangeRefusal =
     when (this) {

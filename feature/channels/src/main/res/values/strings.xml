@@ -63,6 +63,12 @@
     <string name="channels_picker_digit">Digit %1$d of %2$d, %3$d</string>
     <string name="channels_reset_confirm">Reset channels? Your numbers and switched-off channels on this TV will be lost.</string>
     <string name="channels_reset_action">Reset</string>
+    <string name="channels_forget">Forget this account\'s channels</string>
+    <string name="channels_forget_hint">Removes all of this account\'s channels from this TV, including the ones you made.</string>
+    <string name="channels_forget_confirm">Forget this account\'s channels? All of them will be removed from this TV, including channels you made, their numbers and the ones you switched off. Your library and your server are not touched. The TV will pick new channels at the next library update.</string>
+    <string name="channels_forget_action">Forget channels</string>
+    <string name="channels_forgotten">This account\'s channels were forgotten. The TV will pick new ones at the next library update.</string>
+    <string name="channels_forget_failed">Couldn\'t forget the channels. Some may still be on this TV. Try again.</string>
     <string name="channels_choosing">Choosing channels…</string>
     <string name="channels_reset_not_chosen">Channels will be chosen after the next library update.</string>
     <string name="channels_row_getting_ready">Getting ready</string>

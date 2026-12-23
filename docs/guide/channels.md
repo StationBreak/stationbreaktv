@@ -25,6 +25,14 @@ Open it from the guide's menu: **Channels**. Channels are grouped as **On the ai
 
 Channel numbers and switched-off channels are kept per TV.
 
+### Forget this account's channels
+
+The last line of the Channels screen, under **Reset channels**, is **Forget this account's channels**. It is free for
+everyone. It removes all of this account's channels from this TV: the built-in ones, the channels you made, their
+numbers and the ones you switched off. Your library and your server are not touched. The TV picks new channels at the
+next library update. It asks first, and the cursor starts on **Cancel**; Back also cancels. Like a reset, it is not
+offered while channels can't be changed on this TV. Signing out never forgets your channels.
+
 ### Custom channels
 
 You can make up to 5 channels of your own (a copy of a built-in channel counts as one). To make another, delete one

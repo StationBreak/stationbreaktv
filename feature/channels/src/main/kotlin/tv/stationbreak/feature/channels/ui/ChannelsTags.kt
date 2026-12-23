@@ -19,6 +19,9 @@ object ChannelsTags {
 
     const val RESET = "channels:reset"
 
+    /** "Forget this account's channels", the last line after Reset. */
+    const val FORGET = "channels:forget"
+
     /** The "Use my collections" switch row at the top of the list. */
     const val HOUSEHOLD = "channels:household"
 

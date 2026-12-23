@@ -112,6 +112,7 @@ internal class GatedEditor(
 ) : ChannelEditor by inner {
     var changeGate: CompletableDeferred<Unit>? = null
     var resetGate: CompletableDeferred<Unit>? = null
+    var forgetGate: CompletableDeferred<Unit>? = null
 
     override suspend fun change(
         account: LibraryAccount,
@@ -124,6 +125,11 @@ internal class GatedEditor(
     override suspend fun reset(account: LibraryAccount): ResetResult {
         resetGate?.await()
         return inner.reset(account)
+    }
+
+    override suspend fun forget(account: LibraryAccount): Boolean {
+        forgetGate?.await()
+        return inner.forget(account)
     }
 }
 

@@ -157,6 +157,15 @@ interface ChannelEditor {
     suspend fun reset(account: LibraryAccount): ResetResult
 
     /**
+     * Forgets [account]'s channels on this TV, for the viewer's explicit choice only: the stored lineup (custom
+     * channels included), its set-aside copies and the days built from it are deleted, and the next library refresh
+     * plans from scratch. Free: it is a privacy action, not Pro. The library and the server are not touched. True
+     * when no stored lineup remains; false when it could not be removed (some of it may be gone). It never throws,
+     * but for cancellation.
+     */
+    suspend fun forget(account: LibraryAccount): Boolean
+
+    /**
      * The channels moved to keep to their band's floor (#1097) that the viewer has not been told of, by new number: a
      * read only, so asking twice gives the same list until [acknowledgeMoved] is saved. Empty while none is pending,
      * while the lineup may not be written (an acknowledgement could not be kept) and when none is held. Notices for

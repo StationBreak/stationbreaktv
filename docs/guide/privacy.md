@@ -29,6 +29,10 @@ server sees what you watch.
 - Your channel lineup: the names, numbers and rules of the channels, kept for each account you sign in with. It
   holds no password, token or media titles. Signing out keeps it, so signing in again brings your channels back.
 
+To remove only your channels, choose **Forget this account's channels** on the Channels screen (the last line). It
+removes the channels, your numbers and your switched-off choices for the account that is signed in, and the TV picks new
+channels at the next library update. Your library and server are not touched.
+
 None of it is backed up to the cloud. Uninstalling the app removes all of it, and so does clearing the app's data
 (on Fire TV: **Settings → Applications → Manage Installed Applications**, then the app, then **Clear data**). That
 includes the lineup and any copy of a file that was only partly written when the TV lost power. Revoking the TV's device in your

@@ -66,7 +66,7 @@ internal fun mended(
     val focus = m.focus
     return when {
         focus == null -> firstFocus(m, ids)
-        focus == ChannelsFocus.Reset -> focus
+        focus == ChannelsFocus.Reset || focus == ChannelsFocus.Forget -> focus
         focus == ChannelsFocus.New || focus == ChannelsFocus.Household -> focus
         focus.id in ids -> focus
         ids.isEmpty() -> ChannelsFocus.Reset

@@ -749,6 +749,21 @@ class LineupServiceTest {
         }
 
     @Test
+    fun afterAForgetTheNextLoadAsksTheStoreAgain() =
+        runBlocking<Unit> {
+            service.refresh(ACCOUNT, LIBRARIES)
+            service.loaded(ACCOUNT)
+            val loads = store.calls.count { it == "load" }
+            service.loaded(ACCOUNT)
+            assertEquals(loads, store.calls.count { it == "load" }, "a loaded lineup is not read again")
+
+            assertTrue(service.forget(ACCOUNT))
+            assertNull(service.loaded(ACCOUNT), "nothing stored, nothing kept in memory")
+
+            assertEquals(loads + 1, store.calls.count { it == "load" }, "the store was asked again")
+        }
+
+    @Test
     fun forgetIsTheOnlyCallerOfTheStoresForget() =
         runBlocking<Unit> {
             service.refresh(ACCOUNT, LIBRARIES)

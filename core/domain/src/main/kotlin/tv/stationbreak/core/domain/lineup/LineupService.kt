@@ -372,11 +372,11 @@ class LineupService internal constructor(
                 return@withLock
             }
             val repairs = saving.repairs
-            if (rebuildDays) withContext(NonCancellable) { forgetDerived(owner.key, signOut = false) }
+            if (rebuildDays) withContext(NonCancellable) { forgetDerived(owner.key) }
             publish(entry, planned, meta, repairs)
             // Again after the publish: a build that began between the first drop and the publish read the old lineup
             // and must keep nothing of it either (the epoch it holds is the one before this).
-            if (rebuildDays) withContext(NonCancellable) { forgetDerived(owner.key, signOut = false) }
+            if (rebuildDays) withContext(NonCancellable) { forgetDerived(owner.key) }
             // Only now: a refresh that fails before publishing (the planner throws) leaves the stored lineup to load().
             entry.loaded = true
         }
@@ -818,10 +818,10 @@ class LineupService internal constructor(
                 if (!allowed()) {
                     Saved.Denied
                 } else if (saveVerified(owner, fresh, meta, TodayRepairs.NONE)) {
-                    forgetDerived(owner.key, signOut = false)
+                    forgetDerived(owner.key)
                     publish(entry, fresh, meta, TodayRepairs.NONE)
                     // Again after the publish, as a refresh does: a lookup in between read the old lineup.
-                    forgetDerived(owner.key, signOut = false)
+                    forgetDerived(owner.key)
                     entry.loaded = true
                     Saved.Ok(fresh)
                 } else {
@@ -906,7 +906,8 @@ class LineupService internal constructor(
      * Forgets [account]'s lineup, for an explicit user action only: the in-memory lineup goes first, then the stored
      * file, so a refresh afterwards plans from scratch and never saves the old lineup back. This is the only way to
      * delete a lineup; nothing else may call `LineupStore.forget`. What was built from it ([LineupSeams.derived]: the
-     * days on disk) is forgotten with it. True when no stored lineup remains.
+     * days on disk) is deleted with it, file by file; the account keeps accepting writes, because the viewer
+     * stays signed in (sign-out goes through AccountCaches instead). True when no stored lineup remains.
      */
     internal suspend fun forget(account: LibraryAccount): Boolean {
         val owner = ownerOf(account) ?: return false
@@ -928,14 +929,11 @@ class LineupService internal constructor(
 
     // The days built from the lineup go after it: the days' own store and what was registered with [alsoForget],
     // never an AccountCache that could reach the library, and a fault there (none throws, but) cannot undo the
-    // lineup's delete or reset. Cancellation goes through. [signOut] is true only when the lineup itself is deleted
-    // ([forget]): the store's `forget` then also refuses the account's later writes. A rebuild or reset deletes the
-    // day files one by one instead, so the days built next are still saved (#815).
+    // lineup's delete or reset. Cancellation goes through. The day files are deleted one by one, never through the
+    // store's `forget`, which also refuses the account's later writes until the next sign-in: the viewer stays signed
+    // in after a rebuild, a reset or a user's forget, so the days built next must still be saved (#815).
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun forgetDerived(
-        account: LibraryAccount,
-        signOut: Boolean = true,
-    ) {
+    private suspend fun forgetDerived(account: LibraryAccount) {
         // Each in its own try: one that fails must not skip the others, or the days on disk.
         forgetters.forEach { forget ->
             try {
@@ -948,11 +946,7 @@ class LineupService internal constructor(
         }
         try {
             val days = seams.derived
-            if (signOut) {
-                days?.forget(account)
-            } else {
-                days?.names(account)?.forEach { days.delete(account, it) }
-            }
+            days?.names(account)?.forEach { days.delete(account, it) }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {

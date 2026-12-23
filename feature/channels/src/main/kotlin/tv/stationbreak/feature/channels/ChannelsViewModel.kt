@@ -43,6 +43,9 @@ import kotlin.time.Duration.Companion.seconds
 /** How long the lineup stays quiet before the reasons are read again (a burst of edits is read once). */
 internal val REASONS_DEBOUNCE = 1.seconds
 
+/** The list's last two stops, after the rows: Reset, then the more destructive Forget. */
+private val LAST_STOPS = listOf(ChannelsFocus.Reset, ChannelsFocus.Forget)
+
 /** How long a New, Copy or Edit press waits for the lineup to be known before it says it is not ready. */
 internal val ACCESS_WAIT = 10.seconds
 
@@ -437,6 +440,7 @@ internal class ChannelsViewModel
             when (panel) {
                 is ChannelsPanel.ConfirmOptIn -> confirmOptIn()
                 is ChannelsPanel.Swap -> swap()
+                is ChannelsPanel.ConfirmForget -> forget()
                 null -> reset()
                 else -> Unit
             }
@@ -445,13 +449,14 @@ internal class ChannelsViewModel
         private fun rowsOf(m: ChannelsModel): List<ChannelRow> =
             channelRows(m.channels, m.reasons, m.gettingReady, clock.now().toEpochMilliseconds())
 
-        /** Focus to the row above or below; the "Use my collections" switch is the first stop and Reset the last. */
+        /** Focus to the row above or below; the "Use my collections" switch is the first stop and Forget the last. */
         fun move(up: Boolean) {
             synchronized(lock) {
                 if (model.builder != null) return
                 val ids = model.rows.map { it.id }
                 val rows = ids.map { ChannelsFocus.Row(it) }
-                val stops = listOf(ChannelsFocus.Household, ChannelsFocus.New) + rows + ChannelsFocus.Reset
+                val stops =
+                    listOf(ChannelsFocus.Household, ChannelsFocus.New) + rows + LAST_STOPS
                 val at = stops.indexOf(model.focus)
                 val step = if (up) at - 1 else at + 1
                 val to = if (at < 0) stops.indexOf(ChannelsFocus.New) else step.coerceIn(0, stops.lastIndex)
@@ -461,7 +466,7 @@ internal class ChannelsViewModel
 
         /**
          * On the switch: flips "Use my collections". On New: opens the builder. On a row: opens its actions. On Reset:
-         * asks to reset.
+         * asks to reset. On Forget: asks to forget the account's channels.
          */
         fun select() {
             synchronized(lock) {
@@ -483,6 +488,10 @@ internal class ChannelsViewModel
 
                     ChannelsFocus.Reset -> {
                         askReset()
+                    }
+
+                    ChannelsFocus.Forget -> {
+                        askForget()
                     }
 
                     null -> {
@@ -571,37 +580,18 @@ internal class ChannelsViewModel
         /** Closes the panel, else the reset question, else the message. */
         fun dismiss() {
             synchronized(lock) {
-                if (model.builder != null) return
-                apply {
-                    when {
-                        it.wantBuilder != null -> it.copy(wantBuilder = null)
-                        it.panel != null -> it.copy(panel = null, holder = null)
-                        it.confirmingReset -> it.copy(confirmingReset = false)
-                        it.about != null -> it.copy(about = null)
-                        else -> it.copy(message = null)
-                    }
-                }
+                if (model.builder == null) apply(::dismissed)
             }
         }
 
         /** See Pro on a note: the purchase screen shows over the list, the note staying under it. */
-        fun seePro() {
-            synchronized(lock) {
-                val open = model.builder == null && model.panel is ChannelsPanel.NeedsPro
-                // Nothing to buy from without a store: the note has no See Pro then (#1071).
-                if (open && model.proOffered) apply { it.copy(seeingPro = true) }
-            }
-        }
+        fun seePro() = synchronized(lock) { apply(::seeingProFromNote) }
 
         /**
          * See Pro on the builder's own Pro line (#1146): the purchase screen shows over the builder. Only with a store,
          * as on the list's note; the builder offers it only then, and the keys stay the builder's until Back.
          */
-        fun seeProFromBuilder() {
-            synchronized(lock) {
-                if (model.builder != null && model.proOffered) apply { it.copy(seeingPro = true) }
-            }
-        }
+        fun seeProFromBuilder() = synchronized(lock) { apply(::seeingProFromBuilder) }
 
         /**
          * The purchase screen has finished (Back): the viewer is where they were, on the note, which closes when Pro
@@ -667,17 +657,7 @@ internal class ChannelsViewModel
 
         /** Takes the number from the holder the Swap panel names, who gets this channel's number. */
         fun swap() {
-            val change =
-                synchronized(lock) {
-                    val panel = model.panel as? ChannelsPanel.Swap ?: return
-                    val holder = model.holder ?: return
-                    if (panel.toDefault) {
-                        ChannelChange.ClearNumber(panel.id, holder)
-                    } else {
-                        ChannelChange.SetNumber(panel.id, panel.number, holder)
-                    }
-                }
-            submit(change)
+            submit(synchronized(lock) { swapChange(model) } ?: return)
         }
 
         private fun submit(change: ChannelChange) {
@@ -741,6 +721,28 @@ internal class ChannelsViewModel
             scope.launch {
                 val result = editor.reset(account)
                 change(generation) { resetDone(it, result) }
+            }
+        }
+
+        /** Asks to forget the account's channels: free of Pro, shut wherever a reset is (nothing can be written). */
+        fun askForget() = synchronized(lock) { if (!notEditable()) apply(::forgetAsked) }
+
+        /**
+         * Forgets the account's channels once the viewer has said yes to the question (a press with none open does
+         * nothing); [forgetDone] shows how it ended, and a forget that did not finish is never reported as done.
+         */
+        fun forget() {
+            val (generation, account) =
+                synchronized(lock) {
+                    val account = model.account
+                    val started = forgetStarted(model)
+                    if (started == null || account == null || notEditable()) return
+                    apply { started }
+                    model.generation to account
+                }
+            scope.launch {
+                val forgotten = editor.forget(account)
+                change(generation) { forgetDone(it, forgotten) }
             }
         }
     }
