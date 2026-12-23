@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.data.settings.kids
 
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -302,6 +307,44 @@ class DataStoreKidsLockStoreTest {
             val store = open()
             assertTrue(runCatching { store.forgetPin(exited = true) }.exceptionOrNull() is java.io.IOException)
             assertTrue(armedFile.exists())
+        }
+
+    @Test
+    fun aRemovalCancelledAfterTheMarkerWentPutsTheMarkerBack() =
+        runBlocking {
+            lockOver(open()).setPin("1234")
+            close()
+            lateinit var removal: Job
+            // The hook runs before the edit; the cancel takes effect at the edit's first suspension.
+            val store = open { if (!armedFile.exists()) removal.cancel() }
+            removal = launch { store.forgetPin(exited = true) }
+            removal.join()
+            assertTrue(removal.isCancelled)
+            assertTrue(armedFile.exists())
+        }
+
+    @Test
+    fun aRemovalCancelledAfterTheEditCommittedLeavesNoMarkerBesideTheEmptyRecord() =
+        runBlocking {
+            lockOver(open()).setPin("1234")
+            close()
+            lateinit var removal: Job
+            val real = scopes.open { DataStoreKidsLockStore.dataStore(it) { file } }
+            val committing =
+                object : DataStore<Preferences> by real {
+                    override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
+                        val done = real.updateData(transform)
+                        removal.cancel() // the write is on disk; the cancellation lands right after it
+                        yield()
+                        return done
+                    }
+                }
+            val store = DataStoreKidsLockStore(committing, armedFile, syncDirectory = {})
+            removal = launch { store.forgetPin(exited = true) }
+            removal.join()
+            assertTrue(removal.isCancelled)
+            assertFalse(armedFile.exists())
+            assertEquals(KidsLockRecord(exited = true), open().record.first())
         }
 
     @Test
