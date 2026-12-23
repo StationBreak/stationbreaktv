@@ -76,7 +76,7 @@ class PlaybackResolver(
         val first = resolveOnce(session, item, start, choice, forceTranscode, limits, known)
         val played = (first as? ServerResult.Success)?.value ?: return first
         return when {
-            choice?.tracks != null && played.sources.none { it.id == choice.source } -> {
+            choice?.tracks != null && played.media.id != choice.source -> {
                 resolve(session, item, start, null, forceTranscode, preferences)
             }
 
@@ -169,14 +169,15 @@ class PlaybackResolver(
 
     /**
      * [offered] (this answer) over [known] (an earlier, wider one). A call that named a version is answered with that
-     * version alone, so a shorter [offered] never replaces a longer [known]: the known list stays, each version the
-     * answer carries replaces its older entry, and one the list lacks is added.
+     * version alone, so a one-version [offered] never replaces a longer [known]: the known list stays, the version the
+     * answer carries replaces its older entry, and one the list lacks is added. A longer answer is a full one and
+     * replaces [known], so a version the server removed leaves the picker.
      */
     private fun allVersions(
         offered: List<MediaSource>,
         known: List<MediaSource>,
     ): List<MediaSource> {
-        if (known.size <= offered.size) return offered
+        if (offered.size != 1 || known.size <= 1) return offered
         val fresh = offered.associateBy { it.id }
         val merged = known.map { fresh[it.id] ?: it }
         return merged + offered.filter { v -> known.none { it.id == v.id } }

@@ -112,4 +112,27 @@ class PlaybackResolverVersionsTest {
             assertEquals(listOf("v1", "v2", "v3"), played.sources.map { it.id.value })
             assertEquals(MediaSourceId("v2"), played.media.id)
         }
+
+    @Test
+    fun aFullAnswerShorterThanKnownReplacesIt() =
+        runTest {
+            val resolver = versions(filters = false)
+            val gone = versionOne.copy(id = MediaSourceId("v0"))
+            val played = resolver.run(overrideOnTwo, known = listOf(gone, versionOne, versionTwo, versionThree))
+            assertEquals(listOf("v1", "v2", "v3"), played.sources.map { it.id.value })
+        }
+
+    @Test
+    fun aNamedVersionTheAnswerLacksFallsBackEvenWhenKnownStillHasIt() =
+        runTest {
+            val resolver = versions(filters = false)
+            server.playbackInfoResult =
+                ServerResult.Success(
+                    PlaybackInfo(item, PlaySessionId("ps1"), listOf(versionOne, versionThree), RecordingUrls()),
+                )
+            val played = resolver.run(overrideOnTwo, known = listOf(versionOne, versionTwo, versionThree))
+            assertEquals(2, server.playbackInfoCalls.size)
+            assertEquals(null, server.playbackInfoCalls[1].second.sourceId)
+            assertEquals(listOf("v1", "v3"), played.sources.map { it.id.value })
+        }
 }
