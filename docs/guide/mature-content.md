@@ -138,8 +138,9 @@ While Family Mode is on, the **Lineup changes** row does nothing and says **Turn
 
 ### When a change shows
 
-A change shows from the next time the lineup is planned, which the app starts by itself soon after you change something. What is
-on now stays on until it ends. After you undo, the title is back in its normal place from the next plan.
+A change shows from the next time the lineup is planned. The app asks for a new plan when you save a change, but the
+plan is not instant, so a title may stay on a little longer. What is on now stays on until it ends. After you undo, the
+title is back in its normal place from the next plan.
 
 ### The PIN and the 5-minute grace window
 
@@ -154,9 +155,10 @@ The PIN pad is the same one as in Settings, and a wrong PIN counts toward the sa
 
 ### Family Mode and hours
 
-Your list doesn't replace Family Mode or hours of operation. A hidden title never plays, whatever the limit or the hour.
-A move or explicit mark only changes which channels may carry the title. Family Mode and the hours still decide which
-channels are shown at a given time, and a PIN that turns Family Mode off still overrides the hours.
+Your list doesn't replace Family Mode or hours of operation. A hidden title is never scheduled, whatever the limit or
+the hour (what is already on air finishes). A move or explicit mark only changes which channels may carry the title.
+Family Mode and the hours still decide which channels are shown at a given time, and a PIN that turns Family Mode off
+still overrides the hours.
 
 ## The stronger lock is on your server
 

@@ -55,7 +55,8 @@ household's own list: it changes nothing on your server. See [Hiding and moving 
 
 **Where do I see, or undo, what I've hidden or moved?**
 In the guide, open the menu, choose **Settings** and then **Lineup changes**. Each row has an **Undo**. Without Pro it
-lists your hidden titles; with Pro it lists your hides, moves and explicit marks.
+lists your hidden titles, and any moves or marks you made while you had Pro, so you can undo them. With Pro it lists
+your hides, moves and explicit marks.
 
 **Does hiding a title ask for my PIN?**
 Only if you've set a Family Mode PIN. A right PIN then covers further changes and undos for 5 minutes, and each one starts
