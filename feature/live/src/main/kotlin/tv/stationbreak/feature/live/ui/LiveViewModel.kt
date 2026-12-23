@@ -14,9 +14,11 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
@@ -45,6 +47,7 @@ import tv.stationbreak.core.playback.VideoPlayer
 import tv.stationbreak.core.playback.VideoPlayerFactory
 import tv.stationbreak.core.playback.WarmConfig
 import tv.stationbreak.core.playback.WarmSwitches
+import tv.stationbreak.core.ui.chip.TitleChipPort
 import tv.stationbreak.feature.live.DisplayOutput
 import tv.stationbreak.feature.live.Kept
 import tv.stationbreak.feature.live.LiveChannel
@@ -170,9 +173,17 @@ internal class LiveViewModel
         private val firstLineup: FirstLineup,
         // Kids Mode or the hours (#789): the schedule and lineup already hide what it hides; live follows it.
         private val kidsLock: KidsLockView,
+        // The hide and age-gate chip (#991): what Select over the program info opens. A test leaves it off.
+        val chip: TitleChipPort = TitleChipPort.None,
     ) : ViewModel() {
         private val shown = MutableStateFlow<LiveState>(LiveState.Starting)
         val state: StateFlow<LiveState> = shown.asStateFlow()
+
+        /**
+         * Whether Family Mode is on, which shuts what edits the lineup, the chip (#991) among it, as the guide's Title
+         * entry is shut. The screen reads it as on until it has been read.
+         */
+        val lineupLocked: Flow<Boolean> = kidsLock.state.map { it.enabled }
 
         private val shownInfo = MutableStateFlow<LiveInfo?>(null)
 

@@ -95,6 +95,7 @@ internal data class ProgramRow(
     val seasonNumber: Int?,
     val episodeNumber: Int?,
     val productionYear: Int? = null,
+    val seriesId: String? = null,
 ) {
     // The names are text a person typed: they never reach a log.
     override fun toString(): String =
@@ -424,7 +425,7 @@ internal abstract class LibraryDao {
         "SELECT item.itemId AS itemId, item.kind AS kind, item.name AS name, " +
             "COALESCE(series.name, item.seriesName) AS seriesName, " +
             "item.seasonNumber AS seasonNumber, item.episodeNumber AS episodeNumber, " +
-            "item.productionYear AS productionYear FROM item " +
+            "item.productionYear AS productionYear, item.seriesId AS seriesId FROM item " +
             "LEFT JOIN series ON series.serverId = item.serverId AND series.userId = item.userId " +
             "AND series.seriesId = item.seriesId AND series.deletedAtMs IS NULL " +
             "WHERE item.serverId = :serverId AND item.userId = :userId AND item.deletedAtMs IS NULL " +

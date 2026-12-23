@@ -11,6 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.stationbreak.core.domain.kids.KidsCap
 import tv.stationbreak.core.domain.kids.PinResult
+import tv.stationbreak.core.ui.PadKey
 import tv.stationbreak.feature.guide.PinSubmit
 
 /** The Kids Mode rows' keys and the PIN pad (#789): set, on and off, change, wrong PINs, lockout, inert rows. */

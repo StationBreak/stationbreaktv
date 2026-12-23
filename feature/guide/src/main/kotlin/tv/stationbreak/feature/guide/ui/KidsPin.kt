@@ -4,16 +4,17 @@ package tv.stationbreak.feature.guide.ui
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import tv.stationbreak.core.domain.kids.KidsCap
+import tv.stationbreak.core.ui.PIN_LENGTH
+import tv.stationbreak.core.ui.PadKey
 import tv.stationbreak.core.ui.RemoteKey
+import tv.stationbreak.core.ui.digitOf
+import tv.stationbreak.core.ui.moved
 import tv.stationbreak.core.ui.remoteKeyOf
 import tv.stationbreak.core.ui.remoteKeyToAct
 import tv.stationbreak.feature.guide.PinSubmit
 
 // The PIN pad over the Settings sheet (#789): its state and its keys. Drawn by GuideKidsPin.kt. The state is a value
 // and the focus on the pad is part of it, as everywhere in the guide: no Compose focus search.
-
-/** How many digits a PIN has. */
-internal const val PIN_LENGTH = 4
 
 /**
  * What the pad is for: the first PIN (which turns Kids Mode on), turning Kids Mode off, changing the PIN, or changing
@@ -25,79 +26,6 @@ internal enum class PinPurpose { Set, TurnOff, Change, Cap, RemovePin, ExitKeep,
 
 /** What the pad asks for now: the PIN as it is ([Current]), a new one ([New]), or the new one again ([Confirm]). */
 internal enum class PinStage { Current, New, Confirm }
-
-/** A key of the pad: a digit, Delete, or Forgot PIN? (only while the pad asks for the PIN as it is). */
-internal enum class PadKey {
-    D1,
-    D2,
-    D3,
-    D4,
-    D5,
-    D6,
-    D7,
-    D8,
-    D9,
-    D0,
-    Delete,
-    Forgot,
-    ;
-
-    /** The digit this key types, or null for Delete and Forgot. */
-    val digit: Int? get() = if (this == Delete || this == Forgot) null else (ordinal + 1) % DIGITS
-}
-
-// Ten digits, 1 to 9 then 0.
-private const val DIGITS = 10
-
-// The pad's rows: two of five digits, then Delete across the foot, then Forgot PIN? where the pad has it.
-private val PAD_ROWS =
-    listOf(
-        listOf(PadKey.D1, PadKey.D2, PadKey.D3, PadKey.D4, PadKey.D5),
-        listOf(PadKey.D6, PadKey.D7, PadKey.D8, PadKey.D9, PadKey.D0),
-        listOf(PadKey.Delete),
-        listOf(PadKey.Forgot),
-    )
-
-/** The pad's rows, top to bottom, for drawing: with the Forgot PIN? row when [withForgot]. */
-internal fun padRows(withForgot: Boolean): List<List<PadKey>> = if (withForgot) PAD_ROWS else PAD_ROWS.dropLast(1)
-
-// The column Up from a one-key row goes to: the middle of the row above.
-private const val FROM_FOOT_COLUMN = 2
-
-/**
- * Where the D-pad's [direction] takes the focus from this key: the neighbour, or this key at an edge. The pad has the
- * Forgot PIN? row below Delete only when [withForgot].
- */
-internal fun PadKey.moved(
-    direction: RemoteKey,
-    withForgot: Boolean = true,
-): PadKey {
-    val rows = padRows(withForgot)
-    val row = rows.indexOfFirst { this in it }
-    val column = rows[row].indexOf(this)
-    return when (direction) {
-        RemoteKey.Left -> {
-            rows[row].getOrElse(column - 1) { this }
-        }
-
-        RemoteKey.Right -> {
-            rows[row].getOrElse(column + 1) { this }
-        }
-
-        RemoteKey.Up -> {
-            val above = if (rows[row].size == 1) FROM_FOOT_COLUMN else column
-            rows.getOrNull(row - 1)?.get(above.coerceAtMost(rows[row - 1].lastIndex)) ?: this
-        }
-
-        RemoteKey.Down -> {
-            rows.getOrNull(row + 1)?.let { it[column.coerceAtMost(it.lastIndex)] } ?: this
-        }
-
-        else -> {
-            this
-        }
-    }
-}
 
 /** What the pad says after an answer, in the pad's own terms; the screen gives it its words. */
 internal sealed interface PinNotice {
@@ -166,30 +94,6 @@ internal data class PinEntry(
             return PinEntry(purpose, first, cap = cap)
         }
     }
-}
-
-// The hardware number keys, in digit order: the digit a key types is its place here.
-private val NUMBER_KEYS =
-    listOf(Key.Zero, Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine)
-private val PAD_NUMBER_KEYS =
-    listOf(
-        Key.NumPad0,
-        Key.NumPad1,
-        Key.NumPad2,
-        Key.NumPad3,
-        Key.NumPad4,
-        Key.NumPad5,
-        Key.NumPad6,
-        Key.NumPad7,
-        Key.NumPad8,
-        Key.NumPad9,
-    )
-
-// The digit a hardware number key types, or null for any other key.
-private fun digitOf(key: Key): Int? {
-    val top = NUMBER_KEYS.indexOf(key)
-    val pad = PAD_NUMBER_KEYS.indexOf(key)
-    return maxOf(top, pad).takeIf { it >= 0 }
 }
 
 /**

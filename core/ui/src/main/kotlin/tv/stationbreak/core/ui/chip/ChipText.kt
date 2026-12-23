@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
+package tv.stationbreak.core.ui.chip
+
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import tv.stationbreak.core.ui.R
+
+@StringRes
+internal fun bandName(band: ChipBand): Int =
+    when (band) {
+        ChipBand.Tots -> R.string.chip_band_tots
+        ChipBand.Kids -> R.string.chip_band_kids
+        ChipBand.Teens -> R.string.chip_band_teens
+        ChipBand.Adults -> R.string.chip_band_adults
+    }
+
+/** What a [mark] says of a title in a few words, for a tag or a button; null for a title left as it is. */
+@Composable
+fun chipMarkText(mark: ChipMark?): String? =
+    when (mark?.state) {
+        null, ChipState.Normal -> null
+        ChipState.Hidden -> stringResource(R.string.chip_button_hidden)
+        ChipState.HiddenWithSeries -> stringResource(R.string.chip_button_hidden_with_series)
+        ChipState.Explicit -> stringResource(R.string.chip_button_explicit)
+        ChipState.Moved -> stringResource(R.string.chip_button_moved, movedTo(mark))
+    }
+
+@Composable
+private fun movedTo(mark: ChipMark): String = mark.placedOn?.let { stringResource(bandName(it)) }.orEmpty()

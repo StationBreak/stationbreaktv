@@ -2,20 +2,12 @@
 package tv.stationbreak.feature.guide.ui
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,13 +15,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -39,10 +28,13 @@ import tv.stationbreak.core.ui.KeyHintPair
 import tv.stationbreak.core.ui.KeyHintRow
 import tv.stationbreak.core.ui.LeftSheet
 import tv.stationbreak.core.ui.LocalPanelColors
+import tv.stationbreak.core.ui.PIN_LENGTH
+import tv.stationbreak.core.ui.PadKey
+import tv.stationbreak.core.ui.PinDots
+import tv.stationbreak.core.ui.PinPad
 import tv.stationbreak.core.ui.SheetMeasures
 import tv.stationbreak.core.ui.guideProse
 import tv.stationbreak.core.ui.guideText
-import tv.stationbreak.core.ui.panelFocus
 import tv.stationbreak.feature.guide.R
 import kotlin.math.ceil
 import tv.stationbreak.core.ui.R as UiR
@@ -50,10 +42,6 @@ import tv.stationbreak.core.ui.R as UiR
 /** The test tag of a key of the PIN pad. */
 internal fun kidsPinKeyTag(key: PadKey): String = "guide:kidsPin:key:${key.name.lowercase()}"
 
-private val DotSize = 12.dp
-private val DotGap = 12.dp
-private val DotStroke = 1.5.dp
-private val KeyWidth = 56.dp
 private val KeyGap = 4.dp
 private val SectionGap = 12.dp
 private val NoticeHeight = 40.dp
@@ -116,35 +104,19 @@ internal fun GuideKidsPin(
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(SectionGap))
-        Dots(entry.digits.length)
+        PinDots(entry.digits.length, Modifier.testTag(GuideTags.KIDS_PIN_DOTS))
         Notice(entry.notice)
-        Pad(entry)
+        PinPad(
+            focus = entry.focus,
+            withForgot = entry.forgettable,
+            label = { pinKeyName(it) },
+            tagOf = ::kidsPinKeyTag,
+        )
         Spacer(Modifier.weight(1f))
         KeyHintRow(
             pinHint(),
             Modifier.padding(start = SheetMeasures.RowTextPadding).testTag(GuideTags.KIDS_PIN_HINT),
         )
-    }
-}
-
-// One dot for each digit of the PIN, filled once typed: the digits themselves are never drawn.
-@Composable
-private fun Dots(typed: Int) {
-    val colors = LocalPanelColors.current
-    Row(
-        Modifier.fillMaxWidth().testTag(GuideTags.KIDS_PIN_DOTS).clearAndSetSemantics {},
-        horizontalArrangement = Arrangement.spacedBy(DotGap, Alignment.CenterHorizontally),
-    ) {
-        repeat(PIN_LENGTH) { i ->
-            val dot = Modifier.size(DotSize)
-            Box(
-                if (i < typed) {
-                    dot.background(colors.text, CircleShape)
-                } else {
-                    dot.border(DotStroke, colors.secondary, CircleShape)
-                },
-            )
-        }
     }
 }
 
@@ -199,55 +171,6 @@ private fun noticeText(notice: PinNotice): String {
         }
     }
 }
-
-// The pad: two rows of five digits, then Delete, and Forgot PIN? while the PIN as it is is asked for, across the foot.
-@Composable
-private fun Pad(entry: PinEntry) {
-    Column(
-        Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(KeyGap),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        for (row in padRows(entry.forgettable)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(KeyGap)) {
-                for (key in row) PadKeyCell(key, focused = key == entry.focus)
-            }
-        }
-    }
-}
-
-// One key: a digit or Delete, with the drawn ring while it is under the D-pad, spoken as a button.
-@Composable
-private fun PadKeyCell(
-    key: PadKey,
-    focused: Boolean,
-) {
-    val label = pinKeyName(key)
-    val width = if (key.digit == null) KeyWidth * PAD_DELETE_SPAN + KeyGap * (PAD_DELETE_SPAN - 1) else KeyWidth
-    Box(
-        Modifier
-            .width(width)
-            .heightIn(min = SheetMeasures.RowMinHeight)
-            .panelFocus(focused)
-            .testTag(kidsPinKeyTag(key))
-            .clearAndSetSemantics {
-                contentDescription = label
-                role = Role.Button
-                selected = focused
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            style = guideText(SheetMeasures.BodySize, FontWeight.Medium),
-            color = LocalPanelColors.current.text,
-            maxLines = 1,
-        )
-    }
-}
-
-// Delete and Forgot PIN? span the pad's five columns.
-private const val PAD_DELETE_SPAN = 5
 
 @Composable
 private fun pinKeyName(key: PadKey): String =

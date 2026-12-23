@@ -255,7 +255,7 @@ class StandByOverTest {
         val vm = viewModel(onAir = true)
         var over = 0
         compose.setContent {
-            StationBreakTheme { LiveRoot(vm, {}, onStandByOver = { over++ }) { _, _ -> tuner } }
+            StationBreakTheme { LiveRoot(vm, {}, onStandByOver = { over++ }, tuners = { _, _ -> tuner }) }
         }
 
         compose.waitUntil(WAIT_MS) { tuner.tuning.isCompleted }
@@ -276,7 +276,7 @@ class StandByOverTest {
         val vm = viewModel(onAir = false)
         var over = 0
         compose.setContent {
-            StationBreakTheme { LiveRoot(vm, {}, onStandByOver = { over++ }) { _, _ -> HeldTuner() } }
+            StationBreakTheme { LiveRoot(vm, {}, onStandByOver = { over++ }, tuners = { _, _ -> HeldTuner() }) }
         }
 
         compose.waitUntil(WAIT_MS) { over > 0 }

@@ -42,6 +42,7 @@ import kotlinx.coroutines.launch
 import tv.stationbreak.core.domain.lineup.GuideOpening
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.ui.ChannelChangeStyle
+import tv.stationbreak.core.ui.chip.TitleChipPort
 import tv.stationbreak.core.ui.rememberChannelChangeStore
 import tv.stationbreak.core.ui.stepOverview
 import tv.stationbreak.feature.live.LiveCommand
@@ -62,6 +63,13 @@ typealias GuideSlot = @Composable (
     pictureHole: DpRect,
     onTune: (ChannelId) -> Unit,
 ) -> Unit
+
+/**
+ * StationBreak Pro as live TV draws it over the picture, when a Pro row of the chip (#991) is chosen: the purchase
+ * screen, or Support StationBreak in a build that does not sell it. [onDone] is called once, when the viewer leaves
+ * it. A slot, as [GuideSlot] is, because a feature never depends on another.
+ */
+typealias ProSlot = @Composable (onDone: () -> Unit) -> Unit
 
 /**
  * The live channel screen (spec 14, F1.3). It owns the player for each STARTED period of its lifecycle, not the
@@ -85,9 +93,10 @@ fun LiveDestination(
     onSignedOut: () -> Unit,
     guide: GuideSlot,
     onStandByOver: () -> Unit,
+    pro: ProSlot,
 ) {
     val viewModel: LiveViewModel = hiltViewModel()
-    LiveRoot(viewModel, onSignedOut, guide = guide, onStandByOver = onStandByOver)
+    LiveRoot(viewModel, onSignedOut, guide = guide, onStandByOver = onStandByOver, pro = pro)
 }
 
 /** [LiveDestination] without Hilt, so a test can bring its own ViewModel and tuner. */
@@ -100,9 +109,12 @@ internal fun LiveRoot(
     guide: GuideSlot = { _, _, _ -> },
     onStandByOver: () -> Unit = {},
     tuners: TunerFactory? = null,
+    pro: ProSlot = { onDone -> LaunchedEffect(Unit) { onDone() } },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val info by viewModel.info.collectAsStateWithLifecycle()
+    // Read as on until it has been: the chip is shut while Family Mode is on, or not yet known.
+    val lineupLocked by viewModel.lineupLocked.collectAsStateWithLifecycle(true)
     val guideOpen by viewModel.guideOpen.collectAsStateWithLifecycle()
     val transport by viewModel.transport.collectAsStateWithLifecycle()
     val guideOpenedAt by viewModel.guideOpenedAt.collectAsStateWithLifecycle()
@@ -153,6 +165,9 @@ internal fun LiveRoot(
         nowMs = viewModel::nowMs,
         pictureLabel = pictureLabel,
         changeStyle = changeStyle,
+        chip = viewModel.chip,
+        lineupLocked = lineupLocked,
+        pro = pro,
     ) { VideoFrame(surface, aspect, viewModel.cues, captionsHidden = guideOpen) }
 }
 
@@ -180,6 +195,9 @@ internal fun LiveKeysRoot(
     nowMs: () -> Long = System::currentTimeMillis,
     pictureLabel: PictureLabel? = null,
     changeStyle: ChannelChangeStyle,
+    chip: TitleChipPort = TitleChipPort.None,
+    lineupLocked: Boolean = true,
+    pro: ProSlot = { onDone -> LaunchedEffect(Unit) { onDone() } },
     video: @Composable () -> Unit,
 ) {
     val command by rememberUpdatedState(onCommand)
@@ -205,15 +223,21 @@ internal fun LiveKeysRoot(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val composed = overlayUpOf(state, info, guideOpen, transport)
+    val chipHost = remember { ChipHost() }
     // The actions banner's buttons or the guide held the focus; when they go the root takes it back, or no key would
     // arrive.
-    LaunchedEffect(focus, composed.actions, guideOpen) { if (!composed.actions && !guideOpen) focus.requestFocus() }
+    LaunchedEffect(focus, composed.actions, guideOpen, chipHost.shown) {
+        if (!composed.actions && !guideOpen && !chipHost.shown) focus.requestFocus()
+    }
     Box(
         Modifier
             .fillMaxSize()
             .focusRequester(focus)
             .onPreviewKeyEvent { event ->
+                // The chip's sheet, or the Pro screen under it, has every key while it shows.
+                if (chipHost.shown) return@onPreviewKeyEvent false
                 val up = upNow?.invoke() ?: composed
+                if (chipHost.takes(event, up, info, lineupLocked)) return@onPreviewKeyEvent true
                 val step = { forward: Boolean ->
                     scope.launch { overview.stepOverview(forward, density) }
                     Unit
@@ -235,7 +259,9 @@ internal fun LiveKeysRoot(
             }.focusable(),
     ) {
         val shown: (@Composable (DpRect) -> Unit)? = if (guideOpen) ({ hole -> guide(hole, tune) }) else null
-        LiveScreen(state, info, onCommand, shown, transport, nowMs, pictureLabel, overview, changeStyle, video)
+        val chipOn = chip.takeUnless { lineupLocked }
+        LiveScreen(state, info, onCommand, shown, transport, nowMs, pictureLabel, overview, changeStyle, chipOn, video)
+        chipHost.Layer(chip, lineupLocked, pro)
     }
 }
 

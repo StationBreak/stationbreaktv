@@ -2,7 +2,12 @@
 package tv.stationbreak.app
 
 import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.util.Log
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ProcessLifecycleOwner
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -13,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import tv.stationbreak.app.chip.GraceEnder
 import tv.stationbreak.app.crash.CrashReporting
 import tv.stationbreak.app.di.AppStart
 import tv.stationbreak.app.di.ProRevocationWatch
@@ -20,6 +26,7 @@ import tv.stationbreak.app.di.StoreStartup
 import tv.stationbreak.core.domain.kids.KidsIdleFallback
 import tv.stationbreak.core.domain.lineup.LineupRefresher
 import tv.stationbreak.core.domain.lineup.ScheduleWarmer
+import tv.stationbreak.core.domain.lineup.chip.PinGrace
 import tv.stationbreak.core.domain.selection.ResumeGate
 import tv.stationbreak.core.domain.selection.SelectionResume
 import tv.stationbreak.core.playback.probe.DeviceCapabilitiesCache
@@ -64,6 +71,8 @@ class StationBreakApp :
         fun kidsIdleFallback(): KidsIdleFallback
 
         fun proRevocationWatch(): ProRevocationWatch
+
+        fun pinGrace(): PinGrace
     }
 
     /** The app's start's own reach into the graph: the selection's resume and the gate it opens, for nothing else. */
@@ -109,6 +118,8 @@ class StationBreakApp :
         val idle = graph().kidsIdleFallback()
         scope.launch { idle.run() }
         ProcessLifecycleOwner.get().lifecycle.addObserver(ForegroundTrigger(scope) { idle.recheck() })
+        // The chip's PIN grace window (#991) ends at once when the app goes to the background or the screen turns off.
+        endGraceWhenAway(graph().pinGrace())
         // The channel lineup follows the saved library: at start, and after each sync (spec 12), once per quiet sync
         // run, when its writing ends (#434). In a process WorkManager started for the sync, that refresh is best
         // effort: it starts as the worker's doWork returns, so the system may kill the then cached process before it
@@ -140,6 +151,22 @@ class StationBreakApp :
                 .deviceCapabilities()
                 .get()
         }
+    }
+
+    // The ender listens to the process lifecycle, and to the screen turning off: a broadcast a receiver must be
+    // registered in code for, and which lives as long as the process.
+    private fun endGraceWhenAway(grace: PinGrace) {
+        val ender = GraceEnder(grace)
+        ProcessLifecycleOwner.get().lifecycle.addObserver(ender)
+        val off =
+            object : BroadcastReceiver() {
+                override fun onReceive(
+                    context: Context,
+                    intent: Intent,
+                ) = ender.onBroadcast(intent.action)
+            }
+        val screenOff = IntentFilter(Intent.ACTION_SCREEN_OFF)
+        ContextCompat.registerReceiver(this, off, screenOff, ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
     private fun graph() = EntryPointAccessors.fromApplication(this, FirstSyncEntryPoint::class.java)

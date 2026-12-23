@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,6 +28,8 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.emptyFlow
 import tv.stationbreak.core.ui.BroadcastColors
 import tv.stationbreak.core.ui.ChannelChangeStyle
 import tv.stationbreak.core.ui.LocalScreenFit
@@ -35,6 +38,8 @@ import tv.stationbreak.core.ui.ProgramInfoOverlay
 import tv.stationbreak.core.ui.ProgramText
 import tv.stationbreak.core.ui.ScreenFit
 import tv.stationbreak.core.ui.ScreenLayout
+import tv.stationbreak.core.ui.chip.TitleChipButton
+import tv.stationbreak.core.ui.chip.TitleChipPort
 import tv.stationbreak.feature.live.LiveCommand
 import tv.stationbreak.feature.live.LiveInfo
 import tv.stationbreak.feature.live.LiveState
@@ -77,6 +82,7 @@ internal fun LiveScreen(
     pictureLabel: PictureLabel? = null,
     overviewScroll: ScrollState = rememberScrollState(),
     changeStyle: ChannelChangeStyle,
+    chip: TitleChipPort? = TitleChipPort.None,
     surface: @Composable () -> Unit,
 ) {
     // The snow's frames are made off the main thread when the screen comes up, ready before the first tune needs them:
@@ -84,7 +90,19 @@ internal fun LiveScreen(
     LaunchedEffect(changeStyle) { if (changeStyle == ChannelChangeStyle.Snow) SnowFrames.get() }
     // One renderer for the screen's life: Stan's paths and glyphs are parsed once, not at each tune.
     ProvideStanRenderer {
-        LiveSurface(state, info, onCommand, guide, transport, nowMs, pictureLabel, overviewScroll, changeStyle, surface)
+        LiveSurface(
+            state,
+            info,
+            onCommand,
+            guide,
+            transport,
+            nowMs,
+            pictureLabel,
+            overviewScroll,
+            changeStyle,
+            chip,
+            surface,
+        )
     }
 }
 
@@ -100,6 +118,7 @@ private fun LiveSurface(
     pictureLabel: PictureLabel?,
     overviewScroll: ScrollState,
     changeStyle: ChannelChangeStyle,
+    chip: TitleChipPort?,
     surface: @Composable () -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().background(BroadcastColors.Ink)) {
@@ -113,7 +132,7 @@ private fun LiveSurface(
             }
             guide(corner)
         } else {
-            LiveLayers(state, info, onCommand, behind = transport != null, overviewScroll, changeStyle, nowMs)
+            LiveLayers(state, info, onCommand, behind = transport != null, overviewScroll, changeStyle, nowMs, chip)
             TransportStrip(transport, nowMs)
         }
     }
@@ -213,6 +232,7 @@ private fun LiveLayers(
     overviewScroll: ScrollState,
     changeStyle: ChannelChangeStyle,
     nowMs: () -> Long,
+    chip: TitleChipPort?,
 ) {
     Box(Modifier.fillMaxSize()) {
         when (state) {
@@ -260,7 +280,7 @@ private fun LiveLayers(
                 Box(Modifier.fillMaxSize())
             }
         }
-        info?.let { InfoPanel(it, overviewScroll) }
+        info?.let { InfoPanel(it, overviewScroll, chip) }
     }
 }
 
@@ -269,6 +289,7 @@ private fun LiveLayers(
 private fun InfoPanel(
     info: LiveInfo,
     overviewScroll: ScrollState,
+    chip: TitleChipPort?,
 ) {
     val context = LocalContext.current
     val copy = remember(context) { ProgramCopy.from(context.resources) }
@@ -284,6 +305,9 @@ private fun InfoPanel(
         }
     val episode = remember(banner) { BannerText.episodeLine(banner.info, copy) }
     val details = info.details
+    val marks by remember(chip) { chip?.marks ?: emptyFlow() }.collectAsStateWithLifecycle(emptyMap())
+    // What the household did to this title (#991): the program's own mark, else its series'.
+    val mark = banner.info?.let { marks[it.id.value] ?: it.seriesId?.let { series -> marks[series.value] } }
     // Over the picture, so the guide's Dark tokens whatever the guide's own theme is: not the composition default.
     ChromeTheme {
         ProgramInfoOverlay(
@@ -298,6 +322,7 @@ private fun InfoPanel(
             loading = info.loading,
             modifier = Modifier.testTag(LiveTags.INFO),
             overviewScroll = overviewScroll,
+            chip = banner.info?.takeIf { chip != null }?.let { { TitleChipButton(mark) } },
         )
     }
 }

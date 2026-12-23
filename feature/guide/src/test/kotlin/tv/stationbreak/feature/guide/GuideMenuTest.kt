@@ -341,9 +341,12 @@ class GuideMenuTest : GuideRig() {
             assertTrue(vm.back())
             // With a grid the sheet has the About row (#803) above Channels, and stops there.
             vm.up()
+            assertEquals(GuideMenuEntry.Title, vm.menu())
+            vm.up()
             assertEquals(GuideMenuEntry.About, vm.menu())
             vm.up()
             assertEquals(GuideMenuEntry.About, vm.menu())
+            vm.down()
             vm.down()
             assertEquals(GuideMenuEntry.Channels, vm.menu())
             vm.down()

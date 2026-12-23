@@ -4,6 +4,7 @@ package tv.stationbreak.feature.guide
 import androidx.compose.ui.graphics.ImageBitmap
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.ItemDetails
+import tv.stationbreak.core.ui.chip.ChipSubject
 
 /**
  * How many channel rows the guide shows at once; [GuideState.Ready.firstVisibleRow] scrolls through the rest. Five
@@ -76,6 +77,12 @@ internal enum class GuideMenuEntry {
      */
     About,
 
+    /**
+     * "Change <title>": opens the hide and age-gate chip (#991) for the focused program. In the sheet only while the
+     * focus is on a program of the grid ([titleCell]); the sheet never opens on it.
+     */
+    Title,
+
     /** Opens channel management. */
     Channels,
 
@@ -87,7 +94,7 @@ internal enum class GuideMenuEntry {
     ;
 
     /** Whether this entry opens something that edits the lineup, which Kids Mode (#789) keeps shut. */
-    val editsLineup: Boolean get() = this == About || this == Channels
+    val editsLineup: Boolean get() = this == About || this == Title || this == Channels
 }
 
 /**
@@ -126,5 +133,10 @@ internal sealed interface GuideEvent {
     /** Select on the channel column (#631): the guide shows the properties sheet of [channel] over itself. */
     data class OpenChannelProperties(
         val channel: ChannelId,
+    ) : GuideEvent
+
+    /** Select on the Title entry (#991): the guide shows the chip for [subject] over itself. */
+    data class OpenTitleChip(
+        val subject: ChipSubject,
     ) : GuideEvent
 }

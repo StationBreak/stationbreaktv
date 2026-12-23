@@ -46,6 +46,8 @@
 
     <!-- The menu sheet's first row (#803), while the guide shows a grid: opens the focused channel's properties. -->
     <string name="guide_menu_about">About %1$s</string>
+    <!-- The menu sheet's row for the focused program (#991): opens the hide and age-gate chip. -->
+    <string name="guide_menu_title">Change %1$s</string>
 
     <!-- The rows of the menu sheet (#756): Channels opens channel management (spec 21), Settings the Settings sheet, and
          Exit leaves. -->

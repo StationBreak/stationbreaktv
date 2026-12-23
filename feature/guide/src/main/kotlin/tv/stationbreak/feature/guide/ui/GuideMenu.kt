@@ -41,6 +41,7 @@ import tv.stationbreak.feature.guide.GuideMenuEntry
 import tv.stationbreak.feature.guide.GuideSnapshot
 import tv.stationbreak.feature.guide.R
 import tv.stationbreak.feature.guide.aboutRow
+import tv.stationbreak.feature.guide.titleCell
 import tv.stationbreak.core.ui.R as UiR
 
 /**
@@ -69,7 +70,16 @@ internal fun GuideMenuSheetHost(
     val backLeaves by remember(shown) { derivedStateOf { shown.value.menuByBack || shown.value.noLibraries } }
     val menuOf: () -> GuideMenuEntry? = remember(shown) { { shown.value.menu } }
     val aboutOf: () -> String? = remember(shown) { { shown.value.aboutRow()?.name } }
-    if (open && settingsClosed) GuideMenuSheet(menuOf, backLeaves, aboutOf, kidsOn = kidsOn)
+    val titleOf: () -> String? =
+        remember(shown) {
+            {
+                shown.value
+                    .titleCell()
+                    ?.info
+                    ?.title
+            }
+        }
+    if (open && settingsClosed) GuideMenuSheet(menuOf, backLeaves, aboutOf, titleOf, kidsOn = kidsOn)
 }
 
 /**
@@ -86,19 +96,20 @@ internal fun GuideMenuSheet(
     menuOf: () -> GuideMenuEntry?,
     backLeaves: Boolean,
     aboutOf: () -> String? = { null },
-    modifier: Modifier = Modifier,
+    titleOf: () -> String? = { null },
     kidsOn: Boolean = false,
 ) {
     val about by remember(aboutOf) { derivedStateOf(aboutOf) }
+    val title by remember(titleOf) { derivedStateOf(titleOf) }
     val locked = stringResource(R.string.guide_kids_locked)
     val onLocked by remember(menuOf, kidsOn) {
-        derivedStateOf { kidsOn && menuOf().let { it == GuideMenuEntry.About || it == GuideMenuEntry.Channels } }
+        derivedStateOf { kidsOn && menuOf()?.editsLineup == true }
     }
     val back = stringResource(UiR.string.hint_key_back)
     val what = stringResource(if (backLeaves) R.string.guide_hint_exit else R.string.guide_hint_close_menu)
     LeftSheet(
         MenuSheetWidth,
-        modifier.testTag(GuideTags.MENU_SCRIM),
+        Modifier.testTag(GuideTags.MENU_SCRIM),
         sheetModifier = Modifier.testTag(GuideTags.MENU_SHEET),
         innerPadding = SheetEndPadding,
     ) {
@@ -108,6 +119,13 @@ internal fun GuideMenuSheet(
                 val label = stringResource(R.string.guide_menu_about, name)
                 MenuRow(label, GuideTags.ABOUT_BUTTON, locked.takeIf { kidsOn }) {
                     menuOf() == GuideMenuEntry.About
+                }
+            }
+            // The focused program's chip (#991): there only while the focus is on a program of the grid.
+            title?.let { name ->
+                val label = stringResource(R.string.guide_menu_title, name)
+                MenuRow(label, GuideTags.TITLE_BUTTON, locked.takeIf { kidsOn }) {
+                    menuOf() == GuideMenuEntry.Title
                 }
             }
             val channels = stringResource(R.string.guide_channels_button)

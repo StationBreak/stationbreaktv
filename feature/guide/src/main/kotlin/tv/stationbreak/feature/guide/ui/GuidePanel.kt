@@ -40,11 +40,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.ProgramCopy
 import tv.stationbreak.core.ui.ProgramText
+import tv.stationbreak.core.ui.chip.ChipMark
 import tv.stationbreak.core.ui.guideFigures
 import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.core.ui.teletype
@@ -52,7 +55,6 @@ import tv.stationbreak.feature.guide.CellDetails
 import tv.stationbreak.feature.guide.CellKind
 import tv.stationbreak.feature.guide.GuideCell
 import tv.stationbreak.feature.guide.R
-import tv.stationbreak.feature.guide.panelTagsOf
 import java.time.ZoneId
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -88,8 +90,10 @@ internal fun DetailsPanel(
     nowOf: () -> Long?,
     modifier: Modifier,
     current: ChannelId? = null,
+    marks: Flow<Map<String, ChipMark>> = emptyFlow(),
 ) {
     val details by panel.collectAsStateWithLifecycle()
+    val marked by marks.collectAsStateWithLifecycle(emptyMap())
     val now by remember(nowOf) { derivedStateOf(nowOf) }
     PanelColumn(
         modifier
@@ -101,7 +105,8 @@ internal fun DetailsPanel(
         if (shown != null) {
             val rested = restedOn(shown.channelNumber to shown.cell.startMs)
             val playing = current != null && shown.channel == current
-            PanelLines(shown, now ?: shown.cell.startMs, describe = rested, playing = playing)
+            val mark = markOf(shown.cell.info, marked)
+            PanelLines(shown, now ?: shown.cell.startMs, describe = rested, playing = playing, mark = mark)
         }
     }
 }
@@ -193,6 +198,7 @@ private fun PanelLines(
     nowMs: Long,
     describe: Boolean,
     playing: Boolean,
+    mark: ChipMark? = null,
 ) {
     val copy = programCopy()
     val cell = details.cell
@@ -222,8 +228,7 @@ private fun PanelLines(
     }
     val onNow = cell.startMs <= nowMs && nowMs < cell.endMs
     if (onNow || meta != null) Slot(PanelSlot.Meta) { MetaRow(onNow, meta) }
-    val tagCopy = tagCopy()
-    val tags = remember(item, tagCopy) { item?.let { panelTagsOf(it, tagCopy) }.orEmpty() }
+    val tags = tagsWith(item, mark)
     if (tags.isNotEmpty()) Slot(PanelSlot.Tags) { TagRow(tags) }
     if (onNow && cell.kind == CellKind.Program) Slot(PanelSlot.Progress) { Progress(cell.startMs, cell.endMs, nowMs) }
     Slot(PanelSlot.Time) { TimeRow(cell, nowMs, onNow, copy) }

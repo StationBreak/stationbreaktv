@@ -527,6 +527,7 @@ class InMemoryLibraryRepository : LibraryRepository {
                         row.item.seasonNumber,
                         row.item.episodeNumber,
                         row.item.productionYear,
+                        series,
                     )
             }.toMap()
 

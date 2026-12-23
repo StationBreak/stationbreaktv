@@ -69,7 +69,8 @@ private val PanelMaxWidth = 600.dp
  * area but never under 480 dp or over 600 dp. It holds no focus, so its last line
  * says how to close it. An overview longer than [OVERVIEW_MAX_LINES] lines scrolls in place, fading at the clipped
  * edge, by [overviewScroll], which the caller holds so the remote's Down and Up (the screen's, not the panel's) can
- * move it with [stepOverview]; the whole text stays in the semantics for a screen reader.
+ * move it with [stepOverview]; the whole text stays in the semantics for a screen reader. [chip], when given, is the
+ * title chip's button, drawn above the close hint; the screen, not this panel, opens the chip.
  * The caller supplies the already-formatted strings. Read as one unit by a screen reader.
  */
 @Suppress("LongParameterList") // Stateless display: one parameter per fact shown, as the spec 17 contract gives them.
@@ -86,6 +87,7 @@ fun ProgramInfoOverlay(
     loading: Boolean,
     modifier: Modifier = Modifier,
     overviewScroll: ScrollState = rememberScrollState(),
+    chip: (@Composable () -> Unit)? = null,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val safe = ScreenLayout.safeArea(DpSize(maxWidth, maxHeight), LocalScreenFit.current)
@@ -131,6 +133,8 @@ fun ProgramInfoOverlay(
                 Overview(it, overviewScroll)
             }
             if (loading && overview == null) Skeleton()
+            // The hide and age-gate chip's button (#991), over the line that says how to close.
+            chip?.invoke()
             Line(stringResource(R.string.program_back_to_close), ProgramInfoTags.CLOSE_HINT)
         }
     }

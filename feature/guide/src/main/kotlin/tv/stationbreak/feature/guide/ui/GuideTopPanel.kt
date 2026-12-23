@@ -4,9 +4,12 @@ package tv.stationbreak.feature.guide.ui
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import tv.stationbreak.core.domain.lineup.ChannelIdentity
 import tv.stationbreak.core.model.ChannelId
+import tv.stationbreak.core.ui.chip.ChipMark
 import tv.stationbreak.feature.guide.CellDetails
 import tv.stationbreak.feature.guide.GuideSnapshot
 import tv.stationbreak.feature.guide.NoHoldings
@@ -49,6 +52,7 @@ internal class TopPanelParts(
     val nowOf: () -> Long?,
     val snapshotOf: () -> GuideSnapshot,
     val channelBox: ChannelBoxReaders = ChannelBoxReaders(),
+    val marks: Flow<Map<String, ChipMark>> = emptyFlow(),
 )
 
 /** What the channel box reads: the focused channel's holdings (#757) and every channel's identity (#777). */
@@ -82,7 +86,7 @@ internal fun TopPanel(
         }
 
         GuidePanelKind.Details -> {
-            DetailsPanel(parts.panel, parts.nowOf, modifier, current)
+            DetailsPanel(parts.panel, parts.nowOf, modifier, current, parts.marks)
         }
     }
 }
