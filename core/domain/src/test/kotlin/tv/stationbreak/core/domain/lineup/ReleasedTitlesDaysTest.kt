@@ -200,7 +200,7 @@ class ReleasedTitlesDaysTest {
 
     @Test
     fun aCatchAllThatStartsLaterIsNoStepToday() {
-        val dayEndMs = NOON.toEpochMilliseconds() + 18 * 3_600_000L
+        val dayEndMs = NOON.toEpochMilliseconds() + 18 * hourMs
         val laterOn = family66.copy(onSinceMs = dayEndMs)
         val later = build(lineupOf(laughsChannel, laterOn, odds199), library())
         assertEquals(setOf(odds), later.airing(family), "the 66 starts at the boundary: Odds takes it today")
@@ -259,7 +259,7 @@ class ReleasedTitlesDaysTest {
         val base = laughsInput(lineupOf(laughsChannel, family66, odds199))
         assertEquals(base, laughsInput(lineupOf(laughsChannel, family66, odds199)), "the same lineup: the same input")
 
-        val dayEndMs = NOON.toEpochMilliseconds() + 18 * 3_600_000L
+        val dayEndMs = NOON.toEpochMilliseconds() + 18 * hourMs
         val changes =
             mapOf(
                 "the 66 hidden" to listOf(family66.copy(state = ChannelState.UserHidden), odds199),

@@ -101,7 +101,7 @@ data class Recipe(
         require(AutoSeed.isValidRecipeKey(key)) { "The recipe key is not valid" }
         require(number in band.numbers) { "The number is outside the band" }
         require(band.young == (maxRating != null)) { "A young-band recipe has a rating ceiling, any other has none" }
-        require(maxRating == null || maxRating in RatingLadder.names) { "The rating ceiling is not on the ladder" }
+        RatingLadder.requireCeiling(maxRating)
         band.ceilingLimit()?.let { require(withinLimit(maxRating, it)) { "The ceiling is above the band's limit" } }
         require(sources.isNotEmpty()) { "A recipe needs a source" }
         require((sources + exclusions).all(::isPortable)) { "A recipe uses genre, tag, studio, year range" }
@@ -153,7 +153,7 @@ data class LeftoversRecipe(
         require(band != null && (band.young || band == Band.General)) {
             "The number is outside the Kids, Family, Teen and General bands"
         }
-        require(maxRating == null || maxRating in RatingLadder.names) { "The rating ceiling is not on the ladder" }
+        RatingLadder.requireCeiling(maxRating)
         val limit = band.ceilingLimit()
         if (limit != null) {
             require(withinLimit(maxRating, limit)) { "A young band's leftovers need a ceiling within the band's limit" }

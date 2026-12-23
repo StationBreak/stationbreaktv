@@ -66,7 +66,7 @@ private fun passesMappedCeiling(
     series: RuleSeries?,
     maxRating: String,
 ): Boolean {
-    require(maxRating in RatingLadder.names) { "The rating ceiling is not on the ladder" }
+    RatingLadder.requireCeiling(maxRating)
     val ceiling = checkNotNull(RatingLadder.rankOf(maxRating))
     val rating = ceilingRatingOf(entry, series) ?: return false
     return RatingMap.levelOf(rating)?.let { it <= ceiling } == true

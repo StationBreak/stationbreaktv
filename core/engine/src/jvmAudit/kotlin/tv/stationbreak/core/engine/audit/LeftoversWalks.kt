@@ -3,7 +3,6 @@ package tv.stationbreak.core.engine.audit
 
 import tv.stationbreak.core.engine.PoolPolicy
 import tv.stationbreak.core.engine.lineup.ChannelCeilings
-import tv.stationbreak.core.engine.lineup.ChannelSource
 import tv.stationbreak.core.engine.lineup.ChannelState
 import tv.stationbreak.core.engine.lineup.KidStatus
 import tv.stationbreak.core.engine.lineup.LeftoversStep
@@ -34,10 +33,5 @@ internal fun leftoversWalkOf(
 }
 
 /** The leftovers channels of [planned] that claim, in claim order: ceilinged first, then by number and ID. */
-internal fun claimOrderOf(planned: PlannedLineup): List<LineupChannel> {
-    val ceilinged = { c: LineupChannel -> ChannelCeilings.of(c, planned.catalog) == null }
-    val order = compareBy<LineupChannel>(ceilinged).thenBy { it.number }.thenBy { it.id.value }
-    return planned.lineup.channels
-        .filter { it.source is ChannelSource.Leftovers && it.state != ChannelState.Shelf }
-        .sortedWith(order)
-}
+internal fun claimOrderOf(planned: PlannedLineup): List<LineupChannel> =
+    ChannelCeilings.claimOrder(planned.lineup.channels, planned.catalog)
