@@ -51,22 +51,42 @@ class LineupRefresherHouseholdTest {
 
     private suspend fun until(condition: () -> Boolean) = withTimeout(10_000L) { while (!condition()) delay(10) }
 
+    // The read count once the plan in flight has finished: at least one read, and none new for a quiet spell.
+    private suspend fun settledReads(): Int {
+        until { reads >= 1 }
+        var seen = reads
+        var quiet = 0
+        while (quiet < QUIET_POLLS) {
+            delay(10)
+            if (reads == seen) {
+                quiet++
+            } else {
+                seen = reads
+                quiet = 0
+            }
+        }
+        return seen
+    }
+
     @Test
     fun aHideOrAMovePlansTheLineupAgainAndAChangeOfNothingDoesNot() =
         runBlocking<Unit> {
             val signals = CopyOnWriteArrayList<LibraryAccount>()
             val listener = launch(start = CoroutineStart.UNDISPATCHED) { overrides.changes.collect { signals += it } }
-            until { reads >= 1 }
-            val first = reads
+            val first = settledReads()
 
             overrides.unhide(ACCOUNT, title)
             overrides.hide(ACCOUNT, title)
             until { reads > first }
-            val second = reads
+            val second = settledReads()
             overrides.moveToBand(ACCOUNT, title, NumberBand.Kids)
             until { reads > second }
             until { signals.size >= 2 }
             listener.cancel()
             assertEquals(listOf(ACCOUNT, ACCOUNT), signals.toList(), "the change of nothing signalled nothing")
         }
+
+    private companion object {
+        const val QUIET_POLLS = 20
+    }
 }

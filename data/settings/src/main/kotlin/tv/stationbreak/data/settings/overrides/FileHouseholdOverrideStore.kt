@@ -29,8 +29,9 @@ import java.io.IOException
  * A file is read on first use and then served from memory, so the day build reads it on every snapshot at no cost. A
  * missing file is the empty list. One that cannot be read (an I/O fault) is the empty list for that read, is not
  * remembered, and is never written over: a change then reports [OverrideResult.Unavailable]. One that was read but is
- * not a document of ours (torn by something else, from the future) is the empty list too, and the next change
- * replaces it, since nothing in it can be recovered. A failed write leaves the old file and the old list.
+ * not a document of ours (torn by something else) is the empty list too, and the next change replaces it, since
+ * nothing in it can be recovered. One of a newer version (a downgrade) is treated as unreadable: empty, and never
+ * written over. A failed write leaves the old file and the old list.
  *
  * The store logs nothing, and what it holds (IDs of titles) never reaches `toString`.
  */
@@ -74,10 +75,14 @@ class FileHouseholdOverrideStore internal constructor(
         return held[name] ?: readFile(name)?.also { held[name] = it }
     }
 
-    // A missing or foreign file is the empty list; null only for a fault in reading it.
+    // A missing or foreign file is the empty list; null for a fault in reading it, or a file from a newer build.
     private fun readFile(name: String): HouseholdOverrideList? =
         try {
-            open(name).read()?.let(HouseholdOverrideCodec::decode) ?: HouseholdOverrideList.EMPTY
+            when (val decoded = open(name).read()?.let(HouseholdOverrideCodec::decode)) {
+                null, HouseholdOverrideCodec.Decoded.Foreign -> HouseholdOverrideList.EMPTY
+                HouseholdOverrideCodec.Decoded.Newer -> null
+                is HouseholdOverrideCodec.Decoded.Readable -> decoded.list
+            }
         } catch (_: IOException) {
             null
         }

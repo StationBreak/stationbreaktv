@@ -180,6 +180,35 @@ class FileHouseholdOverrideStoreTest {
         }
 
     @Test
+    fun aRowWithAFieldOfTheWrongTypeIsDroppedAloneAndTheRestKept() =
+        runBlocking {
+            store.hide(mine, show)
+            files.values.single().text =
+                """{"version":1,"entries":[
+                   {"id":5,"kind":3},
+                   {"id":"${film.value}","kind":"place","band":7},
+                   "text",
+                   {"id":"${show.value}","kind":"hide"}]}"""
+            assertEquals(listOf(OverrideEntry(show, TitleOverride.Hide)), restarted().load(mine).entries)
+        }
+
+    @Test
+    fun aFileFromANewerBuildReadsEmptyAndIsNeverWrittenOver() =
+        runBlocking {
+            store.hide(mine, show)
+            val file = files.values.single()
+            val future = """{"version":2,"entries":[{"id":"${show.value}","kind":"hide"}],"more":{}}"""
+            file.text = future
+            val fresh = restarted()
+            assertTrue(fresh.load(mine).isEmpty)
+            val writes = file.writes
+            assertEquals(OverrideResult.Unavailable, fresh.hide(mine, film))
+            assertEquals(OverrideResult.Unavailable, fresh.unhide(mine, show))
+            assertEquals(future, file.text)
+            assertEquals(writes, file.writes)
+        }
+
+    @Test
     fun anUnreadableFileIsNeverWrittenOver() =
         runBlocking {
             store.hide(mine, show)
