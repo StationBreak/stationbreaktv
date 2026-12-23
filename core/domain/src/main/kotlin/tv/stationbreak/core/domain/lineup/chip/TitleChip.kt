@@ -66,21 +66,19 @@ class TitleChip(
         return when {
             account == null -> ChipAnswer.Unavailable
             id == null -> ChipAnswer.Done(OverrideResult.Refused)
-            else -> attempt(account, id, subject, scope, action, pin)
+            else -> attempt(account, id, Request(subject, scope, action), pin)
         }
     }
 
     private suspend fun attempt(
         account: LibraryAccount,
         id: CanonicalId,
-        subject: ChipSubject,
-        scope: ChipScope,
-        action: ChipAction,
+        request: Request,
         pin: String?,
     ): ChipAnswer {
-        val stopped = vetted(account, subject, scope, action) ?: gate.check(pin)
+        val stopped = vetted(account, request) ?: gate.check(pin)
         if (stopped != null) return stopped
-        val result = change(account, id, action)
+        val result = change(account, id, request.action)
         // A saved change inside the window starts it over; one refused or not written does not, and with no PIN set
         // there is no window to start.
         if (result == OverrideResult.Saved) gate.renew()
@@ -90,13 +88,11 @@ class TitleChip(
     // The answer that refuses [action] before any PIN is asked for, or null when the menu allows it.
     private suspend fun vetted(
         account: LibraryAccount,
-        subject: ChipSubject,
-        scope: ChipScope,
-        action: ChipAction,
+        request: Request,
     ): ChipAnswer? {
-        if (action.needsPro && !pro.pro.value) return ChipAnswer.ProRequired
-        val menu = offerOf(subject, store.load(account)).menus[scope]
-        return if (menu == null || !menu.allows(action)) ChipAnswer.Done(OverrideResult.Refused) else null
+        if (request.action.needsPro && !pro.pro.value) return ChipAnswer.ProRequired
+        val menu = offerOf(request.subject, store.load(account)).menus[request.scope]
+        return if (menu == null || !menu.allows(request.action)) ChipAnswer.Done(OverrideResult.Refused) else null
     }
 
     /**
@@ -171,6 +167,13 @@ class TitleChip(
         val placed = list.overrides[id] as? TitleOverride.Place ?: return list
         return list.without(OverrideEntry(id, placed))
     }
+
+    // What one [apply] asks for, carried together to the checks.
+    private class Request(
+        val subject: ChipSubject,
+        val scope: ChipScope,
+        val action: ChipAction,
+    )
 }
 
 /**
