@@ -117,8 +117,8 @@ class RuleSnapshotReferenceEqualityTest {
         val out = StringBuilder(label).append('\n').append(snapshot.cutoffMs).append(snapshot.collectionsSynced)
         out.append(snapshot.libraries.map { it.value }.sorted())
         for (item in snapshot.items) {
-            // placement is household state (#991), not part of the rules-format snapshot: the library never reads it,
-            // so it must be null here, and it is left out of the rendering so the golden fingerprint stays the reference's.
+            // placement is household state (#991), not part of the rules-format snapshot: the library never reads
+            // it, so it must be null here, and it is left out of the rendering to keep the golden fingerprint.
             assertNull("$label: the library reads no placement", item.placement)
             out
                 .append('\n')
