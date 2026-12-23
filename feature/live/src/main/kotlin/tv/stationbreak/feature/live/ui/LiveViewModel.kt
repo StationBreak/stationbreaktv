@@ -56,6 +56,7 @@ import tv.stationbreak.feature.live.LiveInfo
 import tv.stationbreak.feature.live.LiveState
 import tv.stationbreak.feature.live.LiveTimings
 import tv.stationbreak.feature.live.PictureLabel
+import tv.stationbreak.feature.live.RecentFlips
 import tv.stationbreak.feature.live.Remembered
 import tv.stationbreak.feature.live.TransportView
 import tv.stationbreak.feature.live.TunePort
@@ -175,6 +176,8 @@ internal class LiveViewModel
         private val kidsLock: KidsLockView,
         // The hide and age-gate chip (#991): what Select over the program info opens. A test leaves it off.
         val chip: TitleChipPort = TitleChipPort.None,
+        // Where the screen that lists the recent flips (#553) finds the running channel's log.
+        private val recent: RecentFlips = RecentFlips(),
     ) : ViewModel() {
         private val shown = MutableStateFlow<LiveState>(LiveState.Starting)
         val state: StateFlow<LiveState> = shown.asStateFlow()
@@ -427,6 +430,7 @@ internal class LiveViewModel
                 val machine =
                     liveChannel(port, log).also {
                         live = it
+                        recent.running(it)
                         running.machine = it
                     }
                 coroutineScope {
@@ -454,6 +458,7 @@ internal class LiveViewModel
                 // A newer sitting may already have taken these slots.
                 if (live === running.machine) {
                     live = null
+                    recent.running(null)
                     shownCues.value = emptyList()
                 }
                 // A sitting started after this one was cancelled may already have taken the slot.

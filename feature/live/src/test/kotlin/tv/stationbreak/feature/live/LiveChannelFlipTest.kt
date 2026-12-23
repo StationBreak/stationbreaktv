@@ -270,6 +270,25 @@ class LiveChannelFlipTest {
         }
 
     @Test
+    fun recentFlipsReadsTheRunningChannelsLogAndNothingOnceItHasEnded() =
+        runTest {
+            val recent = RecentFlips()
+            assertEquals(emptyList<TuneReport.Flip>(), recent.flips)
+            val f = flipping()
+            recent.running(f.r.live)
+            assertEquals(emptyList<TuneReport.Flip>(), recent.flips)
+            repeat(2) {
+                f.up()
+                advanceTimeBy(1.seconds)
+                runCurrent()
+            }
+            assertEquals(f.r.flipReports(), recent.flips)
+            assertEquals(2, recent.flips.size)
+            recent.running(null)
+            assertEquals(emptyList<TuneReport.Flip>(), recent.flips)
+        }
+
+    @Test
     fun aHeldKeyKeepsTheNumberUpWhileTheOldChannelCarriesOn() =
         runTest {
             val f = flipping()

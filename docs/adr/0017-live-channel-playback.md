@@ -125,8 +125,12 @@ Spec 14 left the input shape open; spec 15 builds it. F2.2 (Select for the banne
   behind an unwinding commit is timed slightly short. `from` is the route of the first attempt and `route` the one that
   finally played; they differ after a fallback. The gate counts the flips whose first attempt was direct (`from=direct`),
   whatever they fell back to. Outcomes: playing, slate, standin, failed, superseded,
-  abandoned. A ring buffer keeps the newest `flipLogSize` (50). The on-screen diagnostics view (S1.4.4) is deferred. The
-  Phase 1 gate reads these lines (S1.4.5).
+  abandoned. A ring buffer keeps the newest `flipLogSize` (50). The Phase 1 gate reads these
+  lines (S1.4.5).
+  2026-12-23 (#553): the on-screen diagnostics view (S1.4.4) is built: Settings → Channel change times lists the ring buffer
+  newest first (outcome, time to playing, time to first picture, route and any second try). It reads it through
+  `RecentFlips`, which points at the running `LiveChannel`, so it is empty each time live TV starts; it shows numbers
+  and these fixed names only, and nothing leaves the TV. Device check pending.
   2026-10-25 (#392): the flip line ends with `lookupMs` (the commit's schedule lookups) and `handoverMs` (commit sent to the
   new sitting's tune start, -1 with no tune), and the tune line ends with `loads`, `loadMs`, `maxLoadMs`, `loadKb` and
   `container` (the media loads before the tracks are known; numbers and the container type only). Look-ahead now also runs

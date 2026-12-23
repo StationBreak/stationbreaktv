@@ -119,6 +119,7 @@ object GuideTags {
 
     /** The Lineup changes row (#991) of the Settings sheet. */
     const val SETTINGS_CHANGES = "guide:settings:changes"
+    const val SETTINGS_TUNE_TIMINGS = "guide:settings:tuneTimings"
 
     /** The Hours of operation row (#789, Pro) of the Settings sheet. */
     const val SETTINGS_HOURS = "guide:settings:hours"
@@ -203,6 +204,8 @@ object GuideTags {
             SettingsRow.CrashReports -> SETTINGS_CRASH_REPORTS
 
             SettingsRow.UserGuide -> SETTINGS_USER_GUIDE
+
+            SettingsRow.TuneTimings -> SETTINGS_TUNE_TIMINGS
         }
 
     /** The value a choice [row] shows on its right. */

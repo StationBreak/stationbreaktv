@@ -88,8 +88,10 @@
     <string name="guide_default_version_lowest">Lowest</string>
     <!-- The Settings sheet's crash reports row (#96): a switch for sending a report to the app's owner when the app
          crashes. Shown only in a build that has somewhere to send it. -->
-    <!-- The Help section's one row (#1105): opens the QR screen for the public user guide. -->
+    <!-- The Help section's first row (#1105): opens the QR screen for the public user guide. -->
     <string name="guide_settings_guide">User guide</string>
+    <!-- The Help section's second row (#553): opens the read-only list of recent channel change times. -->
+    <string name="guide_settings_tune_timings">Channel change times</string>
     <string name="guide_settings_crash_reports">Send crash reports</string>
     <string name="guide_crash_reports_off">Off</string>
     <string name="guide_crash_reports_on">On</string>
@@ -207,6 +209,7 @@
     <string name="guide_help_sign_out">Signs this TV out of your server. Your channels are kept.</string>
     <string name="guide_help_crash_reports">Off unless you turn it on. If %1$s crashes it can send a technical report, not a copy of your library.</string>
     <string name="guide_help_guide">Shows a QR code for the user guide, to scan with your phone.</string>
+    <string name="guide_help_tune_timings">How long your recent channel changes took. It stays on this TV.</string>
     <!-- The user guide screen (#1105). The address is ONE string, shown as text and encoded in the QR drawable
          (guide_user_guide_qr) as https://<this>/ with no query string: GuideQrTest decodes the drawable and fails
          when the two differ. Nothing about the viewer or their server is in it. -->

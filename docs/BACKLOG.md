@@ -274,7 +274,7 @@ The lineup refresh and `airings` speed on the Insignia was fixed before this fea
 
 **S1.4.4** As the owner, I want tune latency measured so that the Phase 1 gate is objective.
 
-📺 **Ring buffer and logcat line built 2026-10-24** (spec 15, PR [#390](https://github.com/StationBreak/stationbreaktv/pull/390)): one `SBLIVE flip` line per committed flip, timed from the last press, the newest 50 kept. The ring buffer is in memory, per viewing: it starts empty each time live TV starts. The diagnostics view is deferred.
+📺 **Ring buffer and logcat line built 2026-10-24** (spec 15, PR [#390](https://github.com/StationBreak/stationbreaktv/pull/390)): one `SBLIVE flip` line per committed flip, timed from the last press, the newest 50 kept. The ring buffer is in memory, per viewing: it starts empty each time live TV starts. **Diagnostics view built 2026-12-23** ([#553](https://github.com/StationBreak/stationbreaktv/issues/553)): Settings → Channel change times lists the buffer newest first, numbers and fixed names only; the device check is pending.
 - 🧪 For each tune, the app records two times: `keypress → first rendered frame` (Media3 `onRenderedFirstFrame`) and `keypress → playing`, the first point at which playback is actually advancing (`onIsPlayingChanged(true)`, so a frozen first frame doesn't count). They're kept in a local ring buffer, shown on a diagnostics screen and exportable to logcat. Nothing is sent anywhere. Spike SP-1 found the first frame can appear 1–2 s before playback moves.
 
 **S1.4.5** As a viewer, I want flipping to be fast even on a budget stick so that surfing feels like cable.

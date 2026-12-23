@@ -44,9 +44,9 @@ class GuideSettingsKeysTest {
             panel = checkNotNull(panel.press(Key.DirectionDown).panel)
             walked += panel.row
         }
-        assertEquals(shown + SettingsRow.UserGuide, walked)
+        assertEquals(shown + SettingsRow.TuneTimings, walked)
         // Held: every repeat moves (and stops at the end).
-        val last = on(SettingsRow.UserGuide)
+        val last = on(SettingsRow.TuneTimings)
         assertEquals(SettingsStep(last), last.press(Key.DirectionDown, repeat = 3))
         assertEquals(SettingsStep(on(SettingsRow.ScreenFit)), on(SettingsRow.ChannelChange).press(Key.DirectionUp))
         // A release moves nothing.
@@ -125,6 +125,26 @@ class GuideSettingsKeysTest {
         assertNull(settingsStep(screen, defaults, Key.MediaPlayPause, KeyEventType.KeyDown, 0))
         // Back from the row then closes the sheet, as before.
         assertEquals(SettingsStep(null), row.release(Key.Back))
+    }
+
+    @Test
+    fun okOnChannelChangeTimesShowsItsScreen_theSheetHoldsEveryKeyUnderIt_andDoneReturnsToTheRow() {
+        val row = on(SettingsRow.TuneTimings)
+        val shown = row.press(Key.DirectionCenter)
+        assertEquals(SettingsStep(SettingsPanel(SettingsRow.TuneTimings, tuneTimingsShown = true)), shown)
+        val open = checkNotNull(shown.panel)
+        assertTrue(open.covered)
+        for (key in listOf(Key.DirectionDown, Key.DirectionRight, Key.DirectionCenter, Key.Back)) {
+            assertEquals(SettingsStep(open), open.press(key))
+        }
+        assertEquals(row, open.tuneTimingsDone())
+    }
+
+    @Test
+    fun okOnChannelChangeTimesStillOpensItWhileFamilyModeIsOn() {
+        val locked = defaults.copy(kidsOn = true, kidsPinSet = true)
+        val shown = on(SettingsRow.TuneTimings).press(Key.DirectionCenter, locked)
+        assertEquals(SettingsStep(SettingsPanel(SettingsRow.TuneTimings, tuneTimingsShown = true)), shown)
     }
 
     @Test
