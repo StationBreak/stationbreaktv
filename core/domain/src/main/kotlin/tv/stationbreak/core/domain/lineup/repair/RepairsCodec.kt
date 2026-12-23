@@ -21,6 +21,11 @@ import tv.stationbreak.core.model.ItemId
  * lineup file version 4, an explicit exception to "any schema change bumps VERSION" (see `LineupCodec` and ADR-0025):
  * an older build reads it as an index outside the table, and so drops the whole record and loads the lineup.
  *
+ * A fix of a title the household removed (#1611) also writes `"household": true`; a fix of a lost item writes no such
+ * key, so a record with none is byte for byte what it was. It is a second exception inside version 4 (ADR-0025,
+ * amendment of 2026-12-23): an older build reads the key as an unknown one, drops the whole record and loads the
+ * lineup.
+ *
  * `lastSeq` is the highest selection seq held (`TodayRepairs.lastSeq`), written only while a selection repair is.
  * The lost-block check (`TodayRepairs.lostCheck`) is never written.
  *
@@ -53,6 +58,7 @@ internal object RepairsCodec {
     private const val BLOCK_END = "blockEnd"
     private const val GONE = "gone"
     private const val PIECES = "p"
+    private const val HOUSEHOLD = "household"
 
     private const val BLOCK_FIELDS = 4
     private const val SLATE = -1L
@@ -64,7 +70,7 @@ internal object RepairsCodec {
     private val topKeys = setOf(SELECTION, FIXES, LAST_SEQ)
     private val selectionKeys =
         setOf(CHANNEL, DAY, DAY_END, AT, SEQ, LIBRARIES, FROM, PIN_END, PIN_LIBRARY, IDS, BLOCKS, HIDDEN)
-    private val fixKeys = setOf(CHANNEL, DAY, DAY_END, BLOCK_START, BLOCK_END, GONE, IDS, PIECES, SEQ)
+    private val fixKeys = setOf(CHANNEL, DAY, DAY_END, BLOCK_START, BLOCK_END, GONE, IDS, PIECES, SEQ, HOUSEHOLD)
 
     fun encode(repairs: TodayRepairs): JsonObject {
         val fields = LinkedHashMap<String, JsonElement>()
@@ -127,6 +133,7 @@ internal object RepairsCodec {
         fields[SEQ] = JsonPrimitive(fix.seq)
         fields[IDS] = table.json()
         fields[PIECES] = pieces
+        if (fix.household) fields[HOUSEHOLD] = JsonPrimitive(true)
         return JsonObject(fields)
     }
 
@@ -165,7 +172,17 @@ internal object RepairsCodec {
             gone = canonical(fields.required(GONE)),
             pieces = decodeBlocks(fields.required(PIECES), start, ids),
             seq = long(fields.required(SEQ)),
+            household = fields[HOUSEHOLD]?.let(::marker) ?: false,
         )
+    }
+
+    // The household key is written only as `true`: anything else is a bad record.
+    private fun marker(element: JsonElement): Boolean {
+        val primitive = element as? JsonPrimitive
+        require(primitive != null && element !is JsonNull && !primitive.isString && primitive.content == "true") {
+            "household is true or absent"
+        }
+        return true
     }
 
     // The items of one entry in order of first use, each once.

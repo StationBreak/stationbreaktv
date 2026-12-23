@@ -11,6 +11,7 @@ import tv.stationbreak.core.model.schedule.ScheduleContent
 import tv.stationbreak.core.scheduler.Epochs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -46,6 +47,7 @@ internal class TodayRepairerLostTest : RepairTestBase() {
         assertEquals(restShown, assertNotNull(rig.onAir(laughs.id, rest + minute)).now, "the rest is never filled")
         assertNull(assertIs<Airing.Program>(restShown.airing).info)
         val fix = rig.record().fixes.single()
+        assertFalse(fix.household, "a lost item's fix is not the household's")
         assertEquals(rest to noonMs + 2 * hour, fix.blockStartMs to fix.blockEndMs)
         assertEquals(emptyList(), fix.pieces, "an empty fix: the rest stays unnamed")
     }

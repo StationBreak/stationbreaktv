@@ -26,7 +26,8 @@ val DEFAULT_PAUSE_HOLD: Duration = DEFAULT_PAUSE_HOLD_MINUTES.minutes
  *
  * - [pauseHold]: how long a library stays held after its last pinned programme ends, so a paused programme can still
  *   be resumed (`TodayRepairer.pauseHold`, for the caller that makes the hold).
- * - [maxFixes]: the most fixes the record keeps; the oldest go first. A hidden series has a fix for each of its blocks
+ * - [maxFixes]: the most fixes the record keeps; those of lost items go first, then a household's
+ *   (the latest airing first). A hidden series has a fix for each of its blocks
  *   left today on every channel (#1611), so the default is above what a day of one-programme channels can hold.
  * - [fileMargin]: bytes kept free under the lineup file's cap (`LineupLimits.MAX_FILE_BYTES`), so the store never has
  *   to refuse a save of the record.

@@ -177,7 +177,8 @@ class LineupFieldTripwireTest {
     fun lostFix() =
         pinned(
             LostFix::class.java,
-            setOf("channel", "n", "dayEndMs", "blockStartMs", "blockEndMs", "gone", "pieces", "seq"),
+            // No day reads `household` (#1628): it only orders what a full record drops.
+            setOf("channel", "n", "dayEndMs", "blockStartMs", "blockEndMs", "gone", "pieces", "seq", "household"),
         )
 
     @Test

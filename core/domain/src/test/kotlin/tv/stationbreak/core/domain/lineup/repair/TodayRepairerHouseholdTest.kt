@@ -42,7 +42,7 @@ internal class TodayRepairerHouseholdTest : HouseholdRepairTestBase() {
         val slots = before.filter { it.endMs > atMs && it.itemId() == hidden }
         assertEquals(slots.map { it.startMs to it.endMs }, rig.record().fixes.map { it.blockStartMs to it.blockEndMs })
         assertEquals(slots.size, fixed)
-        assertTrue(rig.record().fixes.all { it.channel == laughs.id && it.seq == 0L })
+        assertTrue(rig.record().fixes.all { it.channel == laughs.id && it.seq == 0L && it.household })
         rig.assertGone(laughs.id, setOf(hidden))
         val after = rig.day(laughs.id).day.blocks
         assertEquals(before - slots.toSet(), after.filter { it in before }, "every other block is as it was")
@@ -199,6 +199,7 @@ internal class TodayRepairerHouseholdTest : HouseholdRepairTestBase() {
         rig.checked()
 
         val now = rig.record().fixes.single { it.blockStartMs == fix.blockStartMs && it.blockEndMs == fix.blockEndMs }
+        assertTrue(now.household, "a household's refill of a lost fix makes it the household's")
         assertEquals(
             listOf(first, KeptBlock(second.startMs, second.endMs, KeptContent.Slate)),
             now.pieces,
@@ -234,6 +235,7 @@ internal class TodayRepairerHouseholdTest : HouseholdRepairTestBase() {
 
         val fix = rig.record().fixes.single()
         assertTrue(fix.isOfTheLostBlock())
+        assertTrue(fix.household)
         assertCovers(fix)
     }
 

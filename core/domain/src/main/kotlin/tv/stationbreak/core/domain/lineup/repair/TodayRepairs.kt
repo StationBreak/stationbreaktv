@@ -79,6 +79,9 @@ internal data class ChannelRepair(
  * @property seq the seq of the selection repair whose day this fix patches ([ChannelRepair.seq]), or 0 for a fix of a
  *   day as built, with no selection repair. A fix shows only with its own repair ([TodayRepairs.applied]), and goes
  *   with it.
+ * @property household true for a fix that takes out a title the household removed (#1611, ADR-0025): when the record
+ *   is full these go after the fixes of lost items, the latest airing first, so a hidden title does not come back
+ *   today (#1628). Stored only when true; a record from before it reads as lost fixes.
  */
 internal data class LostFix(
     val channel: ChannelId,
@@ -89,6 +92,7 @@ internal data class LostFix(
     val gone: CanonicalId,
     val pieces: List<KeptBlock>,
     val seq: Long,
+    val household: Boolean = false,
 ) {
     /** True when the block is on air at [nowMs]. */
     fun covers(nowMs: Long): Boolean = nowMs >= blockStartMs && nowMs < blockEndMs
@@ -367,9 +371,10 @@ internal data class Trimmed(
  * This record made to fit a lineup save that must not fail because of it ([sizeOf] is the whole file's size with a
  * record in it, [limit] the most it may be). What goes, in order, until it fits: the selection repairs of a seq above
  * [savedSeq] or below [resetSeq] (not shown: a change not saved, one left by a crash, or one from before the last
- * setup), the oldest [ChannelRepair.atMs] first; then the
- * oldest fixes whose block is not on air at [nowMs]; then fixes whose block is; then the other selection repairs, the
- * oldest [ChannelRepair.atMs] first. A selection repair takes its fixes with it. With no [savedSeq] (unknown) every
+ * setup), the oldest [ChannelRepair.atMs] first; then the fixes whose block is not on air at [nowMs] ([dropOrder]: the
+ * fixes of lost items, the oldest first, then a household's, the latest airing first); then fixes whose block is, in
+ * the same order; then the other selection repairs, the oldest [ChannelRepair.atMs] first. A selection repair takes
+ * its fixes with it. With no [savedSeq] (unknown) every
  * selection repair counts as shown. When a fix or a shown selection repair goes the [TodayRepairs.lostCheck] goes too,
  * so the next check runs over the days as they then show. When dropping everything still does not fit, the record is
  * emptied ([TodayRepairs.NONE]). [TodayRepairs.lastSeq] stays while a selection repair does. The same instance when
@@ -382,14 +387,13 @@ internal fun TodayRepairs.trimmedToFit(
     resetSeq: Long,
     sizeOf: (TodayRepairs) -> Int,
 ): Trimmed {
-    val order = compareBy<LostFix>({ it.dayEndMs }, { it.blockStartMs }, { it.channel.value }, { it.n })
     val byAge = compareBy<ChannelRepair>({ it.atMs }, { it.channel.value }, { it.n })
     val (unsaved, shown) = selection.partition { savedSeq != null && (it.seq > savedSeq || it.seq < resetSeq) }
     // The fixes of the unsaved repairs go with them, first: they are not counted again among the fixes.
     val unsavedKeys = unsaved.mapTo(HashSet()) { Triple(it.channel, it.n, it.seq) }
     val (covering, others) =
         fixes.filterNot { Triple(it.channel, it.n, it.seq) in unsavedKeys }.partition { it.covers(nowMs) }
-    val fixOrder = others.sortedWith(order) + covering.sortedWith(order)
+    val fixOrder = dropOrder(others) + dropOrder(covering)
     val unsavedOrder = unsaved.sortedWith(byAge)
     val shownOrder = shown.sortedWith(byAge)
 
@@ -427,9 +431,12 @@ internal fun TodayRepairs.trimmedToFit(
 
 /**
  * This record made to fit: [sizeOf] is the whole file's size with a record in it and [limit] the most it may be.
- * Fixes go first when it does not fit: the oldest day, then the earliest block, never one whose block is on air at
- * [nowMs]; and never more than [RepairConfig.maxFixes] stay. Null when it still does not fit with every fix that may
- * go gone (a selection repair too big, or fixes covering now too many): the caller changes nothing.
+ * Fixes go first when it does not fit, never one whose block is on air at [nowMs] ([dropOrder]: the fixes of lost
+ * items,
+ * the oldest day then the earliest block first; then a household's, the latest airing first, so what the household
+ * removed stays off the nearest airings longest); and never more than [RepairConfig.maxFixes] stay. Null when it still
+ * does not fit with every fix that may go gone (a selection repair too big, or fixes covering now too many): the
+ * caller changes nothing.
  */
 internal fun TodayRepairs.fitted(
     nowMs: Long,
@@ -437,10 +444,7 @@ internal fun TodayRepairs.fitted(
     limit: Int,
     sizeOf: (TodayRepairs) -> Int,
 ): TodayRepairs? {
-    val droppable =
-        fixes
-            .filter { !it.covers(nowMs) }
-            .sortedWith(compareBy<LostFix>({ it.dayEndMs }, { it.blockStartMs }, { it.channel.value }, { it.n }))
+    val droppable = dropOrder(fixes.filter { !it.covers(nowMs) })
 
     fun without(count: Int): TodayRepairs = copy(fixes = fixes - droppable.take(count).toSet())
     val mustDrop = (fixes.size - config.maxFixes).coerceAtLeast(0)
@@ -450,6 +454,14 @@ internal fun TodayRepairs.fitted(
         sizeOf(without(droppable.size)) > limit -> null
         else -> without(leastDropsThatFit(mustDrop, droppable.size) { sizeOf(without(it)) <= limit })
     }
+}
+
+// The order [fixes] go when the record is full: those of lost items first, the oldest day then the earliest block; then
+// a household's, the latest airing first, so a title the household removed stays off today as long as it can (#1628).
+private fun dropOrder(fixes: List<LostFix>): List<LostFix> {
+    val oldest = compareBy<LostFix>({ it.dayEndMs }, { it.blockStartMs }, { it.channel.value }, { it.n })
+    val (household, lost) = fixes.partition { it.household }
+    return lost.sortedWith(oldest) + household.sortedWith(oldest.reversed())
 }
 
 // Dropping more only ever makes the file smaller, so the least count that fits is found by bisection: [low] does not
