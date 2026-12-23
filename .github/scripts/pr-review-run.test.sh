@@ -82,6 +82,11 @@ for shape in "sk-ant-$long" "ghp_$long" "ghs_$long" "github_pat_$long" "AKIA$(pr
   "-----BEGIN RSA PRIVATE ""KEY-----" "eyJ$long.eyJ$long.sig"; do
   reset; answer "found $shape here"; refused "a credential shape: ${shape:0:8}"
 done
+reset; answer "sk-$long"; refused "an sk- key at the start of a line"
+reset; answer "see (sk-proj-$long)"; refused "an sk- key after punctuation"
+for word in task disk; do
+  reset; answer "see $word-$long and $word-ant-$long"; passes "$word- is not sk-"
+done
 reset; answer "keys start with sk-ant- or ghp_. VERDICT: OK"; passes "a prefix alone is no credential"
 
 [ "$failures" = 0 ] || { echo "$failures failed"; exit 1; }

@@ -205,17 +205,29 @@ An admin adds `review-verdict` (integration id `15368`) after the workflow is on
 
 ## Amendment (2026-12-23): reviews from a GitHub App, off until the owner sets it up
 
-`.github/workflows/pr-review.yml` runs the independent review when CI passes on a pull request, and posts it as a GitHub App of its own. Once the repository variable `REVIEW_APP_ID` is set, `review-verdict.yml` counts only that App's comments (variable `REVIEW_APP_LOGIN`) and posts the status as the App. Until then nothing changes: the hourly cloud routine reviews, and the Actions token posts the status. This replaces the 2026-12-22 note that the status could be forged by anyone who can push a branch, once the ruleset change below is made.
+`.github/workflows/pr-review.yml` runs the independent review when CI passes on a pull request, with Claude Code in Actions, and posts it as a GitHub App of its own. It is off until the repository variable `REVIEW_APP_ID` is set. Until then nothing changes: the hourly cloud routine reviews, review comments from the owner's account count, and the Actions token posts the status.
 
-The App's private key and the Claude token are secrets of the environment `review`, limited to `main`, so a workflow on another branch cannot read them. A review needs the owner by hand (`gh workflow run pr-review.yml -f pr=<number>`) after a usage limit or another failed run, and after adding `ok-to-review`.
+With the App on:
 
-What it does not stop: anyone, or any agent, with administrator rights can change the ruleset, the variables or the environment, or merge past the check.
+- The record of a review is a commit status that the App puts on the reviewed commit: context `pr-review`, description `VERDICT: OK`, `CONCERN` or `BLOCK`. A commit status cannot be edited or deleted and names its creator, so only the holder of the App's key can make one that counts.
+- The App's comment is for people to read. It is not the record, because anyone with write access can edit it while it still shows the App as its author. `review-verdict.yml` no longer reacts to comments.
+- `review-verdict` is computed from those records and posted as the App. A `BLOCK` on the head, or on an earlier commit with the same change, stays a failure.
+- The App's private key and the Claude token are secrets of the environment `review`, limited to `main`, so a workflow on another branch cannot read them.
+- After a usage limit or another failed run, and after adding `ok-to-review`, a review is started by hand: `gh workflow run pr-review.yml -f pr=<number>`.
+
+What remains:
+
+- Anyone, or any agent, with administrator rights can change the ruleset, the variables or the environment, or merge past the check.
+- Which earlier commits are looked up comes from the App's comments and the pull request's timeline. Removing those hints cannot forge a pass, but after a rebase it can cause a fresh, genuine review of the same change, and that review may not repeat an earlier `BLOCK`.
+
+This reverses the choice recorded on [#1600](https://github.com/StationBreak/stationbreaktv/issues/1600), which preferred the App's key in the cloud environment and rejected a workflow in Actions. On 2026-12-23 the owner chose Actions with a Claude subscription token: the cloud environment has no way to post as an App without exposing its key, and per-review API pricing was too high for the number of pull requests.
 
 Owner setup, in this order:
 
 1. Create a GitHub App with no webhook and these repository permissions: pull requests write, issues write, commit statuses write, contents read, metadata read. Install it on the three product repositories.
 2. This repository has the workflows; the other two need their own copies first. In each, create the environment `review` and limit its deployment branches to `main`.
 3. In that environment, add the secrets `REVIEW_APP_PRIVATE_KEY` (the App's private key) and `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`).
-4. Add the repository variables `REVIEW_APP_LOGIN` (the App's slug followed by `[bot]`) first, then `REVIEW_APP_ID`. The second one switches the workflows on. Stop the cloud routine at the same time.
-5. When a pull request has its status from the App, change the `main` ruleset so that `review-verdict` is required from the App's id instead of `15368`.
-
+4. Resolve every open `BLOCK`. Earlier ones are comments from the owner's account and stop counting.
+5. Add the repository variables `REVIEW_APP_LOGIN` (the App's slug followed by `[bot]`) first, then `REVIEW_APP_ID`. The second one switches the workflows on. Stop the cloud routine at the same time. A pull request the routine reviewed needs a run by hand.
+6. Merge a separate cutover pull request that updates `CLAUDE.md`, `CONTRIBUTING.md`, `.claude/cloud/` and the daily digest, which must list pull requests labelled `needs-phil`: the App adds the label and opens no issue.
+7. When a pull request has its status from the App, change the `main` ruleset so that `review-verdict` is required from the App's id instead of `15368`.

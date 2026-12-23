@@ -78,7 +78,7 @@ found=0
 grep -qFf "$tmp/needles" "$tmp/review.md" "$tmp/joined" || found=$?
 [ "$found" = 1 ] || refuse "the Claude token"
 found=0
-grep -qE -e 'sk-(ant-|proj-)?[A-Za-z0-9_-]{24,}' -e 'gh[pousr]_[A-Za-z0-9]{30,}' -e 'github_pat_[A-Za-z0-9_]{30,}' \
+grep -qE -e '(^|[^A-Za-z0-9_])sk-(ant-|proj-)?[A-Za-z0-9_-]{24,}' -e 'gh[pousr]_[A-Za-z0-9]{30,}' -e 'github_pat_[A-Za-z0-9_]{30,}' \
   -e 'AKIA[0-9A-Z]{16}' -e 'AIza[0-9A-Za-z_-]{35}' -e 'xox[abprs]-[0-9A-Za-z-]{10,}' -e 'xai-[A-Za-z0-9]{30,}' \
   -e '-----BEGIN [A-Z ]*PRIVATE KEY' -e 'eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.' "$tmp/review.md" || found=$?
 [ "$found" = 1 ] || refuse "something shaped like a credential"

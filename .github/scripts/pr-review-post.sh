@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 #
-# Posts the review that pr-review.yml produced as a pull request comment, in the shape review-verdict.sh reads.
+# Records and posts the review that pr-review.yml produced.
 #
-#   REPO=owner/name PR=123 OUT=dir pr-review-post.sh
+#   REPO=owner/name PR=123 OUT=dir REVIEWER=app-login APP_TOKEN=... pr-review-post.sh
 #
-# OUT holds meta.json and review.md. Without them there is nothing to post. The reviewer's text is untrusted: only this
-# script writes the `Reviewed sha:` line and the closing `VERDICT:` line, and the text goes inside a code fence.
+# OUT holds meta.json and review.md. Without them there is nothing to post. The record that counts is a `pr-review`
+# status on the reviewed commit (review-common.sh); the comment is for people to read. GH_TOKEN only reads: everything
+# written uses APP_TOKEN. The reviewer's text is untrusted: it goes inside a code fence, and the verdict is taken from
+# its last line only. Running twice for one head is harmless: a BLOCK stays a BLOCK.
 set -euo pipefail
 
-: "${REPO:?}" "${PR:?}" "${OUT:?}"
+: "${REPO:?}" "${PR:?}" "${OUT:?}" "${REVIEWER:?}" "${APP_TOKEN:?}"
 [[ "$PR" =~ ^[0-9]+$ ]] || { echo "PR must be a number" >&2; exit 2; }
 [ -s "$OUT/meta.json" ] && [ -s "$OUT/review.md" ] || { echo "nothing to post"; exit 0; }
 tmp="$(mktemp -d)"
@@ -56,6 +58,17 @@ fence="$(printf '%*s' "$((longest < 3 ? 4 : longest + 1))" '' | tr ' ' '`')"
   printf '\n%s\n\nVERDICT: %s\n' "$fence" "$verdict"
 } >"$tmp/body"
 
-gh api -X POST "repos/$REPO/issues/$PR/comments" -F body=@"$tmp/body" >/dev/null
-[ "$verdict" != BLOCK ] || gh api -X POST "repos/$REPO/issues/$PR/labels" -f 'labels[]=needs-phil' >/dev/null
+as_app() { GH_TOKEN="$APP_TOKEN" gh api -X POST "$@" >/dev/null; }
+status() { # context state description
+  as_app "repos/$REPO/statuses/$head" -f context="$1" -f state="$2" -f description="$3"
+}
+
+# The record first. A BLOCK then fails review-verdict at once, so that no failure further down leaves an earlier pass.
+state=success
+[ "$verdict" != BLOCK ] || state=failure
+status pr-review "$state" "VERDICT: $verdict"
+[ "$verdict" != BLOCK ] || status review-verdict failure "A review ended BLOCK: it needs the owner"
+as_app "repos/$REPO/issues/$PR/comments" -F body=@"$tmp/body"
+[ "$verdict" != BLOCK ] || as_app "repos/$REPO/issues/$PR/labels" -f 'labels[]=needs-phil'
+APP_MODE=true STATUS_TOKEN="$APP_TOKEN" bash "$(dirname "$0")/review-verdict.sh"
 echo "posted: $verdict"

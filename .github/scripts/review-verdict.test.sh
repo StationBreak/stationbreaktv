@@ -15,6 +15,15 @@ case "$args" in
   *"/statuses/"*) printf '%s\n' "$args" >>"$FAKE/posted"; echo "${GH_TOKEN:-}" >"$FAKE/posted-as" ;;
   *"/compare/"*) cat "$FAKE/diff-${args##*...}" 2>/dev/null || exit 1 ;;
   *"/comments?"*) cat "$FAKE/comments" ;;
+  *"/timeline?"*) cat "$FAKE/timeline" ;;
+  *"/statuses?"*)
+    sha="${args%/statuses\?*}"
+    sha="${sha##*/}"
+    # A second file answers from the second read on: a record made while the script ran.
+    if [ -e "$FAKE/read-$sha" ] && [ -e "$FAKE/later-$sha" ]; then cat "$FAKE/later-$sha"; exit; fi
+    : >"$FAKE/read-$sha"
+    cat "$FAKE/statuses-$sha" 2>/dev/null || echo '[]'
+    ;;
   *"/commits?"*) cat "$FAKE/commits" ;;
   *"/pulls/7") cat "$FAKE/pull" ;;
   *) echo "unexpected: $args" >&2; exit 9 ;;
@@ -31,6 +40,7 @@ reset() {
   rm -rf "$FAKE"
   mkdir "$FAKE"
   echo '[]' >"$FAKE/comments"
+  echo '[]' >"$FAKE/timeline"
   pull owner
 }
 pull() {
@@ -47,8 +57,11 @@ diff_of() { # sha line-number added-text
 }
 expect() { # name state
   local got
-  got="$(PATH="$tmp/bin:$PATH" REPO=o/r PR=7 REVIEWER=owner bash "$script" 2>&1)" || got="exit: $got"
-  if [ "${got%%:*}" = "$2" ] && tail -1 "$FAKE/posted" | grep -q "statuses/$head .*context=review-verdict -f state=$2 "; then
+  rm -f "$FAKE"/read-*
+  local posted="$2"
+  got="$(PATH="$tmp/bin:$PATH" REPO=o/r PR=7 REVIEWER="${REVIEWER:-owner}" bash "$script" 2>&1)" || got="exit: $got"
+  [ "$2" != exit ] || posted=error
+  if [ "${got%%:*}" = "$2" ] && tail -1 "$FAKE/posted" | grep -q "statuses/$head .*context=review-verdict -f state=$posted "; then
     echo "ok: $1"
   else
     echo "FAIL: $1: wanted $2, got: $got"
@@ -103,5 +116,61 @@ reset; review "$head" OK; GH_TOKEN=actions STATUS_TOKEN=app expect "with a statu
 if [ "$(cat "$FAKE/posted-as")" = app ]; then echo "ok: the status is posted with it"; else echo "FAIL: the status is posted with it"; failures=$((failures + 1)); fi
 reset; review "$head" OK; GH_TOKEN=actions STATUS_TOKEN='' expect "with an empty status token" success
 if [ "$(cat "$FAKE/posted-as")" = actions ]; then echo "ok: the status is posted as before"; else echo "FAIL: the status is posted as before"; failures=$((failures + 1)); fi
+
+# Dormant, the App's records mean nothing.
+record() { # sha verdict [login] [context] [description]
+  local file="$FAKE/statuses-$1"
+  [ -e "$file" ] || echo '[]' >"$file"
+  jq --arg u "${3:-app[bot]}" --arg c "${4:-pr-review}" --arg d "${5:-VERDICT: $2}" \
+    '[{context:$c,description:$d,creator:{login:$u}}] + .' "$file" >"$FAKE/next"
+  mv "$FAKE/next" "$file"
+}
+reset; record "$head" OK; expect "without the App, a status is no review" pending
+
+# With the App: its statuses are the record, and comments are only hints.
+app() { APP_MODE=true REVIEWER='app[bot]' expect "$@"; }
+hint() { comment 'app[bot]' "Reviewed sha: $1"$'\r\n\r\nVERDICT: OK'; }
+pushed() { # event sha
+  jq --arg e "$1" --arg s "$2" '. + [if $e == "committed" then {event:$e,sha:$s} else {event:$e,commit_id:$s} end]' \
+    "$FAKE/timeline" >"$FAKE/next"
+  mv "$FAKE/next" "$FAKE/timeline"
+}
+same_change() { diff_of "$old" 1 x; diff_of "$head" 9 x; }
+
+reset; record "$head" OK; app "App: a recorded OK" success
+reset; record "$head" CONCERN; app "App: a recorded CONCERN" success
+reset; record "$head" BLOCK; app "App: a recorded BLOCK" failure
+reset; hint "$head"; app "App: a comment alone, edited or forged, counts for nothing" pending
+reset; record "$head" BLOCK; hint "$head"; app "App: a comment edited to OK changes nothing" failure
+reset; record "$head" OK 'github-actions[bot]'; app "App: a status by another creator" pending
+reset; record "$head" BLOCK; record "$head" OK PCritchfield; app "App: nor does theirs clear a BLOCK" failure
+reset; record "$head" OK 'app[bot]' review-verdict; app "App: another context" pending
+for bad in "VERDICT: ok" "VERDICT: OK " "VERDICT: OK"$'\n' "Reviewed: VERDICT: OK" "OK"; do
+  reset; record "$head" OK 'app[bot]' pr-review "$bad"; app "App: a malformed description: $(printf %q "$bad")" pending
+done
+reset; record "$head" BLOCK; record "$head" OK; app "App: a later OK does not clear a BLOCK" failure
+reset; record "$head" BLOCK; app "App: no comment left, the BLOCK stays" failure
+reset; record "$head" OK; record "$head" BLOCK
+jq -c '.[0:1], .[1:]' "$FAKE/statuses-$head" >"$FAKE/next"; mv "$FAKE/next" "$FAKE/statuses-$head"; app "App: every page of statuses is read" failure
+for event in committed head_ref_force_pushed reviewed; do
+  reset; record "$old" BLOCK; pushed "$event" "$old"; same_change; record "$head" OK; app "App: a BLOCK carried over a rebase ($event)" failure
+done
+reset; record "$old" BLOCK; hint "$old"; same_change; app "App: a BLOCK carried over a rebase (comment)" failure
+reset; record "$old" OK; hint "$old"; same_change; app "App: a rebase keeps its OK" success
+reset; record "$old" OK; hint "$old"; diff_of "$old" 1 x; diff_of "$head" 1 y; app "App: a changed diff" pending
+reset; record "$old" BLOCK; hint "$old"; app "App: a BLOCK that cannot be compared" failure
+reset; record "$old" BLOCK; comment outsider "Reviewed sha: $old"; app "App: only the App's comments give hints" pending
+reset; record "$head" OK; echo '[{"context":"pr-review","description":"VERDICT: BLOCK","creator":{"login":"app[bot]"}}]' >"$FAKE/later-$head"
+app "App: a BLOCK recorded while it ran" failure
+reset; record "$head" OK; echo broken >"$FAKE/timeline"; APP_MODE=true REVIEWER='app[bot]' expect "App: an unreadable timeline" "exit"
+grep -q "state=error" "$FAKE/posted" || { echo "FAIL: App: no error for an unreadable timeline"; failures=$((failures + 1)); }
+reset; record "$head" OK; echo broken >"$FAKE/statuses-$head"; APP_MODE=true REVIEWER='app[bot]' expect "App: unreadable statuses" "exit"
+if grep -q "state=success" "$FAKE/posted"; then echo "FAIL: App: unreadable statuses passed"; failures=$((failures + 1)); fi
+reset; record "$head" OK
+if PATH="$tmp/bin:$PATH" REPO=o/r PR=7 APP_MODE=true REVIEWER="" bash "$script" >/dev/null 2>&1 || [ -e "$FAKE/posted" ]; then
+  echo "FAIL: App: an empty login must fail"; failures=$((failures + 1))
+else
+  echo "ok: App: an empty login fails and posts nothing"
+fi
 
 [ "$failures" = 0 ] || { echo "$failures failed"; exit 1; }

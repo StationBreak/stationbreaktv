@@ -49,31 +49,23 @@ esac
 
 # Never review a change twice, unless asked to by hand.
 if [ "${FORCE:-false}" != true ]; then
-  reviews="$(reviews_by "$REVIEWER")"
-  head_change=""
-  while read -r sha _; do
-    [ -n "$sha" ] || continue
-    [ "$sha" != "$head" ] || skip "this head has a review"
-    [ -n "$head_change" ] || head_change="$(change "$head")" || head_change=none
-    if [ "$head_change" != none ] && sha_change="$(change "$sha")" && [ "$sha_change" = "$head_change" ]; then
-      skip "the same change has a review from before a rebase"
-    fi
-  done <<<"$reviews"
+  reviews="$(records "$REVIEWER" "$head")"
+  [ -z "$(counted "$head" <<<"$reviews")" ] || skip "this change has a review"
 fi
 
 # The paths that wait for the owner: CLAUDE.md's list and CODEOWNERS (both from main). An entry ending in / is a
 # directory.
 owned="$(awk '/^[[:space:]]*\// { sub(/^\//, "", $1); print $1 }' .github/CODEOWNERS)"
-held="$(gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" | jq -cs --arg owned "$owned" '
-  (add // []) as $files
+# From the same two shas as the diff. GitHub lists 300 files at most, so a held one could be missing.
+held="$(gh api "repos/$REPO/compare/$base...$head" | jq -c --arg owned "$owned" '
+  (.files // error("no file list")) as $files
   | ([".github/", "renovate.json", "gradle/osv-scanner.toml", ".gitleaks.toml", ".claude/", ".githooks/",
       "scripts/pre-push-check", "scripts/gitleaks-range.sh", "CLAUDE.md"]
      + ($owned | split("\n") | map(select(. != "")))) as $held
   | [$files[] | .filename, (.previous_filename // empty)
      | . as $f | select(any($held[]; . as $h | $f == $h or ($f | startswith($h | rtrimstr("/") + "/"))))]
   | unique
-  # GitHub lists 3000 files at most, so a held one could be missing.
-  | if ($files | length) >= 3000 then . + ["(3000 or more files changed)"] else . end')"
+  | if ($files | length) >= 300 then ["(300 or more files changed)"] + . else . end')"
 jq -r '.[] | gsub("[[:cntrl:]]"; "?")' <<<"$held" >"$INPUT/held-paths.txt"
 jq -n --arg head "$head" --argjson held "$held" '{head: $head, held: $held}' >"$OUT/meta.json"
 
@@ -103,10 +95,14 @@ jq -r '.title, "", (.body // "")' <<<"$pull" >"$INPUT/pr.txt"
 issues="$(jq -r '[(.body // "") | scan("(?i)\\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|addresses):?[ \t]+#([0-9]{1,9})\\b")[0]]
   | reduce .[] as $n ([]; if index([$n]) then . else . + [$n] end) | .[0:3][]' <<<"$pull")"
 for n in $issues; do
-  if gh api "repos/$REPO/issues/$n" >"$INPUT/issue.json"; then
+  if gh api "repos/$REPO/issues/$n" >"$INPUT/issue.json" 2>"$INPUT/error"; then
     jq -r '.title, "", (.body // "")' "$INPUT/issue.json" >"$INPUT/issue-$n.txt"
+  elif ! grep -qE 'HTTP (404|410)' "$INPUT/error"; then
+    # A review without an issue the pull request names would check less than it claims: fail.
+    cat "$INPUT/error" >&2
+    exit 1
   fi
-  rm "$INPUT/issue.json"
+  rm "$INPUT/issue.json" "$INPUT/error"
 done
 echo "#$PR: review ${head:0:7}"
 decide true true

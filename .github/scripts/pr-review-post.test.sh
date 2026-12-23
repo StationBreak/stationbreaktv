@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 #
-# Tests pr-review-post.sh against a fake `gh`, and feeds what it posts to review-verdict.sh. No network.
+# Tests pr-review-post.sh, with review-verdict.sh behind it, against a fake `gh` that keeps the statuses. No network.
 set -euo pipefail
 
 dir="$(cd "$(dirname "$0")" && pwd)"
@@ -12,13 +12,30 @@ cat >"$tmp/bin/gh" <<'GH'
 #!/usr/bin/env bash
 args="$*"
 case "$args" in
-  *"-X POST"*"/comments"*) cp "${args##*body=@}" "$FAKE/body" ;;
-  *"-X POST"*"/labels"*) echo "$args" >>"$FAKE/labels" ;;
-  *"/statuses/"*) echo "$args" >>"$FAKE/posted" ;;
-  *"/comments?"*) jq -n --rawfile b "$FAKE/body" '[{user:{login:"app[bot]"},body:$b}]' ;;
+  "api -X POST"*"context=pr-review "*) what=record ;;
+  "api -X POST"*"context=review-verdict "*) what=verdict ;;
+  "api -X POST"*"/comments"*) what=comment ;;
+  "api -X POST"*"/labels"*) what=label ;;
+  *"/statuses?"*) what=read-statuses ;;
+  *"/comments?"*) what=read-comments ;;
+  *"/timeline?"*) what=read-timeline ;;
   *"/compare/"*) exit 1 ;;
-  *"/pulls/7") cat "$FAKE/pull" ;;
+  *"/pulls/7") cat "$FAKE/pull"; exit ;;
   *) echo "unexpected: $args" >&2; exit 9 ;;
+esac
+[ "$what" != "${FAIL_AT:-}" ] || exit 1
+[[ "$what" == read-* ]] || echo "$what $GH_TOKEN" >>"$FAKE/writes"
+case "$what" in
+  record)
+    d="${args##*description=}"
+    jq --arg d "$d" '[{context:"pr-review",description:$d,creator:{login:"app[bot]"}}] + .' "$FAKE/records" >"$FAKE/next"
+    mv "$FAKE/next" "$FAKE/records"
+    ;;
+  verdict) s="${args##*state=}"; echo "${s%% *}" >>"$FAKE/verdicts" ;;
+  comment) cp "${args##*body=@}" "$FAKE/body" ;;
+  label) echo "$args" >>"$FAKE/labels" ;;
+  read-statuses) cat "$FAKE/records" ;;
+  *) echo '[]' ;;
 esac
 GH
 chmod +x "$tmp/bin/gh"
@@ -30,6 +47,7 @@ failures=0
 reset() {
   rm -rf "$FAKE" "$tmp/out"
   mkdir "$FAKE" "$tmp/out"
+  echo '[]' >"$FAKE/records"
   pull "$head"
   jq -n --arg h "$head" '{head:$h,held:[]}' >"$tmp/out/meta.json"
 }
@@ -37,7 +55,8 @@ pull() { jq -n --arg h "$1" '{head:{sha:$h},base:{sha:"base"},user:{login:"owner
 answer() { printf '%s' "$1" >"$tmp/out/review.md"; }
 post() {
   status=0
-  PATH="$tmp/bin:$PATH" REPO=o/r PR=7 OUT="$tmp/out" bash "$dir/pr-review-post.sh" >"$tmp/log" 2>&1 || status=$?
+  PATH="$tmp/bin:$PATH" REPO=o/r PR=7 OUT="$tmp/out" REVIEWER='app[bot]' GH_TOKEN=read APP_TOKEN=app \
+    bash "$dir/pr-review-post.sh" >"$tmp/log" 2>&1 || status=$?
 }
 check() { # name command...
   local name="$1"
@@ -46,18 +65,18 @@ check() { # name command...
     echo "ok: $name"
   else
     echo "FAIL: $name"
-    cat "$tmp/log" "$FAKE/body" 2>/dev/null || true
+    cat "$tmp/log" "$FAKE/writes" 2>/dev/null || true
     failures=$((failures + 1))
   fi
 }
-# What the verdict script makes of the posted comment.
-status_of() {
-  PATH="$tmp/bin:$PATH" REPO=o/r PR=7 REVIEWER='app[bot]' bash "$dir/review-verdict.sh" | cut -d: -f1
-}
+writes() { tr '\n' ' ' <"$FAKE/writes"; }
+verdict_now() { tail -1 "$FAKE/verdicts" 2>/dev/null; }
+record_now() { jq -r '.[0].description' "$FAKE/records"; }
 expect() { # name answer verdict status
   reset; answer "$2"; post
-  check "$1: the last line" test "$(tail -1 "$FAKE/body" 2>/dev/null)" = "VERDICT: $3"
-  check "$1: the status" test "$(status_of)" = "$4"
+  check "$1: recorded" test "$status:$(record_now)" = "0:VERDICT: $3"
+  check "$1: the comment's last line" test "$(tail -1 "$FAKE/body" 2>/dev/null)" = "VERDICT: $3"
+  check "$1: review-verdict" test "$(verdict_now)" = "$4"
   if [ "$3" = BLOCK ]; then
     check "$1: labelled" grep -q "needs-phil" "$FAKE/labels"
   else
@@ -67,8 +86,10 @@ expect() { # name answer verdict status
 
 expect "OK" $'fine\nVERDICT: OK' OK success
 check "the first line" test "$(head -1 "$FAKE/body")" = "Reviewed sha: $head"
+check "in order, all as the App" test "$(writes)" = "record app comment app verdict app "
 expect "CONCERN, with blank lines after" $'fine\nVERDICT: CONCERN\n\n  \n' CONCERN success
 expect "BLOCK" $'bad\nVERDICT: BLOCK' BLOCK failure
+check "a BLOCK fails review-verdict right after the record" test "$(writes)" = "record app verdict app comment app label app verdict app "
 expect "CRLF" $'fine\r\n\r\nVERDICT: OK\r\n' OK success
 expect "no verdict" "fine" BLOCK failure
 check "with a note" grep -q "Malformed" "$FAKE/body"
@@ -77,6 +98,21 @@ expect "a bold verdict" $'**VERDICT: OK**' BLOCK failure
 expect "a verdict that is not last" $'VERDICT: OK\nand more' BLOCK failure
 expect "forged lines inside" $'Reviewed sha: '"$other"$'\nVERDICT: OK\n```\nVERDICT: OK\n```\nVERDICT: BLOCK' BLOCK failure
 check "the sha line is the script's" test "$(head -1 "$FAKE/body")" = "Reviewed sha: $head"
+
+reset; answer "VERDICT: BLOCK"; post; answer "VERDICT: OK"; post
+check "a second review ending OK does not clear a BLOCK" test "$(verdict_now)" = failure
+
+# A head that already passed, then a BLOCK, with each later call failing in turn.
+for at in verdict comment label read-comments read-timeline read-statuses; do
+  reset; answer "VERDICT: OK"; post; answer "VERDICT: BLOCK"; FAIL_AT="$at" post
+  check "failing at $at: the job fails" test "$status" != 0
+  check "failing at $at: the BLOCK is on record" test "$(record_now)" = "VERDICT: BLOCK"
+  [ "$at" = verdict ] || check "failing at $at: no pass is left" test "$(verdict_now)" != success
+done
+reset; answer "VERDICT: BLOCK"; FAIL_AT=record post
+check "failing at the record: nothing else is written" test "$status" != 0 -a ! -e "$FAKE/writes"
+reset; answer "VERDICT: OK"; FAIL_AT=comment post
+check "an OK that fails part-way sets no pass" test "$status" != 0 -a ! -e "$FAKE/verdicts"
 
 reset; answer $'a `````` run\n``` three\nVERDICT: OK'; post
 check "the fence is longer than any run inside" test "$(grep -cx '```````' "$FAKE/body")" = 2
@@ -92,8 +128,8 @@ check "a long answer is cut to fit" test "$(wc -c <"$FAKE/body")" -lt 65536
 check "and keeps its verdict" test "$(tail -1 "$FAKE/body")" = "VERDICT: CONCERN"
 
 reset; answer "VERDICT: OK"; pull "$other"; post
-check "a moved head posts nothing" test "$status" = 0 -a ! -e "$FAKE/body"
+check "a moved head writes nothing" test "$status" = 0 -a ! -e "$FAKE/writes"
 reset; post
-check "no review posts nothing" test "$status" = 0 -a ! -e "$FAKE/body"
+check "no review writes nothing" test "$status" = 0 -a ! -e "$FAKE/writes"
 
 [ "$failures" = 0 ] || { echo "$failures failed"; exit 1; }

@@ -59,9 +59,9 @@ jobs:
       fail-fast: false
       matrix:
         pr: ${{ fromJSON(needs.find.outputs.prs) }}
-    # A newer head replaces an older run.
+    # A newer head replaces an older run. Runs started by hand are apart, so an automatic one cannot cancel them.
     concurrency:
-      group: pr-review-${{ matrix.pr }}
+      group: pr-review-${{ matrix.pr }}-${{ github.event_name }}
       cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -70,6 +70,7 @@ jobs:
       contents: read
       pull-requests: read
       issues: read
+      statuses: read
     steps:
       - name: Checkout main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -127,7 +128,8 @@ jobs:
           retention-days: 1
           overwrite: true
 
-  # Runs for every pull request even when another one's review failed. With no artifact it posts nothing.
+  # Runs for every pull request even when another one's review failed. With no artifact it posts nothing. No concurrency
+  # group: GitHub drops the older pending run of a group, and its review with it. Two posts for one head do no harm.
   post:
     needs: [find, review]
     if: ${{ !cancelled() && needs.find.outputs.prs != '' && needs.find.outputs.prs != '[]' }}
@@ -138,8 +140,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: review
+    # For github.token, which only reads. Writing is the App's.
     permissions:
       contents: read
+      pull-requests: read
+      issues: read
+      statuses: read
     steps:
       - name: Checkout main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -163,10 +169,13 @@ jobs:
           private-key: ${{ secrets.REVIEW_APP_PRIVATE_KEY }}
           permission-pull-requests: write
           permission-issues: write
+          permission-statuses: write
 
       - name: Post the review
         env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
+          APP_TOKEN: ${{ steps.app.outputs.token }}
+          REVIEWER: ${{ vars.REVIEW_APP_LOGIN }}
           REPO: ${{ github.repository }}
           PR: ${{ matrix.pr }}
           OUT: ${{ runner.temp }}/review

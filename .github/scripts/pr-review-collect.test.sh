@@ -13,16 +13,21 @@ cat >"$tmp/bin/gh" <<'GH'
 #!/usr/bin/env bash
 args="$*"
 case "$args" in
-  *"/compare/"*)
+  *"application/vnd.github.diff"*"/compare/"*)
     sha="${args##*...}"
     if [ -e "$FAKE/error-$sha" ]; then cat "$FAKE/error-$sha" >&2; exit 1; fi
     cat "$FAKE/diff-$sha" 2>/dev/null || exit 1
     ;;
   *"/comments?"*) cat "$FAKE/comments" ;;
-  *"/files?"*) cat "$FAKE/files" ;;
+  *"/compare/base..."*) cat "$FAKE/compare" ;;
+  *"/timeline?"*) cat "$FAKE/timeline" ;;
+  *"/statuses?"*)
+    sha="${args%/statuses\?*}"
+    cat "$FAKE/statuses-${sha##*/}" 2>/dev/null || echo '[]'
+    ;;
   *"search/issues"*) cat "$FAKE/merged" ;;
   *"/pulls/7") cat "$FAKE/pull" ;;
-  *"/issues/"*) cat "$FAKE/issue-${args##*/}" 2>/dev/null || exit 1 ;;
+  *"/issues/"*) cat "$FAKE/issue-${args##*/}" 2>/dev/null || { echo "gh: no (HTTP ${ISSUE_ERROR:-404})" >&2; exit 1; } ;;
   *) echo "unexpected: $args" >&2; exit 9 ;;
 esac
 GH
@@ -40,15 +45,21 @@ pull() { # jq filter over the default pull request
   jq -n --arg h "$head" '{state:"open",draft:false,head:{sha:$h},base:{sha:"base"},user:{login:"owner",type:"User"},
     author_association:"OWNER",labels:[],title:"a title",body:"Closes #5"}' | jq "$1" >"$FAKE/pull"
 }
-review() { # login sha
+comment() { # login sha
   jq -n --arg u "$1" --arg b "Reviewed sha: $2"$'\n\nVERDICT: OK' '[{user:{login:$u},body:$b}]' >"$FAKE/comments"
 }
+record() { # login sha [verdict]
+  jq -n --arg u "$1" --arg d "VERDICT: ${3:-OK}" '[{context:"pr-review",description:$d,creator:{login:$u}}]' >"$FAKE/statuses-$2"
+}
+review() { comment "$1" "$2"; record "$1" "$2"; }
+files() { echo "{\"files\":$1}" >"$FAKE/compare"; }
 reset() {
   export FAKE="$tmp/fake"
   rm -rf "$FAKE" "$tmp/input" "$tmp/out"
   mkdir "$FAKE"
   echo '[]' >"$FAKE/comments"
-  echo '[{"filename":"app/A.kt"}]' >"$FAKE/files"
+  files '[{"filename":"app/A.kt"}]'
+  echo '[]' >"$FAKE/timeline"
   echo '{"total_count":0}' >"$FAKE/merged"
   echo '{"title":"issue five","body":"text"}' >"$FAKE/issue-5"
   pull .
@@ -79,7 +90,7 @@ expect() { # name review|skip|toolarge|fail
     review) check "$1" test "$got" = "review=true post=true " ;;
     skip) check "$1" test "$got" = "review=false post=false " ;;
     toolarge) check "$1" test "$got" = "review=false post=true " ;;
-    fail) check "$1" test "$got" = "exit 1" ;;
+    fail) check "$1" test "$status" != 0 ;;
   esac
 }
 
@@ -99,22 +110,32 @@ reset; pull '.author_association = "MEMBER"'; expect "a member" review
 reset; pull '.author_association = "COLLABORATOR"'; expect "a collaborator" review
 
 reset; review 'app[bot]' "$head"; expect "a head the App reviewed" skip
-reset; review owner "$head"; expect "someone else's review comment does not count" review
+reset; review owner "$head"; expect "someone else's review does not count" review
+reset; comment 'app[bot]' "$head"; expect "an App comment with no record, as if edited, does not count" review
+reset; record 'app[bot]' "$head" BLOCK; expect "a record without its comment counts" skip
+reset; record 'app[bot]' "$old" BLOCK; echo "[{\"event\":\"head_ref_force_pushed\",\"commit_id\":\"$old\"}]" >"$FAKE/timeline"; diff_of "$old" 9 x; expect "an earlier record found by the timeline" skip
+reset; review 'app[bot]' "$old"; echo broken >"$FAKE/timeline"; expect "an unreadable timeline fails the job" fail
 reset; review 'app[bot]' "$old"; diff_of "$old" 9 x; expect "the same change reviewed before a rebase" skip
 reset; review 'app[bot]' "$old"; diff_of "$old" 1 y; expect "a changed diff" review
 reset; review 'app[bot]' "$old"; expect "an earlier diff that cannot be fetched" review
 reset; review 'app[bot]' "$head"; FORCE=true; export FORCE; expect "asked by hand" review; unset FORCE
 
-reset; echo '[{"filename":"app/A.kt"},{"filename":"CLAUDE.md"},{"filename":"docs/x","previous_filename":".github/y"},{"filename":"gradle/verification-metadata.xml"},{"filename":"scripts/pre-push-check.test.sh"}]' >"$FAKE/files"
+reset; files '[{"filename":"app/A.kt"},{"filename":"CLAUDE.md"},{"filename":"docs/x","previous_filename":".github/y"},{"filename":"gradle/verification-metadata.xml"},{"filename":"scripts/pre-push-check.test.sh"}]'
 expect "held paths" review
 check "the held ones, old names too" test "$(tr '\n' ' ' <"$tmp/input/held-paths.txt")" = ".github/y CLAUDE.md gradle/verification-metadata.xml "
-reset; jq -n '[range(3000) | {filename: "a/\(.)"}]' >"$FAKE/files"; run
-check "3000 files count as held" grep -q "3000 or more" "$tmp/input/held-paths.txt"
+reset; jq -n '{files: [range(300) | {filename: "a/\(.)"}]}' >"$FAKE/compare"; run
+check "300 files count as held" grep -q "300 or more" "$tmp/input/held-paths.txt"
+reset; jq -n '{files: [range(299) | {filename: "a/\(.)"}]}' >"$FAKE/compare"; run
+check "299 do not" test ! -s "$tmp/input/held-paths.txt"
+reset; echo '{}' >"$FAKE/compare"; expect "no file list fails the job" fail
 
 reset; pull '.body = "fixes #1, Addresses: #2 closes o/x#9 Closes #x\nresolved #3 fixes #4 closes #1"'
 for n in 1 2 4; do echo '{"title":"t","body":null}' >"$FAKE/issue-$n"; done
 expect "several issues, one missing" review
 check "the first three of this repository, a missing one left out" test "$(cd "$tmp/input" && echo issue*)" = "issue-1.txt issue-2.txt"
+
+reset; rm "$FAKE/issue-5"; export ISSUE_ERROR=410; expect "a deleted issue" review
+reset; rm "$FAKE/issue-5"; export ISSUE_ERROR=502; expect "any other issue error fails the job" fail; unset ISSUE_ERROR
 
 reset; export MAX_DIFF_BYTES=10; expect "a diff over the cap" toolarge; unset MAX_DIFF_BYTES
 check "it is a BLOCK" test "$(tail -1 "$tmp/out/review.md")" = "VERDICT: BLOCK"
