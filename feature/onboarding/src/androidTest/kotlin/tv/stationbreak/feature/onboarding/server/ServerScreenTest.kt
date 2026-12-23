@@ -171,6 +171,16 @@ class ServerScreenTest {
         assertEquals(1, opened)
     }
 
+    @Test
+    fun withPlexOfferedDownFromTheFieldStillLandsOnTestAndRightReachesPlex() {
+        launch(onSignInWithPlex = {})
+
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.onNodeWithTag(ServerTags.TEST).assertIsFocused()
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.onNodeWithTag(ServerTags.SIGN_IN_WITH_PLEX).assertIsFocused()
+    }
+
     // #1605: Test, Sign in with Plex and an error with its action are all showing; the headline is not pushed off.
     private fun headline() = compose.onNode(hasText("Connect to your", substring = true))
 

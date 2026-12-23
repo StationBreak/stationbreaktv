@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.onboarding.server
 
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
@@ -9,8 +10,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -66,6 +69,7 @@ fun ServerDestination(
 
 /** The stateless screen: everything it shows comes from [state], and every action goes back out as a callback. */
 @Suppress("LongMethod", "LongParameterList") // One screen's layout and its callbacks; splitting hides the focus flow.
+@OptIn(ExperimentalComposeUiApi::class) // FocusProperties.enter: the row is entered at Test (#1605).
 @Composable
 internal fun ServerScreen(
     state: ServerUiState,
@@ -118,7 +122,11 @@ internal fun ServerScreen(
             )
             (phase as? ServerPhase.InvalidInput)?.let { FieldError(it.copy) }
             // Side by side, so the Plex button costs no row of its own and a result below still fits (#1605).
-            Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
+            // Down from the field enters the row at Test, not at whichever button is nearer.
+            Row(
+                modifier = Modifier.focusProperties { enter = { focus.test } }.focusGroup(),
+                horizontalArrangement = Arrangement.spacedBy(Gap),
+            ) {
                 ServerButton(
                     label = R.string.server_test,
                     onClick = runTest,
