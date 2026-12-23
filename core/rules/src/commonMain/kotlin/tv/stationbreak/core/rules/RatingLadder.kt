@@ -51,6 +51,16 @@ object RatingLadder {
     /** The tier of a name that is exactly on the ladder. */
     internal fun rankOfName(name: String): Int? = rankByName[name]
 
+    private const val NOT_ON_LADDER = "The rating ceiling is not on the ladder"
+
+    /** The rank of the ceiling [name]; throws [IllegalArgumentException] when it is not a ladder name. */
+    internal fun ceilingRankOf(name: String): Int = requireNotNull(rankOfName(name)) { NOT_ON_LADDER }
+
+    /** Throws [IllegalArgumentException] when [maxRating] is not a ladder name; no ceiling (null) is fine. */
+    fun requireCeiling(maxRating: String?) {
+        require(maxRating == null || maxRating in names) { NOT_ON_LADDER }
+    }
+
     private fun withoutDescriptors(key: String): String? {
         val tier = descriptorLetters.keys.firstOrNull { key.startsWith("$it-") } ?: return null
         val group = key.substring(tier.length + 1)

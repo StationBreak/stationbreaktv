@@ -127,10 +127,7 @@ internal object HouseholdViews {
             channels += view
         }
         claimed += withheld
-        val ceilinged = { c: LineupChannel -> ChannelCeilings.of(c, planned.catalog) == null }
-        val order = compareBy<LineupChannel>(ceilinged).thenBy { it.number }.thenBy { it.id.value }
-        val claiming = lineup.channels.filter { it.source is ChannelSource.Leftovers && it.state != ChannelState.Shelf }
-        for (channel in claiming.sortedWith(order)) {
+        for (channel in claimOrderOf(planned)) {
             if (channel.startsAfter(day)) continue
             val source = channel.source as ChannelSource.Leftovers
             val ceiling = ChannelCeilings.of(channel, planned.catalog)
