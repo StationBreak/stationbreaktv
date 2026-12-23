@@ -4,16 +4,18 @@ package tv.stationbreak.core.ui
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -78,8 +80,9 @@ class CapRowTest {
         assertEquals("the options are one height, none wrapped: $heights", 1, heights.toSet().size)
     }
 
+    /** #1320: "Channels up to" wrapped, leaving "to" alone. In the settings sheet's width it is one whole line. */
     @Test
-    fun theLabelIsOneLineInTheSettingsSheet() { // #1320: "Channels up to" wrapped, leaving "to" alone
+    fun theLabelIsOneWholeLineInTheSettingsSheet() {
         compose.setContent {
             StationBreakTheme {
                 CapRow(
@@ -95,17 +98,11 @@ class CapRowTest {
             }
         }
 
-        val label =
-            compose
-                .onNodeWithText("Channels up to")
-                .fetchSemanticsNode()
-                .size.height
-        val option =
-            compose
-                .onNodeWithText("Kids")
-                .fetchSemanticsNode()
-                .size.height
-        // An option is one line plus its padding, so a label taller than it is on two lines.
-        assertTrue("the label is one line: label $label px, option $option px", label <= option)
+        val label = compose.onNodeWithText("Channels up to").fetchSemanticsNode()
+        val layouts = mutableListOf<TextLayoutResult>()
+        label.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val layout = layouts.single()
+        assertEquals("one line", 1, layout.lineCount)
+        assertFalse("not cut short by an ellipsis", layout.hasVisualOverflow)
     }
 }
