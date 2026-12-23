@@ -10,6 +10,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.stationbreak.core.domain.kids.PinRecovery
 import tv.stationbreak.core.domain.kids.PinResult
+import tv.stationbreak.core.ui.PadKey
+import tv.stationbreak.core.ui.padRows
 
 /** Forgot PIN? on the PIN pad and the reset it opens (#789): where the key is, what OK does, and the reset's keys. */
 class KidsPinResetTest {

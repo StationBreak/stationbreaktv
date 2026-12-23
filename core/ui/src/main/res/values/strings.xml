@@ -89,4 +89,59 @@
     <string name="band_flag">%1$s · %2$s</string>
     <string name="band_range">%1$d-%2$d</string>
     <string name="band_range_open">%1$d+</string>
+    <!-- The household title chip (#991): hide a title, or, with Pro, move it to a band or mark it explicit. It is on the
+         guide's menu sheet and the stream info panel. Bands are named as everywhere: Tots, Kids, Teens, Adults. -->
+    <string name="chip_button_normal">Change this title</string>
+    <string name="chip_button_hidden">Hidden from your lineup</string>
+    <string name="chip_button_hidden_with_series">Hidden with its series</string>
+    <string name="chip_button_moved">Moved to %1$s</string>
+    <string name="chip_button_explicit">Marked explicit (After Hours)</string>
+    <string name="chip_button_action">OK to change</string>
+    <string name="chip_band_tots">Tots</string>
+    <string name="chip_band_kids">Kids</string>
+    <string name="chip_band_teens">Teens</string>
+    <string name="chip_band_adults">Adults</string>
+    <string name="chip_title_fallback">This title</string>
+    <string name="chip_loading">One moment…</string>
+    <string name="chip_nothing">This title can\'t be changed right now.</string>
+    <string name="chip_scope_prompt">Change which?</string>
+    <string name="chip_scope_item">This episode</string>
+    <string name="chip_scope_series">The whole series</string>
+    <string name="chip_row_hide">Hide</string>
+    <string name="chip_row_unhide">Unhide</string>
+    <string name="chip_row_move">Move to band</string>
+    <string name="chip_row_explicit">Mark explicit</string>
+    <string name="chip_row_restore">Put it back</string>
+    <string name="chip_row_pro">Pro</string>
+    <string name="chip_row_chevron">›</string>
+    <string name="chip_bands_prompt">Move to which band?</string>
+    <string name="chip_done_hidden">Hidden. It won\'t be scheduled again.</string>
+    <string name="chip_done_unhidden">Unhidden. It can be scheduled again.</string>
+    <string name="chip_done_moved">Moved to %1$s.</string>
+    <string name="chip_done_explicit">Marked explicit. It goes to After Hours.</string>
+    <string name="chip_done_restored">Put back where it was.</string>
+    <string name="chip_done_note">The change shows from the next schedule build. What is on now stays on.</string>
+    <string name="chip_done_undo">Undo</string>
+    <string name="chip_done_close">Done</string>
+    <string name="chip_notice_refused">That isn\'t allowed for this title. Nothing changed.</string>
+    <string name="chip_notice_unavailable">Couldn\'t save that. Nothing changed.</string>
+    <string name="chip_notice_pro">That needs Pro. Nothing changed.</string>
+    <string name="chip_pin_prompt">Enter your Family Mode PIN</string>
+    <plurals name="chip_pin_wrong">
+        <item quantity="one">Wrong PIN. %1$d try left.</item>
+        <item quantity="other">Wrong PIN. %1$d tries left.</item>
+    </plurals>
+    <plurals name="chip_pin_locked">
+        <item quantity="one">Too many wrong PINs. Try again in %1$d minute.</item>
+        <item quantity="other">Too many wrong PINs. Try again in %1$d minutes.</item>
+    </plurals>
+    <plurals name="chip_pin_locked_seconds">
+        <item quantity="one">Too many wrong PINs. Try again in %1$d second.</item>
+        <item quantity="other">Too many wrong PINs. Try again in %1$d seconds.</item>
+    </plurals>
+    <string name="chip_pin_entered">%1$d of %2$d digits</string>
+    <string name="chip_pin_delete">Delete</string>
+    <string name="chip_hint_type">Type</string>
+    <string name="chip_hint_cancel">Cancel</string>
+    <string name="chip_row_position">%1$d of %2$d</string>
 </resources>

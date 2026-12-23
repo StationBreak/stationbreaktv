@@ -18,6 +18,7 @@ import org.junit.runner.RunWith
 import tv.stationbreak.core.domain.kids.KidsCap
 import tv.stationbreak.core.domain.kids.PinRecovery
 import tv.stationbreak.core.ui.GuideColors
+import tv.stationbreak.core.ui.PadKey
 import tv.stationbreak.core.ui.ProvideGuideColors
 
 /**
