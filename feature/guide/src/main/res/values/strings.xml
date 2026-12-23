@@ -82,6 +82,10 @@
     <string name="guide_settings_levelling">Even out volume</string>
     <string name="guide_levelling_off">Off</string>
     <string name="guide_levelling_on">On</string>
+    <!-- The Settings sheet's default version row (#578): which copy of a title with several plays first. -->
+    <string name="guide_settings_default_version">Default version</string>
+    <string name="guide_default_version_best">Best</string>
+    <string name="guide_default_version_lowest">Lowest</string>
     <!-- The Settings sheet's crash reports row (#96): a switch for sending a report to the app's owner when the app
          crashes. Shown only in a build that has somewhere to send it. -->
     <!-- The Help section's one row (#1105): opens the QR screen for the public user guide. -->
@@ -194,6 +198,7 @@
     <string name="guide_help_sync_now">Looks for new and changed titles. %1$s also does this on its own.</string>
     <string name="guide_help_channel_change">What you see between channels: Stan\'s stand-by card, or static like an old set.</string>
     <string name="guide_help_levelling">Keeps loud and quiet programmes closer in volume. Turn it off for the original sound.</string>
+    <string name="guide_help_default_version">Best plays the biggest picture this TV can play. Lowest plays the smallest, to save data.</string>
     <string name="guide_help_appearance">Dark for a dim room, Light for a bright one.</string>
     <string name="guide_help_screen_fit">Safe keeps text away from the edge on TVs that crop. Edge uses the whole screen.</string>
     <string name="guide_help_remove_pin">Forget the PIN. Family Mode turns off, and your hours stay saved.</string>

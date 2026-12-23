@@ -100,6 +100,7 @@ object GuideTags {
     const val SETTINGS_SCREEN_FIT = "guide:settings:screenFit"
     const val SETTINGS_CHANNEL_CHANGE = "guide:settings:channelChange"
     const val SETTINGS_LEVELLING = "guide:settings:levelling"
+    const val SETTINGS_DEFAULT_VERSION = "guide:settings:defaultVersion"
 
     /** The Kids Mode row (#789) and the Change PIN row of the Settings sheet. */
     const val SETTINGS_KIDS_MODE = "guide:settings:kidsMode"
@@ -181,9 +182,7 @@ object GuideTags {
 
             SettingsRow.ScreenFit -> SETTINGS_SCREEN_FIT
 
-            SettingsRow.ChannelChange -> SETTINGS_CHANNEL_CHANGE
-
-            SettingsRow.VolumeLevelling -> SETTINGS_LEVELLING
+            SettingsRow.ChannelChange, SettingsRow.VolumeLevelling, SettingsRow.DefaultVersion -> playbackRowTag(row)
 
             SettingsRow.KidsMode, SettingsRow.KidsCap, SettingsRow.ChangePin, SettingsRow.RemovePin,
             SettingsRow.TurnOffFamily,
@@ -263,4 +262,12 @@ private fun familyRowTag(row: SettingsRow): String =
         SettingsRow.RemovePin -> GuideTags.SETTINGS_REMOVE_PIN
         SettingsRow.TurnOffFamily -> GuideTags.SETTINGS_TURN_OFF_FAMILY
         else -> GuideTags.SETTINGS_CHANGE_PIN
+    }
+
+// The Playback section's own rows, apart so that settingsRow stays under the complexity limit.
+private fun playbackRowTag(row: SettingsRow): String =
+    when (row) {
+        SettingsRow.ChannelChange -> GuideTags.SETTINGS_CHANNEL_CHANGE
+        SettingsRow.VolumeLevelling -> GuideTags.SETTINGS_LEVELLING
+        else -> GuideTags.SETTINGS_DEFAULT_VERSION
     }

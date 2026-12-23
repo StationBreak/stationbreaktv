@@ -42,6 +42,7 @@ import tv.stationbreak.core.domain.kids.KidsCap
 import tv.stationbreak.core.domain.lineup.GuideOpening
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.ui.ChannelChangeStyle
+import tv.stationbreak.core.ui.DefaultVersion
 import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.LocalScreenFit
 import tv.stationbreak.core.ui.ProvideGuideColors
@@ -54,6 +55,7 @@ import tv.stationbreak.core.ui.mark.LocalMarkCache
 import tv.stationbreak.core.ui.mark.MarkCaches
 import tv.stationbreak.core.ui.rememberChannelChangeStore
 import tv.stationbreak.core.ui.rememberCrashReportConsentStore
+import tv.stationbreak.core.ui.rememberDefaultVersionStore
 import tv.stationbreak.core.ui.rememberScreenFitStore
 import tv.stationbreak.core.ui.rememberVolumeLevellingStore
 import tv.stationbreak.core.ui.remoteKeyToAct
@@ -109,6 +111,9 @@ fun GuideDestination(
     // Volume levelling (#498) is the TV's own choice, read by the player; the guide only sets it.
     val levellings = rememberVolumeLevellingStore()
     val levelling by levellings.enabled.collectAsStateWithLifecycle()
+    // Which version plays by default when a title has several (#578): read by the resolver; the guide only sets it.
+    val versions = rememberDefaultVersionStore()
+    val defaultVersion by versions.version.collectAsStateWithLifecycle()
     // Whether a crash may be reported (#96): the viewer's consent; the guide only sets it, and only when the build
     // has an endpoint to send to.
     val crashConsent = rememberCrashReportConsentStore()
@@ -137,6 +142,8 @@ fun GuideDestination(
                 onLevelling = { enabled, from -> levellings.choose(enabled, from) },
                 channelChange = channelChange,
                 onChannelChange = { style, from -> changes.choose(style, from) },
+                defaultVersion = defaultVersion,
+                onDefaultVersion = { version, from -> versions.choose(version, from) },
                 crashReports = crashReports,
                 crashReportsAvailable = crashConsent.available,
                 onCrashReports = { enabled, from -> crashConsent.choose(enabled, from) },
@@ -148,6 +155,7 @@ fun GuideDestination(
                         fits.fit.value,
                         changes.style.value,
                         levellings.enabled.value,
+                        versions.version.value,
                         crashConsent.enabled.value,
                         crashConsent.available,
                     )
@@ -235,6 +243,8 @@ internal fun GuideRoot(
     onLevelling: (Boolean, String) -> Unit = { _, _ -> },
     channelChange: ChannelChangeStyle = ChannelChangeStyle.Stan,
     onChannelChange: (ChannelChangeStyle, String) -> Unit = { _, _ -> },
+    defaultVersion: DefaultVersion = DefaultVersion.Best,
+    onDefaultVersion: (DefaultVersion, String) -> Unit = { _, _ -> },
     crashReports: Boolean = false,
     crashReportsAvailable: Boolean = false,
     onCrashReports: (Boolean, String) -> Unit = { _, _ -> },
@@ -327,6 +337,7 @@ internal fun GuideRoot(
     val chooseFit = rememberUpdatedState(onFit)
     val chooseLevelling = rememberUpdatedState(onLevelling)
     val chooseChannelChange = rememberUpdatedState(onChannelChange)
+    val chooseDefaultVersion = rememberUpdatedState(onDefaultVersion)
     val chooseCrashReports = rememberUpdatedState(onCrashReports)
     // What the Settings sheet's choice rows show; a key there steps on from the stores' values as they stand
     // ([valuesNow]), or from these where there are no stores (a test's host).
@@ -340,6 +351,7 @@ internal fun GuideRoot(
             LocalScreenFit.current,
             channelChange,
             levelling,
+            defaultVersion,
             crashReports,
             crashReportsAvailable,
             // Fails closed: a lock not yet read counts as on for every guard; only the row's words show it unknown.
@@ -471,6 +483,9 @@ internal fun GuideRoot(
                                 }
                                 step.channelChange?.let { next ->
                                     chooseChannelChange.value(next, step.channelChangeFrom.orEmpty())
+                                }
+                                step.defaultVersion?.let { next ->
+                                    chooseDefaultVersion.value(next, step.defaultVersionFrom.orEmpty())
                                 }
                                 step.crashReports?.let { next ->
                                     chooseCrashReports.value(next, step.crashReportsFrom.orEmpty())

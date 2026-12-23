@@ -10,6 +10,7 @@ import tv.stationbreak.core.domain.hours.HoursSchedule
 import tv.stationbreak.core.domain.kids.KidsCap
 import tv.stationbreak.core.domain.store.ProOffer
 import tv.stationbreak.core.ui.ChannelChangeStyle
+import tv.stationbreak.core.ui.DefaultVersion
 import tv.stationbreak.core.ui.RemoteKey
 import tv.stationbreak.core.ui.ScreenFit
 import tv.stationbreak.core.ui.remoteKeyOf
@@ -45,6 +46,9 @@ internal enum class SettingsRow(
 
     /** Off or On (volume levelling, #498). */
     VolumeLevelling(RowKind.Choice, R.string.guide_settings_levelling),
+
+    /** Best or Lowest: which version plays by default when a title has several (#578). */
+    DefaultVersion(RowKind.Choice, R.string.guide_settings_default_version),
 
     /**
      * Family Mode (#789): on shows PIN entry to turn it off; off asks for a first PIN, or with one set turns it on at
@@ -167,7 +171,10 @@ internal enum class SettingsGroup(
     val rows: List<SettingsRow>,
 ) {
     Picture(R.string.guide_settings_group_picture, listOf(SettingsRow.Appearance, SettingsRow.ScreenFit)),
-    Playback(R.string.guide_settings_group_playback, listOf(SettingsRow.ChannelChange, SettingsRow.VolumeLevelling)),
+    Playback(
+        R.string.guide_settings_group_playback,
+        listOf(SettingsRow.ChannelChange, SettingsRow.VolumeLevelling, SettingsRow.DefaultVersion),
+    ),
     Kids(
         R.string.guide_settings_group_kids,
         listOf(
@@ -194,6 +201,7 @@ internal data class SettingsValues(
     val fit: ScreenFit = ScreenFit.Safe,
     val channelChange: ChannelChangeStyle = ChannelChangeStyle.Stan,
     val levelling: Boolean = true,
+    val defaultVersion: DefaultVersion = DefaultVersion.Best,
     val crashReports: Boolean = false,
     val crashReportsAvailable: Boolean = false,
     /** Kids Mode is on (#789). */
@@ -281,6 +289,8 @@ internal data class SettingsStep(
     val fit: ScreenFit? = null,
     val levelling: Boolean? = null,
     val levellingFrom: String? = null,
+    val defaultVersion: DefaultVersion? = null,
+    val defaultVersionFrom: String? = null,
     val channelChange: ChannelChangeStyle? = null,
     val channelChangeFrom: String? = null,
     val crashReports: Boolean? = null,

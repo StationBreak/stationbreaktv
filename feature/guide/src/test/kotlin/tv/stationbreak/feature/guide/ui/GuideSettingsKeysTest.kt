@@ -9,6 +9,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.stationbreak.core.ui.ChannelChangeStyle
+import tv.stationbreak.core.ui.DefaultVersion
 import tv.stationbreak.core.ui.ScreenFit
 
 /** The Settings sheet's keys: Up and Down move, Left, Right and OK change a choice in place, Back closes. */
@@ -185,6 +186,20 @@ class GuideSettingsKeysTest {
             levelling.press(Key.DirectionLeft),
         )
         assertEquals(SettingsStep(levelling), levelling.press(Key.DirectionRight))
+
+        // Default version starts at Best: Right chooses Lowest, Left chooses Best again, and the ends stay put.
+        val version = on(SettingsRow.DefaultVersion)
+        assertEquals(
+            SettingsStep(version, defaultVersion = DefaultVersion.Lowest, defaultVersionFrom = "settingsRight"),
+            version.press(Key.DirectionRight),
+        )
+        assertEquals(SettingsStep(version), version.press(Key.DirectionLeft))
+        val lowest = defaults.copy(defaultVersion = DefaultVersion.Lowest)
+        assertEquals(
+            SettingsStep(version, defaultVersion = DefaultVersion.Best, defaultVersionFrom = "settingsLeft"),
+            version.press(Key.DirectionLeft, lowest),
+        )
+        assertEquals(SettingsStep(version), version.press(Key.DirectionRight, lowest))
     }
 
     @Test
@@ -206,6 +221,15 @@ class GuideSettingsKeysTest {
         assertEquals(
             SettingsStep(levelling, levelling = false, levellingFrom = "settingsOk"),
             levelling.press(Key.NumPadEnter),
+        )
+        val version = on(SettingsRow.DefaultVersion)
+        assertEquals(
+            SettingsStep(version, defaultVersion = DefaultVersion.Lowest, defaultVersionFrom = "settingsOk"),
+            version.press(Key.DirectionCenter),
+        )
+        assertEquals(
+            SettingsStep(version, defaultVersion = DefaultVersion.Best, defaultVersionFrom = "settingsOk"),
+            version.press(Key.DirectionCenter, defaults.copy(defaultVersion = DefaultVersion.Lowest)),
         )
         for (row in SettingsRow.entries.filter { it.kind == RowKind.Choice }) {
             assertNotNull("OK on $row closed the sheet", on(row).press(Key.DirectionCenter).panel)

@@ -420,3 +420,22 @@ interrupted. On the Insignia (192 MiB heap) one long multi-track MP4 ran out of 
 - **Revisit** when Media3 can skip unselected tracks' sample tables, or if device runs show the budget refusing files
   that played well.
 
+
+## Update 2026-12-23: a default for an item's versions (#578)
+
+The viewer can choose which version plays by default when an item has several: **Best** (the default, the 2026-10-30
+order above, unchanged) or **Lowest**. It sits beside the track defaults of Q-PLY-1 and decision 6, in Settings under
+Playback as "Default version", and is free like them.
+
+- **It ranks only what plays.** The filters of the 2026-10-30 update run first: direct-play versions whose picture fits
+  the decoder. `PreferHighest` takes the biggest of those, as before; `PreferLowest` takes the smallest of a known size.
+  A version the device cannot direct-play or decode is never chosen over one it can, whichever the preference.
+- **Ties and unknown sizes.** A tie goes to Jellyfin's order for both. A version with no known size does not rank for
+  Lowest (an unknown size is not "the lowest"); when no size is known, both take the first.
+- **Where it stops.** With no direct-play version that fits, the order is as before for both (a direct-play version
+  that does not fit, else the first): the preference does not choose among routes or transcodes. A version the viewer
+  names while watching (#630) or that a fallback keeps (`prefer`) is not ranked.
+- **Where it lives.** `VersionPreference` (`core:playback`) is read by `PlaybackResolver` at each resolve, so a change
+  applies to the next tune, not mid-play. `DefaultVersionStore` (`core:ui`, a Jetpack DataStore file `default-version`,
+  per TV like the screen fit and volume levelling) keeps the choice; `PlaybackModule` in `app` maps one to the other
+  because `core:playback` may not depend on `core:ui`. A missing or unknown stored value reads as Best.

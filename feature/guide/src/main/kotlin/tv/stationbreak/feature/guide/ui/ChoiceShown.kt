@@ -4,6 +4,7 @@ package tv.stationbreak.feature.guide.ui
 import androidx.annotation.StringRes
 import tv.stationbreak.core.domain.kids.KidsCap
 import tv.stationbreak.core.ui.ChannelChangeStyle
+import tv.stationbreak.core.ui.DefaultVersion
 import tv.stationbreak.core.ui.ScreenFit
 import tv.stationbreak.feature.guide.R
 
@@ -22,6 +23,7 @@ internal val THEMES = GuideTheme.entries
 internal val FITS = ScreenFit.entries
 internal val CHANGES = ChannelChangeStyle.entries
 internal val LEVELLINGS = listOf(false, true)
+internal val VERSIONS = DefaultVersion.entries
 internal val CRASH_REPORTS = listOf(false, true)
 
 /** What [row] shows on its right for [values], or null for a row that is not a choice. */
@@ -34,6 +36,7 @@ internal fun choiceShown(
         SettingsRow.ScreenFit -> shown(FITS, values.fit, ::fitWords)
         SettingsRow.ChannelChange -> shown(CHANGES, values.channelChange, ::channelChangeWords)
         SettingsRow.VolumeLevelling -> shown(LEVELLINGS, values.levelling, ::levellingWords)
+        SettingsRow.DefaultVersion -> shown(VERSIONS, values.defaultVersion, ::defaultVersionWords)
         SettingsRow.CrashReports -> shown(CRASH_REPORTS, values.crashReports, ::crashReportsWords)
         SettingsRow.KidsMode -> if (values.kidsKnown) shown(CRASH_REPORTS, values.kidsOn, ::kidsModeWords) else null
         SettingsRow.KidsCap, SettingsRow.ChangePin, SettingsRow.Hours, SettingsRow.Pro -> null
@@ -71,6 +74,13 @@ private fun channelChangeWords(style: ChannelChangeStyle): Int =
 
 @StringRes
 private fun levellingWords(on: Boolean): Int = if (on) R.string.guide_levelling_on else R.string.guide_levelling_off
+
+@StringRes
+private fun defaultVersionWords(version: DefaultVersion): Int =
+    when (version) {
+        DefaultVersion.Best -> R.string.guide_default_version_best
+        DefaultVersion.Lowest -> R.string.guide_default_version_lowest
+    }
 
 @StringRes
 private fun crashReportsWords(on: Boolean): Int =
