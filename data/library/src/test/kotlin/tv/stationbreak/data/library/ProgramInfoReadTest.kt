@@ -74,7 +74,15 @@ class ProgramInfoReadTest {
             assertEquals(
                 mapOf(
                     canon(0x1001) to
-                        ProgramInfo(canon(0x1001), ScheduleItemKind.Episode, "Episode One", "Test Series B", 2, 5),
+                        ProgramInfo(
+                            canon(0x1001),
+                            ScheduleItemKind.Episode,
+                            "Episode One",
+                            "Test Series B",
+                            2,
+                            5,
+                            seriesId = canon(0x5001),
+                        ),
                     canon(0x1002) to
                         ProgramInfo(canon(0x1002), ScheduleItemKind.Movie, "Test Movie A", null, null, null, 2002),
                 ),

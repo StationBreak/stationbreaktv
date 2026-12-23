@@ -8,6 +8,8 @@ import tv.stationbreak.core.model.schedule.ScheduleItemKind
  * The names of one scheduled item, for a banner that says what is on (spec 14). [title] is the item's own name;
  * [seriesName], [seasonNumber] and [episodeNumber] are set for an episode whose series is known, and null otherwise.
  * [year] is the item's production year as the server gave it (the one the info overlay shows); null when it has none.
+ * [seriesId] is an episode's series, which the household title chip (#991) acts on as a whole; null for a movie and for
+ * an episode whose series is not known.
  */
 data class ProgramInfo(
     val id: CanonicalId,
@@ -17,4 +19,5 @@ data class ProgramInfo(
     val seasonNumber: Int?,
     val episodeNumber: Int?,
     val year: Int? = null,
+    val seriesId: CanonicalId? = null,
 )
