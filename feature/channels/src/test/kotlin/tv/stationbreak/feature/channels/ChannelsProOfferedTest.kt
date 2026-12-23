@@ -189,7 +189,9 @@ class ChannelsProOfferedTest {
         channelsTest(lineup) { rig ->
             rig.freeAndOffered()
             rig.open(this)
+            // Forget is the last stop, after Reset.
             repeat(10) { rig.vm.move(up = false) }
+            rig.vm.move(up = true)
             rig.vm.select()
             assertEquals(ChannelsPanel.NeedsPro(ProNeed.Reset), rig.ui.panel)
             rig.pick(Choice.Cancel)
@@ -201,7 +203,9 @@ class ChannelsProOfferedTest {
         channelsTest(lineup) { rig ->
             rig.freeAndOffered()
             rig.open(this)
+            // Forget is the last stop, after Reset.
             repeat(10) { rig.vm.move(up = false) }
+            rig.vm.move(up = true)
             assertEquals(ChannelsFocus.Reset, rig.ui.focus)
 
             rig.vm.select()

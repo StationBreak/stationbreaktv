@@ -53,28 +53,7 @@ internal fun ChannelsPanelView(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        val text =
-            when (panel) {
-                is ChannelsPanel.Actions, is ChannelsPanel.Number -> {
-                    name
-                }
-
-                is ChannelsPanel.ConfirmOptIn -> {
-                    stringResource(R.string.channels_confirm_opt_in, name)
-                }
-
-                is ChannelsPanel.Swap -> {
-                    stringResource(R.string.channels_number_taken, panel.number, panel.holderName)
-                }
-
-                is ChannelsPanel.NeedsPro -> {
-                    proNeedText(panel.need)
-                }
-
-                null -> {
-                    stringResource(R.string.channels_reset_confirm)
-                }
-            }
+        val text = panelText(panel, name)
         val title = @Composable {
             Text(text, Modifier.testTag(ChannelsTags.PANEL_TEXT), style = MaterialTheme.typography.titleMedium)
         }
@@ -104,6 +83,38 @@ internal fun ChannelsPanelView(
         }
     }
 }
+
+/** The question or the channel's name at the head of the open panel; the reset question when none is open. */
+@Composable
+private fun panelText(
+    panel: ChannelsPanel?,
+    name: String,
+): String =
+    when (panel) {
+        is ChannelsPanel.Actions, is ChannelsPanel.Number -> {
+            name
+        }
+
+        is ChannelsPanel.ConfirmOptIn -> {
+            stringResource(R.string.channels_confirm_opt_in, name)
+        }
+
+        is ChannelsPanel.Swap -> {
+            stringResource(R.string.channels_number_taken, panel.number, panel.holderName)
+        }
+
+        is ChannelsPanel.NeedsPro -> {
+            proNeedText(panel.need)
+        }
+
+        is ChannelsPanel.ConfirmForget -> {
+            stringResource(R.string.channels_forget_confirm)
+        }
+
+        null -> {
+            stringResource(R.string.channels_reset_confirm)
+        }
+    }
 
 /** The open panel's choices: a column that scrolls inside the held-to-screen panel (see [panelMaxHeight]). */
 @Composable
@@ -213,6 +224,7 @@ internal fun labelOf(
                 when (panel) {
                     is ChannelsPanel.ConfirmOptIn -> R.string.channels_action_switch_on
                     is ChannelsPanel.Swap -> R.string.channels_action_swap
+                    is ChannelsPanel.ConfirmForget -> R.string.channels_forget_action
                     else -> R.string.channels_reset_action
                 }
             }

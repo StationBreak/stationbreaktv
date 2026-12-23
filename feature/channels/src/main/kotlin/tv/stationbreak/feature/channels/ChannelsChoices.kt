@@ -6,7 +6,7 @@ import tv.stationbreak.core.domain.lineup.ChannelNumbers
 import tv.stationbreak.core.domain.lineup.LineupAccess
 import tv.stationbreak.core.model.ChannelId
 
-/** One thing the viewer can pick in a panel. [Confirm] is the panel's own yes: Switch on, Swap or Reset. */
+/** One thing the viewer can pick in a panel. [Confirm] is the panel's own yes: Switch on, Swap, Reset or Forget. */
 internal enum class Choice {
     Watch,
     SwitchOn,
@@ -141,7 +141,12 @@ internal fun choicesOf(ui: ChannelsUi): List<Choice> {
 internal fun startChoice(
     panel: ChannelsPanel?,
     confirmingReset: Boolean,
-): Int = if (panel is ChannelsPanel.ConfirmOptIn || (panel == null && confirmingReset)) 1 else 0
+): Int =
+    when {
+        panel is ChannelsPanel.ConfirmOptIn || panel is ChannelsPanel.ConfirmForget -> 1
+        panel == null && confirmingReset -> 1
+        else -> 0
+    }
 
 private const val BASE = 10
 

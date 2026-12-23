@@ -150,7 +150,9 @@ class ChannelsFreeTierTest {
         channelsTest(lineup) { rig ->
             rig.free()
             rig.open(this)
+            // Forget is the last stop, after Reset.
             repeat(10) { rig.vm.move(up = false) }
+            rig.vm.move(up = true)
             assertEquals(ChannelsFocus.Reset, rig.ui.focus)
 
             rig.vm.select()
@@ -165,7 +167,9 @@ class ChannelsFreeTierTest {
     fun theFocusStaysOnResetWhenTheEntitlementEnds() =
         channelsTest(lineup) { rig ->
             rig.open(this)
+            // Forget is the last stop, after Reset.
             repeat(10) { rig.vm.move(up = false) }
+            rig.vm.move(up = true)
             assertEquals(ChannelsFocus.Reset, rig.ui.focus)
 
             rig.free()
@@ -175,10 +179,12 @@ class ChannelsFreeTierTest {
         }
 
     @Test
-    fun resetIsTheLastStopWhenPro() =
+    fun resetIsTheStopBeforeForgetWhenPro() =
         channelsTest(lineup) { rig ->
             rig.open(this)
+            // Forget is the last stop, after Reset.
             repeat(10) { rig.vm.move(up = false) }
+            rig.vm.move(up = true)
 
             assertEquals(ChannelsFocus.Reset, rig.ui.focus)
         }

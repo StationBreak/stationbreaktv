@@ -121,3 +121,18 @@ internal fun resetDone(
         ResetResult.LibrariesUnavailable -> done.copy(message = ChannelsMessage.LibrariesUnavailable)
     }
 }
+
+/**
+ * What a finished forget does to the model: the landing of a reset that chose nothing yet
+ * ([ResetResult.NotChosenYet]: the next library update plans the channels, nothing is tuned meanwhile), with its own
+ * notice; a forget that could not remove everything says so and does not claim success.
+ */
+internal fun forgetDone(
+    m: ChannelsModel,
+    forgotten: Boolean,
+): ChannelsModel =
+    if (forgotten) {
+        m.copy(pending = false, reset = ResetResult.NotChosenYet, message = ChannelsMessage.Forgotten)
+    } else {
+        m.copy(pending = false, message = ChannelsMessage.ForgetFailed)
+    }

@@ -90,6 +90,14 @@ internal sealed interface ChannelsPanel {
         val need: ProNeed,
         override val id: ChannelId? = null,
     ) : ChannelsPanel
+
+    /**
+     * "Forget this account's channels" asks first: everything the TV holds of the account's channels would be lost, so
+     * the question starts on Cancel. It is about no channel.
+     */
+    data object ConfirmForget : ChannelsPanel {
+        override val id: ChannelId? = null
+    }
 }
 
 /** A line the screen shows after something did not happen. */
@@ -110,6 +118,12 @@ internal enum class ChannelsMessage {
     SaveFailed,
     Failed,
     LibrariesUnavailable,
+
+    /** The account's channels were forgotten: the next library update chooses new ones. */
+    Forgotten,
+
+    /** The account's channels could not all be removed; some may be gone. */
+    ForgetFailed,
 
     /** A free viewer asked for a number a built-in channel holds: it is not swapped, so the number is just taken. */
     NumberTaken,
@@ -147,6 +161,9 @@ internal sealed interface ChannelsFocus {
     data object New : ChannelsFocus
 
     data object Reset : ChannelsFocus
+
+    /** "Forget this account's channels", the last line, after Reset. */
+    data object Forget : ChannelsFocus
 }
 
 /** A panel, the reset question or the properties sheet is open over the list: the keys are theirs. */

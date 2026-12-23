@@ -93,6 +93,10 @@ internal fun ChannelList(
                 Line.Reset -> {
                     ResetLine(focused = i == focused)
                 }
+
+                Line.Forget -> {
+                    ForgetLine(focused = i == focused)
+                }
             }
         }
     }
@@ -104,6 +108,7 @@ private fun Line.isFocus(focus: ChannelsFocus?): Boolean =
         Line.New -> focus == ChannelsFocus.New
         is Line.Channel -> focus == ChannelsFocus.Row(row.id)
         Line.Reset -> focus == ChannelsFocus.Reset
+        Line.Forget -> focus == ChannelsFocus.Forget
         is Line.Heading, is Line.Band -> false
     }
 
@@ -115,6 +120,7 @@ private fun Line.key(): String =
         is Line.Band -> "band:$group:$band"
         is Line.Channel -> "row:${row.id.value}"
         Line.Reset -> "reset"
+        Line.Forget -> "forget"
     }
 
 @Composable

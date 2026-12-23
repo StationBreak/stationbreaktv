@@ -84,7 +84,7 @@ internal fun householdSpoken(changesAtMs: Long?): String =
         householdHint(changesAtMs),
     )
 
-/** The two lines that are not switches: New channel above the first group and Reset after the last. */
+/** The lines that are not switches: New channel above the first group, Reset and Forget after the last. */
 @Composable
 internal fun NewLine(focused: Boolean) {
     Text(
@@ -112,3 +112,38 @@ internal fun ResetLine(focused: Boolean) {
         style = MaterialTheme.typography.bodyLarge,
     )
 }
+
+/** "Forget this account's channels": the last line, with a hint that says what it removes. */
+@Composable
+internal fun ForgetLine(focused: Boolean) {
+    val spoken = forgetSpoken()
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .panelFocus(focused)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .testTag(ChannelsTags.FORGET)
+            .clearAndSetSemantics {
+                // One announcement: the label and the hint.
+                contentDescription = spoken
+                selected = focused
+                role = Role.Button
+            },
+    ) {
+        Text(stringResource(R.string.channels_forget), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            stringResource(R.string.channels_forget_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = ChannelsPalette.secondary,
+        )
+    }
+}
+
+/** What a screen reader says for the Forget line: the label and the hint. */
+@Composable
+internal fun forgetSpoken(): String =
+    stringResource(
+        R.string.spoken_pair,
+        stringResource(R.string.channels_forget),
+        stringResource(R.string.channels_forget_hint),
+    )

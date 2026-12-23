@@ -33,6 +33,8 @@ internal sealed interface Announced {
 
     data object Reset : Announced
 
+    data object Forget : Announced
+
     data class Channel(
         val row: ChannelRow,
     ) : Announced
@@ -53,7 +55,7 @@ internal sealed interface Announced {
 }
 
 /** The question an open panel asks, so it is heard with its first choice. */
-internal enum class Asking { OptIn, Swap, Reset, Pro }
+internal enum class Asking { OptIn, Swap, Reset, Forget, Pro }
 
 /** What the focus of [ui] is on: the open panel's choice when one is open, else the list's focused line. */
 internal fun announcedOf(ui: ChannelsUi): Announced =
@@ -87,6 +89,7 @@ private fun askingOf(ui: ChannelsUi): Asking? =
         ui.panel is ChannelsPanel.ConfirmOptIn -> Asking.OptIn
         ui.panel is ChannelsPanel.Swap -> Asking.Swap
         ui.panel is ChannelsPanel.NeedsPro -> Asking.Pro
+        ui.panel is ChannelsPanel.ConfirmForget -> Asking.Forget
         ui.panel == null && ui.confirmingReset -> Asking.Reset
         else -> null
     }
@@ -96,6 +99,7 @@ private fun announcedInList(ui: ChannelsUi): Announced =
         ChannelsFocus.Household -> Announced.Household(ui.useMyCollections)
         ChannelsFocus.New -> Announced.New
         ChannelsFocus.Reset -> Announced.Reset
+        ChannelsFocus.Forget -> Announced.Forget
         is ChannelsFocus.Row -> ui.rows.firstOrNull { it.id == focus.id }?.let(Announced::Channel) ?: Announced.Nothing
         null -> Announced.Nothing
     }
@@ -129,6 +133,10 @@ internal fun speechOf(
 
         Announced.Reset -> {
             Speech(stringResource(R.string.channels_reset), null)
+        }
+
+        Announced.Forget -> {
+            Speech(forgetSpoken(), null)
         }
 
         is Announced.Channel -> {
@@ -167,6 +175,10 @@ private fun question(
 
         pick.asking == Asking.Reset -> {
             stringResource(R.string.channels_reset_confirm)
+        }
+
+        pick.asking == Asking.Forget -> {
+            stringResource(R.string.channels_forget_confirm)
         }
 
         pick.asking == Asking.Pro && panel is ChannelsPanel.NeedsPro -> {

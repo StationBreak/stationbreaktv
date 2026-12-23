@@ -8,8 +8,8 @@ import tv.stationbreak.feature.channels.ChannelRow
 
 /**
  * One line of the list: the "Use my collections" switch, the New channel row, a group's heading, the flag of a number
- * band within a group, a channel, or the Reset row after the last group. The heading and the band flag are not
- * focusable.
+ * band within a group, a channel, or the Reset row and then the Forget row after the last group. The heading and the
+ * band flag are not focusable.
  */
 internal sealed interface Line {
     data object Household : Line
@@ -31,6 +31,8 @@ internal sealed interface Line {
     ) : Line
 
     data object Reset : Line
+
+    data object Forget : Line
 }
 
 /**
@@ -55,6 +57,7 @@ internal fun linesOf(rows: List<ChannelRow>): List<Line> =
             }
         }
         add(Line.Reset)
+        add(Line.Forget)
     }
 
 /**

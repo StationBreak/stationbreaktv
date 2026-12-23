@@ -226,6 +226,7 @@ private class Lineup(
     val changes = CopyOnWriteArrayList<ChannelChange>()
 
     val resets = AtomicInteger()
+    val forgets = AtomicInteger()
 
     @Volatile
     var resetGate: CompletableDeferred<Unit>? = null
@@ -290,6 +291,12 @@ private class Lineup(
         resets.incrementAndGet()
         resetGate?.await()
         return ResetResult.Chosen
+    }
+
+    override suspend fun forget(account: LibraryAccount): Boolean {
+        forgets.incrementAndGet()
+        list.value = emptyList()
+        return true
     }
 }
 
@@ -616,6 +623,82 @@ class ChannelsScreenTest {
         choosing.assertTextContains("Choosing channels", substring = true)
         lineup.resetGate?.complete(Unit)
         until { !exists(ChannelsTags.CHOOSING) }
+    }
+
+    private fun toForget() {
+        repeat(lineup().size + 1) { press(Pad.Down) }
+        compose.onNodeWithTag(ChannelsTags.FORGET).assertIsSelected()
+    }
+
+    @Test
+    fun forgetIsTheLastLine_spokenWithItsHint() {
+        show(ALPHA)
+        toForget()
+        compose
+            .onNodeWithTag(ChannelsTags.SCREEN)
+            .assertContentDescriptionContains("Forget this account's channels", substring = true)
+        compose
+            .onNodeWithTag(ChannelsTags.SCREEN)
+            .assertContentDescriptionContains("including the ones you made", substring = true)
+        press(Pad.Down)
+        compose.onNodeWithTag(ChannelsTags.FORGET).assertIsSelected()
+    }
+
+    @Test
+    fun forgetAsksOnCancel_andAStraySelectForgetsNothing() {
+        show(ALPHA)
+        toForget()
+        press(Pad.Select)
+        until { exists(ChannelsTags.PANEL) }
+        compose
+            .onNodeWithTag(ChannelsTags.PANEL_TEXT, useUnmergedTree = true)
+            .assertTextContains("Forget this account's channels? All of them will be removed", substring = true)
+        compose
+            .onNodeWithTag(ChannelsTags.PANEL_TEXT, useUnmergedTree = true)
+            .assertTextContains("including channels you made", substring = true)
+        // The question starts on Cancel, not on the destructive button.
+        compose.onNodeWithTag(ChannelsTags.ACTION_CANCEL).assertIsSelected()
+        press(Pad.Select)
+        until { !exists(ChannelsTags.PANEL) }
+        assertEquals(0, lineup.forgets.get())
+    }
+
+    @Test
+    fun aDoubleSelectOnForgetDoesNotForget() {
+        show(ALPHA)
+        toForget()
+        pressTogether(Pad.Select, Pad.Select)
+        until { !exists(ChannelsTags.PANEL) }
+        assertEquals(0, lineup.forgets.get())
+    }
+
+    @Test
+    fun backCancelsTheForgetQuestion() {
+        show(ALPHA)
+        toForget()
+        press(Pad.Select)
+        until { exists(ChannelsTags.PANEL) }
+        press(Pad.Back)
+        until { !exists(ChannelsTags.PANEL) }
+        assertEquals("Back only closed the question", 0, closed)
+        assertEquals(0, lineup.forgets.get())
+    }
+
+    @Test
+    fun forgetIsDoneOnlyAfterTheDestructiveButtonIsChosen() {
+        show(ALPHA)
+        toForget()
+        press(Pad.Select)
+        until { exists(ChannelsTags.PANEL) }
+        press(Pad.Up)
+        compose.onNodeWithTag(ChannelsTags.ACTION_CONFIRM).assertIsSelected()
+        compose.onNodeWithTag(ChannelsTags.ACTION_CONFIRM).assertTextEquals("Forget channels")
+        press(Pad.Select)
+        until { exists(ChannelsTags.MESSAGE) }
+        compose
+            .onNodeWithTag(ChannelsTags.MESSAGE, useUnmergedTree = true)
+            .assertTextContains("This account's channels were forgotten.", substring = true)
+        assertEquals(1, lineup.forgets.get())
     }
 
     @Test

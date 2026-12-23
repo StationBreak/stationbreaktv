@@ -92,4 +92,12 @@ class ChannelsListLinesTest {
         assertEquals(1, linesAboveOf(lines, lines.indexOfLast { it is Line.Channel }))
         assertEquals(0, linesAboveOf(lines, 0))
     }
+
+    @Test
+    fun forgetIsTheLastLine_afterReset() {
+        val lines = linesOf(listOf(row(1)))
+
+        assertEquals(listOf(Line.Reset, Line.Forget), lines.takeLast(2))
+        assertEquals(listOf(Line.Household, Line.New), linesOf(emptyList()).take(2))
+    }
 }

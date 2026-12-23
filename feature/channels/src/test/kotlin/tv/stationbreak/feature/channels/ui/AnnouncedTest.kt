@@ -52,6 +52,21 @@ class AnnouncedTest {
     }
 
     @Test
+    fun forgetIsAnnouncedPlainly() {
+        assertEquals(Announced.Forget, announcedOf(base.copy(focus = ChannelsFocus.Forget)))
+    }
+
+    @Test
+    fun theForgetQuestionIsHeardWithItsFirstChoice_whichIsCancel() {
+        val ui = base.copy(panel = ChannelsPanel.ConfirmForget, choice = 1)
+        val said = announcedOf(ui) as Announced.Pick
+
+        assertEquals(Choice.Cancel, said.choice)
+        assertEquals(Asking.Forget, said.asking)
+        assertEquals(Asking.Forget, (announcedOf(ui.copy(choice = 0)) as Announced.Pick).asking)
+    }
+
+    @Test
     fun noFocusSaysNothing() {
         assertEquals(Announced.Nothing, announcedOf(base.copy(focus = null)))
     }
