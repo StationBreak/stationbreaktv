@@ -452,6 +452,7 @@ class GuideMenuUiTest {
         sheet().assertExists()
         awaitOnChannels()
         // The row names the channel the focus was on (the guide opens on channel 5) and is first; Channels has focus.
+        // The focus is on a programme, so the "Change <title>" row (#991) sits between About and Channels.
         val about = compose.onNodeWithTag(GuideTags.ABOUT_BUTTON)
         about.assertExists()
         about.assertIsNotSelected()
@@ -462,10 +463,18 @@ class GuideMenuUiTest {
                 .joinToString("") { it.text }
                 .startsWith("About "),
         )
-        assertTrue(about.getBoundsInRoot().top < channels().getBoundsInRoot().top)
+        val title = compose.onNodeWithTag(GuideTags.TITLE_BUTTON)
+        title.assertExists()
+        assertTrue(about.getBoundsInRoot().top < title.getBoundsInRoot().top)
+        assertTrue(title.getBoundsInRoot().top < channels().getBoundsInRoot().top)
+        // Up steps to the Title row, and Up again to About.
+        press(Key.DirectionUp)
+        compose.waitUntil(TIMEOUT_MS) { runCatching { title.assertIsSelected() }.isSuccess }
+        about.assertIsNotSelected()
+        channels().assertIsNotSelected()
         press(Key.DirectionUp)
         compose.waitUntil(TIMEOUT_MS) { runCatching { about.assertIsSelected() }.isSuccess }
-        channels().assertIsNotSelected()
+        title.assertIsNotSelected()
     }
 
     @Test
