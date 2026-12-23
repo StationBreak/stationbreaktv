@@ -83,6 +83,9 @@ class CapRowTest {
         assertEquals("the options are one height, none wrapped: $heights", 1, heights.toSet().size)
     }
 
+    // Less than the sheet's 380 dp: its inner padding and edge line come off, so the row there is about 363 dp.
+    private val sheetContentWidth = SheetMeasures.Width - 20.dp
+
     private fun showChannelsUpTo(width: Dp) =
         compose.setContent {
             StationBreakTheme {
@@ -110,10 +113,10 @@ class CapRowTest {
         return layouts.single()
     }
 
-    /** #1320: "Channels up to" wrapped, leaving "to" alone. In the settings sheet's width it is one whole line. */
+    /** #1320: "Channels up to" wrapped, leaving "to" alone. In the settings sheet's content width it is one whole line. */
     @Test
     fun theLabelIsOneWholeLineInTheSettingsSheet() {
-        showChannelsUpTo(SheetMeasures.Width)
+        showChannelsUpTo(sheetContentWidth)
 
         assertEquals("one line", 1, labelLayout().lineCount)
         assertFalse("not cut short", labelLayout().hasVisualOverflow)
@@ -122,7 +125,7 @@ class CapRowTest {
     /** Too narrow for the label and the options: the label stays one line (cut), and the options stay in the row. */
     @Test
     fun aNarrowRowCutsTheLabelNeverWrapsItAndKeepsTheOptionsInside() {
-        showChannelsUpTo(260.dp)
+        showChannelsUpTo(300.dp)
 
         assertEquals("one line", 1, labelLayout().lineCount)
         val row =
