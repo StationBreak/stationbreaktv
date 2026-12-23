@@ -34,7 +34,7 @@ class LeftoversWalk(
         val step: LeftoversStep,
     ) {
         init {
-            require(step.maxRating == null || step.maxRating in RatingLadder.names) { NOT_ON_LADDER }
+            RatingLadder.requireCeiling(step.maxRating)
         }
 
         val catchAll = CatchAll.of(step.policy, step.maxRating)
@@ -45,10 +45,7 @@ class LeftoversWalk(
             series: RuleSeries?,
             kidEvidence: Boolean,
             teenEvidence: Boolean,
-        ): Boolean {
-            val strict = catchAll?.takeIf { it.strict }
-            return tally.keeps(entry, series) && (strict == null || strict.accepts(kidEvidence, teenEvidence))
-        }
+        ): Boolean = tally.keeps(entry, series) && catchAll?.admits(kidEvidence, teenEvidence) != false
     }
 
     private val probes = steps.map { Probe(it) }
@@ -66,8 +63,6 @@ class LeftoversWalk(
     }
 
     companion object {
-        private const val NOT_ON_LADDER = "The rating ceiling is not on the ladder"
-
         /** No leftovers channel at all: nothing airs once unclaimed, so the evidence catch-up releases nothing. */
         val NONE = LeftoversWalk(emptyList(), emptySet())
     }

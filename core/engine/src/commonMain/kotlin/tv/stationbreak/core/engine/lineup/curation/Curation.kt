@@ -2,7 +2,6 @@
 package tv.stationbreak.core.engine.lineup.curation
 
 import tv.stationbreak.core.engine.lineup.Band
-import tv.stationbreak.core.engine.lineup.CatchAll
 import tv.stationbreak.core.engine.lineup.CurationTables
 import tv.stationbreak.core.engine.lineup.LeftoversWalk
 import tv.stationbreak.core.engine.lineup.Recipe
@@ -202,10 +201,6 @@ private class CurationHoming(
     }
 }
 
-// A guest's packed sort key keeps its index in the low bits: far more than any channel's candidates.
-private const val GUEST_BITS = 24
-private const val GUEST_MASK = (1L shl GUEST_BITS) - 1
-
 // An anchor homes a title only where its channel holds at least 1 / ANCHOR_SHARE_DEN of the title's airable hours.
 private const val ANCHOR_SHARE_DEN = 4
 
@@ -230,43 +225,28 @@ private fun sortedChannels(channels: List<CurationChannel>): List<CurationChanne
 }
 
 /** One run of the curation over a fixed channel list: everything is worked out once, in plain loops. */
-@Suppress("TooManyFunctions") // The steps of one run, each small, over the same marks.
 private class CurationRun(
     private val built: LaneBuilder,
     private val afterPick: Boolean,
-    private val leftovers: LeftoversWalk? = null,
+    leftovers: LeftoversWalk? = null,
     private val lanes: Array<Lane> = built.lanes,
 ) {
     private val titles = built.titles
 
-    // The run's marks, parallel to each lane's candidates.
-    private val home = Array(lanes.size) { BooleanArray(lanes[it].cand.size) }
-    private val guest = Array(lanes.size) { BooleanArray(lanes[it].cand.size) }
+    private val marks = Marks(lanes)
+    private val home = marks.home
 
-    // Candidate channels by title: entries titleStart[t] until titleStart[t + 1] give (lane, candidate position), in
-    // lane order, which is channel order.
-    private val titleStart = IntArray(titles.size + 1)
-    private val entryLane: IntArray
-    private val entryPos: IntArray
-    private val entryScore: LongArray
+    // Candidate channels by title, in lane order, which is channel order.
+    private val entries = EntryIndex(lanes, titles.size)
+    private val titleStart = entries.start
+    private val entryLane = entries.lane
+    private val entryPos = entries.pos
+    private val entryScore = entries.score
     private val homeLane = IntArray(titles.size)
+    private val guests = GuestPlacer(lanes, titles, entries, marks, homeLane)
+    private val catchUp = leftovers?.let { CatchUp(built, lanes, entries, marks, it) }
 
     init {
-        for (lane in lanes) for (t in lane.cand) titleStart[t + 1]++
-        for (t in titles.indices) titleStart[t + 1] += titleStart[t]
-        entryLane = IntArray(titleStart[titles.size])
-        entryPos = IntArray(entryLane.size)
-        entryScore = LongArray(entryLane.size)
-        val fill = titleStart.copyOf()
-        for (l in lanes.indices) {
-            val cand = lanes[l].cand
-            for (p in cand.indices) {
-                val e = fill[cand[p]]++
-                entryLane[e] = l
-                entryPos[e] = p
-                entryScore[e] = lanes[l].score[p]
-            }
-        }
         for (t in titles.indices) placeHome(t)
     }
 
@@ -340,12 +320,6 @@ private class CurationRun(
         return (!anyRegular || !lane.guestOnly) && !short
     }
 
-    // A member airs here: every candidate of a kid channel, the homes and guests of a grown-up one.
-    private fun isMember(
-        l: Int,
-        p: Int,
-    ): Boolean = lanes[l].kid || home[l][p] || guest[l][p]
-
     fun homes(): Homes {
         val homeIds = arrayOfNulls<ChannelId>(titles.size)
         for (t in titles.indices) if (homeLane[t] >= 0) homeIds[t] = lanes[homeLane[t]].channel.id
@@ -380,168 +354,16 @@ private class CurationRun(
     }
 
     fun pools(): Map<ChannelId, CuratedPool> {
-        placeGuests()
-        capAllGuests()
-        if (catchUp()) capAllGuests()
+        guests.place()
+        guests.capAll()
+        if (catchUp?.run() == true) guests.capAll()
         val out = LinkedHashMap<ChannelId, CuratedPool>(lanes.size * 2)
         for (l in lanes.indices) out[lanes[l].channel.id] = poolOf(l)
         return out
     }
 
-    private fun capAllGuests() {
-        for (l in lanes.indices) if (!lanes[l].kid && !lanes[l].guestOnly) capGuests(l)
-    }
-
-    // #1440 (c), evidence catch-up: a title with kid or teen evidence whose items are all family-legal (the highest
-    // item tier is one a catch-all takes) and that airs on 100+ channels only, not on any 1-99 channel, as home or
-    // guest, leaves them: it is a member nowhere, so no 100+ channel claims it and the catch-all that takes it does.
-    // That is a move, not a copy, and only when the leftovers walk really airs every item the title has on a 100+
-    // channel ([LeftoversWalk]): none withheld (an opt-in or hidden channel's pool), none dropped by the walk's
-    // policies, ceilings or evidence tests, none taken first by a leftovers channel that is off or hidden. Else the
-    // title stays, as it did before. Returns whether any title moved.
-    private fun catchUp(): Boolean {
-        val release = releasable() ?: return false
-        for (t in titles.indices) {
-            if (!release[t]) continue
-            clearMarks(t)
-            releasedIds.add(titles[t].title.id)
-        }
-        return releasedIds.isNotEmpty()
-    }
-
-    // The titles the catch-up may release: those that move by evidence, minus any whose member item the leftovers walk
-    // does not air. Null when none moves by evidence.
-    private fun releasable(): BooleanArray? {
-        val walk = leftovers ?: return null
-        val release = BooleanArray(titles.size) { movesToCatchAll(it) }
-        for (l in lanes.indices) {
-            val lane = lanes[l]
-            for (i in lane.pool.indices) {
-                val pos = lane.itemPos[i]
-                val t = if (pos >= 0 && isMember(l, pos)) lane.cand[pos] else -1
-                if (t >= 0 && release[t] && !built.airsOnLeftovers(lane.pool[i], t, walk)) release[t] = false
-            }
-        }
-        return release.takeIf { r -> r.any { it } }
-    }
-
-    private val releasedIds = HashSet<CanonicalId>()
-
     /** The titles the evidence catch-up released: members of no 100+ channel any more (after [pools]). */
-    fun released(): Set<CanonicalId> = releasedIds
-
-    // The cheap tests first: the highest tier of a title is only worked out for one that has evidence.
-    private fun movesToCatchAll(t: Int): Boolean {
-        val title = titles[t]
-        val evidenced = title.kidEvidence || title.teenEvidence
-        return evidenced && airsWhere(t, young = false) && !airsWhere(t, young = true) &&
-            CatchAll.destinationOf(built.maxTierOf(t), title.kidEvidence, title.teenEvidence) != null
-    }
-
-    private fun airsWhere(
-        t: Int,
-        young: Boolean,
-    ): Boolean {
-        for (e in titleStart[t] until titleStart[t + 1]) {
-            val l = entryLane[e]
-            if (lanes[l].channel.inYoungBand == young && isMember(l, entryPos[e])) return true
-        }
-        return false
-    }
-
-    private fun clearMarks(t: Int) {
-        for (e in titleStart[t] until titleStart[t + 1]) {
-            home[entryLane[e]][entryPos[e]] = false
-            guest[entryLane[e]][entryPos[e]] = false
-        }
-    }
-
-    // Any title that is not made for kids (design §5) guests on at most MAX_GUESTS other grown-up channels where its
-    // tone fits, best fit first, ties to the lower number; its home may be a kid channel. See [fitsTone].
-    private fun placeGuests() {
-        val homeTone = Array(lanes.size) { LongArray(TONES) }
-        val homeSum = LongArray(lanes.size)
-        for (l in lanes.indices) {
-            val lane = lanes[l]
-            for (p in lane.cand.indices) {
-                if (!home[l][p]) continue
-                homeTone[l][titles[lane.cand[p]].tone] += lane.ms[p]
-                homeSum[l] += lane.ms[p]
-            }
-        }
-        val slots = IntArray(CurationDefaults.MAX_GUESTS)
-        for (t in titles.indices) {
-            if (homeLane[t] >= 0 && !titles[t].title.madeForKids) placeGuestsOf(t, slots, homeTone, homeSum)
-        }
-    }
-
-    private fun placeGuestsOf(
-        t: Int,
-        slots: IntArray,
-        homeTone: Array<LongArray>,
-        homeSum: LongArray,
-    ) {
-        val h = homeLane[t]
-        val tone = titles[t].tone
-        slots.fill(-1)
-        for (e in titleStart[t] until titleStart[t + 1]) {
-            val l = entryLane[e]
-            if (l != h && !lanes[l].kid && fitsTone(l, tone, homeTone[l], homeSum[l])) offer(slots, e, entryScore)
-        }
-        for (e in slots) if (e >= 0) guest[entryLane[e]][entryPos[e]] = true
-    }
-
-    // A guest-only channel is built from guests: the tone is a quarter or more of its candidate hours. Any other
-    // grown-up channel needs homes, and the tone a quarter or more of its home hours; with no homes it takes no guest,
-    // so it does not use up a title's guest spot.
-    private fun fitsTone(
-        l: Int,
-        tone: Int,
-        homeTone: LongArray,
-        homeSum: Long,
-    ): Boolean {
-        val lane = lanes[l]
-        return if (lane.guestOnly) {
-            CurationDefaults.GUEST_TONE_DIVISOR * lane.candTone[tone] >= lane.candMs
-        } else {
-            homeSum > 0 && CurationDefaults.GUEST_TONE_DIVISOR * homeTone[tone] >= homeSum
-        }
-    }
-
-    // While guests take more than 3/7 of the home hours (over 30 % of the airtime), drop the weakest guest: the lowest
-    // score, and among equal scores the later title ID. Guest-only channels are exempt.
-    private fun capGuests(l: Int) {
-        val lane = lanes[l]
-        var homeMs = 0L
-        var guestMs = 0L
-        var guests = 0
-        for (p in lane.cand.indices) {
-            if (home[l][p]) homeMs += lane.ms[p]
-            if (guest[l][p]) {
-                guestMs += lane.ms[p]
-                guests++
-            }
-        }
-        if (guestMs * CurationDefaults.GUEST_DEN <= homeMs * CurationDefaults.GUEST_NUM) return
-        check(guests <= GUEST_MASK) { "Too many guests to order" }
-        val positions = IntArray(guests)
-        val keys = LongArray(guests)
-        var g = 0
-        for (p in lane.cand.indices) {
-            if (!guest[l][p]) continue
-            positions[g] = p
-            // Ascending keys: the lower score first; among equal scores a later position (a later title ID) first.
-            keys[g] = (lane.score[p] shl GUEST_BITS) + (GUEST_MASK - g)
-            g++
-        }
-        keys.sort()
-        var k = 0
-        while (guestMs * CurationDefaults.GUEST_DEN > homeMs * CurationDefaults.GUEST_NUM) {
-            val p = positions[(GUEST_MASK - (keys[k++] and GUEST_MASK)).toInt()]
-            guest[l][p] = false
-            guestMs -= lane.ms[p]
-        }
-    }
+    fun released(): Set<CanonicalId> = catchUp?.released.orEmpty()
 
     // items = claimed = the members' airable items in canonical-ID order. keeps: every member series over the share
     // cap of the members' hours keeps the cap (films never). weights: anchor 3, home 2, otherwise 1 (left out).
@@ -550,15 +372,15 @@ private class CurationRun(
         val items = ArrayList<ScheduleItem>()
         for (i in lane.pool.indices) {
             val pos = lane.itemPos[i]
-            if (pos >= 0 && isMember(l, pos)) items.add(lane.pool[i])
+            if (pos >= 0 && marks.isMember(l, pos)) items.add(lane.pool[i])
         }
         var total = 0L
-        for (p in lane.cand.indices) if (isMember(l, p)) total += lane.ms[p]
+        for (p in lane.cand.indices) if (marks.isMember(l, p)) total += lane.ms[p]
         val cap = CurationDefaults.shareCapMs(total)
         val keeps = HashMap<CanonicalId, Long>()
         val weights = HashMap<CanonicalId, Int>()
         for (p in lane.cand.indices) {
-            if (!isMember(l, p)) continue
+            if (!marks.isMember(l, p)) continue
             val title = titles[lane.cand[p]].title
             if (title.isSeries && lane.ms[p] > cap) keeps[title.id] = cap
             val weight = weightOf(lane.anchor[p], home[l][p])
@@ -566,19 +388,6 @@ private class CurationRun(
         }
         return CuratedPool(items, items, TitleWeights.of(weights), TitleKeeps.of(keeps))
     }
-}
-
-// Puts entry [e] into the best-first [slots] when it beats one: strictly, so the earlier (lower number) keeps a tie.
-private fun offer(
-    slots: IntArray,
-    e: Int,
-    entryScore: LongArray,
-) {
-    var i = 0
-    while (i < slots.size && slots[i] >= 0 && entryScore[e] <= entryScore[slots[i]]) i++
-    if (i == slots.size) return
-    for (j in slots.size - 1 downTo i + 1) slots[j] = slots[j - 1]
-    slots[i] = e
 }
 
 private fun weightOf(

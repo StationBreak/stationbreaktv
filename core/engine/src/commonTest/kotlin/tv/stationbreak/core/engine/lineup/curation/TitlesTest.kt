@@ -5,11 +5,13 @@ import tv.stationbreak.core.engine.KidHold
 import tv.stationbreak.core.engine.episode
 import tv.stationbreak.core.engine.idOf
 import tv.stationbreak.core.engine.lineup.CurationTables
+import tv.stationbreak.core.engine.lineup.TEEN_TAGS
 import tv.stationbreak.core.engine.movie
 import tv.stationbreak.core.engine.series
 import tv.stationbreak.core.engine.snapshot
 import tv.stationbreak.core.model.RuleItem
 import tv.stationbreak.core.model.RuleSeries
+import tv.stationbreak.core.model.foldNameAscii
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -346,5 +348,33 @@ class TitlesTest {
         val eps = ids.mapIndexed { n, id -> episode(idOf(n + 10), id, rating = null) }
         val titles = titlesOf(eps, shows)
         for ((id, r) in ids.zip(ratings)) assertEquals(r.second, titles.getValue(id).madeForKids, "rating ${r.first}")
+    }
+
+    // #1440: the teen tags are frozen with the catalog that reads them, so a change fails here first.
+    @Test
+    fun theTeenTagsAreFiftyDistinctFoldedNames() {
+        assertEquals(50, TEEN_TAGS.size)
+        assertEquals(TEEN_TAGS.distinct(), TEEN_TAGS)
+        for (tag in TEEN_TAGS) assertEquals(foldNameAscii(tag), tag, "$tag is folded, so the exact match can find it")
+    }
+
+    @Test
+    fun everyTeenTagIsTeenEvidenceInAnyCase() {
+        for (tag in TEEN_TAGS) {
+            for (spelled in listOf(tag, tag.uppercase())) {
+                val film = movie(idOf(1), rating = "PG-13", tags = listOf("other", spelled))
+                assertTrue(titlesOf(listOf(film)).getValue(idOf(1)).hasTeenEvidence(), spelled)
+            }
+        }
+    }
+
+    // Exact, not a prefix, a suffix or a part: a longer or shorter tag, or the tag in a phrase, is another tag.
+    @Test
+    fun aTagThatOnlyStartsOrEndsLikeATeenTagIsNoEvidence() {
+        for (tag in listOf("teenagers", "teenager movie", "high school musical", "school", "high", "teen-drama")) {
+            assertFalse(tag in TEEN_TAGS, "the fixture $tag is not itself a teen tag")
+            val film = movie(idOf(1), rating = "PG-13", tags = listOf(tag))
+            assertFalse(titlesOf(listOf(film)).getValue(idOf(1)).hasTeenEvidence(), tag)
+        }
     }
 }

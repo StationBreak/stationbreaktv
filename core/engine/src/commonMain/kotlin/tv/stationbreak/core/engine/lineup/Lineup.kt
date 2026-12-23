@@ -64,7 +64,7 @@ sealed interface ChannelSource {
         val maxRating: String?,
     ) : ChannelSource {
         init {
-            require(maxRating == null || maxRating in RatingLadder.names) { "The rating ceiling is not on the ladder" }
+            RatingLadder.requireCeiling(maxRating)
         }
     }
 

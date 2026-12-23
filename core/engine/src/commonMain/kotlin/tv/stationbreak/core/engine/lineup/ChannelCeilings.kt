@@ -27,6 +27,22 @@ object ChannelCeilings {
         return if (cap != null && !atMost(stored, cap)) cap else stored
     }
 
+    /**
+     * The leftovers channels of [channels] that claim, in claim order: ceilinged first, then by number (a channel
+     * with none last) and ID. Shelved ones claim nothing.
+     */
+    fun claimOrder(
+        channels: List<LineupChannel>,
+        catalog: StarterCatalogView,
+    ): List<LineupChannel> =
+        channels
+            .filter { it.source is ChannelSource.Leftovers && it.state != ChannelState.Shelf }
+            .sortedWith(
+                compareBy<LineupChannel> { of(it, catalog) == null }
+                    .thenBy(nullsLast()) { it.number }
+                    .thenBy { it.id.value },
+            )
+
     // The most a built-in channel numbered in the Family or Teen band may air (#1078); null for any other channel.
     private fun youngBandCap(channel: LineupChannel): String? {
         val builtIn = isBuiltIn(channel)

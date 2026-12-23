@@ -14,8 +14,6 @@ package tv.stationbreak.core.rules
  * rating through a ceiling the series now fails.
  */
 object RatingEligibility {
-    private const val NOT_ON_LADDER = "The rating ceiling is not on the ladder"
-
     /**
      * For a **movie**, and for the raw ladder check: true if an item rated [rating] (null for none) may air under
      * [maxRating] (null for no ceiling). Do not use it for an episode: use [isEpisodeEligible]. [maxRating] must be a
@@ -26,7 +24,7 @@ object RatingEligibility {
         rating: String?,
         maxRating: String?,
     ): Boolean {
-        val ceiling = maxRating?.let { requireNotNull(RatingLadder.rankOfName(it)) { NOT_ON_LADDER } }
+        val ceiling = maxRating?.let { RatingLadder.ceilingRankOf(it) }
         val rank = RatingLadder.rankOf(rating)
         return ceiling == null || (rank != null && rank <= ceiling)
     }

@@ -53,8 +53,6 @@ import tv.stationbreak.core.rules.Source
  * calls, so it is safe to call from any thread.
  */
 object PoolEvaluator {
-    private const val NOT_ON_LADDER = "The rating ceiling is not on the ladder"
-
     /**
      * The pool of [rules] over [snapshot], with its counts. Throws [IllegalArgumentException]:
      *  - naming the ID, when two items of the snapshot share one, whether or not either would be kept;
@@ -69,7 +67,7 @@ object PoolEvaluator {
         policy: PoolPolicy = PoolPolicy.Open,
     ): Pool {
         val ceiling = rules.maxRating
-        require(ceiling == null || ceiling in RatingLadder.names) { NOT_ON_LADDER }
+        RatingLadder.requireCeiling(ceiling)
         val pass = Pass(rules, snapshot, policy)
         val items = snapshot.items
         for (index in items.indices) pass.visit(items[index])

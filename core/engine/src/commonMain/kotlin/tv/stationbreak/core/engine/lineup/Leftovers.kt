@@ -56,6 +56,12 @@ enum class CatchAll(
         teenEvidence: Boolean,
     ): Boolean = kidEvidence || (!kidEvidenceOnly && teenEvidence)
 
+    /** Whether a title with this evidence passes this catch-all's pool test: any title, unless it is [strict]. */
+    fun admits(
+        kidEvidence: Boolean,
+        teenEvidence: Boolean,
+    ): Boolean = !strict || accepts(kidEvidence, teenEvidence)
+
     companion object {
         /** The catch-all a leftovers channel under [policy] and [maxRating] is; null for Odds & Ends and the rest. */
         fun of(
@@ -107,8 +113,6 @@ enum class CatchAll(
  * `HiddenReason.NothingMadeForKids`). Odds & Ends takes them. Tots' 33 is not strict.
  */
 object Leftovers {
-    private const val NOT_ON_LADDER = "The rating ceiling is not on the ladder"
-
     /**
      * Throws [IllegalArgumentException] when [maxRating] is not on the rating ladder, as `PoolEvaluator` does. [policy]
      * applies the app's narrowing (ADR-0019, ADR-0020).
@@ -119,7 +123,7 @@ object Leftovers {
         maxRating: String?,
         policy: PoolPolicy,
     ): Pool {
-        require(maxRating == null || maxRating in RatingLadder.names) { NOT_ON_LADDER }
+        RatingLadder.requireCeiling(maxRating)
         val tally = Tally(policy, maxRating)
         val items = snapshot.items
         for (index in items.indices) {
@@ -158,7 +162,7 @@ object Leftovers {
         return kept.filter { item ->
             admitted.getOrPut(item.groupId) {
                 val title = titles.getValue(item.groupId)
-                catchAll.accepts(title.hasKidEvidence(), title.hasTeenEvidence())
+                catchAll.admits(title.hasKidEvidence(), title.hasTeenEvidence())
             }
         }
     }

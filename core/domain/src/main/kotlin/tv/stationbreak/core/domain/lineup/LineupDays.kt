@@ -14,6 +14,7 @@ import tv.stationbreak.core.engine.Pool
 import tv.stationbreak.core.engine.PoolCounts
 import tv.stationbreak.core.engine.PoolEvaluator
 import tv.stationbreak.core.engine.PoolPolicy
+import tv.stationbreak.core.engine.lineup.ChannelCeilings
 import tv.stationbreak.core.engine.lineup.ChannelSource
 import tv.stationbreak.core.engine.lineup.ChannelState
 import tv.stationbreak.core.engine.lineup.HouseholdSources
@@ -1796,10 +1797,7 @@ internal class LineupDays(
     private fun Scheduled.isCuratedDay(): Boolean = curation != null && channel.source is ChannelSource.Starter
 
     // Leftovers channels that claim in turn: ceilinged first, then by number and ID. Shelved ones claim nothing.
-    private fun claimOrder(lineup: Lineup): List<LineupChannel> =
-        lineup.channels
-            .filter { it.source is ChannelSource.Leftovers && it.state != ChannelState.Shelf }
-            .sortedWith(compareBy<LineupChannel> { ceilings.of(it) == null }.then(CHANNEL_ORDER))
+    private fun claimOrder(lineup: Lineup): List<LineupChannel> = ChannelCeilings.claimOrder(lineup.channels, catalog)
 
     private companion object {
         /** A grown-up leftovers number, for the stand-in recipe of a retired leftovers key. */
