@@ -967,8 +967,7 @@ internal class GuideViewModel
             if (window != null && tickJob == null) {
                 tickJob =
                     s.launch {
-                        tick(s, nowMs())
-                        tickLoop(s)
+                        tickLoop(s, tick(s, nowMs()))
                     }
             }
         }
@@ -1187,9 +1186,13 @@ internal class GuideViewModel
         // fresh one: a tick that read the clock a little short of its minute showed the minute before, and the next
         // must come at the clock's minute; a second read taken after the minute began would wait a whole minute and
         // leave the minute before on screen. Never earlier than the moment shown, so a clock still short of it does not
-        // tick that moment again.
-        private suspend fun tickLoop(s: CoroutineScope) {
-            var read = nowMs()
+        // tick that moment again. A loop that follows a tick (the clock restarting) starts from what that tick
+        // returned, not from a read of its own: the minute may turn between the two.
+        private suspend fun tickLoop(
+            s: CoroutineScope,
+            first: Long = nowMs(),
+        ) {
+            var read = first
             while (true) {
                 val (wait, due) =
                     synchronized(lock) {
