@@ -42,7 +42,7 @@ class SelectionWriterScanTest {
 
     private val start = "app/src/main/kotlin/tv/stationbreak/app/SelectionStart.kt"
     private val appEntry = "app/src/main/kotlin/tv/stationbreak/app/StationBreakApp.kt"
-    private val appDi = "app/src/main/kotlin/tv/stationbreak/app/di"
+    private val appStartFile = "app/src/main/kotlin/tv/stationbreak/app/di/AppStart.kt"
 
     // Repo-relative path to the file's code: comments and KDoc stripped (string-aware), as they write nothing. The
     // patterns run over the whole text, so a call or a parameter split across lines is still seen.
@@ -145,13 +145,16 @@ class SelectionWriterScanTest {
         )
     }
 
-    // `@AppStart` marks the app-start copies of the selection and its resume: only the app's DI and the start files.
+    // `@AppStart` marks the app-start copies of the selection and its resume: its own file, the module that provides
+    // them and the entry point that takes them.
     @Test
-    fun appStart_isNamedOnlyUnderTheAppsDiAndTheStartFiles() {
+    fun appStart_isNamedOnlyByItsFileItsModuleAndTheEntryPoint() {
         val users = usersOf(SourceScan.appStart)
 
-        val outside = users.filterNot { it.substringBeforeLast('/') == appDi }.toSortedSet()
-
-        assertEquals("@AppStart named outside the allowed files", emptySet<String>(), outside - setOf(start, appEntry))
+        assertEquals(
+            "@AppStart named outside the allowed files",
+            emptySet<String>(),
+            users - setOf(appStartFile, lineupModule, appEntry),
+        )
     }
 }

@@ -91,6 +91,7 @@ internal class SelectionOwnership(
         if (stored != null) givenUp.retainAll { g -> account == g.account && stored.adding[g.id] == g.stamp }
         view.value =
             stored?.let { saved ->
+                // Every give-up left is one of [saved]'s adds: the retainAll above ran on this same record.
                 val stalled = givenUp.map { it.id }.toSet()
                 ChoiceView(saved.chosen, saved.adding.keys, saved.gone, stalled)
             }
