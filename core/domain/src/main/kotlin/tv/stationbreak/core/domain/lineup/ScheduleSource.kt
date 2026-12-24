@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.domain.lineup
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.rules.RatingLadder
@@ -158,6 +160,12 @@ interface ScheduleSource {
         until: Instant,
         build: ScheduleBuild,
     ): ScheduleWindow?
+
+    /**
+     * Told each time days are kept that a [ScheduleBuild.CachedOnly] read can now see: a build finished, here or for
+     * another caller. A guide that read nothing waits for it (#1699). Never emits for a source that keeps no days.
+     */
+    val daysKept: Flow<Unit> get() = emptyFlow()
 }
 
 /** How many following blocks a tune asks [ScheduleSource.onAir] for with the one on the air (the next is resolved). */

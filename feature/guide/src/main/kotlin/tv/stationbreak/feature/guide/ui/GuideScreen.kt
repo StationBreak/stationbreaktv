@@ -200,6 +200,7 @@ internal fun GuideScreen(
     // The panel's variant, read as a state of its own so a move on the grid does not recompose this level.
     val onChannel by remember(shown) { derivedStateOf { shown.value.onChannel } }
     val noLibraries by remember(shown) { derivedStateOf { shown.value.noLibraries } }
+    val filling by remember(shown) { derivedStateOf { shown.value.filling } }
     // The clock and the viewport as states of their own, so reading them is invalidated only when they change.
     val now = remember(shown) { derivedStateOf { (shown.value.state as? GuideState.Ready)?.nowMs } }
     val viewport =
@@ -237,7 +238,7 @@ internal fun GuideScreen(
                     current,
                     geometry,
                     GridReaders(focusOf, viewportOf, nowOf, channelFocusOf),
-                    noLibraries,
+                    NoGridWhy(noLibraries, filling),
                 )
                 Spacer(Modifier.height(HintGap))
                 HintRow(snapshotOf, current, geometry.narrowBreakBelowMs, settingsValues.kidsOn)
@@ -315,6 +316,12 @@ private object SameGridFrame : SnapshotMutationPolicy<GuideState> {
 /** Called each time the grid's body composes. Tests count compositions with it; null (the default) in the app. */
 internal val LocalBodyComposed = staticCompositionLocalOf<(() -> Unit)?> { null }
 
+/** Why there may be no grid: no libraries (spec 26), or the first library sync still running (#1699). */
+private data class NoGridWhy(
+    val noLibraries: Boolean,
+    val filling: Boolean,
+)
+
 /** The clock strip and the grid, or what stands in for them while there is no grid. Reads the state itself. */
 @Composable
 private fun GuideBody(
@@ -322,13 +329,13 @@ private fun GuideBody(
     current: ChannelId?,
     geometry: GuideGeometry,
     readers: GridReaders,
-    noLibraries: Boolean,
+    why: NoGridWhy,
 ) {
     val frame by remember(stateOf) { derivedStateOf(SameGridFrame, stateOf) }
     LocalBodyComposed.current?.invoke()
     val height = ClockHeight + RowHeight * GUIDE_VISIBLE_ROWS
     val state = frame
-    val message = guideMessageOf(state, noLibraries)
+    val message = guideMessageOf(state, why.noLibraries, why.filling)
     when {
         message != null -> {
             Message(message.text, message.tag, height)
@@ -369,17 +376,19 @@ internal enum class GuideMessage(
 
 /**
  * The line that stands where the grid goes, or null when the grid (or nothing yet) is drawn: no libraries (spec 26)
- * whatever the schedule still holds, once the guide is open; else Loading or Empty as they are.
+ * whatever the schedule still holds, once the guide is open; else Loading or Empty as they are, except that an empty
+ * guide says it is loading while the first library sync runs ([filling]: the days are not there yet, #1699).
  */
 internal fun guideMessageOf(
     state: GuideState,
     noLibraries: Boolean,
+    filling: Boolean = false,
 ): GuideMessage? =
     when {
         state == GuideState.Closed -> null
         noLibraries -> GuideMessage.NoLibraries
         state == GuideState.Loading -> GuideMessage.Loading
-        state == GuideState.Empty -> GuideMessage.Empty
+        state == GuideState.Empty -> if (filling) GuideMessage.Loading else GuideMessage.Empty
         else -> null
     }
 

@@ -3,6 +3,8 @@ package tv.stationbreak.core.domain.lineup
 
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.withContext
 import tv.stationbreak.core.domain.kids.NO_FLOOR
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.HOUR
@@ -87,6 +89,11 @@ class FakeSchedule : ScheduleSource {
     )
 
     val channels = linkedMapOf<ChannelId, Entry>()
+
+    /** What [daysKept] tells: a test emits when it changes what the schedule answers. */
+    val kept = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    override val daysKept: Flow<Unit> get() = kept
     var standInScript: (AiringBlock, Set<CanonicalId>) -> List<AiringBlock> = { _, _ -> emptyList() }
     val standInCalls = mutableListOf<Pair<AiringBlock, Set<CanonicalId>>>()
     val onAirCalls = mutableListOf<Pair<ChannelId, Long>>()
