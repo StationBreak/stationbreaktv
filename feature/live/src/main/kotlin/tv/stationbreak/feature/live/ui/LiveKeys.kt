@@ -64,6 +64,12 @@ internal sealed interface KeyAction {
     data class Scroll(
         val forward: Boolean,
     ) : KeyAction
+
+    /**
+     * A Back that came as the window got its focus back, which another window's Back (the quick-settings panel's)
+     * closed it with (#451): consumed, so the guide does not open under it, and it does nothing else.
+     */
+    data object Ignored : KeyAction
 }
 
 /**
@@ -95,6 +101,9 @@ internal fun keyAction(
 internal class HeldKeys(
     private val staleAfterMs: Long = LiveTimings().flipReleaseFallback.inWholeMilliseconds,
 ) {
+    /** When the window last got its focus back (#451). */
+    val window = WindowRegain()
+
     private val consumed = mutableMapOf<Key, KeyAction>()
     private val passed = mutableSetOf<Key>()
 
