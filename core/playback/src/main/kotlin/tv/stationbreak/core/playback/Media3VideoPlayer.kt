@@ -818,8 +818,9 @@ class Media3VideoPlayer internal constructor(
                 reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS ||
                     reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY
             if (!playWhenReady && takenAway) {
+                // A short loss that turns into a lasting one was announced as a pause already.
+                if (!pausedBySystem) emit(PlayerEvent.Paused(active, clock(), exo.currentPosition))
                 pausedBySystem = true
-                emit(PlayerEvent.Paused(active, clock(), exo.currentPosition))
             } else if (playWhenReady && pausedBySystem) {
                 pausedBySystem = false
                 emit(PlayerEvent.Resumed(active, clock()))
