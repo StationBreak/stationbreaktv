@@ -70,10 +70,13 @@ class SecurityTestClassesPlugin : Plugin<Project> {
             }
             if (minifiedSecurityTestOn()) {
                 // AGP makes the test module's Java compile wait for `checkTestedAppObfuscation`, which reads the app's
-                // finished R8 output. With the app's R8 reading this module's classes that is a cycle. The app keeps
-                // its class names (-dontobfuscate, guarded by R8ConfigCheck).
-                // shortcut: with AGP 9.5.1 nothing else depends on the check, so it does not run at all, and it cannot:
-                // it fails on any mapping file from the app, which R8 writes here. Look again on an AGP upgrade (#1681).
+                // finished R8 output. With the app's R8 reading this module's classes that is a cycle. With AGP 9.5.1
+                // nothing else depends on the check, so it then never runs, and it cannot: it fails on any mapping file
+                // from the app, which R8 writes here.
+                // Decided (#1681): these modules need no check of their own. Every name they reference is in the
+                // tracereferences `-keep` rules, which also stop renaming, so obfuscating the app would not move those
+                // names; a name reached only by a string would fail its test. The app's `-dontobfuscate` (which
+                // R8ConfigCheck lets only the app's own rules set) is for readable traces, not for these tests.
                 // After AGP has made its tasks and wired them.
                 afterEvaluate {
                     tasks.named("compile${MINIFIED_VARIANT.replaceFirstChar { c -> c.uppercase() }}JavaWithJavac") {
