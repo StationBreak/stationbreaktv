@@ -6,8 +6,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.testTag
 
 /** The tag of the CRT overlay (#92). */
@@ -25,25 +27,34 @@ fun CrtOverlay(modifier: Modifier) {
         modifier
             .testTag(CRT_OVERLAY_TAG)
             .drawWithCache {
-                val pitch = CrtLook.scanlinePitch(size.height)
-                val lines = CrtLook.scanlineYs(size.height, pitch)
-                val dark = Color.Black.copy(alpha = CrtLook.SCANLINE_ALPHA)
-                val vignette =
-                    Brush.radialGradient(
-                        0f to Color.Transparent,
-                        CrtLook.VIGNETTE_START to Color.Transparent,
-                        1f to Color.Black.copy(alpha = CrtLook.VIGNETTE_ALPHA),
-                        center = Offset(size.width / 2f, size.height / 2f),
-                        radius = CrtLook.vignetteRadius(size.width, size.height),
-                    )
-                onDrawBehind {
-                    for (y in lines) {
-                        drawLine(dark, Offset(0f, y), Offset(size.width, y), strokeWidth = pitch / 2f)
-                    }
-                    drawRect(vignette)
-                }
+                val look = CrtDrawing(size)
+                onDrawBehind { look.draw(this) }
             },
     )
+}
+
+/** What [CrtOverlay] draws in a box of [size], worked out once so that each draw only replays it. */
+internal class CrtDrawing(
+    private val size: Size,
+) {
+    private val pitch = CrtLook.scanlinePitch(size.height)
+    private val lines = CrtLook.scanlineYs(size.height, pitch)
+    private val dark = Color.Black.copy(alpha = CrtLook.SCANLINE_ALPHA)
+    private val vignette =
+        Brush.radialGradient(
+            0f to Color.Transparent,
+            CrtLook.VIGNETTE_START to Color.Transparent,
+            1f to Color.Black.copy(alpha = CrtLook.VIGNETTE_ALPHA),
+            center = Offset(size.width / 2f, size.height / 2f),
+            radius = CrtLook.vignetteRadius(size.width, size.height),
+        )
+
+    fun draw(scope: DrawScope) {
+        for (y in lines) {
+            scope.drawLine(dark, Offset(0f, y), Offset(size.width, y), strokeWidth = pitch / 2f)
+        }
+        scope.drawRect(vignette)
+    }
 }
 
 /** The numbers behind [CrtOverlay], apart from the drawing so that a test can check them. */
