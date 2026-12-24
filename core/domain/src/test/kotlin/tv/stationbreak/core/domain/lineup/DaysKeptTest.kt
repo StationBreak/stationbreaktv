@@ -3,6 +3,7 @@ package tv.stationbreak.core.domain.lineup
 
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import tv.stationbreak.core.domain.FakeProEntitlement
@@ -36,7 +37,9 @@ class DaysKeptTest {
 
     private val sixHours = 6.hours
 
-    // How many times [of] says days were kept while [build] runs.
+    // How many times [of] says days were kept while [build] runs. A collector is resumed on this loop after the emit,
+    // not inside it, so cancelling it right after the build can beat it to the value (it did, on a slow CI runner):
+    // the loop is given real time to run it first. A missed emission still shows, as a count that stays short.
     private suspend fun told(
         of: ScheduleSource,
         build: suspend () -> Unit,
@@ -45,6 +48,7 @@ class DaysKeptTest {
         coroutineScope {
             val job = launch(start = CoroutineStart.UNDISPATCHED) { of.daysKept.collect { count++ } }
             build()
+            delay(SETTLE_MS)
             job.cancel()
         }
         return count
@@ -75,4 +79,8 @@ class DaysKeptTest {
 
             assertEquals(1, told(pro) { buildDays() })
         }
+
+    private companion object {
+        const val SETTLE_MS = 200L
+    }
 }
