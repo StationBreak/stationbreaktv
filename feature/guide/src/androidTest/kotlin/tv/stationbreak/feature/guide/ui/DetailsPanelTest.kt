@@ -3,10 +3,13 @@ package tv.stationbreak.feature.guide.ui
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
@@ -17,6 +20,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -55,6 +59,7 @@ class DetailsPanelTest {
     private val panel = MutableStateFlow<CellDetails?>(null)
     private val colors = mutableStateOf(GuideColors.Dark)
     private val height = mutableStateOf(PANEL_HEIGHT_DP)
+    private val fontScale = mutableFloatStateOf(1f)
 
     private fun details(
         startMin: Long,
@@ -71,7 +76,11 @@ class DetailsPanelTest {
         compose.setContent {
             StationBreakTheme {
                 ProvideGuideColors(colors.value) {
-                    DetailsPanel(panel, nowOf = { 0L }, modifier = Modifier.size(PANEL_WIDTH_DP.dp, height.value.dp))
+                    val density = LocalDensity.current.density
+                    CompositionLocalProvider(LocalDensity provides Density(density, fontScale.floatValue)) {
+                        val size = Modifier.size(PANEL_WIDTH_DP.dp, height.value.dp)
+                        DetailsPanel(panel, nowOf = { 0L }, modifier = size)
+                    }
                 }
             }
         }
@@ -104,6 +113,25 @@ class DetailsPanelTest {
         overview().assertDoesNotExist()
         assertEquals("Program 0", text(GuideTags.PANEL_TITLE))
         compose.onNodeWithTag(GuideTags.PANEL_TIME, useUnmergedTree = true).assertExists()
+    }
+
+    // #536: the title block is a fixed height, so the title stops growing before its line is cut. At 1.5 the font's
+    // own line (1.37 times 36 sp) is already taller than the 46 dp block, whatever `lineHeight` says.
+    @Test
+    fun theTitleIsNotCutAtALargeFontScale() {
+        show(withItem(null))
+        for (scale in listOf(1.5f, 2f)) {
+            fontScale.floatValue = scale
+            compose.mainClock.advanceTimeByFrame()
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose
+                .onNodeWithTag(GuideTags.PANEL_TITLE, useUnmergedTree = true)
+                .fetchSemanticsNode()
+                .config[SemanticsActions.GetTextLayoutResult]
+                .action
+                ?.invoke(layouts)
+            assertFalse("cut at font scale $scale", layouts.single().didOverflowHeight)
+        }
     }
 
     @Test
