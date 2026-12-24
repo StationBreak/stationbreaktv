@@ -16,6 +16,7 @@ import tv.stationbreak.core.domain.FakeMediaServer
 import tv.stationbreak.core.domain.FakeSyncNow
 import tv.stationbreak.core.domain.InMemorySecretStore
 import tv.stationbreak.core.domain.LibraryAccount
+import tv.stationbreak.core.domain.LibraryStatus
 import tv.stationbreak.core.domain.SessionRepository
 import tv.stationbreak.core.domain.details.ProgramDetailsCache
 import tv.stationbreak.core.domain.kids.FakeKidsLock
@@ -113,6 +114,9 @@ open class GuideRig {
     internal val server = FakeMediaServer()
     internal val sessions = SessionRepository(InMemorySecretStore(), server)
     internal val lineupList = FakeChannels()
+
+    /** The saved library's state the guide reads; none until a test sets it. */
+    internal val libraryStatus = MutableStateFlow<LibraryStatus?>(null)
 
     /** The stored library selection the guide reads (spec 26); none stored by default. */
     internal val choices = FakeLibraryChoices(null)
@@ -217,6 +221,7 @@ open class GuideRig {
             peekMoved = { movedEditor.peekMovedNotices(movedAccount) },
             acknowledgeMoved = { movedEditor.acknowledgeMoved(movedAccount) },
             clearHours = { !hoursClearFails.also { hoursCleared++ } },
+            libraryStatus = libraryStatus,
         )
     }
 

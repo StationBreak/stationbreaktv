@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import tv.stationbreak.core.domain.LibraryRepository
+import tv.stationbreak.core.domain.LibraryStatus
 import tv.stationbreak.core.domain.ProEntitlement
 import tv.stationbreak.core.domain.SyncNow
 import tv.stationbreak.core.domain.SyncNowState
@@ -138,6 +139,8 @@ internal class GuideViewModel
         val chip: TitleChipPort = TitleChipPort.None,
         /** The recent channel changes (#553): what the Settings row Channel change times lists. */
         val tuneTimings: TuneTimingsPort = TuneTimingsPort.None,
+        /** The saved library's state: a sync that ends while the guide has no grid loads the grid again. */
+        private val libraryStatus: Flow<LibraryStatus?> = emptyFlow(),
     ) : ViewModel() {
         @Inject
         constructor(
@@ -192,6 +195,7 @@ internal class GuideViewModel
             hours::clear,
             chip,
             tuneTimings,
+            library.activeStatus(),
         )
 
         private val shownSnapshot = MutableStateFlow(GuideSnapshot.Closed)
@@ -408,6 +412,7 @@ internal class GuideViewModel
             startLoad(s)
             startWatch(s)
             s.launch { followSelection(s) }
+            s.launch { followLibrary(s) }
             s.launch { followHoldings() }
             s.launch { followIdentities() }
         }
@@ -481,6 +486,25 @@ internal class GuideViewModel
                 }
             }
         }
+
+        // A sync that ends while the guide shows no grid (it opened before the library was downloaded: Loading or
+        // Empty) loads the grid again: the lineup watch cannot see it, as the channels and their numbers did not
+        // change, only what they hold. The first status read is the baseline; a guide with a grid is left alone.
+        private suspend fun followLibrary(s: CoroutineScope) {
+            var seen: Instant? = null
+            var first = true
+            libraryStatus.collect { status ->
+                val at = status?.lastSuccess
+                val reloads = !first && at != null && at != seen && !managing
+                synchronized(lock) {
+                    if (session === s && reloads && hasNoGrid()) reload(menu = shownSnapshot.value.menu)
+                }
+                seen = at
+                first = false
+            }
+        }
+
+        private fun hasNoGrid() = shownSnapshot.value.state.let { it == GuideState.Empty || it == GuideState.Loading }
 
         // The one value: the flag the snapshot carries, set by [followSelection] and nowhere else.
         private fun noLibraries(): Boolean = shownSnapshot.value.noLibraries
