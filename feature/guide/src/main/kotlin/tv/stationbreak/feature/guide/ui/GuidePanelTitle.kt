@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.GuideColors
 import tv.stationbreak.core.ui.LocalMotionReduced
+import tv.stationbreak.core.ui.PROSE_LINE_HEIGHT
 import tv.stationbreak.core.ui.guideText
 import kotlin.math.min
 
@@ -80,8 +81,9 @@ internal fun PanelTitle(
     Box(Modifier.fillMaxWidth().height(LogoMaxHeight), contentAlignment = Alignment.CenterStart) {
         if (logo == null || reveal.value < 1f) {
             val named = if (logo == null) Modifier.testTag(GuideTags.PANEL_TITLE) else Modifier.clearAndSetSemantics {}
-            // The block is a fixed height: past a font scale of about 1.9 the title stops growing, so it is not cut.
-            val size = with(LocalDensity.current) { minOf(TitleSize.toDp(), LogoMaxHeight).toSp() }
+            // The block is a fixed height and the font's line is taller than its size (about 1.17 times): past a font
+            // scale of 1.6 the title stops growing, so it is not cut.
+            val size = with(LocalDensity.current) { minOf(TitleSize.toDp(), LogoMaxHeight / PROSE_LINE_HEIGHT).toSp() }
             Text(
                 text = title,
                 modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = 1f - reveal.value }.then(named),
