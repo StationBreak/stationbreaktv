@@ -99,6 +99,12 @@ sealed interface ChangeResult {
 sealed interface ResetResult {
     data object Chosen : ResetResult
 
+    /**
+     * [Chosen], and the lineup it left is the one the account already had: no new list follows (the repository drops
+     * a repeat), so the list the screen holds is the new one.
+     */
+    data object ChosenUnchanged : ResetResult
+
     data object NotChosenYet : ResetResult
 
     data object NotEditable : ResetResult

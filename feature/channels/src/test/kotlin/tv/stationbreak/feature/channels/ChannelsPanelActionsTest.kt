@@ -13,6 +13,7 @@ import org.junit.Test
 import tv.stationbreak.core.domain.lineup.ChannelChange
 import tv.stationbreak.core.domain.lineup.ChannelStatus.Shelf
 import tv.stationbreak.core.domain.lineup.LineupAccess
+import tv.stationbreak.core.domain.lineup.ResetResult
 
 /** The panel's choice and the number picker live in the state, so a key acts on what the state shows (spec 21). */
 class ChannelsPanelActionsTest {
@@ -113,6 +114,30 @@ class ChannelsPanelActionsTest {
             rig.vm.panelSelect()
             runCurrent()
             assertEquals(1, rig.editor.resets.size)
+        }
+
+    // #536: a reset to the lineup already on screen sends no list; the editor says so and the close names the lowest.
+    @Test
+    fun aResetToTheSameLineupClosesOnTheLowestOn() =
+        channelsTest(trio) { rig ->
+            rig.open(this, current = C)
+            rig.editor.resetResult = ResetResult.ChosenUnchanged
+            rig.vm.askReset()
+            rig.vm.reset()
+            runCurrent()
+            assertEquals(A, rig.vm.closing())
+        }
+
+    // A changed lineup's list is still awaited: no stale read can name a channel before it.
+    @Test
+    fun aResetThatChangedTheLineupWaitsForItsList() =
+        channelsTest(trio) { rig ->
+            rig.open(this, current = C)
+            rig.editor.resetResult = ResetResult.Chosen
+            rig.vm.askReset()
+            rig.vm.reset()
+            runCurrent()
+            assertNull(rig.vm.closing())
         }
 
     private suspend fun kotlinx.coroutines.test.TestScope.pickerOn(rig: ChannelsRig) {

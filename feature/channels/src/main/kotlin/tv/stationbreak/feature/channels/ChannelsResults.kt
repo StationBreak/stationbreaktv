@@ -106,6 +106,9 @@ internal fun resetDone(
     return when (result) {
         ResetResult.Chosen -> done.copy(reset = result, awaitingList = m.listsDuringReset == 0)
 
+        // The same lineup sends no list, so the list held is the new one: nothing to wait for.
+        ResetResult.ChosenUnchanged -> done.copy(reset = ResetResult.Chosen)
+
         ResetResult.NotChosenYet -> done.copy(reset = result, message = ChannelsMessage.NotChosenYet)
 
         ResetResult.NotEditable -> done.copy(message = ChannelsMessage.NotEditable)

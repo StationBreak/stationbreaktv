@@ -236,6 +236,8 @@ class ChannelManager(
         account: LibraryAccount,
         chosen: Set<ItemId>,
     ): ResetResult {
+        // Read before the reset: a refresh that lands in between only makes the answer Chosen (a list is awaited).
+        val before = service.lineup(account).value?.lineup
         val saved =
             try {
                 service.reset(account, chosen) { pro.pro.value }
@@ -246,11 +248,29 @@ class ChannelManager(
                 return ResetResult.Failed
             }
         return when (saved) {
-            null -> ResetResult.NotEditable
-            Saved.Failed -> ResetResult.SaveFailed
-            ResetSaved.Unavailable -> ResetResult.LibrariesUnavailable
-            Saved.Denied -> ResetResult.NeedsPro
-            is Saved.Ok -> if (saved.value.hasOn()) ResetResult.Chosen else ResetResult.NotChosenYet
+            null -> {
+                ResetResult.NotEditable
+            }
+
+            Saved.Failed -> {
+                ResetResult.SaveFailed
+            }
+
+            ResetSaved.Unavailable -> {
+                ResetResult.LibrariesUnavailable
+            }
+
+            Saved.Denied -> {
+                ResetResult.NeedsPro
+            }
+
+            is Saved.Ok -> {
+                when {
+                    !saved.value.hasOn() -> ResetResult.NotChosenYet
+                    saved.value == before -> ResetResult.ChosenUnchanged
+                    else -> ResetResult.Chosen
+                }
+            }
         }
     }
 }
