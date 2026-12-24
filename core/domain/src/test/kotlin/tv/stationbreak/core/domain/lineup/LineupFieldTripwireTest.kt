@@ -7,9 +7,12 @@ import tv.stationbreak.core.domain.lineup.repair.KeptContent
 import tv.stationbreak.core.domain.lineup.repair.LostFix
 import tv.stationbreak.core.domain.lineup.repair.TodayRepairs
 import tv.stationbreak.core.engine.lineup.ChannelSource
+import tv.stationbreak.core.engine.lineup.CurationBasis
+import tv.stationbreak.core.engine.lineup.LeftoversRecipe
 import tv.stationbreak.core.engine.lineup.Lineup
 import tv.stationbreak.core.engine.lineup.LineupChannel
 import tv.stationbreak.core.engine.lineup.Recipe
+import tv.stationbreak.core.engine.lineup.Theme
 import tv.stationbreak.core.rules.ChannelRules
 import java.lang.reflect.Modifier
 import kotlin.test.Test
@@ -62,6 +65,10 @@ class LineupFieldTripwireTest {
             ),
         )
 
+    // `curationOf` reads all three directly: the basis's boundary, its on-set and the flag then in force.
+    @Test
+    fun curationBasis() = pinned(CurationBasis::class.java, setOf("fromMs", "on", "household"))
+
     @Test
     fun lineupChannel() =
         pinned(
@@ -88,6 +95,16 @@ class LineupFieldTripwireTest {
             ChannelSource.Starter::class.java,
             // All read: the recipe (curation), edited, the rules, and the previous rules and their boundary.
             setOf("recipeKey", "edited", "rules", "previousRules", "rulesFromMs"),
+        )
+
+    // A new kind of channel source needs its place in `LineupDays` (key, rules, claims) and in the codecs.
+    @Test
+    fun channelSources() =
+        assertEquals(
+            setOf("Starter", "Custom", "Leftovers", "Unusable"),
+            ChannelSource::class.java.permittedSubclasses
+                .map { it.simpleName }
+                .toSet(),
         )
 
     @Test
@@ -126,6 +143,22 @@ class LineupFieldTripwireTest {
                 "qualifyingBar",
                 "season",
             ),
+        )
+
+    // Only the key is read by a day (it seeds the shuffle, `RecipeResolver.leftoversSettings`). No day reads the rest:
+    // the planner uses the number and the ceiling, and the name and personality are text.
+    @Test
+    fun leftoversRecipe() {
+        val fields = setOf("key", "name", "personality", "number", "maxRating")
+        pinned(LeftoversRecipe::class.java, fields)
+    }
+
+    // Read by a day through the curation of the recipe that holds it (the recipe's `theme`), so each field moves a day.
+    @Test
+    fun theme() =
+        pinned(
+            Theme::class.java,
+            setOf("anchors", "themeStudios", "format", "animeOnly", "adultSignalOnGenreEntry", "keepOutTitles"),
         )
 
     @Test
