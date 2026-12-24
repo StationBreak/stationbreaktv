@@ -33,7 +33,7 @@ import tv.stationbreak.core.rules.StudioFold2Gate
 import tv.stationbreak.core.rules.upgradedToStudioFold2
 
 /**
- * The stored form of a [Lineup] (spec 12): compact JSON with `"version"` 3 to 8 ([VERSION] is the newest). Only
+ * The stored form of a [Lineup] (spec 12): compact JSON with `"version"` 3 to 9 ([VERSION] is the newest). Only
  * `core:domain` reads or writes it. A version-1 or 2 file is read as it is (version 1 has no meta `extrasFromMs`,
  * which reads as null; before version 3 there are no viewer choices, so `viewerChoicesKnown` is false and each
  * channel's `chosenByViewer` is inferred from its state and overrides); it is written back as version 3, and the
@@ -97,13 +97,13 @@ import tv.stationbreak.core.rules.upgradedToStudioFold2
  * [Decoded.NewerVersion] for a newer file and never saves over fields it doesn't know, and a file with an unknown key
  * or an unknown `state` or `kind` value is [Decoded.Unreadable] (set aside).
  *
- * One explicit exception (owner decision 2026-11-13, ADR-0025): the contents of `repairs` are a per-TV, disposable
- * record, so the station-break block index (-2, [RepairsCodec]) was added inside version 4 without a bump. Only a
- * channel at rules `formatVersion` 5 lays out breaks, and an older build already shows that channel as unusable. An
- * older build that meets a block index it does not know drops the **entire** repair record (every channel's selection
- * repairs and lost fixes on that TV, until the next repair) and loads the lineup; as for any unreadable record it
- * reports `LineupEvent.RepairsUnreadable`, keeps the one-time `repairs-unreadable` copy (`UNREADABLE_RECORD_COPY`) and
- * writes the file at once without the record.
+ * Version 9 (#1638, ADR-0025) holds two additions to the repair record: the station-break block index (-2,
+ * [RepairsCodec]) and the optional `"household": true` key on a lost-item fix. They were first written inside version
+ * 4, without a bump, by builds that shipped; an older build that meets either drops the **entire** repair record and
+ * loads the lineup. Now a record holding one is written as version 9 ([TodayRepairs.needsRepairFixesVersion], in the
+ * same [AddedMark.versionFor] max), so an older build sees [Decoded.NewerVersion] and never saves over it. A file
+ * saved at version 4 to 8 that holds either still reads unchanged (shipped builds wrote them), and its next save
+ * writes 9.
  *
  * What is rejected and what is dropped: an unknown key or value, and a field of a later version in an older file,
  * make the file [Decoded.Unreadable]. A few values this app could have written itself are read leniently and dropped
@@ -155,8 +155,11 @@ internal object LineupCodec {
     /** The version that holds the top-level `moved` list: channels the band-floor migration moved (#1097). */
     const val MOVED_VERSION = 8
 
-    /** The newest schema version this app reads and writes (8: the top-level `moved` list). */
-    const val VERSION = MOVED_VERSION
+    /** The version that holds a break row (`-2`) or a `household` fix key in the repairs (#1638). */
+    const val REPAIR_FIXES_VERSION = 9
+
+    /** The newest schema version this app reads and writes (9: break rows and household fixes in the repairs). */
+    const val VERSION = REPAIR_FIXES_VERSION
 
     /** What [decode] found. */
     sealed interface Decoded {
@@ -192,8 +195,9 @@ internal object LineupCodec {
     /**
      * The bytes to store for [lineup], its [meta] and its [repairs]: the lowest version that holds all of it
      * ([BASE_VERSION], [REPAIRS_VERSION] when there are repairs, [SWITCH_ONS_VERSION] when a channel holds the added
-     * mark, [NO_NUMBER_VERSION] when one holds the `noNumber` reason). A mark on a channel that cannot hold it
-     * ([canHoldAddedMark]) is written as an ordinary choice.
+     * mark, [NO_NUMBER_VERSION] when one holds the `noNumber` reason, [REPAIR_FIXES_VERSION] when the record holds a
+     * break row or a household fix). A mark on a channel that cannot hold it ([canHoldAddedMark]) is written as an
+     * ordinary choice.
      */
     fun encode(
         lineup: Lineup,
@@ -495,6 +499,7 @@ private object AddedMark {
             if (lineup.channels.any { storesNoNumber(it) }) LineupCodec.NO_NUMBER_VERSION else 0,
             if (meta.givenUpMatters(lineup)) LineupCodec.GAVE_UP_VERSION else 0,
             if (lineup.movedNotices.isNotEmpty()) LineupCodec.MOVED_VERSION else 0,
+            if (repairs.needsRepairFixesVersion) LineupCodec.REPAIR_FIXES_VERSION else 0,
         )
 
     // Whether the channel's stored reason is NoNumber: [channelOf] writes a reason on a starter only.

@@ -12,9 +12,9 @@ import kotlin.test.assertTrue
  * The oracle for #684 (a faster untick repair, with the same bytes): the repair of a selection change that main
  * records must equal, step for step, what the frozen [ReferenceSelectionRepair] records, over the [RepairMatrix] of
  * libraries, lineups and changes. "Equal" is the recorded `ChannelRepair`s (the whole record and the change's pins)
- * and the SHA-256 of the stored lineup file, so a repair that differs in one block, one fix or one pinned library
- * fails. Later #684 PRs (the planning dispatcher, one library walk, parallel lanes) leave this test as it is and
- * must keep it green.
+ * and the SHA-256 of the stored lineup file (with its version field set to 4, #1638), so a repair that differs in one
+ * block, one fix or one pinned library fails. Later #684 PRs (the planning dispatcher, one library walk, parallel
+ * lanes) leave this test as it is and must keep it green.
  *
  * Three runs: the real `TodayRepairer` against the reference (the one that gates), the production planner driven by
  * the test's own copy of the turn against the reference (proves that copy is faithful, so the mutants mean
@@ -27,9 +27,9 @@ import kotlin.test.assertTrue
  *
  * The reference calls live code (`LineupDays`, `KeptWindow`, `layoutTail`, `Fills`, the in-memory fake...). If a
  * change to one of them alters what the reference records, [referenceStillRecordsWhatItDid] fails: the reference's
- * own output is pinned by [GOLDEN], the SHA-256 of the file stored after each step of each scenario. A change of the
- * fixtures (`RepairMatrix`, `SyntheticLib`) moves the golden values too; they are then re-made from a run of the
- * reference and reviewed as the oracle changing.
+ * own output is pinned by [GOLDEN], the SHA-256 of the file (version field set to 4) stored after each step of each
+ * scenario. A change of the fixtures (`RepairMatrix`, `SyntheticLib`) moves the golden values too; they are then
+ * re-made from a run of the reference and reviewed as the oracle changing.
  */
 internal class SelectionRepairEqualityTest {
     @Test
@@ -88,7 +88,8 @@ internal class SelectionRepairEqualityTest {
     }
 
     private companion object {
-        // The SHA-256 of the lineup file stored after each step of each scenario, as the reference records it.
+        // The SHA-256 of the lineup file stored after each step of each scenario, as the reference records it, with
+        // its version field set to 4 (#1638).
         // grown-up-hold-16 moved the catalog scenarios: the reference builds days through the live ceiling, which now
         // places an episode by its series rating. The hand scenarios did not move.
         // Catalog 33 and rules format 6 (#1278, PR 4) moved the nine catalog scenarios again, and only for three

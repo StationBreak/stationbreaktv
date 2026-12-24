@@ -233,7 +233,7 @@ class LineupCodecV4Test {
             HiddenReason.entries.map { it.name },
             GUARD,
         )
-        assertEquals(8, LineupCodec.VERSION, GUARD)
+        assertEquals(9, LineupCodec.VERSION, GUARD)
     }
 
     @Test
@@ -260,9 +260,12 @@ class LineupCodecV4Test {
         assertIs<LineupCodec.Decoded.Loaded>(LineupCodec.decode(unused.encodeToByteArray()))
     }
 
-    private fun roundTrips(record: TodayRepairs) {
+    private fun roundTrips(
+        record: TodayRepairs,
+        version: Int = 4,
+    ) {
         val bytes = LineupCodec.encode(lineup, meta, record)
-        assertEquals(LineupCodec.Decoded.Loaded(lineup, meta, record, fileVersion = 4), LineupCodec.decode(bytes))
+        assertEquals(LineupCodec.Decoded.Loaded(lineup, meta, record, fileVersion = version), LineupCodec.decode(bytes))
     }
 
     @Test
@@ -313,7 +316,7 @@ class LineupCodecV4Test {
     @Test
     fun aBreakBlockRoundTripsThroughTheRepairsCodec() {
         val record = withABreak()
-        roundTrips(record)
+        roundTrips(record, version = 9)
         val rows = tree(LineupCodec.encode(lineup, meta, record))["repairs"]!!.jsonObject.toString()
         assertTrue("-2,0]" in rows, "a break is the index -2 with the media start a slate writes: $rows")
     }
@@ -359,10 +362,10 @@ class LineupCodecV4Test {
     }
 
     @Test
-    fun aLineupWithABreakInItsRepairsIsStillVersion4() {
+    fun aLineupWithABreakInItsRepairsIsVersion9() {
         val bytes = LineupCodec.encode(lineup, meta, withABreak())
-        assertEquals(4, (tree(bytes)["version"] as JsonPrimitive).content.toInt())
-        assertEquals(4, loaded(bytes).fileVersion)
+        assertEquals(9, (tree(bytes)["version"] as JsonPrimitive).content.toInt())
+        assertEquals(9, loaded(bytes).fileVersion)
         assertFalse(loaded(bytes).repairsUnreadable)
     }
 

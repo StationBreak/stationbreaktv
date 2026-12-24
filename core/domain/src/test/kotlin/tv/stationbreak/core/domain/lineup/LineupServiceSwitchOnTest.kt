@@ -191,7 +191,7 @@ class LineupServiceSwitchOnTest {
                     pairs++
                 }
             }
-            assertEquals(28, pairs)
+            assertEquals(36, pairs)
             assertEquals("v1", upgradeCopyTag(1, 3))
             assertEquals("v2", upgradeCopyTag(2, 3))
             assertEquals("v3", upgradeCopyTag(3, 4))
@@ -203,6 +203,7 @@ class LineupServiceSwitchOnTest {
             assertEquals("v3-to6", upgradeCopyTag(3, 6))
             assertEquals("v3-to7", upgradeCopyTag(3, 7))
             assertEquals("v7-to8", upgradeCopyTag(7, 8))
+            assertEquals("v4-to9", upgradeCopyTag(4, 9))
         }
 
     // `forget` removes the `-to` copies with the rest (the store's tags are one family).
