@@ -224,6 +224,8 @@ What remains:
 
 This reverses the choice recorded on [#1600](https://github.com/StationBreak/stationbreaktv/issues/1600), which preferred the App's key in the cloud environment and rejected a workflow in Actions. On 2026-12-23 the owner chose Actions with a Claude subscription token: the cloud environment has no way to post as an App without exposing its key, and per-review API pricing was too high for the number of pull requests.
 
+The App is on in all three product repositories since 2026-12-23, and the hourly cloud routine is retired. The steps below are kept for setting it up again.
+
 Owner setup, in this order:
 
 1. Create a GitHub App with no webhook and these repository permissions: pull requests write, issues write, commit statuses write, contents read, metadata read. Install it on the three product repositories.
