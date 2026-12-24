@@ -3,10 +3,11 @@ package tv.stationbreak.app.crash
 
 import android.app.Application
 import android.util.Log
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.acra.ACRA
 import org.acra.config.CoreConfiguration
 import org.acra.file.ReportLocator
@@ -24,17 +25,10 @@ private const val TAG = "SBCRASH"
  * consent again just before it is sent ([CrashReportSender]).
  */
 internal object CrashReporting {
-    @Volatile private var endpoint: CrashReportEndpoint? = null
-
-    @Volatile private var consented = false
-
-    private var started = false
-
-    /** What ACRA collects: the allowed fields only. No log, no shared preferences, no device id, no custom data. */
-    private fun config() = CoreConfiguration(reportContent = CrashReportBody.FIELDS)
+    @Volatile private var running: CrashConsent? = null
 
     /** The sender ACRA uses: it sends only while there is an endpoint and consent. */
-    fun sender(): CrashReportSender = CrashReportSender(endpointNow = { if (consented) endpoint else null })
+    fun sender(): CrashReportSender = CrashReportSender(endpointNow = { running?.sendTo() })
 
     /**
      * Starts crash reporting if [rawEndpoint] (the build's `CRASH_REPORT_URL`) is a usable endpoint, and tells the
@@ -45,57 +39,98 @@ internal object CrashReporting {
         rawEndpoint: String,
         scope: CoroutineScope,
     ) {
-        val parsed = CrashReportEndpoint.parse(rawEndpoint)
-        CrashReportConsents.configure(parsed != null)
-        if (parsed != null) {
-            install(app, parsed, CrashReportConsents.get(app), scope)
-        } else {
+        val consent = CrashConsent(AcraLibrary(app))
+        running = consent
+        consent.start(CrashReportEndpoint.parse(rawEndpoint), scope, CrashReportConsents::configure) {
+            CrashReportConsents.get(app)
+        }
+    }
+}
+
+/** What [CrashConsent] asks of ACRA and of its files. */
+internal interface CrashLibrary {
+    /** Starts ACRA, which then collects. At most once in a process. */
+    fun init()
+
+    fun setEnabled(enabled: Boolean)
+
+    /** Deletes every report not yet sent. Reads the disk, so never on the main thread. */
+    fun discardWaitingReports()
+}
+
+private class AcraLibrary(
+    private val app: Application,
+) : CrashLibrary {
+    /** What ACRA collects: the allowed fields only. No log, no shared preferences, no device id, no custom data. */
+    override fun init() {
+        ACRA.init(app, CoreConfiguration(reportContent = CrashReportBody.FIELDS))
+        Log.i(TAG, "crash reports on")
+    }
+
+    override fun setEnabled(enabled: Boolean) = ACRA.errorReporter.setEnabled(enabled)
+
+    override fun discardWaitingReports() {
+        val locator = ReportLocator(app)
+        (locator.approvedReports + locator.unapprovedReports).forEach { it.delete() }
+    }
+}
+
+/** The viewer's consent, applied to [library]. */
+@Suppress("InjectDispatcher") // The Application is the root: there is nothing to inject a dispatcher into.
+internal class CrashConsent(
+    private val library: CrashLibrary,
+    private val main: CoroutineDispatcher = Dispatchers.Main.immediate,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
+) {
+    @Volatile private var endpoint: CrashReportEndpoint? = null
+
+    @Volatile private var consented = false
+
+    private var started = false
+
+    /** Where a report may go now: null without an endpoint or without consent. */
+    fun sendTo(): CrashReportEndpoint? = if (consented) endpoint else null
+
+    /**
+     * With an [endpoint], follows the consent: the value now, then every change. Call on the main thread, where a
+     * consent already given starts ACRA before this returns.
+     */
+    fun start(
+        endpoint: CrashReportEndpoint?,
+        scope: CoroutineScope,
+        configure: (available: Boolean) -> Unit,
+        consent: () -> CrashReportConsentStore,
+    ) {
+        configure(endpoint != null)
+        this.endpoint = endpoint
+        if (endpoint == null) {
             // A build with nowhere to send: whatever an earlier build left waiting is not kept.
-            discardWaitingReports(app)
+            scope.launch(io) { library.discardWaitingReports() }
+        } else {
+            val enabled = consent().enabled
+            scope.launch(main) { enabled.collect { apply(it) } }
         }
     }
 
-    /** Follows [consent]: the value now, then every change. Call on the main thread. */
-    internal fun install(
-        app: Application,
-        endpoint: CrashReportEndpoint,
-        consent: CrashReportConsentStore,
-        scope: CoroutineScope,
-    ) {
-        this.endpoint = endpoint
-        apply(app, consent.enabled.value)
-        @Suppress("InjectDispatcher") // The Application is the root: there is nothing to inject a dispatcher into.
-        scope.launch(Dispatchers.Main.immediate) { consent.enabled.drop(1).collect { apply(app, it) } }
-    }
-
-    private fun apply(
-        app: Application,
-        on: Boolean,
-    ) {
+    // Suspends until the reports are gone, so a quick "on again" cannot start ACRA while old ones still wait.
+    private suspend fun apply(on: Boolean) {
         consented = on
         when {
             on && !started -> {
                 started = true
-                ACRA.init(app, config())
-                Log.i(TAG, "crash reports on")
+                library.init()
             }
 
             on -> {
-                ACRA.errorReporter.setEnabled(true)
+                library.setEnabled(true)
             }
 
             else -> {
-                if (started) ACRA.errorReporter.setEnabled(false)
-                // Also when ACRA never started in this process: a report may be left from an earlier run.
-                discardWaitingReports(app)
+                if (started) library.setEnabled(false)
                 Log.i(TAG, "crash reports off")
+                // Also when ACRA never started in this process: a report may be left from an earlier run.
+                withContext(io) { library.discardWaitingReports() }
             }
         }
-    }
-
-    // A withdrawn consent also withdraws what was kept for sending.
-    private fun discardWaitingReports(app: Application) {
-        val locator = ReportLocator(app)
-        (locator.approvedReports + locator.unapprovedReports).forEach { it.delete() }
     }
 }
