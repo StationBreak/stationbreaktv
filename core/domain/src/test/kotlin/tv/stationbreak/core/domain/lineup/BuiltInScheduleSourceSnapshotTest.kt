@@ -107,16 +107,17 @@ class BuiltInScheduleSourceSnapshotTest {
     // that name its library are dropped.
     @Test
     fun theSnapshotsThatNameALibrary_areEvicted_andReadAgain() {
+        // Tomorrow's days: a day on air is kept when a switch changes what it reads (#1657), so it would read nothing.
         refresh()
-        days()
+        days(tomorrow)
         source.evictSnapshotsNaming(ACCOUNT, ItemId("d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0"))
         runBlocking { switchOff() }
-        days()
+        days(tomorrow)
         assertEquals(1, source.snapshotReads(), "no kept snapshot names that library")
 
         source.evictSnapshotsNaming(ACCOUNT, LIBRARIES.single())
         runBlocking { switchOff("whodunit") }
-        days()
+        days(tomorrow)
         assertEquals(2, source.snapshotReads(), "read again")
     }
 

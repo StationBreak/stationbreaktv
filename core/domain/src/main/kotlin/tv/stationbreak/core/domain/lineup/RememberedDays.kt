@@ -11,7 +11,8 @@ import tv.stationbreak.core.model.ItemId
  * lineup changes the key of every day of it, but most days are the same (a catalog swap's rules wait for the day
  * boundary, so today of every channel on the air is unchanged, D1). A day is filed under where it was made (the
  * account, the libraries, the channel and its epoch) with the library's content generation and the
- * [LineupDays.DayInput] it was made from, and is taken over only for an equal input. A day that has not started is
+ * [LineupDays.DayInput] it was made from, and is taken over only for an equal input (a day on air also when only what
+ * it reads of the other channels moved, #1657). A day that has not started is
  * taken over only from the very same library state. A day built while it was on air is taken over from any: a library
  * change waits for the next day, so the day the viewer was shown does not change under them (#1214, D1). Unless the
  * build had nothing to air in any channel ([nothingToAir]): it showed the viewer nothing, so it follows the library
@@ -62,12 +63,16 @@ internal class RememberedDays {
         for (s in scheduled) {
             val id = s.channel.id
             val earlier = made[Where(account, libraries, id, s.n)]
-            if (earlier == null || earlier.input != inputs[id]) continue
+            val wanted = inputs[id]
+            if (earlier == null || wanted == null) continue
             val onAir = s.dayStartMs <= nowMs && s.dayStartMs <= earlier.builtAtMs
-            if (earlier.generation == generation) {
-                found[id] = earlier.day
-            } else if (onAir) {
-                onAirBefore[id] = earlier.day
+            // What a leftovers or curated day reads of the other channels moved (one was switched on or off), and
+            // nothing else of it did: a day on air stays, and the change reaches the next day (D1, #1657).
+            val same = earlier.input == wanted || (onAir && earlier.input.sameButClaims(wanted))
+            when {
+                !same -> Unit
+                earlier.generation == generation -> found[id] = earlier.day
+                onAir -> onAirBefore[id] = earlier.day
             }
         }
         // #1414: of another generation, only a build that had something to air.
@@ -125,6 +130,8 @@ internal class RememberedDays {
         const val INITIAL_SIZE = 64
     }
 }
+
+private fun LineupDays.DayInput.sameButClaims(o: LineupDays.DayInput) = copy(claims = null) == o.copy(claims = null)
 
 /**
  * Whether these days of one build have nothing to air between them (#1414): every pool is empty, as a first build
