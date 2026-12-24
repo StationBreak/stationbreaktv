@@ -3,6 +3,7 @@ package tv.stationbreak.core.ui.chip
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,6 +52,8 @@ class LineupChangesSheetTest {
         compose.setContent { StationBreakTheme { LineupChangesSheet(port, onDone = {}) } }
     }
 
+    private fun isDisplayed(tag: String) = runCatching { compose.onNodeWithTag(tag).assertIsDisplayed() }.isSuccess
+
     private fun awaitDisplayed(tag: String) {
         compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag(tag).assertIsDisplayed() }.isSuccess }
     }
@@ -83,5 +87,36 @@ class LineupChangesSheetTest {
     fun anEmptyListSaysSo() {
         show(Port(ChangeList(emptyList(), fromPro = false)))
         awaitDisplayed(ChangesTags.EMPTY)
+    }
+
+    // #1659: the list was held to about half the panel (3.5 rows) with the rest empty; it now runs down to the hints.
+    @Test
+    fun aLongListFillsThePanelDownToTheHints() {
+        val rows =
+            (0 until 30).map {
+                val id = it.toString().padStart(32, '0')
+                ChangeRow(id, ChangeTitleKind.Movie, ChangeWhat.Hidden, null, "Title $it", null)
+            }
+        show(Port(ChangeList(rows, fromPro = false)))
+        awaitDisplayed(ChangesTags.row(0))
+        val hintsTop =
+            compose
+                .onNodeWithTag(ChangesTags.HINTS)
+                .fetchSemanticsNode()
+                .boundsInRoot.top
+        val shown = rows.indices.filter { isDisplayed(ChangesTags.row(it)) }
+        val last = compose.onNodeWithTag(ChangesTags.row(shown.max())).fetchSemanticsNode().boundsInRoot
+        assertTrue("the last row starts at ${last.top}, the hints at $hintsTop", hintsTop - last.top < 2 * last.height)
+    }
+
+    // #1659: a long title is cut with an ellipsis and leaves a gap before "Undo", not running into it.
+    @Test
+    fun aLongTitleLeavesAGapBeforeUndo() {
+        val long = ChangeRow("d".repeat(32), ChangeTitleKind.Movie, ChangeWhat.Hidden, null, "Very ".repeat(40), null)
+        show(Port(ChangeList(listOf(long), fromPro = false)))
+        awaitDisplayed(ChangesTags.row(0))
+        val name = compose.onNodeWithTag(ChangesTags.name(0), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val undo = compose.onNodeWithTag(ChangesTags.undo(0), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("name ends at ${name.right}, Undo starts at ${undo.left}", undo.left - name.right >= 8f)
     }
 }

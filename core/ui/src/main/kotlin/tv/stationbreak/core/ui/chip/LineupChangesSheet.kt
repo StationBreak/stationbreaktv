@@ -147,11 +147,15 @@ private fun ColumnScope.ChangesBody(sheet: ChangesSheet) {
         ChangesStep.Loading -> Caption(R.string.chip_loading, ChangesTags.EMPTY, body = true)
         ChangesStep.Nothing -> Caption(R.string.changes_nothing, ChangesTags.EMPTY, body = true)
         ChangesStep.Empty -> Caption(R.string.changes_empty, ChangesTags.EMPTY, body = true)
-        is ChangesStep.Rows -> ChangeRows(sheet.list?.rows.orEmpty(), step.focus, Modifier.weight(1f, fill = false))
+        is ChangesStep.Rows -> ChangeRows(sheet.list?.rows.orEmpty(), step.focus, Modifier.weight(1f))
         is ChangesStep.Pin -> PinStep(step.digits, step.key)
     }
-    Spacer(Modifier.weight(1f))
-    KeyHintRow(changesHints(sheet.step), Modifier.padding(start = SheetMeasures.RowTextPadding))
+    // The list takes the room itself; the other steps leave it empty above the hints.
+    if (sheet.step !is ChangesStep.Rows) Spacer(Modifier.weight(1f))
+    KeyHintRow(
+        changesHints(sheet.step),
+        Modifier.padding(start = SheetMeasures.RowTextPadding).testTag(ChangesTags.HINTS),
+    )
 }
 
 @Composable
@@ -236,6 +240,7 @@ private fun ChangeLine(
         Column(Modifier.weight(1f)) {
             Text(
                 text = changeName(row),
+                modifier = Modifier.testTag(ChangesTags.name(index)),
                 style = guideText(SheetMeasures.BodySize, FontWeight.Medium),
                 color = colors.text,
                 maxLines = 1,
@@ -251,6 +256,7 @@ private fun ChangeLine(
         }
         Text(
             text = stringResource(R.string.changes_undo),
+            modifier = Modifier.padding(start = SheetMeasures.RowTextPadding).testTag(ChangesTags.undo(index)),
             style = guideText(SheetMeasures.CaptionSize, FontWeight.Medium),
             color = colors.secondary,
             maxLines = 1,

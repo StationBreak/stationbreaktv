@@ -199,7 +199,7 @@ private fun Rows(
                 .padding(horizontal = SheetMeasures.RowTextPadding, vertical = SheetMeasures.RowVerticalPadding)
                 .testTag(ChipTags.row(i))
                 .clearAndSetSemantics {
-                    contentDescription = listOfNotNull(row.label, row.trail, position).joinToString(". ")
+                    contentDescription = spokenSentences(listOfNotNull(row.label, row.trail, position))
                     role = Role.Button
                     selected = focused
                 },
