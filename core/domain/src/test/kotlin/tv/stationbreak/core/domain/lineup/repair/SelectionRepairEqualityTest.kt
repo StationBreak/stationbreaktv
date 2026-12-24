@@ -88,6 +88,8 @@ internal class SelectionRepairEqualityTest {
     }
 
     private companion object {
+        // #1658: the kept window starts at the real start of the programme on air when it began before the half
+        // hour. Every scenario repairs a day with such a programme, so all of them moved.
         // The SHA-256 of the lineup file stored after each step of each scenario, as the reference records it, with
         // its version field set to 4 (#1638).
         // grown-up-hold-16 moved the catalog scenarios: the reference builds days through the live ceiling, which now
@@ -123,47 +125,47 @@ internal class SelectionRepairEqualityTest {
         val GOLDEN: Map<String, List<String>> =
             mapOf(
                 "catalog: untick the 250-item library, days laid out" to
-                    listOf("d28b83f8b3a3259adfb9c8c5a43fc3c539c1c133a262d1d35421f7aeb388719c"),
+                    listOf("b4387fe94283df3ea79cff0a6e165c1829fff136050cce0ad31111b9d8931c98"),
                 "catalog: untick the 250-item library, days not laid out" to
-                    listOf("d28b83f8b3a3259adfb9c8c5a43fc3c539c1c133a262d1d35421f7aeb388719c"),
+                    listOf("b4387fe94283df3ea79cff0a6e165c1829fff136050cce0ad31111b9d8931c98"),
                 "catalog: second untick on repaired days" to
                     listOf(
-                        "d28b83f8b3a3259adfb9c8c5a43fc3c539c1c133a262d1d35421f7aeb388719c",
-                        "1f0005940df77757800789a3454c7c3091e71fb8bd54fbe89e2263f3375575a9",
+                        "b4387fe94283df3ea79cff0a6e165c1829fff136050cce0ad31111b9d8931c98",
+                        "87104dd4c2be2eb0d0c076a1cc31f655569449b5e2e50e5ce74a9dc1e82ea546",
                     ),
                 "catalog: untick right after an add" to
-                    listOf("8b23a6b8da0064ef07b090760812ef768f09cd739f14ac300693425614838bd4"),
+                    listOf("51a02cc7ee8059307d16ca04a2e3762e9aeac24bc9fd387f078d5dacce95001f"),
                 "catalog: untick the one-genre library" to
-                    listOf("3699b5189853d693632ad59dc14409a88af1e3d3e7441950b4bb15766c8ccaf8"),
+                    listOf("0d4cc133589794e3b5a120673d016336b848c01e765bb3cf7412caa3c8539edd"),
                 "catalog: untick the biggest library, whose series another shares" to
-                    listOf("e4bb8881839416e9995af61f11ac2618ab9c69ef60451ccd33dc1b5c66cb88bf"),
+                    listOf("9bd5da04573b73768502ea4659383ab7b8becce1eed7eb1897820401fcf52249"),
                 "catalog: untick the library that shares a series" to
-                    listOf("ed96de3f7a8a6462c5314c927f9444b9ab1913ae71518795d0ba4cfdd3f84201"),
+                    listOf("22fbe1fe32fd2d89fdfaa1219726cebedd3141e098c7ba26abb284fa0065a775"),
                 "catalog: an add that lands with a remove" to
-                    listOf("354c6000efd52111c1b343ef714f1e5738146e9f5baca76db1e5dcc3d636b353"),
+                    listOf("1126c493cb9cb8557b46a607117b841fe545db53a5610beb5a5f8e3b9a132915"),
                 "catalog: tiny libraries, untick two at once" to
-                    listOf("e93679662b9ddd730f451904353ab52c9e4c8aa2b8d3eb627b12ec27aa44e8a8"),
+                    listOf("90a47c31532f38a724d5947672771707a31df005f8053501aa8757644eade8e0"),
                 "hand: no extras filter, untick the 50-item library" to
-                    listOf("72bfdded481f4c2764fc216a1b08f4b618c9f82ea6da34c478f3025b5ce74e0a"),
+                    listOf("06f45b241cf1159bc06543e1ea1562f2eb609762c8418d89b4cd5de5822af96f"),
                 "hand: extras filter from the start of time" to
-                    listOf("176a89acd8d27c95933744c14d69724e96569b133c1929bbfb068611c256d2cf"),
+                    listOf("c156dc2f9dbc6b4ce8c249aa97e8e059ca953b2757bb56650433765413afa425"),
                 "hand: extras cut inside the day, two cut-offs" to
-                    listOf("a9dfdf877b1e097a563ce86d65553d80d1e84d8b0ed9141824cf0388602f8d00"),
+                    listOf("8ef78a8c56659c70fdf97c1d591d9c919e954ee3448151074ed10e5f88f57f72"),
                 "hand: two cut-offs, items change between them" to
-                    listOf("3b091996f9eacb83793469f02f58dc885b3ff595cd616be2de991119c4999e2c"),
+                    listOf("fc2ab688c37a0aaed1b2daeafbd2f67a4a24866102743cc6d4bafd82f5e354d5"),
                 "hand: items deleted after the cut-off, then an untick" to
-                    listOf("70f5964cee367f33cfbac3fa12e800f62516be3aad002314b02ae0f1609c5770"),
+                    listOf("8f35f00de86d907e53f8fdd2512679d507b433b016567116954c1554f203ec23"),
                 "hand: items deleted, a second untick on the repaired days" to
                     listOf(
-                        "a9dfdf877b1e097a563ce86d65553d80d1e84d8b0ed9141824cf0388602f8d00",
-                        "0a99a2217d63e324f46dba101a8477d64ca4837c65736b3d04b5ed7453bb0165",
+                        "8ef78a8c56659c70fdf97c1d591d9c919e954ee3448151074ed10e5f88f57f72",
+                        "3f968c04297bb24fbd8245e40a36e58ce8be5517dc5aad398b91ba0aea0e21db",
                     ),
                 "hand: untick down to one library" to
-                    listOf("36b30a0149cfaaef9e9a1accbc220e82e2b12f0dc645b7ca4247319547a7c7e8"),
+                    listOf("17458ab1e1ca092dce113566522890a2881b935228dfeee35c3691242e5b1ac4"),
                 "hand: an empty selection after (S - R = {})" to
-                    listOf("47e6e6b46a8c268bff54da9a9bb0c8aef72c7928decbf3283930b095376e5b29"),
+                    listOf("c04183f5a5a5267ac2d88c33e49a719d56259393d01f61d14c70399ef545beb6"),
                 "hand: days not laid out, untick the biggest" to
-                    listOf("da4fa632bf9b5bd19f697c5d3386a8daa6ca5e27edea51e0b8f6d87d23391927"),
+                    listOf("42e7befbef47ffeaa1f9d00ca6f541db81eae8624d3f92b6546bf86bb2ed2a4d"),
             )
     }
 }
