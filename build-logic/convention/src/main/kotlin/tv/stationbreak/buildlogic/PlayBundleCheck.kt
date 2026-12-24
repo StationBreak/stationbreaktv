@@ -62,10 +62,17 @@ object PlayBundleCheck {
         entries.mapNotNull { nativeLibrary.matchEntire(it)?.destructured?.let { (abi, name) -> abi to name } }.toSet()
 
     /**
-     * The smallest alignment of an ELF file's loadable segments, or null if [elf] is not a little-endian ELF. A library is
-     * 16 KB page-size compatible when this is at least [PAGE_SIZE_16K].
+     * The smallest alignment of an ELF file's loadable segments, or null if [elf] is not a little-endian ELF or is
+     * truncated. A library is 16 KB page-size compatible when this is at least [PAGE_SIZE_16K].
      */
-    fun minLoadAlignment(elf: ByteArray): Long? {
+    fun minLoadAlignment(elf: ByteArray): Long? =
+        try {
+            readMinLoadAlignment(elf)
+        } catch (_: IndexOutOfBoundsException) {
+            null
+        }
+
+    private fun readMinLoadAlignment(elf: ByteArray): Long? {
         if (elf.size < 64 || elf[0] != 0x7f.toByte() || elf[1] != 'E'.code.toByte() || elf[2] != 'L'.code.toByte() ||
             elf[3] != 'F'.code.toByte()
         ) {

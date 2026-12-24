@@ -61,6 +61,11 @@ class PlayBundleCheckTest {
     }
 
     @Test
+    fun `a truncated ELF has no alignment instead of throwing`() {
+        assertEquals(null, PlayBundleCheck.minLoadAlignment(elf(is64 = true, 16384).copyOf(70).also { it[0x38] = 5 }))
+    }
+
+    @Test
     fun `a file that is not a little-endian ELF has no alignment`() {
         assertEquals(null, PlayBundleCheck.minLoadAlignment(ByteArray(100)))
     }
