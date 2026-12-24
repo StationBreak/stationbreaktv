@@ -157,6 +157,14 @@
     <string name="changes_episode">Episode</string>
     <string name="changes_episode_of">Episode of %1$s</string>
     <string name="changes_undo">Undo</string>
+    <string name="changes_where_channel">%1$d %2$s</string>
+    <string name="changes_where_off_air">Off the air</string>
+    <string name="changes_where_nowhere">No channel carries it</string>
+    <string name="changes_where_on">On %1$s</string>
+    <string name="changes_where_on_more">On %1$s and %2$d more</string>
+    <string name="changes_where_not_scheduled">Not on the schedule yet</string>
+    <string name="changes_where_next">Next: %1$s on %2$s</string>
+    <string name="changes_where_on_now">On now, %1$s</string>
     <string name="changes_notice_undone">Undone. It is back in its normal place from the next day\'s schedule; today\'s guide keeps the change.</string>
     <string name="changes_rebuild">Rebuild rest of today</string>
     <string name="changes_rebuild_hint_key">Rebuild</string>

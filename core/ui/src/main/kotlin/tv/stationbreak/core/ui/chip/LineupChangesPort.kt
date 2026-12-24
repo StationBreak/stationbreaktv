@@ -13,9 +13,32 @@ enum class ChangeTitleKind { Movie, Series, Episode, Gone }
 /** What the household did to it. */
 enum class ChangeWhat { Hidden, HiddenMarkedExplicit, Moved, Explicit }
 
+/** A channel as a row names it: its [number] and [name]. */
+data class ChangeChannel(
+    val number: Int,
+    val name: String,
+)
+
+/** A title's next airing in the built days: from [startMs] on [channel]; [onAirNow]: it is on that channel now. */
+data class ChangeNext(
+    val channel: ChangeChannel,
+    val startMs: Long,
+    val onAirNow: Boolean,
+)
+
+/**
+ * Where a title is in today's lineup (#1627): the [carriedBy] channels in number order and, separately, its [next]
+ * airing in the days built so far (null: none there). A title can be carried and still have no next airing.
+ */
+data class ChangeWhere(
+    val carriedBy: List<ChangeChannel>,
+    val next: ChangeNext?,
+)
+
 /**
  * One row: the title's ID, what it is, what was done and, for a move, the [band]. [name] and [seriesName] are the
- * library's words, null for a title it no longer has; they never reach a log.
+ * library's words, null for a title it no longer has; they never reach a log. [where] is null for a hidden or gone
+ * title and when it could not be read.
  */
 data class ChangeRow(
     val id: String,
@@ -24,6 +47,7 @@ data class ChangeRow(
     val band: ChipBand?,
     val name: String?,
     val seriesName: String?,
+    val where: ChangeWhere? = null,
 ) {
     override fun toString(): String = "ChangeRow(id=$id, title=$title, what=$what)"
 }

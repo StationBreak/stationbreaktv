@@ -8,6 +8,8 @@ import tv.stationbreak.core.domain.lineup.OverrideEntry
 import tv.stationbreak.core.domain.lineup.RebuildOutcome
 import tv.stationbreak.core.domain.lineup.RestOfToday
 import tv.stationbreak.core.domain.lineup.RestOfTodayStatus
+import tv.stationbreak.core.domain.lineup.WhereChannel
+import tv.stationbreak.core.domain.lineup.Whereabouts
 import tv.stationbreak.core.domain.lineup.chip.ChangeAction
 import tv.stationbreak.core.domain.lineup.chip.ChangeTitle
 import tv.stationbreak.core.domain.lineup.chip.ChipAnswer
@@ -19,10 +21,13 @@ import tv.stationbreak.core.domain.lineup.placement
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.HouseholdPlacement
 import tv.stationbreak.core.model.TitleOverride
+import tv.stationbreak.core.ui.chip.ChangeChannel
 import tv.stationbreak.core.ui.chip.ChangeList
+import tv.stationbreak.core.ui.chip.ChangeNext
 import tv.stationbreak.core.ui.chip.ChangeRow
 import tv.stationbreak.core.ui.chip.ChangeTitleKind
 import tv.stationbreak.core.ui.chip.ChangeWhat
+import tv.stationbreak.core.ui.chip.ChangeWhere
 import tv.stationbreak.core.ui.chip.ChipBand
 import tv.stationbreak.core.ui.chip.ChipReply
 import tv.stationbreak.core.ui.chip.LineupChangesPort
@@ -106,8 +111,17 @@ private fun screen(change: LineupChange): ChangeRow {
             ChangeTitle.Episode -> ChangeTitleKind.Episode
             ChangeTitle.Gone -> ChangeTitleKind.Gone
         }
-    return ChangeRow(change.entry.id.value, title, what, band, change.name, change.seriesName)
+    val where = change.where?.let(::whereOf)
+    return ChangeRow(change.entry.id.value, title, what, band, change.name, change.seriesName, where)
 }
+
+private fun whereOf(where: Whereabouts): ChangeWhere =
+    ChangeWhere(
+        where.carriedBy.map(::channelOf),
+        where.next?.let { ChangeNext(channelOf(it.channel), it.startMs, it.onAirNow) },
+    )
+
+private fun channelOf(channel: WhereChannel): ChangeChannel = ChangeChannel(channel.number, channel.name)
 
 /** The entry [row] was listed from, or null for an ID that is no canonical ID or a move with no band. */
 internal fun entryOf(row: ChangeRow): OverrideEntry? {
