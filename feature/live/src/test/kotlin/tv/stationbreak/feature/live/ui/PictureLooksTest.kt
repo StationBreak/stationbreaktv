@@ -4,7 +4,7 @@ package tv.stationbreak.feature.live.ui
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** The 4:3 frame and the CRT look are Pro looks (#92): a choice without Pro shows nothing, and Pro alone adds nothing. */
+/** The 4:3 frame and the CRT look are Pro looks (#92): a choice without Pro shows nothing; Pro alone adds nothing. */
 class PictureLooksTest {
     @Test
     fun theFrameNeedsTheChoiceAndPro() {
