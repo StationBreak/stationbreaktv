@@ -37,7 +37,8 @@ tune path gets no new work, and the oldest supported hardware must not get notic
 A repair runs for: (a) a selection change in Settings, (b) Sync now when it finds changes, and (c) a background pass that
 changed the library. Only these relax D1. Every other change in ADR-0023 §3 still waits for the boundary: catalog
 updates, new rules, the on-set, the household setting. (A household's hide, move or explicit mark became a fourth
-trigger later: see the amendment of 2026-12-23.)
+trigger later: see the amendment of 2026-12-23. The household's own request to rebuild the rest of today became a
+fifth: see the amendment of 2026-12-24 (#1634).)
 
 ### 2. What stays, and the recorded tail
 
@@ -447,11 +448,37 @@ Phil decided to stop treating the two additions as exceptions. `LineupCodec.VERS
   unchanged: there is no stray-field check for them. Their next save writes version 9, after the usual copy of the old
   bytes (`upgradeCopyTag`).
 
+## Amendment 2026-12-24 (b): the household rebuilds the rest of today ([#1634](https://github.com/StationBreak/stationbreaktv/issues/1634))
+
+Decided on issue #1634 (2026-12-24): after a batch of edits (say 15 titles moved from Kids to Tots) the household may ask
+for the rest of today to be laid out again. This is a fifth trigger, (e): the explicit **Rebuild rest of today** action
+on the Lineup changes screen. No edit does it by itself, so a run of edits never stacks rebuilds on streaming hardware.
+
+- **The mechanism is a selection change's.** The selection is unchanged and is saved again under the next seq, so every
+  switched-on channel keeps the programme on air (the pin) and lays out the rest of its day again. It takes the
+  selection's one lock and the repairer's one turn, warms today's days first, is undone when the save fails, and is
+  retried once on `Stale`. The refresher follows the new seq as for a change, so the check for lost and removed blocks
+  runs after it.
+- **Section 3 is relaxed for the household's listed titles only.** A title the list names (its own ID or its series')
+  is judged against what each channel admits of the selection now (the build's own admitted pool: rules, ceiling,
+  holds, and the day's frozen curation homes). A listed title the channel does not admit leaves its tail pool. A listed
+  title it admits, and which the frozen curation homes there, joins it, even when the title airs on another channel today.
+  A channel's rules still decide: a moved title that the old channel's rules still admit stays there.
+- **No other title is judged**, as for amendment 2026-12-23: a title the list does not name is never taken out or put
+  in. A hidden title does not come back (the day pool is read without it). No guest spots, and no title the build would
+  not admit.
+- **No format change.** The record holds the same repairs, and the file stays at version 9. Whether changes wait to be
+  rebuilt is in memory only: the household's changes seen in this process until the day's end or a rebuild, and any
+  household fix of the record with a block ahead. A rebuild clears the first, and the new seq supersedes the second.
+  A change that only adds to a channel and was made before a restart shows nothing waiting.
+- **One run at a time.** A call made while a rebuild runs is refused, not queued. It is per TV, as section 5 says.
+
 ## Consequences
 
 - The rest of today follows the viewer's change, a Sync now or a background pass, and no block is blank. The tune path reads
   the record and does no repair work.
-- D1 is relaxed for three triggers, plus the household's list (amendment of 2026-12-23), and no more. Everything else
+- D1 is relaxed for three triggers, plus the household's list (amendment of 2026-12-23) and its explicit rebuild
+  (amendment of 2026-12-24 (b)), and no more. Everything else
   about ADR-0023 §3 stands.
 - **A title added mid-day airs on its home channel only.** It does not guest, and it does not claim a place on a channel
   that has a different home for it, until the next boundary.
