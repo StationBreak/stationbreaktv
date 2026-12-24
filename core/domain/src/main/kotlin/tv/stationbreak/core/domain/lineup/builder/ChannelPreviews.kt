@@ -318,7 +318,7 @@ class BuiltInChannelPreviews(
                     // The generation is read before the snapshot, as the schedule source does, so the key is the same.
                     val generation = library.contentGeneration(account)
                     val key = SnapshotCache.Key(account, chosen, cutoff, generation, extras = true)
-                    snapshots.get(key) { withoutExtras(library.ruleSnapshot(account, chosen, at)) }.snapshot
+                    snapshots.read(library, key).snapshot
                 } else {
                     withoutExtras(library.ruleSnapshot(account, chosen, at))
                 }
