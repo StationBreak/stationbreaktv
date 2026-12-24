@@ -235,7 +235,7 @@ private fun AppNavHostContent(
             ServerDestination(
                 onContinue = { navController.navigate(SignInRoute(firstRun)) { launchSingleTop = true } },
                 showStep = firstRun,
-                // Behind the default-off, debug-only Plex switch.
+                // Unless the Plex flag is off (-Pstationbreak.plex=false).
                 onSignInWithPlex =
                     { navController.navigate(PlexSignInRoute(firstRun)) { launchSingleTop = true } }
                         .takeIf { BuildConfig.PLEX_ENABLED },

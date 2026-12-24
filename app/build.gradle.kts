@@ -2,18 +2,15 @@
 
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.BuildConfigField
-import com.android.build.api.variant.BuiltArtifactsLoader
 import com.android.build.api.variant.HostTestBuilder
 import org.gradle.api.DefaultTask
 import org.gradle.api.attributes.Attribute
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.FileCollection
 import org.gradle.api.file.RegularFileProperty
-import org.gradle.api.provider.Property
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
-import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
@@ -21,14 +18,12 @@ import org.gradle.api.tasks.TaskAction
 import org.gradle.process.CommandLineArgumentProvider
 import tv.stationbreak.buildlogic.EmbyFlagPolicy
 import tv.stationbreak.buildlogic.PlayBundleCheck
-import tv.stationbreak.buildlogic.PlexDexScan
 import tv.stationbreak.buildlogic.PlexFlagPolicy
 import tv.stationbreak.buildlogic.ProSalePolicy
 import tv.stationbreak.buildlogic.ProUnlockPolicy
 import tv.stationbreak.buildlogic.ReleaseVersion
 import tv.stationbreak.buildlogic.minifiedSecurityTestOn
 import tv.stationbreak.buildlogic.securityRunVersionName
-import java.util.zip.ZipFile
 
 plugins {
     // SDK levels, flavors, desugaring, toolchain, Lint, Spotless and detekt: build-logic's AndroidAppPlugin.
@@ -83,8 +78,9 @@ val crashReportUrl: String =
 // release builds. `-Pstationbreak.emby=false` is the off switch for a build that must go without it.
 val embyEnabled: Boolean = providers.gradleProperty("stationbreak.emby").map { it.toBoolean() }.getOrElse(true)
 
-// The Plex (#1492) flag: `-Pstationbreak.plex=true`, off by default and ignored by every build but debug and benchmark, so no artifact that ships carries it (#1504).
-val plexEnabled: Boolean = providers.gradleProperty("stationbreak.plex").map { it.toBoolean() }.getOrElse(false)
+// The Plex (#1492) flag: on by default, it registers the Plex adapter in the debug, benchmark and release builds.
+// `-Pstationbreak.plex=false` is the off switch for a build that must go without it (#1704).
+val plexEnabled: Boolean = providers.gradleProperty("stationbreak.plex").map { it.toBoolean() }.getOrElse(true)
 
 // The minified security test run (#436).
 val minifiedSecurityRun: Boolean = minifiedSecurityTestOn()
@@ -144,7 +140,7 @@ androidComponents {
             BuildConfigField(
                 "boolean",
                 PlexFlagPolicy.enabled(variant.buildType, plexEnabled),
-                "Plex (#1492): -Pstationbreak.plex=true, debug and benchmark builds only",
+                "Plex (#1492): on by default in debug, benchmark and release builds; -Pstationbreak.plex=false turns it off",
             ),
         )
         // Fail closed on the application ID (#416). The Baseline Profile plugin adds a nonMinified* and a benchmark* build
@@ -218,40 +214,6 @@ abstract class VerifyNotice : DefaultTask() {
     }
 }
 
-// #1504: fails the build when the final dex of a shipping variant defines a Plex adapter class. The flag (PlexFlagPolicy) and the debug-and-benchmark-only
-// `:data:plex` dependency keep the unfinished adapter out; this reads the packaged result, so a keep rule or a stray reference cannot ship it
-// unseen. The scan itself is PlexDexScan in build-logic (ADR-0036).
-abstract class VerifyNoPlexInDex : DefaultTask() {
-    @get:InputFiles
-    @get:PathSensitive(PathSensitivity.NONE)
-    abstract val apkDir: DirectoryProperty
-
-    @get:Internal
-    abstract val loader: Property<BuiltArtifactsLoader>
-
-    @TaskAction
-    fun verify() {
-        val built = checkNotNull(loader.get().load(apkDir.get())) { "no APK was built in ${apkDir.get().asFile}" }
-        val defined =
-            built.elements.flatMap { element ->
-                ZipFile(File(element.outputFile)).use { PlexDexScan.definedClasses(it, PlexDexScan.APK_DEX) }
-            }
-        PlexDexScan.failure(defined)?.let { error(it) }
-    }
-}
-
-// The same scan on the App Bundle itself (#1642), so `bundle<Variant>` is checked without an APK build.
-abstract class VerifyNoPlexInBundle : DefaultTask() {
-    @get:InputFile
-    abstract val bundle: RegularFileProperty
-
-    @TaskAction
-    fun verify() {
-        val defined = ZipFile(bundle.get().asFile).use { PlexDexScan.definedClasses(it, PlexDexScan.BUNDLE_DEX) }
-        PlexDexScan.failure(defined)?.let { error(it) }
-    }
-}
-
 val rootNotice = rootProject.layout.projectDirectory.file("NOTICE")
 androidComponents.onVariants { variant ->
     val cap = variant.name.replaceFirstChar { it.uppercase() }
@@ -264,22 +226,7 @@ androidComponents.onVariants { variant ->
         }
     // Every release build type ships (amazon store build, github release, play bundle); the rest share the same source sets.
     if (variant.buildType == "release") {
-        val noPlex =
-            tasks.register<VerifyNoPlexInDex>("verify${cap}NoPlexInDex") {
-                apkDir.set(variant.artifacts.get(SingleArtifact.APK))
-                loader.set(variant.artifacts.getBuiltArtifactsLoader())
-            }
-        val noPlexInBundle =
-            tasks.register<VerifyNoPlexInBundle>("verify${cap}BundleNoPlexInDex") {
-                bundle.set(variant.artifacts.get(SingleArtifact.BUNDLE))
-            }
         tasks.named("check") { dependsOn(verify) }
-        // After the release APK or bundle is built, not in `check`: the CI and release workflows both run `assemble<Variant>Release`,
-        // and putting it in `check` would build both release variants (R8) in every pull request's `check` (#1344).
-        // The package task too: a pipeline that only packages must not skip it (ADR-0036). A bundle is scanned as a bundle (#1642),
-        // so building it needs no APK.
-        tasks.matching { it.name == "assemble$cap" || it.name == "package$cap" }.configureEach { finalizedBy(noPlex) }
-        tasks.matching { it.name == "bundle$cap" }.configureEach { finalizedBy(noPlexInBundle) }
     }
 }
 
@@ -412,9 +359,10 @@ android {
         getByName("debug").kotlin.directories.add("src/embyAdapters/kotlin")
         getByName("benchmark").kotlin.directories.add("src/embyAdapters/kotlin")
         getByName("release").kotlin.directories.add("src/embyAdapters/kotlin")
-        // The Plex factory and its binding (#1492): only where :data:plex is on the classpath (debug and benchmark).
+        // The Plex factory and its binding (#1492): compiled only where :data:plex is on the classpath (debug, benchmark, release).
         getByName("debug").kotlin.directories.add("src/plexAdapters/kotlin")
         getByName("benchmark").kotlin.directories.add("src/plexAdapters/kotlin")
+        getByName("release").kotlin.directories.add("src/plexAdapters/kotlin")
         // The matrix build type reads the benchmark sources: the same test activities, no copy (#1454).
         getByName("matrix").apply {
             kotlin.directories.addAll(listOf("src/nonRelease/kotlin", "src/benchmark/kotlin"))
@@ -450,10 +398,11 @@ dependencies {
     debugImplementation(project(":data:emby"))
     "benchmarkImplementation"(project(":data:emby"))
     releaseImplementation(project(":data:emby"))
-    // The Plex adapter (#1492): in the debug and benchmark builds only, registered when the default-off stationbreak.plex flag is on. No other build type
-    // has it on its classpath, so a release dex holds no Plex class (#1504).
+    // The Plex adapter (#1492), in the debug, benchmark and release builds, registered unless -Pstationbreak.plex=false. Like Emby, the matrix build
+    // does not have it.
     debugImplementation(project(":data:plex"))
     "benchmarkImplementation"(project(":data:plex"))
+    releaseImplementation(project(":data:plex"))
     // The TLS pinning (PinnedHttpClients, PinRegistry, SystemTrust), bound in di/MediaServerModule.
     implementation(project(":data:net"))
     // The Keystore-backed SecretStore, bound in di/MediaServerModule. Nothing else imports it.
