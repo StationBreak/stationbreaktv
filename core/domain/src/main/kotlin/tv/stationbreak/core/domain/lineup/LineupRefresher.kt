@@ -78,11 +78,10 @@ import kotlin.time.Instant
  * (spec 26: the repair of today's blocks whose item left the library). It also runs once after the start check, for
  * each account followed, whether that check refreshed or found the lineup current (the lost-block check is held in
  * memory only, so a new process checks once; ADR-0025 §4); when a sync run is writing at that start, the check is owed
- * and made by the first later trigger that finds no run writing (that run's end, or the start check a trigger source
- * listened to again asks), so it is made once, never twice and never not at all. A start check asked again does not
- * run it again. It runs when no libraries are chosen too, and only while the account is still the
- * active one. One that throws is reported ([LineupEvent.AfterSyncFailed]) and
- * changes nothing else.
+ * and made by the first later trigger that finds no run writing (that run's end), so it is made once, never twice and
+ * never not at all. A source listened to again (it fails alone) does not ask the start check again. It runs when no
+ * libraries are chosen too, and only while the account is still the active one. One that throws is reported
+ * ([LineupEvent.AfterSyncFailed]) and changes nothing else.
  *
  * A change of the household's list ([householdChanges]: a hide, a move or an explicit mark, #1611) refreshes if the
  * lineup is behind and then runs [afterSync] too, so what the parent took out leaves the rest of today now and not at
@@ -204,22 +203,11 @@ class LineupRefresher(
         val owed = Owed(selectionChanges.value)
         // A state: listened to again after a failure, it gives its newest value, so no change is lost (D14).
         val selections = selectionChanges.map { Trigger.Selection }
-        val backoff = Backoff(initialBackoffMs)
-        merge(start, passes, successes, runEnds, replans, household, selections)
-            // A trigger from a real source (a pass or a sync) got through: it is healthy again, so the next failure
-            // waits the initial time. Start is not one: every resubscription emits it while the lineup is stale. Nor is
-            // Selection: every resubscription replays the seq.
-            .onEach { if (it !in REPLAYED) backoff.reset() }
-            .retryWhen { cause, _ ->
-                // A trigger source that fails is reported and listened to again after a wait that doubles to a cap.
-                if (cause is CancellationException) {
-                    false
-                } else {
-                    report(LineupEvent.RefreshFailed)
-                    delay(backoff.next())
-                    true
-                }
-            }
+        // Each source is listened to again alone (#651): one that fails waits and resubscribes by itself, so the others
+        // keep listening, and a run's end or a replan that comes while it waits is not lost with the merge.
+        listOf(start, passes, successes, runEnds, replans, household, selections)
+            .map { it.retriedAlone(initialBackoffMs, report) }
+            .merge()
             // The triggers are handed over through a buffer, so a trigger source that fails (and is listened to again)
             // never cancels the check in hand: that check runs on in the collector, and its triggers after it.
             .buffer()
@@ -229,11 +217,10 @@ class LineupRefresher(
     }
 
     /**
-     * What one followed account owes: the check after the start check, and after a selection change. A resubscription
-     * asks the start check again; the check after it is owed once for this account. When the first start meets a sync
-     * writing, it stays owed: the next trigger that finds no sync writing (a run's end, or the Start a resubscription
-     * sends after a run ended unseen) makes it, and clears it. A selection change and a household change owe it by the
-     * same rule.
+     * What one followed account owes: the check after the start check, and after a selection change. The check
+     * after the start check is owed once for this account. When the first start meets a sync writing, it stays owed:
+     * the next trigger that finds no sync writing (a run's end) makes it, and clears it. A selection change and a
+     * household change owe it by the same rule.
      *
      * A selection change is judged by the seq now, not by the value its trigger came with (D14): the first trigger
      * that finds a seq other than [lastSeen] handles every change up to it, and the triggers queued behind it find the
@@ -392,8 +379,30 @@ class LineupRefresher(
         /** The wait after the first trigger failure; each further one doubles it, up to [MAX_BACKOFF_MS]. */
         const val INITIAL_BACKOFF_MS = 1_000L
 
-        /** The triggers every resubscription can send again, so none of them shows a source is healthy. */
-        private val REPLAYED: Set<Trigger> = setOf(Trigger.Start, Trigger.StartCurrent, Trigger.Selection)
+        /** The triggers a resubscription can send again, so none of them shows a source is healthy. */
+        private val REPLAYED: Set<Trigger> = setOf(Trigger.Selection)
+
+        /**
+         * This source, listened to again after a failure: it is reported, and the wait doubles to a cap. A trigger
+         * from a real source (a pass or a sync) that gets through means it is healthy again, so its next failure waits
+         * the initial time. Selection is not one: every resubscription replays the seq.
+         */
+        private fun Flow<Trigger>.retriedAlone(
+            initialMs: Long,
+            report: (LineupEvent) -> Unit,
+        ): Flow<Trigger> {
+            val backoff = Backoff(initialMs)
+            return onEach { if (it !in REPLAYED) backoff.reset() }
+                .retryWhen { cause, _ ->
+                    if (cause is CancellationException) {
+                        false
+                    } else {
+                        report(LineupEvent.RefreshFailed)
+                        delay(backoff.next())
+                        true
+                    }
+                }
+        }
 
         /** The longest wait between listening again: five minutes. */
         const val MAX_BACKOFF_MS = 300_000L

@@ -4,6 +4,7 @@ package tv.stationbreak.core.domain.lineup
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
@@ -15,6 +16,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -660,6 +663,31 @@ class LineupRefresherTest {
 
             assertEquals(listOf(ACCOUNT), seen, "exactly once")
             assertEquals(2, passes.collected.get(), "it was listened to again, after the run ended")
+        }
+
+    // #651: a source that fails is listened to again alone. The run's end is another source: it keeps listening while
+    // this one waits, so a run that starts and ends in the wait is seen, not lost with the whole merge.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aRunThatStartsAndEnds_whileAnotherSourceWaitsToBeListenedToAgain_runsAfterSync() =
+        runTest {
+            service.refresh(ACCOUNT, LIBRARIES)
+            val seen = CopyOnWriteArrayList<LibraryAccount>()
+            val passes = ThrowingOnceLaterPasses(library)
+
+            refresher(passes, backoffMs = BACKOFF_IN_TEST_MS, afterSync = { seen += it }).start(backgroundScope)
+            advanceTimeBy(SLOW_MS + 1)
+            runCurrent()
+            assertTrue(LineupEvent.RefreshFailed in events, "the source failed and waits")
+            assertEquals(listOf(ACCOUNT), seen, "the start check made its own, once")
+
+            writing.value = true
+            runCurrent()
+            writing.value = false
+            advanceTimeBy(BACKOFF_IN_TEST_MS / 2)
+            runCurrent()
+
+            assertEquals(listOf(ACCOUNT, ACCOUNT), seen, "and the run's end made another, before the wait was over")
         }
 
     @Test
