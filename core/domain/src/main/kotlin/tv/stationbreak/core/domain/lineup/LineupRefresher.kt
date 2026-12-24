@@ -381,7 +381,10 @@ class LineupRefresher(
         /** The wait after the first trigger failure; each further one doubles it, up to [MAX_BACKOFF_MS]. */
         const val INITIAL_BACKOFF_MS = 1_000L
 
-        /** The triggers a resubscription can send again, so none of them shows a source is healthy. */
+        /**
+         * The triggers a resubscription can send again, so none of them shows a source is healthy. Start and
+         * StartCurrent are not here: the start source emits once and ends, so it cannot fail after emitting.
+         */
         private val REPLAYED: Set<Trigger> = setOf(Trigger.Selection)
 
         /**
