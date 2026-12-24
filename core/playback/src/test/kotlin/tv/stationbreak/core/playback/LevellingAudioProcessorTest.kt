@@ -227,7 +227,9 @@ class LevellingAudioProcessorTest {
         encoding: Int,
         enabled: Boolean = true,
         mime: String? = null,
-    ) = LevellingAudioProcessor.levellingReason(encoding, enabled, mime)
+        offload: Boolean = false,
+        configured: Boolean = true,
+    ) = LevellingAudioProcessor.levellingReason(encoding, enabled, mime, offload, configured)
 
     @Test
     fun pcm16AndFloatAreActiveWithReasonActive() {
@@ -268,5 +270,16 @@ class LevellingAudioProcessorTest {
     @Test
     fun codecNameIsCappedAt24Characters() {
         assertEquals("passthrough:" + "x".repeat(24), reason(C.ENCODING_AC3, mime = "audio/" + "x".repeat(40)))
+    }
+
+    @Test
+    fun anOffloadedTrackIsLabelledOffloadNotPassthrough() {
+        assertEquals("offload:ac3", reason(C.ENCODING_AC3, mime = "audio/ac3", offload = true))
+    }
+
+    @Test
+    fun anUnconfiguredPcmFormatIsNotActive() {
+        assertEquals("unconfigured", reason(C.ENCODING_PCM_16BIT, configured = false))
+        assertEquals("off", reason(C.ENCODING_PCM_16BIT, enabled = false, configured = false))
     }
 }

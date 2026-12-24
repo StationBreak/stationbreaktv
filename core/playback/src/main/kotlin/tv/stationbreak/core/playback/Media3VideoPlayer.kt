@@ -201,6 +201,10 @@ class Media3VideoPlayer internal constructor(
     private var tracksApplied = false
     private var tracksReported = false
 
+    // The audio format of the item being opened, from the last format event; cleared with each new item (#1327).
+    private var audioMime: String? = null
+    private var audioChannels: Int? = null
+
     /** The media id of the item the current play set (see [mediaItem]). */
     private var playId = ""
     private var hasPlayed = false
@@ -327,6 +331,8 @@ class Media3VideoPlayer internal constructor(
             current = source
             tracksApplied = false
             tracksReported = false
+            audioMime = null
+            audioChannels = null
             loadCounter.reset(generation)
             playId = generation.toString()
             exo.setMediaItem(mediaItem(source, playId), source.playerStart.inWholeMilliseconds)
@@ -353,6 +359,8 @@ class Media3VideoPlayer internal constructor(
             current = null
             tracksApplied = false
             tracksReported = false
+            audioMime = null
+            audioChannels = null
             exo.stop()
             exo.clearMediaItems()
             publish()
@@ -929,16 +937,19 @@ class Media3VideoPlayer internal constructor(
             )
             // Encoded audio sent straight to the sink never reaches the levelling processor (#1318).
             if (PlaybackLog.on && !Util.isEncodingLinearPcm(audioTrackConfig.encoding)) {
-                val reason = LevellingAudioProcessor.levellingReason(audioTrackConfig.encoding, true, audioMime ?: "?")
+                val reason =
+                    LevellingAudioProcessor.levellingReason(
+                        audioTrackConfig.encoding,
+                        true,
+                        audioMime ?: "?",
+                        offload = audioTrackConfig.offload,
+                    )
                 PlaybackLog.line(
                     "levelling coverage encoding=${audioTrackConfig.encoding} " +
                         "channels=${audioTrackConfig.channelConfig} reason=$reason",
                 )
             }
         }
-
-        private var audioMime: String? = null
-        private var audioChannels: Int? = null
 
         override fun onAudioInputFormatChanged(
             eventTime: AnalyticsListener.EventTime,
