@@ -185,5 +185,5 @@ internal fun spokenSheet(
     val entered = pin?.let { stringResource(R.string.chip_pin_entered, it.digits.length, PIN_LENGTH) }
     val padKey = pin?.key?.let { key -> key.digit?.toString() ?: stringResource(R.string.chip_pin_delete) }
     val notice = sheet.notice?.let { noticeText(it) }
-    return listOfNotNull(title, line, notice, rows.takeIf { padKey == null }, padKey, entered).joinToString(". ")
+    return spokenSentences(listOfNotNull(title, line, notice, rows.takeIf { padKey == null }, padKey, entered))
 }

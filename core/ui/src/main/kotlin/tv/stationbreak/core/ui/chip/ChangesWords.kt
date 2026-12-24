@@ -78,12 +78,14 @@ internal fun changeSpoken(
     index: Int,
     count: Int,
 ): String =
-    listOf(
-        changeName(row),
-        changeCaption(row),
-        stringResource(R.string.changes_undo),
-        stringResource(R.string.chip_row_position, index + 1, count),
-    ).joinToString(". ")
+    spokenSentences(
+        listOf(
+            changeName(row),
+            changeCaption(row),
+            stringResource(R.string.changes_undo),
+            stringResource(R.string.chip_row_position, index + 1, count),
+        ),
+    )
 
 // What a screen reader says of the whole screen: its title, the notice, then where the viewer is.
 @Composable
@@ -100,5 +102,5 @@ internal fun changesSpoken(sheet: ChangesSheet): String {
             is ChangesStep.Pin -> stringResource(R.string.chip_pin_entered, step.digits.length, PIN_LENGTH)
         }
     val prompt = (sheet.step as? ChangesStep.Pin)?.let { stringResource(R.string.chip_pin_prompt) }
-    return listOfNotNull(title, notice, prompt, here).joinToString(". ")
+    return spokenSentences(listOfNotNull(title, notice, prompt, here))
 }
