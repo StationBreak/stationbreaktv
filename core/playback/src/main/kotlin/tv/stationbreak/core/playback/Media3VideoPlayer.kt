@@ -235,9 +235,10 @@ class Media3VideoPlayer internal constructor(
             HoldingLoadControl(buffering.toLoadControl(allocator), warm.warmHoldBufferMs * US_PER_MS) { holding.get() }
         // The slot's processor is the leading one while this slot is the front: only then does it update the level.
         val built = AtomicReference<Slot?>(null)
+        val renderers = renderersFactory({ slots.front === built.get() }, { built.get()?.levelKey })
         val exo =
-            ExoPlayer
-                .Builder(context, renderersFactory({ slots.front === built.get() }, { built.get()?.levelKey }))
+            PlayerAudioPolicy
+                .applyTo(ExoPlayer.Builder(context, renderers))
                 .setLoadControl(loadControl)
                 .setMediaSourceFactory(CountingMediaSourceFactory(dataSource, loadCounter))
                 .build()
@@ -322,6 +323,7 @@ class Media3VideoPlayer internal constructor(
                 return@onPlayerThread
             }
             active = generation
+            pausedBySystem = false
             current = source
             tracksApplied = false
             tracksReported = false
@@ -347,6 +349,7 @@ class Media3VideoPlayer internal constructor(
             // Only the prepare this call forgot. A play that already took the player has another generation.
             if (active != generation) return@onPlayerThread
             active = 0L
+            pausedBySystem = false
             current = null
             tracksApplied = false
             tracksReported = false
@@ -371,6 +374,7 @@ class Media3VideoPlayer internal constructor(
             // The new front's shape, if it already knows it; else the last one stays until it reports one.
             if (swap != null) aspect.onVideoSize(exo.videoSize)
             active = generation
+            pausedBySystem = false
             // The last play's caption must not stay up over this one.
             captionCues.value = emptyList()
             // In the same step as `active`, so a reader on another thread never sees the old play under the new number.
@@ -444,6 +448,7 @@ class Media3VideoPlayer internal constructor(
                 emit(PlayerEvent.AudioAdvanced(exo.currentPosition.milliseconds, active))
             }
             active = 0L
+            pausedBySystem = false
             captionCues.value = emptyList()
             seeking = false
             exo.stop()
@@ -512,6 +517,7 @@ class Media3VideoPlayer internal constructor(
     override fun pause(generation: Long) =
         onPlayerThread {
             if (generation <= 0 || active != generation || !exo.playWhenReady) return@onPlayerThread
+            pausedBySystem = false // The app's own pause and resume announce themselves.
             exo.playWhenReady = false
             emit(PlayerEvent.Paused(generation, clock(), exo.currentPosition))
         }
@@ -519,6 +525,7 @@ class Media3VideoPlayer internal constructor(
     override fun resume(generation: Long) =
         onPlayerThread {
             if (generation <= 0 || active != generation || exo.playWhenReady) return@onPlayerThread
+            pausedBySystem = false
             emit(PlayerEvent.Resumed(generation, clock()))
             exo.playWhenReady = true
         }
@@ -621,6 +628,7 @@ class Media3VideoPlayer internal constructor(
             released = true
             current = null
             active = 0L
+            pausedBySystem = false
             captionCues.value = emptyList()
             seeking = false
             published = Published.NONE
@@ -739,6 +747,10 @@ class Media3VideoPlayer internal constructor(
         return mime != null && mime == expected
     }
 
+    // Whether Android, not the app, paused the front's play (focus lost, audio unplugged), so its return is announced.
+    @Volatile
+    private var pausedBySystem = false
+
     /**
      * The front player's events, which become [PlayerEvent]s. It is on the front ExoPlayer only: a hand-over moves it
      * to the new front ([StandbySlots]), so a hidden standby's events never reach it.
@@ -791,6 +803,44 @@ class Media3VideoPlayer internal constructor(
                 aspect.onVideoSize(exo.videoSize)
             }
             emit(PlayerEvent.FirstFrame(clock(), active, skips.sincePlay()))
+        }
+
+        // Android took the audio away (another app or the Assistant took focus, headphones were unplugged) or gave it
+        // back: Media3 paused or resumed the play on its own (#1640). The front says so as the app's own pause and
+        // resume do, so the lineup's pause bookkeeping stays true. The app's own changes come with another reason.
+        override fun onPlayWhenReadyChanged(
+            eventTime: AnalyticsListener.EventTime,
+            playWhenReady: Boolean,
+            reason: Int,
+        ) {
+            if (active <= 0) return
+            val takenAway =
+                reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS ||
+                    reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY
+            if (!playWhenReady && takenAway) {
+                // A short loss that turns into a lasting one was announced as a pause already.
+                if (!pausedBySystem) emit(PlayerEvent.Paused(active, clock(), exo.currentPosition))
+                pausedBySystem = true
+            } else if (playWhenReady && pausedBySystem) {
+                pausedBySystem = false
+                emit(PlayerEvent.Resumed(active, clock()))
+            }
+        }
+
+        // A short loss of focus (another app's brief sound) does not clear playWhenReady: Media3 holds the play with a
+        // suppression reason and resumes it itself when focus returns.
+        override fun onPlaybackSuppressionReasonChanged(
+            eventTime: AnalyticsListener.EventTime,
+            playbackSuppressionReason: Int,
+        ) {
+            if (active <= 0) return
+            if (playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS) {
+                if (!pausedBySystem) emit(PlayerEvent.Paused(active, clock(), exo.currentPosition))
+                pausedBySystem = true
+            } else if (playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE && pausedBySystem) {
+                pausedBySystem = false
+                emit(PlayerEvent.Resumed(active, clock()))
+            }
         }
 
         override fun onIsPlayingChanged(

@@ -8,6 +8,7 @@ import android.media.ImageReader
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
+import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DecoderCounters
@@ -242,6 +243,32 @@ class WarmSwapTest {
         assertNotSame("the standby is not the front", front(), standby())
         // The standby is hidden: none of its events reach the player's stream, and no play means no warm decision.
         assertTrue(eventsWithin(1.seconds).isEmpty())
+    }
+
+    @Test
+    fun bothSlotsAreMovieAudioAndOnlyTheFrontPlays() {
+        coldPlaying()
+        val handle = player.warm(sourceAt(2.seconds))
+        awaitLine("ready ", "key=$handle")
+        for (exo in listOfNotNull(front(), standby())) {
+            val attributes = onMainValue { exo.audioAttributes }
+            assertEquals(C.USAGE_MEDIA, attributes.usage)
+            assertEquals(C.AUDIO_CONTENT_TYPE_MOVIE, attributes.contentType)
+        }
+        // Media3 asks for audio focus only while a player wants to play: the held standby never does (#1640).
+        assertTrue("the front plays", onMainValue { player.player.playWhenReady })
+        assertFalse("the standby wants to play", onMainValue { player.standbyPlayer!!.playWhenReady })
+    }
+
+    @Test
+    fun afterTheHandOverOnlyTheNewFrontWantsToPlay() {
+        coldPlaying()
+        val handle = player.warm(sourceAt(2.seconds))
+        awaitLine("ready ", "key=$handle")
+        val generation = player.play(sourceAt(2.seconds, handle))
+        assertTrue("not swapped", decidedThenPlaying(generation).first.swapped)
+        assertTrue("the new front plays", onMainValue { player.player.playWhenReady })
+        assertFalse("the old front wants to play", onMainValue { player.standbyPlayer!!.playWhenReady })
     }
 
     @Test
