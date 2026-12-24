@@ -10,6 +10,7 @@ import tv.stationbreak.core.model.PlayMethod
 import tv.stationbreak.core.model.PlaySessionId
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.playback.AvTimings
+import tv.stationbreak.core.playback.FailedAttempt
 import tv.stationbreak.core.playback.LoadStats
 import tv.stationbreak.core.playback.PlayControl
 import tv.stationbreak.core.playback.PlayNote
@@ -61,6 +62,7 @@ data class TuneTimings(
     val av: AvTimings? = null,
     val warm: WarmUse? = null,
     val carriedMs: Long? = null,
+    val failedAttempt: FailedAttempt? = null,
 )
 
 /**

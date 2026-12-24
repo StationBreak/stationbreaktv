@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import tv.stationbreak.core.playback.AvTimings
+import tv.stationbreak.core.playback.FailedAttempt
 import tv.stationbreak.core.playback.LoadStats
 import tv.stationbreak.core.playback.PlayNote
 import tv.stationbreak.core.playback.PlaybackEnd
@@ -71,13 +72,29 @@ sealed interface TuneReport {
         val av: AvTimings? = null,
         val warm: WarmUse? = null,
         val carriedMs: Long? = null,
+        val failedAttempt: FailedAttempt? = null,
+        val channel: Int? = null,
     ) : TuneReport {
         override fun line() =
             "tune kind=${kind.label} resolveMs=$resolveMs firstFrameMs=${firstFrameMs ?: NOT_SEPARATE} " +
                 "playingMs=$playingMs posErrMs=${positionErrorMs ?: NOT_SEPARATE} fallback=${fallback ?: "none"} " +
                 "lagMs=$lagMs from=${from ?: "none"} route=${route ?: "none"} " +
                 "tracksMs=${tracksMs ?: NOT_SEPARATE} skippedFrames=${skippedFrames ?: NOT_SEPARATE} " +
-                loadFields() + " " + avFields() + warmFields(warm) + carriedFields()
+                loadFields() + " " + avFields() + warmFields(warm) + carriedFields() + failedFields() +
+                channelField(channel)
+
+        /**
+         * ` failedContainer=<name> failedLoads=<n> failedOpensKb=<list> failedLoadKb=<n> failedIoMs=<n>` when a direct
+         * attempt failed and a transcode played instead: what the failed file cost, as the tune's own `container=` and
+         * `opensKb=` describe the fallback. The error code is in `fallback=loadFailed:<code>` (#417).
+         */
+        private fun failedFields(): String {
+            val attempt = failedAttempt ?: return ""
+            val tried = attempt.loads
+            return " failedContainer=${attempt.container} failedLoads=${tried?.loads ?: NOT_SEPARATE} " +
+                "failedOpensKb=${tried?.opensKb ?: NOT_SEPARATE} failedLoadKb=${tried?.loadKb ?: NOT_SEPARATE} " +
+                "failedIoMs=${tried?.ioMs ?: NOT_SEPARATE}"
+        }
 
         /** ` carriedMs=<n>` when a carried preference made a second `PlaybackInfo` call; nothing otherwise. */
         private fun carriedFields(): String = carriedMs?.let { " carriedMs=$it" }.orEmpty()
@@ -170,10 +187,12 @@ sealed interface TuneReport {
         val handoverMs: Long = NOT_SEPARATE,
         val via: String? = null,
         val warm: WarmUse? = null,
+        val channel: Int? = null,
     ) : TuneReport {
         override fun line() =
             "flip toFirstFrameMs=${toFirstFrameMs ?: NOT_SEPARATE} toPlayingMs=${toPlayingMs ?: NOT_SEPARATE} " +
-                "settleMs=$settleMs elapsedMs=$elapsedMs outcome=$outcome from=${from ?: "none"} " +
+                "settleMs=$settleMs elapsedMs=$elapsedMs outcome=$outcome${channelField(channel)} " +
+                "from=${from ?: "none"} " +
                 "route=${route ?: "none"} fallback=${fallback ?: "none"} lookupMs=$lookupMs handoverMs=$handoverMs" +
                 warmFields(warm) + via?.let { " via=$it" }.orEmpty()
     }
@@ -289,6 +308,9 @@ sealed interface TuneReport {
     }
 }
 
+/** ` ch=<number>` for the channel the line is about (a number, never a name); nothing when it is not known (#417). */
+private fun channelField(channel: Int?): String = channel?.let { " ch=$it" }.orEmpty()
+
 /** The warm fields of a tune or flip line: what became of the standby; nothing when the port did not say. */
 private fun warmFields(warm: WarmUse?): String =
     warm
@@ -355,6 +377,8 @@ internal fun Sitting.reportTune(
             timings.av,
             timings.warm,
             timings.carriedMs,
+            timings.failedAttempt,
+            number,
         ),
     )
     if (cutSince != null) {
@@ -388,6 +412,7 @@ internal fun Sitting.reportFlipPlayed(
             timing.handoverMs,
             timing.via,
             timings.warm,
+            number,
         ),
     )
     report(TuneReport.Memory.now())
@@ -398,7 +423,7 @@ internal fun Sitting.reportFlipEnded(outcome: String) {
     val timing = flip ?: return
     flip = null
     if (!timing.claim()) return
-    report(timing.ended(outcome, clock.now()))
+    report(timing.ended(outcome, clock.now(), number))
     report(TuneReport.Memory.now())
 }
 
@@ -406,6 +431,7 @@ internal fun Sitting.reportFlipEnded(outcome: String) {
 internal fun FlipTiming.ended(
     outcome: String,
     now: Instant,
+    channel: Int? = null,
 ) = TuneReport.Flip(
     null,
     null,
@@ -418,4 +444,5 @@ internal fun FlipTiming.ended(
     lookupMs,
     handoverMs,
     via,
+    channel = channel,
 )

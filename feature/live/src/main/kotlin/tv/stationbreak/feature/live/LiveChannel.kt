@@ -573,6 +573,7 @@ class LiveChannel(
             sittingId,
             SittingCommands(sittingId),
             resumeSettled = { pendingResume = null },
+            number = first.channel.number,
         ) { scope, picture ->
             lookAhead(scope, neighbours, first.channel, picture)
         }

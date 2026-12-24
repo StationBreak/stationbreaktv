@@ -13,14 +13,16 @@ private const val MAX_CAUSES = 16
  * the status. Never a class name, a message or a URL: those may quote a playlist line with a token.
  */
 @UnstableApi
+@Suppress("LongParameterList") // One failure's measures, as PlayerEvent.Failed carries them.
 internal fun playerFailure(
     error: PlaybackException,
     generation: Long,
     atMs: Long = PlayerEvent.NOT_KNOWN,
     positionMs: Long = PlayerEvent.NOT_KNOWN,
     bufferedMs: Long = PlayerEvent.NOT_KNOWN,
+    loads: LoadStats? = null,
 ): PlayerEvent.Failed {
     val chain = generateSequence<Throwable>(error) { it.cause }.take(MAX_CAUSES)
     val status = chain.filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()?.responseCode
-    return PlayerEvent.Failed(error.errorCodeName, status, generation, atMs, positionMs, bufferedMs)
+    return PlayerEvent.Failed(error.errorCodeName, status, generation, atMs, positionMs, bufferedMs, loads)
 }
