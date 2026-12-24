@@ -416,7 +416,7 @@ class LiveDestinationLifecycleTest {
     ) {
         compose.setContent {
             StationBreakTheme {
-                LiveRoot(vm, {}, tuners = { _, _ -> RecordingTuner() }, guide = { opening, _, _ ->
+                LiveRoot(vm, {}, tuners = { _, _ -> RecordingTuner() }, guide = { opening, _, _, _ ->
                     val openedAtNanos = opening.openedAtNanos
                     DisposableEffect(openedAtNanos) {
                         showings += "start@$openedAtNanos"

@@ -325,9 +325,9 @@ private fun AppNavHostContent(
                     onSignedOut = { navController.replaceAll(LaunchRoute) },
                     // The guide is drawn by live TV, over its picture (spec 17); a feature never depends on another, so
                     // the graph hands it over. Live says where its picture is; the guide leaves that hole clear.
-                    guide = { opening, pictureHole, onTune ->
+                    guide = { opening, pictureHole, onTune, onWatch ->
                         // A sign-out from the guide's Settings (#336): the server screen, to choose a server again.
-                        GuideWithChannels(opening, pictureHole, onTune) { navController.afterSignOut() }
+                        GuideWithChannels(opening, pictureHole, onTune, onWatch) { navController.afterSignOut() }
                     },
                     // The picture is up, or a card says why not: setup's cheer, if it is held over live TV, lifts.
                     onStandByOver = handOver::end,
@@ -349,6 +349,7 @@ private fun GuideWithChannels(
     opening: GuideOpening,
     pictureHole: DpRect,
     onTune: (ChannelId) -> Unit,
+    onWatch: (ChannelId) -> Unit,
     onSignedOut: () -> Unit,
 ) {
     GuideDestination(
@@ -371,6 +372,7 @@ private fun GuideWithChannels(
         libraries = { hole, onDone -> SettingsLibrariesDestination(hole, onDone) },
         signOut = { onDone -> SignOutDestination(onDone, onSignedOut) },
         pro = { onDone -> ProDestination(onDone) },
+        onWatch = onWatch,
     )
 }
 

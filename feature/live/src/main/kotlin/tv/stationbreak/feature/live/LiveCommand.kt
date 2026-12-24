@@ -32,9 +32,11 @@ sealed interface LiveCommand {
     /**
      * Select on a program on now in the guide (spec 17): tune [channel] at once, through the same commit as a flip, so
      * Menu, the look-ahead and reporting follow as they do for one. A newer press than any still waiting.
+     * [fromChannels]: it was Watch on the channels screen, which the tune line says.
      */
     data class Tune(
         val channel: ChannelId,
+        val fromChannels: Boolean = false,
     ) : LiveCommand
 
     /**

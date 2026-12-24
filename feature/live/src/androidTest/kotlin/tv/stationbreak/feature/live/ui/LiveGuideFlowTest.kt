@@ -100,7 +100,7 @@ class LiveGuideFlowTest {
                     // Read when the key arrives, as the ViewModel's flags are: never a frame behind.
                     upNow = { overlayUpOf(state, null, guideOpen.value) },
                     onGuide = { guideOpen.value = it },
-                    guide = { _, onTune -> FakeGuide(onTune) },
+                    guide = { _, onTune, _ -> FakeGuide(onTune) },
                     changeStyle = Stan,
                     video = video,
                 )

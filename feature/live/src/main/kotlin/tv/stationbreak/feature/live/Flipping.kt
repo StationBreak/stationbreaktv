@@ -20,14 +20,15 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Instant
 
-/** The tune line's `via` for a channel picked in the guide. */
+/** The tune line's `via` for a channel picked in the guide, or by Watch on the channels screen over it. */
 private const val VIA_GUIDE = "guide"
+private const val VIA_CHANNELS = "channels"
 
 /** When the viewer last pressed a key for a flip, and how long the settle waited after it (for [TuneReport.Flip]). */
 internal class FlipTiming(
     val lastCommandAt: Instant,
     val settleMs: Long,
-    /** What made the commit when it was not a key on live TV: `guide` for the guide's Select; null for a flip, Menu. */
+    /** What made the commit when it was not a key on live TV: `guide` or `channels`; null for a flip, Menu. */
     val via: String? = null,
 ) {
     private var logged = false
@@ -277,7 +278,7 @@ internal class Flipper(
 
             LiveCommand.Previous -> recall()
 
-            is LiveCommand.Tune -> tune(command.channel)
+            is LiveCommand.Tune -> tune(command.channel, if (command.fromChannels) VIA_CHANNELS else VIA_GUIDE)
 
             LiveCommand.ShowBanner, LiveCommand.ShowInfo, LiveCommand.DismissOverlay -> Unit
 
@@ -685,7 +686,10 @@ internal class Flipper(
      * never waits on it, and the landing is a flip's commit ([land]): the same tune line, Menu back to the channel
      * before, the look-ahead from the new channel.
      */
-    private fun tune(channel: ChannelId) {
+    private fun tune(
+        channel: ChannelId,
+        via: String,
+    ) {
         settling?.cancel()
         recalls.forEach {
             dropped("menu-superseded")
@@ -705,10 +709,13 @@ internal class Flipper(
         abandonEarly("superseded")
         tuning?.cancel()
         // Started at once, not queued behind the frame: the card goes up in the step that closed the guide.
-        tuning = scope.launch(start = CoroutineStart.UNDISPATCHED) { tuneTo(channel) }
+        tuning = scope.launch(start = CoroutineStart.UNDISPATCHED) { tuneTo(channel, via) }
     }
 
-    private suspend fun tuneTo(channel: ChannelId) {
+    private suspend fun tuneTo(
+        channel: ChannelId,
+        via: String,
+    ) {
         // Before the first sitting has a channel there is no account to tune with yet (a cold launch): the sitting
         // lands as it would have; only the presses the guide's pick replaced are gone.
         val cannot =
@@ -722,7 +729,7 @@ internal class Flipper(
             return
         }
         // From here a commit: it owes a flip line, `superseded` if a newer press replaces it.
-        val timing = FlipTiming(clock.now(), 0, via = VIA_GUIDE)
+        val timing = FlipTiming(clock.now(), 0, via = via)
         try {
             // The lookup can take many seconds (every channel's day is built first), so the channel's number and name
             // are up over snow from the press, never over plain black: at once when the cached lineup has the channel,
