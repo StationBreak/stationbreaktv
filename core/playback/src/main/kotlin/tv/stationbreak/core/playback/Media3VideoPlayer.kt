@@ -517,6 +517,7 @@ class Media3VideoPlayer internal constructor(
     override fun pause(generation: Long) =
         onPlayerThread {
             if (generation <= 0 || active != generation || !exo.playWhenReady) return@onPlayerThread
+            pausedBySystem = false // The app's own pause and resume announce themselves.
             exo.playWhenReady = false
             emit(PlayerEvent.Paused(generation, clock(), exo.currentPosition))
         }
@@ -524,6 +525,7 @@ class Media3VideoPlayer internal constructor(
     override fun resume(generation: Long) =
         onPlayerThread {
             if (generation <= 0 || active != generation || exo.playWhenReady) return@onPlayerThread
+            pausedBySystem = false
             emit(PlayerEvent.Resumed(generation, clock()))
             exo.playWhenReady = true
         }
@@ -745,15 +747,15 @@ class Media3VideoPlayer internal constructor(
         return mime != null && mime == expected
     }
 
+    // Whether Android, not the app, paused the front's play (focus lost, audio unplugged), so its return is announced.
+    @Volatile
+    private var pausedBySystem = false
+
     /**
      * The front player's events, which become [PlayerEvent]s. It is on the front ExoPlayer only: a hand-over moves it
      * to the new front ([StandbySlots]), so a hidden standby's events never reach it.
      */
     @Suppress("TooManyFunctions") // One override per Media3 event the player reports.
-    // Whether Android, not the app, paused the front's play (focus lost, audio unplugged), so its return is announced.
-    @Volatile
-    private var pausedBySystem = false
-
     private inner class Analytics : AnalyticsListener {
         override fun onTracksChanged(
             eventTime: AnalyticsListener.EventTime,

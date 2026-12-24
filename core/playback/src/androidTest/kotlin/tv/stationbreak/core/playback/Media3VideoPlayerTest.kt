@@ -279,6 +279,30 @@ class Media3VideoPlayerTest {
         await<PlayerEvent.Resumed> { it.generation == generation }
     }
 
+    // The app pausing while another app holds the focus is the app's own pause: giving the focus back must not
+    // announce a resume for it.
+    @Test
+    fun anAppPauseDuringAFocusLossIsNotResumedWhenTheFocusReturns() {
+        val generation = playingAt()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val listener = AudioManager.OnAudioFocusChangeListener { }
+
+        @Suppress("DEPRECATION") // The listener form is the one API 25 has.
+        val granted =
+            audio.requestAudioFocus(listener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+        try {
+            assertEquals(AudioManager.AUDIOFOCUS_REQUEST_GRANTED, granted)
+            await<PlayerEvent.Paused> { it.generation == generation }
+            player.pause(generation)
+        } finally {
+            @Suppress("DEPRECATION")
+            audio.abandonAudioFocus(listener)
+        }
+        val after = eventsWithin(2.seconds)
+        assertTrue("resumed after the app's own pause: $after", after.none { it is PlayerEvent.Resumed })
+    }
+
     @Test
     fun aSeekEmitsSeekingThenSeekDoneAndNoStalled() {
         val generation = playingAt(1.seconds)
