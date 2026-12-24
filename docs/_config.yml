@@ -2,7 +2,7 @@
 # main, /docs. Only index.html, support.md, assets/ and guide/ are the site; everything else in docs/ is project documentation and is
 # excluded, also because some of it holds `{{ }}` text that Jekyll would try to run as Liquid.
 title: StationBreak
-description: Live TV channels built from your own Jellyfin library, for Fire TV.
+description: Live TV channels built from your own Jellyfin, Emby or Plex library, for Fire TV.
 image: /assets/social.png
 twitter:
   card: summary_large_image

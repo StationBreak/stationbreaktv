@@ -1,11 +1,11 @@
 # FAQ
 
 **Do I need a media server?**
-Yes. The app plays your own media from your own Jellyfin (12.0 or later) or Emby (4.8 or later) server. It has no content of its own. See
+Yes. The app plays your own media from your own Jellyfin (12.0 or later), Emby (4.8 or later) or Plex server. It has no content of its own. See
 [Set up your server](server-setup.md).
 
 **Does it need the internet?**
-To watch, it only needs to reach your server. A server on your home network is enough. The Amazon version also contacts Amazon's store for the optional Pro purchase.
+To watch, it only needs to reach your server. A Plex server also needs plex.tv to sign in: see [Privacy](privacy.md). A server on your home network is enough. The Amazon version also contacts Amazon's store for the optional Pro purchase.
 
 **Can I pause, or catch the start of a show I tuned in to late?**
 Yes. Tuning in joins whatever is on, part-way through, but you can pause, go back as far as the start of the show
@@ -37,7 +37,7 @@ With a Jellyfin server, choose **Forgot PIN?** on the PIN pad. The TV shows a co
 Jellyfin, and the PIN is cleared and Family Mode turned off. See
 [If you forget the PIN](mature-content.md#if-you-forget-the-pin).
 
-Quick Connect is Jellyfin's, so an Emby server can't reset the PIN. Clearing the app's data on the TV removes it, and
+Quick Connect is Jellyfin's, so an Emby or Plex server can't reset the PIN. Clearing the app's data on the TV removes it, and
 also signs you out and removes your channels.
 
 **Can I set hours for when the TV is limited to Tots, Kids or Teens, or off the air?**

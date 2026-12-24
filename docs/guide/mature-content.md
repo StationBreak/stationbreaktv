@@ -257,7 +257,7 @@ boundary: the server's account controls remain the real limit.
 
 ### If you forget the PIN
 
-Quick Connect is Jellyfin's. On an Emby server the PIN can't be reset from the TV; clearing the app's data removes it,
+Quick Connect is Jellyfin's. On an Emby or Plex server the PIN can't be reset from the TV; clearing the app's data removes it,
 and also signs you out and removes your channels.
 
 On a Jellyfin server, when the PIN pad asks for the PIN (to turn Family Mode off, change the PIN or change the limit), choose **Forgot PIN?**

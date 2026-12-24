@@ -27,15 +27,15 @@ What the copy describes is the free V1: the planner's lineup and up to 5 custom 
 
 ### Short description
 
-Limit 1,200 characters. Fire TV shows only the first 200, so the point comes first. This draft is 373 characters; the first 200 end at "a program guide. B", so they carry the whole idea.
+Limit 1,200 characters. Fire TV shows only the first 200, so the point comes first. This draft is 385 characters; the first 200 end at "browse a program gu", so they carry the whole idea.
 
 ```text
-Turn your own Jellyfin or Emby library into live TV. Your shows and films play on a schedule across themed channels, like cable: tune in to whatever is on, flip channels, and browse a program guide. Build up to 5 channels of your own. Tots channels show only titles rated for kids. Needs your own Jellyfin (12.0 or later) or Emby (4.8 or later) server. No ads, no tracking.
+Turn your own Jellyfin, Emby or Plex library into live TV. Your shows and films play on a schedule across themed channels, like cable: tune in to whatever is on, flip channels, and browse a program guide. Build up to 5 channels of your own. Tots channels show only titles rated for kids. Needs your own Jellyfin (12.0 or later), Emby (4.8 or later) or Plex server. No ads, no tracking.
 ```
 
 ### Long description
 
-Limit 4,000 characters. Shown on the Appstore website and on Fire tablets, not on Fire TV. This draft is about 1,900
+Limit 4,000 characters. Shown on the Appstore website and on Fire tablets, not on Fire TV. This draft is about 2,100
 characters.
 
 ```text
@@ -53,14 +53,14 @@ What you can do:
 - Give kids their own channels. Tots channels show only titles made for kids and rated within the Tots limit; unrated titles are left out.
 
 What you need:
-- A Jellyfin (12.0 or later) or Emby (4.8 or later) media server with your own media on it. StationBreak has no content of its own.
+- A Jellyfin (12.0 or later), Emby (4.8 or later) or Plex media server with your own media on it. StationBreak has no content of its own.
 - A Fire TV device running Fire OS 6 or later on the same network as your server, or able to reach it.
 
 Private by design:
-StationBreak talks only to your media server. It has no ads, no analytics and no account with us. Your sign-in stays on the TV, encrypted. Crash reports are off unless you turn them on in Settings.
+StationBreak talks to your media server, and, if you use Plex, to Plex's own service to sign in. It has no ads, no analytics and no account with us. Your sign-in stays on the TV, encrypted. Crash reports are off unless you turn them on in Settings.
 
 Works with your setup:
-Connect by address, with or without https. Servers behind a reverse proxy at a path such as /jellyfin work. Self-signed certificates are supported: the app shows the certificate's fingerprint and asks before trusting it.
+Jellyfin and Emby sign in with a username and password (Jellyfin also with Quick Connect); Plex signs in with a code you enter at plex.tv/link. Connect by address, with or without https. Servers behind a reverse proxy at a path such as /jellyfin work. Self-signed certificates are supported: the app shows the certificate's fingerprint and asks before trusting it.
 
 StationBreak is free and open source software under the GNU GPL. The source code is on GitHub.
 ```
@@ -70,11 +70,11 @@ StationBreak is free and open source software under the GNU GPL. The source code
 Amazon asks for three to five, one per line.
 
 ```text
-Your own Jellyfin or Emby library, played as live TV channels with a program guide
+Your own Jellyfin, Emby or Plex library, played as live TV channels with a program guide
 Pause, go back to the start of the show, and skip ahead
 Build up to 5 channels of your own; Tots channels show only titles rated for kids
 Audio, subtitle and version choice, and volume levelling
-No ads, no tracking: the app talks only to your server (crash reports are off unless you turn them on)
+No ads, no tracking: the app talks to your server, and to Plex's service to sign in if you use Plex (crash reports are off unless you turn them on)
 ```
 
 ### Keywords
@@ -82,7 +82,7 @@ No ads, no tracking: the app talks only to your server (crash reports are off un
 Optional, comma separated. Amazon rejects profanity and keywords that misuse other trademarks.
 
 ```text
-live tv, channels, tv guide, program guide, jellyfin, emby, media server, home media, cable, channel surfing, retro tv, schedule, kids channels
+live tv, channels, tv guide, program guide, jellyfin, emby, plex, media server, home media, cable, channel surfing, retro tv, schedule, kids channels
 ```
 
 ### Assets
@@ -126,7 +126,8 @@ media. The facts it rests on:
   supplies nor moderates.
 - No advertisements and no purchases in V1.
 - No account with us. The server username and password go only to the viewer's own server, and only the server's
-  token is kept, on the TV.
+  token is kept, on the TV. With Plex there is no password: the viewer enters a code at plex.tv/link, and the app
+  keeps Plex's tokens on the TV.
 - No location permission (the merged manifest allows only INTERNET, WAKE_LOCK, ACCESS_NETWORK_STATE and
   RECEIVE_BOOT_COMPLETED; `BackupRulesTest`), and no user-to-user communication.
 - The adult built-in channel is off, and it can't be switched on in the free app. A copy of it stays an adult
@@ -142,7 +143,9 @@ store build (#96, Q-PRIV-1): **Yes, diagnostics, only if the viewer opts in**, a
 
 Amazon's questionnaire is about user data the developer, its SDKs or its service providers receive. Without an
 endpoint this app sends nothing to the developer or anyone else: no analytics, crash reporting or advertising SDK, and no
-network call except to the server the viewer typed in. Data sent there is the viewer's own action, to their own server
+network call except to the viewer's own server and, for a viewer who signs in with Plex, to Plex's service (plex.tv and
+clients.plex.tv: a sign-in code, the account's server list and a token check, with a random client ID and the app and
+TV name; **Owner** to decide how this answers Amazon's third-party question). Data sent there is the viewer's own action
 (see the [privacy page](../guide/privacy.md)). With an endpoint, and only after the viewer turns on Settings, Send crash
 reports, a crash report (the error's stack trace with web addresses, server names and addresses, tokens and keys taken
 out, the app and Android version, and the TV's model and memory) goes to the developer's own server, and nowhere else.
@@ -183,7 +186,7 @@ typed into the console's Testing instructions field at submission, where the pla
 Draft text, with the placeholders to fill in at submission:
 
 ```text
-StationBreak is a client for Jellyfin and Emby, self-hosted media servers. It has no content of its own: it plays the viewer's library from their own server as scheduled live TV channels.
+StationBreak is a client for Jellyfin, Emby and Plex, self-hosted media servers. It has no content of its own: it plays the viewer's library from their own server as scheduled live TV channels.
 
 To test, connect to our test server:
 1. On the first screen, enter this server address: <TEST SERVER ADDRESS>

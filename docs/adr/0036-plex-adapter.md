@@ -10,7 +10,7 @@
 ## Context
 
 `ServerKind` already has `Plex`. A Plex adapter is a third `MediaServer` implementation, `:data:plex`, registered by the
-router only when a default-off switch is on, the same rule as Emby. Plex differs from Jellyfin and Emby in four ways that
+router unless its switch is turned off (it was default-off until #1704), the same rule as Emby. Plex differs from Jellyfin and Emby in four ways that
 the port must absorb: sign-in goes through plex.tv, not the server; one account reaches many servers by several
 addresses; the API is XML-first with JSON on request; and the user's token is not the server's token.
 
@@ -137,8 +137,7 @@ server (#1505) but is not in the docs. `userData` reads `viewOffset`, `viewCount
 (amazon, github and play), as Emby's is since #1580; `-Pstationbreak.plex=false` is the off switch for a build that must go without it, and the
 matrix and Baseline Profile build types keep it off (`PlexFlagPolicy`). `:data:plex` is a `releaseImplementation`, and `PlexReleaseGuardTest`
 fails a release that has the flag off or no Plex factory. The dex and bundle scan this ADR first made (`PlexDexScan`, `VerifyNoPlexInDex`,
-`VerifyNoPlexInBundle`, #1504, #1642) is retired: it kept an unfinished adapter out of a release, and Plex now ships. Phil's go-ahead,
-2026-12-24, after the adapter passed against his own server.
+`VerifyNoPlexInBundle`, #1504, #1642) is retired: it kept an unfinished adapter out of a release, and Plex now ships. The go-ahead is on issue #1704 (Phil, 2026-12-24).
 
 **10. Tests.** Fixtures are copied or derived from the documented samples and are labelled as doc-derived until a real
 server's answers replace them. Real-server answers go on a record issue, as #1347 did for Emby. The owner's server was used once for the

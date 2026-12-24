@@ -10,7 +10,7 @@ in the Amazon Appstore version for Fire TV. It adds the ways to change your line
   that aren't in your lineup right now.
 - **Hide a title** you don't want scheduled, and unhide it. See [Hiding and moving titles](mature-content.md#hiding-and-moving-titles).
 - Up to **5 channels of your own**. Deleting one is always free.
-- **Use my collections**, choosing your libraries, and any Jellyfin or Emby server.
+- **Use my collections**, choosing your libraries, and any Jellyfin, Emby or Plex server.
 - The kids rules in [Mature content and kids](mature-content.md): Tots channels hold back anything that isn't made for
   kids, and **After Hours** never turns up by itself. Family Mode with a PIN, its Tots, Kids and Teens levels, and the
   fall-back to the restricted mode after the TV sits idle are free too. Keeping children safe isn't a paid feature.

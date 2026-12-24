@@ -11,7 +11,7 @@ Answers marked **Owner** are recommendations only.
 | Field | Draft | Notes |
 | --- | --- | --- |
 | App name | StationBreak | The app's label (`app_name`). **Owner** if it should differ ([#118](https://github.com/StationBreak/stationbreaktv/issues/118)) |
-| Short description (80 characters) | `Your Jellyfin or Emby library, played as live TV channels with a program guide.` | 79 characters |
+| Short description (80 characters) | `Your Jellyfin, Emby or Plex library as live TV channels, with a program guide.` | 78 characters |
 | Full description (4,000 characters) | The Amazon long description, with "A Fire TV device running Fire OS 6 or later" replaced by "An Android TV or Google TV device (Android 7.1 or later)". It must mention "Android TV" | Plain text. Mentions no Pro and no price |
 | App icon | 512×512 PNG: `store/icon-512.png` | |
 | Feature graphic | 1024×500 PNG, no transparency | Not made yet |
@@ -26,7 +26,7 @@ Answers marked **Owner** are recommendations only.
 
 | Form | Draft |
 | --- | --- |
-| Data safety | Same answers as the Amazon "User data privacy" section: the app sends nothing to the developer, except diagnostics when the viewer opts in and a crash endpoint is set. Data goes to the viewer's own server by their own action. Encrypted in transit; the viewer can delete it by clearing the app's data. **Owner** to confirm |
+| Data safety | Same answers as the Amazon "User data privacy" section: the app sends nothing to the developer, except diagnostics when the viewer opts in and a crash endpoint is set. Data goes to the viewer's own server by their own action, and, for a viewer who signs in with Plex, a sign-in request goes to Plex's service (plex.tv). Encrypted in transit; the viewer can delete it by clearing the app's data. **Owner** to confirm |
 | Content rating | Same answers as the Amazon questionnaire (no content of its own, no ads, no purchases in the beta) |
 | Target audience | 13 and older recommended, **Owner**. Kids' channels (Tots) are a filter on the viewer's own library, not content for children, so avoid the Families program unless the owner chooses it |
 | Ads | None |
@@ -57,4 +57,4 @@ The output is `app/build/outputs/bundle/playRelease/app-play-release.aab`, **uns
 ## Before uploading
 
 - The owner opens the Play developer account and decides the account type ([#122](https://github.com/StationBreak/stationbreaktv/issues/122)). A personal account made after 2023-11-13 needs a closed test with at least 12 testers for 14 days before production access.
-- A device check on a Google TV or Android TV device: welcome screen, connect to a Jellyfin server, D-pad only through every screen, no Pro row in Settings.
+- A device check on a Google TV or Android TV device: welcome screen, connect to a Jellyfin server (and the Plex sign-in screen), D-pad only through every screen, no Pro row in Settings.
