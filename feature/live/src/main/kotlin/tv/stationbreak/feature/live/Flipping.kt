@@ -199,7 +199,7 @@ internal class Flipper(
      * for the first sitting.
      */
     private fun anchored() {
-        if (early.isEmpty || tuned.playing == null) return
+        if (tuned.playing == null || releaseHeldPick() || early.isEmpty) return
         earlyRead?.cancel()
         val presses = early.take()
         // Each press the viewer waited out is a commit that the next one absorbed.
@@ -208,6 +208,17 @@ internal class Flipper(
         earlyTail = presses.last()
         queued += presses
         if (reading?.isActive != true) reading = scope.launch { readThenStep(fromEarly = true) }
+    }
+
+    /**
+     * Tunes the guide's pick made before there was an account to tune with, now from the landed channel; true when
+     * there was one (it replaces the early presses, as a guide tune does).
+     */
+    private fun releaseHeldPick(): Boolean {
+        val pick = heldPick ?: return false
+        heldPick = null
+        if (pick != tuned.playing?.id) tune(pick)
+        return true
     }
 
     /**
@@ -241,6 +252,9 @@ internal class Flipper(
         if (earlyShown) screen.drop()
         earlyShown = false
     }
+
+    // The channel the guide picked before the first sitting had a channel (#442), tuned once it has one.
+    private var heldPick: ChannelId? = null
 
     /** The last early press, until its settle owns its line (or the read for it failed and wrote one). */
     private var earlyTail: Press? = null
@@ -392,6 +406,7 @@ internal class Flipper(
         direction: FlipDirection,
         pressedAt: Instant,
     ) {
+        heldPick = null
         early.add(direction, pressedAt)
         if (early.lineup != null) {
             showEarly()
@@ -686,6 +701,7 @@ internal class Flipper(
      * before, the look-ahead from the new channel.
      */
     private fun tune(channel: ChannelId) {
+        heldPick = null
         settling?.cancel()
         recalls.forEach {
             dropped("menu-superseded")
@@ -708,19 +724,22 @@ internal class Flipper(
         tuning = scope.launch(start = CoroutineStart.UNDISPATCHED) { tuneTo(channel) }
     }
 
-    private suspend fun tuneTo(channel: ChannelId) {
-        // Before the first sitting has a channel there is no account to tune with yet (a cold launch): the sitting
-        // lands as it would have; only the presses the guide's pick replaced are gone.
-        val cannot =
-            when {
-                !onScreen -> "tune-off-screen"
-                tuned.playing == null -> "tune-no-anchor"
-                else -> null
-            }
-        if (cannot != null) {
-            dropped(cannot)
-            return
+    /**
+     * False when the guide's pick cannot be tuned now: off screen it is dropped; before the first sitting has a channel
+     * there is no account to tune with yet (a cold launch, #442), so it waits for the sitting ([anchored]), which
+     * lands as it would have meanwhile. A later flip press replaces it.
+     */
+    private fun canTuneNow(channel: ChannelId): Boolean {
+        when {
+            !onScreen -> dropped("tune-off-screen")
+            tuned.playing == null -> heldPick = channel
+            else -> return true
         }
+        return false
+    }
+
+    private suspend fun tuneTo(channel: ChannelId) {
+        if (!canTuneNow(channel)) return
         // From here a commit: it owes a flip line, `superseded` if a newer press replaces it.
         val timing = FlipTiming(clock.now(), 0, via = VIA_GUIDE)
         try {
