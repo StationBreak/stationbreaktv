@@ -273,7 +273,8 @@ class RulesRewriteTest {
 
                 world.start()
 
-                assertContentEquals(older, world.store.inner.keptCopy(ACCOUNT, "v$version"), "v$version kept")
+                val kept = world.store.inner.keptCopy(ACCOUNT, CopyTag.version(version))
+                assertContentEquals(older, kept, "v$version kept")
                 val calls = world.store.calls
                 assertTrue(calls.indexOf("keepCopy") in 0 until calls.indexOf("save"), "copy first: $calls")
                 assertEquals(1, world.saves())

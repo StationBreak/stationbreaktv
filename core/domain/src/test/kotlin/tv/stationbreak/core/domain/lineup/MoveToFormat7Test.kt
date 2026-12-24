@@ -257,7 +257,8 @@ class MoveToFormat7Test {
             service.awaitRolls()
             assertEquals(7, (LineupCodec.decode(peek()) as LineupCodec.Decoded.Loaded).lineup.customVersion())
             val version = (LineupCodec.decode(old) as LineupCodec.Decoded.Loaded).fileVersion
-            assertTrue(old.contentEquals(checkNotNull(store.keptCopy(ACCOUNT, "v$version-rules7"))), "the old bytes")
+            val kept = checkNotNull(store.keptCopy(ACCOUNT, CopyTag.rules7(version)))
+            assertTrue(old.contentEquals(kept), "the old bytes")
         }
 
     // A clock that ran ahead at the first start left a marker in the future: it is kept, and nothing moves while the
