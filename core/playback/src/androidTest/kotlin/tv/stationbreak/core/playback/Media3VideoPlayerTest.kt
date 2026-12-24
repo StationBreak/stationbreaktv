@@ -295,6 +295,8 @@ class Media3VideoPlayerTest {
             assertEquals(AudioManager.AUDIOFOCUS_REQUEST_GRANTED, granted)
             await<PlayerEvent.Paused> { it.generation == generation }
             player.pause(generation)
+            // The app's own pause announces itself too (a repeat is harmless: the lineup only records the state).
+            await<PlayerEvent.Paused> { it.generation == generation }
         } finally {
             @Suppress("DEPRECATION")
             audio.abandonAudioFocus(listener)

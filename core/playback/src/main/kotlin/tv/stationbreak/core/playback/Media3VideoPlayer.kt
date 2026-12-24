@@ -824,8 +824,6 @@ class Media3VideoPlayer internal constructor(
             } else if (playWhenReady && pausedBySystem) {
                 pausedBySystem = false
                 emit(PlayerEvent.Resumed(active, clock()))
-            } else if (playWhenReady) {
-                pausedBySystem = false
             }
         }
 
