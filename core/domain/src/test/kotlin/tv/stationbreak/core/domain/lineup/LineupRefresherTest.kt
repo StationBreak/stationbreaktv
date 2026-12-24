@@ -648,13 +648,13 @@ class LineupRefresherTest {
     // made, by the Start the resubscription sends, and only once.
     @Test
     fun startCheck_whileASyncWrites_thenASourceFails_andTheRunEndsInTheBackoff_runsAfterSyncOnce() =
-        runBlocking<Unit> {
+        runTest {
             service.refresh(ACCOUNT, LIBRARIES)
             val seen = CopyOnWriteArrayList<LibraryAccount>()
             writing.value = true
             val passes = ThrowingOnceLaterPasses(library)
 
-            refresher(passes, backoffMs = BACKOFF_IN_TEST_MS, afterSync = { seen += it }).start(scope)
+            refresher(passes, backoffMs = BACKOFF_IN_TEST_MS, afterSync = { seen += it }).start(backgroundScope)
             until("the source failed") { LineupEvent.RefreshFailed in events }
             assertEquals(emptyList(), seen, "not while the run writes")
             writing.value = false
@@ -692,10 +692,11 @@ class LineupRefresherTest {
 
     @Test
     fun startCheck_runsAfterSyncOnce_evenWhenATriggerSourceIsListenedToAgain() =
-        runBlocking<Unit> {
+        runTest {
             service.refresh(ACCOUNT, LIBRARIES)
             val calls = AtomicInteger()
-            refresher(ThrowingOncePasses(library), backoffMs = 10, afterSync = { calls.incrementAndGet() }).start(scope)
+            val passes = ThrowingOncePasses(library)
+            refresher(passes, backoffMs = 10, afterSync = { calls.incrementAndGet() }).start(backgroundScope)
             until("the failure was reported") { LineupEvent.RefreshFailed in events }
             library.delegate.completeCollectionPass(ACCOUNT, Instant.parse("2026-10-19T10:00:00Z"))
             settle()
@@ -875,10 +876,10 @@ class LineupRefresherTest {
 
     @Test
     fun aTriggerFlowThatThrowsOnceIsRetriedAndStillRefreshes() =
-        runBlocking<Unit> {
+        runTest {
             service.refresh(ACCOUNT, LIBRARIES)
             val before = refreshes
-            refresher(ThrowingOncePasses(library), backoffMs = 10).start(scope)
+            refresher(ThrowingOncePasses(library), backoffMs = 10).start(backgroundScope)
             until("the failure was reported") { LineupEvent.RefreshFailed in events }
 
             library.delegate.completeCollectionPass(ACCOUNT, Instant.parse("2026-10-19T10:00:00Z"))
