@@ -29,6 +29,7 @@ import kotlin.math.roundToInt
  * not the screen above it. They are drawn over the picture, in its rectangle, unless [captionsHidden] (guide open).
  * Public for the benchmark build's playback driver (#601), so its recordings show the picture as the live screen does.
  */
+@Suppress("LongParameterList") // The surface, its shape, the captions, and the two looks the viewer can turn on.
 @Composable
 fun VideoFrame(
     surface: SurfaceView,
