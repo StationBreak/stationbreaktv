@@ -39,6 +39,7 @@ class VideoFrameTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val aspect = mutableStateOf<Float?>(null)
+    private val frame = mutableStateOf(PictureFrame.Full)
     private var host = Rect.Zero
     private var density = 1f
     private lateinit var surface: SurfaceView
@@ -54,7 +55,9 @@ class VideoFrameTest {
                 density = LocalDensity.current.density
                 surface = remember { SurfaceView(compose.activity) }
                 Box(hostBox()) {
-                    LiveScreen(LiveState.Watching(null), changeStyle = Stan) { VideoFrame(surface, aspect.value) }
+                    LiveScreen(LiveState.Watching(null), changeStyle = Stan) {
+                        VideoFrame(surface, aspect.value, frame = frame.value)
+                    }
                 }
             }
         }
@@ -131,6 +134,27 @@ class VideoFrameTest {
     }
 
     @Test
+    fun aFourByThreeFrameLetterboxesAWidePictureInsideAFourByThreeWindow() {
+        aspect.value = WIDE
+        frame.value = PictureFrame.FourByThree
+        showFull()
+        // The window is 4:3 at the full height, centred; the 16:9 picture fills its width.
+        val window = HEIGHT_DP * FOUR_THREE
+        val left = ((WIDTH_DP - window) / 2).dp
+        assertFitted(DpRect(left, 0.dp, left + window.dp, HEIGHT_DP.dp), WIDE)
+        assertEquals(window * density, bounds().width, 1.5f)
+    }
+
+    @Test
+    fun aFourByThreeFrameLeavesAFourByThreePictureAsItWas() {
+        aspect.value = FOUR_THREE
+        frame.value = PictureFrame.FourByThree
+        showFull()
+        assertFitted(full, FOUR_THREE)
+        assertEquals(HEIGHT_DP * density, bounds().height, 1.5f)
+    }
+
+    @Test
     fun theGuidesCornerFitsThePictureWithinIt() {
         aspect.value = FOUR_THREE
         showGuide()
@@ -179,7 +203,7 @@ class VideoFrameTest {
                         LiveState.Watching(null),
                         guide = if (guideOpen.value) ({ Box(Modifier.fillMaxSize()) }) else null,
                         changeStyle = Stan,
-                    ) { VideoFrame(view, aspect.value) }
+                    ) { VideoFrame(view, aspect.value, frame = frame.value) }
                 }
             }
         }
@@ -198,6 +222,12 @@ class VideoFrameTest {
         compose.waitForIdle()
         aspect.value = null
         compose.waitForIdle()
+        frame.value = PictureFrame.FourByThree
+        compose.waitForIdle()
+        aspect.value = SCOPE
+        compose.waitForIdle()
+        frame.value = PictureFrame.Full
+        compose.waitForIdle()
 
         // Resizing the view tells the holder (surfaceChanged); it never takes the surface down or makes it again.
         compose.waitUntil(TIMEOUT_MS) { changed.get() > changesBefore }
@@ -210,6 +240,7 @@ class VideoFrameTest {
         const val WIDTH_DP = 960
         const val HEIGHT_DP = 540
         const val FOUR_THREE = 4f / 3f
+        const val WIDE = 16f / 9f
         const val SCOPE = 2.39f
         const val TOLERANCE = 0.02f
         const val TIMEOUT_MS = 5_000L
