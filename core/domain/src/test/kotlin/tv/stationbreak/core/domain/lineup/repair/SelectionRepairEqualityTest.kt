@@ -89,7 +89,7 @@ internal class SelectionRepairEqualityTest {
 
     private companion object {
         // #1658: the kept window starts at the real start of the programme on air when it began before the half
-        // hour, so the repaired days of the scenarios with such a programme moved.
+        // hour. Every scenario repairs a day with such a programme, so all of them moved.
         // The SHA-256 of the lineup file stored after each step of each scenario, as the reference records it, with
         // its version field set to 4 (#1638).
         // grown-up-hold-16 moved the catalog scenarios: the reference builds days through the live ceiling, which now
