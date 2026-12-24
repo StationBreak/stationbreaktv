@@ -170,7 +170,7 @@ internal class ReportWorker(
         when (event) {
             is ReportEvent.Sitting -> {
                 endVisit(event.at)
-                ledger.sittingStarted(event.id, event.at)
+                ledger.sittingStarted(event.id)
             }
 
             is ReportEvent.Visit -> {
@@ -214,6 +214,7 @@ internal class ReportWorker(
         } else {
             endVisit(event.at)
             ledger.enter(event.key, event.at, event.fromMs)
+            ledger.sittingPlaying(event.sittingId, event.at)
             val dwell = ledger.dwell(event.sittingId, event.at)
             val id = ++visitCounter
             val timer = if (calls.halted) null else scope.launch { tickLoop(id, dwell) }

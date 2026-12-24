@@ -526,26 +526,6 @@ class LiveChannel(
         }
     }
 
-    /**
-     * Ends reporting without waiting for it: the final Stopped is sent from the reporter's own scope, which outlives
-     * this run, so leaving live TV never delays the host's teardown (the player's release, a sign-out). The drain is
-     * bounded by closeAndJoin's limit, and the scope is cancelled after it.
-     */
-    private fun finishReporting(
-        reporter: PlaybackReporter?,
-        reporterScope: CoroutineScope,
-    ) {
-        if (reporter == null) {
-            reporterScope.cancel()
-            return
-        }
-        reporter.close()
-        reporterScope.launch {
-            reporter.closeAndJoin()
-            reporterScope.cancel()
-        }
-    }
-
     /** The sitting on [first]'s channel, playing the look-ahead's handle if it is still for what is on. */
     private suspend fun newSitting(
         session: Session,
@@ -1064,4 +1044,24 @@ private fun firstOpenGroup(ceilingRank: Int?): Int =
 internal fun ChannelSummary.toEarlyAiring(): ChannelAiring {
     val shown = checkNotNull(number)
     return ChannelAiring(id, shown, name, onSince, hidden = null, floor = floor)
+}
+
+/**
+ * Ends reporting without waiting for it: the final Stopped is sent from the reporter's own scope, which outlives
+ * this run, so leaving live TV never delays the host's teardown (the player's release, a sign-out). The drain is
+ * bounded by closeAndJoin's limit, and the scope is cancelled after it.
+ */
+internal fun finishReporting(
+    reporter: PlaybackReporter?,
+    reporterScope: CoroutineScope,
+) {
+    if (reporter == null) {
+        reporterScope.cancel()
+        return
+    }
+    reporter.close()
+    reporterScope.launch {
+        reporter.closeAndJoin()
+        reporterScope.cancel()
+    }
 }
