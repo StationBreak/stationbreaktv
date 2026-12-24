@@ -123,6 +123,10 @@ class ServerScreenTest {
             }
         }
         compose.waitForIdle()
+        // The field takes focus from an effect after the first frame, and `waitForIdle` does not wait for it. A key
+        // sent before it lands moves focus from nowhere to the first focusable, so a test's first Down and Select
+        // act on the wrong control (#385: the blank address test once failed with an empty message).
+        awaitFocused(ServerTags.FIELD)
     }
 
     private fun press(keyCode: Int) {
