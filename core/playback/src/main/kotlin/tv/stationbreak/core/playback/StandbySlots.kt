@@ -390,6 +390,9 @@ internal class StandbySlots(
         standbySource = null
         old.exo.removeAnalyticsListener(host.frontAnalytics)
         old.exo.removeListener(host.frontListener)
+        // The old front is the standby now, and the standby never wants to play (#1640): Media3 takes audio focus for a
+        // player that does, so a stopped player must not keep the wish. Its listeners are gone, so nothing hears the change.
+        old.exo.playWhenReady = false
         next.exo.removeAnalyticsListener(standbyAnalytics)
         next.exo.addAnalyticsListener(host.frontAnalytics)
         next.exo.addListener(host.frontListener)
