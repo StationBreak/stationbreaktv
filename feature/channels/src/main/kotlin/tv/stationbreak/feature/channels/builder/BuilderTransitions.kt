@@ -36,21 +36,25 @@ internal fun BuilderModel.previewed(answer: ChannelPreview): BuilderModel =
     when (answer) {
         is ChannelPreview.Ready -> {
             val view = PreviewView.Ready(answer.next, answer.itemCount, answer.totalRuntimeMinutes, answer.skipped)
-            copy(preview = view, barCount = answer.itemCount)
+            copy(preview = view, barCount = answer.itemCount, namedBy = answer.namedBy)
         }
 
         is ChannelPreview.NothingFits -> {
-            copy(preview = PreviewView.NothingFits(answer.skipped), barCount = 0)
+            copy(preview = PreviewView.NothingFits(answer.skipped), barCount = 0, namedBy = null)
         }
 
         ChannelPreview.Unavailable -> {
-            copy(preview = PreviewView.Unavailable, barCount = null)
+            copy(preview = PreviewView.Unavailable, barCount = null, namedBy = null)
         }
     }
 
 internal fun BuilderModel.sourceFor(key: String): DraftSource? =
     if (tab == SourceKindTab.Pick) {
         (hits as? Listed.Ok)?.value?.firstOrNull { it.id.value == key }?.let { sourceOf(tab, key, it.name, it.kind) }
+            // A row of the picked list has no search hit: it is the draft's own source.
+            ?: (if (leavingOut) draft.leaveOut else draft.sources).firstOrNull {
+                it.key == key && (it is DraftSource.Show || it is DraftSource.Pick)
+            }
     } else {
         (reads[tab] as? Listed.Ok)?.value?.firstOrNull { it.key == key }?.let { sourceOf(tab, key, it.label) }
     }
@@ -60,11 +64,10 @@ internal fun BuilderModel.cursorAfter(by: Int): Int {
     return (genreCursor + by).coerceIn(0, (size - 1).coerceAtLeast(0))
 }
 
-// A draft without a name gets the first source's label to start from.
-internal fun ChannelDraft.suggested(): ChannelDraft {
+// A draft without a name gets a source's label to start from: the one [airing], else the first.
+internal fun ChannelDraft.suggested(airing: DraftSource?): ChannelDraft {
     val label =
-        sources
-            .firstOrNull()
+        (sources.firstOrNull { airing != null && it.sameAs(airing) } ?: sources.firstOrNull())
             ?.label
             ?.trim()
             .orEmpty()

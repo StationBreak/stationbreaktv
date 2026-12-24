@@ -63,6 +63,7 @@ import java.util.concurrent.Executors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -353,6 +354,19 @@ class ChannelPreviewsTest {
         assertEquals(120, shown.next.first().minutes)
         assertTrue(!shown.nothingFits)
     }
+
+    @Test
+    fun withSeveralSourcesItNamesTheFirstThatAirsUnderTheFilters() {
+        sevenComedies()
+        film(20, genres = listOf("Drama"))
+        val drama = DraftSource.Genre("Drama", "Drama")
+
+        assertEquals(comedy, namedBy(draft(comedy, drama)))
+        assertEquals(drama, namedBy(draft(comedy, drama, filters = DraftFilters(genres = listOf("Drama")))))
+        assertNull(namedBy(draft(comedy)))
+    }
+
+    private fun namedBy(draft: ChannelDraft) = (preview(draft) as ChannelPreview.Ready).namedBy
 
     @Test
     fun aDraftThatMatchesNothingSaysNothingFits() {
