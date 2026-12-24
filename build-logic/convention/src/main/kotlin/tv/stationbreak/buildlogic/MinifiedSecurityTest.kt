@@ -15,6 +15,8 @@ import org.gradle.api.provider.Provider
 import org.gradle.kotlin.dsl.dependencies
 import org.gradle.kotlin.dsl.named
 import org.gradle.kotlin.dsl.register
+import org.gradle.kotlin.dsl.withType
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 // #436: the security tests run against the R8-minified app from a small test APK (`:security-minified-test-hilt`). The app's
 // R8 run for that build keeps what the test APK references, found by R8's own `tracereferences`, and nothing else.
@@ -47,11 +49,23 @@ class SecurityTestClassesPlugin : Plugin<Project> {
                 attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(CLASSES_USAGE))
                 outgoing.artifact(classesJar.flatMap { it.output })
             }
+            // The security tests reach a few `internal` app types (AndroidSystemTrust, StationBreakApp.AppStartEntryPoint,
+            // resumeSelection), as the app's own androidTest does: the app's classes are these modules' friend. The path
+            // is taken from this module, not from project(":app"), which isolated projects forbid.
+            val appBuild =
+                layout.projectDirectory
+                    .dir("../app/build")
+                    .asFile
+                    .toPath()
+            tasks.withType<KotlinCompile>().configureEach {
+                friendPaths.from(libraries.filter { it.toPath().startsWith(appBuild) })
+            }
             if (minifiedSecurityTestOn()) {
                 // AGP makes the test module's Java compile wait for `checkTestedAppObfuscation`, which reads the app's
                 // finished R8 output. With the app's R8 reading this module's classes that is a cycle. The app keeps
-                // its class names (-dontobfuscate, guarded by R8ConfigCheck), and the check still runs before the
-                // test APK is packaged, so only the order changes.
+                // its class names (-dontobfuscate, guarded by R8ConfigCheck).
+                // shortcut: with AGP 9.5.1 nothing else depends on the check, so it does not run at all, and it cannot:
+                // it fails on any mapping file from the app, which R8 writes here. Look again on an AGP upgrade.
                 // After AGP has made its tasks and wired them.
                 afterEvaluate {
                     tasks.named("compile${MINIFIED_VARIANT.replaceFirstChar { c -> c.uppercase() }}JavaWithJavac") {
@@ -105,15 +119,24 @@ private fun Project.registerOverlapCheck(variant: com.android.build.api.variant.
 }
 
 /**
+ * For the app: names the security test modules, in every build, so `checkArchitecture` sees the edge. Nothing resolves
+ * it unless [minifiedSecurityKeepRules] does.
+ */
+internal fun Project.declareSecurityTestClasses() {
+    // The one configuration the architecture check lets name the test modules.
+    configurations.dependencyScope("securityTestClasses")
+    dependencies { TEST_PROJECTS.forEach { add("securityTestClasses", project(it)) } }
+}
+
+/**
  * For the app: the keep rules `tracereferences` writes for [variant], or null when this build is not the minified
  * security test run. They are added to the variant's R8 configuration and handed back so the R8 config guard can
  * trust that one file (R8ConfigRules).
  */
 internal fun Project.minifiedSecurityKeepRules(variant: ApplicationVariant): Provider<RegularFile>? {
     if (variant.name != MINIFIED_VARIANT || !minifiedSecurityTestOn()) return null
-    // Declared in `securityTestClasses` (the one configuration the architecture check lets name the test module), read
-    // through the resolvable one beside it.
-    val declared = configurations.dependencyScope("securityTestClasses")
+    // Declared in `securityTestClasses` (declareSecurityTestClasses), read through the resolvable one beside it.
+    val declared = configurations.named("securityTestClasses")
     val testClasses: Configuration =
         configurations
             .resolvable("securityTestClassesPath") {
@@ -128,7 +151,6 @@ internal fun Project.minifiedSecurityKeepRules(variant: ApplicationVariant): Pro
                 isTransitive = false
             }.get()
     dependencies {
-        TEST_PROJECTS.forEach { add("securityTestClasses", project(it)) }
         // AGP runs this jar's R8; tracereferences must read the same R8's view of the app.
         add("r8Tool", "com.android.tools.build:builder:${libs.version("agp")}")
     }

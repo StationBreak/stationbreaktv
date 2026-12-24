@@ -22,6 +22,7 @@ class AndroidAppPlugin : Plugin<Project> {
             pluginManager.apply("com.android.application")
             pluginManager.apply(QualityPlugin::class.java)
             pluginManager.apply(ArchitecturePlugin::class.java)
+            declareSecurityTestClasses()
 
             extensions.configure<ApplicationExtension> {
                 configureAndroidCommon(this)
