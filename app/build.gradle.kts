@@ -265,9 +265,9 @@ androidComponents.onVariants { variant ->
     }
 }
 
-// #1457: fails the build when the Play App Bundle has a native library or SDK levels Play would not take (PlayBundleCheck in
-// build-logic holds the rules and their tests, #1649). The bundle holds no .so today (Media3 is used without its FFmpeg
-// extension), so 64-bit and 16 KB page-size support hold; a library that adds one must fail here until each ABI is checked.
+// #1457: fails the build when the Play App Bundle has SDK levels Play would not take, a 32-bit native library with no 64-bit twin,
+// or a library that is not 16 KB page-size aligned (PlayBundleCheck in build-logic holds the rules and their tests, #1649).
+// The bundle holds AndroidX's graphics-path and datastore libraries, in all four ABIs and 16 KB aligned (checked 2026-12-23).
 abstract class VerifyPlayBundle : DefaultTask() {
     @get:InputFile
     abstract val bundle: RegularFileProperty
@@ -280,21 +280,32 @@ abstract class VerifyPlayBundle : DefaultTask() {
 
     @TaskAction
     fun verify() {
-        val entries = ZipFile(bundle.get().asFile).use { zip -> zip.stream().map { it.name }.toList() }
-        val found = PlayBundleCheck.violations(entries, minSdk.get(), targetSdk.get())
-        check(found.isEmpty()) { "The Play bundle fails its checks (#1457): ${found.joinToString("; ")}" }
+        ZipFile(bundle.get().asFile).use { zip ->
+            val entries = zip.stream().map { it.name }.toList()
+            val found = PlayBundleCheck.violations(entries, minSdk.get(), targetSdk.get()).toMutableList()
+            entries.filter { it.endsWith(".so") }.forEach { name ->
+                val alignment = PlayBundleCheck.minLoadAlignment(zip.getInputStream(zip.getEntry(name)).use { it.readBytes() })
+                if (alignment == null ||
+                    alignment < PlayBundleCheck.PAGE_SIZE_16K
+                ) {
+                    found += "$name is not 16 KB page-size aligned ($alignment)"
+                }
+            }
+            check(found.isEmpty()) { "The Play bundle fails its checks (#1457): ${found.joinToString("; ")}" }
+        }
     }
 }
 
 androidComponents.onVariants(androidComponents.selector().withName("playRelease")) { variant ->
-    val verifyBundle =
-        tasks.register<VerifyPlayBundle>("verifyPlayReleaseBundle") {
-            bundle.set(variant.artifacts.get(SingleArtifact.BUNDLE))
-            minSdk.set(variant.minSdk.apiLevel)
-            targetSdk.set(variant.targetSdk.apiLevel)
-        }
-    tasks.matching { it.name == "bundlePlayRelease" }.configureEach { finalizedBy(verifyBundle) }
+    tasks.register<VerifyPlayBundle>("verifyPlayReleaseBundle") {
+        bundle.set(variant.artifacts.get(SingleArtifact.BUNDLE))
+        minSdk.set(variant.minSdk.apiLevel)
+        targetSdk.set(variant.targetSdk.apiLevel)
+    }
 }
+
+// Runs after the bundle is built. `named` fails the configuration if AGP ever renames the task, so the check cannot detach in silence.
+afterEvaluate { tasks.named("bundlePlayRelease") { finalizedBy("verifyPlayReleaseBundle") } }
 
 // The GitHub and Play releases' runtime classpaths, handed to ProGithubUnlockTest (#1072) and PlayIsolationTest (#1457):
 // the unit-test classpath is not what ships, so the "no Amazon SDK" scan reads this one. Only those release unit tests get

@@ -27,9 +27,71 @@ class PlayBundleCheckTest {
     }
 
     @Test
-    fun `a native library fails`() {
-        val found = PlayBundleCheck.violations(good + "base/lib/arm64-v8a/libx.so", 25, 34)
+    fun `native libraries pass when every 32-bit ABI has its 64-bit twin`() {
+        val libs = listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64").map { "base/lib/$it/libx.so" }
+        assertEquals(emptyList(), PlayBundleCheck.violations(good + libs, 25, 34))
+    }
+
+    @Test
+    fun `a 32-bit library with no 64-bit twin fails`() {
+        val found =
+            PlayBundleCheck.violations(
+                good + "base/lib/armeabi-v7a/libx.so" + "base/lib/x86/liby.so" + "base/lib/x86_64/libz.so",
+                25,
+                34,
+            )
+        assertEquals(2, found.size)
+        assertTrue(found.any { it.contains("libx.so") && it.contains("arm64-v8a") })
+        assertTrue(found.any { it.contains("liby.so") && it.contains("x86_64") })
+    }
+
+    @Test
+    fun `a library of one ABI whose twin has another name fails`() {
+        val found = PlayBundleCheck.violations(good + "base/lib/armeabi-v7a/libx.so" + "base/lib/arm64-v8a/liby.so", 25, 34)
         assertTrue(found.single().contains("libx.so"))
+    }
+
+    @Test
+    fun `the alignment is the smallest loadable segment's`() {
+        assertEquals(16384L, PlayBundleCheck.minLoadAlignment(elf(is64 = true, 16384, 65536)))
+        assertEquals(4096L, PlayBundleCheck.minLoadAlignment(elf(is64 = true, 16384, 4096)))
+        assertEquals(4096L, PlayBundleCheck.minLoadAlignment(elf(is64 = false, 4096, 4096)))
+        assertEquals(16384L, PlayBundleCheck.minLoadAlignment(elf(is64 = false, 16384)))
+    }
+
+    @Test
+    fun `a file that is not a little-endian ELF has no alignment`() {
+        assertEquals(null, PlayBundleCheck.minLoadAlignment(ByteArray(100)))
+    }
+
+    // A minimal ELF: the header and one PT_LOAD program header per alignment.
+    private fun elf(
+        is64: Boolean,
+        vararg aligns: Long,
+    ): ByteArray {
+        val headerSize = if (is64) 64 else 52
+        val entry = if (is64) 56 else 32
+        val buf =
+            java.nio.ByteBuffer
+                .allocate(headerSize + entry * aligns.size)
+                .order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        buf
+            .put(0, 0x7f)
+            .put(1, 'E'.code.toByte())
+            .put(2, 'L'.code.toByte())
+            .put(3, 'F'.code.toByte())
+        buf.put(4, if (is64) 2 else 1).put(5, 1)
+        if (is64) {
+            buf.putLong(0x20, headerSize.toLong()).putShort(0x36, entry.toShort()).putShort(0x38, aligns.size.toShort())
+        } else {
+            buf.putInt(0x1c, headerSize).putShort(0x2a, entry.toShort()).putShort(0x2c, aligns.size.toShort())
+        }
+        aligns.forEachIndexed { i, a ->
+            val at = headerSize + i * entry
+            buf.putInt(at, 1)
+            if (is64) buf.putLong(at + 0x30, a) else buf.putInt(at + 0x1c, a.toInt())
+        }
+        return buf.array()
     }
 
     @Test
@@ -39,6 +101,6 @@ class PlayBundleCheckTest {
 
     @Test
     fun `every problem is reported`() {
-        assertEquals(4, PlayBundleCheck.violations(listOf("a.so"), 24, 30).size)
+        assertEquals(4, PlayBundleCheck.violations(listOf("base/lib/x86/a.so"), 24, 30).size)
     }
 }
