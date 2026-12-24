@@ -31,6 +31,7 @@ class AndroidAppPlugin : Plugin<Project> {
                 productFlavors {
                     create("amazon") { dimension = "distribution" }
                     create("github") { dimension = "distribution" }
+                    create("play") { dimension = "distribution" }
                 }
             }
 
@@ -98,8 +99,8 @@ class AndroidAppPlugin : Plugin<Project> {
                 }
             }
 
-            // `lint` checks only the default variant (amazonDebug); lint the github flavor too.
-            checkDependsOn("lintAmazonDebug", "lintGithubDebug")
+            // `lint` checks only the default variant (amazonDebug); lint the github and play flavors too.
+            checkDependsOn("lintAmazonDebug", "lintGithubDebug", "lintPlayDebug", "lintPlayRelease")
 
             // Licensee hooks itself into `check`; listing it keeps the gate if a plugin update stops doing so.
             pluginManager.withPlugin("app.cash.licensee") { checkDependsOn("licensee") }

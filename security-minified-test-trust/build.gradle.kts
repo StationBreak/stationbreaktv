@@ -39,6 +39,7 @@ android {
     productFlavors {
         create("amazon") { dimension = "distribution" }
         create("github") { dimension = "distribution" }
+        create("play") { dimension = "distribution" }
     }
 
     buildTypes {

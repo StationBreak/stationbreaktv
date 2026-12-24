@@ -20,6 +20,7 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.process.CommandLineArgumentProvider
 import tv.stationbreak.buildlogic.EmbyFlagPolicy
+import tv.stationbreak.buildlogic.PlayBundleCheck
 import tv.stationbreak.buildlogic.PlexDexScan
 import tv.stationbreak.buildlogic.PlexFlagPolicy
 import tv.stationbreak.buildlogic.ProSalePolicy
@@ -247,8 +248,8 @@ androidComponents.onVariants { variant ->
             assets.set(variant.artifacts.get(SingleArtifact.ASSETS))
             notice.set(rootNotice)
         }
-    // The two variants that ship (amazon store build, github release); the rest share the same source sets.
-    if (variant.name == "amazonRelease" || variant.name == "githubRelease") {
+    // The variants that ship (amazon store build, github release, play bundle); the rest share the same source sets.
+    if (variant.name == "amazonRelease" || variant.name == "githubRelease" || variant.name == "playRelease") {
         val noPlex =
             tasks.register<VerifyNoPlexInDex>("verify${cap}NoPlexInDex") {
                 apkDir.set(variant.artifacts.get(SingleArtifact.APK))
@@ -263,25 +264,51 @@ androidComponents.onVariants { variant ->
     }
 }
 
-// The GitHub release's runtime classpath, handed to ProGithubUnlockTest (#1072): the unit-test classpath is not what
-// ships, so the "no Amazon SDK" scan reads this one. Only the github release unit test gets it; every other variant
-// scans its own classpath, and the Amazon guard (ProReleaseGuardTest) reads BuildConfig only, so it is unchanged.
-class GithubShippedClasspath(
+// #1457: fails the build when the Play App Bundle's own manifest has SDK levels Play would not take, a 32-bit native library with no 64-bit twin,
+// or a library that is not 16 KB page-size aligned (PlayBundleCheck in build-logic holds the rules and their tests, #1649).
+// The bundle holds AndroidX's graphics-path and datastore libraries, in all four ABIs and 16 KB aligned (checked 2026-12-23).
+abstract class VerifyPlayBundle : DefaultTask() {
+    @get:InputFile
+    abstract val bundle: RegularFileProperty
+
+    @TaskAction
+    fun verify() {
+        val found = PlayBundleCheck.verifyBundle(bundle.get().asFile)
+        check(found.isEmpty()) { "The Play bundle fails its checks (#1457): ${found.joinToString("; ")}" }
+    }
+}
+
+androidComponents.onVariants(androidComponents.selector().withName("playRelease")) { variant ->
+    tasks.register<VerifyPlayBundle>("verifyPlayReleaseBundle") {
+        bundle.set(variant.artifacts.get(SingleArtifact.BUNDLE))
+    }
+}
+
+// Runs after the bundle is built. `named` fails the configuration if AGP ever renames the task, so the check cannot detach in silence.
+afterEvaluate { tasks.named("bundlePlayRelease") { finalizedBy("verifyPlayReleaseBundle") } }
+
+// The GitHub and Play releases' runtime classpaths, handed to ProGithubUnlockTest (#1072) and PlayIsolationTest (#1457):
+// the unit-test classpath is not what ships, so the "no Amazon SDK" scan reads this one. Only those release unit tests get
+// it; every other variant scans its own classpath, and the Amazon guard (ProReleaseGuardTest) reads BuildConfig only.
+class ShippedClasspath(
     @get:InputFiles @get:PathSensitive(PathSensitivity.NONE) val files: FileCollection,
 ) : CommandLineArgumentProvider {
     override fun asArguments(): Iterable<String> = listOf("-Dstationbreak.shippedClasspath=${files.files.joinToString(File.pathSeparator)}")
 }
 
-androidComponents.onVariants(androidComponents.selector().withName("githubRelease")) { variant ->
-    // The variant's own runtime configuration: a plain configuration lookup cannot choose between the flavors. Each
-    // library arrives as its classes jar, so the scan reads the same bytes the APK is built from.
-    val shipped =
-        variant.runtimeConfiguration.incoming
-            .artifactView {
-                attributes.attribute(Attribute.of("artifactType", String::class.java), "android-classes-jar")
-            }.files
-    tasks.withType<Test>().matching { it.name == "testGithubReleaseUnitTest" }.configureEach {
-        jvmArgumentProviders.add(GithubShippedClasspath(shipped))
+for (flavor in listOf("github", "play")) {
+    val unitTest = "test${flavor.replaceFirstChar { it.uppercase() }}ReleaseUnitTest"
+    androidComponents.onVariants(androidComponents.selector().withName("${flavor}Release")) { variant ->
+        // The variant's own runtime configuration: a plain configuration lookup cannot choose between the flavors. Each
+        // library arrives as its classes jar, so the scan reads the same bytes the APK is built from.
+        val shipped =
+            variant.runtimeConfiguration.incoming
+                .artifactView {
+                    attributes.attribute(Attribute.of("artifactType", String::class.java), "android-classes-jar")
+                }.files
+        tasks.withType<Test>().matching { it.name == unitTest }.configureEach {
+            jvmArgumentProviders.add(ShippedClasspath(shipped))
+        }
     }
 }
 

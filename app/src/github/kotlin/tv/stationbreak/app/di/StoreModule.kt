@@ -5,11 +5,8 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
+import tv.stationbreak.core.domain.store.ClosedStore
 import tv.stationbreak.core.domain.store.ProOffer
-import tv.stationbreak.core.domain.store.PurchaseOutcome
-import tv.stationbreak.core.domain.store.RestoreOutcome
 import tv.stationbreak.core.domain.store.StoreEntitlement
 import javax.inject.Singleton
 
@@ -22,7 +19,7 @@ import javax.inject.Singleton
 internal object StoreModule {
     @Provides
     @Singleton
-    fun storeEntitlement(): StoreEntitlement = NoStore
+    fun storeEntitlement(): StoreEntitlement = ClosedStore
 
     /** No purchase here: Settings shows a link to support the project. */
     @Provides
@@ -34,16 +31,3 @@ internal object StoreModule {
  * page. Replace it with the real support page when there is one; it is shown to the viewer as text.
  */
 internal const val SUPPORT_URL: String = "https://github.com/StationBreak/stationbreaktv"
-
-private object NoStore : StoreEntitlement {
-    override val verified: StateFlow<Boolean?> = MutableStateFlow(false)
-
-    override suspend fun purchase(): PurchaseOutcome = PurchaseOutcome.Failed
-
-    // The stand-in has no store behind it, so nothing Pro-facing shows until a real adapter reports true.
-    override val available: StateFlow<Boolean> = MutableStateFlow(false)
-
-    override val price: StateFlow<String?> = MutableStateFlow(null)
-
-    override suspend fun restore(): RestoreOutcome = RestoreOutcome.Failed
-}

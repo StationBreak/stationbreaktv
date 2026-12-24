@@ -103,9 +103,9 @@ enum class Rule(
     STORE_SDK_FLAVOR_ONLY(
         "store-sdk-flavor-only",
         "the Amazon Appstore SDK (com.amazon.device:*) may be declared only by app, in an amazon configuration " +
-            "(amazonImplementation, ...): the github flavor and the shared code carry no proprietary SDK (A-REL-1). " +
+            "(amazonImplementation, ...): the github and play flavors and the shared code carry no proprietary SDK (A-REL-1). " +
             "Google Play Services and Play Billing (com.google.android.gms, com.android.billingclient) are declared " +
-            "nowhere until the play flavor exists (R-PLAT-3)",
+            "nowhere until the play flavor's billing (#1458, R-PLAT-3)",
     ),
     NOT_ALLOWLISTED("not-allowlisted", "this edge isn't in MODULES.md's \"Dependency graph (allowed edges)\""),
     UNKNOWN_MODULE("unknown-module", "the module isn't in MODULES.md; add it there and to ArchitectureRules first"),

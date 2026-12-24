@@ -6,8 +6,8 @@ import kotlinx.coroutines.Job
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import tv.stationbreak.app.di.AmazonStore
-import tv.stationbreak.app.di.ClosedStore
 import tv.stationbreak.app.di.StoreStartup
+import tv.stationbreak.core.domain.store.ClosedStore
 import java.io.File
 
 /** What the app does for the store before any Activity exists (#1218). */

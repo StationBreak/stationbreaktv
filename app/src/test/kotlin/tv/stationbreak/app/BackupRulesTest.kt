@@ -347,4 +347,32 @@ class BackupRulesTest {
             "androidx.work.impl.foreground.SystemForegroundService" !in names,
         )
     }
+
+    // The TV manifest (#1457): every variant stays installable on Android TV, and only the amazon variants name the
+    // Appstore (its queries and response receiver live in src/amazon). Read from the merged manifest, so a flavor
+    // manifest cannot drop a TV entry or leak another store's.
+    @Test
+    fun theMergedManifestStaysATvManifestAndOnlyAmazonNamesTheAppstore() {
+        val merged = allElements(mergedManifest)
+        // Leanback is required only in the play variants (#1641), so Play lists the app on TV devices alone.
+        val leanbackRequired = if (variantDirectory.startsWith("play")) "true" else "false"
+        val expected = mapOf("android.software.leanback" to leanbackRequired, "android.hardware.touchscreen" to "false")
+        for ((feature, required) in expected) {
+            val declared = merged.single { it.tagName == "uses-feature" && nameOf(it) == feature }
+            val actual = declared.getAttributeNS(androidNamespace, "required")
+            assertEquals("$variantDirectory $feature required", required, actual)
+        }
+        assertTrue(
+            "no LEANBACK_LAUNCHER category",
+            merged.any { it.tagName == "category" && nameOf(it) == "android.intent.category.LEANBACK_LAUNCHER" },
+        )
+        val application = merged.single { it.tagName == "application" }
+        assertTrue("no TV banner", application.getAttributeNS(androidNamespace, "banner").isNotEmpty())
+        val namesAmazon = merged.filter { nameOf(it).contains("amazon") }.map { nameOf(it) }
+        if (variantDirectory.startsWith("amazon")) {
+            assertTrue("the amazon variant lost its Appstore entries", namesAmazon.isNotEmpty())
+        } else {
+            assertEquals("$variantDirectory names the Appstore", emptyList<String>(), namesAmazon)
+        }
+    }
 }
