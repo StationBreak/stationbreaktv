@@ -113,6 +113,25 @@ class GuideLineupChangeTest : GuideRig() {
             )
         }
 
+    // #536: the old grid stays up while a reload runs; Select on a channel the lineup has dropped tunes nothing.
+    @Test
+    fun selectOnTheOldGridDoesNotTuneAChannelThatWasSwitchedOff() =
+        guideTest { vm ->
+            lineupList.list.value = listOf(summary(CH5, 5), summary(CH7, 7), summary(CH9, 9))
+            val got = eventsOf(vm)
+            vm.open(CH9)
+            runCurrent()
+            schedule.cachedAnswer = ScheduleWindow(emptyList(), complete = false)
+            schedule.asNeededGate = CompletableDeferred()
+
+            lineupList.list.value = listOf(summary(CH5, 5), summary(CH7, 7))
+            runCurrent()
+            vm.select()
+            runCurrent()
+
+            assertTrue("a dropped channel was tuned: $got", got.none { it is GuideEvent.Tune })
+        }
+
     @Test
     fun leavingChannelsWithThePlayingChannelStillThereTunesNothing() =
         guideTest { vm ->
