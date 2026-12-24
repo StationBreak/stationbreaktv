@@ -17,6 +17,7 @@ import tv.stationbreak.core.model.RuleItem
 import tv.stationbreak.core.model.RuleSnapshot
 import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.UserId
+import tv.stationbreak.core.model.schedule.FilmCollections
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.ScheduleItemKind
 import tv.stationbreak.core.model.schedule.TitleKeeps
@@ -529,7 +530,60 @@ class PersistedDaysTest {
     fun aFailedWriteIsReportedAndKeepsNothing() {
         store.failWrites = true
         assertTrue(!save())
-        assertEquals(DaySnapshotEvent.SaveFailed, events.last())
+        assertEquals(DaySnapshotEvent.SaveFailed(DaySnapshotSaveFailure.WriteRefused), events.last())
+        assertTrue(store.files.isEmpty())
+    }
+
+    // #544: the event says which step failed, and for a thrown fault the class name only (never the message).
+    @Test
+    fun aStoreThatThrowsOnWriteIsReportedWithTheClassNameOnly() {
+        val throwing =
+            object : DayStore by store {
+                override suspend fun write(
+                    account: LibraryAccount,
+                    name: String,
+                    bytes: ByteArray,
+                ): Boolean = throw java.io.IOException("/data/secret-path")
+            }
+        val days = PersistedDays(throwing, APP, { events += it }, PersistedDays.HOLDS)
+        assertTrue(!save(days))
+        assertEquals(DaySnapshotEvent.SaveFailed(DaySnapshotSaveFailure.WriteThrew, "IOException"), events.last())
+        assertTrue(store.files.isEmpty())
+    }
+
+    @Test
+    fun daysThatAreNotTheKeysChannelsAreRefusedBeforeTheEncode() {
+        val days = persisted()
+        val scheduled = scheduledAt(NOON_MS)
+        assertTrue(!runBlocking { days.save(ACCOUNT, keyOf(days), built(scheduled).drop(1)) })
+        assertEquals(DaySnapshotEvent.SaveFailed(DaySnapshotSaveFailure.EncodeRefused), events.last())
+        assertTrue(store.files.isEmpty())
+    }
+
+    // A day whose film map names a film outside its own pool cannot be encoded: the encode throws.
+    @Test
+    fun anEncodeThatThrowsIsReportedWithTheClassNameOnly() {
+        val days = persisted()
+        val scheduled = scheduledAt(NOON_MS)
+        val good = built(scheduled)
+        val first = good.first()
+        val broken =
+            ChannelDay.of(
+                first.channel,
+                first.name,
+                first.settings,
+                first.n,
+                first.pool,
+                FilmCollections.of(mapOf(id(9_999_001) to id(9_999_002))),
+                null,
+                null,
+                first.keeps,
+                null,
+                windowed = true,
+            )
+        assertTrue(!runBlocking { days.save(ACCOUNT, keyOf(days), listOf(broken) + good.drop(1)) })
+        val expected = DaySnapshotEvent.SaveFailed(DaySnapshotSaveFailure.EncodeThrew, "IllegalArgumentException")
+        assertEquals(expected, events.last())
         assertTrue(store.files.isEmpty())
     }
 
@@ -541,7 +595,7 @@ class PersistedDaysTest {
         store.failWrites = false
         assertTrue(!save(days), "not tried again")
         assertTrue(!save(days, keyOf(days).copy(builtAtMs = NOON_MS)), "nor by a later build of the same days")
-        assertEquals(listOf<DaySnapshotEvent>(DaySnapshotEvent.SaveFailed), events)
+        assertEquals(listOf<DaySnapshotEvent>(DaySnapshotEvent.SaveFailed(DaySnapshotSaveFailure.WriteRefused)), events)
         assertTrue(store.files.isEmpty())
         // Another key is written as usual, and so is the same key in a new process.
         val tomorrow = scheduledAt(NOON_MS + DAY_MS)

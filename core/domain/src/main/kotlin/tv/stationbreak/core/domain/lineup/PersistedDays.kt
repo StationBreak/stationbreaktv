@@ -38,8 +38,26 @@ sealed interface DaySnapshotEvent {
         val ms: Long,
     ) : DaySnapshotEvent
 
-    /** The days could not be written; the next process builds them cold. */
-    data object SaveFailed : DaySnapshotEvent
+    /**
+     * The days could not be written; the next process builds them cold. [error] is the simple class name of the
+     * exception for a fault ([DaySnapshotSaveFailure.EncodeThrew], [DaySnapshotSaveFailure.WriteThrew]), never its
+     * message, which can hold a path or an ID.
+     */
+    data class SaveFailed(
+        val reason: DaySnapshotSaveFailure,
+        val error: String? = null,
+    ) : DaySnapshotEvent
+}
+
+/** Why the days could not be written: the step that failed, and whether it refused or threw. */
+enum class DaySnapshotSaveFailure {
+    /** The days are not the key's channels in its order, so nothing was encoded. */
+    EncodeRefused,
+    EncodeThrew,
+
+    /** The store answered false (a forgotten account, a full disk, a failed rename). */
+    WriteRefused,
+    WriteThrew,
 }
 
 /** Makes a day of a scheduled channel from what its file kept: [LineupDays.restore]. */
@@ -256,14 +274,15 @@ class PersistedDays internal constructor(
         val byId = days.associateBy { it.channel.id.value }
         val ordered =
             key.channels.mapNotNull { byId[it] }.takeIf { it.size == days.size && it.size == key.channels.size }
-        val bytes = ordered?.let { attempt { DaySnapshotCodec.encode(key, it) } }
-        val written = bytes != null && attempt { store.write(account, nameOf(key), bytes) } == true
+        val failure = SaveFault()
+        val bytes = ordered?.let { attempt(failure.encode) { DaySnapshotCodec.encode(key, it) } }
+        val written = bytes != null && attempt(failure.write) { store.write(account, nameOf(key), bytes) } == true
         if (written) {
             report(DaySnapshotEvent.Saved(bytes.size.toLong(), began.elapsedNow().inWholeMilliseconds))
             attempt { evict(account, key) }
         } else {
             failed += key.whenever
-            report(DaySnapshotEvent.SaveFailed)
+            report(failure.event(refusedEncode = ordered == null, encoded = bytes != null))
         }
         return written
     }
@@ -329,17 +348,41 @@ class PersistedDays internal constructor(
         }
     }
 
-    // A fault of any kind (I/O, a corrupt or torn file, an item that fails its checks, a deep stack) is null; only
-    // cancellation goes through, as LineupCodec.decode does.
+    // What a failed save knows of its fault: the class names of what each step threw, if it did.
+    private class SaveFault {
+        var encodeError: String? = null
+        var writeError: String? = null
+        val encode: (Throwable) -> Unit = { encodeError = it::class.simpleName ?: UNNAMED }
+        val write: (Throwable) -> Unit = { writeError = it::class.simpleName ?: UNNAMED }
+
+        fun event(
+            refusedEncode: Boolean,
+            encoded: Boolean,
+        ): DaySnapshotEvent.SaveFailed =
+            when {
+                refusedEncode -> DaySnapshotEvent.SaveFailed(DaySnapshotSaveFailure.EncodeRefused)
+                !encoded -> DaySnapshotEvent.SaveFailed(DaySnapshotSaveFailure.EncodeThrew, encodeError)
+                writeError != null -> DaySnapshotEvent.SaveFailed(DaySnapshotSaveFailure.WriteThrew, writeError)
+                else -> DaySnapshotEvent.SaveFailed(DaySnapshotSaveFailure.WriteRefused)
+            }
+    }
+
+    // A fault of any kind (I/O, a corrupt or torn file, an item that fails its checks, a deep stack) is null, and
+    // [onFault] is told what was thrown; only cancellation goes through, as LineupCodec.decode does.
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun <T> attempt(block: suspend () -> T): T? =
+    private suspend fun <T> attempt(
+        onFault: (Throwable) -> Unit = {},
+        block: suspend () -> T,
+    ): T? =
         try {
             block()
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (fault: Exception) {
+            onFault(fault)
             null
-        } catch (_: StackOverflowError) {
+        } catch (fault: StackOverflowError) {
+            onFault(fault)
             null
         }
 
@@ -367,6 +410,7 @@ class PersistedDays internal constructor(
          */
         internal const val FUTURE_MS = SchedulerSettings.MAX_EPOCH_MS + SchedulerSettings.MAX_GRACE_MS
 
+        private const val UNNAMED = "Unnamed"
         private const val NAME_HASH = 16
         private const val NAME_PARTS = 3
 
