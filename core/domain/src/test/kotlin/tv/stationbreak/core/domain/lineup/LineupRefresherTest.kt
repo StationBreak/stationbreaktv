@@ -4,6 +4,7 @@ package tv.stationbreak.core.domain.lineup
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
@@ -11,10 +12,13 @@ import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -85,7 +89,8 @@ class LineupRefresherTest {
         lib: LibraryRepository = library,
         backoffMs: Long = LineupRefresher.INITIAL_BACKOFF_MS,
         afterSync: suspend (LibraryAccount) -> Unit = {},
-    ) = LineupRefresher(service, lib, { libraries }, sync, NO_CHANGES, backoffMs, afterSync) { events += it }
+        activity: SyncActivity = sync,
+    ) = LineupRefresher(service, lib, { libraries }, activity, NO_CHANGES, backoffMs, afterSync) { events += it }
 
     private val refreshes get() = library.snapshotCutoffs.size
 
@@ -640,39 +645,115 @@ class LineupRefresherTest {
             assertEquals(listOf(ACCOUNT), seen, "exactly once")
         }
 
-    // Round 3 (data): a start that meets a run writing, then a trigger source that fails, then the run's end during the
-    // backoff (so runEnds, listening again, starts from "not writing" and never sees it): the owed check is still
-    // made, by the Start the resubscription sends, and only once.
+    // Round 3 (data): a start that meets a run writing, then a trigger source that fails, then the run's end while that
+    // source waits to be listened to again. The run's end is its own source and keeps listening, so it sees the end
+    // live: the owed check is made once, for that end, and the failed source's later resubscription asks for no other.
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun startCheck_whileASyncWrites_thenASourceFails_andTheRunEndsInTheBackoff_runsAfterSyncOnce() =
-        runBlocking<Unit> {
+    fun startCheck_whileASyncWrites_thenASourceFails_runsAfterSyncOnceAtTheRunsEnd() =
+        runTest {
             service.refresh(ACCOUNT, LIBRARIES)
             val seen = CopyOnWriteArrayList<LibraryAccount>()
             writing.value = true
             val passes = ThrowingOnceLaterPasses(library)
 
-            refresher(passes, backoffMs = BACKOFF_IN_TEST_MS, afterSync = { seen += it }).start(scope)
+            refresher(passes, backoffMs = BACKOFF_IN_TEST_MS, afterSync = { seen += it }).start(backgroundScope)
             until("the source failed") { LineupEvent.RefreshFailed in events }
             assertEquals(emptyList(), seen, "not while the run writes")
             writing.value = false
-            until("the check after the start that was asked again") { seen.isNotEmpty() }
+            until("the check at the run's end") { seen.isNotEmpty() }
+            settle()
+            assertEquals(listOf(ACCOUNT), seen, "exactly once, for the run's end")
+            assertEquals(0, passes.listening.get(), "the failed source is not listening while it waits")
+
+            advanceTimeBy(BACKOFF_IN_TEST_MS + 1)
+            runCurrent()
+            assertEquals(1, passes.listening.get(), "the failed source is listened to again once its wait passed")
+            assertEquals(listOf(ACCOUNT), seen, "and listening again did not ask for the check a second time")
+        }
+
+    // #651: a source that fails is listened to again alone. The run's end is another source: it keeps listening while
+    // this one waits, so a run that starts and ends in the wait is seen, not lost with the whole merge.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aRunThatStartsAndEnds_whileAnotherSourceWaitsToBeListenedToAgain_runsAfterSync() =
+        runTest {
+            service.refresh(ACCOUNT, LIBRARIES)
+            val seen = CopyOnWriteArrayList<LibraryAccount>()
+            val passes = ThrowingOnceLaterPasses(library)
+
+            refresher(passes, backoffMs = BACKOFF_IN_TEST_MS, afterSync = { seen += it }).start(backgroundScope)
+            advanceTimeBy(SLOW_MS + 1)
+            runCurrent()
+            assertTrue(LineupEvent.RefreshFailed in events, "the source failed and waits")
+            assertEquals(listOf(ACCOUNT), seen, "the start check made its own, once")
+
+            writing.value = true
+            runCurrent()
+            writing.value = false
+            advanceTimeBy(BACKOFF_IN_TEST_MS / 2)
+            runCurrent()
+
+            assertEquals(listOf(ACCOUNT, ACCOUNT), seen, "and the run's end made another, before the wait was over")
+        }
+
+    // #651: the run's end source itself fails. A run that was writing when it failed and ends during its wait is still
+    // seen to end when it is listened to again: the state it first sees is compared with the last one it saw.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aRunThatEnds_whileTheRunEndSourceWaitsToBeListenedToAgain_runsAfterSyncOnce() =
+        runTest {
+            service.refresh(ACCOUNT, LIBRARIES)
+            val seen = CopyOnWriteArrayList<LibraryAccount>()
+            writing.value = true
+            val activity = FailingOnceSync(writing)
+
+            refresher(backoffMs = BACKOFF_IN_TEST_MS, afterSync = { seen += it }, activity = activity)
+                .start(backgroundScope)
+            advanceTimeBy(SLOW_MS + 1)
+            runCurrent()
+            assertTrue(LineupEvent.RefreshFailed in events, "the run end source failed and waits")
+            assertEquals(emptyList(), seen, "the run is writing: the start check is owed")
+
+            writing.value = false
+            advanceTimeBy(BACKOFF_IN_TEST_MS + 1)
+            runCurrent()
             settle()
 
-            assertEquals(listOf(ACCOUNT), seen, "exactly once")
-            assertEquals(2, passes.collected.get(), "it was listened to again, after the run ended")
+            assertEquals(listOf(ACCOUNT), seen, "the end that came during the wait made the owed check, once")
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun theRunEndSourceListenedToAgain_afterNothingWasWriting_asksForNoCheck() =
+        runTest {
+            service.refresh(ACCOUNT, LIBRARIES)
+            val seen = CopyOnWriteArrayList<LibraryAccount>()
+            val activity = FailingOnceSync(writing)
+
+            refresher(backoffMs = BACKOFF_IN_TEST_MS, afterSync = { seen += it }, activity = activity)
+                .start(backgroundScope)
+            advanceTimeBy(SLOW_MS + 1)
+            runCurrent()
+            assertTrue(LineupEvent.RefreshFailed in events, "the run end source failed and waits")
+            advanceTimeBy(BACKOFF_IN_TEST_MS + 1)
+            runCurrent()
+
+            assertEquals(listOf(ACCOUNT), seen, "only the start check's: listening again is no run's end")
         }
 
     @Test
     fun startCheck_runsAfterSyncOnce_evenWhenATriggerSourceIsListenedToAgain() =
-        runBlocking<Unit> {
+        runTest {
             service.refresh(ACCOUNT, LIBRARIES)
             val calls = AtomicInteger()
-            refresher(ThrowingOncePasses(library), backoffMs = 10, afterSync = { calls.incrementAndGet() }).start(scope)
+            val passes = ThrowingOncePasses(library)
+            refresher(passes, backoffMs = 10, afterSync = { calls.incrementAndGet() }).start(backgroundScope)
             until("the failure was reported") { LineupEvent.RefreshFailed in events }
             library.delegate.completeCollectionPass(ACCOUNT, Instant.parse("2026-10-19T10:00:00Z"))
             settle()
 
-            assertEquals(1, calls.get(), "the start check that is asked again does not run it again")
+            assertEquals(1, calls.get(), "a source listened to again does not run the start check again")
         }
 
     @Test
@@ -847,10 +928,10 @@ class LineupRefresherTest {
 
     @Test
     fun aTriggerFlowThatThrowsOnceIsRetriedAndStillRefreshes() =
-        runBlocking<Unit> {
+        runTest {
             service.refresh(ACCOUNT, LIBRARIES)
             val before = refreshes
-            refresher(ThrowingOncePasses(library), backoffMs = 10).start(scope)
+            refresher(ThrowingOncePasses(library), backoffMs = 10).start(backgroundScope)
             until("the failure was reported") { LineupEvent.RefreshFailed in events }
 
             library.delegate.completeCollectionPass(ACCOUNT, Instant.parse("2026-10-19T10:00:00Z"))
@@ -867,8 +948,8 @@ class LineupRefresherTest {
             val report: (LineupEvent) -> Unit = {
                 if (it == LineupEvent.RefreshFailed) failedAt += testScheduler.currentTime
             }
-            // No libraries are chosen, so nothing is ever planned and the lineup stays stale: every resubscription
-            // emits Start again; the collection-pass source always throws.
+            // No libraries are chosen, so nothing is ever planned and the lineup stays stale; the collection-pass
+            // source always throws, so it is listened to again alone and each failure waits twice as long.
             val passes = AlwaysThrowingPasses(library)
             val refresher = LineupRefresher(service, passes, { libraries }, sync, NO_CHANGES, 1_000L, report = report)
 
@@ -1126,9 +1207,26 @@ private class AlwaysThrowingPasses(
 ) : LibraryRepository by inner {
     override fun collectionPassCompleted(account: LibraryAccount): Flow<Instant?> =
         flow {
-            // Long enough for the start check to emit its Start trigger first, as it does on every resubscription.
+            // Long enough for the start check to be handled before this source fails.
             delay(1)
             error("the trigger flow failed")
+        }
+}
+
+/** A sync whose first listener sees the current state, then fails a little later; later listeners get the real one. */
+private class FailingOnceSync(
+    private val inner: Flow<Boolean>,
+) : SyncActivity {
+    private val collected = AtomicInteger()
+
+    override fun writing(): Flow<Boolean> =
+        flow {
+            if (collected.getAndIncrement() == 0) {
+                emit(inner.first())
+                delay(SLOW_MS)
+                error("the run end flow failed")
+            }
+            inner.collect { emit(it) }
         }
 }
 
@@ -1139,7 +1237,10 @@ private class AlwaysThrowingPasses(
 private class ThrowingOnceLaterPasses(
     private val inner: CountingLibrary,
 ) : LibraryRepository by inner {
-    val collected = AtomicInteger()
+    private val collected = AtomicInteger()
+
+    /** How many collections of the real flow are open now: the trigger source's, once it is listened to again. */
+    val listening = AtomicInteger()
 
     override fun collectionPassCompleted(account: LibraryAccount): Flow<Instant?> =
         flow {
@@ -1147,7 +1248,12 @@ private class ThrowingOnceLaterPasses(
                 delay(SLOW_MS)
                 error("the trigger flow failed")
             }
-            inner.collectionPassCompleted(account).collect { emit(it) }
+            listening.incrementAndGet()
+            try {
+                inner.collectionPassCompleted(account).collect { emit(it) }
+            } finally {
+                listening.decrementAndGet()
+            }
         }
 }
 
