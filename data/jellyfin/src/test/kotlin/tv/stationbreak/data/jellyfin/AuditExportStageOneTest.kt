@@ -81,6 +81,7 @@ class AuditExportStageOneTest {
                 "genres" to strings(s.genres),
                 "tags" to strings(s.tags),
                 "studios" to strings(s.studios),
+                "providerIds" to JsonObject(s.providerIds.toSortedMap().mapValues { JsonPrimitive(it.value) }),
             ),
         )
 

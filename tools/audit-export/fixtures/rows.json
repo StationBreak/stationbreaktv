@@ -378,6 +378,26 @@
       "name": "Sixth"
     },
     {
+      "itemId": "33333333-3333-3333-3333-333333330007",
+      "libraryId": "a0000000-0000-0000-0000-0000000000a2",
+      "kind": "Episode",
+      "seriesId": "55555555555555555555555555550002",
+      "seasonId": "44444444-4444-4444-4444-444444440001",
+      "seasonNumber": 1,
+      "episodeNumber": 7,
+      "runtimeMs": 1320000,
+      "createdAtMs": 1641092645000,
+      "premiereDate": null,
+      "productionYear": null,
+      "deletedAtMs": null,
+      "seenFromMs": 0,
+      "officialRating": null,
+      "genres": [],
+      "tags": [],
+      "studios": [],
+      "name": "Seventh"
+    },
+    {
       "itemId": "11111111-1111-1111-1111-111111110001",
       "libraryId": "a0000000-0000-0000-0000-0000000000a2",
       "kind": "Movie",
@@ -411,15 +431,21 @@
       ],
       "studios": [
         "Net One"
-      ]
+      ],
+      "providerIds": {
+        "imdb": "tt0101178",
+        "tvdb": "76088",
+        "zap2it": "SH0001"
+      }
     },
     {
       "seriesId": "55555555555555555555555555550002",
-      "name": "Unwatched Series",
+      "name": "Series Without Ids",
       "officialRating": null,
       "genres": [],
       "tags": [],
-      "studios": []
+      "studios": [],
+      "providerIds": {}
     },
     {
       "seriesId": "55555555555555555555555555550001",
@@ -429,7 +455,8 @@
         "Drama"
       ],
       "tags": [],
-      "studios": []
+      "studios": [],
+      "providerIds": {}
     }
   ],
   "collections": [

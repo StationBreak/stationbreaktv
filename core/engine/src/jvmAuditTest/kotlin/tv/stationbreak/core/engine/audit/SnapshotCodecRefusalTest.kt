@@ -26,6 +26,19 @@ class SnapshotCodecRefusalTest {
         invalid(text().replace("\"kind\":\"Movie\"", "\"kind\":\"Video\""))
     }
 
+    // An older reader refuses a key it does not know, and so does this one: `providerIds` needs a reader from the
+    // version that added it on (FORMAT.md). The strictness is the point, so a series with any other key is refused too.
+    @Test
+    fun theReaderRefusesAnUnknownSeriesKeyAndABadProviderIds() {
+        val marker = "\"name\":\"A Show\""
+        assertTrue(text().contains(marker))
+        invalid(text().replace(marker, "$marker,\"providerIDs\":{\"imdb\":\"tt1\"}"))
+        invalid(text().replace(marker, "$marker,\"extra\":1"))
+        invalid(text().replace(marker, "$marker,\"providerIds\":{\"imdb\":7}"))
+        invalid(text().replace(marker, "$marker,\"providerIds\":{\"imdb\":\"${"x".repeat(65)}\"}"))
+        invalid(text().replace(marker, "$marker,\"providerIds\":{${(1..9).joinToString(",") { "\"k$it\":\"v\"" }}}"))
+    }
+
     @Test
     fun theReaderRefusesAnIdThatIsNotCanonical() {
         val upper = library.value.uppercase()
