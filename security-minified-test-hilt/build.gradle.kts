@@ -106,15 +106,3 @@ dependencies {
     implementation(libs.androidx.compose.runtime.annotation)
     implementation(libs.androidx.compose.runtime.annotation.android)
 }
-
-// The shared tests reach a few `internal` app types (AndroidSystemTrust, StationBreakApp.AppStartEntryPoint,
-// resumeSelection), as the app's own androidTest does: the app's classes are this module's friend.
-tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-    val appBuild =
-        project(":app")
-            .layout.buildDirectory
-            .get()
-            .asFile
-            .toPath()
-    friendPaths.from(libraries.filter { it.toPath().startsWith(appBuild) })
-}

@@ -97,8 +97,8 @@ enum class Rule(
     ),
     SECURITY_TEST_FOR_KEEP_RULES_ONLY(
         "security-test-for-keep-rules-only",
-        "security-minified-test-hilt (#436) may be named only by app's securityTestClasses configuration: nothing that " +
-            "ships depends on it",
+        "security-minified-test-hilt and security-minified-test-trust (#436) may be named only by app's " +
+            "securityTestClasses configuration: nothing that ships depends on them",
     ),
     STORE_SDK_FLAVOR_ONLY(
         "store-sdk-flavor-only",
@@ -140,7 +140,8 @@ object ArchitectureRules {
     private const val SECURITY_TEST_TRUST = ":security-minified-test-trust"
     private val SECURITY_TESTS = setOf(SECURITY_TEST, SECURITY_TEST_TRUST)
 
-    // The resolvable configuration in app that reads the security test module's classes (AndroidAppPlugin).
+    // The dependency-scope configuration in app that names the security test modules (declareSecurityTestClasses);
+    // `securityTestClassesPath` is the resolvable one that reads it.
     const val SECURITY_TEST_CLASSES = "securityTestClasses"
     private const val FEATURE_PREFIX = ":feature:"
     private const val DATA_PREFIX = ":data:"

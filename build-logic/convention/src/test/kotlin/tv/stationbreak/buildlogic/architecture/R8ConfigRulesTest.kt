@@ -892,7 +892,7 @@ class R8ConfigRulesTest {
         val config = R8ConfigRules.violations(generatedSection("-dontobfuscate"), generated.toString(), given.toSet(), generated)
         // Trusted as the app's own path, not as generated rules: the app's allowance is the one in force, so the
         // violation list cannot show a generated-rules source.
-        assertEquals(emptyList(), config.filter { it.source.startsWith("keep rules generated") })
+        assertEquals(emptyList(), config)
     }
 
     @Test

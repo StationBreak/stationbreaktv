@@ -2,6 +2,8 @@
 package tv.stationbreak.buildlogic
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -20,5 +22,13 @@ class MinifiedSecurityTestTest {
         assertFalse(minifiedSecurityRequested(""))
         assertFalse(minifiedSecurityRequested("yes"))
         assertFalse(minifiedSecurityRequested("1"))
+    }
+
+    @Test
+    fun theSecurityRunsVersionNameSaysSo() = assertEquals("1.2.3-sectest", securityRunVersionName("1.2.3"))
+
+    @Test
+    fun aMissingVersionNameFailsTheBuild() {
+        assertFailsWith<IllegalStateException> { securityRunVersionName(null) }
     }
 }

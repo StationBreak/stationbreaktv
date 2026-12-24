@@ -79,15 +79,3 @@ dependencies {
         implementation(libs.androidx.lifecycle.runtime)
     }
 }
-
-// The trust tests reach AndroidSystemTrust, which is
-// `internal` to the app, so the app's classes are this module's friend, as in app's own androidTest.
-tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-    val appBuild =
-        project(":app")
-            .layout.buildDirectory
-            .get()
-            .asFile
-            .toPath()
-    friendPaths.from(libraries.filter { it.toPath().startsWith(appBuild) })
-}

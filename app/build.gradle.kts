@@ -26,6 +26,8 @@ import tv.stationbreak.buildlogic.PlexFlagPolicy
 import tv.stationbreak.buildlogic.ProSalePolicy
 import tv.stationbreak.buildlogic.ProUnlockPolicy
 import tv.stationbreak.buildlogic.ReleaseVersion
+import tv.stationbreak.buildlogic.minifiedSecurityTestOn
+import tv.stationbreak.buildlogic.securityRunVersionName
 import java.util.zip.ZipFile
 
 plugins {
@@ -83,6 +85,9 @@ val embyEnabled: Boolean = providers.gradleProperty("stationbreak.emby").map { i
 
 // The Plex (#1492) flag: `-Pstationbreak.plex=true`, off by default and ignored by every build but debug and benchmark, so no artifact that ships carries it (#1504).
 val plexEnabled: Boolean = providers.gradleProperty("stationbreak.plex").map { it.toBoolean() }.getOrElse(false)
+
+// The minified security test run (#436).
+val minifiedSecurityRun: Boolean = minifiedSecurityTestOn()
 
 // The build types the Baseline Profile plugin generates (#416): (nonMinified, benchmark) x (release, benchmark).
 val profileBuildTypes: Set<String> =
@@ -159,12 +164,17 @@ androidComponents {
                 .add("DebugProbesKt.bin")
         }
         // RELEASE_VERSION wins on a release build; otherwise a CI build gets its snapshot version.
+        val securityRun = variant.name == "githubBenchmark" && minifiedSecurityRun
         val version = if (variant.buildType == "release") releaseVersion ?: ciVersion else ciVersion
         if (version != null) {
             variant.outputs.forEach {
                 it.versionCode.set(version.code)
                 it.versionName.set(version.name)
             }
+        }
+        if (securityRun) {
+            val name = securityRunVersionName(version?.name ?: android.defaultConfig.versionName)
+            variant.outputs.forEach { it.versionName.set(name) }
         }
     }
 }
@@ -412,6 +422,7 @@ android {
             manifest.srcFile("src/benchmark/AndroidManifest.xml")
         }
         // The security tests and their helpers are compiled here and by :security-minified-test-hilt (#436): one copy.
+        // The shared directories stay under app: only :app runs detekt and checkTrustSurface over them.
         getByName(
             "androidTest",
         ).kotlin.directories.addAll(listOf("src/androidTest/securityTest/hilt/kotlin", "src/androidTest/securityTest/trust/kotlin"))
