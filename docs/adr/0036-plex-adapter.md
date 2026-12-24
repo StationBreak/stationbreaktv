@@ -135,7 +135,7 @@ server (#1505) but is not in the docs. `userData` reads `viewOffset`, `viewCount
 
 **9. Off by default.** `BuildConfig.PLEX_ENABLED`, off, behind `-Pstationbreak.plex=true`, debug and benchmark only (the benchmark APK is for testing on a device; CI passes the property to it), and stripped from
 `amazonRelease` and `githubRelease`. Emby ships since #1580, so the small dex reader of ADR-0036 (Emby dex scan) is kept for Plex alone
-(`PlexDexScan`, `VerifyNoPlexInDex`, run after `assemble`, `bundle` and `package` of each release variant, #1504). Plex goes to `main` behind
+(`PlexDexScan`: `VerifyNoPlexInDex` runs after `assemble` and `package`, and `VerifyNoPlexInBundle` reads the `.aab` after `bundle`, of each release variant, #1504, #1642). Plex goes to `main` behind
 the switch; the owner turns it on after it passes against the owner's Plex server.
 
 **10. Tests.** Fixtures are copied or derived from the documented samples and are labelled as doc-derived until a real
