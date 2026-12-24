@@ -52,6 +52,7 @@ too. The caller supplies the tier; the packer only applies the table.
 
 All choices come from the channel's rules `seed`, never `Random`. For a slot starting at `S` (ms):
 
+- The implementation calls the existing `splitmix64` and `fnv1a64` (ADR-0004); it adds no second copy.
 - `base = splitmix64(seed + S)`; `key(item) = splitmix64(base xor fnv1a64(id))`.
 - The eligible items are ordered by `key` ascending (unsigned), ties by id. Call it the walk order.
 - `padToGrid` packs a gap `[S, E)`: pass over the walk order, taking each item whose runtime fits what is left; repeat
