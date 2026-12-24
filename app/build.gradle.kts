@@ -26,6 +26,7 @@ import tv.stationbreak.buildlogic.PlexFlagPolicy
 import tv.stationbreak.buildlogic.ProSalePolicy
 import tv.stationbreak.buildlogic.ProUnlockPolicy
 import tv.stationbreak.buildlogic.ReleaseVersion
+import tv.stationbreak.buildlogic.securityRunVersionName
 import java.util.zip.ZipFile
 
 plugins {
@@ -163,7 +164,6 @@ androidComponents {
                 .add("DebugProbesKt.bin")
         }
         // RELEASE_VERSION wins on a release build; otherwise a CI build gets its snapshot version.
-        // The minified security run's app has the timing APK's ID and path, so its version name says which it is (#973).
         val securityRun = variant.name == "githubBenchmark" && minifiedSecurityRun
         val version = if (variant.buildType == "release") releaseVersion ?: ciVersion else ciVersion
         if (version != null) {
@@ -173,8 +173,8 @@ androidComponents {
             }
         }
         if (securityRun) {
-            val name = version?.name ?: android.defaultConfig.versionName
-            variant.outputs.forEach { it.versionName.set("$name-sectest") }
+            val name = securityRunVersionName(version?.name ?: android.defaultConfig.versionName)
+            variant.outputs.forEach { it.versionName.set(name) }
         }
     }
 }

@@ -30,6 +30,11 @@ private const val TARGET_USAGE = "stationbreak-security-target-classes"
 /** Only the value `true` turns the minified security run on; `=false`, or any other text, leaves the build as it is. */
 internal fun minifiedSecurityRequested(value: String?): Boolean = value.toBoolean()
 
+/**
+ * The minified security run's version name. Its app has the timing APK's ID and path, so the name says which it is.
+ */
+fun securityRunVersionName(base: String?): String = "${checkNotNull(base) { "the app has no version name" }}-sectest"
+
 internal fun Project.minifiedSecurityTestOn(): Boolean =
     providers.gradleProperty(MINIFIED_SECURITY_PROPERTY).map(::minifiedSecurityRequested).getOrElse(false)
 
@@ -51,7 +56,8 @@ class SecurityTestClassesPlugin : Plugin<Project> {
             }
             // The security tests reach a few `internal` app types (AndroidSystemTrust, StationBreakApp.AppStartEntryPoint,
             // resumeSelection), as the app's own androidTest does: the app's classes are these modules' friend. The path
-            // is taken from this module, not from project(":app"), which isolated projects forbid.
+            // is taken from this module, not from project(":app"), which isolated projects forbid. If the app's build
+            // directory moves, the tests stop compiling on those `internal` types.
             val appBuild =
                 layout.projectDirectory
                     .dir("../app/build")
