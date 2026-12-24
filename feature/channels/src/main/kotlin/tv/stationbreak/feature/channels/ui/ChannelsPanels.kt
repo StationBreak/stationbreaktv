@@ -199,6 +199,14 @@ internal fun labelOf(
                 R.string.builder_edit
             }
 
+            Choice.FourByThreeOn -> {
+                R.string.channels_action_four_by_three_on
+            }
+
+            Choice.FourByThreeOff -> {
+                R.string.channels_action_four_by_three_off
+            }
+
             Choice.ChangeNumber -> {
                 R.string.channels_action_change_number
             }
@@ -238,6 +246,8 @@ internal fun tagOf(choice: Choice): String =
         Choice.SwitchOff -> ChannelsTags.ACTION_SWITCH_OFF
         Choice.CopyToCustomise -> ChannelsTags.ACTION_COPY
         Choice.Edit -> ChannelsTags.ACTION_EDIT
+        Choice.FourByThreeOn -> ChannelsTags.ACTION_FOUR_BY_THREE_ON
+        Choice.FourByThreeOff -> ChannelsTags.ACTION_FOUR_BY_THREE_OFF
         Choice.ChangeNumber -> ChannelsTags.ACTION_CHANGE_NUMBER
         Choice.DefaultNumber -> ChannelsTags.ACTION_DEFAULT_NUMBER
         Choice.About -> ChannelsTags.ACTION_ABOUT
@@ -254,6 +264,7 @@ internal fun proNeedText(need: ProNeed): String =
         ProNeed.Reset -> stringResource(R.string.channels_pro_needs_reset)
         ProNeed.CustomLimit -> customLimitText()
         ProNeed.AdultCopy -> stringResource(R.string.channels_pro_needs_adult_copy)
+        ProNeed.FourByThree -> stringResource(R.string.channels_pro_needs_four_by_three)
     }
 
 /** The free allowance, read from the one constant that enforces it. */

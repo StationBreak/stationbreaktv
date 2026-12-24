@@ -133,6 +133,15 @@ internal class GatedEditor(
     }
 }
 
+/** [ChannelFrames] in memory: a toggle shows at once. */
+internal class FakeFrames : ChannelFrames {
+    override val marked = MutableStateFlow(emptySet<String>())
+
+    override fun toggle(id: ChannelId) {
+        marked.value = if (id.value in marked.value) marked.value - id.value else marked.value + id.value
+    }
+}
+
 /** What the ViewModel tests share: fakes for every port and a ViewModel on them. */
 internal class ChannelsRig(
     scope: TestScope,
@@ -156,6 +165,7 @@ internal class ChannelsRig(
 
     /** Whether the store is available (#99): off by default, as in the Amazon release before its adapter. */
     val offered = MutableStateFlow(false)
+    val frames = FakeFrames()
     val vm =
         ChannelsViewModel(
             library,
@@ -169,6 +179,7 @@ internal class ChannelsRig(
             readiness,
             clock,
             StandardTestDispatcher(scope.testScheduler),
+            frames,
             offered,
         )
     val ui get() = vm.ui.value
