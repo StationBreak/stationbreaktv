@@ -53,6 +53,17 @@ class GuideLibraryLandsTest : GuideRig() {
             assertTrue("the guide still shows nothing", vm.snapshot.value.state is GuideState.Ready)
         }
 
+    // The first read found nothing, and days were kept before the guide showed that: the build reads them.
+    @Test
+    fun daysKeptAfterTheFirstReadAreNotMissed() =
+        guideTest { vm ->
+            schedule.cachedAnswer = ScheduleWindow(emptyList(), complete = true)
+            vm.open(CH7)
+            runCurrent()
+
+            assertTrue("the guide shows nothing", vm.snapshot.value.state is GuideState.Ready)
+        }
+
     @Test
     fun daysKeptWhileChannelsAreManagedLoadTheGridWhenTheyClose() =
         guideTest { vm ->
