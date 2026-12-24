@@ -22,7 +22,8 @@ dependencies {
     // The fakes in testFixtures suspend and use Deferred.
     testFixturesApi(libs.kotlinx.coroutines.core)
 
-    // RealRepairRun (the real repair run the heap test uses) plans a real lineup, which takes engine and scheduler types. Not api.
+    // RealRepairRun (the real repair run the heap test uses) plans a real lineup, which takes engine and
+    // scheduler types. Not api.
     testFixturesImplementation(project(":core:engine"))
     testFixturesImplementation(project(":core:scheduler"))
 
@@ -33,8 +34,8 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
 }
 
-// CatalogMarksDriftTest reads the guide's bundled logos: Gradle must see them as inputs, or a changed logo folder leaves
-// the cached test result in place.
+// CatalogMarksDriftTest reads the guide's bundled logos: Gradle must see them as inputs, or a changed logo folder
+// leaves the cached test result in place.
 val channelMarks = rootProject.layout.projectDirectory.dir("core/ui/src/main/assets/channelmarks")
 tasks.withType<Test>().configureEach {
     inputs.dir(channelMarks).withPropertyName("channelMarks").withPathSensitivity(PathSensitivity.RELATIVE)

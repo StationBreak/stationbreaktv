@@ -27,8 +27,7 @@ import kotlin.time.Duration.Companion.minutes
  * press with nothing written (`changedNothing`). A follow of that listing catches only `Exception` and reports it, so
  * the press no longer sees a follow that failed: it waits for the follow to end, not for it to succeed. A run that
  * fails may have written before it failed, and says so. The passes' writes reach today's schedule the way any run's
- * do: the lineup refresher repairs the blocks whose item left
- * the library after a run that wrote.
+ * do: the lineup refresher repairs the blocks whose item left the library after a run that wrote.
  *
  * The [timeout] limits the waiting only: the listing, the selection's follow of it, the wait for the selection's resume
  * and the wait for the gate behind a run under way. A wait that outlasts it ends the press as a server failure and

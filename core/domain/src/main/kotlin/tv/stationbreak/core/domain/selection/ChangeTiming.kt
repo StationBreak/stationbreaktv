@@ -33,9 +33,8 @@ data class ChangeTiming(
             "total=$totalMs ${repair.line()}"
 }
 
-// A plain save (no lineup) warms today's days before it finds there is nothing to repair: that alone is no repair, and
-// its line says what an add's does.
-// (the clock's process readings come with it).
+// A plain save (no lineup) warms today's days before it finds there is nothing to repair: that alone, with the clock's
+// process readings that come with it, is no repair, and its line says what an add's does.
 private fun RepairPhases.noRepairRan(): Boolean {
     val bare = copy(warmMs = -1, cpuMs = -1, gcCount = -1, gcMs = -1)
     return bare == RepairPhases.NONE

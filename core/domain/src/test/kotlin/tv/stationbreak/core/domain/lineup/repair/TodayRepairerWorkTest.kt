@@ -44,8 +44,7 @@ internal class TodayRepairerWorkTest : RepairTestBase() {
         val cold = recordedUntickAfterAdd(warm = false)
         val warmed = recordedUntickAfterAdd(warm = true)
 
-        assertEquals(cold.selection, warmed.selection, "the warm-up changes only when the days are built")
-        assertEquals(cold, warmed)
+        assertEquals(cold, warmed, "the warm-up changes only when the days are built")
     }
 
     // An add, then the untick of [libA], on a fresh rig: today's days warmed first or not. What the repair recorded.

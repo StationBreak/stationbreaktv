@@ -319,8 +319,8 @@ interface LibraryRepository : AccountCache {
     suspend fun distinctTags(account: LibraryAccount): List<String>
 
     /**
-     * The studios of [account]'s live items and series, each as the sync stores it (cleaned, not folded), distinct, by
-     * folded name and then name. The builder shows a studio by one of these spellings. Current state, never for
+     * The studios of [account]'s live items and series, each as the sync stores it (cleaned, not folded), one per
+     * folded name, by folded name. The builder shows a studio by this spelling. Current state, never for
      * building a day.
      */
     suspend fun distinctStudios(account: LibraryAccount): List<String>
