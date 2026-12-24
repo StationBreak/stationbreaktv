@@ -23,6 +23,8 @@ internal class TodayRepairerInTurnTest : RepairTestBase() {
             { selectionChanged(ACCOUNT, setOf(libA), atMs, atLeast = 0L) { true } },
             { repairLost(ACCOUNT, atMs) },
             { dropSelection(ACCOUNT, 99L) },
+            { rebuildRestOfToday(ACCOUNT, atMs, atLeast = 0L) { true } },
+            { endOfToday(ACCOUNT, atMs) },
             { saveWithoutRepair(ACCOUNT, atLeast = 0L) { true } },
             { resetSelection(ACCOUNT, atLeast = 0L) { true } },
             { heldPins(ACCOUNT, atMs) },

@@ -1019,7 +1019,8 @@ internal class LineupDays(
      * all of them (a custom channel or an edited starter never loses a title). A title already in one of today's day
      * pools ([today]) is never homed again: a curated starter or a leftovers channel takes its new items only when the
      * title is in its own day pool today ([own]). The leftovers' [added] is already what the build's claims leave
-     * them. In canonical-ID order.
+     * them. In canonical-ID order. [relisted] are the items of [added] a rebuild of the rest of today (#1634) takes
+     * from the household's list: for those alone a title airing elsewhere today is no bar, only its home (ADR-0025).
      */
     @Suppress("LongParameterList") // The day, its two halves and the facts that decide the second.
     internal fun tailPoolOf(
@@ -1030,6 +1031,7 @@ internal class LineupDays(
         homes: Homes?,
         today: Set<CanonicalId>,
         own: Set<CanonicalId>,
+        relisted: Set<CanonicalId> = emptySet(),
     ): List<ScheduleItem> {
         val id = day.channel.id
         val curation = day.curation
@@ -1038,7 +1040,7 @@ internal class LineupDays(
         fun takes(
             item: ScheduleItem,
             homed: (CanonicalId) -> Boolean,
-        ): Boolean = if (item.groupId in today) item.groupId in own else homed(item.groupId)
+        ): Boolean = if (item.groupId in today && item.id !in relisted) item.groupId in own else homed(item.groupId)
         val taken =
             when {
                 day.isCuratedDay() && curation != null -> {

@@ -14,6 +14,7 @@ import tv.stationbreak.core.domain.lineup.ChannelDay
 import tv.stationbreak.core.domain.lineup.Cut
 import tv.stationbreak.core.domain.lineup.DayCuration
 import tv.stationbreak.core.domain.lineup.HiddenReason
+import tv.stationbreak.core.domain.lineup.HouseholdOverrideList
 import tv.stationbreak.core.domain.lineup.LineupDays
 import tv.stationbreak.core.domain.lineup.Revisioned
 import tv.stationbreak.core.domain.lineup.Scheduled
@@ -21,6 +22,7 @@ import tv.stationbreak.core.domain.lineup.snapshotsOf
 import tv.stationbreak.core.domain.lineup.splitByExtras
 import tv.stationbreak.core.engine.lineup.curation.Homes
 import tv.stationbreak.core.model.CanonicalId
+import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.RuleSnapshot
 import tv.stationbreak.core.model.schedule.FilmCollections
@@ -37,12 +39,17 @@ import java.util.concurrent.atomic.AtomicReference
 internal typealias SharedRead =
     suspend (libraries: Set<ItemId>, cuts: List<Cut>) -> Pair<Map<Long, RuleSnapshot>, Map<Long, RuleSnapshot>>
 
-/** A change of the selection: [before] to [after], the change's [seq], at [atMs]. */
+/**
+ * A change of the selection: [before] to [after], the change's [seq], at [atMs]. With [rebuild] (#1634) it is the
+ * explicit rebuild of the rest of today over an unchanged selection ([before] is [after]): the household's list, whose
+ * titles alone it judges again (ADR-0025). Null for every ordinary change, which is planned as it always was.
+ */
 internal class SelectionChange(
     val before: Set<ItemId>,
     val after: Set<ItemId>,
     val seq: Long,
     val atMs: Long,
+    val rebuild: HouseholdOverrideList? = null,
 )
 
 /**
@@ -115,6 +122,13 @@ internal class SelectionRepair(
     private val removed = change.before - change.after
     private val added = (change.after - change.before).mapNotNullTo(HashSet()) { CanonicalId.parseOrNull(it.value) }
     private val homes = HashMap<Pair<Cut, DayCuration>, Homes?>()
+
+    // A rebuild's titles: the ones the household's list names. Null for an ordinary change.
+    private val listed: Removal? = change.rebuild?.let { Removal(it, null) }
+
+    // What a rebuild gives each channel from the listed titles its current pool holds (the channel's id), for the
+    // films and weights the tail is laid out with.
+    private val relaidBy = HashMap<ChannelId, Set<CanonicalId>>()
 
     /** How many ids the tail pools' current-row read had to ask for beyond the early read's (a guard; 0 expected). */
     internal val primeMisses: Int get() = fills.primeMisses
@@ -230,8 +244,9 @@ internal class SelectionRepair(
             fills.prime(early.asked, early.found)
             val walked = lanes.walk.get()
             if (walked.txNanos >= 0) clock?.addWalkTx(walked.txNanos)
-            // With nothing added no day takes anything from the new build, so its tail pools do not wait for it.
-            val taking = if (added.isEmpty()) null else lanes.after.get()
+            // With nothing added no day takes anything from the new build, so its tail pools do not wait for it (a
+            // rebuild judges the listed titles against it).
+            val taking = if (added.isEmpty() && listed == null) null else lanes.after.get()
             val (prepared, live) = tailPools(pairs, windows, titles, walked, before, taking, early)
             val admitted = lanes.after.get()
             val repairs = ArrayList<ChannelRepair>()
@@ -286,13 +301,13 @@ internal class SelectionRepair(
                 timedBuild { days.admitted(held.lineup, scheduled, read.plain, read.filtered, change.after) }
             }
         val before =
-            if (repaired) {
-                async {
-                    val read = walk.await().value.takeBefore()
-                    timedBuild { days.admitted(held.lineup, scheduled, read.plain, read.filtered, change.before) }
-                }
-            } else {
-                null
+            when {
+                // The selection is unchanged: what the channels admit of it is the new build's, not worked out twice.
+                repaired && listed != null -> async { after.await().let { Timed(it.value, 0L, 0L) } }
+
+                repaired -> async { currentBuild(scheduled, walk.await().value.takeBefore()) }
+
+                else -> null
             }
         val early = async { timed { earlyLive(walk.await().value.after) } }
         return Lanes(
@@ -302,6 +317,12 @@ internal class SelectionRepair(
             Once(early, clock, RepairPhase.Live),
         )
     }
+
+    // The build of what each channel admits of the current selection, from its snapshots [read].
+    private fun currentBuild(
+        scheduled: List<Scheduled>,
+        read: Read,
+    ): Timed<Admitted> = timedBuild { days.admitted(held.lineup, scheduled, read.plain, read.filtered, change.before) }
 
     // [block] with its wall time (0 with no clock): a lane's own work.
     private suspend fun <T> timed(block: suspend () -> T): Timed<T> {
@@ -436,7 +457,8 @@ internal class SelectionRepair(
         if (pool == null) return emptyList()
         val repaired = day.record?.repair != null
         return clock.time(RepairPhase.Layout) {
-            val (films, weights) = sidesOf(day, pool, repaired, addedIn(s, snapshot), after)
+            val relaid = relaidBy[day.channel.id].orEmpty()
+            val (films, weights) = sidesOf(day, pool, repaired, addedIn(s, snapshot) + relaid, after)
             // The pool is already windowed (see LineupDays); the day's keeps are for the period of a version 6 day.
             layoutTail(day.settings, pool, day.n, films, weights, fromMs, aired, pastAirings, day.keeps)
         }
@@ -457,12 +479,9 @@ internal class SelectionRepair(
     ): List<ScheduleItem> {
         val repaired = day.record?.repair != null
         val dayPool = fills.dayPool(day)
+        val aired = airedBefore(day)
         val base =
             if (repaired) {
-                val aired = HashSet<CanonicalId>()
-                for (block in checkNotNull(day.record?.repair).blocks) {
-                    if (block.startMs < change.atMs) block.programId()?.let { aired += it }
-                }
                 // The record keeps only the tail's items: the rest of the day's pool comes from what the channel
                 // admits now, so a second change can lay out what the first tail did not.
                 val now = before?.pool(day.channel.id).orEmpty()
@@ -478,7 +497,25 @@ internal class SelectionRepair(
         // The new build is awaited only when the change adds a library: with none, nothing is taken.
         val taken = after?.pool(day.channel.id)?.filter { it.id in addedIds }.orEmpty()
         val own = ownTitles(day, before)
-        return days.tailPoolOf(s, base, present, taken, homesOf(s, snapshot), today, own)
+        if (listed == null) return days.tailPoolOf(s, base, present, taken, homesOf(s, snapshot), today, own)
+        // A rebuild judges the titles the household's list names against what the channel admits of the selection
+        // now, and no others.
+        val current = after?.pool(day.channel.id).orEmpty()
+        val admitted = current.mapTo(HashSet()) { it.id }
+        val kept = base.filter { it.id in admitted || !listed.names(it) }
+        val have = kept.mapTo(HashSet()) { it.id }
+        val relaid = current.filter { listed.names(it) && it.id !in have && it.id !in aired }
+        val relaidIds = relaid.mapTo(HashSet()) { it.id }
+        relaidBy[day.channel.id] = relaidIds
+        return days.tailPoolOf(s, kept, present, taken + relaid, homesOf(s, snapshot), today, own, relaidIds)
+    }
+
+    // What the record of a repaired day has airing before the change; none for a day as built.
+    private fun airedBefore(day: ChannelDay): Set<CanonicalId> {
+        val repair = day.record?.repair ?: return emptySet()
+        val aired = HashSet<CanonicalId>()
+        for (block in repair.blocks) if (block.startMs < change.atMs) block.programId()?.let { aired += it }
+        return aired
     }
 
     // The one walk of the library: per distinct cut-off, the new selection, the current one when a day is repaired and
@@ -492,7 +529,8 @@ internal class SelectionRepair(
     ): Walked {
         val selections = ArrayList<Set<ItemId>>(THREE)
         selections += change.after
-        if (repaired) selections += change.before
+        val readsBefore = repaired && listed == null
+        if (readsBefore) selections += change.before
         if (withRemoved) selections += removed
         val walkClock = WalkClock()
         val raw = snapshotsOf(library, account, selections, cuts, walkClock)
@@ -502,7 +540,7 @@ internal class SelectionRepair(
             return Read(plain, filtered)
         }
         val after = readOf(0)
-        val before = if (repaired) readOf(1) else null
+        val before = if (readsBefore) readOf(1) else null
         // The removed libraries' snapshots are plain whatever the cut: the pin names a library, no extras filter.
         val removedAt = if (withRemoved) raw.mapValues { (_, snapshots) -> snapshots.last() } else emptyMap()
         return Walked(after, before, removedAt, walkClock.txNanos)
@@ -540,7 +578,7 @@ internal class SelectionRepair(
         snapshot: RuleSnapshot,
     ): Homes? {
         val curation = s.curation
-        return if (curation == null || added.isEmpty()) {
+        return if (curation == null || (added.isEmpty() && listed == null)) {
             null
         } else {
             homes.getOrPut(s.cut to curation) { days.homesFor(held.lineup, s, snapshot) }

@@ -10,6 +10,7 @@ import tv.stationbreak.core.domain.StoredSelection
 import tv.stationbreak.core.domain.lineup.LineupService
 import tv.stationbreak.core.domain.lineup.RecordReset
 import tv.stationbreak.core.domain.lineup.repair.RepairOutcome
+import tv.stationbreak.core.domain.lineup.repair.SelectionRepaired
 import tv.stationbreak.core.domain.lineup.repair.TodayRepairer
 import tv.stationbreak.core.model.ItemId
 import kotlin.time.Clock
@@ -44,6 +45,35 @@ internal class SelectionAllocation(
         ) : Allocated
     }
 
+    // What a call of the repairer that moves the seq is given: when, the seq floor, the turn's hook and the save.
+    private class Call(
+        val atMs: Long,
+        val atLeast: Long,
+        val entered: () -> Unit,
+        val save: suspend (Long) -> Boolean,
+    )
+
+    private suspend fun callOf(
+        account: LibraryAccount,
+        next: (Long) -> StoredSelection,
+        steps: ChangeSteps?,
+    ): Call {
+        val atLeast = floorOf(library.storedLibraries(account))
+        val save: suspend (Long) -> Boolean = { seq -> timed(steps) { write(next(seq), account) } }
+        return Call(nowMs(), atLeast, { steps?.turnHeld() ?: Unit }, save)
+    }
+
+    // Today's days built before the turn is asked for, from the saved selection the repair reads, so the turn never
+    // builds them.
+    private suspend fun warmed(
+        account: LibraryAccount,
+        call: Call,
+        steps: ChangeSteps?,
+    ) {
+        val warm: suspend () -> Unit = { repairer.warmDays(account, call.atMs) }
+        if (steps == null) warm() else steps.warming(warm)
+    }
+
     // A save that moves the seq, through the repairer: with today's repair for the change to [after] when given, else
     // with none. Before any lineup exists there is nothing to repair, and it is a plain save. A change's [steps] time
     // the wait for the repairer's turn and each save.
@@ -54,24 +84,35 @@ internal class SelectionAllocation(
         next: (Long) -> StoredSelection,
         steps: ChangeSteps? = null,
     ): Allocated {
-        val atLeast = floorOf(library.storedLibraries(account))
-        val save: suspend (Long) -> Boolean = { seq -> timed(steps) { write(next(seq), account) } }
-        val held = { steps?.turnHeld() ?: Unit }
-        val allocated =
+        val call = callOf(account, next, steps)
+        val outcome =
             if (after != null) {
-                val atMs = nowMs()
-                // Today's days are built before the turn is asked for, from the saved selection the repair reads, so
-                // the turn never builds them.
-                val warm: suspend () -> Unit = { repairer.warmDays(account, atMs) }
-                if (steps == null) warm() else steps.warming(warm)
-                allocated(repairer.selectionChanged(account, after, atMs, atLeast, held, steps?.repair, save)) {
-                    it.seq
-                }
+                warmed(account, call, steps)
+                repairer
+                    .selectionChanged(account, after, call.atMs, call.atLeast, call.entered, steps?.repair, call.save)
+                    .seq()
             } else {
-                allocated(repairer.saveWithoutRepair(account, atLeast, held, save)) { it }
+                repairer.saveWithoutRepair(account, call.atLeast, call.entered, call.save)
             }
         // Null: no lineup, so nothing to repair.
-        return allocated ?: plain(account, stored, atLeast, next, steps)
+        return allocated(outcome) ?: plain(account, stored, call.atLeast, next, steps)
+    }
+
+    // The explicit rebuild of the rest of today (#1634): a save of the unchanged selection under the next seq, with
+    // today's tails laid out again for the household's list. The same warm-up, save, undo and outcomes as [allocate],
+    // but with no lineup there is nothing to rebuild and nothing is saved: null.
+    suspend fun rebuild(
+        account: LibraryAccount,
+        next: (Long) -> StoredSelection,
+        steps: ChangeSteps? = null,
+    ): Allocated? {
+        val call = callOf(account, next, steps)
+        warmed(account, call, steps)
+        val outcome =
+            repairer
+                .rebuildRestOfToday(account, call.atMs, call.atLeast, call.entered, steps?.repair, call.save)
+                .seq()
+        return allocated(outcome)
     }
 
     // The setup's save: the record is emptied first; the save is the setup's, with nothing being added, gone or
@@ -120,30 +161,6 @@ internal class SelectionAllocation(
         }
     }
 
-    // A repairer outcome as an allocation, with [seqOf] its saved seq; null for no lineup.
-    private inline fun <T> allocated(
-        outcome: RepairOutcome<T>,
-        seqOf: (T) -> Long,
-    ): Allocated? =
-        when (outcome) {
-            is RepairOutcome.Saved -> Allocated.Saved(seqOf(outcome.result))
-
-            RepairOutcome.Stale -> Allocated.Stale
-
-            RepairOutcome.NoLineup -> null
-
-            // A refused record is a save that failed as well as one that does not fit: LineupService does not tell the
-            // two apart, so it may pass, and the add pass's cap bounds what trying again costs.
-            RepairOutcome.Refused,
-            RepairOutcome.Unsaved,
-            RepairOutcome.UndoFailed,
-            -> Allocated.Failed(terminal = false)
-
-            RepairOutcome.SelectionUnknown,
-            RepairOutcome.AlreadySaved,
-            -> Allocated.Failed(terminal = true)
-        }
-
     // A save with no lineup to repair: only when the disk holds no record this build could show (none yet, one set
     // aside, or a newer app's, whose repairs the reset seq then hides). One above the stored seq and [atLeast].
     private suspend fun plain(
@@ -168,11 +185,6 @@ internal class SelectionAllocation(
         steps: ChangeSteps?,
         save: suspend () -> Boolean,
     ): Boolean = steps?.saving(save) ?: save()
-
-    // One above the highest add stamp in the cache: no seq may equal a stamp left there.
-    private fun floorOf(rows: List<StoredLibrary>): Long = maxStamp(rows) + 1
-
-    private fun maxStamp(rows: List<StoredLibrary>): Long = rows.maxOfOrNull { it.addStamp ?: 0L } ?: 0L
 
     // One write of the selection, as [owner]'s (every save says whose it is; [setup] only from the setup). The
     // settings never throw by contract; a write that did is read back by the caller.
@@ -199,3 +211,33 @@ internal class SelectionAllocation(
 
     private fun nowMs(): Long = clock.now().toEpochMilliseconds()
 }
+
+// A change's outcome as the seq it saved.
+private fun RepairOutcome<SelectionRepaired>.seq(): RepairOutcome<Long> =
+    if (this is RepairOutcome.Saved) RepairOutcome.Saved(result.seq) else this as RepairOutcome<Nothing>
+
+// A repairer outcome as an allocation, its result the saved seq; null for no lineup.
+private fun allocated(outcome: RepairOutcome<Long>): SelectionAllocation.Allocated? =
+    when (outcome) {
+        is RepairOutcome.Saved -> SelectionAllocation.Allocated.Saved(outcome.result)
+
+        RepairOutcome.Stale -> SelectionAllocation.Allocated.Stale
+
+        RepairOutcome.NoLineup -> null
+
+        // A refused record is a save that failed as well as one that does not fit: LineupService does not tell the
+        // two apart, so it may pass, and the add pass's cap bounds what trying again costs.
+        RepairOutcome.Refused,
+        RepairOutcome.Unsaved,
+        RepairOutcome.UndoFailed,
+        -> SelectionAllocation.Allocated.Failed(terminal = false)
+
+        RepairOutcome.SelectionUnknown,
+        RepairOutcome.AlreadySaved,
+        -> SelectionAllocation.Allocated.Failed(terminal = true)
+    }
+
+// One above the highest add stamp in the cache: no seq may equal a stamp left there.
+private fun floorOf(rows: List<StoredLibrary>): Long = maxStamp(rows) + 1
+
+private fun maxStamp(rows: List<StoredLibrary>): Long = rows.maxOfOrNull { it.addStamp ?: 0L } ?: 0L

@@ -25,6 +25,8 @@ import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.StayCurrentRequests
 import tv.stationbreak.core.domain.lineup.BuiltInScheduleSource
 import tv.stationbreak.core.domain.lineup.LineupService
+import tv.stationbreak.core.domain.lineup.RebuildOutcome
+import tv.stationbreak.core.domain.lineup.TodayRebuild
 import tv.stationbreak.core.domain.lineup.repair.TodayRepairer
 import tv.stationbreak.core.domain.lineup.repair.refuseInTurn
 import tv.stationbreak.core.domain.selection.SelectionAllocation.Allocated
@@ -143,7 +145,8 @@ class LibrarySelection(
     FirstSyncLibraries,
     ServerListings,
     HoldExpiry,
-    SelectionResume {
+    SelectionResume,
+    TodayRebuild {
     private val mutex = Mutex()
     private val ownership = SelectionOwnership(library)
     private val allocation = SelectionAllocation(store, library, repairer, service, clock)
@@ -293,6 +296,44 @@ class LibrarySelection(
             }
         steps.caching { reconciler.afterSave(account, stored, saved) }
         return ChangeResult.Saved
+    }
+
+    // The explicit rebuild of the rest of today (#1634): the stored selection saved again under the next seq, with
+    // today's tails laid out again for the household's list (ADR-0025 trigger e). It takes this lock as a change does,
+    // and the refresher follows the seq as for a change, so the check for lost and removed blocks runs after it.
+    override suspend fun rebuildRestOfToday(): RebuildOutcome =
+        locked {
+            val account = activeAccountOrReport() ?: return@locked RebuildOutcome.Unavailable
+            // Stale (the lineup or its repairs moved while the repair ran): once more, from a fresh read.
+            rebuildOnce(account) ?: rebuildOnce(account) ?: RebuildOutcome.Failed
+        }
+
+    // One attempt at a rebuild; null when it was stale.
+    private suspend fun rebuildOnce(account: LibraryAccount): RebuildOutcome? {
+        val stored = store.loadSelection()
+        // No choice, or another account's (a sign-in whose clear failed): not this account's to rebuild from.
+        if (stored == null || !ownership.owns(account, stored)) {
+            return RebuildOutcome.Unavailable.also { if (stored != null) report(SelectionEvent.ForeignChoice) }
+        }
+        val next = { seq: Long -> stored.copy(seq = seq) }
+        return when (val outcome = allocation.rebuild(account, next)) {
+            null -> {
+                RebuildOutcome.NoLineup
+            }
+
+            Allocated.Stale -> {
+                null
+            }
+
+            is Allocated.Failed -> {
+                RebuildOutcome.Failed
+            }
+
+            is Allocated.Saved -> {
+                reconciler.afterSave(account, stored, next(outcome.seq))
+                RebuildOutcome.Done
+            }
+        }
     }
 
     // --- LibrarySetup -----------------------------------------------------------------------------------------------

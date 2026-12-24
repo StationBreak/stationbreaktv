@@ -24,6 +24,9 @@ internal class Removal(
 ) {
     val isEmpty: Boolean get() = list.isEmpty
 
+    /** Whether the list names [item], by its own ID or its series': a title a rebuild of the rest of today judges. */
+    fun names(item: ScheduleItem): Boolean = touching(item.id, item.seriesId).isNotEmpty()
+
     /** Whether [item], of [series], leaves [channel]'s schedule today. */
     suspend fun removes(
         channel: ChannelId,

@@ -21,6 +21,7 @@ import tv.stationbreak.core.domain.lineup.LineupService
 import tv.stationbreak.core.domain.lineup.RecordReset
 import tv.stationbreak.core.domain.lineup.Revisioned
 import tv.stationbreak.core.domain.lineup.SavedSelection
+import tv.stationbreak.core.domain.lineup.TodayEnds
 import tv.stationbreak.core.model.ItemId
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
@@ -122,7 +123,7 @@ class TodayRepairer internal constructor(
     private val dispatcher: CoroutineDispatcher,
     private val planning: CoroutineDispatcher,
     private val household: suspend (LibraryAccount) -> HouseholdOverrideList = { HouseholdOverrideList.EMPTY },
-) {
+) : TodayEnds {
     /**
      * [storedSeq] is `ServerSettings.loadSelectionSeq`: the stored seq, which outlives the selection (a sign-out keeps
      * it), for [resetSelection]. Null when it cannot be read. [household] is `HouseholdOverrideStore.load`: what
@@ -208,11 +209,33 @@ class TodayRepairer internal constructor(
             clock.time(RepairPhase.Other) { changeInTurn(account, after, atMs, atLeast, clock, save) }
         }
 
-    // [selectionChanged] in its turn.
+    /**
+     * The explicit rebuild of the rest of today (#1634, ADR-0025 trigger e): [selectionChanged] over the selection as
+     * it is, with the household's list ([household]) to judge. Every channel keeps the programme on air and lays the
+     * rest of its day out again, with the titles the list names taken from what each channel admits now: a listed
+     * title it no longer admits leaves its pool, one it admits (and the curation homes there) joins it, and it no
+     * longer matters that the title airs on another channel today. No other title is judged. The seq, the save and the
+     * undo are a change's own, as are [entered], [clock] and the outcome.
+     */
+    @Suppress("LongParameterList") // The moment and floor, the save, and the turn's timing hooks.
+    suspend fun rebuildRestOfToday(
+        account: LibraryAccount,
+        atMs: Long,
+        atLeast: Long,
+        entered: () -> Unit = {},
+        clock: RepairClock? = null,
+        save: suspend (seq: Long) -> Boolean,
+    ): RepairOutcome<SelectionRepaired> =
+        turn {
+            entered()
+            clock.time(RepairPhase.Other) { changeInTurn(account, null, atMs, atLeast, clock, save) }
+        }
+
+    // [selectionChanged] in its turn; with no [after] (null) the rebuild of the rest of today.
     @Suppress("LongParameterList") // The change, its moment and floor, the clock and the save.
     private suspend fun changeInTurn(
         account: LibraryAccount,
-        after: Set<ItemId>,
+        after: Set<ItemId>?,
         atMs: Long,
         atLeast: Long,
         clock: RepairClock?,
@@ -229,7 +252,14 @@ class TodayRepairer internal constructor(
                             source.chosenDays(account, Instant.fromEpochMilliseconds(atMs))
                         }
                     val seq = maxOf(held.repairs.nextSeq(current.seq), atLeast)
-                    val change = SelectionChange(current.libraries, after, seq, atMs)
+                    val change =
+                        SelectionChange(
+                            current.libraries,
+                            after ?: current.libraries,
+                            seq,
+                            atMs,
+                            rebuild = if (after == null) household(account) else null,
+                        )
                     val shared: SharedRead = { libraries, cuts ->
                         source.sharedSnapshotsOf(account, libraries, cuts)
                     }
@@ -290,6 +320,18 @@ class TodayRepairer internal constructor(
         } catch (_: Exception) {
             // The turn reads the days again.
         }
+    }
+
+    /**
+     * The earliest end of today's days at [atMs] ([TodayEnds]): read outside the repairer's turn, like [warmDays], from
+     * the saved selection; null with none saved or no day on air.
+     */
+    override suspend fun endOfToday(
+        account: LibraryAccount,
+        atMs: Long,
+    ): Long? {
+        refuseInTurn()
+        return source.chosenDays(account, Instant.fromEpochMilliseconds(atMs)).second.minOfOrNull { it.epochEndMs }
     }
 
     // How a change whose save did not return true ended.
