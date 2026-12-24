@@ -7,9 +7,9 @@ misses. The Firestick was measured on 2026-12-12; the Insignia is still unmeasur
 
 Per item, under the existing `SBLIVE` gate (names and numbers only):
 
-- `levelling configure ... reason=<r>`: from the processor, for PCM that reached it. `r` is `active`, `off` or
-  `encoding:<n>`.
-- `levelling coverage encoding=<n> channels=<c> reason=passthrough:<codec>`: from the player, when the audio track is
+- `levelling configure ... reason=<r>`: from the processor, for PCM that reached it. `r` is `active`, `off`,
+  `encoding:<n>` or `unconfigured` (no channel count or sample rate).
+- `levelling coverage encoding=<n> channels=<c> reason=passthrough:<codec>` (`offload:<codec>` when the track is offloaded to the audio DSP): from the player, when the audio track is
   opened with encoded audio (the processor chain is skipped, so it logs nothing itself).
 - `levelling path=bypass|levelling ... gainDb=...`: existing lines, unchanged.
 
@@ -21,26 +21,28 @@ See [scripts/playback-matrix/README.md](../../scripts/playback-matrix/README.md)
 
 ## Firestick (AFTKRT, API 30)
 
+By ear: not measured on any row (needs the owner's listening pass).
+
 Measured 2026-12-12 against the throwaway server (`temp-server.sh`), benchmark build of `b9a2182d` (APK sha256
 `136c34d4e69ba38e4bd9eca5536be66bb69e2881d95dca9a7a294332741dae47`). 42 plays, all passed. Six clips
 measure -20.7 LUFS at the source; `downmix-loud-5.1` (AC-3) measures -4.4 LUFS.
 
-| Audio | Path | Active or bypassed (reason) | gainDb | Output | By ear |
-|---|---|---|---|---|---|
-| AAC stereo | direct play | active | -3.31 | PCM 2ch | not measured |
-| AAC stereo | transcode | active | -3.31 | PCM 2ch | not measured |
-| AAC 5.1 | direct play | active (6ch in) | -3.29 | PCM 2ch (platform downmix) | not measured |
-| AAC 5.1 | transcode | active (6ch in) | -3.29 | PCM 2ch (platform downmix) | not measured |
-| AC-3 5.1 | direct play | bypassed: `passthrough:ac3` | none | HDMI bitstream, AC-3 | not measured |
-| AC-3 5.1 | transcode | active (6ch in) | -3.30 | PCM 2ch (platform downmix) | not measured |
-| E-AC-3 5.1 | direct play | bypassed: `passthrough:eac3` | none | HDMI bitstream, E-AC-3 | not measured |
-| E-AC-3 5.1 | transcode | active (6ch in) | -3.30 | PCM 2ch (platform downmix) | not measured |
-| DTS 5.1 | direct play | bypassed: `passthrough:vnd.dts` | none | HDMI bitstream, DTS | not measured |
-| DTS 5.1 | transcode | active (6ch in) | -3.30 | PCM 2ch (platform downmix) | not measured |
-| FLAC stereo | direct play | active | -3.32 | PCM 2ch | not measured |
-| FLAC stereo | transcode | active | -3.31 | PCM 2ch | not measured |
-| Loud 5.1 (L, C, Ls) | direct play | bypassed: `passthrough:ac3` | none | HDMI bitstream, AC-3 | not measured |
-| Loud 5.1 (L, C, Ls) | transcode | active (6ch in) | -12.0 (the `MAX_CUT_DB` limit) | PCM 2ch (platform downmix) | not measured |
+| Audio | Path | Active or bypassed (reason) | gainDb | Output |
+|---|---|---|---|---|
+| AAC stereo | direct play | active | -3.31 | PCM 2ch |
+| AAC stereo | transcode | active | -3.31 | PCM 2ch |
+| AAC 5.1 | direct play | active (6ch in) | -3.29 | PCM 2ch (platform downmix) |
+| AAC 5.1 | transcode | active (6ch in) | -3.29 | PCM 2ch (platform downmix) |
+| AC-3 5.1 | direct play | bypassed: `passthrough:ac3` | none | HDMI bitstream, AC-3 |
+| AC-3 5.1 | transcode | active (6ch in) | -3.30 | PCM 2ch (platform downmix) |
+| E-AC-3 5.1 | direct play | bypassed: `passthrough:eac3` | none | HDMI bitstream, E-AC-3 |
+| E-AC-3 5.1 | transcode | active (6ch in) | -3.30 | PCM 2ch (platform downmix) |
+| DTS 5.1 | direct play | bypassed: `passthrough:vnd.dts` | none | HDMI bitstream, DTS |
+| DTS 5.1 | transcode | active (6ch in) | -3.30 | PCM 2ch (platform downmix) |
+| FLAC stereo | direct play | active | -3.32 | PCM 2ch |
+| FLAC stereo | transcode | active | -3.31 | PCM 2ch |
+| Loud 5.1 (L, C, Ls) | direct play | bypassed: `passthrough:ac3` | none | HDMI bitstream, AC-3 |
+| Loud 5.1 (L, C, Ls) | transcode | active (6ch in) | -12.0 (the `MAX_CUT_DB` limit) | PCM 2ch (platform downmix) |
 
 How it was read:
 

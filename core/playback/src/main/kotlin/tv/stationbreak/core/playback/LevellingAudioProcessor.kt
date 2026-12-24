@@ -120,11 +120,12 @@ class LevellingAudioProcessor(
         val pcm =
             inputAudioFormat.encoding == C.ENCODING_PCM_16BIT || inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT
         val ok = pcm && inputAudioFormat.channelCount > 0 && inputAudioFormat.sampleRate > 0
+        val reason = levellingReason(inputAudioFormat.encoding, enabled(), null, configured = ok)
         if (PlaybackLog.on) {
             PlaybackLog.line(
                 "levelling configure encoding=${inputAudioFormat.encoding} channels=${inputAudioFormat.channelCount} " +
                     "rate=${inputAudioFormat.sampleRate} active=$ok enabled=${enabled()} leading=${leading()} " +
-                    "wasEnabled=$wasEnabled reason=${levellingReason(inputAudioFormat.encoding, enabled(), null)}",
+                    "wasEnabled=$wasEnabled reason=$reason",
             )
         }
         return if (ok) inputAudioFormat else AudioFormat.NOT_SET
@@ -482,20 +483,40 @@ class LevellingAudioProcessor(
 
     companion object {
         /**
-         * Why levelling is or is not at work on an item, for the `SBLIVE` coverage lines (#1318): `passthrough:<codec>`
-         * when [passthroughMime] names encoded audio that skips the processor chain, `off` when the viewer turned it
-         * off, `encoding:<n>` for a PCM encoding it does not handle, else `active`. Names and numbers only.
+         * Why levelling is or is not at work on an item, for the `SBLIVE` coverage lines (#1318):
+         * `passthrough:<codec>` when [passthroughMime] names encoded audio that skips the processor chain
+         * (`offload:<codec>` when the track is offloaded to the audio DSP), `off` when the viewer turned it off,
+         * `encoding:<n>` for a PCM encoding it does not handle, `unconfigured` when the format has no channel count or
+         * sample rate, else `active`. Names and numbers only.
          */
         internal fun levellingReason(
             encoding: Int,
             enabled: Boolean,
             passthroughMime: String?,
+            offload: Boolean = false,
+            configured: Boolean = true,
         ): String =
             when {
-                passthroughMime != null -> "passthrough:${passthroughMime.substringAfter('/').take(MAX_CODEC)}"
-                !enabled -> "off"
-                encoding != C.ENCODING_PCM_16BIT && encoding != C.ENCODING_PCM_FLOAT -> "encoding:$encoding"
-                else -> "active"
+                passthroughMime != null -> {
+                    val kind = if (offload) "offload" else "passthrough"
+                    "$kind:${passthroughMime.substringAfter('/').take(MAX_CODEC)}"
+                }
+
+                !enabled -> {
+                    "off"
+                }
+
+                encoding != C.ENCODING_PCM_16BIT && encoding != C.ENCODING_PCM_FLOAT -> {
+                    "encoding:$encoding"
+                }
+
+                !configured -> {
+                    "unconfigured"
+                }
+
+                else -> {
+                    "active"
+                }
             }
 
         private const val MAX_CODEC = 24
