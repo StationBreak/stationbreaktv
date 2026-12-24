@@ -140,7 +140,7 @@ internal class KeptWindow(
             val pin = blocks.first { atMs >= it.startMs && atMs < it.endMs }
             val window = blocks.filter { it.endMs > step && it.startMs < pin.endMs }
             // The first block keeps its real start when it began before the half hour: the viewer saw it start then.
-            return minOf(step, window.first().startMs) to window
+            return maxOf(day.epochStartMs, minOf(step, window.first().startMs)) to window
         }
 
         // [block] as the source names it: a live programme, a slate or a break as it is; a gone one as its fill, then
