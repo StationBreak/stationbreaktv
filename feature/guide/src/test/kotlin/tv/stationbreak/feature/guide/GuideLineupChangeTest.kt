@@ -132,6 +132,41 @@ class GuideLineupChangeTest : GuideRig() {
             assertTrue("a dropped channel was tuned: $got", got.none { it is GuideEvent.Tune })
         }
 
+    // #536: a second reload before the first settles keeps the open menu and still ends on a shown grid.
+    @Test
+    fun twoReloadsInARowKeepTheMenuAndEndOnAGrid() =
+        guideTest { vm ->
+            lineupList.list.value = listOf(summary(CH5, 5), summary(CH7, 7), summary(CH9, 9))
+            vm.open(CH7)
+            runCurrent()
+            vm.toMenu()
+            val menu = vm.snapshot.value.menu
+            val calls = schedule.calls
+            val built = CompletableDeferred<Unit>()
+            schedule.cachedAnswer = ScheduleWindow(emptyList(), complete = false)
+            schedule.asNeededGate = built
+
+            lineupList.list.value = listOf(summary(CH5, 5), summary(CH7, 7))
+            runCurrent()
+            lineupList.list.value = listOf(summary(CH7, 7), summary(CH9, 9))
+            runCurrent()
+            assertEquals("the menu was dropped by a reload", menu, vm.snapshot.value.menu)
+
+            schedule.cachedAnswer = null
+            built.complete(Unit)
+            runCurrent()
+
+            assertEquals(menu, vm.snapshot.value.menu)
+            assertTrue("the grid was not read again", schedule.calls > calls)
+            assertTrue(
+                "no grid is shown",
+                vm
+                    .ready()
+                    .model.rows
+                    .isNotEmpty(),
+            )
+        }
+
     @Test
     fun leavingChannelsWithThePlayingChannelStillThereTunesNothing() =
         guideTest { vm ->
