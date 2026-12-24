@@ -115,9 +115,9 @@ The certificate is probably from a private certificate authority, which the app 
 [What doesn't work](certificates.md#what-doesnt-work).
 
 **Does the app collect data about me?**
-No. It talks to your media server, and to plex.tv if you sign in with Plex, and the Amazon version talks to Amazon's store for the optional Pro purchase.
-Crash reports are a separate, optional exception: they are off until you turn them on, and only then can the app
-send a crash report to the developer. See [Privacy](privacy.md).
+No. It talks to your media server. If you sign in with Plex, it also talks to plex.tv. The Amazon version talks to
+Amazon's store for the optional Pro purchase. Crash reports are a separate, optional exception: they are off until
+you turn them on, and only then can the app send a crash report to the developer. See [Privacy](privacy.md).
 
 **Is StationBreak free? What does Pro add?**
 The app is free, with the channels it builds for you and up to 5 of your own. Pro is an optional one-time purchase in
