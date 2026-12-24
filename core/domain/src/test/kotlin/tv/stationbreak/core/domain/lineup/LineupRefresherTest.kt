@@ -307,7 +307,8 @@ class LineupRefresherTest {
             val pass = Instant.parse("2026-10-19T10:00:00Z")
             library.delegate.completeCollectionPass(ACCOUNT, pass)
             until("recorded") { savedMeta().collectionPassActedOn == pass.toEpochMilliseconds() }
-            assertEquals(pass.toEpochMilliseconds(), checkNotNull(service.loaded(ACCOUNT)).meta.collectionPassActedOn)
+            // The store is written before the service holds the new meta, so this waits too.
+            until("held") { service.loaded(ACCOUNT)?.meta?.collectionPassActedOn == pass.toEpochMilliseconds() }
         }
 
     @Test
