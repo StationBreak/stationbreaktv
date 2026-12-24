@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
@@ -237,7 +238,7 @@ class ChannelManager(
         chosen: Set<ItemId>,
     ): ResetResult {
         // Read before the reset: a refresh that lands in between only makes the answer Chosen (a list is awaited).
-        val before = service.lineup(account).value?.lineup
+        val shown = service.lineup(account).value?.let { service.channels(account).first() }
         val saved =
             try {
                 service.reset(account, chosen) { pro.pro.value }
@@ -252,19 +253,21 @@ class ChannelManager(
             Saved.Failed -> ResetResult.SaveFailed
             ResetSaved.Unavailable -> ResetResult.LibrariesUnavailable
             Saved.Denied -> ResetResult.NeedsPro
-            is Saved.Ok -> chosenOf(saved.value, before)
+            is Saved.Ok -> service.chosenOf(saved.value, account, shown)
         }
     }
 }
 
-// What a saved reset left: nothing on yet, the lineup the account already had (no new list will follow), or a new one.
-private fun chosenOf(
+// What a saved reset left: nothing on yet, the list the screen already had (no new one will follow), or a new one.
+// The lists are compared, not the lineups: a reset also drops marks that no list shows.
+private suspend fun LineupService.chosenOf(
     fresh: Lineup,
-    before: Lineup?,
+    account: LibraryAccount,
+    shown: List<ChannelSummary>?,
 ): ResetResult =
     when {
         !fresh.hasOn() -> ResetResult.NotChosenYet
-        fresh == before -> ResetResult.ChosenUnchanged
+        channels(account).first() == shown -> ResetResult.ChosenUnchanged
         else -> ResetResult.Chosen
     }
 
