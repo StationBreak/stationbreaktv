@@ -124,7 +124,7 @@ internal fun LiveRoot(
     // What shows while the channel changes is the viewer's choice, made in the guide's Settings.
     val changeStyle by rememberChannelChangeStore().style.collectAsStateWithLifecycle()
     val frame = rememberPictureFrame()
-    val crt = rememberCrt()
+    val crt = rememberCrt(viewModel.pro)
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     // One surface view for the screen's life; each period's player attaches to it and detaches on the way out.

@@ -44,7 +44,10 @@ internal enum class SettingsRow(
     /** Off or On: whether live TV frames the picture in a 4:3 window (#92). */
     FourByThree(RowKind.Choice, R.string.guide_settings_four_by_three),
 
-    /** Off or On: whether live TV draws scanlines and darker corners over the picture, as a tube set did (#92). */
+    /**
+     * Off or On: whether live TV draws scanlines and darker corners over the picture, as a tube set did (#92). Pro:
+     * shown only with Pro ([isShown]), and live TV draws it only with Pro.
+     */
     Crt(RowKind.Choice, R.string.guide_settings_crt),
 
     /** What live TV shows while the channel changes: Stan's stand-by card (the default) or static. */
@@ -150,7 +153,7 @@ internal enum class SettingsRow(
             ChangePin -> values.kidsPinSet && !values.kidsOn
             RemovePin -> values.kidsPinSet
             TurnOffFamily -> values.kidsKnown && !values.kidsExited && values.familySetUp
-            Hours -> values.pro
+            Hours, Crt -> values.pro
             Pro -> values.offer is ProOffer.Support || values.storeAvailable || values.pro
             else -> true
         }

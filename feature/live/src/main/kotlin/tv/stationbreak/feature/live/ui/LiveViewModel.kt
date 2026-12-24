@@ -28,6 +28,7 @@ import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.domain.LibraryRepository
 import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.MediaServerError
+import tv.stationbreak.core.domain.ProEntitlement
 import tv.stationbreak.core.domain.SessionRepository
 import tv.stationbreak.core.domain.details.ProgramDetailsCache
 import tv.stationbreak.core.domain.kids.KidsLockView
@@ -174,6 +175,8 @@ internal class LiveViewModel
         private val firstLineup: FirstLineup,
         // Kids Mode or the hours (#789): the schedule and lineup already hide what it hides; live follows it.
         private val kidsLock: KidsLockView,
+        // Whether Pro is unlocked: the CRT look (#92) is Pro, and a lapsed Pro stops drawing it.
+        private val entitlement: ProEntitlement,
         // The hide and age-gate chip (#991): what Select over the program info opens. A test leaves it off.
         val chip: TitleChipPort = TitleChipPort.None,
         // Where the screen that lists the recent flips (#553) finds the running channel's log.
@@ -187,6 +190,9 @@ internal class LiveViewModel
          * entry is shut. The screen reads it as on until it has been read.
          */
         val lineupLocked: Flow<Boolean> = kidsLock.state.map { it.enabled }
+
+        /** Whether Pro is unlocked, read at each draw so a purchase or a refund reaches a screen already open. */
+        val pro: StateFlow<Boolean> get() = entitlement.pro
 
         private val shownInfo = MutableStateFlow<LiveInfo?>(null)
 

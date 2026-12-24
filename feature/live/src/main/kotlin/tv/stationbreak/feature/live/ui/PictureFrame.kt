@@ -4,6 +4,7 @@ package tv.stationbreak.feature.live.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.StateFlow
 import tv.stationbreak.core.ui.rememberCrtStore
 import tv.stationbreak.core.ui.rememberFourByThreeStore
 
@@ -22,11 +23,12 @@ enum class PictureFrame(
 
 private const val FOUR_BY_THREE = 4f / 3f
 
-// The viewer's CRT choice (#92), made in the guide's Settings.
+// The viewer's CRT choice (#92), made in the guide's Settings. A Pro look: off without Pro, whatever was chosen.
 @Composable
-internal fun rememberCrt(): Boolean {
+internal fun rememberCrt(unlocked: StateFlow<Boolean>): Boolean {
     val crt by rememberCrtStore().enabled.collectAsStateWithLifecycle()
-    return crt
+    val pro by unlocked.collectAsStateWithLifecycle()
+    return crt && pro
 }
 
 // The viewer's 4:3 choice (#92), made in the guide's Settings.

@@ -12,6 +12,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import tv.stationbreak.core.domain.FakeProEntitlement
 import tv.stationbreak.core.domain.kids.FakeKidsLock
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.CH7
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.CH9
@@ -82,6 +83,7 @@ class LiveViewModelLeaveTest {
                 DisplayOutput.Present,
                 r.firstLineup,
                 FakeKidsLock(),
+                FakeProEntitlement(),
                 recent = recent,
             )
         return Setup(r, server, vm)
