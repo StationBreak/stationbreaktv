@@ -226,6 +226,7 @@ internal fun LiveKeysRoot(
     }
     val held = remember(heldStaleAfterMs) { HeldKeys(heldStaleAfterMs) }
     ClearHeldOnStop(owner, held)
+    NoteWindowRegained(held.window)
     // A fresh panel starts at the top of its overview.
     val overview = remember(info == null) { ScrollState(0) }
     val density = LocalDensity.current
