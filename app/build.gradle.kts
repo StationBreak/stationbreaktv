@@ -222,19 +222,23 @@ abstract class VerifyNoPlexInDex : DefaultTask() {
     @TaskAction
     fun verify() {
         val built = checkNotNull(loader.get().load(apkDir.get())) { "no APK was built in ${apkDir.get().asFile}" }
-        val dexName = Regex("classes\\d*\\.dex")
-        val defined = mutableListOf<String>()
-        built.elements.forEach { element ->
-            ZipFile(File(element.outputFile)).use { zip ->
-                zip.entries().asSequence().filter { dexName.matches(it.name) }.forEach { entry ->
-                    defined += PlexDexScan.definedClasses(zip.getInputStream(entry).readBytes())
-                }
+        val defined =
+            built.elements.flatMap { element ->
+                ZipFile(File(element.outputFile)).use { PlexDexScan.definedClasses(it, PlexDexScan.APK_DEX) }
             }
-        }
-        // A scan that read nothing must not pass: the app's own classes have to be there.
-        check("tv.stationbreak.app.MainActivity" in defined) { "no app class found in the dex: the scan read nothing" }
-        val offenders = PlexDexScan.offenders(defined)
-        check(offenders.isEmpty()) { "The Plex adapter is in the shipped dex (#1504): ${offenders.distinct().sorted().joinToString()}" }
+        PlexDexScan.failure(defined)?.let { error(it) }
+    }
+}
+
+// The same scan on the App Bundle itself (#1642), so `bundle<Variant>` is checked without an APK build.
+abstract class VerifyNoPlexInBundle : DefaultTask() {
+    @get:InputFile
+    abstract val bundle: RegularFileProperty
+
+    @TaskAction
+    fun verify() {
+        val defined = ZipFile(bundle.get().asFile).use { PlexDexScan.definedClasses(it, PlexDexScan.BUNDLE_DEX) }
+        PlexDexScan.failure(defined)?.let { error(it) }
     }
 }
 
@@ -248,19 +252,24 @@ androidComponents.onVariants { variant ->
             assets.set(variant.artifacts.get(SingleArtifact.ASSETS))
             notice.set(rootNotice)
         }
-    // The variants that ship (amazon store build, github release, play bundle); the rest share the same source sets.
-    if (variant.name == "amazonRelease" || variant.name == "githubRelease" || variant.name == "playRelease") {
+    // Every release build type ships (amazon store build, github release, play bundle); the rest share the same source sets.
+    if (variant.buildType == "release") {
         val noPlex =
             tasks.register<VerifyNoPlexInDex>("verify${cap}NoPlexInDex") {
                 apkDir.set(variant.artifacts.get(SingleArtifact.APK))
                 loader.set(variant.artifacts.getBuiltArtifactsLoader())
             }
+        val noPlexInBundle =
+            tasks.register<VerifyNoPlexInBundle>("verify${cap}BundleNoPlexInDex") {
+                bundle.set(variant.artifacts.get(SingleArtifact.BUNDLE))
+            }
         tasks.named("check") { dependsOn(verify) }
-        // After the release APK is built, not in `check`: the CI and release workflows both run `assemble<Variant>Release`,
+        // After the release APK or bundle is built, not in `check`: the CI and release workflows both run `assemble<Variant>Release`,
         // and putting it in `check` would build both release variants (R8) in every pull request's `check` (#1344).
-        // The bundle and package tasks too: a pipeline that builds an AAB or only packages must not skip it (ADR-0036).
-        val shipping = setOf("assemble$cap", "bundle$cap", "package$cap")
-        tasks.matching { it.name in shipping }.configureEach { finalizedBy(noPlex) }
+        // The package task too: a pipeline that only packages must not skip it (ADR-0036). A bundle is scanned as a bundle (#1642),
+        // so building it needs no APK.
+        tasks.matching { it.name == "assemble$cap" || it.name == "package$cap" }.configureEach { finalizedBy(noPlex) }
+        tasks.matching { it.name == "bundle$cap" }.configureEach { finalizedBy(noPlexInBundle) }
     }
 }
 

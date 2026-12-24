@@ -3,6 +3,7 @@ package tv.stationbreak.buildlogic
 
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.zip.ZipFile
 
 /**
  * The release check for #1504: no Plex adapter class may be defined in the dex of a variant that ships (Emby ships
@@ -19,11 +20,41 @@ object PlexDexScan {
     private const val ADAPTER_PACKAGE = "tv.stationbreak.data.plex."
     private const val ADAPTER_FACTORY = "tv.stationbreak.app.di.PlexServerFactory"
 
+    /** A packaged APK's dex entries, at the top of the zip. */
+    val APK_DEX = Regex("classes\\d*\\.dex")
+
+    /** An App Bundle's dex entries: the base module's (`base/dex/classes.dex`, `classes2.dex`, ...). */
+    val BUNDLE_DEX = Regex("base/dex/classes\\d*\\.dex")
+
+    private const val APP_CLASS = "tv.stationbreak.app.MainActivity"
+
     /** True for a class that must not ship: anything in the Plex module's package, or the app's factory for it. */
     fun isPlexClass(name: String): Boolean = name.startsWith(ADAPTER_PACKAGE) || name == ADAPTER_FACTORY
 
     /** The Plex adapter classes among [classNames], in order. */
     fun offenders(classNames: Iterable<String>): List<String> = classNames.filter(::isPlexClass)
+
+    /** The classes defined by every entry of [zip] whose name matches [dexEntry] ([APK_DEX] or [BUNDLE_DEX]). */
+    fun definedClasses(
+        zip: ZipFile,
+        dexEntry: Regex,
+    ): List<String> =
+        zip
+            .entries()
+            .asSequence()
+            .filter { dexEntry.matches(it.name) }
+            .flatMap { entry -> definedClasses(zip.getInputStream(entry).use { it.readBytes() }) }
+            .toList()
+
+    /**
+     * Why a shipped build fails the check, or null when it passes. A scan that read nothing must not pass: the app's own
+     * classes have to be among the [defined] ones.
+     */
+    fun failure(defined: List<String>): String? {
+        if (APP_CLASS !in defined) return "no app class found in the dex: the scan read nothing"
+        val found = offenders(defined).distinct().sorted()
+        return if (found.isEmpty()) null else "The Plex adapter is in the shipped dex (#1504): ${found.joinToString()}"
+    }
 
     /**
      * The names (`a.b.C`) of the classes a dex file defines, from its class_defs table. Types a class only refers to are
