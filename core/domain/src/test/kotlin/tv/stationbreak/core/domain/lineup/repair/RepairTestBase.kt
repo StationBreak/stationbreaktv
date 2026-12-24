@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.domain.lineup.repair
 
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.domain.LibraryRepository
 import tv.stationbreak.core.domain.ServerSettings
 import tv.stationbreak.core.domain.lineup.ACCOUNT
@@ -12,6 +15,7 @@ import tv.stationbreak.core.domain.lineup.ChannelDay
 import tv.stationbreak.core.domain.lineup.CountingLibrary
 import tv.stationbreak.core.domain.lineup.DayBuild
 import tv.stationbreak.core.domain.lineup.HouseholdOverlay
+import tv.stationbreak.core.domain.lineup.HouseholdOverrideList
 import tv.stationbreak.core.domain.lineup.InMemoryHouseholdOverrideStore
 import tv.stationbreak.core.domain.lineup.LIBRARY_ID
 import tv.stationbreak.core.domain.lineup.LineupCodec
@@ -94,7 +98,8 @@ internal open class RepairTestBase {
      * [disk] its days are kept on disk too; [sharedLibrary] is another TV's library (the same account's). With
      * [settings] the source reads the app's provider over them, and the repairer their stored seq, instead of the
      * rig's own fields ([chosen], [applied], [playable], [resetSeq], [storedSeq]). With [overrides] everything
-     * reads the library through that household's list ([HouseholdOverlay]), as the app does.
+     * reads the library through that household's list ([HouseholdOverlay]), as the app does. With [runsOn] the source
+     * and the repairer do their work on that dispatcher, not on their own threads (a test on virtual time).
      */
     @Suppress("LongParameterList") // A TV's setup, one for one; all but the first three defaulted.
     protected inner class Rig(
@@ -109,6 +114,7 @@ internal open class RepairTestBase {
         settings: ServerSettings? = null,
         overrides: InMemoryHouseholdOverrideStore? = null,
         config: RepairConfig = RepairConfig(),
+        runsOn: CoroutineDispatcher? = null,
     ) {
         val library: CountingLibrary = restart?.library ?: sharedLibrary ?: CountingLibrary()
 
@@ -166,6 +172,7 @@ internal open class RepairTestBase {
                 service,
                 seen,
                 built = { builds += it },
+                dispatcher = workOn(runsOn),
                 persisted = disk?.let { PersistedDays(it, "1:100", {}) },
             ) {
                 providerReads.incrementAndGet()
@@ -180,7 +187,7 @@ internal open class RepairTestBase {
 
         // With [settings], the repairer's stored seq is theirs too (as in the app), not [storedSeq].
         val repairer =
-            TodayRepairer(service, source, seen, successors, household::load) {
+            repairerOf(service, source, seen, successors, runsOn, household::load) {
                 val given = settings
                 if (given != null) given.loadSelectionSeq() else storedSeq()
             }
@@ -399,6 +406,17 @@ internal open class RepairTestBase {
         offset: Long = 0,
         extra: List<KeptBlock> = emptyList(),
         overrides: InMemoryHouseholdOverrideStore? = null,
+    ): Rig = lostRigOf(successors, offset, extra, overrides).also { it.gone(lost.item.id) }
+
+    /** [lostRig] with the lost item still in the library, its source and repairer working on [runsOn]. */
+    protected fun lostRigOn(runsOn: CoroutineDispatcher): Rig = lostRigOf(Successors.None, 0, emptyList(), null, runsOn)
+
+    private fun lostRigOf(
+        successors: Successors,
+        offset: Long,
+        extra: List<KeptBlock>,
+        overrides: InMemoryHouseholdOverrideStore?,
+        runsOn: CoroutineDispatcher? = null,
     ): Rig {
         val settings = laughsRules.toSchedulerSettings()
         val n = Epochs.epochNumber(settings, atMs)
@@ -425,9 +443,15 @@ internal open class RepairTestBase {
                 null,
             )
         val repairs = TodayRepairs(selection = listOf(repair))
-        val rig = Rig(lineupOf(laughs), lostItems, setOf(libA), repairs, successors, overrides = overrides)
-        rig.gone(lost.item.id)
-        return rig
+        return Rig(
+            lineupOf(laughs),
+            lostItems,
+            setOf(libA),
+            repairs,
+            successors,
+            overrides = overrides,
+            runsOn = runsOn,
+        )
     }
 
     protected val lostSlotStart get() = noonMs + hour
@@ -460,6 +484,29 @@ internal open class RepairTestBase {
             }
     }
 }
+
+// The dispatcher the source works on: [given], else its own default.
+private fun workOn(
+    given: CoroutineDispatcher?,
+    otherwise: CoroutineDispatcher = Dispatchers.Default,
+): CoroutineDispatcher = given ?: otherwise
+
+// The repairer as the app builds it, or, with [runsOn], on that dispatcher for its turns and its planning.
+@Suppress("LongParameterList") // The repairer's own ports and the seq it reads.
+private fun repairerOf(
+    service: LineupService,
+    source: BuiltInScheduleSource,
+    library: LibraryRepository,
+    successors: Successors,
+    runsOn: CoroutineDispatcher?,
+    household: suspend (LibraryAccount) -> HouseholdOverrideList,
+    storedSeq: suspend () -> Long?,
+): TodayRepairer =
+    if (runsOn == null) {
+        TodayRepairer(service, source, library, successors, household, storedSeq)
+    } else {
+        TodayRepairer(service, source, library, successors, storedSeq, runsOn, runsOn, household)
+    }
 
 /** A library a change adds or removes. */
 internal val LIB_B_ID: CanonicalId = CanonicalId.parse("e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0")
