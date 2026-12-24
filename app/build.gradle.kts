@@ -26,6 +26,7 @@ import tv.stationbreak.buildlogic.PlexFlagPolicy
 import tv.stationbreak.buildlogic.ProSalePolicy
 import tv.stationbreak.buildlogic.ProUnlockPolicy
 import tv.stationbreak.buildlogic.ReleaseVersion
+import tv.stationbreak.buildlogic.minifiedSecurityTestOn
 import tv.stationbreak.buildlogic.securityRunVersionName
 import java.util.zip.ZipFile
 
@@ -86,8 +87,7 @@ val embyEnabled: Boolean = providers.gradleProperty("stationbreak.emby").map { i
 val plexEnabled: Boolean = providers.gradleProperty("stationbreak.plex").map { it.toBoolean() }.getOrElse(false)
 
 // The minified security test run (#436).
-val minifiedSecurityRun: Boolean =
-    providers.gradleProperty("stationbreak.minifiedSecurityTest").map { it.toBoolean() }.getOrElse(false)
+val minifiedSecurityRun: Boolean = minifiedSecurityTestOn()
 
 // The build types the Baseline Profile plugin generates (#416): (nonMinified, benchmark) x (release, benchmark).
 val profileBuildTypes: Set<String> =

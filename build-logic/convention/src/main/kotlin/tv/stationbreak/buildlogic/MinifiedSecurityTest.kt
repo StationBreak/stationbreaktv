@@ -35,7 +35,7 @@ internal fun minifiedSecurityRequested(value: String?): Boolean = value.toBoolea
  */
 fun securityRunVersionName(base: String?): String = "${checkNotNull(base) { "the app has no version name" }}-sectest"
 
-internal fun Project.minifiedSecurityTestOn(): Boolean =
+fun Project.minifiedSecurityTestOn(): Boolean =
     providers.gradleProperty(MINIFIED_SECURITY_PROPERTY).map(::minifiedSecurityRequested).getOrElse(false)
 
 /**
@@ -57,21 +57,23 @@ class SecurityTestClassesPlugin : Plugin<Project> {
             // The security tests reach a few `internal` app types (AndroidSystemTrust, StationBreakApp.AppStartEntryPoint,
             // resumeSelection), as the app's own androidTest does: the app's classes are these modules' friend. The path
             // is taken from this module, not from project(":app"), which isolated projects forbid. If the app's build
-            // directory moves, the tests stop compiling on those `internal` types.
+            // directory moves, the compile fails saying so.
             val appBuild =
                 layout.projectDirectory
                     .dir("../app/build")
                     .asFile
                     .toPath()
             tasks.withType<KotlinCompile>().configureEach {
-                friendPaths.from(libraries.filter { it.toPath().startsWith(appBuild) })
+                val appClasses = libraries.filter { it.toPath().startsWith(appBuild) }
+                friendPaths.from(appClasses)
+                doFirst { check(!appClasses.isEmpty) { "No app classes under $appBuild: where does :app build now?" } }
             }
             if (minifiedSecurityTestOn()) {
                 // AGP makes the test module's Java compile wait for `checkTestedAppObfuscation`, which reads the app's
                 // finished R8 output. With the app's R8 reading this module's classes that is a cycle. The app keeps
                 // its class names (-dontobfuscate, guarded by R8ConfigCheck).
                 // shortcut: with AGP 9.5.1 nothing else depends on the check, so it does not run at all, and it cannot:
-                // it fails on any mapping file from the app, which R8 writes here. Look again on an AGP upgrade.
+                // it fails on any mapping file from the app, which R8 writes here. Look again on an AGP upgrade (#1681).
                 // After AGP has made its tasks and wired them.
                 afterEvaluate {
                     tasks.named("compile${MINIFIED_VARIANT.replaceFirstChar { c -> c.uppercase() }}JavaWithJavac") {
