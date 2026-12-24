@@ -115,19 +115,23 @@ class DetailsPanelTest {
         compose.onNodeWithTag(GuideTags.PANEL_TIME, useUnmergedTree = true).assertExists()
     }
 
-    // #536: the title block is a fixed height, so the title stops growing before its line is cut.
+    // #536: the title block is a fixed height, so the title stops growing before its line is cut. At 1.5 the font's
+    // own line (1.37 times 36 sp) is already taller than the 46 dp block, whatever `lineHeight` says.
     @Test
-    fun theTitleIsNotCutAtAFontScaleOfTwo() {
-        fontScale.floatValue = 2f
+    fun theTitleIsNotCutAtALargeFontScale() {
         show(withItem(null))
-        val layouts = mutableListOf<TextLayoutResult>()
-        compose
-            .onNodeWithTag(GuideTags.PANEL_TITLE, useUnmergedTree = true)
-            .fetchSemanticsNode()
-            .config[SemanticsActions.GetTextLayoutResult]
-            .action
-            ?.invoke(layouts)
-        assertFalse(layouts.single().didOverflowHeight)
+        for (scale in listOf(1.5f, 2f)) {
+            fontScale.floatValue = scale
+            compose.mainClock.advanceTimeByFrame()
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose
+                .onNodeWithTag(GuideTags.PANEL_TITLE, useUnmergedTree = true)
+                .fetchSemanticsNode()
+                .config[SemanticsActions.GetTextLayoutResult]
+                .action
+                ?.invoke(layouts)
+            assertFalse("cut at font scale $scale", layouts.single().didOverflowHeight)
+        }
     }
 
     @Test

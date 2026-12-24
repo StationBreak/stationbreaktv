@@ -45,7 +45,8 @@ import kotlin.math.min
 private val LogoMaxHeight = 46.dp
 private val TitleSize = 24.sp
 
-// The title font (Manrope) draws a line 1.37 times as tall as its size; a little over, for rounding to pixels.
+// The title font (Manrope) draws a line 1.37 times as tall as its size; a little over, for rounding to pixels. The
+// style's `lineHeight = size` does not lower it: on a single line Compose trims back to the font's own height.
 private const val TITLE_LINE = 1.4f
 private const val LOGO_MAX_WIDTH_FRACTION = 0.7f
 
