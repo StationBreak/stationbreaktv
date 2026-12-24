@@ -835,8 +835,8 @@ class Media3VideoPlayer internal constructor(
         ) {
             if (active <= 0) return
             if (playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS) {
+                if (!pausedBySystem) emit(PlayerEvent.Paused(active, clock(), exo.currentPosition))
                 pausedBySystem = true
-                emit(PlayerEvent.Paused(active, clock(), exo.currentPosition))
             } else if (playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE && pausedBySystem) {
                 pausedBySystem = false
                 emit(PlayerEvent.Resumed(active, clock()))
