@@ -13,7 +13,6 @@ import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
-import java.nio.file.Files
 import java.nio.file.Path
 
 /** Fails if the merged R8 configuration of a minified variant holds a risky rule ([R8ConfigRules]). */
@@ -26,8 +25,7 @@ abstract class R8ConfigCheck : DefaultTask() {
     @get:Input
     abstract val appRules: Property<String>
 
-    // The rules files AGP gave R8 (see AndroidAppPlugin): the only files a library header may name. Directories stand for
-    // the files inside them.
+    // The rules files AGP gave R8 (see AndroidAppPlugin): the only files a library header may name.
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.ABSOLUTE)
     abstract val rulesGivenToR8: ConfigurableFileCollection
@@ -42,18 +40,7 @@ abstract class R8ConfigCheck : DefaultTask() {
     @get:OutputFile
     abstract val report: RegularFileProperty
 
-    private fun ruleFiles(): Set<Path> =
-        rulesGivenToR8.files
-            .flatMap { file ->
-                if (file.isDirectory) {
-                    Files.walk(file.toPath()).use { walk ->
-                        walk.filter { Files.isRegularFile(it) }.toList()
-                    }
-                } else {
-                    listOf(file.toPath())
-                }
-            }.map { it.toAbsolutePath().normalize() }
-            .toSet()
+    private fun ruleFiles(): Set<Path> = rulesGivenToR8.files.map { it.toPath().toAbsolutePath().normalize() }.toSet()
 
     @TaskAction
     fun check() {
