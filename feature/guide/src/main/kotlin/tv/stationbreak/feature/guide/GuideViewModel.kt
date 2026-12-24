@@ -8,6 +8,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -413,11 +414,12 @@ internal class GuideViewModel
         private fun startWork(s: CoroutineScope) {
             // The flag is right from the first snapshot, not only once the collector below has run.
             shownSnapshot.value = shownSnapshot.value.copy(noLibraries = selection.value?.gone == true)
+            // Listening before the first read: days kept while it runs are not missed.
+            s.launch(start = CoroutineStart.UNDISPATCHED) { followDays(s) }
             startLoad(s)
             startWatch(s)
             s.launch { followSelection(s) }
             s.launch { followLibrary(s) }
-            s.launch { followDays(s) }
             s.launch { followHoldings() }
             s.launch { followIdentities() }
         }
@@ -1091,7 +1093,8 @@ internal class GuideViewModel
                 else -> publishIfCurrent(s, GuideState.Loading)
             }
             // No answer at all while a grid is shown (a reload) is not an answer either: the build decides.
-            return if (cached == null) keepsGrid else !final || (keepsGrid && noRows)
+            // A read with no rows is asked again by the build, which sees days kept since the read.
+            return if (cached == null) keepsGrid else !final || noRows
         }
 
         // The one build. An incomplete window after it is final: a channel stopped airing or the lineup changed.
