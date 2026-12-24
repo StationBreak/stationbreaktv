@@ -14,7 +14,7 @@ The prompts of the routines that run in this environment are [pr-review.md](pr-r
    `github.com`, `maven.google.com`, `services.gradle.org` and `plugins.gradle.org` were on the default allowlist when this was written (checked 2026-12-03). If a download is blocked, add the host it names.
 3. Attach repos by the kind of session:
    - Build sessions: stationbreaktv, and the private memory repo as the second repo.
-   - `pr-review`: StationBreak/stationbreaktv, StationBreak/StationBreak-VegaOS and StationBreak/StationBreak-Roku only. Never the private repo.
+   - `pr-review`: StationBreak/stationbreaktv, StationBreak/StationBreak-VegaOS and StationBreak/StationBreak-Roku only. It reviews the last two; stationbreaktv is attached because its prompt is read from there. Never the private repo.
    - `daily-digest`: the same three product repos only. Never the private repo.
 
    With more than one repo a session loads no repo `.claude/settings.json` hooks, which is why the toolchain is installed here and not in a SessionStart hook.
