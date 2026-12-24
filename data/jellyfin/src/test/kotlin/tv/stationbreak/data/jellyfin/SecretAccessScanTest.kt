@@ -69,7 +69,8 @@ class SecretAccessScanTest {
         val scanned =
             "main commonMain jvmMain amazon github play embyAdapters plexAdapters benchmark nonRelease debug release"
         scanned.split(" ").forEach { assertTrue(isProductionSource("/app/src/$it/kotlin/A.kt"), it) }
-        val skipped = "test androidTest androidTestDebug testAmazon testPlayRelease commonTest contractTest testFixtures"
+        val skipped =
+            "test androidTest androidTestDebug testAmazon testPlayRelease commonTest contractTest testFixtures"
         skipped.split(" ").forEach { assertFalse(isProductionSource("/app/src/$it/kotlin/A.kt"), it) }
     }
 }
