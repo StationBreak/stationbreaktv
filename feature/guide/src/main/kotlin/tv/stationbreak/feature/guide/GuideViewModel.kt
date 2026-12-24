@@ -690,6 +690,10 @@ internal class GuideViewModel
         ) {
             when {
                 cell.kind != CellKind.Program && !(cell.startMs <= now && now < cell.endMs) -> Unit
+
+                // The old grid stays up while a reload runs: a channel a known lineup has dropped is not tuned.
+                lineupNow.orEmpty().let { on -> on.isNotEmpty() && on.none { it.first == row.channel } } -> Unit
+
                 else -> eventChannel.trySend(GuideEvent.Tune(row.channel))
             }
         }
