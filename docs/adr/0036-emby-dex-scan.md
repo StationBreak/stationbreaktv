@@ -23,10 +23,9 @@ one to the build classpath for one name check costs more than the reader. The re
 file, and the task also requires `MainActivity` among the classes read, so a scan that read nothing cannot pass.
 It matches names, so it relies on the release build keeping them (`-dontobfuscate`, guarded by `R8ConfigRules`).
 
-The APK task runs after `assemble` and `package` of each release variant, and a second task reads the `base/dex/classes*.dex`
-entries of the `.aab` after `bundle` (#1642), so a bundle is checked as a bundle and needs no APK build. Neither is in `check`:
-`check` would build both release variants (R8) in every pull request, about ten minutes more. Every pipeline that produces a
-shipping artifact runs one of those tasks.
+The task runs after `assemble`, `bundle` and `package` of each release variant, not in `check`: `check` would build both
+release variants (R8) in every pull request, about ten minutes more. Every pipeline that produces a shipping artifact
+runs one of those tasks.
 
 ## Consequences
 
