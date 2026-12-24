@@ -151,6 +151,28 @@ internal class TodayRepairerSaveTest : RepairTestBase() {
         )
     }
 
+    @Test
+    fun aSaveThatFailsAfterATrimDroppedTheShownRepair_putsTheShownRepairBack() {
+        // #650: near the file cap another writer's save trims the older shown repair while the change is saved (the
+        // change's seq counts as shown). If that save then fails, the day must show what it showed, not its build.
+        val rig = Rig(lineupOf(laughs, whodunit), comedies + crimes + comediesB, setOf(libA, libB))
+        rig.change(before = setOf(libA, libB), after = setOf(libA))
+        val shown = rig.record().selection
+        assertEquals(setOf(1L), shown.mapTo(HashSet()) { it.seq }, "the set-up")
+        val later = atMs + 40 * minute
+
+        val outcome =
+            rig.changeOutcome(before = setOf(libA), after = setOf(libA, libB), at = later, save = false) { _ ->
+                // The trim: the shown repair of seq 1 goes while seq 2 is being saved.
+                rig.service.recordRepairsOutcome(ACCOUNT) { now -> now.repairs.withoutSelection(1L) }
+                assertTrue(rig.record().selection.none { repair -> repair.seq == 1L }, "the trim dropped it")
+            }
+
+        assertEquals(RepairOutcome.Unsaved, outcome)
+        assertEquals(shown, rig.record().selection, "the shown repairs are back, and no repair of the failed change")
+        assertTrue(rig.events.none { it == LineupEvent.RepairUndoFailed })
+    }
+
     // --- An undo that fails -------------------------------------------------------------------------------------
 
     @Test

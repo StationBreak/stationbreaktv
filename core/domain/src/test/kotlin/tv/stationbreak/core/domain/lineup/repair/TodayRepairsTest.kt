@@ -273,6 +273,24 @@ class TodayRepairsTest {
     }
 
     @Test
+    fun withShownBackFrom_putsBackADroppedRepairWithItsFixes_andLeavesADayThatHoldsOneAlone() {
+        val before = two()
+        val trimmed = before.withoutSelection(4L)
+        assertEquals(listOf(7L), trimmed.selection.map { it.seq })
+
+        val back = trimmed.withShownBackFrom(before)
+
+        assertEquals(setOf(4L, 7L), back.selection.mapTo(HashSet()) { it.seq })
+        assertEquals(before.fixes.toSet(), back.fixes.toSet(), "each repair comes with its fixes")
+        assertNull(back.lostCheck)
+        assertSame(trimmed, trimmed.withShownBackFrom(trimmed), "nothing lacking")
+        // A day that holds a repair now keeps it: the older one is not put back beside it.
+        val older = TodayRepairs(listOf(repairOf(n = 1L, dayEndMs = day1End, seq = 4L)), emptyList())
+        val newer = TodayRepairs(listOf(repairOf(n = 1L, dayEndMs = day1End, seq = 5L)), emptyList())
+        assertSame(newer, newer.withShownBackFrom(older))
+    }
+
+    @Test
     fun trimmedToFit_dropsTheRepairsAboveTheSavedSeqFirst_withTheirFixes() {
         val shown = repairOf(n = 1L, atMs = NOW_MS + 1, dayEndMs = day1End, seq = 4L)
         // Repaired later than the shown one: by age alone the shown one would go first.

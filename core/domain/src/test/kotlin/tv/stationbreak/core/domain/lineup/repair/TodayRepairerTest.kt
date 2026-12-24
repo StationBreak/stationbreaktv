@@ -294,6 +294,26 @@ internal class TodayRepairerTest : RepairTestBase() {
     }
 
     @Test
+    fun secondChangeSameDay_aPoolTheAiredItemsCoverWhole_airsThemAgainAndIsNotHidden() {
+        // #650: a channel of two films has aired both by the second change. Leaving them out would empty its tail.
+        val mine = custom("custom-1", 600, rules("Mine", Source.Genre("Comedy")))
+        val rig = Rig(lineupOf(mine), comedies.take(2), setOf(libA))
+        val end = rig.day(mine.id).epochEndMs
+        rig.change(before = setOf(libA), after = setOf(libA, libB), at = atMs)
+        val second = end - 4 * hour
+        val first = rig.repairOf(mine.id)
+        val aired = first.blocks.filter { it.startMs < second }.mapNotNullTo(HashSet()) { it.programId() }
+        assertEquals(ids(comedies.take(2)), aired, "the set-up: both films aired before the second change")
+
+        assertNotNull(rig.change(before = setOf(libA, libB), after = setOf(libA), at = second))
+
+        val repair = rig.repairOf(mine.id)
+        assertEquals(2L, repair.seq)
+        assertNull(repair.tailHidden, "the channel is not hidden for the rest of the day")
+        assertTrue(repair.tailIds().isNotEmpty() && ids(comedies.take(2)).containsAll(repair.tailIds()))
+    }
+
+    @Test
     fun selectionChanged_returnsPinsOfRemovedLibraries() {
         val ownA = custom("custom-a", 602, rules("A", Source.Library(LIBRARY_ID)))
         val rig = Rig(lineupOf(ownA, ownB), comedies + comediesB, setOf(libA, libB))
