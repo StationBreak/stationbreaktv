@@ -9,12 +9,17 @@ To watch, it only needs to reach your server. A Plex server also needs plex.tv t
 
 **Can I pause, or catch the start of a show I tuned in to late?**
 Yes. Tuning in joins whatever is on, part-way through, but you can pause, go back as far as the start of the show
-that's on, and skip ahead again up to where the channel is now. The channel's schedule keeps running while you're
-paused. A paused place is kept for 60 minutes after the screen stops; after that, the channel picks up live.
+that's on, and skip ahead again up to where the channel is now. While you are watching, with no banner, info panel or
+guide up, Left steps back and Right steps ahead. The channel's schedule keeps running while you're paused. A paused place is
+kept for 60 minutes after the screen stops; after that, the channel picks up live.
 
 **Why isn't a channel in the guide today?**
 A channel with nothing to air today is not in today's guide, and comes back when it has something. **Channels** shows why a
 channel isn't on, for example that nothing in your libraries fits it.
+
+**The guide is empty, or says "Getting the listings…". What is it doing?**
+While the first library sync runs, an empty guide says **Getting the listings…**. When that sync finishes, or rebuilt
+days land, the guide reloads by itself.
 
 **I changed my library. When do the channels change?**
 The app reads the libraries again by itself. To read them now, choose **Settings → Update library** in the guide. Some
@@ -59,7 +64,10 @@ In the guide, open the menu, choose **Settings** and then **Lineup changes**. Ea
 without Pro. If your Pro has lapsed, you still see, and can undo, the moves and marks you made earlier. Someone who never
 had Pro only has hides. Hiding, moving or marking a title takes it out of the rest of today's guide on the channels that
 may no longer carry it. Undo puts it back from the next day's schedule at 6 AM standard time (7 AM on the clock during
-daylight saving time).
+daylight saving time). Each row also says where the title is now, for example **On 220 Golden Age Matinee**, with its
+next airing, or **Off the air** for a hidden title, **No channel carries it**, or **Not on the schedule yet**.
+**Rebuild rest of today**, above the list, applies your changes to the rest of today's guide now: hidden and moved
+titles drop from the rest of today, and a moved title can land on its new channel today.
 
 **How long do my channel changes take?**
 In the guide, open the menu, choose **Settings** and then **Channel change times** (the last row). It lists your recent channel
@@ -77,16 +85,26 @@ A title rated R, NC-17 or TV-MA, or marked explicit, can't be moved into Tots, K
 [The limit](mature-content.md#the-limit).
 
 **I hid a title, but it's still on. Why?**
-A change shows from the next time the lineup is planned. What is on now stays on until it ends.
+Hiding takes it out of the rest of today's guide. What is on now stays on until it ends.
 
 **How do I sign out, or change server?**
 In the guide, open the menu and choose **Settings → Sign out**. The app asks first, with **Stay signed in** highlighted, so
 pressing OK by accident keeps you signed in. Choose **Sign out** to sign out of this TV. You'll need to sign in again on
-this TV, and you can pick another server then.
+this TV, and you can pick another server then. On Plex the TV then says the server couldn't be told: remove this TV in
+your Plex account's list of devices if you want its access ended there.
 
 **What does "When changing channel" do?**
 It chooses what shows for the moment a channel takes to tune in: the station's **Stand-by card** (the default) or
 **Static**, like an old TV. It's in **Settings** in the guide.
+
+**Can I watch in a 4:3 window, or with the look of an old tube TV?**
+Yes, with StationBreak Pro. **Settings → 4:3 picture frame** frames every channel in a 4:3 window, and **Show in 4:3** on a
+channel in **Channels** does it for that channel only. **Settings → CRT look** adds faint scanlines and darker corners.
+Both are off until you turn them on. Family Mode does not lock them. See [Free and Pro](free-and-pro.md).
+
+**Some titles have more than one version. Which one plays?**
+**Settings → Playback → Default version** chooses: **Best** (the default) plays the biggest picture this TV can play, and
+**Lowest** plays the smallest, to save data.
 
 **My server uses a self-signed certificate. Can I still use https?**
 Yes. The app shows the certificate's fingerprint and asks whether to trust it. See
@@ -97,14 +115,14 @@ The certificate is probably from a private certificate authority, which the app 
 [What doesn't work](certificates.md#what-doesnt-work).
 
 **Does the app collect data about me?**
-No. It talks to your media server, and the Amazon version talks to Amazon's store for the optional Pro purchase.
+No. It talks to your media server, and to plex.tv if you sign in with Plex, and the Amazon version talks to Amazon's store for the optional Pro purchase.
 Crash reports are a separate, optional exception: they are off until you turn them on, and only then can the app
 send a crash report to the developer. See [Privacy](privacy.md).
 
 **Is StationBreak free? What does Pro add?**
 The app is free, with the channels it builds for you and up to 5 of your own. Pro is an optional one-time purchase in
 the Amazon Appstore version. It adds changing the lineup (switching built-in channels on or off, hiding, renumbering, reset) and more
-than 5 channels of your own. See [Free and Pro](free-and-pro.md).
+than 5 channels of your own. It also adds the **4:3 picture frame**, showing one channel or every channel in a 4:3 window, and the **CRT look**. See [Free and Pro](free-and-pro.md).
 
 **Where can I buy Pro? What if I get a refund?**
 Paid Pro is sold on Amazon, for Fire TV only. The GitHub download has Pro unlocked. After a refund your built-in
