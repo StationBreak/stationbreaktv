@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.ui.chip
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+
 // The Lineup changes screen's screen side (#991): plain types that mirror the domain's by name, as the chip's do, and
 // the port the app fills from the household's list. core:ui knows no domain type.
 
@@ -31,8 +34,48 @@ data class ChangeList(
     val fromPro: Boolean,
 )
 
+/** Where the "Rebuild rest of today" action stands (#1634): what the sheet says of it and whether it can be asked. */
+enum class RebuildState {
+    /** The household's changes are not all in today's guide yet: the action can be asked. */
+    Pending,
+
+    /** Today's guide has the household's changes: nothing to rebuild. */
+    UpToDate,
+
+    /** A rebuild is running: it is not asked again until it ends. */
+    Running,
+}
+
+/** How a rebuild ended, or what stopped it before it began. */
+sealed interface RebuildReply {
+    data object Done : RebuildReply
+
+    /** Nothing was waiting, so nothing ran. */
+    data object UpToDate : RebuildReply
+
+    /** Another rebuild was running; this one did nothing. Not an error. */
+    data object Running : RebuildReply
+
+    /** No lineup, no account or the rebuild could not be saved: nothing changed, and asking again may work. */
+    data object Failed : RebuildReply
+
+    /** A Family Mode PIN is set and no grace window runs: ask for it, and act again with it. */
+    data object NeedsPin : RebuildReply
+
+    data class Wrong(
+        val triesLeft: Int,
+    ) : RebuildReply
+
+    data class LockedOut(
+        val remainingMillis: Long,
+    ) : RebuildReply
+}
+
 /** The screen's calls, filled by the app; a feature never sees what is behind it. */
 interface LineupChangesPort {
+    /** Whether a rebuild is running and, else, whether the household's changes wait for one, now and at each change. */
+    val rebuild: Flow<RebuildState>
+
     /** The household's changes now, or null with no signed-in account. */
     suspend fun list(): ChangeList?
 
@@ -42,10 +85,17 @@ interface LineupChangesPort {
         pin: String?,
     ): ChipReply
 
+    /** Lays out the rest of today again over the household's list; a PIN is asked for as an undo's is. */
+    suspend fun rebuild(pin: String?): RebuildReply
+
     companion object {
         /** A port with nothing behind it: no list, so the screen says it cannot be shown. For a test's host. */
         val None: LineupChangesPort =
             object : LineupChangesPort {
+                override val rebuild: Flow<RebuildState> = flowOf(RebuildState.UpToDate)
+
+                override suspend fun rebuild(pin: String?): RebuildReply = RebuildReply.Failed
+
                 override suspend fun list(): ChangeList? = null
 
                 override suspend fun undo(

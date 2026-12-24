@@ -9,6 +9,8 @@ object ChangesTags {
     const val FROM_PRO = "changes:fromPro"
     const val EMPTY = "changes:empty"
     const val HINTS = "changes:hints"
+    const val REBUILD = "changes:rebuild"
+    const val REBUILD_STATUS = "changes:rebuildStatus"
 
     fun row(index: Int): String = "changes:row:$index"
 

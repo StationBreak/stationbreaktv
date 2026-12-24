@@ -73,6 +73,7 @@ fun LineupChangesSheet(
     val finish by rememberUpdatedState(onDone)
     val scope = rememberCoroutineScope()
     LaunchedEffect(port) { sheet = sheet.loaded(port.list()) }
+    LaunchedEffect(port) { port.rebuild.collect { sheet = sheet.copy(rebuild = it) } }
     // A lockout on the PIN ends by itself: the pad takes PINs again then.
     val lockout = (sheet.notice as? ChangesNotice.Said)?.notice as? ChipNotice.PinLocked
     LaunchedEffect(lockout) {
@@ -91,6 +92,10 @@ fun LineupChangesSheet(
                     val answered = sheet.answered(effect.row, reply)
                     run(answered)
                 }
+            }
+
+            is ChangesEffect.Rebuild -> {
+                scope.launch { run(sheet.rebuilt(port.rebuild(effect.pin))) }
             }
 
             ChangesEffect.Reload -> {
@@ -144,16 +149,32 @@ private fun ColumnScope.ChangesBody(sheet: ChangesSheet) {
     Spacer(Modifier.height(SheetMeasures.InnerPadding))
     sheet.notice?.let { Notice(it) }
     when (val step = sheet.step) {
-        ChangesStep.Loading -> Caption(R.string.chip_loading, ChangesTags.EMPTY, body = true)
-        ChangesStep.Nothing -> Caption(R.string.changes_nothing, ChangesTags.EMPTY, body = true)
-        ChangesStep.Empty -> Caption(R.string.changes_empty, ChangesTags.EMPTY, body = true)
-        is ChangesStep.Rows -> ChangeRows(sheet.list?.rows.orEmpty(), step.focus, Modifier.weight(1f))
-        is ChangesStep.Pin -> PinStep(step.digits, step.key)
+        ChangesStep.Loading -> {
+            Caption(R.string.chip_loading, ChangesTags.EMPTY, body = true)
+        }
+
+        ChangesStep.Nothing -> {
+            Caption(R.string.changes_nothing, ChangesTags.EMPTY, body = true)
+        }
+
+        ChangesStep.Empty -> {
+            RebuildAction(sheet.rebuild, focused = true)
+            Caption(R.string.changes_empty, ChangesTags.EMPTY, body = true)
+        }
+
+        is ChangesStep.Rows -> {
+            RebuildAction(sheet.rebuild, focused = step.focus == REBUILD)
+            ChangeRows(sheet.list?.rows.orEmpty(), step.focus, Modifier.weight(1f))
+        }
+
+        is ChangesStep.Pin -> {
+            PinStep(step.digits, step.key)
+        }
     }
     // The list takes the room itself; the other steps leave it empty above the hints.
     if (sheet.step !is ChangesStep.Rows) Spacer(Modifier.weight(1f))
     KeyHintRow(
-        changesHints(sheet.step),
+        changesHints(sheet),
         Modifier.padding(start = SheetMeasures.RowTextPadding).testTag(ChangesTags.HINTS),
     )
 }

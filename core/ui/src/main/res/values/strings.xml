@@ -158,6 +158,13 @@
     <string name="changes_episode_of">Episode of %1$s</string>
     <string name="changes_undo">Undo</string>
     <string name="changes_notice_undone">Undone. It is back in its normal place from the next day\'s schedule; today\'s guide keeps the change.</string>
+    <string name="changes_rebuild">Rebuild rest of today</string>
+    <string name="changes_rebuild_hint_key">Rebuild</string>
+    <string name="changes_rebuild_pending">Apply your changes to today\'s guide now. What\'s on air keeps playing.</string>
+    <string name="changes_rebuild_up_to_date">Today\'s guide already has your changes.</string>
+    <string name="changes_rebuild_running">Rebuilding today\'s guide…</string>
+    <string name="changes_notice_rebuilt">Today\'s guide is rebuilt.</string>
+    <string name="changes_notice_rebuild_failed">Couldn\'t rebuild today\'s guide. Try again.</string>
     <string name="chip_row_position">%1$d of %2$d</string>
     <string name="tune_title">Channel change times</string>
     <string name="tune_note">Starts empty each time live TV starts. Nothing here leaves this TV.</string>
