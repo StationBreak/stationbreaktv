@@ -191,7 +191,9 @@ object LineupPlanner {
     ): Lineup {
         if (current != null) {
             require(current.serverId == serverId && current.userId == userId) { "The lineup is another account's" }
-            if (catalog.version < current.catalogVersion) return current
+            // An older catalog changes nothing but the back-to-back migration, which does not depend on it: a lineup
+            // left unmigrated here would be asked for again by every start and sync, with no progress.
+            if (catalog.version < current.catalogVersion) return current.backToBack()
         }
         return if (current == null || !current.finalised) {
             // The flag and basis a first choice keeps: the unfinalised lineup's own, else the one given.
@@ -341,7 +343,7 @@ object LineupPlanner {
             }
         val floored = FloorMigration.apply(renumbered, p.catalog, today, waiting)
         val numbered = floored.channels
-        val refreshed = numbered.map { refreshed(backToBack(it), p, newer, it.id in keepers) }
+        val refreshed = numbered.map { refreshed(it.backToBack(), p, newer, it.id in keepers) }
         val withNew = if (newer) refreshed + added(refreshed, p) else refreshed
         val planned =
             when (mode) {
@@ -358,17 +360,6 @@ object LineupPlanner {
             )
         // A change of the curated on-set starts at the boundary: the days before it keep the old one (D1).
         return current.withBasisFor(next, p.nowMs, p.boundaryMs, p.recipeKeys)
-    }
-
-    // Starters stored before the app wrote `alignToGrid: false` have no value, which the format reads as the grid. An
-    // unedited one is set to back to back, once and whatever the catalog version (the refresh below keeps the stored
-    // timing, so it would never get there otherwise). An edited or custom channel is never touched.
-    private fun backToBack(channel: LineupChannel): LineupChannel {
-        val source = channel.source as? ChannelSource.Starter
-        if (source == null || source.edited || source.rules.timing.alignToGrid != null) return channel
-        // At once and not at a boundary (F12): old files only. Previous rules, if any, keep the same timing.
-        val fixed = source.mapRules { it.copy(timing = it.timing.copy(alignToGrid = false)) }
-        return channel.copy(source = fixed)
     }
 
     // The rules a starter keeps as a custom channel when its recipe leaves the catalog. After Hours stays adult (#984).
