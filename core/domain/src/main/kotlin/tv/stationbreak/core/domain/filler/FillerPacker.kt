@@ -2,6 +2,7 @@
 package tv.stationbreak.core.domain.filler
 
 import tv.stationbreak.core.engine.RatingTier
+import tv.stationbreak.core.engine.lineup.Band
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ordering.fnv1a64
 import tv.stationbreak.core.model.ordering.splitmix64
@@ -37,10 +38,10 @@ internal data class PackedGap(
  * the walk order; the order of the pool never matters.
  */
 internal object FillerPacker {
-    /** First number of the Family band, the Teen band and the grown-up numbers (the engine's `Band` ranges). */
-    private const val FAMILY_FROM = 34
-    private const val TEEN_FROM = 67
-    private const val ADULT_FROM = 100
+    // The engine's own band ranges, so no copy of 34, 67 or 100 lives here.
+    private val familyFrom = Band.Family.numbers.first
+    private val teenFrom = Band.Teen.numbers.first
+    private val adultFrom = Band.General.numbers.first
 
     /**
      * Whether a channel numbered [channelNumber] may air a [tier] as filler: no Adult below 100, no Teen below 67, no
@@ -52,9 +53,9 @@ internal object FillerPacker {
     ): Boolean =
         when (tier) {
             RatingTier.Kids -> true
-            RatingTier.Family -> channelNumber >= FAMILY_FROM
-            RatingTier.Teen -> channelNumber >= TEEN_FROM
-            RatingTier.Adult -> channelNumber >= ADULT_FROM
+            RatingTier.Family -> channelNumber >= familyFrom
+            RatingTier.Teen -> channelNumber >= teenFrom
+            RatingTier.Adult -> channelNumber >= adultFrom
             RatingTier.Explicit -> false
         }
 
