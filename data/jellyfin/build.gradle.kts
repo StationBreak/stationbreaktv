@@ -53,7 +53,16 @@ tasks.named<Test>("contractTest") {
 // The lineup audit exporter's fixtures (tools/audit-export/fixtures): the answers its stage-one test decodes.
 val auditExportFixtures = rootProject.layout.projectDirectory.dir("tools/audit-export/fixtures")
 
+// The secret opt-in scan reads every module's sources and build files, so a change to any of them must rerun the tests
+// instead of reusing a cached result.
+val scannedSources =
+    fileTree(rootProject.layout.projectDirectory) {
+        include("**/src/**/*.kt", "**/*.gradle.kts", "**/*.gradle", "**/gradle.properties")
+        exclude("**/build/**", "**/.gradle/**", "**/.claude/**")
+    }
+
 tasks.named<Test>("test") {
+    inputs.files(scannedSources).withPropertyName("scannedSources").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("auditExport.fixtures", auditExportFixtures.asFile.absolutePath)
     inputs.files(auditExportFixtures.asFileTree).withPropertyName("auditExportFixtures").withPathSensitivity(PathSensitivity.RELATIVE)
 }

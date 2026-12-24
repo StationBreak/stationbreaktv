@@ -4,6 +4,8 @@ package tv.stationbreak.data.jellyfin
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /**
  * R4: the raw value of a token or Quick Connect secret is read in three places only: the header builder, the session
@@ -21,8 +23,10 @@ class SecretAccessScanTest {
             "data/jellyfin/src/main/kotlin/tv/stationbreak/data/jellyfin/QuickConnectRequests.kt",
         )
 
-    // main, commonMain, jvmMain and so on; not test or androidTest.
-    private val mainSourceSet = Regex("/src/[A-Za-z]*[Mm]ain/")
+    // Every source set except the test ones, so a new flavor or build type is scanned without being listed here.
+    private val testSourceSet = Regex("/src/[A-Za-z]*[Tt]est[A-Za-z]*/")
+
+    private fun isProductionSource(path: String) = "/src/" in path && !testSourceSet.containsMatchIn(path)
 
     // #209: a module-wide opt-in (`-opt-in=...SecretAccess` or `optIn.add(...)` in a build script, or a Kotlin
     // compiler property) would let every file read secrets without naming the opt-in, past the scan above.
@@ -43,7 +47,7 @@ class SecretAccessScanTest {
     }
 
     @Test
-    fun theOptInAppearsOnlyInTheAllowedMainSourceFiles() {
+    fun theOptInAppearsOnlyInTheAllowedProductionSourceFiles() {
         val root =
             generateSequence(File("").absoluteFile) { it.parentFile }
                 .first { File(it, "settings.gradle.kts").exists() }
@@ -53,10 +57,20 @@ class SecretAccessScanTest {
                 // `.claude` holds agent worktrees: whole checkouts of other branches, not this tree's sources.
                 .onEnter { it.name !in setOf("build", ".git", ".gradle", ".claude") }
                 .filter { it.isFile && it.extension == "kt" }
-                .filter { mainSourceSet.containsMatchIn(it.path.replace('\\', '/')) }
+                .filter { isProductionSource(it.path.replace('\\', '/')) }
                 .filter { "SecretAccess" in it.readText() }
                 .map { it.relativeTo(root).path.replace('\\', '/') }
                 .toSortedSet()
         assertEquals(emptySet(), users - allowed, "SecretAccess used outside the allowed files")
+    }
+
+    @Test
+    fun flavorAndBuildTypeSourcesAreScannedAndTestSourcesAreNot() {
+        val scanned =
+            "main commonMain jvmMain amazon github play embyAdapters plexAdapters benchmark nonRelease debug release"
+        scanned.split(" ").forEach { assertTrue(isProductionSource("/app/src/$it/kotlin/A.kt"), it) }
+        val skipped =
+            "test androidTest androidTestDebug testAmazon testPlayRelease commonTest contractTest testFixtures"
+        skipped.split(" ").forEach { assertFalse(isProductionSource("/app/src/$it/kotlin/A.kt"), it) }
     }
 }
