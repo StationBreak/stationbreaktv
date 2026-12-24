@@ -46,7 +46,7 @@ internal fun sameName(
 internal fun List<DraftSource>.toggled(source: DraftSource): List<DraftSource> =
     if (any { it.sameAs(source) }) filterNot { it.sameAs(source) } else this + source
 
-/** The picker over one tab's read: [read] is null while it runs. Every entry but a picked film follows the library. */
+/** The picker over one tab's read: [read] is null while it runs. */
 internal fun pickerViewOf(
     read: Listed<List<PickerEntry>>?,
     ticked: (PickerEntry) -> Boolean,
@@ -64,7 +64,7 @@ internal fun pickerViewOf(
             if (read.value.isEmpty()) {
                 PickerView.Empty
             } else {
-                PickerView.Entries(read.value.map { PickerRow(it.key, it.label, live = true, ticked = ticked(it)) })
+                PickerView.Entries(read.value.map { PickerRow(it.key, it.label, ticked = ticked(it)) })
             }
         }
     }
@@ -94,10 +94,14 @@ internal fun searchViewOf(
             PickerView.Unavailable
         }
 
+        (hits as Listed.Ok).value.isEmpty() -> {
+            PickerView.NoMatches
+        }
+
         else -> {
             PickerView.Entries(
-                (hits as Listed.Ok).value.map {
-                    PickerRow(it.id.value, it.name, live = it.kind == TitleKind.Show, ticked = ticked(it))
+                hits.value.map {
+                    PickerRow(it.id.value, it.name, ticked = ticked(it), title = FoundTitle(it.kind, it.year))
                 },
             )
         }

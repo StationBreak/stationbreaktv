@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.channels.builder
 
+import tv.stationbreak.core.domain.TitleKind
 import tv.stationbreak.core.domain.lineup.builder.ChannelDraft
 import tv.stationbreak.core.domain.lineup.builder.DraftProblem
 import tv.stationbreak.core.domain.lineup.builder.PreviewItem
@@ -91,12 +92,18 @@ internal sealed interface BuilderFocus {
     ) : BuilderFocus
 }
 
-/** One row of a picker; [live] marks a source that follows the library (all but a picked film). */
+/** One row of a picker; [title] is set for a title search's result, to tell two of the same name apart. */
 internal data class PickerRow(
     val key: String,
     val label: String,
-    val live: Boolean,
     val ticked: Boolean,
+    val title: FoundTitle? = null,
+)
+
+/** What a found title is; [year] is null when the library has none. */
+internal data class FoundTitle(
+    val kind: TitleKind,
+    val year: Int?,
 )
 
 /** What a picker shows: Loading, Empty (nothing synced), Unavailable (the read failed) or the entries and ticks. */
@@ -106,6 +113,9 @@ internal sealed interface PickerView {
     data object Empty : PickerView
 
     data object Unavailable : PickerView
+
+    /** A title search that ran and matched nothing. */
+    data object NoMatches : PickerView
 
     data class Entries(
         val rows: List<PickerRow>,
