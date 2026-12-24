@@ -362,6 +362,7 @@ internal class SelectionRepair(
         // The snapshot of the new selection that [s]'s day reads (with the extras out, for a filtered day).
         val read = walked.after
         val snapshot = (if (s.extras) read.filtered else read.plain).getValue(s.cutoffMs)
+        // No window means the day was hidden at the change (nothing on air to keep): its tail starts at the half hour.
         val fromMs = kept?.fromMs ?: maxOf(day.epochStartMs, change.atMs - Math.floorMod(change.atMs, KEPT_STEP_MS))
         val tailFromMs = kept?.pinEndMs ?: fromMs
         val pool =
