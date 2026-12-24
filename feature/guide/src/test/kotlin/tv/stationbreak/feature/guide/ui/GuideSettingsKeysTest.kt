@@ -31,12 +31,14 @@ class GuideSettingsKeysTest {
     private fun on(row: SettingsRow) = SettingsPanel(row)
 
     @Test
-    fun theFourByThreeRowStepsOffAndOn() {
+    fun theFourByThreeRowIsProAndStepsOffAndOn() {
         val row = on(SettingsRow.FourByThree)
-        assertEquals(false, defaults.fourByThree)
-        assertEquals(true, row.press(Key.DirectionRight).fourByThree)
-        assertEquals(false, row.press(Key.DirectionLeft, defaults.copy(fourByThree = true)).fourByThree)
-        assertEquals(true, row.press(Key.DirectionCenter).fourByThree)
+        val pro = defaults.copy(pro = true)
+        assertEquals(false, SettingsRow.FourByThree.isShown(defaults))
+        assertEquals(true, SettingsRow.FourByThree.isShown(pro))
+        assertEquals(true, row.press(Key.DirectionRight, pro).fourByThree)
+        assertEquals(false, row.press(Key.DirectionLeft, pro.copy(fourByThree = true)).fourByThree)
+        assertEquals(true, row.press(Key.DirectionCenter, pro).fourByThree)
     }
 
     @Test
@@ -51,7 +53,7 @@ class GuideSettingsKeysTest {
         // Up from the next row lands on it with Pro, and goes past it without.
         assertEquals(SettingsStep(row), on(SettingsRow.ChannelChange).press(Key.DirectionUp, pro))
         assertEquals(
-            SettingsStep(on(SettingsRow.FourByThree)),
+            SettingsStep(on(SettingsRow.ScreenFit)),
             on(SettingsRow.ChannelChange).press(Key.DirectionUp),
         )
     }
