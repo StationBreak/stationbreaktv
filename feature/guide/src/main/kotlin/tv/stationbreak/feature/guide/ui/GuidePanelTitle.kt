@@ -43,6 +43,7 @@ import kotlin.math.min
 // wide, left-aligned, scaled to fit. In the Light theme it sits on a dark plate (#0E0F11 at 92%, 2 dp corners, 6 dp
 // padding), the box including the plate, since logos are usually light and would be lost on the grey page.
 private val LogoMaxHeight = 46.dp
+private val TitleSize = 24.sp
 private const val LOGO_MAX_WIDTH_FRACTION = 0.7f
 
 // Theme-independent on purpose: a logo is drawn for a dark ground, so its plate is the Dark page in both themes.
@@ -79,10 +80,12 @@ internal fun PanelTitle(
     Box(Modifier.fillMaxWidth().height(LogoMaxHeight), contentAlignment = Alignment.CenterStart) {
         if (logo == null || reveal.value < 1f) {
             val named = if (logo == null) Modifier.testTag(GuideTags.PANEL_TITLE) else Modifier.clearAndSetSemantics {}
+            // The block is a fixed height: past a font scale of about 1.9 the title stops growing, so it is not cut.
+            val size = with(LocalDensity.current) { minOf(TitleSize.toDp(), LogoMaxHeight).toSp() }
             Text(
                 text = title,
                 modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = 1f - reveal.value }.then(named),
-                style = guideText(24.sp, FontWeight.SemiBold).copy(letterSpacing = TITLE_TRACKING.em),
+                style = guideText(size, FontWeight.SemiBold).copy(letterSpacing = TITLE_TRACKING.em),
                 color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
