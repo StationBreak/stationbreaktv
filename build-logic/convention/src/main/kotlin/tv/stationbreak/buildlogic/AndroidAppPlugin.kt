@@ -70,7 +70,7 @@ class AndroidAppPlugin : Plugin<Project> {
                                 attributes {
                                     attribute(
                                         Attribute.of("artifactType", String::class.java),
-                                        "android-consumer-proguard-rules",
+                                        "android-filtered-proguard-rules",
                                     )
                                 }
                             }.files
@@ -91,8 +91,10 @@ class AndroidAppPlugin : Plugin<Project> {
                                     .file("proguard-rules.pro")
                                     .asFile.absolutePath,
                             )
-                            // The same set AGP feeds R8: the consumer proguard rules of the variant's runtime classpath
-                            // (the artifact type R8Task reads), plus the default file the app lists in proguardFiles.
+                            // The set AGP feeds R8, as read in AGP 9.5.1 (ProguardConfigurableTask, #963): the runtime
+                            // classpath's *filtered* consumer rules, plus the default file the app lists in proguardFiles. The
+                            // R8 task's own input (`configurationFiles`) is internal, so the artifact type is repeated here.
+                            // AGP's other inputs (AAPT2's rules, src/*/keepRules) print under other headers, so fail closed.
                             rulesGivenToR8.from(consumerRules, defaultRules)
                             dependsOn("minify${capitalised}WithR8")
                         }
