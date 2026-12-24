@@ -324,6 +324,25 @@ class GuideViewModelTest : GuideRig() {
         }
 
     @Test
+    fun aClockRestartedAfterManagingChannelsTicksAtTheMinuteItsFirstReadWasShortOf() =
+        guideTest { vm ->
+            vm.open(CH7)
+            runCurrent()
+            vm.channelsOpened()
+            after(MIN)
+            // The restart's tick reads 65 min 58.5 s (both reads short) and the clock is at 66 min by the time the loop
+            // starts. The loop must go on from that tick's moment, not from a read of its own: it ticks at 66, not 67.
+            lagNextReadMs = 1_500
+            lagReads = 2
+            vm.channelsClosed()
+            runCurrent()
+            assertTrue(vm.ready().nowMs < min(66))
+            after(2_000)
+            assertTrue("shown ${vm.ready().nowMs - min(66)} ms from 66 min", vm.ready().nowMs >= min(66))
+            assertTrue(vm.ready().nowMs < min(67))
+        }
+
+    @Test
     fun aTickThatWakesLateIsCounted() =
         guideTest { vm ->
             vm.open(CH7)

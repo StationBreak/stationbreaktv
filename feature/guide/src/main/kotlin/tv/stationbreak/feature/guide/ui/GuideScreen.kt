@@ -110,9 +110,9 @@ internal val MaxGridWidth = 60_000.dp
  * dp): the panel takes the band from the safe area's left edge to the hole, as tall as the hole reaches down, and the
  * clock strip and the grid start below it. Live owns where the picture is; the guide only lays out around it. Times
  * become widths at [viewportWidth] per [GUIDE_VIEWPORT_SPAN]: about 6.5 dp a minute (780 dp over 120 minutes) on a 960
- * dp-wide screen. The hole must be in the safe area's top-right corner, where `ScreenLayout.pictureRect` puts it
- * (anything else is refused), and the guide is laid out left to right whatever the layout direction, as that corner
- * and its hole are.
+ * dp-wide screen. The hole is taken to be in the safe area's top-right corner, where `ScreenLayout.pictureRect` puts
+ * it (one elsewhere keeps its size and is moved there), and the guide is laid out left to right whatever the layout
+ * direction, as that corner and its hole are.
  */
 @Immutable
 internal class GuideGeometry(
@@ -129,17 +129,20 @@ internal class GuideGeometry(
      */
     val bleed: Dp = safe.left
 
+    // The panel takes the band left of the hole and the grid starts below it, so the hole is taken as sitting in the
+    // safe area's top-right corner, where live puts it (`ScreenLayout.pictureRect`), with the size it was given. One
+    // that sits elsewhere (say the guide slot gains padding) is moved there and noted, not refused (#442). One too wide
+    // to leave the panel any room gives a panel of no width.
+    private val inCorner: Boolean =
+        abs(hole.top.value - safe.top.value) <= CORNER_SLACK && abs(hole.right.value - safe.right.value) <= CORNER_SLACK
+
     init {
-        // The panel takes the band left of the hole and the grid starts below it: a hole anywhere else would be drawn
-        // over. Live puts it at ScreenLayout.pictureRect, the safe area's top-right corner.
-        val atTop = abs(hole.top.value - safe.top.value) <= CORNER_SLACK
-        val atRight = abs(hole.right.value - safe.right.value) <= CORNER_SLACK
-        require(atTop && atRight) { "The picture hole must be in the safe area's top-right corner: $hole in $safe" }
-        require(hole.left - PanelGap > safe.left) { "The picture hole leaves no room for the panel: $hole in $safe" }
+        // Host tests have no Log, hence runCatching.
+        if (!inCorner) runCatching { Log.w("SBGUIDE", "picture hole not in the safe area's corner; moved there") }
     }
 
-    val panelWidth: Dp = hole.left - safe.left - PanelGap
-    val topHeight: Dp = hole.bottom - safe.top
+    val panelWidth: Dp = (safe.right - (hole.right - hole.left) - safe.left - PanelGap).coerceAtLeast(0.dp)
+    val topHeight: Dp = hole.bottom - hole.top
     val viewportWidth: Dp = safe.right - safe.left - ChannelColumnWidth
     val spanMs: Long = GUIDE_VIEWPORT_SPAN.inWholeMilliseconds
 
