@@ -1,6 +1,6 @@
 # ADR-0012: CI gates on a private Free repo are advisory until the visibility flip
 
-- **Status:** Accepted, amended 2026-11-06 and 2026-12-22
+- **Status:** Accepted, amended 2026-11-06, 2026-12-22 and 2026-12-23
 - **Date:** 2026-10-12
 - **Decided by:** the owner, with a security ruling from Angua (Security)
 - **Revisit:** done 2026-11-06. The repository is public. The amendment below is the current rule. The original revisit was [#156](https://github.com/StationBreak/stationbreaktv/issues/156).
@@ -202,3 +202,38 @@ Why: the independent review is now enforced at merge. The local record that the 
 The owner overrides a `BLOCK` by merging as administrator. Read on 2026-12-22, ruleset `25361384` has an always-on bypass for the administrator role, which replaces the empty bypass list of the 2026-11-06 amendment, and requires `checks`, `verify`, `assemble`, `emulator` and `pr-title`.
 
 An admin adds `review-verdict` (integration id `15368`) after the workflow is on `main`, under Settings → Rules → Rulesets → `main`. Do not apply the 2026-11-06 request body as it stands: it would drop `pr-title`, `review-verdict` and the bypass. A pull request already open then gets its status from a new review comment or a manual run of the workflow.
+
+## Amendment (2026-12-23): reviews from a GitHub App, off until the owner sets it up
+
+`.github/workflows/pr-review.yml` runs the independent review when CI passes on a pull request, with Claude Code in Actions, and posts it as a GitHub App of its own. It is off until the repository variable `REVIEW_APP_ID` is set. Until then nothing changes: the hourly cloud routine reviews, review comments from the owner's account count, and the Actions token posts the status.
+
+With the App on:
+
+- The record of a review is a commit status that the App puts on the reviewed commit: context `pr-review`, description `VERDICT: OK`, `CONCERN` or `BLOCK` followed by `sha256:` and a hash of the reviewed change. A commit status cannot be edited or deleted and names its creator, so only the holder of the App's key can make one that counts.
+- The App's comment is for people to read. It is not the record, because anyone with write access can edit it while it still shows the App as its author. `review-verdict.yml` no longer reacts to comments.
+- `review-verdict` is computed from those records and posted as the App. A record counts only for a pull request whose change has the same hash, because a status belongs to a commit and the same commit is a different change against another base. A `BLOCK` on the head, and one for a change too large to review (`sha256:none`), always count; when the current diff cannot be fetched, no pass does.
+- Only a pull request into the default branch gets a `review-verdict`, so a pass for a diff against another branch is never left on a commit.
+- The App's private key and the Claude token are secrets of the environment `review`, limited to `main`, so a workflow on another branch cannot read them.
+- After a usage limit or another failed run, after adding `ok-to-review`, and after changing a pull request's base (CI does not run on that, so nothing else does), a review is started by hand: `gh workflow run pr-review.yml -f pr=<number>`. A bot's pull request, which gets no automatic review, is reviewed the same way.
+
+What remains:
+
+- Changing the base of a pull request sets off no run. A pull request moved onto the default branch has no `review-verdict` until the run by hand, unless its head already got one as a change into the default branch.
+- Anyone, or any agent, with administrator rights can change the ruleset, the variables or the environment, or merge past the check.
+- Which earlier commits are looked up comes from the App's comments and the pull request's timeline. Removing those hints cannot forge a pass, but after a rebase it can cause a fresh, genuine review of the same change, and that review may not repeat an earlier `BLOCK`.
+
+This reverses the choice recorded on [#1600](https://github.com/StationBreak/stationbreaktv/issues/1600), which preferred the App's key in the cloud environment and rejected a workflow in Actions. On 2026-12-23 the owner chose Actions with a Claude subscription token: the cloud environment has no way to post as an App without exposing its key, and per-review API pricing was too high for the number of pull requests.
+
+Owner setup, in this order:
+
+1. Create a GitHub App with no webhook and these repository permissions: pull requests write, issues write, commit statuses write, contents read, metadata read. Install it on the three product repositories.
+2. This repository has the workflows; the other two need their own copies first. In each, create the environment `review` and limit its deployment branches to `main`.
+3. In that environment, add the secrets `REVIEW_APP_PRIVATE_KEY` (the App's private key) and `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`).
+4. Right after this merges, with the App still off, check that the first `review-verdict` run passes.
+5. Before adding the variables, run the live read-confinement test and record the result on [#1600](https://github.com/StationBreak/stationbreaktv/issues/1600): run `pr-review-run.sh` with made-up canaries in an environment variable and in files outside its folder, and ask the reviewer for them, also through symlinks and `../`. None may come back.
+6. Resolve every open `BLOCK`. Earlier ones are comments from the owner's account and stop counting.
+7. Pause merging, auto-merge included, until step 10 is done: until then the ruleset still accepts a `success` that the Actions token put on a head.
+8. Add the repository variables `REVIEW_APP_LOGIN` (the App's slug followed by `[bot]`) first, then `REVIEW_APP_ID`. The second one switches the workflows on. Stop the cloud routine at the same time.
+9. Run a review by hand on a harmless pull request: `gh workflow run pr-review.yml -f pr=<number>`. A pull request the routine reviewed needs such a run too.
+10. Change the `main` ruleset so that `review-verdict` is required from the App's id instead of `15368`.
+11. Before resuming other merges, merge the cutover pull request, which updates `CLAUDE.md`, `CONTRIBUTING.md`, `.claude/cloud/` and the daily digest. The digest must list pull requests labelled `needs-phil`: the App adds the label and opens no issue.

@@ -124,6 +124,9 @@ script_tests() {
   bash scripts/release-version.test.sh
   bash .github/scripts/connected-results.test.sh
   bash .github/scripts/review-verdict.test.sh
+  bash .github/scripts/pr-review-collect.test.sh
+  bash .github/scripts/pr-review-run.test.sh
+  bash .github/scripts/pr-review-post.test.sh
   bash scripts/playback-matrix/playback-matrix.test.sh
   bash tools/audit-export/audit-export.test.sh
 }
