@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.GuideColors
 import tv.stationbreak.core.ui.LocalMotionReduced
-import tv.stationbreak.core.ui.PROSE_LINE_HEIGHT
 import tv.stationbreak.core.ui.guideText
 import kotlin.math.min
 
@@ -45,6 +44,9 @@ import kotlin.math.min
 // padding), the box including the plate, since logos are usually light and would be lost on the grey page.
 private val LogoMaxHeight = 46.dp
 private val TitleSize = 24.sp
+
+// The title font (Manrope) draws a line 1.37 times as tall as its size; a little over, for rounding to pixels.
+private const val TITLE_LINE = 1.4f
 private const val LOGO_MAX_WIDTH_FRACTION = 0.7f
 
 // Theme-independent on purpose: a logo is drawn for a dark ground, so its plate is the Dark page in both themes.
@@ -81,9 +83,8 @@ internal fun PanelTitle(
     Box(Modifier.fillMaxWidth().height(LogoMaxHeight), contentAlignment = Alignment.CenterStart) {
         if (logo == null || reveal.value < 1f) {
             val named = if (logo == null) Modifier.testTag(GuideTags.PANEL_TITLE) else Modifier.clearAndSetSemantics {}
-            // The block is a fixed height and the font's line is taller than its size (about 1.17 times): past a font
-            // scale of 1.6 the title stops growing, so it is not cut.
-            val size = with(LocalDensity.current) { minOf(TitleSize.toDp(), LogoMaxHeight / PROSE_LINE_HEIGHT).toSp() }
+            // The block is a fixed height: past a font scale of about 1.35 the title stops growing, so it is not cut.
+            val size = with(LocalDensity.current) { minOf(TitleSize.toDp(), LogoMaxHeight / TITLE_LINE).toSp() }
             Text(
                 text = title,
                 modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = 1f - reveal.value }.then(named),
