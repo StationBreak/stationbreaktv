@@ -211,6 +211,7 @@ With the App on:
 
 - The record of a review is a commit status that the App puts on the reviewed commit: context `pr-review`, description `VERDICT: OK`, `CONCERN` or `BLOCK` followed by `sha256:` and a hash of the reviewed change. A commit status cannot be edited or deleted and names its creator, so only the holder of the App's key can make one that counts.
 - The App's comment is for people to read. It is not the record, because anyone with write access can edit it while it still shows the App as its author. `review-verdict.yml` no longer reacts to comments.
+- Each new comment emails the owner, so there are few: the App keeps one per pull request and edits it on each new review, an `OK` on a pull request without it writes none, and a `BLOCK` is always a new comment. The `pr-review` status links to the run, whose job summary and log hold the full review.
 - `review-verdict` is computed from those records and posted as the App. A record counts only for a pull request whose change has the same hash, because a status belongs to a commit and the same commit is a different change against another base. A `BLOCK` on the head, and one for a change too large to review (`sha256:none`), always count; when the current diff cannot be fetched, no pass does.
 - Only a pull request into the default branch gets a `review-verdict`, so a pass for a diff against another branch is never left on a commit.
 - The App's private key and the Claude token are secrets of the environment `review`, limited to `main`, so a workflow on another branch cannot read them.
