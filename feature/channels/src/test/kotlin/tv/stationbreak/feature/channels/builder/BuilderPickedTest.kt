@@ -2,8 +2,10 @@
 package tv.stationbreak.feature.channels.builder
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import tv.stationbreak.core.domain.TitleKind
+import tv.stationbreak.core.domain.lineup.builder.ChannelPreview
 import tv.stationbreak.core.domain.lineup.builder.DraftSource
 
 /** What is already picked shows on the Pick tab without a search, and the suggested name follows what airs (#560). */
@@ -35,5 +37,13 @@ class BuilderPickedTest {
         assertEquals("A Film", draft.suggested(film).name)
         assertEquals("A Show", draft.suggested(null).name)
         assertEquals("A Show", draft.suggested(DraftSource.Pick("gone", "Gone")).name)
+    }
+
+    @Test
+    fun aPreviewThatIsNotReadyForgetsTheAiringSource() {
+        val model = BuilderModel(namedBy = film)
+
+        assertNull(model.previewed(ChannelPreview.NothingFits(skipped = emptyList())).namedBy)
+        assertNull(model.previewed(ChannelPreview.Unavailable).namedBy)
     }
 }

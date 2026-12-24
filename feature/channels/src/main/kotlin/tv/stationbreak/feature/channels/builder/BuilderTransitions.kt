@@ -40,11 +40,11 @@ internal fun BuilderModel.previewed(answer: ChannelPreview): BuilderModel =
         }
 
         is ChannelPreview.NothingFits -> {
-            copy(preview = PreviewView.NothingFits(answer.skipped), barCount = 0)
+            copy(preview = PreviewView.NothingFits(answer.skipped), barCount = 0, namedBy = null)
         }
 
         ChannelPreview.Unavailable -> {
-            copy(preview = PreviewView.Unavailable, barCount = null)
+            copy(preview = PreviewView.Unavailable, barCount = null, namedBy = null)
         }
     }
 
