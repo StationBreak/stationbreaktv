@@ -12,6 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.stationbreak.core.domain.lineup.ChannelChange
 import tv.stationbreak.core.domain.lineup.ChannelStatus.Shelf
+import tv.stationbreak.core.domain.lineup.LineupAccess
 
 /** The panel's choice and the number picker live in the state, so a key acts on what the state shows (spec 21). */
 class ChannelsPanelActionsTest {
@@ -30,6 +31,25 @@ class ChannelsPanelActionsTest {
             assertEquals(3, rig.ui.choice)
             repeat(5) { rig.vm.panelMove(PanelMove.Up) }
             assertEquals(0, rig.ui.choice)
+        }
+
+    // #536: the highlight is never left past the end when the panel's list shrinks under it.
+    @Test
+    fun theChoiceIsClampedWhenThePanelsListShrinksUnderIt() =
+        channelsTest(trio) { rig ->
+            rig.open(this, current = A)
+            rig.vm.select()
+            repeat(5) { rig.vm.panelMove(PanelMove.Down) }
+            assertEquals(4, rig.ui.choice)
+
+            // The account turns read-only: the changes drop out of the panel, and Watch and About are left.
+            rig.editor.setAccess(LineupAccess.ReadOnly)
+            runCurrent()
+
+            assertTrue(rig.ui.panel is ChannelsPanel.Actions)
+            val last = choicesOf(rig.ui).lastIndex
+            assertTrue("fewer choices than before", last < 4)
+            assertEquals(last, rig.ui.choice)
         }
 
     @Test
