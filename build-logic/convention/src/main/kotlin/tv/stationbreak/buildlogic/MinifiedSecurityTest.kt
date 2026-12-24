@@ -120,13 +120,19 @@ private fun Project.registerOverlapCheck(variant: com.android.build.api.variant.
             appClasses.from(target)
             report.set(layout.buildDirectory.file("reports/security-test/apk-overlap.txt"))
         }
-    // Every task that builds, installs or runs the test APK, so a one-step connected run cannot skip the check.
-    val variantName = MINIFIED_VARIANT.replaceFirstChar { c -> c.uppercase() }
-    val consumers = listOf("assemble", "connected", "install", "device").map { "$it$variantName" }
-    val aggregates = setOf("connectedAndroidTest", "deviceAndroidTest", "assembleAndroidTest", "connectedCheck")
+    // So a one-step connected run cannot skip the check. An `am instrument` by hand needs an APK Gradle assembled.
     tasks
-        .matching { task -> task.name != check.name && (consumers.any { task.name.startsWith(it) } || task.name in aggregates) }
+        .matching { task -> task.name != check.name && usesSecurityTestApk(task.name) }
         .configureEach { dependsOn(check) }
+}
+
+/** Whether a task builds, installs or runs the security test APK, a Gradle Managed Device's included. */
+fun usesSecurityTestApk(task: String): Boolean {
+    val variant = MINIFIED_VARIANT.replaceFirstChar { c -> c.uppercase() }
+    return listOf("assemble", "connected", "install", "device").any { task.startsWith("$it$variant") } ||
+        // `<device>GithubBenchmarkAndroidTest` and `<group>GroupGithubBenchmarkAndroidTest`.
+        task.endsWith("${variant}AndroidTest") ||
+        task in setOf("connectedAndroidTest", "deviceAndroidTest", "assembleAndroidTest", "connectedCheck", "allDevicesCheck")
 }
 
 /**

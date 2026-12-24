@@ -31,4 +31,22 @@ class MinifiedSecurityTestTest {
     fun aMissingVersionNameFailsTheBuild() {
         assertFailsWith<IllegalStateException> { securityRunVersionName(null) }
     }
+
+    @Test
+    fun everyTaskThatUsesTheTestApkRunsTheOverlapCheck() {
+        val uses =
+            listOf(
+                "assembleGithubBenchmark",
+                "connectedGithubBenchmarkAndroidTest",
+                "installGithubBenchmark",
+                "deviceGithubBenchmarkAndroidTest",
+                "tvApi25GithubBenchmarkAndroidTest",
+                "tvGroupGithubBenchmarkAndroidTest",
+                "connectedCheck",
+                "allDevicesCheck",
+            )
+        assertEquals(uses, uses.filter(::usesSecurityTestApk))
+        val others = listOf("compileGithubBenchmarkKotlin", "securityTestClassesJar", "tvApi25PlayBenchmarkAndroidTest")
+        assertEquals(emptyList(), others.filter(::usesSecurityTestApk))
+    }
 }
