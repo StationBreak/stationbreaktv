@@ -95,7 +95,7 @@ object GuideTags {
     /** The help well above the Settings sheet's hint row: the focused row's explainer, or its locked note (#1105). */
     const val SETTINGS_HELP = "guide:settings:help"
 
-    /** The Settings sheet's choice rows: Appearance, Screen fit, When changing channel and Even out volume (#498). */
+    /** The Settings sheet's choice rows: Appearance, Screen fit, 4:3 picture frame, channel change, volume (#498). */
     const val SETTINGS_APPEARANCE = "guide:settings:appearance"
     const val SETTINGS_SCREEN_FIT = "guide:settings:screenFit"
     const val SETTINGS_FOUR_BY_THREE = "guide:settings:fourByThree"

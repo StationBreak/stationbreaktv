@@ -14,7 +14,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-class FourByThreeStoreTest {
+class BooleanPreferenceStoreTest {
     @get:Rule val folder = TemporaryFolder()
     private val files by lazy { PreferenceFiles(folder.root) }
     private val key = booleanPreferencesKey("enabled")
@@ -22,7 +22,11 @@ class FourByThreeStoreTest {
 
     @After fun close() = files.close()
 
-    private fun store(data: DataStore<Preferences>) = DataStoreFourByThreeStore(data, files.writes) { lines += it }
+    private fun store(data: DataStore<Preferences>) =
+        BooleanPreferenceStore(data, files.writes, default = false, label = "four by three") {
+            lines +=
+                it
+        }
 
     @Test
     fun aMissingValueIsOff() {
