@@ -112,23 +112,25 @@ of [#752](https://github.com/StationBreak/stationbreaktv/issues/752) and run alo
 
 ## E4 — Public release (Phase 4)
 
-**Goal:** StationBreak is installable by normal users from the Fire App Store (V1), and later from Google Play
-and GitHub, with a docs site. The Pro unlock follows as the first update after the listing.
+**Goal:** StationBreak is installable by normal users from the Fire App Store (V1, with the $20 lifetime Pro unlock
+included), and later from Google Play and GitHub, with a docs site.
 
 **Features:** F4.1 Release pipeline & signing · F4.2 Amazon Appstore listing · F4.3 Google Play listing ·
 F4.4 GitHub Releases · F4.5 Pro unlock · F4.6 Docs site (StationBreak.tv)
 
-**Scope (owner decisions 2026-11-04 and 2026-11-06):** V1 is a **free Fire App Store listing**. Release work is
-tracked in [#752](https://github.com/StationBreak/stationbreaktv/issues/752) and the `release:fire-v1` label.
-Google Play (F4.3) and GitHub Releases (F4.4) follow the listing, and Pro (F4.5) is the first update after it.
-None of them is V1.
+**Scope (owner decisions 2026-11-04 and 2026-11-06, Pro 2026-12-14):** V1 is a **Fire App Store listing, free to
+install, with Pro (F4.5, $20 lifetime) in the submitted build**. Release work is tracked in
+[#752](https://github.com/StationBreak/stationbreaktv/issues/752) and the `release:fire-v1` label. Google Play (F4.3)
+and GitHub Releases (F4.4) follow the listing. Neither is V1.
 
 **Gate (proposed, not in the spec):**
-- [ ] V1: live on the Amazon (Fire) App Store as a free app, with the release pipeline (F4.1) producing the signed build.
+- [ ] V1: live on the Amazon (Fire) App Store, free to install with Pro for sale, with the release pipeline (F4.1)
+      producing the signed build.
 - [ ] Fresh install from the Fire App Store works on a device that has never had a dev build.
 - [ ] The docs site covers install, server setup (URL, reverse proxy, self-signed), and channel building.
-- [ ] First updates after the listing (not V1): live on Google Play; a signed APK published on GitHub Releases
-      by CI from a tag; Pro purchase and restore work on both stores.
+- [ ] Pro purchase and restore work on the Amazon build (V1).
+- [ ] First updates after the listing (not V1): live on Google Play, with Pro purchase and restore there; a signed APK
+      published on GitHub Releases by CI from a tag.
 
 ---
 

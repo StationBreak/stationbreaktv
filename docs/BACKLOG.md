@@ -453,7 +453,7 @@ Phase A (the kid hold) is [ADR-0019](adr/0019-kid-hold.md). These items are the 
 
 # E4 — Public release
 
-**Scope (owner decisions 2026-11-04 and 2026-11-06):** V1 is a free Fire App Store listing, tracked in [#752](https://github.com/StationBreak/stationbreaktv/issues/752) and the `release:fire-v1` label: F4.1 (#32), F4.2 (#33), the reviewers' demo server ([#907](https://github.com/StationBreak/stationbreaktv/issues/907)) and the branded site F4.6a ([#935](https://github.com/StationBreak/stationbreaktv/issues/935)). The docs site F4.6 (#37) moved after the listing (2026-11-18). F4.3 Google Play (#34), F4.4 GitHub Releases (#35) and F4.5 Pro (#36) follow the listing as the first updates; Pro is not V1. The GPL app-store exception ([#745](https://github.com/StationBreak/stationbreaktv/issues/745)) was a V1 item until 2026-11-23, when the owner moved its gate to the first outside contribution (he is the sole copyright holder, so the listing does not need it).
+**Scope (owner decisions 2026-11-04 and 2026-11-06, Pro 2026-12-14):** V1 is a Fire App Store listing, free to install, with Pro (F4.5) in the submitted build, tracked in [#752](https://github.com/StationBreak/stationbreaktv/issues/752) and the `release:fire-v1` label: F4.1 (#32), F4.2 (#33), the reviewers' demo server ([#907](https://github.com/StationBreak/stationbreaktv/issues/907)) and the branded site F4.6a ([#935](https://github.com/StationBreak/stationbreaktv/issues/935)). The docs site F4.6 (#37) moved after the listing (2026-11-18). F4.3 Google Play (#34) and F4.4 GitHub Releases (#35) follow the listing as the first updates; F4.5 Pro (#36) is in V1 at $20 lifetime. The GPL app-store exception ([#745](https://github.com/StationBreak/stationbreaktv/issues/745)) was a V1 item until 2026-11-23, when the owner moved its gate to the first outside contribution (he is the sole copyright holder, so the listing does not need it).
 
 ## F4.1 Release pipeline & signing (M)
 **S4.1.1** As the owner, I want tagged releases built and signed by CI so that releases are reproducible.
@@ -476,7 +476,7 @@ Phase A (the kid hold) is [ADR-0019](adr/0019-kid-hold.md). These items are the 
 - 🧪 The `github` flavor APK + SHA-256 checksums are attached to the release. 👁 Downloader-app instructions (Fire TV "Downloader" short code) are in the docs.
 
 ## F4.5 Pro unlock (M)
-**S4.5.1** As a supporter, I want a one-time Pro purchase so that I can support the project. ([#99](https://github.com/StationBreak/stationbreaktv/issues/99); not V1, it follows the free listing.)
+**S4.5.1** As a supporter, I want a one-time Pro purchase so that I can support the project. ([#99](https://github.com/StationBreak/stationbreaktv/issues/99); in the submitted V1 build, owner 2026-12-14.)
 - 🧪 The `ProEntitlement` port has an **Amazon IAP** implementation. Purchase, restore, and refund revocation are covered by fakes. Play Billing is deferred to the Google TV release (Roadmap call 2026-11-20).
 - 👁 Pro is the [#793](https://github.com/StationBreak/stationbreaktv/issues/793) feature set (Q-BIZ-2 in `ASSUMPTIONS.md`), at $20 one-time lifetime (Q-BIZ-3). Paid Pro is Amazon-only.
 - 👁 The `github` flavor ships with Pro fully unlocked, plus a "Support StationBreak" link and no nag (Q-BIZ-1, [#119](https://github.com/StationBreak/stationbreaktv/issues/119)). The link is not built yet.

@@ -65,10 +65,10 @@ TVs people already own. Against the alternatives:
 - Performance is a design constraint: flips must feel fast on the Firestick and comfortable on the Insignia; the guide
   must stay smooth with 10k+ item libraries and a 6-hour × 50+ channel grid on low-end GPUs.
 - Non-goals for v1: being a general Jellyfin client (browsing, search, music), real broadcast/IPTV, DVR, reminders.
-- Business model: free GPL app with a one-time Pro unlock in the stores. What Pro contains is undecided (Q-BIZ-2);
-  free must fully replace NostalgiaTV. Pro is not part of the first store listing.
+- Business model: free GPL app with a one-time Pro unlock in the stores. What Pro contains is the #793 feature set (Q-BIZ-2);
+  free must fully replace NostalgiaTV. Pro ($20 lifetime) is in the submitted v1 Amazon build.
 - No telemetry by default; any crash reporting is opt-in.
-- Undecided: logo and visual branding (Q-BRAND-1), Pro contents and pricing, crash-reporting tool.
+- Undecided: logo and visual branding (Q-BRAND-1), crash-reporting tool.
 
 ## Brand Commitments
 
