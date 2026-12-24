@@ -21,7 +21,13 @@ class VolumeLevellingStoreTest {
     @After fun close() = files.close()
 
     private fun store(data: androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences>) =
-        DataStoreVolumeLevellingStore(data, files.writes) { lines += it }
+        BooleanPreferenceStore(data, files.writes, default = true, label = "levelling", logRead = true) { lines += it }
+
+    @Test
+    fun theFileNamesAreUnchanged() {
+        assertEquals("volume-levelling", VOLUME_LEVELLING_FILE)
+        assertEquals("crash-report-consent", CRASH_REPORT_CONSENT_FILE)
+    }
 
     @Test
     fun aMissingValueIsOn() {
