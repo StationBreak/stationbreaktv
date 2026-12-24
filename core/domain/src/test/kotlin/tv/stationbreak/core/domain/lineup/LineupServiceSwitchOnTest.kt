@@ -70,8 +70,11 @@ class LineupServiceSwitchOnTest {
                     .first { it.id == frights }
                     .viewerChoice,
             )
-            assertContentEquals(v3, store.inner.keptCopy(ACCOUNT, "v3-to5"))
-            assertNull(store.inner.keptCopy(ACCOUNT, "v3"), "no copy is made under the tag of the upgrade to 4")
+            assertContentEquals(v3, store.inner.keptCopy(ACCOUNT, CopyTag.upgrade(3, 5)))
+            assertNull(
+                store.inner.keptCopy(ACCOUNT, CopyTag.version(3)),
+                "no copy is made under the tag of the upgrade to 4",
+            )
         }
 
     @Test
@@ -84,20 +87,20 @@ class LineupServiceSwitchOnTest {
             assertIs<Saved.Ok<*>>(switchOnFrights())
 
             assertEquals(5, peek().fileVersion)
-            assertContentEquals(v4, store.inner.keptCopy(ACCOUNT, "v4-to5"))
+            assertContentEquals(v4, store.inner.keptCopy(ACCOUNT, CopyTag.upgrade(4, 5)))
         }
 
     @Test
     fun aFreshV3To5CopyIsWrittenEvenWhenAnOldV3BackupExists() =
         runBlocking<Unit> {
             store.inner.save(ACCOUNT, "an older file".encodeToByteArray())
-            assertTrue(store.inner.keepCopy(ACCOUNT, "v3"))
+            assertTrue(store.inner.keepCopy(ACCOUNT, CopyTag.version(3)))
             val v3 = seed(LineupCodec.encode(withShelved()))
 
             assertIs<Saved.Ok<*>>(switchOnFrights())
 
-            assertContentEquals("an older file".encodeToByteArray(), store.inner.keptCopy(ACCOUNT, "v3"))
-            assertContentEquals(v3, store.inner.keptCopy(ACCOUNT, "v3-to5"))
+            assertContentEquals("an older file".encodeToByteArray(), store.inner.keptCopy(ACCOUNT, CopyTag.version(3)))
+            assertContentEquals(v3, store.inner.keptCopy(ACCOUNT, CopyTag.upgrade(3, 5)))
         }
 
     // The copy is made before the write; a failed save leaves it, and the next one writes version 5 under the same tag
@@ -113,7 +116,7 @@ class LineupServiceSwitchOnTest {
             assertIs<Saved.Ok<*>>(switchOnFrights())
 
             assertEquals(5, peek().fileVersion)
-            assertContentEquals(v3, store.inner.keptCopy(ACCOUNT, "v3-to5"))
+            assertContentEquals(v3, store.inner.keptCopy(ACCOUNT, CopyTag.upgrade(3, 5)))
         }
 
     // A version-4 file whose record does not read is saved as version 3 by the drop (a downgrade: no tag); the 3 to 5
@@ -129,10 +132,10 @@ class LineupServiceSwitchOnTest {
 
             assertIs<Saved.Ok<*>>(switchOnFrights())
 
-            val keptAsV3 = checkNotNull(store.inner.keptCopy(ACCOUNT, "v3-to5"))
+            val keptAsV3 = checkNotNull(store.inner.keptCopy(ACCOUNT, CopyTag.upgrade(3, 5)))
             assertEquals(3, (LineupCodec.decode(keptAsV3) as LineupCodec.Decoded.Loaded).fileVersion)
-            assertNull(store.inner.keptCopy(ACCOUNT, "v4-to5"), "the file on disk was version 3 by then")
-            assertContentEquals(broken.encodeToByteArray(), store.inner.keptCopy(ACCOUNT, "repairs-unreadable"))
+            assertNull(store.inner.keptCopy(ACCOUNT, CopyTag.upgrade(4, 5)), "the file on disk was version 3 by then")
+            assertContentEquals(broken.encodeToByteArray(), store.inner.keptCopy(ACCOUNT, CopyTag.UNREADABLE))
         }
 
     // A reset rebuilds the starters fresh and drops the marks: a version 5 file is saved as 3, with no copy of the
@@ -173,7 +176,7 @@ class LineupServiceSwitchOnTest {
                     .first { it.id == rockets }
                     .shelfReason,
             )
-            assertContentEquals(v5, store.inner.keptCopy(ACCOUNT, "v5-to6"))
+            assertContentEquals(v5, store.inner.keptCopy(ACCOUNT, CopyTag.upgrade(5, 6)))
         }
 
     // Every pair of versions a first save can skip over has a tag the stores take: v1, v2 and v3 as files already on
@@ -192,18 +195,18 @@ class LineupServiceSwitchOnTest {
                 }
             }
             assertEquals(36, pairs)
-            assertEquals("v1", upgradeCopyTag(1, 3))
-            assertEquals("v2", upgradeCopyTag(2, 3))
-            assertEquals("v3", upgradeCopyTag(3, 4))
-            assertEquals("v3-to5", upgradeCopyTag(3, 5))
-            assertEquals("v4-to5", upgradeCopyTag(4, 5))
-            assertEquals("v1-to4", upgradeCopyTag(1, 4))
-            assertEquals("v2-to5", upgradeCopyTag(2, 5))
-            assertEquals("v5-to6", upgradeCopyTag(5, 6))
-            assertEquals("v3-to6", upgradeCopyTag(3, 6))
-            assertEquals("v3-to7", upgradeCopyTag(3, 7))
-            assertEquals("v7-to8", upgradeCopyTag(7, 8))
-            assertEquals("v4-to9", upgradeCopyTag(4, 9))
+            assertEquals("v1", upgradeCopyTag(1, 3).value)
+            assertEquals("v2", upgradeCopyTag(2, 3).value)
+            assertEquals("v3", upgradeCopyTag(3, 4).value)
+            assertEquals("v3-to5", upgradeCopyTag(3, 5).value)
+            assertEquals("v4-to5", upgradeCopyTag(4, 5).value)
+            assertEquals("v1-to4", upgradeCopyTag(1, 4).value)
+            assertEquals("v2-to5", upgradeCopyTag(2, 5).value)
+            assertEquals("v5-to6", upgradeCopyTag(5, 6).value)
+            assertEquals("v3-to6", upgradeCopyTag(3, 6).value)
+            assertEquals("v3-to7", upgradeCopyTag(3, 7).value)
+            assertEquals("v7-to8", upgradeCopyTag(7, 8).value)
+            assertEquals("v4-to9", upgradeCopyTag(4, 9).value)
         }
 
     // `forget` removes the `-to` copies with the rest (the store's tags are one family).
@@ -212,16 +215,12 @@ class LineupServiceSwitchOnTest {
         runBlocking<Unit> {
             val files = InMemoryLineupStore()
             files.save(ACCOUNT, "bytes".encodeToByteArray())
-            assertTrue(files.keepCopy(ACCOUNT, "v3-to5"))
-            assertTrue(files.keepCopy(ACCOUNT, "v1"))
+            assertTrue(files.keepCopy(ACCOUNT, CopyTag.upgrade(3, 5)))
+            assertTrue(files.keepCopy(ACCOUNT, CopyTag.version(1)))
 
             assertTrue(files.forget(ACCOUNT))
 
-            assertNull(files.keptCopy(ACCOUNT, "v3-to5"))
-            assertNull(files.keptCopy(ACCOUNT, "v1"))
-            for (bad in listOf("v3-to", "v-to5", "v3-5", "v3-to5x", "to5", "v3-to5-to6")) {
-                files.save(ACCOUNT, "bytes".encodeToByteArray())
-                assertTrue(!files.keepCopy(ACCOUNT, bad), bad)
-            }
+            assertNull(files.keptCopy(ACCOUNT, CopyTag.upgrade(3, 5)))
+            assertNull(files.keptCopy(ACCOUNT, CopyTag.version(1)))
         }
 }

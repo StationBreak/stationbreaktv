@@ -390,7 +390,7 @@ class ExtrasWiringTest {
 
         override suspend fun keepCopy(
             account: tv.stationbreak.core.domain.LibraryAccount,
-            tag: String,
+            tag: CopyTag,
         ): Boolean {
             calls += "keepCopy:$tag"
             return !failCopy && inner.keepCopy(account, tag)
@@ -416,7 +416,7 @@ class ExtrasWiringTest {
             tv.refresh(ACCOUNT, LIBRARIES)
 
             assertEquals(listOf("keepCopy:v1", "save", "save"), files.upgradeCalls())
-            assertContentEquals(old, files.inner.keptCopy(ACCOUNT, "v1"))
+            assertContentEquals(old, files.inner.keptCopy(ACCOUNT, CopyTag.version(1)))
         }
 
     @Test
@@ -436,8 +436,8 @@ class ExtrasWiringTest {
             tv.refresh(ACCOUNT, LIBRARIES)
 
             assertEquals(listOf("keepCopy:v2", "save", "save"), files.upgradeCalls())
-            assertContentEquals(old, files.inner.keptCopy(ACCOUNT, "v2"))
-            assertEquals(null, files.inner.keptCopy(ACCOUNT, "v1"))
+            assertContentEquals(old, files.inner.keptCopy(ACCOUNT, CopyTag.version(2)))
+            assertEquals(null, files.inner.keptCopy(ACCOUNT, CopyTag.version(1)))
         }
 
     @Test
@@ -479,7 +479,7 @@ class ExtrasWiringTest {
             tv.refresh(ACCOUNT, LIBRARIES)
 
             assertEquals(1, files.calls.count { it.endsWith("-rules7") }, "tried once, before the save that wrote 6")
-            assertEquals(null, files.inner.keptCopy(ACCOUNT, "v1-rules7"))
+            assertEquals(null, files.inner.keptCopy(ACCOUNT, CopyTag.rules7(1)))
         }
 
     @Test
@@ -489,11 +489,11 @@ class ExtrasWiringTest {
             files.inner.save(ACCOUNT, versionOneBytes())
             val tv = LineupService(files, library, clock, { 0 }, {}, TestCatalog)
             tv.refresh(ACCOUNT, LIBRARIES)
-            assertNotNull(files.inner.keptCopy(ACCOUNT, "v1"))
+            assertNotNull(files.inner.keptCopy(ACCOUNT, CopyTag.version(1)))
 
             tv.forget(ACCOUNT)
 
-            assertNull(files.inner.keptCopy(ACCOUNT, "v1"))
+            assertNull(files.inner.keptCopy(ACCOUNT, CopyTag.version(1)))
         }
 
     private companion object {

@@ -827,7 +827,7 @@ internal class RecordingStore(
 
     override suspend fun keepCopy(
         account: LibraryAccount,
-        tag: String,
+        tag: CopyTag,
     ): Boolean {
         record("keepCopy", account)
         return inner.keepCopy(account, tag)
@@ -869,7 +869,7 @@ internal class PeekableStore : LineupStore {
 
     fun keptCopy(
         account: LibraryAccount,
-        tag: String,
+        tag: CopyTag,
     ): ByteArray? = delegate.keptCopy(account, tag)
 
     fun peek(account: LibraryAccount): ByteArray? {
@@ -891,7 +891,7 @@ internal class PeekableStore : LineupStore {
 
     override suspend fun keepCopy(
         account: LibraryAccount,
-        tag: String,
+        tag: CopyTag,
     ): Boolean = !failCopies && delegate.keepCopy(account, tag)
 
     override suspend fun forget(account: LibraryAccount): Boolean = delegate.forget(account)

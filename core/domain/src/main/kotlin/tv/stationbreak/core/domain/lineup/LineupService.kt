@@ -1802,7 +1802,7 @@ class LineupService internal constructor(
         if (!decoded.repairsUnreadable || entry.unreadableRecordSeen) return
         entry.unreadableRecordSeen = true
         report(LineupEvent.RepairsUnreadable)
-        if (store.keepCopy(owner.key, UNREADABLE_RECORD_COPY)) {
+        if (store.keepCopy(owner.key, CopyTag.UNREADABLE)) {
             saveVerified(owner, decoded.lineup, decoded.meta, TodayRepairs.NONE)
         } else {
             report(LineupEvent.BackupFailed)
@@ -1968,7 +1968,7 @@ class LineupService internal constructor(
     ) {
         val disk = entry.disk
         if (entry.rules7OnDisk != false || disk !is Disk.Version || RulesFormats.of(lineup, 0).v7 == 0) return
-        val kept = store.keepCopy(owner.key, "v${disk.value}$RULES7_COPY")
+        val kept = store.keepCopy(owner.key, CopyTag.rules7(disk.value))
         if (kept) entry.rules7OnDisk = true else report(LineupEvent.BackupFailed)
     }
 
@@ -2018,10 +2018,10 @@ internal const val GIVE_UP_AFTER = 2
 internal fun upgradeCopyTag(
     from: Int,
     to: Int,
-): String {
+): CopyTag {
     val toBase = to == LineupCodec.BASE_VERSION && from < to
     val toRepairs = from == LineupCodec.BASE_VERSION && to == LineupCodec.REPAIRS_VERSION
-    return if (toBase || toRepairs) "v$from" else "v$from-to$to"
+    return if (toBase || toRepairs) CopyTag.version(from) else CopyTag.upgrade(from, to)
 }
 
 /**
@@ -2203,12 +2203,6 @@ private fun ownerOf(account: LibraryAccount): Owner? {
 private val NO_SERVER: CanonicalId = CanonicalId.parse("0".repeat(32))
 
 private const val MS_PER_DAY = 86_400_000L
-
-/** The tag of the copy kept of a lineup file whose repair record did not read, before it is written without it. */
-internal const val UNREADABLE_RECORD_COPY = "repairs-unreadable"
-
-/** The ending of the tag of the copy kept before the first save that holds rules at format 7 (ADR-0035). */
-private const val RULES7_COPY = "-rules7"
 
 private const val STAND_IN_KEY = "boundary"
 

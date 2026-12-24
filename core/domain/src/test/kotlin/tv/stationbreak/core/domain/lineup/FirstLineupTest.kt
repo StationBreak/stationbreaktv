@@ -260,7 +260,7 @@ class FirstLineupTest {
             service.refresh(ACCOUNT, LIBRARIES)
 
             assertEquals(LineupCodec.GAVE_UP_VERSION, storedVersion())
-            assertContentEquals(v3, store.keptCopy(ACCOUNT, "v3-to7"))
+            assertContentEquals(v3, store.keptCopy(ACCOUNT, CopyTag.upgrade(3, 7)))
         }
 
     @Test

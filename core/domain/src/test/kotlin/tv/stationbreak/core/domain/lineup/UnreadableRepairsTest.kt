@@ -48,7 +48,7 @@ class UnreadableRepairsTest {
             assertEquals(TodayRepairs.NONE, held.repairs, "with no record")
             assertEquals(listOf(LineupEvent.RepairsUnreadable), events)
             assertNull(store.inner.setAsideCopy(ACCOUNT), "the file is not set aside")
-            assertEquals(broken, store.inner.keptCopy(ACCOUNT, "repairs-unreadable")?.decodeToString(), "kept first")
+            assertEquals(broken, store.inner.keptCopy(ACCOUNT, CopyTag.UNREADABLE)?.decodeToString(), "kept first")
             assertFalse(stored().repairsUnreadable, "the file is written once without the record")
             assertEquals(TodayRepairs.NONE, stored().repairs)
             assertEquals(3, stored().fileVersion)
@@ -88,13 +88,13 @@ class UnreadableRepairsTest {
             assertTrue(held.writable, "the entry stays writable")
             assertEquals(listOf(LineupEvent.RepairsUnreadable, LineupEvent.BackupFailed), events)
             assertEquals(broken, store.inner.peek(ACCOUNT)?.decodeToString(), "no copy, so no write yet")
-            assertNull(store.inner.keptCopy(ACCOUNT, "repairs-unreadable"))
+            assertNull(store.inner.keptCopy(ACCOUNT, CopyTag.UNREADABLE))
 
             val next = TodayRepairs(fixes = listOf(fixOf(blockStartMs = nowMs)))
             assertTrue(fresh.recordRepairs(ACCOUNT) { next })
 
             assertEquals(next, stored().repairs, "the next save writes over it")
             assertFalse(stored().repairsUnreadable)
-            assertNull(store.inner.keptCopy(ACCOUNT, "repairs-unreadable"), "and the damaged bytes are not kept")
+            assertNull(store.inner.keptCopy(ACCOUNT, CopyTag.UNREADABLE), "and the damaged bytes are not kept")
         }
 }

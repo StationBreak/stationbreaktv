@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.domain
 
+import tv.stationbreak.core.domain.lineup.CopyTag
 import tv.stationbreak.core.domain.lineup.LineupStore
 import tv.stationbreak.core.domain.lineup.MoveMarkerClock
 import tv.stationbreak.core.domain.lineup.StoredBytes
@@ -9,7 +10,7 @@ import tv.stationbreak.core.domain.lineup.StoredBytes
 class InMemoryLineupStore : LineupStore {
     private val held = mutableMapOf<LibraryAccount, ByteArray>()
     private val aside = mutableMapOf<LibraryAccount, ByteArray>()
-    private val copies = mutableMapOf<Pair<LibraryAccount, String>, ByteArray>()
+    private val copies = mutableMapOf<Pair<LibraryAccount, CopyTag>, ByteArray>()
 
     var failWrites = false
 
@@ -59,7 +60,7 @@ class InMemoryLineupStore : LineupStore {
     /** The upgrade copy kept for [account] under [tag], if any. */
     fun keptCopy(
         account: LibraryAccount,
-        tag: String,
+        tag: CopyTag,
     ): ByteArray? = copies[account to tag]
 
     override suspend fun load(account: LibraryAccount): StoredBytes {
@@ -86,9 +87,8 @@ class InMemoryLineupStore : LineupStore {
 
     override suspend fun keepCopy(
         account: LibraryAccount,
-        tag: String,
+        tag: CopyTag,
     ): Boolean {
-        if (!TAG.matches(tag)) return false
         val bytes = held[account] ?: return true
         if (account to tag in copies) return true
         if (failWrites) return false
@@ -102,9 +102,5 @@ class InMemoryLineupStore : LineupStore {
         copies.keys.removeAll { it.first == account }
         markers.remove(account)
         return true
-    }
-
-    private companion object {
-        val TAG = Regex("v[0-9]+(-to[0-9]+|-rules[67])?|repairs-unreadable")
     }
 }

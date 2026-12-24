@@ -243,7 +243,7 @@ class LineupServiceRollTest {
             serviceWith().refresh(ACCOUNT, LIBRARIES)
             val v3Bytes = checkNotNull(store.inner.peek(ACCOUNT))
             assertEquals(3, stored().fileVersion)
-            assertNull(store.inner.keptCopy(ACCOUNT, "v3"), "no copy for a save that stays at version 3")
+            assertNull(store.inner.keptCopy(ACCOUNT, CopyTag.version(3)), "no copy for a save that stays at version 3")
 
             val service = serviceWith()
             val record = TodayRepairs(selection = listOf(repairOf(atMs = nowMs + 60_000L)))
@@ -251,12 +251,12 @@ class LineupServiceRollTest {
 
             assertEquals(4, stored().fileVersion)
             assertEquals(record, stored().repairs)
-            assertEquals(v3Bytes.toList(), checkNotNull(store.inner.keptCopy(ACCOUNT, "v3")).toList())
+            assertEquals(v3Bytes.toList(), checkNotNull(store.inner.keptCopy(ACCOUNT, CopyTag.version(3))).toList())
             assertEquals(record, service.repairs(ACCOUNT).value)
             assertEquals(record, checkNotNull(service.lineup(ACCOUNT).value).repairs)
             // The copy is kept once: a later record is already version 4.
             assertTrue(service.recordRepairs(ACCOUNT) { it.repairs.copy(lastSeq = 30L) })
-            assertEquals(v3Bytes.toList(), checkNotNull(store.inner.keptCopy(ACCOUNT, "v3")).toList())
+            assertEquals(v3Bytes.toList(), checkNotNull(store.inner.keptCopy(ACCOUNT, CopyTag.version(3))).toList())
         }
 
     @Test
@@ -400,7 +400,10 @@ class LineupServiceRollTest {
             assertFalse(service.recordRepairs(ACCOUNT) { TodayRepairs(fixes = listOf(fixAt(1L, coversNow = true))) })
             assertEquals(before.toList(), checkNotNull(store.inner.peek(ACCOUNT)).toList())
             assertEquals(published, service.lineup(ACCOUNT).value)
-            assertNull(store.inner.keptCopy(ACCOUNT, "v3"), "a refused record keeps no upgrade copy either")
+            assertNull(
+                store.inner.keptCopy(ACCOUNT, CopyTag.version(3)),
+                "a refused record keeps no upgrade copy either",
+            )
         }
 
     @Test
