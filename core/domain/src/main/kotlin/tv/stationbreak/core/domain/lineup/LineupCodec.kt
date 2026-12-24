@@ -100,9 +100,10 @@ import tv.stationbreak.core.rules.upgradedToStudioFold2
  * Version 9 (#1638, ADR-0025) holds two additions to the repair record: the station-break block index (-2,
  * [RepairsCodec]) and the optional `"household": true` key on a lost-item fix. They were first written inside version
  * 4, without a bump, by builds that shipped; an older build that meets either drops the **entire** repair record and
- * loads the lineup. Now a record holding one is written as version 9 ([TodayRepairs.needsBreakRows], in the same
- * [AddedMark.versionFor] max), so an older build sees [Decoded.NewerVersion] and never saves over it. A file saved at
- * version 4 to 8 that holds either still reads unchanged (shipped builds wrote them), and its next save writes 9.
+ * loads the lineup. Now a record holding one is written as version 9 ([TodayRepairs.needsRepairFixesVersion], in the
+ * same [AddedMark.versionFor] max), so an older build sees [Decoded.NewerVersion] and never saves over it. A file
+ * saved at version 4 to 8 that holds either still reads unchanged (shipped builds wrote them), and its next save
+ * writes 9.
  *
  * What is rejected and what is dropped: an unknown key or value, and a field of a later version in an older file,
  * make the file [Decoded.Unreadable]. A few values this app could have written itself are read leniently and dropped
@@ -498,7 +499,7 @@ private object AddedMark {
             if (lineup.channels.any { storesNoNumber(it) }) LineupCodec.NO_NUMBER_VERSION else 0,
             if (meta.givenUpMatters(lineup)) LineupCodec.GAVE_UP_VERSION else 0,
             if (lineup.movedNotices.isNotEmpty()) LineupCodec.MOVED_VERSION else 0,
-            if (repairs.needsBreakRows) LineupCodec.REPAIR_FIXES_VERSION else 0,
+            if (repairs.needsRepairFixesVersion) LineupCodec.REPAIR_FIXES_VERSION else 0,
         )
 
     // Whether the channel's stored reason is NoNumber: [channelOf] writes a reason on a starter only.

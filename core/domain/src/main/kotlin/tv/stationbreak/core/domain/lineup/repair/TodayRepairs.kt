@@ -138,7 +138,7 @@ internal data class TodayRepairs(
      * True when the file form holds a station-break row (the `-2` block index) or a household fix's `household` key:
      * what only lineup file version 9 and up may hold (ADR-0025, amendment of 2026-12-24).
      */
-    val needsBreakRows: Boolean
+    val needsRepairFixesVersion: Boolean
         get() =
             selection.any { repair -> repair.blocks.any { it.content == KeptContent.Break } } ||
                 fixes.any { fix -> fix.household || fix.pieces.any { it.content == KeptContent.Break } }

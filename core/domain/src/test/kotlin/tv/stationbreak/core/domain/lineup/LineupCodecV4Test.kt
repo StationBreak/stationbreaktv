@@ -262,7 +262,7 @@ class LineupCodecV4Test {
 
     private fun roundTrips(record: TodayRepairs) {
         val bytes = LineupCodec.encode(lineup, meta, record)
-        val version = if (record.needsBreakRows) LineupCodec.REPAIR_FIXES_VERSION else 4
+        val version = if (record.needsRepairFixesVersion) LineupCodec.REPAIR_FIXES_VERSION else 4
         assertEquals(LineupCodec.Decoded.Loaded(lineup, meta, record, fileVersion = version), LineupCodec.decode(bytes))
     }
 
