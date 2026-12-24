@@ -798,20 +798,25 @@ class Media3VideoPlayer internal constructor(
             frontTracks(tracks)
         }
 
+        /** Ends the load count and returns it; a fault in the diagnostics must not skip what follows, so it is null. */
+        private fun closeLoads(containerMime: String?): LoadStats? =
+            try {
+                loadCounter.close(containerMime)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (
+                @Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception,
+            ) {
+                null
+            }
+
+        /** What the media's requests cost up to a failure: the container is not known before the tracks (#417). */
+        private fun failedLoads(): LoadStats? = closeLoads(null)
+
         private fun frontTracks(tracks: Tracks) {
             if (!tracksReported && tracks.groups.isNotEmpty()) {
                 tracksReported = true
-                // A fault in the diagnostics must not skip the picks and the TracksReady below.
-                val stats =
-                    try {
-                        loadCounter.close(containerMime(tracks))
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (
-                        @Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception,
-                    ) {
-                        null
-                    }
+                val stats = closeLoads(containerMime(tracks))
                 if (primedGeneration != null && primedGeneration == active) primedLoads = stats
                 emit(PlayerEvent.TracksReady(clock(), active, stats))
             }
@@ -1005,7 +1010,7 @@ class Media3VideoPlayer internal constructor(
                 val file = current?.fileFacts ?: "file=unknown"
                 "playerError role=front generation=$active posMs=${exo.currentPosition} $file"
             }
-            emit(playerFailure(error, active, clock(), exo.currentPosition, exo.totalBufferedDuration))
+            emit(playerFailure(error, active, clock(), exo.currentPosition, exo.totalBufferedDuration, failedLoads()))
         }
     }
 

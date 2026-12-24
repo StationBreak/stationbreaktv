@@ -154,6 +154,7 @@ internal class FakeVideoPlayer : VideoPlayer {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@Suppress("LargeClass") // The controller's one rig (fake server and player); a split would copy it.
 class TuneControllerTest {
     private val server = FakeMediaServer()
     private val urls = RecordingUrls()
@@ -177,7 +178,8 @@ class TuneControllerTest {
     private fun failed(
         errorCode: String,
         status: Int? = null,
-    ) = listOf(Step { PlayerEvent.Failed(errorCode, status, it) })
+        loads: LoadStats? = null,
+    ) = listOf(Step { PlayerEvent.Failed(errorCode, status, it, loads = loads) })
 
     private val session = PlaybackTestData.session
 
@@ -318,7 +320,12 @@ class TuneControllerTest {
                     playing(2_000, Duration.ZERO),
                 )
             val outcome = played()
-            val cause = FallbackCause.LoadFailed(TuneFailure.PLAYER, "ERROR_CODE_IO_BAD_HTTP_STATUS (HTTP 500)")
+            val cause =
+                FallbackCause.LoadFailed(
+                    TuneFailure.PLAYER,
+                    "ERROR_CODE_IO_BAD_HTTP_STATUS (HTTP 500)",
+                    FailedAttempt("mp4", null),
+                )
             assertEquals(Fallback(Route.DIRECT_PLAY, cause), outcome.fallback)
             assertEquals(Route.TRANSCODE, outcome.resolved.route)
             assertTrue(server.playbackInfoCalls[1].second.forceTranscode)
@@ -330,10 +337,27 @@ class TuneControllerTest {
             answer(source())
             player.script = listOf(failed("ERROR_CODE_DECODER_INIT_FAILED"), playing(2_000, Duration.ZERO))
             val outcome = played()
-            val cause = FallbackCause.LoadFailed(TuneFailure.PLAYER, "ERROR_CODE_DECODER_INIT_FAILED")
+            val diagnostic = "ERROR_CODE_DECODER_INIT_FAILED"
+            val cause = FallbackCause.LoadFailed(TuneFailure.PLAYER, diagnostic, FailedAttempt("mp4", null))
             assertEquals(Fallback(Route.DIRECT_PLAY, cause), outcome.fallback)
             assertEquals(Route.TRANSCODE, outcome.resolved.route)
             assertNull(outcome.positionError)
+        }
+
+    @Test
+    fun theFailedDirectAttemptKeepsItsContainerAndTheOpensItMadeBeforeItFailed() =
+        runTest {
+            answer(source())
+            val before = LoadStats(3, 40, 25, 512, "unknown", "0,98304", ioMs = 180, toOpenMs = 20)
+            player.script =
+                listOf(
+                    failed("ERROR_CODE_PARSING_CONTAINER_MALFORMED", loads = before),
+                    playing(2_000, Duration.ZERO),
+                )
+            val outcome = played()
+            val cause = outcome.fallback?.cause as FallbackCause.LoadFailed
+            assertEquals(FailedAttempt("mp4", before), cause.attempt)
+            assertEquals("ERROR_CODE_PARSING_CONTAINER_MALFORMED", cause.diagnostic)
         }
 
     @Test

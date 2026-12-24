@@ -59,8 +59,19 @@ sealed interface FallbackCause {
     data class LoadFailed(
         val reason: TuneFailure,
         val diagnostic: String?,
+        val attempt: FailedAttempt? = null,
     ) : FallbackCause
 }
+
+/**
+ * What the failed attempt cost, for the line of the tune that followed it (#417): the server's [container] for the
+ * file, and the media requests made before the failure ([loads]; null when none were seen). Numbers and a container
+ * name only, never a title, path or URL.
+ */
+data class FailedAttempt(
+    val container: String,
+    val loads: LoadStats?,
+)
 
 /** The first attempt, on route [from], was abandoned for [cause]; what followed was always a forced transcode. */
 data class Fallback(
@@ -773,8 +784,9 @@ class TuneController(
         val diagnostic: String?,
         val expired: Boolean = false,
         override val canFallBack: Boolean = false,
+        val attempt: FailedAttempt? = null,
     ) : Attempt {
-        override fun fallbackCause() = FallbackCause.LoadFailed(reason, diagnostic)
+        override fun fallbackCause() = FallbackCause.LoadFailed(reason, diagnostic, attempt)
     }
 
     private class Resolution(
@@ -867,7 +879,8 @@ class TuneController(
         val diagnostic = event.httpStatus?.let { "${event.errorCode} (HTTP $it)" } ?: event.errorCode
         // A transcode is already the last resort: asking for one again would play the same thing.
         val canFallBack = !expired && !forced && resolved.route != Route.TRANSCODE
-        return Broke(resolved, TuneFailure.PLAYER, diagnostic, expired, canFallBack)
+        val attempt = FailedAttempt(containerSubtype(resolved.media.container?.let { "video/$it" }), event.loads)
+        return Broke(resolved, TuneFailure.PLAYER, diagnostic, expired, canFallBack, attempt)
     }
 
     private fun landed(

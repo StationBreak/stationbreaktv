@@ -145,6 +145,8 @@ internal class Sitting(
     internal val commands: SittingCommands,
     /** Told once a kept place this sitting was given is settled: its behind play starts, or the place is dropped. */
     internal val resumeSettled: () -> Unit = {},
+    /** The channel's number, for the lines of its tunes and flips (a number only, #417); null when not known. */
+    internal val number: Int? = null,
     /**
      * Called each time the screen settles: a tune plays, or a card (slate, ident, technical difficulties) is up and
      * waits. Gets the scope of the block that showed it, and whether it is a playing picture (true) or a card (false);
