@@ -53,7 +53,10 @@ class ChangesSheetTest {
     @Test
     fun theRowsOpenOnTheFirstAndTheFocusStopsAtTheEnds() {
         assertEquals(ChangesStep.Rows(0), open().step)
-        assertEquals(ChangesStep.Rows(0), open().keys(RemoteKey.Up).sheet.step)
+        // Above the first row is the rebuild action, and Up stops there.
+        assertEquals(ChangesStep.Rows(REBUILD), open().keys(RemoteKey.Up).sheet.step)
+        assertEquals(ChangesStep.Rows(REBUILD), open().keys(RemoteKey.Up, RemoteKey.Up).sheet.step)
+        assertEquals(ChangesStep.Rows(0), open().keys(RemoteKey.Up, RemoteKey.Down).sheet.step)
         assertEquals(ChangesStep.Rows(2), open().keys(RemoteKey.Down, RemoteKey.Down, RemoteKey.Down).sheet.step)
     }
 
@@ -64,7 +67,7 @@ class ChangesSheetTest {
         repeat(600) { sheet = sheet.press(RemoteKey.Down).sheet }
         assertEquals(ChangesStep.Rows(499), sheet.step)
         repeat(600) { sheet = sheet.press(RemoteKey.Up).sheet }
-        assertEquals(ChangesStep.Rows(0), sheet.step)
+        assertEquals(ChangesStep.Rows(REBUILD), sheet.step)
     }
 
     @Test
@@ -194,5 +197,111 @@ class ChangesSheetTest {
             assertEquals(ChangesNotice.Said(notice), turn.sheet.notice)
             assertNull(turn.effect)
         }
+    }
+
+    private fun ChangesSheet.at(state: RebuildState) = copy(rebuild = state)
+
+    private fun ChangesSheet.onRebuild() = keys(RemoteKey.Up).sheet
+
+    @Test
+    fun selectOnTheRebuildActionAsksForItAndWaits() {
+        val turn = open().at(RebuildState.Pending).onRebuild().press(RemoteKey.Select)
+        assertEquals(ChangesEffect.Rebuild(null), turn.effect)
+        assertEquals(true, turn.sheet.busy)
+        // While it is awaited only Back does anything: a second press never asks again.
+        assertNull(turn.sheet.press(RemoteKey.Select).effect)
+        assertEquals(ChangesEffect.Close, turn.sheet.press(RemoteKey.Back).effect)
+    }
+
+    @Test
+    fun theRebuildActionDoesNothingWhileRunningOrUpToDate() {
+        for (state in listOf(RebuildState.Running, RebuildState.UpToDate)) {
+            val turn = open().at(state).onRebuild().press(RemoteKey.Select)
+            assertNull(turn.effect)
+            assertFalse(turn.sheet.busy)
+            assertEquals(ChangesStep.Rows(REBUILD), turn.sheet.step)
+        }
+    }
+
+    @Test
+    fun selectOnARowStillUndoesIt() {
+        assertEquals(ChangesEffect.Undo(a, null), open().at(RebuildState.Pending).press(RemoteKey.Select).effect)
+    }
+
+    @Test
+    fun withNoRowsTheRebuildActionIsTheOnlyThingToPress() {
+        val empty = ChangesSheet().loaded(ChangeList(emptyList(), false))
+        assertEquals(ChangesEffect.Rebuild(null), empty.at(RebuildState.Pending).press(RemoteKey.Select).effect)
+        assertNull(empty.at(RebuildState.UpToDate).press(RemoteKey.Select).effect)
+        assertEquals(ChangesEffect.Close, empty.press(RemoteKey.Back).effect)
+    }
+
+    @Test
+    fun aRebuiltDaySaysSoAndAFailureSaysThat() {
+        val asked =
+            open()
+                .at(RebuildState.Pending)
+                .onRebuild()
+                .press(RemoteKey.Select)
+                .sheet
+        val done = asked.rebuilt(RebuildReply.Done)
+        assertEquals(ChangesNotice.Rebuilt, done.sheet.notice)
+        assertEquals(ChangesStep.Rows(REBUILD), done.sheet.step)
+        assertFalse(done.sheet.busy)
+        assertNull(done.effect)
+        val failed = asked.rebuilt(RebuildReply.Failed)
+        assertEquals(ChangesNotice.RebuildFailed, failed.sheet.notice)
+        assertFalse(failed.sheet.busy)
+    }
+
+    @Test
+    fun aRebuildThatWasRunningOrNotNeededSaysNothingNew() {
+        val asked =
+            open()
+                .at(RebuildState.Pending)
+                .onRebuild()
+                .press(RemoteKey.Select)
+                .sheet
+        for (reply in listOf(RebuildReply.Running, RebuildReply.UpToDate)) {
+            val turn = asked.rebuilt(reply)
+            assertNull(turn.sheet.notice)
+            assertFalse(turn.sheet.busy)
+            assertEquals(ChangesStep.Rows(REBUILD), turn.sheet.step)
+        }
+    }
+
+    @Test
+    fun aPinSetAsksForItBeforeARebuildAndRebuildsWithIt() {
+        val asked =
+            open()
+                .at(RebuildState.Pending)
+                .onRebuild()
+                .press(RemoteKey.Select)
+                .sheet
+        val pin = asked.rebuilt(RebuildReply.NeedsPin).sheet
+        assertEquals(ChangesStep.Pin(null), pin.step)
+        val typed = pin.typed("1234")
+        assertEquals(ChangesEffect.Rebuild("1234"), typed.effect)
+        assertEquals(true, typed.sheet.busy)
+        val wrong = typed.sheet.rebuilt(RebuildReply.Wrong(1)).sheet
+        assertEquals(ChangesStep.Pin(null, ""), wrong.step)
+        assertEquals(ChangesNotice.Said(ChipNotice.PinWrong(1)), wrong.notice)
+        val locked = wrong.rebuilt(RebuildReply.LockedOut(30_000)).sheet
+        assertEquals(ChangesNotice.Said(ChipNotice.PinLocked(30_000)), locked.notice)
+        assertNull(locked.digit(1).effect)
+    }
+
+    @Test
+    fun backOnTheRebuildPinStepReturnsToTheRebuildAction() {
+        val pin = open().onRebuild().rebuilt(RebuildReply.NeedsPin).sheet
+        assertEquals(ChangesStep.Rows(REBUILD), pin.press(RemoteKey.Back).sheet.step)
+        val empty = ChangesSheet().loaded(ChangeList(emptyList(), false)).rebuilt(RebuildReply.NeedsPin).sheet
+        assertEquals(ChangesStep.Empty, empty.press(RemoteKey.Back).sheet.step)
+    }
+
+    @Test
+    fun theFocusOnTheRebuildActionSurvivesTheListBeingReadAgain() {
+        val after = open().onRebuild().loaded(ChangeList(listOf(a, b), false))
+        assertEquals(ChangesStep.Rows(REBUILD), after.step)
     }
 }

@@ -301,6 +301,15 @@ internal data class TodayRepairs(
     private fun seqsOf(repairs: List<ChannelRepair>): Map<Pair<ChannelId, Long>, Long> =
         repairs.associate { (it.channel to it.n) to it.seq }
 
+    /**
+     * Whether a household fix (#1611) that a viewer is shown has a block still ahead at [nowMs]: a rebuild of the rest
+     * of today (#1634) would change that block. The fixes of a repair a later one superseded do not count.
+     */
+    fun hasHouseholdFixAhead(nowMs: Long): Boolean {
+        val shown = applied(Long.MAX_VALUE, 0L)
+        return shown.fixes.any { it.household && it.blockEndMs > nowMs }
+    }
+
     /** The highest selection seq held ([lastSeq], or a repair's if higher); 0 when none is. */
     fun latestSeq(): Long = maxOf(lastSeq, selection.maxOfOrNull { it.seq } ?: 0L)
 

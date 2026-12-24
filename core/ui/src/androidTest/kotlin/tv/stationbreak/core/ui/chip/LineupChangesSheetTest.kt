@@ -6,11 +6,16 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -33,8 +38,19 @@ class LineupChangesSheetTest {
 
     private class Port(
         var list: ChangeList?,
+        state: RebuildState = RebuildState.Pending,
     ) : LineupChangesPort {
         val undone = mutableListOf<ChangeRow>()
+        val rebuilds = mutableListOf<String?>()
+        val state = MutableStateFlow(state)
+
+        override val rebuild: Flow<RebuildState> = this.state
+
+        override suspend fun rebuild(pin: String?): RebuildReply {
+            rebuilds += pin
+            state.value = RebuildState.UpToDate
+            return RebuildReply.Done
+        }
 
         override suspend fun list(): ChangeList? = list
 
@@ -50,6 +66,13 @@ class LineupChangesSheetTest {
 
     private fun show(port: LineupChangesPort) {
         compose.setContent { StationBreakTheme { LineupChangesSheet(port, onDone = {}) } }
+    }
+
+    private fun isOffered() = runCatching { compose.onNodeWithTag(ChangesTags.REBUILD).assertIsEnabled() }.isSuccess
+
+    private fun pressOnSheet(key: Key) {
+        compose.onNodeWithTag(ChangesTags.SHEET).performKeyInput { pressKey(key) }
+        compose.waitForIdle()
     }
 
     private fun isDisplayed(tag: String) = runCatching { compose.onNodeWithTag(tag).assertIsDisplayed() }.isSuccess
@@ -118,5 +141,71 @@ class LineupChangesSheetTest {
         val name = compose.onNodeWithTag(ChangesTags.name(0), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val undo = compose.onNodeWithTag(ChangesTags.undo(0), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertTrue("name ends at ${name.right}, Undo starts at ${undo.left}", undo.left - name.right >= 8f)
+    }
+
+    // #1634: the rebuild action sits above the rows, says where it stands, and is dimmed when OK does nothing.
+    @Test
+    fun theRebuildActionSaysItsStateToATalkBackUser() {
+        val port = Port(ChangeList(listOf(hidden), fromPro = false))
+        show(port)
+        awaitDisplayed(ChangesTags.REBUILD)
+        val action = compose.onNodeWithTag(ChangesTags.REBUILD)
+        action.assertIsEnabled()
+        action.assertContentDescriptionEquals(
+            "Rebuild rest of today. Apply your changes to today's guide now. What's on air keeps playing",
+        )
+        port.state.value = RebuildState.Running
+        compose.waitForIdle()
+        action.assertIsNotEnabled()
+        action.assertContentDescriptionEquals("Rebuild rest of today. Rebuilding today's guide…")
+        port.state.value = RebuildState.UpToDate
+        compose.waitForIdle()
+        action.assertIsNotEnabled()
+        compose
+            .onNodeWithTag(ChangesTags.REBUILD_STATUS, useUnmergedTree = true)
+            .assertTextEquals("Today's guide already has your changes.")
+    }
+
+    // Up from the first row, then OK: the one rebuild goes out and the notice says it is done.
+    @Test
+    fun okOnTheRebuildActionRebuildsAndSaysSo() {
+        val port = Port(ChangeList(listOf(hidden, moved), fromPro = false))
+        show(port)
+        awaitDisplayed(ChangesTags.row(0))
+        // The action is on offer once the port's state has arrived.
+        compose.waitUntil(5_000) { isOffered() }
+        pressOnSheet(Key.DirectionUp)
+        pressOnSheet(Key.DirectionCenter)
+        compose.waitUntil(5_000) { port.rebuilds.isNotEmpty() }
+        assertEquals(listOf<String?>(null), port.rebuilds)
+        assertTrue(port.undone.isEmpty())
+        awaitDisplayed(ChangesTags.NOTICE)
+        compose.onNodeWithTag(ChangesTags.NOTICE).assertTextEquals("Today's guide is rebuilt.")
+    }
+
+    private fun assertOkOnTheRebuildActionDoesNothing(state: RebuildState) {
+        val port = Port(ChangeList(listOf(hidden), fromPro = false), state)
+        show(port)
+        awaitDisplayed(ChangesTags.row(0))
+        pressOnSheet(Key.DirectionUp)
+        pressOnSheet(Key.DirectionCenter)
+        compose.waitForIdle()
+        assertTrue(port.rebuilds.isEmpty() && port.undone.isEmpty())
+    }
+
+    @Test
+    fun okOnTheRebuildActionDoesNothingWhileItRuns() = assertOkOnTheRebuildActionDoesNothing(RebuildState.Running)
+
+    @Test
+    fun okOnTheRebuildActionDoesNothingWhenNothingWaits() = assertOkOnTheRebuildActionDoesNothing(RebuildState.UpToDate)
+
+    // With no rows to undo the action is still there: the household may have just undone the last one.
+    @Test
+    fun theRebuildActionIsOfferedWithNoRows() {
+        val port = Port(ChangeList(emptyList(), fromPro = false))
+        show(port)
+        awaitDisplayed(ChangesTags.EMPTY)
+        pressOnSheet(Key.DirectionCenter)
+        compose.waitUntil(5_000) { port.rebuilds.isNotEmpty() }
     }
 }

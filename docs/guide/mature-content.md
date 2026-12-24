@@ -134,6 +134,9 @@ The list is in alphabetical order, with the titles that are gone at the end. Use
 list, and press OK to undo the one you're on. Undoing a hide returns the title to its normal place; undoing a move or an
 explicit mark takes the title back to where the app would have put it.
 
+**Rebuild rest of today**, above the list, applies your changes to the rest of today's guide now; what is on air keeps
+playing. It says when there is nothing to rebuild, and with a Family Mode PIN set it asks for it as **Undo** does.
+
 The list is the same with or without Pro: it shows your hides, moves and explicit marks. If your Pro has ended, any move
 or mark you made before still shows, with a note, so you can take it back, and it keeps working until you do. Someone who
 never had Pro only has hides to show.

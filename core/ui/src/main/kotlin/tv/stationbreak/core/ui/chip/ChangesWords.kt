@@ -43,30 +43,37 @@ private fun episodeWord(seriesName: String?): String =
 internal fun changesNoticeText(notice: ChangesNotice): String =
     when (notice) {
         ChangesNotice.Undone -> stringResource(R.string.changes_notice_undone)
+        ChangesNotice.Rebuilt -> stringResource(R.string.changes_notice_rebuilt)
+        ChangesNotice.RebuildFailed -> stringResource(R.string.changes_notice_rebuild_failed)
         is ChangesNotice.Said -> noticeText(notice.notice)
     }
 
 @Composable
-internal fun changesHints(step: ChangesStep): List<KeyHintPair> {
+internal fun changesHints(sheet: ChangesSheet): List<KeyHintPair> {
     val ok = stringResource(R.string.hint_key_ok)
     val back = stringResource(R.string.hint_key_back)
-    return when (step) {
-        is ChangesStep.Pin -> {
+    val close = KeyHintPair(back, stringResource(R.string.hint_close))
+    val step = sheet.step
+    return when {
+        step is ChangesStep.Pin -> {
             listOf(
                 KeyHintPair(ok, stringResource(R.string.chip_hint_type), round = true),
                 KeyHintPair(back, stringResource(R.string.chip_hint_cancel)),
             )
         }
 
-        is ChangesStep.Rows -> {
-            listOf(
-                KeyHintPair(ok, stringResource(R.string.changes_undo), round = true),
-                KeyHintPair(back, stringResource(R.string.hint_close)),
-            )
+        // On the rebuild action OK rebuilds, and only while something waits to be rebuilt.
+        onRebuild(step) -> {
+            val act = KeyHintPair(ok, stringResource(R.string.changes_rebuild_hint_key), round = true)
+            if (sheet.rebuild == RebuildState.Pending) listOf(act, close) else listOf(close)
+        }
+
+        step is ChangesStep.Rows -> {
+            listOf(KeyHintPair(ok, stringResource(R.string.changes_undo), round = true), close)
         }
 
         else -> {
-            listOf(KeyHintPair(back, stringResource(R.string.hint_close)))
+            listOf(close)
         }
     }
 }
@@ -87,18 +94,36 @@ internal fun changeSpoken(
         ),
     )
 
+@Composable
+private fun emptySpoken(state: RebuildState): String {
+    val empty = stringResource(R.string.changes_empty)
+    return spokenSentences(listOf(empty, rebuildSpoken(state)))
+}
+
+@Composable
+private fun rowsSpoken(
+    sheet: ChangesSheet,
+    step: ChangesStep.Rows,
+): String? {
+    val rows = sheet.list?.rows.orEmpty()
+    return if (step.focus == REBUILD) {
+        rebuildSpoken(sheet.rebuild)
+    } else {
+        rows.getOrNull(step.focus)?.let { changeSpoken(it, step.focus, rows.size) }
+    }
+}
+
 // What a screen reader says of the whole screen: its title, the notice, then where the viewer is.
 @Composable
 internal fun changesSpoken(sheet: ChangesSheet): String {
     val title = stringResource(R.string.changes_title)
     val notice = sheet.notice?.let { changesNoticeText(it) }
-    val rows = sheet.list?.rows.orEmpty()
     val here =
         when (val step = sheet.step) {
             ChangesStep.Loading -> stringResource(R.string.chip_loading)
             ChangesStep.Nothing -> stringResource(R.string.changes_nothing)
-            ChangesStep.Empty -> stringResource(R.string.changes_empty)
-            is ChangesStep.Rows -> rows.getOrNull(step.focus)?.let { changeSpoken(it, step.focus, rows.size) }
+            ChangesStep.Empty -> emptySpoken(sheet.rebuild)
+            is ChangesStep.Rows -> rowsSpoken(sheet, step)
             is ChangesStep.Pin -> stringResource(R.string.chip_pin_entered, step.digits.length, PIN_LENGTH)
         }
     val prompt = (sheet.step as? ChangesStep.Pin)?.let { stringResource(R.string.chip_pin_prompt) }

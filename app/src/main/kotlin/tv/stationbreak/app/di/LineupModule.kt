@@ -65,6 +65,9 @@ import tv.stationbreak.core.domain.lineup.ProLockedIds
 import tv.stationbreak.core.domain.lineup.ProLockedProperties
 import tv.stationbreak.core.domain.lineup.ProLockedScheduleSource
 import tv.stationbreak.core.domain.lineup.ProRevocation
+import tv.stationbreak.core.domain.lineup.RebuildPending
+import tv.stationbreak.core.domain.lineup.RestOfToday
+import tv.stationbreak.core.domain.lineup.RestOfTodayService
 import tv.stationbreak.core.domain.lineup.ScheduleSource
 import tv.stationbreak.core.domain.lineup.ScheduleWarmer
 import tv.stationbreak.core.domain.lineup.SharedSnapshots
@@ -554,6 +557,32 @@ internal object LineupModule {
             { took -> runCatching { Log.i(TAG, took.line()) } },
             followScope = followScope,
         ) { Log.i(TAG, it.name) }
+
+    /**
+     * Whether the household's changes wait to be rebuilt into today (#1634): followed on the [AppScope], which outlives
+     * the Lineup changes screen, so a change made before it opens is already counted.
+     */
+    @Provides
+    @Singleton
+    fun rebuildPending(
+        overrides: HouseholdOverrideStore,
+        library: LibraryRepository,
+        service: LineupService,
+        repairer: TodayRepairer,
+        @AppScope scope: CoroutineScope,
+    ): RebuildPending {
+        val accounts = library.activeAccount()
+        return RebuildPending(overrides, accounts, service, repairer, scope, Clock.System)
+    }
+
+    /** The "Rebuild rest of today" action: the selection's own rebuild, under the selection's lock. */
+    @Provides
+    @Singleton
+    fun restOfToday(
+        @AppStart selection: LibrarySelection,
+        pending: RebuildPending,
+        @AppScope scope: CoroutineScope,
+    ): RestOfToday = RestOfTodayService(selection, pending, scope)
 
     @Provides
     fun libraryChoices(

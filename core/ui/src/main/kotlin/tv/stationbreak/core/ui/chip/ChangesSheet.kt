@@ -18,14 +18,14 @@ internal sealed interface ChangesStep {
     /** The household has changed nothing. */
     data object Empty : ChangesStep
 
-    /** The rows, with the one under the D-pad. */
+    /** The rows, with the one under the D-pad: [REBUILD] is the "Rebuild rest of today" action above them. */
     data class Rows(
         val focus: Int = 0,
     ) : ChangesStep
 
-    /** The Family Mode PIN, asked for the undo of [row]. */
+    /** The Family Mode PIN, asked for the undo of [row], or for the rebuild of the rest of today when [row] is null. */
     data class Pin(
-        val row: ChangeRow,
+        val row: ChangeRow?,
         val digits: String = "",
         val key: PadKey = PadKey.D5,
     ) : ChangesStep
@@ -34,6 +34,11 @@ internal sealed interface ChangesStep {
 /** What the last answer said. */
 internal sealed interface ChangesNotice {
     data object Undone : ChangesNotice
+
+    /** The rest of today was rebuilt (#1634). */
+    data object Rebuilt : ChangesNotice
+
+    data object RebuildFailed : ChangesNotice
 
     data class Said(
         val notice: ChipNotice,
@@ -44,6 +49,11 @@ internal sealed interface ChangesNotice {
 internal sealed interface ChangesEffect {
     data class Undo(
         val row: ChangeRow,
+        val pin: String?,
+    ) : ChangesEffect
+
+    /** Rebuild the rest of today, with the PIN when one was typed. */
+    data class Rebuild(
         val pin: String?,
     ) : ChangesEffect
 
@@ -58,22 +68,29 @@ internal data class ChangesTurn(
     val effect: ChangesEffect? = null,
 )
 
-/** The screen: the [list] read, the [step], the last [notice] and whether an answer is awaited ([busy]). */
+/** The focus on the rebuild action, above the first row. */
+internal const val REBUILD = -1
+
+/**
+ * The screen: the [list] read, the [step], the last [notice], whether an answer is awaited ([busy]) and where the
+ * rebuild of the rest of today [rebuild] stands.
+ */
 internal data class ChangesSheet(
     val list: ChangeList? = null,
     val step: ChangesStep = ChangesStep.Loading,
     val notice: ChangesNotice? = null,
     val busy: Boolean = false,
+    val rebuild: RebuildState = RebuildState.UpToDate,
 ) {
     internal val rows: List<ChangeRow> get() = list?.rows.orEmpty()
 
     /** The sheet once [read] has come (again): on its rows, the focus kept where it can be. */
     fun loaded(read: ChangeList?): ChangesSheet {
-        val focus = (step as? ChangesStep.Rows)?.focus ?: 0
+        val at = (step as? ChangesStep.Rows)?.focus ?: 0
         return when {
             read == null -> copy(list = null, step = ChangesStep.Nothing, busy = false)
             read.rows.isEmpty() -> copy(list = read, step = ChangesStep.Empty, busy = false)
-            else -> copy(list = read, step = ChangesStep.Rows(focus.coerceIn(0, read.rows.lastIndex)), busy = false)
+            else -> copy(list = read, step = ChangesStep.Rows(at.coerceIn(REBUILD, read.rows.lastIndex)), busy = false)
         }
     }
 
@@ -84,6 +101,7 @@ internal data class ChangesSheet(
         return when (val here = step) {
             is ChangesStep.Rows -> onRows(here, key)
             is ChangesStep.Pin -> onPin(here, key)
+            ChangesStep.Empty -> onEmpty(key)
             else -> ChangesTurn(this, ChangesEffect.Close.takeIf { key == RemoteKey.Back })
         }
     }
@@ -104,7 +122,8 @@ internal data class ChangesSheet(
         return if (typed.digits.length < PIN_LENGTH) {
             ChangesTurn(next)
         } else {
-            ChangesTurn(next.copy(busy = true), ChangesEffect.Undo(here.row, typed.digits))
+            val effect = here.row?.let { ChangesEffect.Undo(it, typed.digits) } ?: ChangesEffect.Rebuild(typed.digits)
+            ChangesTurn(next.copy(busy = true), effect)
         }
     }
 
@@ -148,7 +167,7 @@ internal data class ChangesSheet(
 
     private fun undone(row: ChangeRow): ChangesSheet = copy(step = rowsAt(row), notice = ChangesNotice.Undone)
 
-    private fun said(
+    internal fun said(
         next: ChangesStep,
         notice: ChipNotice,
     ): ChangesSheet = copy(step = next, notice = ChangesNotice.Said(notice))
