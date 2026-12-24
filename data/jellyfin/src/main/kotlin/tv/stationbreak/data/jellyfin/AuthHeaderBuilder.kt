@@ -6,6 +6,7 @@ import okhttp3.Response
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.ClientIdentity
 import tv.stationbreak.core.model.SecretAccess
+import tv.stationbreak.data.net.Rfc3986
 
 /**
  * Builds the one `Authorization: MediaBrowser ...` header (R10). Each value is percent-encoded as UTF-8 with only
@@ -21,32 +22,12 @@ internal class AuthHeaderBuilder(
         token: AccessToken?,
     ): String =
         buildString {
-            append("MediaBrowser Client=\"").append(encode(identity.clientName))
-            append("\", Device=\"").append(encode(identity.deviceName))
-            append("\", DeviceId=\"").append(encode(deviceId))
-            append("\", Version=\"").append(encode(identity.appVersion)).append('"')
-            if (token != null) append(", Token=\"").append(encode(token.reveal)).append('"')
+            append("MediaBrowser Client=\"").append(Rfc3986.encode(identity.clientName))
+            append("\", Device=\"").append(Rfc3986.encode(identity.deviceName))
+            append("\", DeviceId=\"").append(Rfc3986.encode(deviceId))
+            append("\", Version=\"").append(Rfc3986.encode(identity.appVersion)).append('"')
+            if (token != null) append(", Token=\"").append(Rfc3986.encode(token.reveal)).append('"')
         }
-
-    private fun encode(value: String): String =
-        buildString {
-            for (byte in value.toByteArray(Charsets.UTF_8)) {
-                val c = byte.toInt() and BYTE_MASK
-                if (c.toChar() in UNRESERVED) {
-                    append(c.toChar())
-                } else {
-                    append('%').append(HEX[c shr NIBBLE]).append(HEX[c and NIBBLE_MASK])
-                }
-            }
-        }
-
-    private companion object {
-        const val BYTE_MASK = 0xFF
-        const val NIBBLE = 4
-        const val NIBBLE_MASK = 0xF
-        const val HEX = "0123456789ABCDEF"
-        val UNRESERVED = ('A'..'Z') + ('a'..'z') + ('0'..'9') + listOf('-', '.', '_', '~')
-    }
 }
 
 /** What a request says about who is calling; [AuthHeaderInterceptor] turns it into the header. */
