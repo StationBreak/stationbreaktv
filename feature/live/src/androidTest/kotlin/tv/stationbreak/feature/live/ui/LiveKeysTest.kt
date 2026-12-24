@@ -312,8 +312,9 @@ class LiveKeysTest {
         }
         assertEquals(List(2) { LiveCommand.ShowBanner }, got)
         got.clear()
-        assertFalse(handleLiveKey(key(ACTION_DOWN, KEYCODE_DPAD_LEFT)) { got += it })
-        assertEquals(emptyList<LiveCommand>(), got)
+        // With nothing up, Left steps back, playing or paused (#530).
+        assertTrue(handleLiveKey(key(ACTION_DOWN, KEYCODE_DPAD_LEFT)) { got += it })
+        assertEquals(listOf(SeekDirection.Back), got.map { (it as LiveCommand.Seek).direction })
     }
 
     @Test

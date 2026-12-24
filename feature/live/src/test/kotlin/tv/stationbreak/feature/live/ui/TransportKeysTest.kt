@@ -73,6 +73,21 @@ class TransportKeysTest {
     }
 
     @Test
+    fun aHeldRightWhilePlayingRepeatsAtTheSamePaceAsFastForward() {
+        down(Key.DirectionRight, atMs = 100L)
+        assertTrue(down(Key.DirectionRight, repeat = 1, atMs = 200L))
+        assertTrue(release(Key.DirectionRight))
+        assertEquals(
+            listOf(
+                LiveCommand.Seek(SeekDirection.Ahead, atMs = 100L),
+                LiveCommand.Seek(SeekDirection.Ahead, repeat = true, atMs = 200L),
+                LiveCommand.SeekReleased,
+            ),
+            sent,
+        )
+    }
+
+    @Test
     fun aHeldRewindSendsRepeatsThenOneRelease() {
         down(Key.MediaRewind, atMs = 100L)
         assertTrue(down(Key.MediaRewind, repeat = 1, atMs = 200L))
@@ -101,11 +116,13 @@ class TransportKeysTest {
     }
 
     @Test
-    fun leftAndRightScrubOnlyWhilePaused() {
-        assertFalse(down(Key.DirectionLeft))
-        assertFalse(down(Key.DirectionRight))
-        assertFalse(release(Key.DirectionRight))
-        assertEquals(emptyList<LiveCommand>(), sent)
+    fun leftAndRightStepWhilePlayingAndWhilePaused() {
+        assertTrue(down(Key.DirectionLeft))
+        assertTrue(release(Key.DirectionLeft))
+        assertTrue(down(Key.DirectionRight))
+        assertTrue(release(Key.DirectionRight))
+        assertEquals(listOf(back, LiveCommand.SeekReleased, ahead, LiveCommand.SeekReleased), sent)
+        sent.clear()
 
         assertTrue(down(Key.DirectionLeft, paused))
         assertTrue(release(Key.DirectionLeft, paused))
