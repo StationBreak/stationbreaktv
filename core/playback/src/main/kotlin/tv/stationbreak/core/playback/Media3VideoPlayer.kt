@@ -826,6 +826,22 @@ class Media3VideoPlayer internal constructor(
             }
         }
 
+        // A short loss of focus (another app's brief sound) does not clear playWhenReady: Media3 holds the play with a
+        // suppression reason and resumes it itself when focus returns.
+        override fun onPlaybackSuppressionReasonChanged(
+            eventTime: AnalyticsListener.EventTime,
+            playbackSuppressionReason: Int,
+        ) {
+            if (active <= 0) return
+            if (playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS) {
+                pausedBySystem = true
+                emit(PlayerEvent.Paused(active, clock(), exo.currentPosition))
+            } else if (playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE && pausedBySystem) {
+                pausedBySystem = false
+                emit(PlayerEvent.Resumed(active, clock()))
+            }
+        }
+
         override fun onIsPlayingChanged(
             eventTime: AnalyticsListener.EventTime,
             isPlaying: Boolean,
