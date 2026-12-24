@@ -27,9 +27,12 @@ import androidx.media3.exoplayer.DecoderCounters
 import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -239,7 +242,7 @@ class Media3VideoPlayer internal constructor(
             HoldingLoadControl(buffering.toLoadControl(allocator), warm.warmHoldBufferMs * US_PER_MS) { holding.get() }
         // The slot's processor is the leading one while this slot is the front: only then does it update the level.
         val built = AtomicReference<Slot?>(null)
-        val renderers = renderersFactory({ slots.front === built.get() }, { built.get()?.levelKey })
+        val renderers = renderersFactory { slots.front === built.get() }
         val exo =
             PlayerAudioPolicy
                 .applyTo(ExoPlayer.Builder(context, renderers))
@@ -252,18 +255,43 @@ class Media3VideoPlayer internal constructor(
     /**
      * The default renderers; with [volumeLevelling] the audio sink gets one [LevellingAudioProcessor], tied to the
      * shared [LoudnessLevel] ([leading] says whether this slot is the audible one). Bitstream audio (AC3, E-AC3, DTS,
-     * TrueHD) never reaches the processor and the audio capabilities are the defaults. [itemKey] is the item the slot
-     * plays ([Slot.levelKey]).
+     * TrueHD) never reaches the processor and the audio capabilities are the defaults. The item the slot plays is
+     * the key its media item carries, which the audio renderer hands to the processor on the playback thread when the
+     * stream changes ([LevelKeyedAudioRenderer]); the processor starts the item from its own gain at the next flush
+     * (#498).
      */
-    private fun renderersFactory(
-        leading: () -> Boolean,
-        itemKey: () -> String?,
-    ): DefaultRenderersFactory {
+    private fun renderersFactory(leading: () -> Boolean): DefaultRenderersFactory {
         val levelling = volumeLevelling ?: return DefaultRenderersFactory(context)
         if (PlaybackLog.on) {
             PlaybackLog.line("levelling build storeEnabled=${levelling.enabled()} gainDb=${levelling.level.gainDb}")
         }
+        val itemKey = AtomicReference<String?>(null)
         return object : DefaultRenderersFactory(context) {
+            override fun buildAudioRenderers(
+                context: Context,
+                extensionRendererMode: Int,
+                mediaCodecSelector: MediaCodecSelector,
+                enableDecoderFallback: Boolean,
+                audioSink: AudioSink,
+                eventHandler: Handler,
+                eventListener: AudioRendererEventListener,
+                out: ArrayList<Renderer>,
+            ) {
+                // No extension audio renderers are built in (extensionRendererMode is the default, off).
+                out.add(
+                    LevelKeyedAudioRenderer(
+                        context,
+                        codecAdapterFactory,
+                        mediaCodecSelector,
+                        enableDecoderFallback,
+                        eventHandler,
+                        eventListener,
+                        audioSink,
+                        itemKey::set,
+                    ),
+                )
+            }
+
             override fun buildAudioSink(
                 context: Context,
                 enableFloatOutput: Boolean,
@@ -274,7 +302,7 @@ class Media3VideoPlayer internal constructor(
                     .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                     .setAudioProcessors(
-                        arrayOf(LevellingAudioProcessor(levelling.level, leading, levelling.enabled, itemKey)),
+                        arrayOf(LevellingAudioProcessor(levelling.level, leading, levelling.enabled, itemKey::get)),
                     ).build()
         }
     }
@@ -415,8 +443,6 @@ class Media3VideoPlayer internal constructor(
                         .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
                         .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
                         .build()
-                // Levelling starts this item from its own gain at the flush the new item brings (#498).
-                slots.front.levelKey = source.levelKey
                 exo.setMediaItem(mediaItem(source, playId), source.playerStart.inWholeMilliseconds)
                 exo.prepare()
                 exo.playWhenReady = true
@@ -1071,6 +1097,8 @@ internal fun mediaItem(
     // The media id names the play, so a load event can be told from one of the item before it.
     val builder = MediaItem.Builder().setMediaId(mediaId).setUri(Uri.parse(source.url))
     if (source.isHls) builder.setMimeType(MimeTypes.APPLICATION_M3U8)
+    // The item's level key rides on it, for the levelling processor (#654).
+    builder.setTag(source.levelKey)
     builder.setSubtitleConfigurations(
         source.subtitles.map { subtitle ->
             MediaItem.SubtitleConfiguration
