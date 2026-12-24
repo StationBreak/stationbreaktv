@@ -21,6 +21,9 @@ respond to any rejection. The post-v1 order written on this date was the Pro tie
 only a possible later item. The 2026-12-17 note replaces that order.
 [#1296](https://github.com/StationBreak/stationbreaktv/issues/1296) has already been built (PR #1313).
 
+**Update (2026-12-13):** v1.0.0 went live on the Amazon Appstore on 2026-12-13
+(<https://www.amazon.com/dp/B0HSKSTF84>). This replaces the "awaiting review, not live yet" wording above.
+
 **Update (2026-12-17):** The post-v1 order in the note above is out of date. Pro at $20 lifetime (F4.5,
 [#36](https://github.com/StationBreak/stationbreaktv/issues/36)) is already in the submitted v1 build (owner,
 2026-12-14). **Next Amazon Appstore update (Fire TV):** Emby and Plex server
@@ -29,8 +32,6 @@ upgrades), targeting beta by the end of 2026. **Google Play (Android TV / Google
 follows once Emby and Plex land, under [#34](https://github.com/StationBreak/stationbreaktv/issues/34):
 [#1457](https://github.com/StationBreak/stationbreaktv/issues/1457) is the closed-beta build with Pro hidden, and
 [#1458](https://github.com/StationBreak/stationbreaktv/issues/1458) is the Play Billing Pro launch.
-[#991](https://github.com/StationBreak/stationbreaktv/issues/991) and
-[#301](https://github.com/StationBreak/stationbreaktv/issues/301) are not in this order; this note does not decide them.
 
 ## Design principles
 
@@ -185,12 +186,13 @@ because store billing and review take time.
 
 ## Phase 5 — Expansion
 
-F5.1 Import/export (deferred; needs a hosting/storage decision) → F5.2 Sync server → F5.3 XMLTV → F5.4 Roku → F5.5 Apple TV.
-F5.6 Emby and F5.7 Plex only need a new `MediaServer` implementation. They are the next Fire TV Appstore update,
-which replaces "slot in anywhere after F5.1".
+F5.1 Import/export (deferred; needs a hosting/storage decision) · F5.2 Sync server · F5.3 XMLTV ·
+F5.4 Roku and the Vega OS port (StationBreak-VegaOS) · F5.5 Apple TV.
+F5.6 Emby and F5.7 Plex are independent of F5.1: they only need a new `MediaServer` implementation. They are the next
+Fire TV Appstore update, which replaces "slot in anywhere after F5.1".
 
 **Update (2026-12-17):** The shipping order for Emby, Plex, the Vega OS port and the Roku port is the
-2026-12-17 note under "Where things stand". The arrows above are the feature list.
+2026-12-17 note under "Where things stand". The list above is the features, not an order.
 
 **Status: post-v1 sequence set 2026-12-17** (was: re-plan after Phase 4).
 [ADR-0026](adr/0026-studio-fold-2.md) (studio fold 2) is accepted
