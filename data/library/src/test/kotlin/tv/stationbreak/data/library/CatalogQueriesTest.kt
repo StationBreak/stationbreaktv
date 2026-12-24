@@ -209,6 +209,17 @@ class CatalogQueriesTest {
         }
 
     @Test
+    fun aShowsYearIsItsEarliestEpisodes() =
+        runBlocking<Unit> {
+            val show = show(1, "Some Show")
+            val years = listOf(null, 2004, 2001)
+            val episodes = years.mapIndexed { i, y -> episode(i, show).copy(productionYear = y) }
+            save(shows = listOf(show), episodes = episodes)
+
+            assertEquals(listOf(2001), repository.searchTitles(ALICE, "Some", 10).map { it.year })
+        }
+
+    @Test
     fun episodesAreNeverHits() =
         runBlocking<Unit> {
             save(shows = listOf(show(1, "Some Show")))

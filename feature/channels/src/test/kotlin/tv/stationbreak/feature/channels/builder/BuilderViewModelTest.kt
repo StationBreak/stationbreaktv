@@ -98,9 +98,22 @@ class BuilderViewModelTest {
                 rig.ui.draft.sources,
             )
             val rows = (rig.ui.entries as PickerView.Entries).rows
-            assertEquals(listOf(true, false), rows.map { it.live })
-            rig.press(Left, Up, Up, Up, Up, Right)
-            assertEquals(true, (rig.ui.entries as PickerView.Entries).rows.single().live)
+            val found = listOf(FoundTitle(TitleKind.Show, null), FoundTitle(TitleKind.Film, 1999))
+            assertEquals(found, rows.map { it.title })
+        }
+
+    @Test
+    fun aSearchThatMatchesNothingSaysSo() =
+        builderTest { rig ->
+            rig.picker.hits = Listed.Ok(emptyList())
+            rig.openNew()
+            repeat(4) { rig.press(Left, Down, Right) }
+            rig.vm.type("zz")
+            rig.advance(300)
+            assertEquals(PickerView.NoMatches, rig.ui.entries)
+            rig.vm.type("z")
+            rig.advance(300)
+            assertEquals(PickerView.Entries(emptyList()), rig.ui.entries)
         }
 
     @Test

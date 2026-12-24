@@ -100,6 +100,11 @@
     <string name="builder_source_genres">Genres</string>
     <string name="builder_source_pick">Choose shows and films</string>
     <string name="builder_live">Updates itself</string>
+    <!-- A title search result and an empty one (#560): placeholders for the design partner. -->
+    <string name="builder_search_nothing">Nothing found</string>
+    <string name="builder_kind_film">Film</string>
+    <string name="builder_kind_show">Show</string>
+    <string name="builder_kind_year">%1$s · %2$d</string>
     <string name="builder_narrow_down">Only include</string>
     <string name="builder_leave_out">Leave out</string>
     <string name="builder_order_shuffle">Shuffle</string>
