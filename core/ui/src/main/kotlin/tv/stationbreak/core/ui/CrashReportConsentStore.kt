@@ -8,7 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.booleanPreferencesKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,37 +30,33 @@ interface CrashReportConsentStore {
     )
 }
 
-/** A preference file of its own, next to the other viewer choices. */
+/** The consent kept in a [BooleanPreferenceStore] of its own; with no endpoint it is never on and saves nothing. */
 internal class DataStoreCrashReportConsentStore(
     data: DataStore<Preferences>,
     override val available: Boolean,
     scope: CoroutineScope,
-    private val log: (String) -> Unit = { Log.i(TAG, it) },
+    log: (String) -> Unit = { Log.i("SBLIVE", it) },
 ) : CrashReportConsentStore {
-    private val preference = ViewerPreference(data, KEY, { it ?: DEFAULT }, { it }, scope)
+    private val preference = BooleanPreferenceStore(data, scope, default = false, label = "crash reports", log = log)
 
     // Without an endpoint nothing can be sent, so a consent stored by an earlier build does not count.
-    override val enabled: StateFlow<Boolean> = if (available) preference.value else NEVER
+    override val enabled: StateFlow<Boolean> = if (available) preference.enabled else NEVER
 
     override fun choose(
         enabled: Boolean,
         from: String,
     ) {
-        if (!available) return
-        // The viewer's own setting and its source only, as the other stores log.
-        log("crash reports choose enabled=$enabled was=${preference.value.value} from=$from")
-        preference.choose(enabled)
+        if (available) preference.choose(enabled, from)
     }
 
     private companion object {
-        const val TAG = "SBLIVE"
-        val KEY = booleanPreferencesKey("enabled")
-        const val DEFAULT = false
         val NEVER: StateFlow<Boolean> = MutableStateFlow(false).asStateFlow()
     }
 }
 
-private val Context.crashReportConsentFile by viewerPreferencesFile("crash-report-consent")
+internal const val CRASH_REPORT_CONSENT_FILE = "crash-report-consent"
+
+private val Context.crashReportConsentFile by viewerPreferencesFile(CRASH_REPORT_CONSENT_FILE)
 
 /**
  * The one store of the process, so a choice made in the guide reaches the crash reporter at once. The app says once, at
