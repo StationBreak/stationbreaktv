@@ -91,7 +91,8 @@ fixed list of code points, never a platform's idea of whitespace, control, forma
   3. U+2800, which the first draft of this ADR listed and which is not default-ignorable.
 
   The list is frozen here. A later Unicode version that changes Default_Ignorable_Code_Point changes nothing until a new
-  fold version says so. The generator of the vector file checks list 2 against `DerivedCoreProperties-15.1.0.txt`.
+  fold version says so. The generator of the vector file checks list 2 against `DerivedCoreProperties-15.1.0.txt`. `StudioFold2GeneratorTest` re-runs the generator (without that check) and diffs its
+  output against the committed vector files.
 - **Removed set R** = S ∪ B ∪ D. The sets overlap (U+3164 is in B and D, for example); only R matters to the fold. S, B
   and D are named apart so a reader can check each against its source.
 - **Latin range L**: U+0000 to U+024F (Basic Latin, Latin-1 Supplement, Latin Extended-A and -B) and U+0300 to U+036F

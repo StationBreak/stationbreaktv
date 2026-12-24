@@ -13,6 +13,9 @@ Usage:
 The first argument is Unicode 15.1.0's DerivedCoreProperties.txt
 (https://www.unicode.org/Public/15.1.0/ucd/DerivedCoreProperties.txt). The script checks list 2 of the dropped set
 against its Default_Ignorable_Code_Point lines (less U+200C and U+200D) and stops if they differ.
+
+Pass `-` in place of the file to skip only that check (the output does not depend on the file). The Kotlin test
+StudioFold2GeneratorTest does this, so it needs no download.
 """
 
 from __future__ import annotations
@@ -610,7 +613,8 @@ def ranges_json(ranges):
 def main() -> None:
     if len(sys.argv) != 3:
         sys.exit(__doc__)
-    check_default_ignorable(pathlib.Path(sys.argv[1]))
+    if sys.argv[1] != "-":
+        check_default_ignorable(pathlib.Path(sys.argv[1]))
     out = pathlib.Path(sys.argv[2])
     fold = {
         "description": FOLD_DESCRIPTION,
