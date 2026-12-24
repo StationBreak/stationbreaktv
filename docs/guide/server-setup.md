@@ -3,7 +3,7 @@
 ## Server version
 
 The app needs Jellyfin **12.0 or later** or Emby **4.8 or later**. An older server is refused with a message naming
-the version it needs. Jellyfin 10.x is not supported.
+the version it needs. Jellyfin 10.x is not supported. Plex is supported too, and signs in differently (see below).
 
 The server must have finished its first-time setup (the setup wizard in the server's web page).
 
@@ -21,9 +21,22 @@ it may ask you first: see [Certificates and http](certificates.md). Testing the 
 
 ## Sign in
 
-Sign in with your server username and password. A Jellyfin server also offers **Quick Connect** (approve the code
+On a Jellyfin or Emby server, sign in with your server username and password. A Jellyfin server also offers **Quick Connect** (approve the code
 from another signed-in Jellyfin app or the web page). Quick Connect has to be turned on in the server's settings; when
-it isn't, the app says so and you use the password instead.
+it isn't, the app says so and you use the password instead. Emby has no Quick Connect.
+
+### Plex
+
+Plex signs in with a code, not a password. On the first screen choose **Sign in with Plex**. The TV shows a short code:
+on a phone or computer, go to [plex.tv/link](https://plex.tv/link), sign in to Plex if asked, and enter it. The code runs
+out after a few minutes; press OK for a new one. If your Plex account reaches more than one server, the TV asks which one
+to use; otherwise it goes on by itself. If you type a Plex server's address on the first screen and choose **Test**, the
+app recognises it and points you to **Sign in with Plex**. Signing in this way means the TV talks to Plex's service as well as
+your server: see [Privacy](privacy.md).
+
+Only a Plex server's movie and TV show libraries are used; other kinds (music, photos) are skipped. Signing out removes the sign-in from this TV, but
+the app can't tell Plex, so the TV stays in your Plex account's list of devices until you remove it there. The Family Mode PIN
+can't be reset from the TV on Plex (see [If you forget the PIN](mature-content.md#if-you-forget-the-pin)).
 
 Any account works, admin or not. The account must be allowed to play media: if the server refuses, ask whoever runs
 it to check that this account and this TV are allowed. The TV keeps only the sign-in token the server issues, stored

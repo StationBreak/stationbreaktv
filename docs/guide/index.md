@@ -5,7 +5,7 @@ permalink: /guide/
 
 # Guide
 
-How to set StationBreak up and what it does. StationBreak plays your own Jellyfin or Emby library as live TV channels on a Fire TV.
+How to set StationBreak up and what it does. StationBreak plays your own Jellyfin, Emby or Plex library as live TV channels on a Fire TV.
 
 | Page | What's in it |
 | --- | --- |
