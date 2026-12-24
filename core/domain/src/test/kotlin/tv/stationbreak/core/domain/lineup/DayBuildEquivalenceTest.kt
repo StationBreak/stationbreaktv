@@ -5,27 +5,34 @@ import tv.stationbreak.core.engine.lineup.ChannelSource
 import tv.stationbreak.core.engine.lineup.ChannelState
 import tv.stationbreak.core.engine.lineup.Lineup
 import tv.stationbreak.core.engine.lineup.LineupIds
+import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.NameFolds
 import tv.stationbreak.core.model.RuleItem
 import tv.stationbreak.core.model.RuleSeries
 import tv.stationbreak.core.model.RuleSnapshot
+import tv.stationbreak.core.model.schedule.ScheduleBlock
+import tv.stationbreak.core.model.schedule.ScheduleContent
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.ScheduleItemKind
 import tv.stationbreak.core.rules.Source
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
-import kotlin.time.TimeSource
 
 /**
- * The faster day build (#392) gives the same days as the one it replaced, kept as `LegacyLineupDays`; and a timing
- * harness over a library of 20,000 items and about 52 channels. The harness prints its numbers and asserts only a very
- * generous bound (the optimised build is no slower than the old one plus a minute), so a slow CI host cannot fail it.
+ * The day build (#392) gives the days recorded in `lineup/day-build-golden.txt`: pools, hidden reasons, ceiling ranks
+ * and laid-out blocks over a varied synthetic lineup. The file was first checked equal to the old build it replaced.
+ * When a change moves the days on purpose, rewrite it and review the diff:
+ *
+ * ```
+ * ./gradlew :core:domain:test --tests '*DayBuildEquivalenceTest' -PupdateFixtures=true
+ * ```
  */
 class DayBuildEquivalenceTest {
     private val days = LineupDays(TestCatalog)
-    private val legacy = LegacyLineupDays(TestCatalog)
+    private val golden = File(requireNotNull(System.getProperty("dayBuildGolden")) { "dayBuildGolden is not set" })
 
     private val genres = listOf("Comedy", "Crime", "Western", "Horror", "Science Fiction", "Animation", "Kids", "Drama")
     private val ratings = listOf("G", "PG", "PG-13", "R", "TV-MA", null, "")
@@ -107,33 +114,93 @@ class DayBuildEquivalenceTest {
     }
 
     private fun describe(days: List<ChannelDay>) =
-        days.map {
+        days.joinToString("\n") {
             listOf(
-                it.channel.id,
-                it.name,
-                it.settings,
-                it.n,
-                it.pool.map { item -> item.id },
-                it.hidden,
-                it.ceilingRank,
+                "channel ${it.channel.id} name=${it.name} n=${it.n} hidden=${it.hidden} ceilingRank=${it.ceilingRank}",
+                "settings ${it.settings}",
+                "pool ${it.pool.size} ${it.pool.joinToString(",") { item -> short(item.id) }}",
                 // The laid-out day, not just its pool: the same pool and settings give the same blocks.
-                it.day.blocks,
-            )
+                "blocks ${it.day.blocks.size}",
+            ).joinToString("\n") + it.day.blocks.joinToString("") { block -> "\n  ${render(block)}" }
         }
 
-    @Test
-    fun theFasterBuildGivesTheSameDaysAsTheOldOne() {
+    // The library's IDs are small numbers, so the leading zeros of the canonical form are left out (a shorter file).
+    private fun short(id: CanonicalId) = id.toString().trimStart('0').ifEmpty { "0" }
+
+    private fun render(block: ScheduleBlock) =
+        "${block.startMs} ${block.endMs} " +
+            when (val content = block.content) {
+                is ScheduleContent.Program -> "program ${short(content.itemId)}+${content.mediaStartOffsetMs}"
+                ScheduleContent.Slate -> "slate"
+                ScheduleContent.Break -> "break"
+            }
+
+    /** Leftovers in different epochs (every other one a day on), so their cut-offs and snapshots differ. */
+    private fun leftoversOnTwoCutoffs(): Triple<Lineup, List<Scheduled>, Map<Long, RuleSnapshot>> {
+        val lineup = variedLineup(extraCustoms = 3)
+        val items = library(1_200)
+        var shift = 0L
+        val scheduled =
+            days.scheduled(lineup, NOON.toEpochMilliseconds(), null).map { s ->
+                val onLeftovers = s.channel.source is ChannelSource.Leftovers
+                if (onLeftovers) Scheduled(s.channel, s.settings, s.n + shift++ % 2, moveMarkerMs = null) else s
+            }
+        val leftoversCutoffs = scheduled.filter { it.channel.source is ChannelSource.Leftovers }.map { it.cutoffMs }
+        assertEquals(2, leftoversCutoffs.distinct().size, "the leftovers sit on two cut-offs")
+        val cutoffs = scheduled.map { it.cutoffMs }.distinct().sorted()
+        val snapshots =
+            cutoffs.withIndex().associate { (index, cutoff) -> cutoff to snapshotOf(items.dropLast(index * 7), cutoff) }
+        return Triple(lineup, scheduled, snapshots)
+    }
+
+    /** 12 is in the Kids band, so it is capped to PG; 401 and 402 have the same sources and no ceiling. */
+    private fun sharedPoolLineup() =
+        lineupOf(
+            custom(0, Source.Genre("Comedy")).copy(defaultNumber = 12),
+            custom(1, Source.Genre("Comedy")),
+            custom(2, Source.Genre("Comedy")),
+        )
+
+    private fun goldenText(): String {
+        val sections = mutableListOf<String>()
         val lineup = variedLineup(extraCustoms = 6)
         val items = library(1_200)
         for (hours in listOf(0L, 5L, 24L, 30L, 49L)) {
             val atMs = NOON.toEpochMilliseconds() + hours * 3_600_000L
             val (scheduled, snapshots) = snapshotsFor(lineup, atMs, items)
             assertTrue(scheduled.map { it.cutoffMs }.distinct().size >= 2, "two cut-offs are in play")
-            val expected = describe(legacy.days(lineup, scheduled, snapshots))
-            val actual = describe(days.days(lineup, scheduled, snapshots))
-            assertEquals(expected, actual, "the days at +${hours}h")
-            assertTrue(actual.any { (it[4] as List<*>).isNotEmpty() })
+            val built = days.days(lineup, scheduled, snapshots)
+            assertTrue(built.any { it.pool.isNotEmpty() })
+            sections += "## varied lineup at +${hours}h\n" + describe(built)
         }
+        val (leftoversLineup, leftoversScheduled, leftoversSnapshots) = leftoversOnTwoCutoffs()
+        val leftovers = days.days(leftoversLineup, leftoversScheduled, leftoversSnapshots)
+        sections += "## leftovers on two cut-offs\n" + describe(leftovers)
+        val shared = sharedPoolLineup()
+        val (scheduled, snapshots) = snapshotsFor(shared, NOON.toEpochMilliseconds(), library(600))
+        sections += "## a kids ceiling and a shared pool\n" + describe(days.days(shared, scheduled, snapshots))
+        return sections.joinToString("\n") + "\n"
+    }
+
+    @Test
+    fun theDaysAreTheRecordedGolden() {
+        val built = goldenText()
+        if (System.getProperty("updateFixtures") == "true") {
+            golden.parentFile.mkdirs()
+            golden.writeText(built)
+            return
+        }
+        assertTrue(golden.isFile, "missing $golden: write it with -PupdateFixtures=true")
+        val have = golden.readText().lines()
+        val want = built.lines()
+        val line = want.indices.firstOrNull { have.getOrNull(it) != want[it] } ?: want.size
+        assertEquals(
+            want.getOrNull(line),
+            have.getOrNull(line),
+            "${golden.name} differs from what the day build gives, first at line ${line + 1}. " +
+                "If the change is meant, " +
+                "regenerate with -PupdateFixtures=true and review the diff",
+        )
     }
 
     // #1214: the day already on air must not differ between two builds of the same day from the same library, so a
@@ -148,29 +215,8 @@ class DayBuildEquivalenceTest {
             val first = describe(LineupDays(TestCatalog).days(lineup, scheduled, snapshots))
             val second = describe(LineupDays(TestCatalog).days(lineup, scheduled, snapshots))
             assertEquals(first, second, "the days at +${hours}h")
-            assertTrue(first.any { (it[4] as List<*>).isNotEmpty() })
+            assertTrue(first.lines().any { it.startsWith("pool ") && !it.startsWith("pool 0 ") })
         }
-    }
-
-    @Test
-    fun leftoversOnDifferentCutoffsClaimPerCutoffAsTheOldBuildDid() {
-        val lineup = variedLineup(extraCustoms = 3)
-        val items = library(1_200)
-        var shift = 0L
-        // Leftovers in different epochs (every other one a day on), so their cut-offs and snapshots differ.
-        val scheduled =
-            days.scheduled(lineup, NOON.toEpochMilliseconds(), null).map { s ->
-                val onLeftovers = s.channel.source is ChannelSource.Leftovers
-                if (onLeftovers) Scheduled(s.channel, s.settings, s.n + shift++ % 2, moveMarkerMs = null) else s
-            }
-        val leftoversCutoffs = scheduled.filter { it.channel.source is ChannelSource.Leftovers }.map { it.cutoffMs }
-        assertEquals(2, leftoversCutoffs.distinct().size, "the leftovers sit on two cut-offs")
-        val cutoffs = scheduled.map { it.cutoffMs }.distinct().sorted()
-        val snapshots =
-            cutoffs.withIndex().associate { (index, cutoff) -> cutoff to snapshotOf(items.dropLast(index * 7), cutoff) }
-
-        val expected = describe(legacy.days(lineup, scheduled, snapshots))
-        assertEquals(expected, describe(days.days(lineup, scheduled, snapshots)))
     }
 
     @Test
@@ -216,52 +262,14 @@ class DayBuildEquivalenceTest {
     }
 
     @Test
-    fun timingOfTheOldAndTheNewDayBuild() {
-        val lineup = variedLineup(extraCustoms = 42)
-        val items = library(20_000)
-        val (scheduled, snapshots) = snapshotsFor(lineup, NOON.toEpochMilliseconds(), items)
-        assertTrue(scheduled.size >= 48, "about 52 channels: ${scheduled.size}")
-        // Warm the JIT with both, then take the best of a few runs of each.
-        repeat(2) {
-            legacy.days(lineup, scheduled, snapshots)
-            days.days(lineup, scheduled, snapshots)
-        }
-        val before = best { legacy.days(lineup, scheduled, snapshots) }
-        val after = best { days.days(lineup, scheduled, snapshots) }
-        var evaluations = 0
-        days.days(lineup, scheduled, snapshots, evaluated = { evaluations++ })
-        val folds = NameFolds()
-        items.forEach { it.primeFolds(folds) }
-        println(
-            "NameFolds itemNames=${items.sumOf { it.genres.size + it.tags.size }} " +
-                "distinctFoldedNames=${folds.distinctNames} distinctFoldedLists=${folds.distinctLists}",
-        )
-        println(
-            "DayBuildTiming channels=${scheduled.size} items=${items.size} beforeMs=$before afterMs=$after " +
-                "evaluations=$evaluations",
-        )
-        assertEquals(
-            describe(legacy.days(lineup, scheduled, snapshots)),
-            describe(days.days(lineup, scheduled, snapshots)),
-        )
-        assertTrue(after <= before + 60_000, "the new build is not slower than the old one by a minute")
-    }
-
-    @Test
     fun rulesThatDifferOnlyOutsideThePoolShareOneEvaluationButAKidsCeilingDoesNot() {
         // 12 is in the Kids band, so it is capped to PG; 401 and 402 have the same sources and no ceiling, so they
         // share a pool and differ in their days (number, name, seed).
-        val lineup =
-            lineupOf(
-                custom(0, Source.Genre("Comedy")).copy(defaultNumber = 12),
-                custom(1, Source.Genre("Comedy")),
-                custom(2, Source.Genre("Comedy")),
-            )
+        val lineup = sharedPoolLineup()
         val items = library(600)
         val (scheduled, snapshots) = snapshotsFor(lineup, NOON.toEpochMilliseconds(), items)
         var evaluations = 0
         val actual = days.days(lineup, scheduled, snapshots, evaluated = { evaluations++ })
-        assertEquals(describe(legacy.days(lineup, scheduled, snapshots)), describe(actual))
         assertEquals(3, scheduled.size)
         assertEquals(2, evaluations, "the capped channel and the shared pool of the other two")
         assertTrue(evaluations < scheduled.size)
@@ -323,18 +331,7 @@ class DayBuildEquivalenceTest {
         }
     }
 
-    private fun best(build: () -> List<ChannelDay>): Long {
-        var fastest = Long.MAX_VALUE
-        repeat(RUNS) {
-            val began = TimeSource.Monotonic.markNow()
-            build()
-            fastest = minOf(fastest, began.elapsedNow().inWholeMilliseconds)
-        }
-        return fastest
-    }
-
     private companion object {
-        const val RUNS = 5
         val RUNTIMES = longArrayOf(5_400_000L, 7_200_000L, 3_600_000L, 1_800_000L, 10_800_000L, 60_000L, 9_000_000L)
     }
 }

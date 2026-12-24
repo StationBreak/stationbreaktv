@@ -49,6 +49,13 @@ val updateFixtures = providers.gradleProperty("updateFixtures").orElse("false")
 tasks.withType<Test>().configureEach {
     systemProperty("rulesFormat.dir", rulesFormatDir.asFile.absolutePath)
     systemProperty("updateFixtures", updateFixtures.get())
+    // DayBuildEquivalenceTest's golden (resources/lineup/day-build-golden.txt), rewritten by the same flag.
+    systemProperty(
+        "dayBuildGolden",
+        layout.projectDirectory
+            .file("src/test/resources/lineup/day-build-golden.txt")
+            .asFile.absolutePath,
+    )
     inputs
         .files(
             rulesFormatDir.dir("fixtures").asFileTree,
