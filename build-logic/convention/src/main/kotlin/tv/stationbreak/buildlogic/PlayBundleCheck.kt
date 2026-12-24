@@ -2,8 +2,10 @@
 package tv.stationbreak.buildlogic
 
 import com.android.aapt.Resources
+import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.zip.ZipFile
 
 /**
  * What the Google Play App Bundle must satisfy (#1457, #1649): the entries and SDK levels `verifyPlayReleaseBundle` checks
@@ -50,12 +52,31 @@ object PlayBundleCheck {
             found += "the manifest's targetSdkVersion must be $MIN_TARGET_SDK or higher (Play, new Android TV apps), not $targetSdk"
         }
         if ("base/manifest/AndroidManifest.xml" !in entries) found += "the scan read no bundle: no base manifest"
+        val libraries = nativeLibraries(entries)
         found +=
-            nativeLibraries(entries)
-                .filter { (abi, name) -> twin64[abi]?.let { (it to name) !in nativeLibraries(entries) } == true }
+            libraries
+                .filter { (abi, name) -> twin64[abi]?.let { (it to name) !in libraries } == true }
                 .map { (abi, name) -> "$name is in $abi but not in ${twin64.getValue(abi)}: a 32-bit library needs its 64-bit twin" }
         return found
     }
+
+    /**
+     * Every problem in the bundle zip at [bundle], empty when it passes: [violations] on its entries and the levels in
+     * its own manifest, plus the 16 KB alignment of each `.so` ([minLoadAlignment]). `verifyPlayReleaseBundle` runs this.
+     */
+    fun verifyBundle(bundle: File): List<String> =
+        ZipFile(bundle).use { zip ->
+            val entries = zip.stream().map { it.name }.toList()
+            val manifest = zip.getEntry("base/manifest/AndroidManifest.xml")
+            val (minSdk, targetSdk) =
+                if (manifest == null) null to null else sdkLevels(zip.getInputStream(manifest).use { it.readBytes() })
+            val found = violations(entries, minSdk, targetSdk).toMutableList()
+            entries.filter { it.endsWith(".so") }.forEach { name ->
+                val alignment = minLoadAlignment(zip.getInputStream(zip.getEntry(name)).use { it.readBytes() })
+                if (alignment == null || alignment < PAGE_SIZE_16K) found += "$name is not 16 KB page-size aligned ($alignment)"
+            }
+            found
+        }
 
     /** The (ABI, file name) pairs of the bundle's native libraries. */
     fun nativeLibraries(entries: List<String>): Set<Pair<String, String>> =

@@ -273,22 +273,8 @@ abstract class VerifyPlayBundle : DefaultTask() {
 
     @TaskAction
     fun verify() {
-        ZipFile(bundle.get().asFile).use { zip ->
-            val entries = zip.stream().map { it.name }.toList()
-            val manifest = zip.getEntry("base/manifest/AndroidManifest.xml")
-            val (minSdk, targetSdk) =
-                if (manifest == null) null to null else PlayBundleCheck.sdkLevels(zip.getInputStream(manifest).use { it.readBytes() })
-            val found = PlayBundleCheck.violations(entries, minSdk, targetSdk).toMutableList()
-            entries.filter { it.endsWith(".so") }.forEach { name ->
-                val alignment = PlayBundleCheck.minLoadAlignment(zip.getInputStream(zip.getEntry(name)).use { it.readBytes() })
-                if (alignment == null ||
-                    alignment < PlayBundleCheck.PAGE_SIZE_16K
-                ) {
-                    found += "$name is not 16 KB page-size aligned ($alignment)"
-                }
-            }
-            check(found.isEmpty()) { "The Play bundle fails its checks (#1457): ${found.joinToString("; ")}" }
-        }
+        val found = PlayBundleCheck.verifyBundle(bundle.get().asFile)
+        check(found.isEmpty()) { "The Play bundle fails its checks (#1457): ${found.joinToString("; ")}" }
     }
 }
 

@@ -2,6 +2,9 @@
 package tv.stationbreak.buildlogic
 
 import com.android.aapt.Resources
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -168,5 +171,74 @@ class PlayBundleCheckTest {
     @Test
     fun `every problem is reported`() {
         assertEquals(4, PlayBundleCheck.violations(listOf("base/lib/x86/a.so"), 24, 30).size)
+    }
+
+    // verifyBundle is what the verifyPlayReleaseBundle task runs: these read a real zip, as the task does.
+    private fun bundle(
+        manifest: ByteArray?,
+        libraries: Map<String, ByteArray> = emptyMap(),
+    ): File {
+        val file = File.createTempFile("bundle", ".aab").apply { deleteOnExit() }
+        ZipOutputStream(file.outputStream()).use { zip ->
+            val entries = (if (manifest == null) emptyMap() else mapOf("base/manifest/AndroidManifest.xml" to manifest)) + libraries
+            entries.forEach { (name, bytes) ->
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(bytes)
+                zip.closeEntry()
+            }
+        }
+        return file
+    }
+
+    private val goodManifest get() = manifest(compiledMin = 25, compiledTarget = 34)
+    private val aligned get() = elf(is64 = true, 16384)
+
+    @Test
+    fun `a bundle zip with the right levels and aligned libraries passes`() {
+        val libs = mapOf("base/lib/arm64-v8a/libx.so" to aligned, "base/lib/armeabi-v7a/libx.so" to elf(is64 = false, 16384))
+        assertEquals(emptyList(), PlayBundleCheck.verifyBundle(bundle(goodManifest, libs)))
+    }
+
+    @Test
+    fun `a bundle zip with a targetSdk of 33 fails`() {
+        val found = PlayBundleCheck.verifyBundle(bundle(manifest(compiledMin = 25, compiledTarget = 33)))
+        assertTrue(found.single().contains("targetSdkVersion"))
+    }
+
+    @Test
+    fun `a bundle zip with a library aligned to 4 KB, or not an ELF, fails`() {
+        val found =
+            PlayBundleCheck.verifyBundle(
+                bundle(
+                    goodManifest,
+                    mapOf(
+                        "base/lib/arm64-v8a/liba.so" to elf(is64 = true, 4096),
+                        "base/lib/arm64-v8a/libb.so" to byteArrayOf(1),
+                    ),
+                ),
+            )
+        assertEquals(2, found.size)
+        assertTrue(found.any { it.contains("liba.so") && it.contains("4096") })
+        assertTrue(found.any { it.contains("libb.so") && it.contains("null") })
+    }
+
+    @Test
+    fun `a bundle zip with a 32-bit library and no 64-bit twin fails`() {
+        val found = PlayBundleCheck.verifyBundle(bundle(goodManifest, mapOf("base/lib/x86/libx.so" to elf(is64 = false, 16384))))
+        assertTrue(found.single().contains("x86_64"))
+    }
+
+    @Test
+    fun `a bundle zip with no manifest fails`() {
+        assertTrue(PlayBundleCheck.verifyBundle(bundle(null)).any { it.contains("no base manifest") })
+    }
+
+    // The aapt2-proto the manifest is read with must come from the AGP the build runs: its version is "<agp>-<build>".
+    @Test
+    fun `the aapt2-proto version tracks the Android Gradle plugin version`() {
+        val toml = File("../../gradle/libs.versions.toml").readText()
+        val agp = Regex("""(?m)^agp = "([^"]+)"""").find(toml)!!.groupValues[1]
+        val proto = Regex("""android-aapt2Proto = \{[^}]*version = "([^"]+)"""").find(toml)!!.groupValues[1]
+        assertTrue(proto.startsWith("$agp-"), "aapt2-proto $proto must be built for AGP $agp: update it in libs.versions.toml")
     }
 }
