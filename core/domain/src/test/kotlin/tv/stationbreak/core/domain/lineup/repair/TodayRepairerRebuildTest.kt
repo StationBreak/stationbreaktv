@@ -17,7 +17,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
-import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /**
@@ -135,9 +134,10 @@ internal class TodayRepairerRebuildTest : HouseholdRepairTestBase() {
         assertTrue(outcome.result.seq > seqBefore)
         assertEquals(outcome.result.seq, rig.record().latestSeq())
         val tails = rig.record().selection.associate { it.channel to it.tailIds() }
+        assertTrue(tails.isNotEmpty())
         rig.checked()
         assertEquals(0, rig.checked(), "the check after a rebuild finds nothing left to take out")
-        assertTrue(tails.isNotEmpty())
+        assertEquals(tails, rig.record().selection.associate { it.channel to it.tailIds() }, "the placement stays")
     }
 
     @Test
@@ -169,6 +169,8 @@ internal class TodayRepairerRebuildTest : HouseholdRepairTestBase() {
     @Test
     fun aRebuildFromInsideATurn_isRefused() {
         val rig = household(movies, teens)
+        val record = rig.record()
+        val seq = rig.applied
         assertFailsWith<IllegalStateException> {
             runBlocking {
                 rig.repairer.rebuildRestOfToday(ACCOUNT, atMs, 0L) {
@@ -177,7 +179,8 @@ internal class TodayRepairerRebuildTest : HouseholdRepairTestBase() {
                 }
             }
         }
-        assertNotEquals(0, rig.applied + 1)
+        assertEquals(record, rig.record(), "a refused call changes nothing")
+        assertEquals(seq, rig.applied)
     }
 
     @Test

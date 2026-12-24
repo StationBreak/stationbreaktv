@@ -132,6 +132,21 @@ fun LineupChangesSheet(
 }
 
 @Composable
+private fun EmptyStep(rebuild: RebuildState) {
+    RebuildAction(rebuild, focused = true)
+    Caption(R.string.changes_empty, ChangesTags.EMPTY, body = true)
+}
+
+@Composable
+private fun ColumnScope.RowsStep(
+    sheet: ChangesSheet,
+    step: ChangesStep.Rows,
+) {
+    RebuildAction(sheet.rebuild, focused = step.focus == REBUILD)
+    ChangeRows(sheet.list?.rows.orEmpty(), step.focus, Modifier.weight(1f))
+}
+
+@Composable
 private fun ColumnScope.ChangesBody(sheet: ChangesSheet) {
     val colors = LocalPanelColors.current
     Text(
@@ -149,27 +164,11 @@ private fun ColumnScope.ChangesBody(sheet: ChangesSheet) {
     Spacer(Modifier.height(SheetMeasures.InnerPadding))
     sheet.notice?.let { Notice(it) }
     when (val step = sheet.step) {
-        ChangesStep.Loading -> {
-            Caption(R.string.chip_loading, ChangesTags.EMPTY, body = true)
-        }
-
-        ChangesStep.Nothing -> {
-            Caption(R.string.changes_nothing, ChangesTags.EMPTY, body = true)
-        }
-
-        ChangesStep.Empty -> {
-            RebuildAction(sheet.rebuild, focused = true)
-            Caption(R.string.changes_empty, ChangesTags.EMPTY, body = true)
-        }
-
-        is ChangesStep.Rows -> {
-            RebuildAction(sheet.rebuild, focused = step.focus == REBUILD)
-            ChangeRows(sheet.list?.rows.orEmpty(), step.focus, Modifier.weight(1f))
-        }
-
-        is ChangesStep.Pin -> {
-            PinStep(step.digits, step.key)
-        }
+        ChangesStep.Loading -> Caption(R.string.chip_loading, ChangesTags.EMPTY, body = true)
+        ChangesStep.Nothing -> Caption(R.string.changes_nothing, ChangesTags.EMPTY, body = true)
+        ChangesStep.Empty -> EmptyStep(sheet.rebuild)
+        is ChangesStep.Rows -> RowsStep(sheet, step)
+        is ChangesStep.Pin -> PinStep(step.digits, step.key)
     }
     // The list takes the room itself; the other steps leave it empty above the hints.
     if (sheet.step !is ChangesStep.Rows) Spacer(Modifier.weight(1f))

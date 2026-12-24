@@ -100,37 +100,31 @@ private fun emptySpoken(state: RebuildState): String {
     return spokenSentences(listOf(empty, rebuildSpoken(state)))
 }
 
+@Composable
+private fun rowsSpoken(
+    sheet: ChangesSheet,
+    step: ChangesStep.Rows,
+): String? {
+    val rows = sheet.list?.rows.orEmpty()
+    return if (step.focus == REBUILD) {
+        rebuildSpoken(sheet.rebuild)
+    } else {
+        rows.getOrNull(step.focus)?.let { changeSpoken(it, step.focus, rows.size) }
+    }
+}
+
 // What a screen reader says of the whole screen: its title, the notice, then where the viewer is.
 @Composable
 internal fun changesSpoken(sheet: ChangesSheet): String {
     val title = stringResource(R.string.changes_title)
     val notice = sheet.notice?.let { changesNoticeText(it) }
-    val rows = sheet.list?.rows.orEmpty()
     val here =
         when (val step = sheet.step) {
-            ChangesStep.Loading -> {
-                stringResource(R.string.chip_loading)
-            }
-
-            ChangesStep.Nothing -> {
-                stringResource(R.string.changes_nothing)
-            }
-
-            ChangesStep.Empty -> {
-                emptySpoken(sheet.rebuild)
-            }
-
-            is ChangesStep.Rows -> {
-                if (step.focus == REBUILD) {
-                    rebuildSpoken(sheet.rebuild)
-                } else {
-                    rows.getOrNull(step.focus)?.let { changeSpoken(it, step.focus, rows.size) }
-                }
-            }
-
-            is ChangesStep.Pin -> {
-                stringResource(R.string.chip_pin_entered, step.digits.length, PIN_LENGTH)
-            }
+            ChangesStep.Loading -> stringResource(R.string.chip_loading)
+            ChangesStep.Nothing -> stringResource(R.string.changes_nothing)
+            ChangesStep.Empty -> emptySpoken(sheet.rebuild)
+            is ChangesStep.Rows -> rowsSpoken(sheet, step)
+            is ChangesStep.Pin -> stringResource(R.string.chip_pin_entered, step.digits.length, PIN_LENGTH)
         }
     val prompt = (sheet.step as? ChangesStep.Pin)?.let { stringResource(R.string.chip_pin_prompt) }
     return spokenSentences(listOfNotNull(title, notice, prompt, here))

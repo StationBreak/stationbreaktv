@@ -4,6 +4,7 @@ package tv.stationbreak.core.domain.lineup
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +22,10 @@ import kotlin.time.Clock
 /**
  * Whether the household's changes wait to be rebuilt into today's tail (#1634). Two signals, no change to the record:
  * - a change of the household's list seen in this process ([HouseholdOverrideStore.changes]) until the end of the
- *   day that was on air then (the day roll builds the next day with the list) or until a rebuild;
+ *   day that was on air then (the day roll builds the next day with the list) or until a rebuild. One timer per
+ *   account holds that end: a later change replaces it, and a rebuild cancels it. When a change is seen before
+ *   today's days are built (no end is known) it waits with no timer, so the action stays on offer: the next change
+ *   sets the end, and a rebuild clears it;
  * - the record holds a household fix (#1611) with a block still ahead, which a restart does not lose: a rebuild
  *   would still change that block.
  * A change that only adds to a channel and was made before a restart shows nothing: the signal is not stored.
@@ -37,6 +41,9 @@ class RebuildPending(
     // Per account, the end of the day a change of its list was seen on; the count of changes seen, for [rebuilt].
     private val seen = MutableStateFlow<Map<LibraryAccount, Long>>(emptyMap())
     private val changes = MutableStateFlow(0L)
+
+    // The one timer per account that clears its mark at the end of the day; guarded by itself.
+    private val timers = HashMap<LibraryAccount, Job>()
 
     /** Whether the active account's changes wait: see the class. */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -61,19 +68,40 @@ class RebuildPending(
 
     /** A rebuild that started at [mark] was saved: the changes it saw are in today's tail, later ones are not. */
     fun rebuilt(mark: Long) {
-        if (changes.value == mark) seen.value = emptyMap()
+        if (changes.value != mark) return
+        synchronized(timers) {
+            timers.values.forEach { it.cancel() }
+            timers.clear()
+            seen.value = emptyMap()
+        }
     }
 
     private suspend fun noted(account: LibraryAccount) {
         changes.update { it + 1 }
         val now = clock.now().toEpochMilliseconds()
-        // With no day on air there is nothing to rebuild, and the next day is built with the list.
-        val until = days.endOfToday(account, now)?.takeIf { it > now } ?: return
-        seen.update { it + (account to until) }
-        scope.launch {
-            delay(until - now)
-            seen.update { if (it[account] == until) it - account else it }
+        val end = days.endOfToday(account, now)
+        // An end that has passed: the next day is built with the list, so there is nothing to rebuild.
+        if (end != null && end <= now) return
+        val until = end ?: UNKNOWN_END
+        synchronized(timers) {
+            timers.remove(account)?.cancel()
+            seen.update { it + (account to until) }
+            if (end != null) timers[account] = scope.launch { expire(account, until, end - now) }
         }
+    }
+
+    private suspend fun expire(
+        account: LibraryAccount,
+        until: Long,
+        after: Long,
+    ) {
+        delay(after)
+        seen.update { if (it[account] == until) it - account else it }
+    }
+
+    private companion object {
+        // The mark of a change seen with no day on air to read an end from: it waits for a rebuild or the next change.
+        const val UNKNOWN_END = Long.MAX_VALUE
     }
 }
 

@@ -3,6 +3,7 @@ package tv.stationbreak.core.domain.lineup.repair
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
@@ -15,6 +16,7 @@ import tv.stationbreak.core.domain.lineup.RebuildOutcome
 import tv.stationbreak.core.domain.lineup.RebuildPending
 import tv.stationbreak.core.domain.lineup.RestOfTodayService
 import tv.stationbreak.core.domain.lineup.RestOfTodayStatus
+import tv.stationbreak.core.domain.lineup.TodayEnds
 import tv.stationbreak.core.domain.lineup.TodayRebuild
 import tv.stationbreak.core.domain.lineup.lineupOf
 import tv.stationbreak.core.domain.lineup.rules
@@ -39,18 +41,27 @@ internal class RestOfTodayTest : HouseholdRepairTestBase() {
             override fun now(): Instant = Instant.fromEpochMilliseconds(nowMs)
         }
 
-    // The status of the active account's changes over [rig], with the rebuild [rebuilder] gives.
-    private fun TestScope.pendingOf(rig: Rig): RebuildPending =
-        RebuildPending(rig.household, flowOf(ACCOUNT), rig.service, rig.repairer, backgroundScope, clock)
+    // The end of today the changes read: fixed, so that every step runs on the test's own scheduler.
+    private var endMs: Long? = atMs + DAY_MS
 
-    // The background work answers on real threads (a day's read): run the scope until [done].
-    private fun TestScope.settle(done: () -> Boolean) {
-        repeat(SETTLE_TRIES) {
-            runCurrent()
-            if (done()) return
-            Thread.sleep(SETTLE_MS)
+    private val ends = TodayEnds { _, _ -> endMs }
+
+    // The status of the active account's changes over [rig].
+    private fun TestScope.pendingOf(rig: Rig): RebuildPending =
+        RebuildPending(rig.household, flowOf(ACCOUNT), rig.service, ends, backgroundScope, clock)
+
+    // The timers and collectors the scope holds now.
+    private fun TestScope.jobs(): Int = backgroundScope.coroutineContext[Job]!!.children.count()
+
+    private var moved = 0
+
+    // [count] changes of the list, each a move of a title to a band other than the one it was in.
+    private suspend fun Rig.changes(count: Int) {
+        repeat(count) {
+            val band = if (moved / movies.size % 2 == 0) NumberBand.Adults else NumberBand.Kids
+            household.moveToBand(ACCOUNT, movies[moved % movies.size].item.id, band)
+            moved++
         }
-        check(done()) { "did not settle" }
     }
 
     private fun rebuilder(outcome: RebuildOutcome = RebuildOutcome.Done): Pair<TodayRebuild, () -> Int> {
@@ -85,7 +96,7 @@ internal class RestOfTodayTest : HouseholdRepairTestBase() {
             runCurrent()
 
             rig.household.moveToBand(ACCOUNT, movies[0].item.id, NumberBand.Adults)
-            settle { service.status.value == RestOfTodayStatus.Idle(true) }
+            runCurrent()
 
             assertEquals(RebuildOutcome.Done, service.rebuild())
             runCurrent()
@@ -102,7 +113,7 @@ internal class RestOfTodayTest : HouseholdRepairTestBase() {
             val service = RestOfTodayService(rebuilder, pendingOf(rig), backgroundScope)
             runCurrent()
             rig.household.moveToBand(ACCOUNT, movies[0].item.id, NumberBand.Adults)
-            settle { service.status.value == RestOfTodayStatus.Idle(true) }
+            runCurrent()
 
             assertEquals(RebuildOutcome.Failed, service.rebuild())
             runCurrent()
@@ -118,11 +129,10 @@ internal class RestOfTodayTest : HouseholdRepairTestBase() {
             val service = RestOfTodayService(rebuilder, pending, backgroundScope)
             runCurrent()
             rig.household.moveToBand(ACCOUNT, movies[0].item.id, NumberBand.Adults)
-            settle { service.status.value == RestOfTodayStatus.Idle(true) }
+            runCurrent()
 
-            val dayEnd = rig.day(teens.id).epochEndMs
-            nowMs = dayEnd
-            advanceTimeBy(dayEnd - atMs + 1)
+            nowMs = atMs + DAY_MS
+            advanceTimeBy(DAY_MS + 1)
             runCurrent()
 
             assertEquals(RestOfTodayStatus.Idle(false), service.status.value)
@@ -139,7 +149,9 @@ internal class RestOfTodayTest : HouseholdRepairTestBase() {
             assertEquals(true, restarted.record().fixes.any { it.household })
             val (rebuilder, _) = rebuilder()
             val service = RestOfTodayService(rebuilder, pendingOf(restarted), backgroundScope)
-            settle { service.status.value == RestOfTodayStatus.Idle(true) }
+            runCurrent()
+
+            assertEquals(RestOfTodayStatus.Idle(true), service.status.value)
         }
 
     @Test
@@ -157,7 +169,7 @@ internal class RestOfTodayTest : HouseholdRepairTestBase() {
             val service = RestOfTodayService(slow, pendingOf(rig), backgroundScope)
             runCurrent()
             rig.household.moveToBand(ACCOUNT, movies[0].item.id, NumberBand.Adults)
-            settle { service.status.value == RestOfTodayStatus.Idle(true) }
+            runCurrent()
 
             val first = async { service.rebuild() }
             runCurrent()
@@ -171,8 +183,99 @@ internal class RestOfTodayTest : HouseholdRepairTestBase() {
             assertEquals(RestOfTodayStatus.Idle(false), service.status.value)
         }
 
+    @Test
+    fun aBatchOfChanges_leavesOneTimer_whichEndsWithTheDay() =
+        runTest {
+            val rig = rigWith()
+            val pending = pendingOf(rig)
+            runCurrent()
+            val base = jobs()
+
+            rig.changes(15)
+            runCurrent()
+
+            assertEquals(base + 1, jobs(), "one timer for the account, not one per change")
+            assertEquals(true, pending.pending.value)
+            advanceTimeBy(DAY_MS - 1)
+            assertEquals(true, pending.pending.value)
+            nowMs = atMs + DAY_MS
+            advanceTimeBy(1)
+            runCurrent()
+            assertEquals(false, pending.pending.value)
+            assertEquals(base, jobs(), "the timer is gone with the day")
+        }
+
+    @Test
+    fun aRebuild_cancelsTheTimer_butNotAChangeMadeDuringIt() =
+        runTest {
+            val rig = rigWith()
+            val pending = pendingOf(rig)
+            runCurrent()
+            val base = jobs()
+            rig.changes(3)
+            runCurrent()
+            val mark = pending.mark()
+
+            rig.changes(1)
+            runCurrent()
+            pending.rebuilt(mark)
+            runCurrent()
+            assertEquals(true, pending.pending.value, "the change made after the mark is not in the rebuild")
+            assertEquals(base + 1, jobs())
+
+            pending.rebuilt(pending.mark())
+            runCurrent()
+
+            assertEquals(false, pending.pending.value)
+            assertEquals(base, jobs(), "no timer sleeps on after a rebuild")
+        }
+
+    @Test
+    fun aChangeWithNoDayBuilt_staysPending_withNoTimer_untilARebuild() =
+        runTest {
+            val rig = rigWith()
+            val pending = pendingOf(rig)
+            runCurrent()
+            val base = jobs()
+            endMs = null
+
+            rig.changes(2)
+            runCurrent()
+
+            assertEquals(true, pending.pending.value)
+            assertEquals(base, jobs(), "no end to wait for")
+            advanceTimeBy(DAY_MS * 2)
+            assertEquals(true, pending.pending.value)
+
+            pending.rebuilt(pending.mark())
+            runCurrent()
+            assertEquals(false, pending.pending.value)
+        }
+
+    @Test
+    fun aLaterChange_setsTheEndAChangeWithNoDayBuiltCouldNotRead() =
+        runTest {
+            val rig = rigWith()
+            val pending = pendingOf(rig)
+            runCurrent()
+            val base = jobs()
+            endMs = null
+            rig.changes(1)
+            runCurrent()
+
+            endMs = atMs + DAY_MS
+            rig.changes(1)
+            runCurrent()
+            assertEquals(base + 1, jobs())
+            nowMs = atMs + DAY_MS
+            advanceTimeBy(DAY_MS)
+            runCurrent()
+
+            assertEquals(false, pending.pending.value)
+            assertEquals(base, jobs())
+        }
+
     private companion object {
-        const val SETTLE_TRIES = 200
-        const val SETTLE_MS = 25L
+        const val DAY_MS = 6 * 3_600_000L
     }
 }

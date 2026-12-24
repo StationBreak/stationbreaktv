@@ -86,20 +86,11 @@ internal data class ChangesSheet(
 
     /** The sheet once [read] has come (again): on its rows, the focus kept where it can be. */
     fun loaded(read: ChangeList?): ChangesSheet {
-        val focus = (step as? ChangesStep.Rows)?.focus ?: 0
+        val at = (step as? ChangesStep.Rows)?.focus ?: 0
         return when {
-            read == null -> {
-                copy(list = null, step = ChangesStep.Nothing, busy = false)
-            }
-
-            read.rows.isEmpty() -> {
-                copy(list = read, step = ChangesStep.Empty, busy = false)
-            }
-
-            else -> {
-                val kept = ChangesStep.Rows(focus.coerceIn(REBUILD, read.rows.lastIndex))
-                copy(list = read, step = kept, busy = false)
-            }
+            read == null -> copy(list = null, step = ChangesStep.Nothing, busy = false)
+            read.rows.isEmpty() -> copy(list = read, step = ChangesStep.Empty, busy = false)
+            else -> copy(list = read, step = ChangesStep.Rows(at.coerceIn(REBUILD, read.rows.lastIndex)), busy = false)
         }
     }
 

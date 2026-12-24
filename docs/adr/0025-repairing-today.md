@@ -470,7 +470,11 @@ on the Lineup changes screen. No edit does it by itself, so a run of edits never
 - **No format change.** The record holds the same repairs, and the file stays at version 9. Whether changes wait to be
   rebuilt is in memory only: the household's changes seen in this process until the day's end or a rebuild, and any
   household fix of the record with a block ahead. A rebuild clears the first, and the new seq supersedes the second.
-  A change that only adds to a channel and was made before a restart shows nothing waiting.
+  A change that only adds to a channel and was made before a restart shows nothing waiting. There is one expiry timer
+  per account: a later change replaces it and a rebuild cancels it, so a batch of changes leaves one. A change seen
+  before today's days are built (no end to read) waits with no timer and is not lost: the action stays on offer, the
+  next change sets the end, and a rebuild clears it. Documented gap: if no change follows, that wait does not end at
+  the day roll, only at a rebuild or a restart.
 - **One run at a time.** A call made while a rebuild runs is refused, not queued. It is per TV, as section 5 says.
 
 ## Consequences
