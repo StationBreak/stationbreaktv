@@ -87,7 +87,7 @@ class LineupChangesSheetTest {
         awaitDisplayed(ChangesTags.row(0))
         compose
             .onNodeWithTag(ChangesTags.row(0))
-            .assertContentDescriptionEquals("Golden Girls. Hidden · Whole series. Undo. 1 of 3")
+            .assertContentDescriptionEquals("Golden Girls. Hidden · Whole series. Off the air. Undo. 1 of 3")
         compose
             .onNodeWithTag(ChangesTags.row(1))
             .assertContentDescriptionEquals("Sky High. Moved to Kids. Undo. 2 of 3")

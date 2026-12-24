@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.ui.chip
 
+import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import tv.stationbreak.core.ui.KeyHintPair
 import tv.stationbreak.core.ui.PIN_LENGTH
 import tv.stationbreak.core.ui.R
+import java.time.ZoneId
 
 // The words of the Lineup changes screen (#991): a row's name and what was done to it, the hints and a screen reader.
 
@@ -30,6 +34,14 @@ internal fun changeCaption(row: ChangeRow): String {
             ChangeTitleKind.Movie, ChangeTitleKind.Gone -> null
         }
     return listOfNotNull(what, kind).joinToString(" · ")
+}
+
+/** Where the title is now, as up to two lines (#1627): carried by, then next airing; none for a gone title. */
+@Composable
+internal fun changeWhere(row: ChangeRow): List<String> {
+    val context = LocalContext.current
+    val copy = remember(context) { WhereCopy.from(context.resources) }
+    return ChangesWhere.lines(row, copy, ZoneId.systemDefault(), DateFormat.is24HourFormat(context))
 }
 
 @Composable
@@ -86,12 +98,9 @@ internal fun changeSpoken(
     count: Int,
 ): String =
     spokenSentences(
-        listOf(
-            changeName(row),
-            changeCaption(row),
-            stringResource(R.string.changes_undo),
-            stringResource(R.string.chip_row_position, index + 1, count),
-        ),
+        listOf(changeName(row), changeCaption(row)) +
+            changeWhere(row) +
+            listOf(stringResource(R.string.changes_undo), stringResource(R.string.chip_row_position, index + 1, count)),
     )
 
 @Composable

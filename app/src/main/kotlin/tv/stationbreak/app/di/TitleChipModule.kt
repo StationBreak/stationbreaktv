@@ -11,8 +11,11 @@ import tv.stationbreak.core.domain.LibraryRepository
 import tv.stationbreak.core.domain.ProEntitlement
 import tv.stationbreak.core.domain.kids.KidsLock
 import tv.stationbreak.core.domain.kids.MonotonicClock
+import tv.stationbreak.core.domain.lineup.BuiltInScheduleSource
+import tv.stationbreak.core.domain.lineup.BuiltInTitleWhereabouts
 import tv.stationbreak.core.domain.lineup.HouseholdOverrideStore
 import tv.stationbreak.core.domain.lineup.RestOfToday
+import tv.stationbreak.core.domain.lineup.TitleWhereabouts
 import tv.stationbreak.core.domain.lineup.chip.ChipPin
 import tv.stationbreak.core.domain.lineup.chip.LineupChanges
 import tv.stationbreak.core.domain.lineup.chip.PinGrace
@@ -55,12 +58,20 @@ internal object TitleChipModule {
 
     @Provides
     @Singleton
+    fun titleWhereabouts(
+        source: BuiltInScheduleSource,
+        library: LibraryRepository,
+    ): TitleWhereabouts = BuiltInTitleWhereabouts(source, library)
+
+    @Provides
+    @Singleton
     fun lineupChanges(
         overrides: HouseholdOverrideStore,
         library: LibraryRepository,
         pin: ChipPin,
         pro: ProEntitlement,
-    ): LineupChanges = LineupChanges(overrides, library, library.activeAccount(), pin, pro)
+        whereabouts: TitleWhereabouts,
+    ): LineupChanges = LineupChanges(overrides, library, library.activeAccount(), pin, pro, whereabouts)
 
     @Provides
     @Singleton
