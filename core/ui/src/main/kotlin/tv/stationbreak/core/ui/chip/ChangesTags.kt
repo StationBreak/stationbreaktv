@@ -8,6 +8,11 @@ object ChangesTags {
     const val NOTICE = "changes:notice"
     const val FROM_PRO = "changes:fromPro"
     const val EMPTY = "changes:empty"
+    const val HINTS = "changes:hints"
 
     fun row(index: Int): String = "changes:row:$index"
+
+    fun name(index: Int): String = "changes:name:$index"
+
+    fun undo(index: Int): String = "changes:undo:$index"
 }

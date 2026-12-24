@@ -7,10 +7,12 @@ import androidx.compose.ui.res.stringResource
 import tv.stationbreak.core.ui.R
 
 /**
- * [parts] as a screen reader says them, one sentence each. A part that already ends in a full stop (a title such as
- * "Sherlock Jr.") loses its trailing stops (an ellipsis too) before the join, so a stop is not said twice (#1659).
+ * [parts] as a screen reader says them, one sentence each, a blank part left out. A part that already ends in a full
+ * stop (a title such as "Sherlock Jr.") loses that one stop before the join, so a stop is not said twice; an ellipsis
+ * keeps its other two (#1659).
  */
-internal fun spokenSentences(parts: List<String>): String = parts.joinToString(". ") { it.trimEnd().trimEnd('.') }
+internal fun spokenSentences(parts: List<String>): String =
+    parts.map { it.trim() }.filter { it.isNotEmpty() }.joinToString(". ") { it.removeSuffix(".") }
 
 @StringRes
 internal fun bandName(band: ChipBand): Int =

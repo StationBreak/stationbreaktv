@@ -52,6 +52,8 @@ class LineupChangesSheetTest {
         compose.setContent { StationBreakTheme { LineupChangesSheet(port, onDone = {}) } }
     }
 
+    private fun isDisplayed(tag: String) = runCatching { compose.onNodeWithTag(tag).assertIsDisplayed() }.isSuccess
+
     private fun awaitDisplayed(tag: String) {
         compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag(tag).assertIsDisplayed() }.isSuccess }
     }
@@ -97,16 +99,24 @@ class LineupChangesSheetTest {
             }
         show(Port(ChangeList(rows, fromPro = false)))
         awaitDisplayed(ChangesTags.row(0))
-        val sheet = compose.onNodeWithTag(ChangesTags.SHEET).fetchSemanticsNode().boundsInRoot
-        val lowest =
-            rows.indices
-                .filter { runCatching { compose.onNodeWithTag(ChangesTags.row(it)).assertIsDisplayed() }.isSuccess }
-                .maxOf {
-                    compose
-                        .onNodeWithTag(ChangesTags.row(it))
-                        .fetchSemanticsNode()
-                        .boundsInRoot.bottom
-                }
-        assertTrue("rows end at $lowest of ${sheet.bottom}", lowest > sheet.top + 0.7f * sheet.height)
+        val hintsTop =
+            compose
+                .onNodeWithTag(ChangesTags.HINTS)
+                .fetchSemanticsNode()
+                .boundsInRoot.top
+        val shown = rows.indices.filter { isDisplayed(ChangesTags.row(it)) }
+        val last = compose.onNodeWithTag(ChangesTags.row(shown.max())).fetchSemanticsNode().boundsInRoot
+        assertTrue("the last row starts at ${last.top}, the hints at $hintsTop", hintsTop - last.top < 2 * last.height)
+    }
+
+    // #1659: a long title is cut with an ellipsis and leaves a gap before "Undo", not running into it.
+    @Test
+    fun aLongTitleLeavesAGapBeforeUndo() {
+        val long = ChangeRow("d".repeat(32), ChangeTitleKind.Movie, ChangeWhat.Hidden, null, "Very ".repeat(40), null)
+        show(Port(ChangeList(listOf(long), fromPro = false)))
+        awaitDisplayed(ChangesTags.row(0))
+        val name = compose.onNodeWithTag(ChangesTags.name(0), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val undo = compose.onNodeWithTag(ChangesTags.undo(0), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("name ends at ${name.right}, Undo starts at ${undo.left}", undo.left - name.right >= 8f)
     }
 }

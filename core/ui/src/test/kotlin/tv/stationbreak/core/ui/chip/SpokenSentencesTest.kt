@@ -15,4 +15,14 @@ class SpokenSentencesTest {
     fun otherPartsAreJoinedAsBefore() {
         assertEquals("Nosferatu. Hide. 2 of 3", spokenSentences(listOf("Nosferatu", "Hide", "2 of 3")))
     }
+
+    @Test
+    fun anEllipsisKeepsItsOtherStops() {
+        assertEquals("Wait... Hide", spokenSentences(listOf("Wait...", "Hide")))
+    }
+
+    @Test
+    fun aBlankPartIsLeftOut() {
+        assertEquals("Hide. 1 of 3", spokenSentences(listOf("", "Hide", "  ", "1 of 3")))
+    }
 }
