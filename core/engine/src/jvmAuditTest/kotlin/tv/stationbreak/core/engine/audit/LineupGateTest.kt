@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.engine.audit
 
+import tv.stationbreak.core.engine.ExtrasFilter
+import tv.stationbreak.core.rules.AdultMark
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -55,6 +57,20 @@ class LineupGateTest {
             assertTrue("\"leftovers:" in report, "${case.key} has no leftovers channel on")
             assertTrue("\"picks\": []" !in report, "${case.key} has no planner picks")
         }
+    }
+
+    @Test
+    fun aStarterTheViewerSwitchedOnIsNotAPlannerPick() {
+        val case = GateTestSupport.case("edge-cases")
+        val input = GateMain.inputOf(GateTestSupport.fixtures, case)
+        val snapshot = ExtrasFilter.filter(input.snapshot).snapshot
+        val names = LineupAudit.collectionNamesOf(snapshot)
+        val key = AdultMark.AFTER_HOURS_KEY
+        val optedIn = PlannedLineup.of(snapshot, names, Viewer(listOf(key), emptyList()))
+
+        assertTrue(optedIn.lineup.channels.any { it.chosenByViewer }, "the viewer's choice reached the lineup")
+        val planners = LineupGate.plannerPicks(PlannedLineup.of(snapshot, names, null))
+        assertEquals(planners, LineupGate.plannerPicks(optedIn))
     }
 
     @Test
