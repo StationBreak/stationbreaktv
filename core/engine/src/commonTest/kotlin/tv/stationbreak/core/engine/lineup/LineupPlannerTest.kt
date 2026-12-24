@@ -16,6 +16,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
+@Suppress("LargeClass") // One catalog and lineup fixture shared by every case; splitting it would copy the fixture.
 class LineupPlannerTest {
     // Five grown-up recipes and one kids recipe, all filling.
     private val five = listOf("alpha" to 110, "bravo" to 120, "charlie" to 210, "delta" to 310, "echo" to 410)
@@ -589,8 +590,8 @@ class LineupPlannerTest {
         val kaijuId = idOf(0xC1)
         val synced = libraryOf(fills(catalog = v1), collections = listOf(collection(kaijuId, movies = emptySet())))
         val names = CollectionNames(mapOf(kaijuId to "Kaiju"))
-        val resolved =
-            planOf(firstLineup(v1, extra = mapOf("kaiju" to QUALIFYING_ITEMS)), synced, v1, nowMs = 8_000L, names = names)
+        val first = firstLineup(v1, extra = mapOf("kaiju" to QUALIFYING_ITEMS))
+        val resolved = planOf(first, synced, v1, nowMs = 8_000L, names = names)
         assertEquals(
             kaiju.sources + Source.Collection(kaijuId),
             resolved
