@@ -336,6 +336,18 @@ class ChannelManagerTest {
         }
 
     @Test
+    fun aResetAfterAnEditThatItUndoesIsChosenNotUnchanged() =
+        runBlocking<Unit> {
+            seed(lineup(ChannelState.UserHidden))
+            assertEquals(ResetResult.Chosen, manager.reset(ACCOUNT))
+
+            val off = ChannelChange.SwitchOff(LineupIds.starter("laughs"))
+            assertEquals(ChangeResult.Done, manager.change(ACCOUNT, off))
+
+            assertEquals(ResetResult.Chosen, manager.reset(ACCOUNT))
+        }
+
+    @Test
     fun resetReportsNotChosenYetWithoutAChannelOn() =
         runBlocking<Unit> {
             seed(lineup())
