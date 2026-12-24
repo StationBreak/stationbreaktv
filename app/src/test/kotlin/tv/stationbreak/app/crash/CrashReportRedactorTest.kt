@@ -40,6 +40,10 @@ class CrashReportRedactorTest {
         // Built in pieces: a secret scanner reads a whole literal like this as a real key.
         val key = listOf("9f8e7d6c", "5b4a3928", "1706f5e4", "d3c2b1a0").joinToString("")
         assertGone("X-Emby-Token: $key", key)
+        // Plex (#1704): the server token as a header or a plex.tv answer's authToken.
+        val plexKey = listOf("Xq7Lm2Pa", "Vz9Rk4Tw", "Bn3C").joinToString("")
+        assertGone("X-Plex-Token: $plexKey", plexKey)
+        assertGone("""{"authToken":"$plexKey"}""", plexKey)
         assertGone(
             """Authorization: MediaBrowser Client="StationBreak", DeviceId="d-1", Token="zzz999"""",
             "zzz999",

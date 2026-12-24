@@ -51,8 +51,8 @@ internal interface MediaServerModule {
     @Suppress("TooManyFunctions") // One provider each for the port's collaborators.
     companion object {
         /**
-         * The port: the router, with Emby registered too unless the `stationbreak.emby` flag is off (#43), and Plex
-         * only when the Plex (#1492) flag is on (debug builds). It is one instance, so the kind selection it reads is
+         * The port: the router, with Emby registered too unless the `stationbreak.emby` flag is off (#43), and Plex too
+         * unless the `stationbreak.plex` flag is off (#1492). It is one instance, so the kind selection it reads is
          * the one place that says which server type the calls before a
          * session go to.
          */
@@ -70,7 +70,7 @@ internal interface MediaServerModule {
                     embyEnabled = BuildConfig.EMBY_ENABLED,
                     emby = { emby.orElse(null)?.server() },
                     plexEnabled = BuildConfig.PLEX_ENABLED,
-                    plex = { plex.get().server() },
+                    plex = { plex.orElse(null)?.server() },
                 ),
                 selection,
                 // Only Emby is detected from the address: Plex is reached through its plex.tv sign-in.

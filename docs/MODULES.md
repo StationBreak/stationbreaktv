@@ -93,8 +93,8 @@ stationbreaktv/
 │   │                            discovered (#1495: `resources`, connections tried local, then remote, then relay, each confirmed by a
 │   │                            credential-free `/identity`) and the viewer picks one. Reads and playback go to that server. `PlexMediaServer`
 │   │                            is also the media client: playback requests carry the server token as `X-Plex-Token` to the session's
-│   │                            own server only. Built on `data:net`; no Jellyfin SDK. `app` registers it only when the default-off
-│   │                            `stationbreak.plex` flag is on (debug and benchmark builds only). Implements MediaServer.
+│   │                            own server only. Built on `data:net`; no Jellyfin SDK. `app` registers it unless the
+│   │                            `stationbreak.plex` flag is off (on by default in debug, benchmark and release builds). Implements MediaServer.
 │   ├── library/        [Android] Room DB: library cache (with tombstones and item history). Sync worker.
 │   │                            Implements LibraryRepository.
 │   └── settings/       [Android] DataStore: servers, prefs, last channel; the channel lineup files; Keystore-backed
@@ -670,7 +670,7 @@ Also allowed (not drawn above):
 - `data:emby` → `core:domain`, `core:model` and `data:net`, and nothing else: not the Jellyfin SDK, not `data:jellyfin`. Only `app`
   depends on it, and wires it unless the `stationbreak.emby` flag is off (`BuildConfig.EMBY_ENABLED`, on by default in debug, benchmark and release builds).
 - `data:plex` → `core:domain`, `core:model` and `data:net`, and nothing else: not the Jellyfin SDK, not another adapter. Only `app`
-  depends on it, and wires it behind the default-off `stationbreak.plex` flag (`BuildConfig.PLEX_ENABLED`, debug and benchmark builds only), as a `debugImplementation` and `benchmarkImplementation`, so a release dex holds no Plex class (checked after the release build, #1504).
+  depends on it, and wires it unless the `stationbreak.plex` flag is off (`BuildConfig.PLEX_ENABLED`, on by default in debug, benchmark and release builds; the matrix build has neither Emby nor Plex).
 - `core:domain` and `core:engine` → `core:model` directly.
 - `core:testing` → `core:model` and `core:rules`, to build fixtures and golden vectors.
 - `data:library`'s tests → `core:scheduler`, **test source sets only**, so the edit-cutoff property test can build real days from

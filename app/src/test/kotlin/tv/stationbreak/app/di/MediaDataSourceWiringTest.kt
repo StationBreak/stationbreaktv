@@ -49,7 +49,7 @@ class MediaDataSourceWiringTest {
     fun theRouterHoldsTheJellyfinMediaCallFactoryAndACredentialFreeOne() {
         val sessions = SessionRepository(InMemorySecretStore(), server)
         val notRegistered = { null }
-        val calls = PlayerModule.mediaCalls(server, notRegistered, { error("not registered") }, sessions)
+        val calls = PlayerModule.mediaCalls(server, notRegistered, notRegistered, sessions)
 
         val factories = privateField(calls, "factories") as Map<*, *>
         assertEquals("MediaCallFactory", factories[ServerKind.Jellyfin]?.javaClass?.simpleName)
