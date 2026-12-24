@@ -117,6 +117,8 @@ class LiveChannel(
     private val kidsLock: Flow<KidsLockState>? = null,
     /** Called once, after the first channel of a first visit is tuned and saved (#94): the host opens the guide. */
     private val onFirstVisit: () -> Unit = {},
+    /** Reads the memory for the `mem flip` lines; the device's by default (#636). */
+    private val memory: MemorySampler = DeviceMemory,
 ) {
     // Stan stands by until the first look at the lineup: never a blank screen, never a false "no channels".
     private val tuned = Tuned()
@@ -325,7 +327,7 @@ class LiveChannel(
             coroutineScope {
                 val flipper =
                     Flipper(schedule, clock, timings, screen, tuned, ::record, this, ::earlyLineup, ::cardLineup) {
-                        send(requests, it)
+                        send(requests, it.also { sent -> sent.direction?.let(neighbours::noteFlip) })
                     }
                 refresher = flipper::refresh
                 lineup = flipper::lineup
@@ -372,7 +374,10 @@ class LiveChannel(
         launch { followKidsLock(kidsLock, { tuned.playing }) { send(requests, SitRequest(null, null)) } }
     }
 
-    /** Queues a commit's sitting; a commit still waiting for its sitting is replaced, and its flip is logged so. */
+    /**
+     * Queues a commit's sitting; a commit still waiting for its sitting is replaced, and its flip is logged so. The
+     * flip's direction is noted by the caller as it sends, so a replaced commit still moves it (#636).
+     */
     private fun send(
         requests: Channel<SitRequest>,
         request: SitRequest,
@@ -405,8 +410,6 @@ class LiveChannel(
     ): Boolean {
         if (unstarted === request) unstarted = null
         if (request.flip != null) screen.handOver()
-        // The flip that brought the viewer here sets which neighbour is warmed next (Down until the first flip).
-        request.direction?.let(neighbours::noteFlip)
         var sitting: Sitting? = null
         var known: ChannelTag? = null
         // Only the first sitting of a request lands where it says; one after it chooses afresh.
@@ -552,6 +555,7 @@ class LiveChannel(
             reporter,
             sittingId,
             SittingCommands(sittingId),
+            memory,
             resumeSettled = { pendingResume = null },
             number = first.channel.number,
         ) { scope, picture ->

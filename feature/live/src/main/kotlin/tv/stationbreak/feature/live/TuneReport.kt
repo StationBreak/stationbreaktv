@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.live
 
-import android.os.Debug
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -207,20 +206,6 @@ sealed interface TuneReport {
         val nativeKb: Long,
     ) : TuneReport {
         override fun line() = "mem flip javaKb=$javaKb javaMaxKb=$javaMaxKb nativeKb=$nativeKb"
-
-        companion object {
-            private const val KIB = 1_024L
-
-            fun now(): Memory {
-                val runtime = Runtime.getRuntime()
-                val native = runCatching { Debug.getNativeHeapAllocatedSize() }.getOrDefault(0L)
-                return Memory(
-                    (runtime.totalMemory() - runtime.freeMemory()) / KIB,
-                    runtime.maxMemory() / KIB,
-                    native / KIB,
-                )
-            }
-        }
     }
 
     /**
@@ -415,7 +400,7 @@ internal fun Sitting.reportFlipPlayed(
             number,
         ),
     )
-    report(TuneReport.Memory.now())
+    report(memory.sample())
 }
 
 /** The flip's line when its first block came to a card instead of a picture: [outcome] is `slate` or `failed`. */
@@ -424,7 +409,7 @@ internal fun Sitting.reportFlipEnded(outcome: String) {
     flip = null
     if (!timing.claim()) return
     report(timing.ended(outcome, clock.now(), number))
-    report(TuneReport.Memory.now())
+    report(memory.sample())
 }
 
 /** The line of a flip with no picture, or none yet: no times but the wait since the last press. */

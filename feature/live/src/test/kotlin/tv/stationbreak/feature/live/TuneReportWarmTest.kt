@@ -69,7 +69,7 @@ class TuneReportWarmTest {
 
     @Test
     fun theMemoryLineIsNumbersOnly() {
-        val line = TuneReport.Memory.now().line()
+        val line = DeviceMemory.sample().line()
         assertTrue(line, Regex("""mem flip javaKb=\d+ javaMaxKb=\d+ nativeKb=\d+""").matches(line))
     }
 
@@ -99,7 +99,8 @@ class TuneReportWarmTest {
             val tuneLine = lines.last { it.startsWith("tune kind=neighbour") }
             assertTrue(flipLine, flipLine.contains("warm=true warmReason=none warmAgeMs=1500 warmReadyMs=40"))
             assertTrue(tuneLine, tuneLine.contains("warm=true warmReason=none"))
-            assertTrue(lines.any { it.startsWith("mem flip javaKb=") })
+            // The sampler is the rig's: the line holds what it read, not the device's heap (#636).
+            assertTrue(lines.contains("mem flip javaKb=1000 javaMaxKb=4000 nativeKb=250"))
             lines.forEach { line -> assertFalse(line, Regex("ch-|item|secret|http|/").containsMatchIn(line)) }
             assertEquals(1, lines.count { it.startsWith("mem flip") })
         }

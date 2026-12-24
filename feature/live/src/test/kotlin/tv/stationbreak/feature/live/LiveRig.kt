@@ -565,6 +565,7 @@ class Rig(
             firstLineup = firstLineup,
             kidsLock = kidsLock?.state,
             onFirstVisit = { firstVisits++ },
+            memory = { TuneReport.Memory(javaKb = 1_000, javaMaxKb = 4_000, nativeKb = 250) },
         )
 
     /** Every state in order, each with how many port calls had been made when it appeared. */
