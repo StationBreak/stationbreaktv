@@ -24,9 +24,9 @@ internal class StepSettle(
     private val settleMs = timings.flipSettle.inWholeMilliseconds
     private val fallbackMs = timings.flipReleaseFallback.inWholeMilliseconds
 
-    // DESIGN(#383): placeholder, held-step pace. A held Back or Ahead steps at the flip's pace: at 4 steps a second,
-    // held Back takes about 45 s to go back 30 minutes, so how a viewer reaches the start of a long item (start-over
-    // reachability) is for the design partner.
+    // The held-step pace (owner decision on #530): a held Back or Ahead, from Rewind or Fast-forward or from Left or
+    // Right, steps at the flip's pace, constant however long the key is held, with no acceleration. At 4 steps a
+    // second, held Back takes about 45 s to go back 30 minutes.
     private val pace = HeldFlip(timings.flipRepeatDelay, timings.flipRepeatEvery)
 
     private var keyDown = false

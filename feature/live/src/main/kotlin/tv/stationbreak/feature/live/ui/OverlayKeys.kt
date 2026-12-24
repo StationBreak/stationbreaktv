@@ -44,8 +44,10 @@ private fun overlayCommand(
     key: Key,
     up: OverlayUp,
 ): LiveCommand? {
-    // Left, Right and Select belong to the overlays when one is up; paused with none, they are the transport's.
-    val scrubbing = up.paused && !up.actions && !up.info
+    // Left, Right and Select belong to the overlays when one is up. With none, Left and Right step back and ahead,
+    // playing or paused (#530), and Select plays only while paused.
+    val noOverlay = !up.actions && !up.info
+    val scrubbing = up.paused && noOverlay
     // Over the actions banner Select clicks its focused button; over the info overlay it does nothing; paused it plays
     // (ADR-0021, 2).
     val select = if (scrubbing) LiveCommand.Play else LiveCommand.ShowBanner.takeUnless { up.actions || up.info }
@@ -56,14 +58,14 @@ private fun overlayCommand(
         // Back closes an overlay; with none up it opens the guide (keyAction).
         RemoteKey.Back -> LiveCommand.DismissOverlay.takeIf { up.actions || up.info }
 
-        else -> liveOnlyCommand(key, scrubbing)
+        else -> liveOnlyCommand(key, noOverlay)
     }
 }
 
 /** The keys live TV alone maps (CH+/CH-, Menu, Last Channel, Info, the media keys); the D-pad flips. */
 private fun liveOnlyCommand(
     key: Key,
-    scrubbing: Boolean,
+    dpadSeeks: Boolean,
 ): LiveCommand? =
     when (key) {
         Key.DirectionUp, Key.ChannelUp -> LiveCommand.Flip(FlipDirection.Up)
@@ -75,7 +77,7 @@ private fun liveOnlyCommand(
 
         Key.Info -> LiveCommand.ShowInfo
 
-        else -> transportCommand(key, scrubbing)
+        else -> transportCommand(key, dpadSeeks)
     }
 
 /**
