@@ -2,11 +2,17 @@
 package tv.stationbreak.buildlogic
 
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class PlexDexScanTest {
     @Test
@@ -48,6 +54,65 @@ class PlexDexScanTest {
     fun aTruncatedDexIsRefusedNotPassed() {
         val dex = dexDefining(defined = listOf("a/B"), onlyReferenced = "x/Y")
         assertFailsWith<IllegalArgumentException> { PlexDexScan.definedClasses(dex.copyOf(dex.size - 12)) }
+    }
+
+    private fun zipOf(entries: Map<String, ByteArray>): ZipFile {
+        val file = File.createTempFile("scan", ".zip").apply { deleteOnExit() }
+        ZipOutputStream(file.outputStream()).use { zip ->
+            entries.forEach { (name, bytes) ->
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(bytes)
+                zip.closeEntry()
+            }
+        }
+        return ZipFile(file)
+    }
+
+    private val app = "tv/stationbreak/app/MainActivity"
+    private val plex = "tv/stationbreak/data/plex/PlexMediaServer"
+
+    @Test
+    fun anApkIsScannedAtItsTopLevelDexFiles() {
+        val apk =
+            zipOf(
+                mapOf(
+                    "classes.dex" to dexDefining(listOf(app), "x/Y"),
+                    "classes2.dex" to dexDefining(listOf(plex), "x/Y"),
+                    "base/dex/classes3.dex" to dexDefining(listOf("a/NotScanned"), "x/Y"),
+                ),
+            )
+        val defined = PlexDexScan.definedClasses(apk, PlexDexScan.APK_DEX)
+        assertEquals(setOf("tv.stationbreak.app.MainActivity", "tv.stationbreak.data.plex.PlexMediaServer"), defined.toSet())
+        assertTrue(PlexDexScan.failure(defined)!!.contains("PlexMediaServer"))
+    }
+
+    @Test
+    fun aBundleIsScannedAtItsBaseModuleDexFiles() {
+        val bundle =
+            zipOf(
+                mapOf(
+                    "base/dex/classes.dex" to dexDefining(listOf(app), "x/Y"),
+                    "base/dex/classes2.dex" to dexDefining(listOf(plex), "x/Y"),
+                    "classes3.dex" to dexDefining(listOf("a/NotScanned"), "x/Y"),
+                ),
+            )
+        val defined = PlexDexScan.definedClasses(bundle, PlexDexScan.BUNDLE_DEX)
+        assertEquals(setOf("tv.stationbreak.app.MainActivity", "tv.stationbreak.data.plex.PlexMediaServer"), defined.toSet())
+        assertTrue(PlexDexScan.failure(defined)!!.contains("PlexMediaServer"))
+    }
+
+    @Test
+    fun aBundleWithoutThePlexAdapterPasses() {
+        val bundle = zipOf(mapOf("base/dex/classes.dex" to dexDefining(listOf(app, "tv/stationbreak/data/emby/EmbyMediaServer"), "x/Y")))
+        assertNull(PlexDexScan.failure(PlexDexScan.definedClasses(bundle, PlexDexScan.BUNDLE_DEX)))
+    }
+
+    @Test
+    fun aScanThatReadNothingFails() {
+        val noDex = zipOf(mapOf("base/manifest/AndroidManifest.xml" to ByteArray(1)))
+        assertTrue(PlexDexScan.failure(PlexDexScan.definedClasses(noDex, PlexDexScan.BUNDLE_DEX))!!.contains("read nothing"))
+        val apkOnly = zipOf(mapOf("classes.dex" to dexDefining(listOf(app), "x/Y")))
+        assertTrue(PlexDexScan.failure(PlexDexScan.definedClasses(apkOnly, PlexDexScan.BUNDLE_DEX))!!.contains("read nothing"))
     }
 
     // A minimal dex: header, string_ids, type_ids, class_defs, then the string data. Only the fields the scan reads are set.
