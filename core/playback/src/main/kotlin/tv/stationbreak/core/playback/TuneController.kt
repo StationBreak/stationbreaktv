@@ -166,6 +166,9 @@ class Prepared internal constructor(
      */
     @Volatile internal var warmHandle: String? = null
 
+    /** True when the player was asked to warm this handle and answered that it cannot (`NO_WARM_HANDLE`). */
+    @Volatile internal var warmDeclined: Boolean = false
+
     override fun toString(): String = "Prepared"
 }
 
@@ -481,6 +484,7 @@ class TuneController(
             if (other != null) forgetHeld(other)
             val handle = player.warm(prepared.resolved.source)
             val issued = handle != VideoPlayer.NO_WARM_HANDLE
+            prepared.warmDeclined = !issued
             if (issued) {
                 if (prepared.warmHandle != handle) WarmLog.line("requested route=direct")
                 prepared.warmHandle = handle
@@ -521,8 +525,9 @@ class TuneController(
 
     /**
      * Why a play given no warm key was cold, decided before the play (spec 24): `Transcode` when it does not play
-     * direct, `Disabled` when warming is not wanted, `WrongDirection` when a standby is held for another handle or this
-     * handle was never warmed, `NoHandle` when there was no prepared handle at all.
+     * direct, `Disabled` when warming is not wanted or the player answered that it cannot warm, `WrongDirection` when a
+     * standby is held for another handle, `NotWarmed` when this handle was never warmed and none is held, `NoHandle`
+     * when there was no prepared handle at all.
      */
     private fun coldReason(
         resolved: ResolvedPlayback,
@@ -530,8 +535,9 @@ class TuneController(
     ): WarmReason =
         when {
             resolved.route != Route.DIRECT_PLAY -> WarmReason.Transcode
-            !masterOn() -> WarmReason.Disabled
-            prepared != null || synchronized(warmLock) { holder != null } -> WarmReason.WrongDirection
+            !masterOn() || prepared?.warmDeclined == true -> WarmReason.Disabled
+            synchronized(warmLock) { holder != null } -> WarmReason.WrongDirection
+            prepared != null -> WarmReason.NotWarmed
             else -> WarmReason.NoHandle
         }
 

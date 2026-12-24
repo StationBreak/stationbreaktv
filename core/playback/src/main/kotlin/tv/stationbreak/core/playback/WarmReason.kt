@@ -37,6 +37,9 @@ enum class WarmReason(
     /** Controller: the channel flipped to plays through a transcode, which is never warmed. */
     Transcode("transcode"),
 
+    /** Controller: the tune had a prepared handle that was never warmed, and no standby was held for another. */
+    NotWarmed("notWarmed"),
+
     /** Controller: the tune had no prepared handle to warm (the first tune, or a handle that was stale). */
     NoHandle("noHandle"),
 }

@@ -226,12 +226,23 @@ class TuneControllerWarmTest {
         }
 
     @Test
-    fun aDirectHandleThatWasNeverWarmedReportsWrongDirection() =
+    fun aDirectHandleThatWasNeverWarmedReportsNotWarmed() =
         runTest {
             answer(source())
             val rig = Rig()
             rig.player.script = listOf(playing())
-            assertEquals(WarmUse(false, WarmReason.WrongDirection, 0, 0), rig.tune(rig.prepare("a")).warm)
+            assertEquals(WarmUse(false, WarmReason.NotWarmed, 0, 0), rig.tune(rig.prepare("a")).warm)
+        }
+
+    @Test
+    fun aPlayerThatCannotWarmReachesTheReasonAsDisabled() =
+        runTest {
+            answer(source())
+            val rig = Rig(player = FakeVideoPlayer().also { it.warmAnswer = VideoPlayer.NO_WARM_HANDLE })
+            rig.player.script = listOf(playing())
+            val a = rig.prepare("a")
+            assertFalse(rig.controller.warmNext(a))
+            assertEquals(WarmUse(false, WarmReason.Disabled, 0, 0), rig.tune(a).warm)
         }
 
     @Test

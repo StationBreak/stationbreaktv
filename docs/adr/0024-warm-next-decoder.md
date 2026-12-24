@@ -100,9 +100,10 @@ The mechanism is built and kept behind `warmNextDecoder`, which is **off by defa
    tunable off. A release build reads no switch. A settings screen entry is not added.
 9. **Reporting.** The player issues the warm handle, a string `w<n>`, and the play carries it. Every play given a handle
    sends `PlayerEvent.WarmDecided` with whether it swapped, and if not, a reason: `none` (a swap),
-   `disabled`, `notReady`, `mismatch`, `error`, `timeout` from the player, `wrongDirection`, `transcode`, `noHandle`
-   from the controller, and `disabled` from the controller too, when warming is not wanted and it gave no key. `noHandle`
-   means the tune had no prepared handle to warm (the first tune after launch, or a stale handle). A swap that is
+   `disabled`, `notReady`, `mismatch`, `error`, `timeout` from the player, `wrongDirection`, `transcode`, `notWarmed`,
+   `noHandle` from the controller, and `disabled` from the controller too, when warming is not wanted or the player
+   answered that it cannot warm, and it gave no key. `notWarmed` means the tune had a prepared handle that was never
+   warmed while no standby was held for another handle. `noHandle` means the tune had no prepared handle to warm (the first tune after launch, or a stale handle). A swap that is
    followed by a seek miss falls back to the cold path, reports the swap with `fallback=seekMiss`, and does not count
    as a warm flip.
 10. **Off by default (#638).** `warmNextDecoder` is false. The Firestick run showed the standby too costly in memory
