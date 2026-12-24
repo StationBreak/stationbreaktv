@@ -3,6 +3,7 @@ package tv.stationbreak.core.domain.filler
 
 import tv.stationbreak.core.engine.RatingTier
 import tv.stationbreak.core.model.CanonicalId
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -10,7 +11,7 @@ import kotlin.test.assertTrue
 
 /**
  * Golden vectors for [FillerPacker]. The expected values were worked out with a separate implementation written from
- * ADR-0037's text (splitmix64 and FNV-1a over the 32 ASCII characters), not with this code.
+ * ADR-0037's text, not with this code: `src/test/resources/filler/reference.py` reproduces every value below.
  */
 class FillerPackerTest {
     private val minute = 60_000L
@@ -80,7 +81,7 @@ class FillerPackerTest {
     @Test
     fun poolOrderNeverMatters() {
         assertEquals(pack(poolB, 17), pack(poolB.reversed(), 17))
-        assertEquals(pack(poolA, 29), pack(poolA.shuffled(kotlin.random.Random(3)), 29))
+        assertEquals(pack(poolA, 29), pack(poolA.shuffled(Random(3)), 29))
     }
 
     @Test
