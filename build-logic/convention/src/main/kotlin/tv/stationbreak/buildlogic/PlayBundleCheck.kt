@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.buildlogic
 
+import com.android.aapt.Resources
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
  * What the Google Play App Bundle must satisfy (#1457, #1649): the entries and SDK levels `verifyPlayReleaseBundle` checks
- * after `:app:bundlePlayRelease`. The SDK levels are the play release variant's own (AGP's Variant API), the same values
- * AGP writes into the bundle's manifest; reading the bundle's protobuf manifest would need a library that is not in
- * the dependency verification file yet.
+ * after `:app:bundlePlayRelease`. The SDK levels are read from the bundle's own manifest (`base/manifest/AndroidManifest.xml`,
+ * aapt2's protobuf XML), the same levels `bundletool dump manifest` shows.
  *
  * Native libraries are allowed (AndroidX ships a few) when every 32-bit ABI has its 64-bit twin and each library is 16 KB
  * page-size aligned, as Play requires (https://developer.android.com/guide/practices/page-sizes). The alignment is
@@ -23,15 +23,32 @@ object PlayBundleCheck {
     private val twin64 = mapOf("armeabi-v7a" to "arm64-v8a", "x86" to "x86_64")
     private val nativeLibrary = Regex("""^[^/]+/lib/([^/]+)/([^/]+\.so)$""")
 
-    /** One message per problem; empty when the bundle passes. [entries] are the bundle zip's entry names. */
+    /** The (minSdkVersion, targetSdkVersion) in a bundle's protobuf manifest; either is null when the manifest has none. */
+    fun sdkLevels(manifest: ByteArray): Pair<Int?, Int?> {
+        val root = Resources.XmlNode.parseFrom(manifest).element
+        val usesSdk = root.childList.map { it.element }.firstOrNull { it.name == "uses-sdk" } ?: return null to null
+
+        fun level(name: String): Int? =
+            usesSdk.attributeList.firstOrNull { it.name == name }?.let {
+                if (it.hasCompiledItem() && it.compiledItem.hasPrim()) it.compiledItem.prim.intDecimalValue else it.value.toIntOrNull()
+            }
+        return level("minSdkVersion") to level("targetSdkVersion")
+    }
+
+    /**
+     * One message per problem; empty when the bundle passes. [entries] are the bundle zip's entry names, [minSdk] and
+     * [targetSdk] the levels in its manifest ([sdkLevels]).
+     */
     fun violations(
         entries: List<String>,
-        minSdk: Int,
-        targetSdk: Int,
+        minSdk: Int?,
+        targetSdk: Int?,
     ): List<String> {
         val found = mutableListOf<String>()
-        if (minSdk != MIN_SDK) found += "minSdk must be $MIN_SDK, not $minSdk"
-        if (targetSdk < MIN_TARGET_SDK) found += "targetSdk must be $MIN_TARGET_SDK or higher (Play, new Android TV apps), not $targetSdk"
+        if (minSdk != MIN_SDK) found += "the manifest's minSdkVersion must be $MIN_SDK, not $minSdk"
+        if (targetSdk == null || targetSdk < MIN_TARGET_SDK) {
+            found += "the manifest's targetSdkVersion must be $MIN_TARGET_SDK or higher (Play, new Android TV apps), not $targetSdk"
+        }
         if ("base/manifest/AndroidManifest.xml" !in entries) found += "the scan read no bundle: no base manifest"
         found +=
             nativeLibraries(entries)

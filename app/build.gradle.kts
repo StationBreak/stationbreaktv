@@ -10,7 +10,6 @@ import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.FileCollection
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
-import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
@@ -265,24 +264,21 @@ androidComponents.onVariants { variant ->
     }
 }
 
-// #1457: fails the build when the Play App Bundle has SDK levels Play would not take, a 32-bit native library with no 64-bit twin,
+// #1457: fails the build when the Play App Bundle's own manifest has SDK levels Play would not take, a 32-bit native library with no 64-bit twin,
 // or a library that is not 16 KB page-size aligned (PlayBundleCheck in build-logic holds the rules and their tests, #1649).
 // The bundle holds AndroidX's graphics-path and datastore libraries, in all four ABIs and 16 KB aligned (checked 2026-12-23).
 abstract class VerifyPlayBundle : DefaultTask() {
     @get:InputFile
     abstract val bundle: RegularFileProperty
 
-    @get:Input
-    abstract val minSdk: Property<Int>
-
-    @get:Input
-    abstract val targetSdk: Property<Int>
-
     @TaskAction
     fun verify() {
         ZipFile(bundle.get().asFile).use { zip ->
             val entries = zip.stream().map { it.name }.toList()
-            val found = PlayBundleCheck.violations(entries, minSdk.get(), targetSdk.get()).toMutableList()
+            val manifest = zip.getEntry("base/manifest/AndroidManifest.xml")
+            val (minSdk, targetSdk) =
+                if (manifest == null) null to null else PlayBundleCheck.sdkLevels(zip.getInputStream(manifest).use { it.readBytes() })
+            val found = PlayBundleCheck.violations(entries, minSdk, targetSdk).toMutableList()
             entries.filter { it.endsWith(".so") }.forEach { name ->
                 val alignment = PlayBundleCheck.minLoadAlignment(zip.getInputStream(zip.getEntry(name)).use { it.readBytes() })
                 if (alignment == null ||
@@ -299,8 +295,6 @@ abstract class VerifyPlayBundle : DefaultTask() {
 androidComponents.onVariants(androidComponents.selector().withName("playRelease")) { variant ->
     tasks.register<VerifyPlayBundle>("verifyPlayReleaseBundle") {
         bundle.set(variant.artifacts.get(SingleArtifact.BUNDLE))
-        minSdk.set(variant.minSdk.apiLevel)
-        targetSdk.set(variant.targetSdk.apiLevel)
     }
 }
 

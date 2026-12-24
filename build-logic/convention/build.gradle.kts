@@ -20,10 +20,15 @@ dependencies {
     compileOnly(libs.detekt.gradlePlugin)
     compileOnly(libs.spotless.gradlePlugin)
     compileOnly(libs.licensee.gradlePlugin)
+    // The bundle manifest's protobuf types: on the build classpath already through AGP, declared here to compile against.
+    compileOnly(libs.android.aapt2Proto)
+    compileOnly(libs.android.protobufJava)
 
     // kotlin.test on JUnit 5 (the kotlin-dsl plugin's embedded Kotlin version), and TestKit for the
     // architecture check's fixture builds.
     testImplementation(kotlin("test"))
+    testImplementation(libs.android.aapt2Proto)
+    testImplementation(libs.android.protobufJava)
     // A JUnit 5 that reports a test it never runs (#211); the same version the JVM modules use.
     testImplementation(platform(libs.junit.bom))
     testImplementation(gradleTestKit())

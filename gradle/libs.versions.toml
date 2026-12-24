@@ -198,6 +198,9 @@ jackson-bom = { module = "tools.jackson:jackson-bom", version = "3.3.0" }
 
 # Gradle plugins, as libraries: build-logic compiles its convention plugins against these.
 android-gradlePlugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
+# The protobuf types of the bundle's manifest (PlayBundleCheck in build-logic): the one AGP itself resolves, in the dependency verification file already.
+android-aapt2Proto = { module = "com.android.tools.build:aapt2-proto", version = "9.5.1-16666295" }
+android-protobufJava = { module = "com.google.protobuf:protobuf-java", version = "3.25.5" }
 kotlin-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 compose-gradlePlugin = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
 detekt-gradlePlugin = { module = "dev.detekt:detekt-gradle-plugin", version.ref = "detekt" }

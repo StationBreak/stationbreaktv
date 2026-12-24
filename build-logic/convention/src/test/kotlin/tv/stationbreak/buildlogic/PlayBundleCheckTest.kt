@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.buildlogic
 
+import com.android.aapt.Resources
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -98,6 +99,66 @@ class PlayBundleCheckTest {
     fun `a zip with no base manifest fails, so a scan that read nothing cannot pass`() {
         assertTrue(PlayBundleCheck.violations(listOf("BundleConfig.pb"), 25, 34).single().contains("no base manifest"))
     }
+
+    @Test
+    fun `the levels are read from the bundle's protobuf manifest`() {
+        assertEquals(25 to 34, PlayBundleCheck.sdkLevels(manifest(compiledMin = 25, compiledTarget = 34)))
+        assertEquals(25 to 36, PlayBundleCheck.sdkLevels(manifest(stringMin = "25", stringTarget = "36")))
+    }
+
+    @Test
+    fun `a manifest with no uses-sdk, or missing a level, reads as null and fails the check`() {
+        assertEquals(null to null, PlayBundleCheck.sdkLevels(manifestWithoutUsesSdk()))
+        val (min, target) = PlayBundleCheck.sdkLevels(manifest(compiledMin = 25))
+        assertEquals(25 to null, min to target)
+        assertTrue(PlayBundleCheck.violations(good, min, target).single().contains("targetSdkVersion"))
+        assertTrue(PlayBundleCheck.violations(good, null, 34).single().contains("minSdkVersion"))
+    }
+
+    private fun attribute(
+        name: String,
+        compiled: Int? = null,
+        string: String? = null,
+    ): Resources.XmlAttribute =
+        Resources.XmlAttribute
+            .newBuilder()
+            .setName(name)
+            .apply {
+                if (compiled != null) {
+                    setCompiledItem(Resources.Item.newBuilder().setPrim(Resources.Primitive.newBuilder().setIntDecimalValue(compiled)))
+                }
+                if (string != null) setValue(string)
+            }.build()
+
+    private fun manifest(
+        compiledMin: Int? = null,
+        compiledTarget: Int? = null,
+        stringMin: String? = null,
+        stringTarget: String? = null,
+    ): ByteArray {
+        val usesSdk = Resources.XmlElement.newBuilder().setName("uses-sdk")
+        listOf(
+            attribute("minSdkVersion", compiledMin, stringMin),
+            attribute("targetSdkVersion", compiledTarget, stringTarget),
+        ).filter { it.hasCompiledItem() || it.value.isNotEmpty() }.forEach { usesSdk.addAttribute(it) }
+        val root =
+            Resources.XmlElement
+                .newBuilder()
+                .setName("manifest")
+                .addChild(Resources.XmlNode.newBuilder().setElement(usesSdk))
+        return Resources.XmlNode
+            .newBuilder()
+            .setElement(root)
+            .build()
+            .toByteArray()
+    }
+
+    private fun manifestWithoutUsesSdk(): ByteArray =
+        Resources.XmlNode
+            .newBuilder()
+            .setElement(Resources.XmlElement.newBuilder().setName("manifest"))
+            .build()
+            .toByteArray()
 
     @Test
     fun `every problem is reported`() {
