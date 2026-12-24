@@ -325,6 +325,28 @@ class ChannelManagerTest {
             assertEquals(ResetResult.Chosen, manager.reset(ACCOUNT))
         }
 
+    // #536: the lineup a reset leaves is the one the account had, so the repository will send no list for it.
+    @Test
+    fun aSecondResetThatLeavesTheSameLineupIsReportedUnchanged() =
+        runBlocking<Unit> {
+            seed(lineup(ChannelState.UserHidden))
+
+            assertEquals(ResetResult.Chosen, manager.reset(ACCOUNT))
+            assertEquals(ResetResult.ChosenUnchanged, manager.reset(ACCOUNT))
+        }
+
+    @Test
+    fun aResetAfterAnEditThatItUndoesIsChosenNotUnchanged() =
+        runBlocking<Unit> {
+            seed(lineup(ChannelState.UserHidden))
+            assertEquals(ResetResult.Chosen, manager.reset(ACCOUNT))
+
+            val off = ChannelChange.SwitchOff(LineupIds.starter("laughs"))
+            assertEquals(ChangeResult.Done, manager.change(ACCOUNT, off))
+
+            assertEquals(ResetResult.Chosen, manager.reset(ACCOUNT))
+        }
+
     @Test
     fun resetReportsNotChosenYetWithoutAChannelOn() =
         runBlocking<Unit> {

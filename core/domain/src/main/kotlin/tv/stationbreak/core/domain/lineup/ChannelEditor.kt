@@ -99,6 +99,14 @@ sealed interface ChangeResult {
 sealed interface ResetResult {
     data object Chosen : ResetResult
 
+    /**
+     * [Chosen], and the lineup it left equals the one the account already had: no new list follows, because
+     * `LineupService.channels` maps the lineup to summaries and drops a repeat (`distinctUntilChanged`), so the
+     * list the screen holds is the new one. A different lineup with the same summaries is still [Chosen]: a list
+     * is awaited.
+     */
+    data object ChosenUnchanged : ResetResult
+
     data object NotChosenYet : ResetResult
 
     data object NotEditable : ResetResult

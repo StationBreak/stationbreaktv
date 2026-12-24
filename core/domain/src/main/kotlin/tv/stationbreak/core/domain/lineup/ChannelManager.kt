@@ -236,6 +236,8 @@ class ChannelManager(
         account: LibraryAccount,
         chosen: Set<ItemId>,
     ): ResetResult {
+        // Read before the reset: a refresh that lands in between only makes the answer Chosen (a list is awaited).
+        val before = service.lineup(account).value?.lineup
         val saved =
             try {
                 service.reset(account, chosen) { pro.pro.value }
@@ -250,10 +252,21 @@ class ChannelManager(
             Saved.Failed -> ResetResult.SaveFailed
             ResetSaved.Unavailable -> ResetResult.LibrariesUnavailable
             Saved.Denied -> ResetResult.NeedsPro
-            is Saved.Ok -> if (saved.value.hasOn()) ResetResult.Chosen else ResetResult.NotChosenYet
+            is Saved.Ok -> chosenOf(saved.value, before)
         }
     }
 }
+
+// What a saved reset left: nothing on yet, the lineup the account already had (no new list will follow), or a new one.
+private fun chosenOf(
+    fresh: Lineup,
+    before: Lineup?,
+): ResetResult =
+    when {
+        !fresh.hasOn() -> ResetResult.NotChosenYet
+        fresh == before -> ResetResult.ChosenUnchanged
+        else -> ResetResult.Chosen
+    }
 
 private fun resultOf(saved: EditSaved<EditOutcome>?): ChangeResult =
     saved.mapped(
