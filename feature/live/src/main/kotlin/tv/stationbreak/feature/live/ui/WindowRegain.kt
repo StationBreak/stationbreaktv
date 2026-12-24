@@ -17,10 +17,22 @@ internal const val WINDOW_REGAIN_GRACE_MS = 300L
 internal class WindowRegain {
     // Uptime ms; null when the window has not got its focus back since this was made.
     private var regainedAtMs: Long? = null
+    private var lost = false
 
-    /** Notes that the window got its focus back at [atMs]. */
-    fun regained(atMs: Long) {
-        regainedAtMs = atMs
+    /**
+     * Notes a change of the window's focus at [atMs]. Only a gain that follows a loss is a window getting its focus
+     * back: the first focus a window gets (a launch, or a screen shown for the first time) has no panel that just
+     * closed, and a Back right after it is the viewer's.
+     */
+    fun focusChanged(
+        focused: Boolean,
+        atMs: Long,
+    ) {
+        if (!focused) {
+            lost = true
+        } else if (lost) {
+            regainedAtMs = atMs
+        }
     }
 
     /**
@@ -40,7 +52,7 @@ internal fun NoteWindowRegained(window: WindowRegain) {
     DisposableEffect(view, window) {
         val listener =
             ViewTreeObserver.OnWindowFocusChangeListener { focused ->
-                if (focused) window.regained(SystemClock.uptimeMillis())
+                window.focusChanged(focused, SystemClock.uptimeMillis())
             }
         view.viewTreeObserver.addOnWindowFocusChangeListener(listener)
         onDispose { view.viewTreeObserver.removeOnWindowFocusChangeListener(listener) }
