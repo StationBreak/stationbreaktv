@@ -50,6 +50,7 @@ class WarmConfigTest {
                 "timeout",
                 "wrongDirection",
                 "transcode",
+                "notWarmed",
                 "noHandle",
             ),
             WarmReason.entries.map { it.label },
