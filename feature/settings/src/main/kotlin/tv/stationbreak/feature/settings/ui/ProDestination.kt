@@ -190,6 +190,8 @@ private val ADDS =
         R.string.settings_pro_adds_reset,
         R.string.settings_pro_adds_custom,
         R.string.settings_pro_adds_hours,
+        R.string.settings_pro_adds_picture,
+        R.string.settings_pro_adds_titles,
     )
 
 private fun resultText(result: ProResult): Int =
