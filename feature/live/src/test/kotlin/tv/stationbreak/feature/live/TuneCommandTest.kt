@@ -409,8 +409,9 @@ class TuneCommandTest {
             advanceTimeBy(40.seconds)
             runCurrent()
 
-            // The later press is the viewer's latest word: 2 is never tuned.
-            assertTrue(r.tunes.none { it.item == itemOf(2) })
+            // The later press is the viewer's latest word: the sitting lands on 5, the Up steps from it to 9, and the
+            // held pick (2) is never tuned.
+            assertEquals(listOf(itemOf(5), itemOf(9)), r.tunes.map { it.item })
         }
 
     @Test
