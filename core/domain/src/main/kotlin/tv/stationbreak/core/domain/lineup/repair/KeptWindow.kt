@@ -14,14 +14,14 @@ internal const val KEPT_STEP_MS = 30 * 60 * 1000L
 
 /**
  * The kept window of one channel day at a repair (spec 26): what airs from [fromMs] (the half hour at or before the
- * repair, never before the day's start) to [pinEndMs] (the end of the block on air, the pin), exactly as the viewer
- * sees it now. The repair can move the pin's end later when it joins a break pin with the tail's first break
- * ([RepairSeam]); this window's [pinEndMs] is the block's own end. A gone block in it is kept as the schedule source
- * names it: the gap fill's pieces as programmes, and the time they leave as the gone item, with an empty fix ([fixes])
- * so it is never filled again. [aired] is what aired or airs before the pin's end, for the tail to leave out; [airings]
- * is what the viewer saw air before the pin's end, each with its end, for the spread end of the day (empty on a day
- * that does not spread: nothing reads it); [pinItem] is the programme on air (null for a slate, a break or a gone
- * rest).
+ * repair, or the real start of the programme that began before it; never before the day's start) to [pinEndMs] (the
+ * end of the block on air, the pin), exactly as the viewer sees it now. The repair can move the pin's end later when
+ * it joins a break pin with the tail's first break ([RepairSeam]); this window's [pinEndMs] is the block's own end. A
+ * gone block in it is kept as the schedule source names it: the gap fill's pieces as programmes, and the time they
+ * leave as the gone item, with an empty fix ([fixes]) so it is never filled again. [aired] is what aired or airs
+ * before the pin's end, for the tail to leave out; [airings] is what the viewer saw air before the pin's end, each
+ * with its end, for the spread end of the day (empty on a day that does not spread: nothing reads it); [pinItem] is
+ * the programme on air (null for a slate, a break or a gone rest).
  */
 @Suppress("LongParameterList") // The window's facts, one for one.
 internal class KeptWindow(
@@ -129,15 +129,18 @@ internal class KeptWindow(
             return airings
         }
 
-        // The window's start and the blocks of [day] that overlap it, up to the block on air at [atMs].
+        // The window's start (the half hour at or before [atMs], or the real start of the block that straddles it)
+        // and the blocks of [day] that overlap it, up to the block on air at [atMs].
         private fun windowOf(
             day: ChannelDay,
             atMs: Long,
         ): Pair<Long, List<ScheduleBlock>> {
-            val from = maxOf(day.epochStartMs, atMs - Math.floorMod(atMs, KEPT_STEP_MS))
+            val step = maxOf(day.epochStartMs, atMs - Math.floorMod(atMs, KEPT_STEP_MS))
             val blocks = day.day.blocks
             val pin = blocks.first { atMs >= it.startMs && atMs < it.endMs }
-            return from to blocks.filter { it.endMs > from && it.startMs < pin.endMs }
+            val window = blocks.filter { it.endMs > step && it.startMs < pin.endMs }
+            // The first block keeps its real start when it began before the half hour: the viewer saw it start then.
+            return minOf(step, window.first().startMs) to window
         }
 
         // [block] as the source names it: a live programme, a slate or a break as it is; a gone one as its fill, then

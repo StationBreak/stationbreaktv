@@ -323,8 +323,23 @@ internal class TodayRepairerTest : RepairTestBase() {
         assertEquals(Epochs.epochStart(settings, n + 1), repair.dayEndMs, "its own day ends at its own start")
         assertEquals(pin.endMs, repair.pinEndMs)
         assertContiguous(repair)
-        assertTrue(pin.startMs < repair.keptFromMs, "the programme began before the kept window")
+        assertEquals(pin.startMs, repair.keptFromMs, "the kept window starts at the real start of the programme on air")
         assertEquals(positionAt(pin, atMs), positionAt(rig.day(late.id).blockAt(atMs), atMs), "it airs on, unchanged")
+    }
+
+    // #1658: a programme begun before the half hour keeps its real start in the repaired day, not the half hour.
+    @Test
+    fun theProgrammeOnAirKeepsItsRealStart() {
+        val lateRules = rules("Late", Source.Genre("Crime"), timing = timing(start = "08:30"))
+        val late = custom("custom-late", 600, lateRules)
+        val rig = Rig(lineupOf(laughs, late), comedies + crimes + crimesB, setOf(libA, libB))
+        val pin = rig.day(late.id).blockAt(atMs)
+        assertTrue(pin.startMs < noonMs, "the fixture's programme began before the kept window")
+
+        rig.change(before = setOf(libA, libB), after = setOf(libA))
+
+        assertEquals(pin.startMs, rig.day(late.id).blockAt(atMs).startMs, "the real start, not the half hour")
+        assertContiguous(rig.repairOf(late.id))
     }
 
     // What airs at [at] in [block]: the item, where in it, and when the block ends.
