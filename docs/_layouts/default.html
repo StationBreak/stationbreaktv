@@ -25,6 +25,9 @@
     </nav>
   </header>
   <main id="content" class="{% unless page.body_class == 'landing' %}doc{% endunless %}">
+    {% if page.url contains '/guide/' and page.url != '/guide/' %}
+    <p class="crumb"><a href="{{ '/guide/' | relative_url }}">Guide</a></p>
+    {% endif %}
     {{ content }}
   </main>
   <footer class="foot">
