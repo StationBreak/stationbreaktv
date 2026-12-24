@@ -55,6 +55,7 @@ import tv.stationbreak.core.ui.mark.LocalMarkCache
 import tv.stationbreak.core.ui.mark.MarkCaches
 import tv.stationbreak.core.ui.rememberChannelChangeStore
 import tv.stationbreak.core.ui.rememberCrashReportConsentStore
+import tv.stationbreak.core.ui.rememberCrtStore
 import tv.stationbreak.core.ui.rememberDefaultVersionStore
 import tv.stationbreak.core.ui.rememberFourByThreeStore
 import tv.stationbreak.core.ui.rememberScreenFitStore
@@ -92,7 +93,7 @@ import tv.stationbreak.feature.guide.GuideViewModel
  * keys that edit the lineup, the libraries or the account (Channels, a channel's properties, Libraries, Update library,
  * Sign out) do nothing.
  */
-@Suppress("LongParameterList") // The guide's own four, its four slots, and the modifier.
+@Suppress("LongParameterList", "LongMethod") // The guide's own four, its four slots, the modifier, a store each.
 @Composable
 fun GuideDestination(
     opening: GuideOpening,
@@ -113,6 +114,9 @@ fun GuideDestination(
     // Whether live TV frames the picture in 4:3 (#92) is the TV's own choice, read by live TV; the guide sets it.
     val fourByThrees = rememberFourByThreeStore()
     val fourByThree by fourByThrees.enabled.collectAsStateWithLifecycle()
+    // Whether live TV draws the CRT look (#92) is the TV's own choice, read by live TV; the guide sets it.
+    val crts = rememberCrtStore()
+    val crt by crts.enabled.collectAsStateWithLifecycle()
     // Volume levelling (#498) is the TV's own choice, read by the player; the guide only sets it.
     val levellings = rememberVolumeLevellingStore()
     val levelling by levellings.enabled.collectAsStateWithLifecycle()
@@ -145,6 +149,8 @@ fun GuideDestination(
                 pro,
                 fourByThree = fourByThree,
                 onFourByThree = { enabled, from -> fourByThrees.choose(enabled, from) },
+                crt = crt,
+                onCrt = { enabled, from -> crts.choose(enabled, from) },
                 levelling = levelling,
                 onLevelling = { enabled, from -> levellings.choose(enabled, from) },
                 channelChange = channelChange,
@@ -166,6 +172,7 @@ fun GuideDestination(
                         crashConsent.enabled.value,
                         crashConsent.available,
                         fourByThree = fourByThrees.enabled.value,
+                        crt = crts.enabled.value,
                     )
                 },
             )
@@ -249,6 +256,8 @@ internal fun GuideRoot(
     pro: ProSlot = NoPro,
     fourByThree: Boolean = false,
     onFourByThree: (Boolean, String) -> Unit = { _, _ -> },
+    crt: Boolean = false,
+    onCrt: (Boolean, String) -> Unit = { _, _ -> },
     levelling: Boolean = true,
     onLevelling: (Boolean, String) -> Unit = { _, _ -> },
     channelChange: ChannelChangeStyle = ChannelChangeStyle.Stan,
@@ -347,6 +356,7 @@ internal fun GuideRoot(
     val chooseTheme = rememberUpdatedState(onTheme)
     val chooseFit = rememberUpdatedState(onFit)
     val chooseFourByThree = rememberUpdatedState(onFourByThree)
+    val chooseCrt = rememberUpdatedState(onCrt)
     val chooseLevelling = rememberUpdatedState(onLevelling)
     val chooseChannelChange = rememberUpdatedState(onChannelChange)
     val chooseDefaultVersion = rememberUpdatedState(onDefaultVersion)
@@ -367,6 +377,7 @@ internal fun GuideRoot(
             crashReports,
             crashReportsAvailable,
             fourByThree = fourByThree,
+            crt = crt,
             // Fails closed: a lock not yet read counts as on for every guard; only the row's words show it unknown.
             kidsOn = kids?.enabled ?: true,
             kidsPinSet = kids?.pinSet == true,
@@ -495,6 +506,7 @@ internal fun GuideRoot(
                                 step.fourByThree?.let { next ->
                                     chooseFourByThree.value(next, step.fourByThreeFrom.orEmpty())
                                 }
+                                step.crt?.let { next -> chooseCrt.value(next, step.crtFrom.orEmpty()) }
                                 step.levelling?.let { next ->
                                     chooseLevelling.value(next, step.levellingFrom.orEmpty())
                                 }

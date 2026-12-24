@@ -44,6 +44,12 @@ internal enum class SettingsRow(
     /** Off or On: whether live TV frames the picture in a 4:3 window (#92). */
     FourByThree(RowKind.Choice, R.string.guide_settings_four_by_three),
 
+    /**
+     * Off or On: whether live TV draws scanlines and darker corners over the picture, as a tube set did (#92). Pro:
+     * shown only with Pro ([isShown]), and live TV draws it only with Pro.
+     */
+    Crt(RowKind.Choice, R.string.guide_settings_crt),
+
     /** What live TV shows while the channel changes: Stan's stand-by card (the default) or static. */
     ChannelChange(RowKind.Choice, R.string.guide_settings_channel_change),
 
@@ -147,7 +153,7 @@ internal enum class SettingsRow(
             ChangePin -> values.kidsPinSet && !values.kidsOn
             RemovePin -> values.kidsPinSet
             TurnOffFamily -> values.kidsKnown && !values.kidsExited && values.familySetUp
-            Hours -> values.pro
+            Hours, Crt -> values.pro
             Pro -> values.offer is ProOffer.Support || values.storeAvailable || values.pro
             else -> true
         }
@@ -182,7 +188,7 @@ internal enum class SettingsGroup(
 ) {
     Picture(
         R.string.guide_settings_group_picture,
-        listOf(SettingsRow.Appearance, SettingsRow.ScreenFit, SettingsRow.FourByThree),
+        listOf(SettingsRow.Appearance, SettingsRow.ScreenFit, SettingsRow.FourByThree, SettingsRow.Crt),
     ),
     Playback(
         R.string.guide_settings_group_playback,
@@ -218,6 +224,7 @@ internal data class SettingsValues(
     val crashReports: Boolean = false,
     val crashReportsAvailable: Boolean = false,
     val fourByThree: Boolean = false,
+    val crt: Boolean = false,
     /** Kids Mode is on (#789). */
     val kidsOn: Boolean = false,
     /** A Kids Mode PIN is set. */
@@ -308,6 +315,8 @@ internal data class SettingsStep(
     val fit: ScreenFit? = null,
     val fourByThree: Boolean? = null,
     val fourByThreeFrom: String? = null,
+    val crt: Boolean? = null,
+    val crtFrom: String? = null,
     val levelling: Boolean? = null,
     val levellingFrom: String? = null,
     val defaultVersion: DefaultVersion? = null,

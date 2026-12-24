@@ -99,6 +99,7 @@ object GuideTags {
     const val SETTINGS_APPEARANCE = "guide:settings:appearance"
     const val SETTINGS_SCREEN_FIT = "guide:settings:screenFit"
     const val SETTINGS_FOUR_BY_THREE = "guide:settings:fourByThree"
+    const val SETTINGS_CRT = "guide:settings:crt"
     const val SETTINGS_CHANNEL_CHANGE = "guide:settings:channelChange"
     const val SETTINGS_LEVELLING = "guide:settings:levelling"
     const val SETTINGS_DEFAULT_VERSION = "guide:settings:defaultVersion"
@@ -188,6 +189,8 @@ object GuideTags {
             SettingsRow.ScreenFit -> SETTINGS_SCREEN_FIT
 
             SettingsRow.FourByThree -> SETTINGS_FOUR_BY_THREE
+
+            SettingsRow.Crt -> SETTINGS_CRT
 
             SettingsRow.ChannelChange, SettingsRow.VolumeLevelling, SettingsRow.DefaultVersion -> playbackRowTag(row)
 

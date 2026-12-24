@@ -15,6 +15,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import tv.stationbreak.core.domain.FakeProEntitlement
 import tv.stationbreak.core.domain.kids.FakeKidsLock
 import tv.stationbreak.core.domain.lineup.AiringBlock
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.CH7
@@ -94,6 +95,7 @@ class LiveViewModelKeptPlaceTest {
                 DisplayOutput.Present,
                 r.firstLineup,
                 FakeKidsLock(),
+                FakeProEntitlement(),
             )
         return Setup(r, server, vm)
     }

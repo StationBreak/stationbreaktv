@@ -40,6 +40,7 @@ class VideoFrameTest {
 
     private val aspect = mutableStateOf<Float?>(null)
     private val frame = mutableStateOf(PictureFrame.Full)
+    private val crt = mutableStateOf(false)
     private var host = Rect.Zero
     private var density = 1f
     private lateinit var surface: SurfaceView
@@ -203,7 +204,7 @@ class VideoFrameTest {
                         LiveState.Watching(null),
                         guide = if (guideOpen.value) ({ Box(Modifier.fillMaxSize()) }) else null,
                         changeStyle = Stan,
-                    ) { VideoFrame(view, aspect.value, frame = frame.value) }
+                    ) { VideoFrame(view, aspect.value, frame = frame.value, crt = crt.value) }
                 }
             }
         }
@@ -227,6 +228,10 @@ class VideoFrameTest {
         aspect.value = SCOPE
         compose.waitForIdle()
         frame.value = PictureFrame.Full
+        compose.waitForIdle()
+        crt.value = true
+        compose.waitForIdle()
+        crt.value = false
         compose.waitForIdle()
 
         // Resizing the view tells the holder (surfaceChanged); it never takes the surface down or makes it again.

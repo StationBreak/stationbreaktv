@@ -51,6 +51,7 @@ private fun SettingsPanel.pictureChanged(
         SettingsRow.Appearance -> stepped(THEMES, values.theme, change)?.let { SettingsStep(this, theme = it) }
         SettingsRow.ScreenFit -> stepped(FITS, values.fit, change)?.let { SettingsStep(this, fit = it) }
         SettingsRow.FourByThree -> fourByThreeChanged(values, change)
+        SettingsRow.Crt -> crtChanged(values, change)
         else -> null
     }
 
@@ -60,6 +61,13 @@ private fun SettingsPanel.fourByThreeChanged(
 ): SettingsStep? =
     stepped(FOUR_BY_THREES, values.fourByThree, change)
         ?.let { SettingsStep(this, fourByThree = it, fourByThreeFrom = change.from) }
+
+private fun SettingsPanel.crtChanged(
+    values: SettingsValues,
+    change: Change,
+): SettingsStep? =
+    stepped(CRTS, values.crt, change)
+        ?.let { SettingsStep(this, crt = it, crtFrom = change.from) }
 
 private fun SettingsPanel.playbackChanged(
     values: SettingsValues,

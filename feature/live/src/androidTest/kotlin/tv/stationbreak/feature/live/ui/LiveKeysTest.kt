@@ -32,6 +32,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import tv.stationbreak.core.domain.FakeMediaServer
+import tv.stationbreak.core.domain.FakeProEntitlement
 import tv.stationbreak.core.domain.InMemoryLastChannelStore
 import tv.stationbreak.core.domain.InMemoryLibraryRepository
 import tv.stationbreak.core.domain.InMemorySecretStore
@@ -174,6 +175,7 @@ class LiveKeysTest {
             DisplayOutput.Present,
             FakeFirstLineup(),
             FakeKidsLock(),
+            FakeProEntitlement(),
         )
     }
 

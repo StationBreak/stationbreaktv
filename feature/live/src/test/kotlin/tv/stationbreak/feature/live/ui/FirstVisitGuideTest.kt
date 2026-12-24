@@ -10,6 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import tv.stationbreak.core.domain.FakeProEntitlement
 import tv.stationbreak.core.domain.kids.FakeKidsLock
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.CH7
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.MIN
@@ -57,6 +58,7 @@ class FirstVisitGuideTest {
             DisplayOutput.Present,
             r.firstLineup,
             FakeKidsLock(),
+            FakeProEntitlement(),
         )
     }
 
