@@ -391,8 +391,8 @@ module that declares `androidx.room*` or `androidx.work*`. `app` binds the repos
   - **Shared items.** An item two libraries list has one owner; every other library that lists it has an
     `item_also_listed` row. A chosen writer takes an item from an owner being added, and any writer takes a tombstone,
     each as a versioned move. Before a library's rows go, each item it owns that a staying library lists moves there (a
-    chosen one first, then one being added, then a held one), and a series row a live episode of a staying library
-    names moves too.
+    chosen one first, then one being added, then a held one), and a series row an episode of a staying library names moves too (a live episode first,
+    then a tombstoned one).
   - **Coverage.** A library's `coveredFromMs` is the earliest moment its next incremental pass must read from (an add
     or a rewalk that landed, a hold placed); the next incremental pass clears it.
   - **The generation** moves when a library's rows are deleted (an untick, an expired hold, or an add dropped after
