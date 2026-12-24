@@ -54,6 +54,8 @@ class KidsLockedScheduleSource(
 ) : ScheduleSource {
     private suspend fun state(): KidsLockState = lock.state.first()
 
+    override val daysKept: Flow<Unit> get() = delegate.daysKept
+
     override suspend fun onAir(
         channel: ChannelId,
         at: Instant,
