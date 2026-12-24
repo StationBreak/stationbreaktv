@@ -486,7 +486,9 @@ internal class SelectionRepair(
                 val union = LinkedHashMap<CanonicalId, ScheduleItem>()
                 for (item in dayPool) union[item.id] = item
                 for (item in now) union.putIfAbsent(item.id, item)
-                union.values.filter { it.id !in aired }
+                // A pool the aired items cover whole (a one- or two-item channel) airs them again: leaving them all
+                // out would hide the channel for the rest of the day (#650), as the tail layout itself never does.
+                union.values.filter { it.id !in aired }.ifEmpty { union.values.toList() }
             } else {
                 dayPool
             }

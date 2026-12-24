@@ -256,6 +256,23 @@ internal data class TodayRepairs(
         }
 
     /**
+     * This record with the selection repairs of [before] that it lacks put back, each with its fixes, for a change
+     * whose save failed after a trim had dropped them (#650): a day that holds no selection repair now shows again
+     * what it showed. A repair of a seq already held here stays as it is, and so does a day that holds one. The
+     * [lostCheck] goes with any put back. This very instance when nothing is lacking.
+     */
+    fun withShownBackFrom(before: TodayRepairs): TodayRepairs {
+        val held = selection.mapTo(HashSet()) { it.channel to it.n }
+        val lacking = before.selection.filter { (it.channel to it.n) !in held }
+        if (lacking.isEmpty()) return this
+        val back = lacking.mapTo(HashSet()) { Triple(it.channel, it.n, it.seq) }
+        val kept = selection + lacking
+        val have = fixes.toSet()
+        val backFixes = before.fixes.filter { Triple(it.channel, it.n, it.seq) in back && it !in have }
+        return copy(selection = kept, fixes = fixes + backFixes, lostCheck = null, lastSeq = seqKeptWith(kept))
+    }
+
+    /**
      * Without the fixes of the day as built (seq 0) of [channels], for a day that was rebuilt under them (ADR-0034: a
      * channel whose rules changed at once). A selection repair and a fix of a repair's own day (seq above 0) stay. The
      * [lostCheck] goes when a fix does, so the lost-block check runs again on the new day. This very instance when
