@@ -41,6 +41,9 @@ internal enum class SettingsRow(
     /** Safe or Edge: how far in from the screen's edge text keeps. */
     ScreenFit(RowKind.Choice, R.string.guide_settings_screen_fit),
 
+    /** Off or On: whether live TV frames the picture in a 4:3 window (#92). */
+    FourByThree(RowKind.Choice, R.string.guide_settings_four_by_three),
+
     /** What live TV shows while the channel changes: Stan's stand-by card (the default) or static. */
     ChannelChange(RowKind.Choice, R.string.guide_settings_channel_change),
 
@@ -177,7 +180,10 @@ internal enum class SettingsGroup(
     @param:StringRes val flag: Int,
     val rows: List<SettingsRow>,
 ) {
-    Picture(R.string.guide_settings_group_picture, listOf(SettingsRow.Appearance, SettingsRow.ScreenFit)),
+    Picture(
+        R.string.guide_settings_group_picture,
+        listOf(SettingsRow.Appearance, SettingsRow.ScreenFit, SettingsRow.FourByThree),
+    ),
     Playback(
         R.string.guide_settings_group_playback,
         listOf(SettingsRow.ChannelChange, SettingsRow.VolumeLevelling, SettingsRow.DefaultVersion),
@@ -211,6 +217,7 @@ internal data class SettingsValues(
     val defaultVersion: DefaultVersion = DefaultVersion.Best,
     val crashReports: Boolean = false,
     val crashReportsAvailable: Boolean = false,
+    val fourByThree: Boolean = false,
     /** Kids Mode is on (#789). */
     val kidsOn: Boolean = false,
     /** A Kids Mode PIN is set. */
@@ -299,6 +306,8 @@ internal data class SettingsStep(
     /** The hours screen asks for this schedule to be saved (`HoursOfOperation.edit`). */
     val hoursSave: HoursSchedule? = null,
     val fit: ScreenFit? = null,
+    val fourByThree: Boolean? = null,
+    val fourByThreeFrom: String? = null,
     val levelling: Boolean? = null,
     val levellingFrom: String? = null,
     val defaultVersion: DefaultVersion? = null,

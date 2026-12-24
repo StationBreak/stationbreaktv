@@ -98,6 +98,7 @@ object GuideTags {
     /** The Settings sheet's choice rows: Appearance, Screen fit, When changing channel and Even out volume (#498). */
     const val SETTINGS_APPEARANCE = "guide:settings:appearance"
     const val SETTINGS_SCREEN_FIT = "guide:settings:screenFit"
+    const val SETTINGS_FOUR_BY_THREE = "guide:settings:fourByThree"
     const val SETTINGS_CHANNEL_CHANGE = "guide:settings:channelChange"
     const val SETTINGS_LEVELLING = "guide:settings:levelling"
     const val SETTINGS_DEFAULT_VERSION = "guide:settings:defaultVersion"
@@ -185,7 +186,9 @@ object GuideTags {
 
             SettingsRow.ScreenFit -> SETTINGS_SCREEN_FIT
 
-            SettingsRow.ChannelChange, SettingsRow.VolumeLevelling, SettingsRow.DefaultVersion -> playbackRowTag(row)
+            SettingsRow.FourByThree, SettingsRow.ChannelChange, SettingsRow.VolumeLevelling,
+            SettingsRow.DefaultVersion,
+            -> playbackRowTag(row)
 
             SettingsRow.KidsMode, SettingsRow.KidsCap, SettingsRow.ChangePin, SettingsRow.RemovePin,
             SettingsRow.TurnOffFamily,
@@ -272,6 +275,7 @@ private fun familyRowTag(row: SettingsRow): String =
 // The Playback section's own rows, apart so that settingsRow stays under the complexity limit.
 private fun playbackRowTag(row: SettingsRow): String =
     when (row) {
+        SettingsRow.FourByThree -> GuideTags.SETTINGS_FOUR_BY_THREE
         SettingsRow.ChannelChange -> GuideTags.SETTINGS_CHANNEL_CHANGE
         SettingsRow.VolumeLevelling -> GuideTags.SETTINGS_LEVELLING
         else -> GuideTags.SETTINGS_DEFAULT_VERSION

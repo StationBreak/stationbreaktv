@@ -71,6 +71,10 @@
     <string name="guide_theme_light">Light</string>
     <!-- placeholder: design partner. The Settings sheet's screen fit: Safe keeps text 5% in from every edge, Edge 1.5%. -->
     <string name="guide_settings_screen_fit">Screen fit</string>
+    <!-- The Settings sheet's 4:3 picture row (#92). -->
+    <string name="guide_settings_four_by_three">4:3 picture frame</string>
+    <string name="guide_4x3_off">Off</string>
+    <string name="guide_4x3_on">On</string>
     <string name="guide_fit_safe">Safe</string>
     <string name="guide_fit_edge">Edge</string>
     <!-- What live TV shows while the channel changes, named by what the viewer sees: Stan's stand-by card (the
@@ -202,6 +206,7 @@
     <string name="guide_help_levelling">Keeps loud and quiet programmes closer in volume. Turn it off for the original sound.</string>
     <string name="guide_help_default_version">Best plays the biggest picture this TV can play. Lowest plays the smallest, to save data.</string>
     <string name="guide_help_appearance">Dark for a dim room, Light for a bright one.</string>
+    <string name="guide_help_four_by_three">Shows the picture in a 4:3 window, like an older TV, with black on each side of a wide picture.</string>
     <string name="guide_help_screen_fit">Safe keeps text away from the edge on TVs that crop. Edge uses the whole screen.</string>
     <string name="guide_help_remove_pin">Forget the PIN. Family Mode turns off, and your hours stay saved.</string>
     <string name="guide_help_turn_off_family">Turn Family Mode off for good. It stays off until you turn it on again.</string>

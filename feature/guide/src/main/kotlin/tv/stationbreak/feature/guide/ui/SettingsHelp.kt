@@ -86,25 +86,64 @@ private fun capHelp(values: SettingsValues): SettingsHelp? =
 @StringRes
 private fun explainerOf(row: SettingsRow): Int =
     when (row) {
-        SettingsRow.Appearance -> R.string.guide_help_appearance
-        SettingsRow.ScreenFit -> R.string.guide_help_screen_fit
-        SettingsRow.ChannelChange -> R.string.guide_help_channel_change
-        SettingsRow.VolumeLevelling -> R.string.guide_help_levelling
-        SettingsRow.DefaultVersion -> R.string.guide_help_default_version
-        SettingsRow.KidsMode, SettingsRow.KidsCap -> R.string.guide_help_family_off
-        SettingsRow.ChangePin, SettingsRow.RemovePin, SettingsRow.TurnOffFamily -> pinExplainerOf(row)
-        SettingsRow.Hours -> R.string.guide_help_hours
-        SettingsRow.Libraries, SettingsRow.SyncNow, SettingsRow.Changes -> libraryExplainerOf(row)
-        SettingsRow.Pro -> R.string.guide_help_pro
-        SettingsRow.SignOut -> R.string.guide_help_sign_out
-        SettingsRow.CrashReports -> R.string.guide_help_crash_reports
-        SettingsRow.UserGuide, SettingsRow.TuneTimings -> libraryExplainerOf(row)
+        SettingsRow.Appearance -> {
+            R.string.guide_help_appearance
+        }
+
+        SettingsRow.ScreenFit -> {
+            R.string.guide_help_screen_fit
+        }
+
+        SettingsRow.ChannelChange -> {
+            R.string.guide_help_channel_change
+        }
+
+        SettingsRow.VolumeLevelling -> {
+            R.string.guide_help_levelling
+        }
+
+        SettingsRow.DefaultVersion -> {
+            R.string.guide_help_default_version
+        }
+
+        SettingsRow.KidsMode, SettingsRow.KidsCap -> {
+            R.string.guide_help_family_off
+        }
+
+        SettingsRow.ChangePin, SettingsRow.RemovePin, SettingsRow.TurnOffFamily -> {
+            pinExplainerOf(row)
+        }
+
+        SettingsRow.Hours -> {
+            R.string.guide_help_hours
+        }
+
+        SettingsRow.FourByThree, SettingsRow.Libraries, SettingsRow.SyncNow, SettingsRow.Changes -> {
+            libraryExplainerOf(row)
+        }
+
+        SettingsRow.Pro -> {
+            R.string.guide_help_pro
+        }
+
+        SettingsRow.SignOut -> {
+            R.string.guide_help_sign_out
+        }
+
+        SettingsRow.CrashReports -> {
+            R.string.guide_help_crash_reports
+        }
+
+        SettingsRow.UserGuide, SettingsRow.TuneTimings -> {
+            libraryExplainerOf(row)
+        }
     }
 
-// The Library and Help sections' explainers, apart so that explainerOf stays under the complexity limit.
+// The Library, Help and 4:3 rows' explainers, apart so that explainerOf stays under the complexity limit.
 @StringRes
 private fun libraryExplainerOf(row: SettingsRow): Int =
     when (row) {
+        SettingsRow.FourByThree -> R.string.guide_help_four_by_three
         SettingsRow.SyncNow -> R.string.guide_help_sync_now
         SettingsRow.Changes -> R.string.guide_help_changes
         SettingsRow.UserGuide -> R.string.guide_help_guide
