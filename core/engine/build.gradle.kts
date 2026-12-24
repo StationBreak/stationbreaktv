@@ -68,6 +68,9 @@ val jvmAuditTest =
     tasks.register<Test>("jvmAuditTest") {
         group = "verification"
         description = "Runs the lineup audit's tests."
+        // The slowest step at the end of CI's `check`, where little else is left to run: about 3 minutes one class at
+        // a time.
+        maxParallelForks = Runtime.getRuntime().availableProcessors()
         testClassesDirs = auditTestCompilation.output.classesDirs
         classpath = files(auditTestCompilation.output.allOutputs, auditTestCompilation.runtimeDependencyFiles)
         systemProperty("audit.golden.dir", auditGoldenDir.asFile.absolutePath)
