@@ -248,32 +248,25 @@ class ChannelManager(
                 return ResetResult.Failed
             }
         return when (saved) {
-            null -> {
-                ResetResult.NotEditable
-            }
-
-            Saved.Failed -> {
-                ResetResult.SaveFailed
-            }
-
-            ResetSaved.Unavailable -> {
-                ResetResult.LibrariesUnavailable
-            }
-
-            Saved.Denied -> {
-                ResetResult.NeedsPro
-            }
-
-            is Saved.Ok -> {
-                when {
-                    !saved.value.hasOn() -> ResetResult.NotChosenYet
-                    saved.value == before -> ResetResult.ChosenUnchanged
-                    else -> ResetResult.Chosen
-                }
-            }
+            null -> ResetResult.NotEditable
+            Saved.Failed -> ResetResult.SaveFailed
+            ResetSaved.Unavailable -> ResetResult.LibrariesUnavailable
+            Saved.Denied -> ResetResult.NeedsPro
+            is Saved.Ok -> chosenOf(saved.value, before)
         }
     }
 }
+
+// What a saved reset left: nothing on yet, the lineup the account already had (no new list will follow), or a new one.
+private fun chosenOf(
+    fresh: Lineup,
+    before: Lineup?,
+): ResetResult =
+    when {
+        !fresh.hasOn() -> ResetResult.NotChosenYet
+        fresh == before -> ResetResult.ChosenUnchanged
+        else -> ResetResult.Chosen
+    }
 
 private fun resultOf(saved: EditSaved<EditOutcome>?): ChangeResult =
     saved.mapped(
