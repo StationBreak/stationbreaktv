@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
@@ -20,6 +19,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.retryWhen
@@ -79,10 +79,10 @@ import kotlin.time.Instant
  * each account followed, whether that check refreshed or found the lineup current (the lost-block check is held in
  * memory only, so a new process checks once; ADR-0025 §4); when a sync run is writing at that start, the check is owed
  * and made by the first later trigger that finds no run writing (normally that run's end), so it is made once. If the
- * run's end is itself missed (its source failed and the run ended during that source's wait), the owed check waits for
- * the next trigger of any kind. A source listened to again (it fails alone) does not ask the start check again. It
- * runs when no libraries are chosen too, and only while the account is still the active one. One that throws is
- * reported ([LineupEvent.AfterSyncFailed]) and changes nothing else.
+ * run's end source itself fails and is listened to again, an end that came during its wait is seen then. A source
+ * listened to again (it fails alone) does not ask the start check again. It runs when no libraries are chosen too, and
+ * only while the account is still the active one. One that throws is reported ([LineupEvent.AfterSyncFailed]) and
+ * changes nothing else.
  *
  * A change of the household's list ([householdChanges]: a hide, a move or an explicit mark, #1611) refreshes if the
  * lineup is behind and then runs [afterSync] too, so what the parent took out leaves the rest of today now and not at
@@ -185,16 +185,15 @@ class LineupRefresher(
                 .map { it.lastSuccess }
                 .successesAfter(AtomicReference(library.lastSuccessOrNull(account)))
                 .map { Trigger.Success }
-        // A run that ends: the first value is where things stand, so only a change to "not running" is news. A known
-        // weakness, older than spec 26 and left as it is: the signal is a state, so a run that starts and ends between
-        // two values the collector sees (or while this source is not listening, as during its own backoff) is never
-        // seen to end; the check owed then waits for the next trigger of any kind.
+        // A run that ends: the first value of the follow is where things stand, so only a change to "not running" is
+        // news. The last state seen is kept outside the flow, so this source listened to again after its own failure
+        // compares its first value with it: a run that was writing when it failed and ended in the wait is seen to end.
+        // A run that starts and ends wholly inside that wait, or between two values the collector sees, is not seen
+        // (the signal is a state); the check owed then waits for the next trigger of any kind.
         val runEnds =
             sync
                 .writing()
-                .distinctUntilChanged()
-                .drop(1)
-                .filter { !it }
+                .runEndsAfter(AtomicReference<Boolean?>(null))
                 .map { Trigger.SyncEnded }
         // A household change reached its boundary (said by the background roll): the lineup is behind then.
         val replans = service.replanRequests.filter { it == account }.map { Trigger.Replan }
@@ -423,6 +422,14 @@ class LineupRefresher(
         }
 
         private const val MAX_DOUBLINGS = 20L
+
+        /**
+         * The ends of a sync run in this state flow: a value of false after one of true, the last state seen being
+         * [last] (null before the first, which is a baseline, not news, #891). Listening again after a failure starts
+         * from [last], so an end that came while this source waited is not lost.
+         */
+        fun Flow<Boolean>.runEndsAfter(last: AtomicReference<Boolean?>): Flow<Unit> =
+            distinctUntilChanged().mapNotNull { now -> if (last.getAndSet(now) == true && !now) Unit else null }
 
         /**
          * The successes after [seen]: values equal to it at the start are where the sync stood, not news, and each one
