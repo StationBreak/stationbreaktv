@@ -154,6 +154,9 @@ internal class Flipper(
     private var earlyRead: Job? = null
     private var earlyShown = false
 
+    // The channel the guide picked before the first sitting had a channel (#442), tuned once it has one.
+    private var heldPick: ChannelId? = null
+
     // Menu's lookups of the previous channel, in the order pressed, while they are running.
     private val recalls = ArrayList<Job>()
 
@@ -252,9 +255,6 @@ internal class Flipper(
         if (earlyShown) screen.drop()
         earlyShown = false
     }
-
-    // The channel the guide picked before the first sitting had a channel (#442), tuned once it has one.
-    private var heldPick: ChannelId? = null
 
     /** The last early press, until its settle owns its line (or the read for it failed and wrote one). */
     private var earlyTail: Press? = null
@@ -729,7 +729,7 @@ internal class Flipper(
      * there is no account to tune with yet (a cold launch, #442), so it waits for the sitting ([anchored]), which
      * lands as it would have meanwhile. A later flip press replaces it.
      */
-    private fun canTuneNow(channel: ChannelId): Boolean {
+    private fun tuneNowOrHold(channel: ChannelId): Boolean {
         when {
             !onScreen -> dropped("tune-off-screen")
             tuned.playing == null -> heldPick = channel
@@ -739,7 +739,7 @@ internal class Flipper(
     }
 
     private suspend fun tuneTo(channel: ChannelId) {
-        if (!canTuneNow(channel)) return
+        if (!tuneNowOrHold(channel)) return
         // From here a commit: it owes a flip line, `superseded` if a newer press replaces it.
         val timing = FlipTiming(clock.now(), 0, via = VIA_GUIDE)
         try {
