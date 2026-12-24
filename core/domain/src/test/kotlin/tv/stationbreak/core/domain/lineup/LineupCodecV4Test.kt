@@ -233,7 +233,7 @@ class LineupCodecV4Test {
             HiddenReason.entries.map { it.name },
             GUARD,
         )
-        assertEquals(8, LineupCodec.VERSION, GUARD)
+        assertEquals(9, LineupCodec.VERSION, GUARD)
     }
 
     @Test
@@ -262,7 +262,8 @@ class LineupCodecV4Test {
 
     private fun roundTrips(record: TodayRepairs) {
         val bytes = LineupCodec.encode(lineup, meta, record)
-        assertEquals(LineupCodec.Decoded.Loaded(lineup, meta, record, fileVersion = 4), LineupCodec.decode(bytes))
+        val version = if (record.needsBreakRows) LineupCodec.REPAIR_FIXES_VERSION else 4
+        assertEquals(LineupCodec.Decoded.Loaded(lineup, meta, record, fileVersion = version), LineupCodec.decode(bytes))
     }
 
     @Test
@@ -359,10 +360,10 @@ class LineupCodecV4Test {
     }
 
     @Test
-    fun aLineupWithABreakInItsRepairsIsStillVersion4() {
+    fun aLineupWithABreakInItsRepairsIsVersion9() {
         val bytes = LineupCodec.encode(lineup, meta, withABreak())
-        assertEquals(4, (tree(bytes)["version"] as JsonPrimitive).content.toInt())
-        assertEquals(4, loaded(bytes).fileVersion)
+        assertEquals(9, (tree(bytes)["version"] as JsonPrimitive).content.toInt())
+        assertEquals(9, loaded(bytes).fileVersion)
         assertFalse(loaded(bytes).repairsUnreadable)
     }
 

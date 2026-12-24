@@ -134,6 +134,15 @@ internal data class TodayRepairs(
     /** True when there is nothing to store: no repair and no fix ([lostCheck] is never stored, nor [lastSeq] alone). */
     val isEmpty: Boolean get() = selection.isEmpty() && fixes.isEmpty()
 
+    /**
+     * True when the file form holds a station-break row (the `-2` block index) or a household fix's `household` key:
+     * what only lineup file version 9 and up may hold (ADR-0025, amendment of 2026-12-24).
+     */
+    val needsBreakRows: Boolean
+        get() =
+            selection.any { repair -> repair.blocks.any { it.content == KeptContent.Break } } ||
+                fixes.any { fix -> fix.household || fix.pieces.any { it.content == KeptContent.Break } }
+
     /** This record as the file holds it: no [lostCheck], and no [lastSeq] when no selection repair is held. */
     fun stored(): TodayRepairs {
         val seq = if (selection.isEmpty()) 0L else lastSeq

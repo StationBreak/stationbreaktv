@@ -18,14 +18,13 @@ import tv.stationbreak.core.model.ItemId
  * channel repair and per fix an `ids` table lists each item once, and a block is the integer array
  * `[startDelta, length, idIndex, mediaStart]`: `startDelta` from the end of the block before it (for the first block
  * from `from`, a fix's from its `blockStart`), `idIndex` into `ids`, or -1 for a slate, or -2 for a station break. A
- * slate and a break always write a media start of 0, and one that is not 0 makes [decode] throw. The -2 stays inside
- * lineup file version 4, an explicit exception to "any schema change bumps VERSION" (see `LineupCodec` and ADR-0025):
- * an older build reads it as an index outside the table, and so drops the whole record and loads the lineup.
+ * slate and a break always write a media start of 0, and one that is not 0 makes [decode] throw. A record with a -2
+ * is written in lineup file version 9 ([TodayRepairs.needsBreakRows], ADR-0025, amendment of 2026-12-24); builds before
+ * that wrote it inside version 4, and a file like that still reads.
  *
  * A fix of a title the household removed (#1611) also writes `"household": true`; a fix of a lost item writes no such
- * key, so a record with none is byte for byte what it was. It is a second exception inside version 4 (ADR-0025,
- * amendment of 2026-12-23): an older build reads the key as an unknown one, drops the whole record and loads the
- * lineup.
+ * key, so a record with none is byte for byte what it was. A record with one is version 9 too, and a version 4 to 8
+ * file that holds the key still reads.
  *
  * `lastSeq` is the highest selection seq held (`TodayRepairs.lastSeq`), written only while a selection repair is.
  * The lost-block check (`TodayRepairs.lostCheck`) is never written.

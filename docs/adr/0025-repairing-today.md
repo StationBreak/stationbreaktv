@@ -129,7 +129,8 @@ without it after a copy of its bytes is kept (tag `repairs-unreadable`); the lin
 effort. Only the first unreadable record is kept, because a later copy never replaces it. When the copy cannot be
 written, that is reported and the file is not written then. The next save of the lineup writes it without the record,
 and those bytes are lost. The first version-4 save keeps a copy of a version-3 file, with the existing `.bak` rule.
-An older app sees version 4 as a newer version, shows a planned default lineup and cannot save over it.
+An older app sees version 4 as a newer version, shows a planned default lineup and cannot save over it. A record that
+holds a station-break row or a household fix is version 9 instead (amendment of 2026-12-24).
 
 The record must never make a save fail. It is rolled at each save (days that have ended go), and made to fit under the file's
 cap with 64 KiB kept free:
@@ -327,9 +328,11 @@ break, and in the `repairs` object a break is the block index **-2** (a slate is
 media start a slate writes, 0. The wire layout is otherwise unchanged. The digest marks a break with `~` and a slate
 with `-` as before, so the digest of a record of programmes and slates is unchanged.
 
-**The -2 stays inside lineup file version 4.** This is an explicit exception to the codec's rule that any schema change
-bumps `LineupCodec.VERSION` (owner decision 2026-11-13, option a). The `repairs` contents are a per-TV record that the
-next repair rebuilds, and a bump would make every older build show a planned default lineup and refuse to save.
+**The -2 stayed inside lineup file version 4 (superseded by the amendment of 2026-12-24: it now writes version 9).**
+This was an explicit exception to the codec's rule that any schema change bumps `LineupCodec.VERSION` (owner decision
+2026-11-13, option a). The `repairs` contents are a per-TV record that the next repair rebuilds, and a bump would make
+every older build show a planned default lineup and refuse to save. The rest of this section describes the builds that
+shipped with the exception, and what they read.
 
 The real downgrade radius. Only a channel whose rules are at `formatVersion` 5 lays out breaks, so only such a channel
 can put a -2 in the record. An older build already shows that channel as unusable (off air, its source kept byte for
@@ -423,11 +426,26 @@ A household's removal must not lose its place to a lost item's fix, or a hidden 
   household then refills in place. It is stored as the optional key `"household": true` on the fix, written only when
   true and read only as `true`. A record with no household fix is byte for byte what it was, and a record from before
   the key reads every fix as a lost item's. The digest of a day does not hold it: it changes nothing a day airs.
-- **Versioning.** The key is a second exception inside lineup file version 4, on the grounds of the one for `-2` rows:
-  the record is per TV and rebuilt by the next repair. An older build reads the key as unknown, so `RepairsCodec.decode`
+- **Versioning.** The key was a second exception inside lineup file version 4, on the grounds of the one for `-2`
+  rows: the record is per TV and rebuilt by the next repair (superseded by the amendment of 2026-12-24). An older build reads the key as unknown, so `RepairsCodec.decode`
   throws, and `LineupCodec` drops the whole record (every channel's selection repairs and fixes on that TV) and loads
   the lineup, with `LineupEvent.RepairsUnreadable` and the one-time `repairs-unreadable` copy, as in the amendment of
   2026-11-13. The lineup is never set aside.
+
+## Amendment 2026-12-24: file version 9 for break rows and household fixes ([#1638](https://github.com/StationBreak/stationbreaktv/issues/1638))
+
+Phil decided to stop treating the two additions as exceptions. `LineupCodec.VERSION` is now 9
+(`REPAIR_FIXES_VERSION`), and the version a file is written as is still the lowest one that holds its content:
+
+- A record that holds a station-break row (the block index -2, in a selection repair or in a fix's pieces) or a
+  household fix (`"household": true`) is written as **version 9**. A record of programmes, slates and fixes of lost
+  items only is still version 4, and a file with no record is as before.
+- An older build sees version 9 as `NewerVersion`: it shows a planned default lineup and never saves over the file. It
+  no longer drops the record and writes the file without it, so the amendments of 2026-11-13 and 2026-12-23 no longer
+  describe what a downgrade does for a file written from now on.
+- Files already written at version 4 to 8 with either addition were written by shipped builds, and still load
+  unchanged: there is no stray-field check for them. Their next save writes version 9, after the usual copy of the old
+  bytes (`upgradeCopyTag`).
 
 ## Consequences
 
@@ -444,7 +462,8 @@ A household's removal must not lose its place to a lost item's fix, or a hidden 
 - Two TVs on one account can differ for the rest of a day. ADR-0002's scope is now "same account, same selection, same
   recorded inputs".
 - The lineup file has a fourth version, and a version-4 file exists only while a record (a selection repair or a fix) is
-  held. An app older than this one cannot save a lineup it wrote while one is held.
+  held. An app older than this one cannot save a lineup it wrote while one is held. A record with a break row or a
+  household fix is version 9 (amendment of 2026-12-24).
 - A trimmed record loses a repair: a selection repair dropped by a save of another kind means that channel day is built
   from the saved selection, which can change the programme on air. This only happens when the file is close to its cap.
 - A failed selection save puts the record back as it was. A change dropped later (`dropSelection`) gives each day back
