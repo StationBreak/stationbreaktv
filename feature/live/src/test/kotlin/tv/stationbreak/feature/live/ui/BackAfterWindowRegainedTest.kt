@@ -25,9 +25,26 @@ class BackAfterWindowRegainedTest {
         up: OverlayUp = OverlayUp.None,
     ) = handleLiveKey(type, Key.Back, up, held, guide = { if (it) opened += atMs }, atMs = atMs) { sent += it }
 
+    // The window lost its focus (the panel opened), then got it back at [atMs].
+    private fun regainedAt(
+        keys: HeldKeys,
+        atMs: Long,
+    ) {
+        keys.window.focusChanged(false, atMs - 400)
+        keys.window.focusChanged(true, atMs)
+    }
+
+    @Test
+    fun theFirstFocusAWindowGetsIsNotOneGivenBackSoABackRightAfterItIsTheViewers() {
+        held.window.focusChanged(true, 1_000)
+        assertTrue(back(KeyEventType.KeyDown, 1_020))
+        assertTrue(back(KeyEventType.KeyUp, 1_060))
+        assertEquals(listOf(1_060L), opened)
+    }
+
     @Test
     fun aBackPressedAndReleasedRightAfterTheFocusCameBackOpensNothing() {
-        held.window.regained(1_000)
+        regainedAt(held, 1_000)
         assertTrue(back(KeyEventType.KeyDown, 1_050))
         assertTrue(back(KeyEventType.KeyUp, 1_120))
         assertEquals(emptyList<Long>(), opened)
@@ -35,14 +52,14 @@ class BackAfterWindowRegainedTest {
 
     @Test
     fun aReleaseAloneRightAfterTheFocusCameBackOpensNothingAndIsConsumed() {
-        held.window.regained(1_000)
+        regainedAt(held, 1_000)
         assertTrue(back(KeyEventType.KeyUp, 1_040))
         assertEquals(emptyList<Long>(), opened)
     }
 
     @Test
     fun aBackAfterTheGraceOpensTheGuideAsBefore() {
-        held.window.regained(1_000)
+        regainedAt(held, 1_000)
         assertTrue(back(KeyEventType.KeyDown, 1_000 + WINDOW_REGAIN_GRACE_MS + 1))
         assertTrue(back(KeyEventType.KeyUp, 1_400))
         assertEquals(listOf(1_400L), opened)
@@ -57,14 +74,14 @@ class BackAfterWindowRegainedTest {
 
     @Test
     fun aBackBeforeTheFocusCameBackIsNotTheOneThatClosedTheOtherWindow() {
-        held.window.regained(1_000)
+        regainedAt(held, 1_000)
         assertFalse(held.window.justRegained(900))
         assertFalse(held.window.justRegained(null))
     }
 
     @Test
     fun theBackAfterTheIgnoredOneIsAnOrdinaryBack() {
-        held.window.regained(1_000)
+        regainedAt(held, 1_000)
         back(KeyEventType.KeyDown, 1_050)
         back(KeyEventType.KeyUp, 1_100)
         back(KeyEventType.KeyDown, 1_500)
@@ -74,7 +91,7 @@ class BackAfterWindowRegainedTest {
 
     @Test
     fun aBackThatClosesAnOverlayIsTheViewersWhateverTheTime() {
-        held.window.regained(1_000)
+        regainedAt(held, 1_000)
         assertTrue(back(KeyEventType.KeyDown, 1_050, OverlayUp(actions = true)))
         assertTrue(back(KeyEventType.KeyUp, 1_100, OverlayUp(actions = true)))
         assertEquals(listOf<LiveCommand>(LiveCommand.DismissOverlay), sent)
@@ -82,7 +99,7 @@ class BackAfterWindowRegainedTest {
 
     @Test
     fun aBackWithTheGuideOpenStillPassesToTheActivity() {
-        held.window.regained(1_000)
+        regainedAt(held, 1_000)
         val open = OverlayUp(guide = true)
         assertFalse(back(KeyEventType.KeyDown, 1_050, open))
         assertFalse(back(KeyEventType.KeyUp, 1_100, open))
