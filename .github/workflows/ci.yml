@@ -504,7 +504,7 @@ jobs:
           props=()
           # Only an explicit false narrows it; an empty output runs everything.
           if [ "$RELEASE" != false ]; then
-            tasks+=(assembleAmazonRelease assembleGithubRelease)
+            tasks+=(assembleAmazonRelease assembleGithubRelease bundlePlayRelease)
           fi
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
             tasks+=(assembleGithubBenchmark assembleGithubMatrix)
