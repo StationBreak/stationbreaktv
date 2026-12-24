@@ -643,11 +643,12 @@ class LineupRefresherTest {
             assertEquals(listOf(ACCOUNT), seen, "exactly once")
         }
 
-    // Round 3 (data): a start that meets a run writing, then a trigger source that fails, then the run's end during the
-    // backoff (so runEnds, listening again, starts from "not writing" and never sees it): the owed check is still
-    // made, by the Start the resubscription sends, and only once.
+    // Round 3 (data): a start that meets a run writing, then a trigger source that fails, then the run's end while that
+    // source waits to be listened to again. The run's end is its own source and keeps listening, so it sees the end
+    // live: the owed check is made once, for that end, and the failed source's later resubscription asks for no other.
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun startCheck_whileASyncWrites_thenASourceFails_andTheRunEndsInTheBackoff_runsAfterSyncOnce() =
+    fun startCheck_whileASyncWrites_thenASourceFails_runsAfterSyncOnceAtTheRunsEnd() =
         runTest {
             service.refresh(ACCOUNT, LIBRARIES)
             val seen = CopyOnWriteArrayList<LibraryAccount>()
@@ -658,11 +659,15 @@ class LineupRefresherTest {
             until("the source failed") { LineupEvent.RefreshFailed in events }
             assertEquals(emptyList(), seen, "not while the run writes")
             writing.value = false
-            until("the check after the start that was asked again") { seen.isNotEmpty() }
+            until("the check at the run's end") { seen.isNotEmpty() }
             settle()
+            assertEquals(listOf(ACCOUNT), seen, "exactly once, for the run's end")
+            assertEquals(0, passes.listening.get(), "the failed source is not listening while it waits")
 
-            assertEquals(listOf(ACCOUNT), seen, "exactly once")
-            assertEquals(2, passes.collected.get(), "it was listened to again, after the run ended")
+            advanceTimeBy(BACKOFF_IN_TEST_MS + 1)
+            runCurrent()
+            assertEquals(1, passes.listening.get(), "the failed source is listened to again once its wait passed")
+            assertEquals(listOf(ACCOUNT), seen, "and listening again did not ask for the check a second time")
         }
 
     // #651: a source that fails is listened to again alone. The run's end is another source: it keeps listening while
@@ -701,7 +706,7 @@ class LineupRefresherTest {
             library.delegate.completeCollectionPass(ACCOUNT, Instant.parse("2026-10-19T10:00:00Z"))
             settle()
 
-            assertEquals(1, calls.get(), "the start check that is asked again does not run it again")
+            assertEquals(1, calls.get(), "a source listened to again does not run the start check again")
         }
 
     @Test
@@ -896,8 +901,8 @@ class LineupRefresherTest {
             val report: (LineupEvent) -> Unit = {
                 if (it == LineupEvent.RefreshFailed) failedAt += testScheduler.currentTime
             }
-            // No libraries are chosen, so nothing is ever planned and the lineup stays stale: every resubscription
-            // emits Start again; the collection-pass source always throws.
+            // No libraries are chosen, so nothing is ever planned and the lineup stays stale; the collection-pass
+            // source always throws, so it is listened to again alone and each failure waits twice as long.
             val passes = AlwaysThrowingPasses(library)
             val refresher = LineupRefresher(service, passes, { libraries }, sync, NO_CHANGES, 1_000L, report = report)
 
@@ -1155,7 +1160,7 @@ private class AlwaysThrowingPasses(
 ) : LibraryRepository by inner {
     override fun collectionPassCompleted(account: LibraryAccount): Flow<Instant?> =
         flow {
-            // Long enough for the start check to emit its Start trigger first, as it does on every resubscription.
+            // Long enough for the start check to be handled before this source fails.
             delay(1)
             error("the trigger flow failed")
         }
@@ -1168,7 +1173,10 @@ private class AlwaysThrowingPasses(
 private class ThrowingOnceLaterPasses(
     private val inner: CountingLibrary,
 ) : LibraryRepository by inner {
-    val collected = AtomicInteger()
+    private val collected = AtomicInteger()
+
+    /** How many collections of the real flow are open now: the trigger source's, once it is listened to again. */
+    val listening = AtomicInteger()
 
     override fun collectionPassCompleted(account: LibraryAccount): Flow<Instant?> =
         flow {
@@ -1176,7 +1184,12 @@ private class ThrowingOnceLaterPasses(
                 delay(SLOW_MS)
                 error("the trigger flow failed")
             }
-            inner.collectionPassCompleted(account).collect { emit(it) }
+            listening.incrementAndGet()
+            try {
+                inner.collectionPassCompleted(account).collect { emit(it) }
+            } finally {
+                listening.decrementAndGet()
+            }
         }
 }
 

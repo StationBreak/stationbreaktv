@@ -78,10 +78,11 @@ import kotlin.time.Instant
  * (spec 26: the repair of today's blocks whose item left the library). It also runs once after the start check, for
  * each account followed, whether that check refreshed or found the lineup current (the lost-block check is held in
  * memory only, so a new process checks once; ADR-0025 §4); when a sync run is writing at that start, the check is owed
- * and made by the first later trigger that finds no run writing (that run's end), so it is made once, never twice and
- * never not at all. A source listened to again (it fails alone) does not ask the start check again. It runs when no
- * libraries are chosen too, and only while the account is still the active one. One that throws is reported
- * ([LineupEvent.AfterSyncFailed]) and changes nothing else.
+ * and made by the first later trigger that finds no run writing (normally that run's end), so it is made once. If the
+ * run's end is itself missed (its source failed and the run ended during that source's wait), the owed check waits for
+ * the next trigger of any kind. A source listened to again (it fails alone) does not ask the start check again. It
+ * runs when no libraries are chosen too, and only while the account is still the active one. One that throws is
+ * reported ([LineupEvent.AfterSyncFailed]) and changes nothing else.
  *
  * A change of the household's list ([householdChanges]: a hide, a move or an explicit mark, #1611) refreshes if the
  * lineup is behind and then runs [afterSync] too, so what the parent took out leaves the rest of today now and not at
@@ -186,7 +187,8 @@ class LineupRefresher(
                 .map { Trigger.Success }
         // A run that ends: the first value is where things stand, so only a change to "not running" is news. A known
         // weakness, older than spec 26 and left as it is: the signal is a state, so a run that starts and ends between
-        // two values the collector sees (or while it is not listening, as during a backoff) is never seen to end.
+        // two values the collector sees (or while this source is not listening, as during its own backoff) is never
+        // seen to end; the check owed then waits for the next trigger of any kind.
         val runEnds =
             sync
                 .writing()
