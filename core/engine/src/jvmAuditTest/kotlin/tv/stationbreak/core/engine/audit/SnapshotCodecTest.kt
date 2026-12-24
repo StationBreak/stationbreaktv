@@ -42,6 +42,30 @@ class SnapshotCodecTest {
     }
 
     @Test
+    fun aSeriesWithProviderIdsKeepsThemInKeyOrderAndOneWithNoneWritesNoKey() {
+        val ids = mapOf("tvdb" to "76088", "imdb" to "tt0101178")
+        val with = full().let { it.copy(series = it.series.mapValues { (_, s) -> s.copy(providerIds = ids) }) }
+        val written = text(with)
+        assertTrue(written.contains("\"providerIds\":{\"imdb\":\"tt0101178\",\"tvdb\":\"76088\"}"))
+        assertEquals(
+            ids,
+            read(written)
+                .snapshot.series.values
+                .single()
+                .providerIds,
+        )
+        assertEquals(with, read(written).snapshot)
+        assertFalse(text().contains("providerIds"))
+        assertTrue(
+            read(text())
+                .snapshot.series.values
+                .single()
+                .providerIds
+                .isEmpty(),
+        )
+    }
+
+    @Test
     fun theOutputIsDeterministicAndInCanonicalOrder() {
         val a = text()
         assertEquals(a, text(full().let { it.copy(items = it.items.reversed()) }))

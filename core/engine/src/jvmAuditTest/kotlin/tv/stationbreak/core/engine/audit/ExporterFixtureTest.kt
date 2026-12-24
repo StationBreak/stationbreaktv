@@ -43,6 +43,22 @@ class ExporterFixtureTest {
     }
 
     @Test
+    fun theSeriesIdsTheExporterWritesAreReadAndASeriesWithNoneHasNone() {
+        val series =
+            SnapshotFixture
+                .read(text)
+                .snapshot.series.values
+                .associateBy { it.name }
+        // The server sent `Tvdb` and `Zap2It`: the exporter lower-cased the keys, as the app's cache holds them.
+        assertEquals(
+            mapOf("imdb" to "tt0101178", "tvdb" to "76088", "zap2it" to "SH0001"),
+            series.getValue("Fabra Quinzu").providerIds,
+        )
+        assertTrue(series.getValue("Series Without Ids").providerIds.isEmpty())
+        assertEquals(1, Regex("\"providerIds\"").findAll(text).count())
+    }
+
+    @Test
     fun theAuditRunsOnItAndIsTheSameEveryTime() {
         val input = SnapshotFixture.read(text)
         val first = AuditText.render(LineupAudit.run(input))

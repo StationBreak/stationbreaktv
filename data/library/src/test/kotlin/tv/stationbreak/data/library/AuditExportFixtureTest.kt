@@ -75,6 +75,7 @@ class AuditExportFixtureTest {
             tags = o.texts("tags"),
             studios = o.texts("studios"),
             name = o.text("name"),
+            providerIds = o.getValue("providerIds").jsonObject.mapValues { it.value.jsonPrimitive.content },
         )
 
     private fun heldCollection(o: JsonObject): HeldCollection =
@@ -146,17 +147,22 @@ class AuditExportFixtureTest {
             ),
         )
 
-    private fun seriesJson(s: RuleSeries): JsonObject =
-        JsonObject(
-            mapOf(
+    // The ids are in the file only when the series has some, in key order, as the audit's own writer lays them out.
+    private fun seriesJson(s: RuleSeries): JsonObject {
+        val fields =
+            linkedMapOf(
                 "id" to text(s.id.value),
                 "officialRating" to text(s.officialRating),
                 "genres" to strings(s.genres),
                 "tags" to strings(s.tags),
                 "studios" to strings(s.studios),
                 "name" to text(s.name),
-            ),
-        )
+            )
+        if (s.providerIds.isNotEmpty()) {
+            fields["providerIds"] = JsonObject(s.providerIds.toSortedMap().mapValues { JsonPrimitive(it.value) })
+        }
+        return JsonObject(fields)
+    }
 
     private fun collectionJson(c: RuleCollection): JsonObject =
         JsonObject(
@@ -212,6 +218,10 @@ class AuditExportFixtureTest {
         assertEquals(" ", byName.getValue("Fabra Mizu").officialRating)
         assertNull(byName.getValue("Second").seasonId)
         assertTrue("Fourth" in byName)
-        assertEquals(1, snapshot.series.size)
+        assertEquals(2, snapshot.series.size)
+        // The ids of the held series, lower-cased and bounded by the app's own rule; a series with none has none.
+        val ids = snapshot.series.values.associate { it.name to it.providerIds }
+        assertEquals(mapOf("imdb" to "tt0101178", "tvdb" to "76088", "zap2it" to "SH0001"), ids["Fabra Quinzu"])
+        assertTrue(ids.getValue("Series Without Ids").isEmpty())
     }
 }

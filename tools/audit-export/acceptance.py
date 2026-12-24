@@ -21,6 +21,12 @@ MAX_STUDIO_NAME = 256
 # The file's own bounds (FORMAT.md): the reader refuses a longer text or list, so the exporter keeps within them.
 MAX_TEXT = 1024
 MAX_LIST = 1024
+# data:net's `ProviderIds` (what `toSeriesInfo` keeps of a server's `ProviderIds` object).
+MAX_PROVIDER_IDS = 8
+MAX_PROVIDER_KEY = 32
+MAX_PROVIDER_VALUE = 64
+PREFERRED_PROVIDERS = ("imdb", "tmdb", "tvdb")
+PROVIDER_KEY_RE = re.compile(r"[a-z0-9._-]{1,32}")
 LONG_MAX = (1 << 63) - 1
 LONG_MIN = -(1 << 63)
 
@@ -335,6 +341,30 @@ def _studio_list(dto, what):
     return value
 
 
+def provider_ids(raw):
+    """The provider ids of a server's `ProviderIds` object as the app keeps them (`ProviderIds.of`): keys lower-cased
+    and kept only as `[a-z0-9._-]{1,32}`; a value kept only if it is text of 1 to 64 printable ASCII characters
+    (U+0021 to U+007E) with no `;` or `=`, else the entry is dropped, never cut. At most eight: `imdb`, `tmdb` and
+    `tvdb` first when present, then the rest in key order. Keys that differ only in case keep the value of the one
+    that sorts first as sent. Anything but an object is no ids: an odd answer never fails a page. The result is in key
+    order, as the writer lays it out. All keys up to eight are kept, not only the engine's three, as the cache does."""
+    if not isinstance(raw, dict):
+        return {}
+    usable = {}
+    for key in sorted(raw, key=lambda k: k.encode("utf-16-be", "surrogatepass")):  # the app sorts by UTF-16 unit
+        value = raw[key]
+        name = key.lower()
+        if (isinstance(value, str) and PROVIDER_KEY_RE.fullmatch(name) and 1 <= len(value) <= MAX_PROVIDER_VALUE
+                and all("!" <= c <= "~" and c not in ";=" for c in value)):
+            usable.setdefault(name, value)
+    chosen = {name for name in PREFERRED_PROVIDERS if name in usable}
+    for name in sorted(usable):
+        if len(chosen) >= MAX_PROVIDER_IDS:
+            break
+        chosen.add(name)
+    return {name: usable[name] for name in sorted(chosen)}
+
+
 def series_row(dto, counts):
     """One series of a `Series` page (`SeriesInfo`, as `HeldSeries` holds it)."""
     if not isinstance(dto, dict):
@@ -349,6 +379,7 @@ def series_row(dto, counts):
         "genres": _text_list(dto, "Genres", counts, "a series"),
         "tags": _text_list(dto, "Tags", counts, "a series"),
         "studios": studios_of(_studio_list(dto, "a series"), counts),
+        "providerIds": provider_ids(dto.get("ProviderIds")),
     }
 
 
@@ -476,17 +507,21 @@ def _series(items, held):
         if series_id is not None and series_id not in by_id:
             by_id[series_id] = row
     wanted = sorted({i["seriesId"] for i in items if i["kind"] == "Episode" and i["seriesId"] in by_id})
-    return [
-        {
+    out = []
+    for series_id in wanted:
+        row = by_id[series_id]
+        entry = {
             "id": series_id,
-            "officialRating": by_id[series_id]["officialRating"],
-            "genres": by_id[series_id]["genres"],
-            "tags": by_id[series_id]["tags"],
-            "studios": by_id[series_id]["studios"],
-            "name": by_id[series_id]["name"],
+            "officialRating": row["officialRating"],
+            "genres": row["genres"],
+            "tags": row["tags"],
+            "studios": row["studios"],
+            "name": row["name"],
         }
-        for series_id in wanted
-    ]
+        if row["providerIds"]:  # written only when there are some, so a file without ids keeps its bytes
+            entry["providerIds"] = row["providerIds"]
+        out.append(entry)
+    return out
 
 
 def _collections(held):
