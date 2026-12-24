@@ -12,7 +12,6 @@ import tv.stationbreak.core.domain.lineup.Admitted
 import tv.stationbreak.core.domain.lineup.BuildProbes
 import tv.stationbreak.core.domain.lineup.ChannelDay
 import tv.stationbreak.core.domain.lineup.Cut
-import tv.stationbreak.core.domain.lineup.DayCuration
 import tv.stationbreak.core.domain.lineup.HiddenReason
 import tv.stationbreak.core.domain.lineup.HouseholdOverrideList
 import tv.stationbreak.core.domain.lineup.LineupDays
@@ -91,7 +90,7 @@ internal class PlannedRepair(
  * window ([KeptWindow]) and gets a tail laid out by the scheduler from the pin's end over its tail pool
  * ([LineupDays.tailPoolOf]). The new selection is read once per cut-off (`ruleSnapshots`, the build's own chunked
  * pool read); what each channel admits from it is the build's own ([LineupDays.admitted]) and the homes of what is
- * added are the build's own over the day's frozen curation ([LineupDays.homesFor]). On a day already repaired, the
+ * added are the build's own over the day's frozen curation ([Admitted.homes]). On a day already repaired, the
  * current selection is read too, for what the channel admits of it. The libraries the change removes are read only to
  * name a pinned programme's library, and only when some day has a programme on air at the change. All of these come
  * from one walk of the library per cut-off (#684), so they are of one state of it. It runs before the removed rows go.
@@ -121,7 +120,6 @@ internal class SelectionRepair(
     private val fills = Fills(library, account)
     private val removed = change.before - change.after
     private val added = (change.after - change.before).mapNotNullTo(HashSet()) { CanonicalId.parseOrNull(it.value) }
-    private val homes = HashMap<Pair<Cut, DayCuration>, Homes?>()
 
     // A rebuild's titles: the ones the household's list names. Null for an ordinary change.
     private val listed: Removal? = change.rebuild?.let { Removal(it, null) }
@@ -497,7 +495,7 @@ internal class SelectionRepair(
         // The new build is awaited only when the change adds a library: with none, nothing is taken.
         val taken = after?.pool(day.channel.id)?.filter { it.id in addedIds }.orEmpty()
         val own = ownTitles(day, before)
-        if (listed == null) return days.tailPoolOf(s, base, present, taken, homesOf(s, snapshot), today, own)
+        if (listed == null) return days.tailPoolOf(s, base, present, taken, homesOf(s, after), today, own)
         // A rebuild judges the titles the household's list names against what the channel admits of the selection
         // now, and no others.
         val current = after?.pool(day.channel.id).orEmpty()
@@ -507,7 +505,7 @@ internal class SelectionRepair(
         val relaid = current.filter { listed.names(it) && it.id !in have && it.id !in aired }
         val relaidIds = relaid.mapTo(HashSet()) { it.id }
         relaidBy[day.channel.id] = relaidIds
-        return days.tailPoolOf(s, kept, present, taken + relaid, homesOf(s, snapshot), today, own, relaidIds)
+        return days.tailPoolOf(s, kept, present, taken + relaid, homesOf(s, after), today, own, relaidIds)
     }
 
     // What the record of a repaired day has airing before the change; none for a day as built.
@@ -575,15 +573,8 @@ internal class SelectionRepair(
     // The homes of [s]'s day over the new selection, once per cut and curation; none with nothing added.
     private fun homesOf(
         s: Scheduled,
-        snapshot: RuleSnapshot,
-    ): Homes? {
-        val curation = s.curation
-        return if (curation == null || (added.isEmpty() && listed == null)) {
-            null
-        } else {
-            homes.getOrPut(s.cut to curation) { days.homesFor(held.lineup, s, snapshot) }
-        }
-    }
+        after: Admitted?,
+    ): Homes? = if (added.isEmpty() && listed == null) null else after?.homes(s)
 
     /**
      * The films and weights the tail is laid out with, only for what [pool] holds. On a day with no repair: the day's
