@@ -7,11 +7,17 @@ import org.junit.Test
 /** The 4:3 frame and the CRT look are Pro looks (#92): a choice without Pro shows nothing; Pro alone adds nothing. */
 class PictureLooksTest {
     @Test
-    fun theFrameNeedsTheChoiceAndPro() {
-        assertEquals(PictureFrame.FourByThree, pictureFrameOf(chosen = true, pro = true))
-        assertEquals(PictureFrame.Full, pictureFrameOf(chosen = true, pro = false))
-        assertEquals(PictureFrame.Full, pictureFrameOf(chosen = false, pro = true))
-        assertEquals(PictureFrame.Full, pictureFrameOf(chosen = false, pro = false))
+    fun theFrameNeedsAChoiceAndPro() {
+        for (tv in listOf(true, false)) {
+            for (channel in listOf(true, false)) {
+                val chosen = tv || channel
+                assertEquals(
+                    if (chosen) PictureFrame.FourByThree else PictureFrame.Full,
+                    pictureFrameOf(chosen = tv, channelChosen = channel, pro = true),
+                )
+                assertEquals(PictureFrame.Full, pictureFrameOf(chosen = tv, channelChosen = channel, pro = false))
+            }
+        }
     }
 
     @Test

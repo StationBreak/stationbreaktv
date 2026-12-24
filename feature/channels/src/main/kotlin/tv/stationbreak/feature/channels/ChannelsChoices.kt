@@ -13,6 +13,12 @@ internal enum class Choice {
     SwitchOff,
     CopyToCustomise,
     Edit,
+
+    /** Shows this channel in a 4:3 window on the live screen (#92); a Pro look, held to a note for a free viewer. */
+    FourByThreeOn,
+
+    /** Takes the channel out of the 4:3 window again. */
+    FourByThreeOff,
     ChangeNumber,
     DefaultNumber,
 
@@ -43,6 +49,8 @@ internal fun actionsOf(
         val watchable = reasonsRead && row.reason == null && !row.gettingReady
         if (on && watchable) add(Choice.Watch)
         addChanges(row, on, access)
+        // A look on this TV only, not an edit of the lineup, so it is offered whatever the lineup's access is.
+        if (on && watchable) add(if (row.fourByThree) Choice.FourByThreeOff else Choice.FourByThreeOn)
         add(Choice.About)
     }
 
@@ -75,6 +83,7 @@ internal fun proNeedOf(
 ): ProNeed? =
     when {
         choice in RESHAPING && !isPro && row?.viewerMade != true -> ProNeed.Reshape
+        choice == Choice.FourByThreeOn && !isPro -> ProNeed.FourByThree
         choice == Choice.CopyToCustomise && !canAddCustom -> ProNeed.CustomLimit
         choice == Choice.CopyToCustomise && !isPro && row?.optIn == true -> ProNeed.AdultCopy
         else -> null

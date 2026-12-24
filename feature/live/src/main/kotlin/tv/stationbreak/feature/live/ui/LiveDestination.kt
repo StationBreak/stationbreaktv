@@ -123,7 +123,7 @@ internal fun LiveRoot(
     val pictureLabel by viewModel.pictureLabel.collectAsStateWithLifecycle()
     // What shows while the channel changes is the viewer's choice, made in the guide's Settings.
     val changeStyle by rememberChannelChangeStore().style.collectAsStateWithLifecycle()
-    val frame = rememberPictureFrame(viewModel.pro)
+    val frame = rememberPictureFrame(viewModel.pro, viewModel.playing)
     val crt = rememberCrt(viewModel.pro)
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current

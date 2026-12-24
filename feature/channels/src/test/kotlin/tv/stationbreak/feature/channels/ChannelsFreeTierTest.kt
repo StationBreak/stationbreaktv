@@ -54,7 +54,14 @@ class ChannelsFreeTierTest {
             rig.free()
             openRow(rig, A)
             val expected =
-                listOf(Choice.Watch, Choice.SwitchOff, Choice.CopyToCustomise, Choice.ChangeNumber, Choice.About)
+                listOf(
+                    Choice.Watch,
+                    Choice.SwitchOff,
+                    Choice.CopyToCustomise,
+                    Choice.ChangeNumber,
+                    Choice.FourByThreeOn,
+                    Choice.About,
+                )
             assertEquals(expected, choicesOf(rig.ui))
 
             for (choice in listOf(Choice.SwitchOff, Choice.ChangeNumber)) {

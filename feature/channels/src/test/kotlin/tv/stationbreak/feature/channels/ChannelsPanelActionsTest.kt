@@ -26,10 +26,10 @@ class ChannelsPanelActionsTest {
             rig.vm.select()
             assertEquals(0, rig.ui.choice)
             repeat(5) { rig.vm.panelMove(PanelMove.Down) }
-            // Watch, Switch off, Copy to customise, Change number, About.
-            assertEquals(4, rig.ui.choice)
+            // Watch, Switch off, Copy to customise, Change number, Show in 4:3, About.
+            assertEquals(5, rig.ui.choice)
             rig.vm.panelMove(PanelMove.Up)
-            assertEquals(3, rig.ui.choice)
+            assertEquals(4, rig.ui.choice)
             repeat(5) { rig.vm.panelMove(PanelMove.Up) }
             assertEquals(0, rig.ui.choice)
         }
@@ -40,16 +40,16 @@ class ChannelsPanelActionsTest {
         channelsTest(trio) { rig ->
             rig.open(this, current = A)
             rig.vm.select()
-            repeat(5) { rig.vm.panelMove(PanelMove.Down) }
-            assertEquals(4, rig.ui.choice)
+            repeat(6) { rig.vm.panelMove(PanelMove.Down) }
+            assertEquals(5, rig.ui.choice)
 
-            // The account turns read-only: the changes drop out of the panel, and Watch and About are left.
+            // The account turns read-only: the changes drop out of the panel, and Watch, Show in 4:3 and About stay.
             rig.editor.setAccess(LineupAccess.ReadOnly)
             runCurrent()
 
             assertTrue(rig.ui.panel is ChannelsPanel.Actions)
             val last = choicesOf(rig.ui).lastIndex
-            assertTrue("fewer choices than before", last < 4)
+            assertTrue("fewer choices than before", last < 5)
             assertEquals(last, rig.ui.choice)
         }
 

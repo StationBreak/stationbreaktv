@@ -75,8 +75,8 @@ class ChannelsChoicesTest {
     @Test
     fun onlyWatchWhenTheLineupCannotBeWritten() {
         val on = row(ChannelGroup.On, override = true)
-        assertEquals(listOf(Choice.Watch, Choice.About), proActions(on, LineupAccess.ReadOnly))
-        assertEquals(listOf(Choice.Watch, Choice.About), proActions(on, LineupAccess.Loading))
+        assertEquals(listOf(Choice.Watch, Choice.FourByThreeOn, Choice.About), proActions(on, LineupAccess.ReadOnly))
+        assertEquals(listOf(Choice.Watch, Choice.FourByThreeOn, Choice.About), proActions(on, LineupAccess.Loading))
     }
 
     @Test
@@ -96,6 +96,7 @@ class ChannelsChoicesTest {
                 Choice.CopyToCustomise,
                 Choice.ChangeNumber,
                 Choice.DefaultNumber,
+                Choice.FourByThreeOn,
                 Choice.About,
             ),
             actionsOf(row(ChannelGroup.On, override = true), LineupAccess.Editable, reasonsRead = true),
@@ -125,13 +126,22 @@ class ChannelsChoicesTest {
     @Test
     fun aLeftoversChannelOffersNeitherCopyNorEdit() {
         val choices = proActions(row(ChannelGroup.On, ChannelKind.Leftovers), LineupAccess.Editable)
-        assertEquals(listOf(Choice.Watch, Choice.SwitchOff, Choice.ChangeNumber, Choice.About), choices)
+        assertEquals(
+            listOf(
+                Choice.Watch,
+                Choice.SwitchOff,
+                Choice.ChangeNumber,
+                Choice.FourByThreeOn,
+                Choice.About,
+            ),
+            choices,
+        )
     }
 
     @Test
     fun anUnusableChannelOffersNeitherCopyNorEdit() {
         val choices = proActions(row(ChannelGroup.On, ChannelKind.Unusable), LineupAccess.Editable)
-        assertEquals(listOf(Choice.Watch, Choice.About), choices)
+        assertEquals(listOf(Choice.Watch, Choice.FourByThreeOn, Choice.About), choices)
         val off = proActions(row(ChannelGroup.Off, ChannelKind.Unusable), LineupAccess.Editable)
         assertEquals(listOf(Choice.About), off)
     }
@@ -140,13 +150,23 @@ class ChannelsChoicesTest {
     fun aCustomChannelFromANewerAppOffersNeitherCopyNorEdit() {
         val kind = ChannelKind.UnusableCustom
         val choices = actionsOf(row(ChannelGroup.On, kind), LineupAccess.Editable, reasonsRead = true)
-        assertEquals(listOf(Choice.Watch, Choice.About), choices)
+        assertEquals(listOf(Choice.Watch, Choice.FourByThreeOn, Choice.About), choices)
     }
 
     @Test
     fun aCustomChannelOffersEdit() {
         val choices = proActions(row(ChannelGroup.On, ChannelKind.Custom), LineupAccess.Editable)
-        assertEquals(listOf(Choice.Watch, Choice.SwitchOff, Choice.Edit, Choice.ChangeNumber, Choice.About), choices)
+        assertEquals(
+            listOf(
+                Choice.Watch,
+                Choice.SwitchOff,
+                Choice.Edit,
+                Choice.ChangeNumber,
+                Choice.FourByThreeOn,
+                Choice.About,
+            ),
+            choices,
+        )
     }
 
     @Test
@@ -154,7 +174,7 @@ class ChannelsChoicesTest {
         for (access in listOf(LineupAccess.ReadOnly, LineupAccess.Loading)) {
             for (kind in listOf(ChannelKind.Starter, ChannelKind.Custom)) {
                 val choices = actionsOf(row(ChannelGroup.On, kind), access, reasonsRead = true)
-                assertEquals(listOf(Choice.Watch, Choice.About), choices)
+                assertEquals(listOf(Choice.Watch, Choice.FourByThreeOn, Choice.About), choices)
             }
         }
     }
@@ -172,6 +192,7 @@ class ChannelsChoicesTest {
                 Choice.CopyToCustomise,
                 Choice.ChangeNumber,
                 Choice.DefaultNumber,
+                Choice.FourByThreeOn,
                 Choice.About,
             ),
             listed,

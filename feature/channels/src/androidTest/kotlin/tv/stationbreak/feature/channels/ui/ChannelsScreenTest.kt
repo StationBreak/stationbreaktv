@@ -109,6 +109,7 @@ import tv.stationbreak.core.ui.ScreenLayout
 import tv.stationbreak.core.ui.StationBreakTheme
 import tv.stationbreak.core.ui.mark.MarkKind
 import tv.stationbreak.core.ui.mark.MarkKindKey
+import tv.stationbreak.feature.channels.ChannelFrames
 import tv.stationbreak.feature.channels.ChannelGroup
 import tv.stationbreak.feature.channels.ChannelsFocus
 import tv.stationbreak.feature.channels.ChannelsUi
@@ -318,6 +319,15 @@ class ChannelsScreenTest {
     // assertions below, which read from this thread after an idle wait, do not meet a state change from another thread.
     // The ViewModels' own thread safety is covered by their unit tests.
     private val work = Handler(Looper.getMainLooper()).asCoroutineDispatcher()
+
+    private val frames =
+        object : ChannelFrames {
+            override val marked = MutableStateFlow(emptySet<String>())
+
+            override fun toggle(id: ChannelId) {
+                marked.value = if (id.value in marked.value) marked.value - id.value else marked.value + id.value
+            }
+        }
     private val tuned = CopyOnWriteArrayList<ChannelId>()
     private var closed = 0
     private val showing = mutableStateOf(true)
@@ -370,6 +380,7 @@ class ChannelsScreenTest {
                 FakeReadiness(),
                 clock,
                 work,
+                frames,
             )
         val builderVm =
             BuilderViewModel(library, builder, FakeCatalogPicker(), FakeChannelPreviews(), lineup, clock, work)

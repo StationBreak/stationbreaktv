@@ -23,6 +23,8 @@
     <string name="channels_action_watch">Watch</string>
     <string name="channels_action_switch_on">Switch on</string>
     <string name="channels_action_switch_off">Switch off</string>
+    <string name="channels_action_four_by_three_on">Show in 4:3</string>
+    <string name="channels_action_four_by_three_off">Show full screen</string>
     <string name="channels_action_change_number">Change number</string>
     <string name="channels_action_default_number">Default number</string>
     <string name="channels_action_cancel">Cancel</string>

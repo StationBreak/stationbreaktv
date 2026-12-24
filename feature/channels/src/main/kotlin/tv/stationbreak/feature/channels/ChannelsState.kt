@@ -38,6 +38,8 @@ internal data class ChannelRow(
     val markKey: String? = null,
     /** The viewer made this channel, so the free tier may change it; a retired starter is Custom and is not (#805). */
     val viewerMade: Boolean = kind == ChannelKind.Custom,
+    /** The viewer chose to show this channel in a 4:3 window on this TV (#92). */
+    val fourByThree: Boolean = false,
 )
 
 /**
@@ -56,6 +58,9 @@ internal enum class ProNeed {
 
     /** Copying the adult built-in channel (#984): a copy is adult content, which free does not make. */
     AdultCopy,
+
+    /** Showing a channel in a 4:3 window (#92): a Pro look. */
+    FourByThree,
 }
 
 /** The small dialog open over the list, about one channel (a [ChannelsPanel.NeedsPro] one may be about none). */
