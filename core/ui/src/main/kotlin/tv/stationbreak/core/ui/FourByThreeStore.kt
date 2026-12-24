@@ -36,7 +36,7 @@ internal class DataStoreFourByThreeStore(
 
     override val enabled: StateFlow<Boolean> = preference.value
 
-    // Logged on every build: the line carries only the viewer's own setting and its source.
+    // Always logged, like the other viewer-setting stores: the line carries only the setting and its source.
     override fun choose(
         enabled: Boolean,
         from: String,

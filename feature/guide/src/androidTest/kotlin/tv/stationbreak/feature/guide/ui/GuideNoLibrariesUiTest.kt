@@ -527,9 +527,8 @@ class GuideNoLibrariesUiTest {
         const val TIMEOUT_MS = 5_000L
 
         // Down presses from Appearance: to Even out volume (Screen fit, 4:3 picture frame, When changing channel, it),
-        // to Default version
-        // (one more), and to Libraries (past Family Mode and its Cap row; Hours of operation is on the sheet only
-        // with Pro, which this guide does not have).
+        // to Default version (one more), and to Libraries (past Family Mode and its Cap row; Hours of operation is
+        // on the sheet only with Pro, which this guide does not have).
         const val ROWS_TO_LEVELLING = 4
         const val ROWS_TO_DEFAULT_VERSION = 5
         const val ROWS_TO_LIBRARIES = 8

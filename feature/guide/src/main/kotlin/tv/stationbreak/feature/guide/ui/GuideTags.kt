@@ -180,15 +180,16 @@ object GuideTags {
     const val USER_GUIDE_HINT = "guide:userGuide:hint"
 
     /** The tag of the Settings sheet's [row]. */
+    @Suppress("CyclomaticComplexMethod") // One branch for each row, exhaustive so a new row cannot go unworded.
     internal fun settingsRow(row: SettingsRow): String =
         when (row) {
             SettingsRow.Appearance -> SETTINGS_APPEARANCE
 
             SettingsRow.ScreenFit -> SETTINGS_SCREEN_FIT
 
-            SettingsRow.FourByThree, SettingsRow.ChannelChange, SettingsRow.VolumeLevelling,
-            SettingsRow.DefaultVersion,
-            -> playbackRowTag(row)
+            SettingsRow.FourByThree -> SETTINGS_FOUR_BY_THREE
+
+            SettingsRow.ChannelChange, SettingsRow.VolumeLevelling, SettingsRow.DefaultVersion -> playbackRowTag(row)
 
             SettingsRow.KidsMode, SettingsRow.KidsCap, SettingsRow.ChangePin, SettingsRow.RemovePin,
             SettingsRow.TurnOffFamily,
@@ -275,7 +276,6 @@ private fun familyRowTag(row: SettingsRow): String =
 // The Playback section's own rows, apart so that settingsRow stays under the complexity limit.
 private fun playbackRowTag(row: SettingsRow): String =
     when (row) {
-        SettingsRow.FourByThree -> GuideTags.SETTINGS_FOUR_BY_THREE
         SettingsRow.ChannelChange -> GuideTags.SETTINGS_CHANNEL_CHANGE
         SettingsRow.VolumeLevelling -> GuideTags.SETTINGS_LEVELLING
         else -> GuideTags.SETTINGS_DEFAULT_VERSION

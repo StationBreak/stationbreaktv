@@ -28,32 +28,25 @@ internal val VERSIONS = DefaultVersion.entries
 internal val CRASH_REPORTS = listOf(false, true)
 
 /** What [row] shows on its right for [values], or null for a row that is not a choice. */
+@Suppress("CyclomaticComplexMethod") // One branch for each row, exhaustive so a new row cannot go unworded.
 internal fun choiceShown(
     row: SettingsRow,
     values: SettingsValues,
 ): ChoiceShown? =
     when (row) {
         SettingsRow.Appearance -> shown(THEMES, values.theme, ::themeWords)
-
         SettingsRow.ScreenFit -> shown(FITS, values.fit, ::fitWords)
-
         SettingsRow.FourByThree -> shown(FOUR_BY_THREES, values.fourByThree, ::fourByThreeWords)
-
         SettingsRow.ChannelChange -> shown(CHANGES, values.channelChange, ::channelChangeWords)
-
         SettingsRow.VolumeLevelling -> shown(LEVELLINGS, values.levelling, ::levellingWords)
-
         SettingsRow.DefaultVersion -> shown(VERSIONS, values.defaultVersion, ::defaultVersionWords)
-
         SettingsRow.CrashReports -> shown(CRASH_REPORTS, values.crashReports, ::crashReportsWords)
-
         SettingsRow.KidsMode -> if (values.kidsKnown) shown(CRASH_REPORTS, values.kidsOn, ::kidsModeWords) else null
-
-        SettingsRow.KidsCap, SettingsRow.ChangePin, SettingsRow.Hours, SettingsRow.Pro,
-        SettingsRow.RemovePin, SettingsRow.TurnOffFamily,
-        SettingsRow.Libraries, SettingsRow.SyncNow, SettingsRow.SignOut, SettingsRow.UserGuide,
-        SettingsRow.TuneTimings, SettingsRow.Changes,
-        -> null
+        SettingsRow.KidsCap, SettingsRow.ChangePin, SettingsRow.Hours, SettingsRow.Pro -> null
+        SettingsRow.RemovePin, SettingsRow.TurnOffFamily -> null
+        SettingsRow.Libraries, SettingsRow.SyncNow, SettingsRow.SignOut, SettingsRow.UserGuide -> null
+        SettingsRow.TuneTimings -> null
+        SettingsRow.Changes -> null
     }
 
 private fun <T> shown(

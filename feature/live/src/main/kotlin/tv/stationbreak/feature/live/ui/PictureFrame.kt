@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.live.ui
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import tv.stationbreak.core.ui.rememberFourByThreeStore
+
 /**
  * The window the picture sits in on the screen (#92). [Full] is the whole box it is given, as the live screen has
  * always drawn it. [FourByThree] is a 4:3 window centred in that box, as on a tube set, with the picture fitted
@@ -15,3 +20,10 @@ enum class PictureFrame(
 }
 
 private const val FOUR_BY_THREE = 4f / 3f
+
+// The viewer's 4:3 choice (#92), made in the guide's Settings.
+@Composable
+internal fun rememberPictureFrame(): PictureFrame {
+    val fourByThree by rememberFourByThreeStore().enabled.collectAsStateWithLifecycle()
+    return if (fourByThree) PictureFrame.FourByThree else PictureFrame.Full
+}

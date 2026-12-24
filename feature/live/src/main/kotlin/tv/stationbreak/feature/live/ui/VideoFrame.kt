@@ -7,16 +7,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.text.Cue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import tv.stationbreak.core.ui.rememberFourByThreeStore
 import kotlin.math.roundToInt
 
 /**
@@ -62,10 +59,3 @@ internal fun fitAspect(aspect: Float?): Float? {
 private const val ASPECT_STEPS = 1000f
 
 private val NO_CUES: StateFlow<List<Cue>> = MutableStateFlow(emptyList())
-
-// The viewer's 4:3 choice (#92), made in the guide's Settings.
-@Composable
-fun rememberPictureFrame(): PictureFrame {
-    val fourByThree by rememberFourByThreeStore().enabled.collectAsStateWithLifecycle()
-    return if (fourByThree) PictureFrame.FourByThree else PictureFrame.Full
-}
