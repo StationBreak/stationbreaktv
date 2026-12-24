@@ -256,8 +256,8 @@ class WarmSwapTest {
             assertEquals(C.AUDIO_CONTENT_TYPE_MOVIE, attributes.contentType)
         }
         // Media3 asks for audio focus only while a player wants to play: the held standby never does (#1640).
-        assertTrue("the front plays", onMainValue { front().playWhenReady })
-        assertFalse("the standby wants to play", onMainValue { standby()!!.playWhenReady })
+        assertTrue("the front plays", onMainValue { player.player.playWhenReady })
+        assertFalse("the standby wants to play", onMainValue { player.standbyPlayer!!.playWhenReady })
     }
 
     @Test
@@ -267,8 +267,8 @@ class WarmSwapTest {
         awaitLine("ready ", "key=$handle")
         val generation = player.play(sourceAt(2.seconds, handle))
         assertTrue("not swapped", decidedThenPlaying(generation).first.swapped)
-        assertTrue("the new front plays", onMainValue { front().playWhenReady })
-        assertFalse("the old front wants to play", onMainValue { standby()?.playWhenReady ?: false })
+        assertTrue("the new front plays", onMainValue { player.player.playWhenReady })
+        assertFalse("the old front wants to play", onMainValue { player.standbyPlayer?.playWhenReady ?: false })
     }
 
     @Test
