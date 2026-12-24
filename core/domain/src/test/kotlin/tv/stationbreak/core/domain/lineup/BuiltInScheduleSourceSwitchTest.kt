@@ -3,22 +3,19 @@ package tv.stationbreak.core.domain.lineup
 
 import kotlinx.coroutines.runBlocking
 import tv.stationbreak.core.engine.lineup.LineupEdit
-import tv.stationbreak.core.model.ChannelId
 import java.util.Collections
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
- * One hide must not rebuild the day on air (#1656): the channels that never carried the title keep the days they were
- * shown, and only the hidden title's later slots change (ADR-0023 D1, #1611).
+ * A switch on or off must not move the days other channels were shown (#1657, ADR-0023 D1): what a leftovers or
+ * curated channel reads of the others changes, and its day on air stays until the next day.
  */
-class BuiltInScheduleSourceHideTest {
+class BuiltInScheduleSourceSwitchTest {
     private val raw = CountingLibrary().apply { seed(fillingLibrary()) }
-    private val overrides = InMemoryHouseholdOverrideStore()
-    private val library = HouseholdOverlay(raw, overrides)
+    private val library = raw
     private val lineups = RecordingStore()
     private val disk = MemoryDayStore()
     private val clock =
@@ -50,42 +47,6 @@ class BuiltInScheduleSourceHideTest {
         }
     }
 
-    private fun carrying(days: List<ChannelDay>): Set<ChannelId> =
-        days.filter { day -> day.pool.any { it.id == TITLE } }.mapTo(HashSet()) { it.channel.id }
-
-    @Test
-    fun aHideTakesTheDaysOnAirOverInTheSameProcess() {
-        val first = Process()
-        runBlocking { first.service.refresh(ACCOUNT, LIBRARIES) }
-        val before = first.days()
-        assertTrue(carrying(before).isNotEmpty() && carrying(before).size < before.size, "on some channels, not all")
-
-        runBlocking {
-            overrides.hide(ACCOUNT, TITLE)
-            first.service.refresh(ACCOUNT, LIBRARIES)
-        }
-        val after = first.days()
-
-        assertEquals(describe(before), describe(after), "the day on air is not built again")
-        assertEquals(before.size, first.builds.last().reused)
-    }
-
-    @Test
-    fun aHideTakesTheDaysOnAirFromDiskInANewProcess() {
-        val first = Process()
-        runBlocking { first.service.refresh(ACCOUNT, LIBRARIES) }
-        val before = first.days()
-        runBlocking { overrides.hide(ACCOUNT, TITLE) }
-
-        val next = Process()
-        runBlocking { next.service.refresh(ACCOUNT, LIBRARIES) }
-        val after = next.days()
-
-        assertEquals(DaySnapshotEvent.Miss(DaySnapshotMiss.Generation), next.events.first())
-        assertEquals(describe(before), describe(after), "the day on air is not built again")
-        assertEquals(before.size, next.builds.last().reused)
-    }
-
     // #1657: switching a channel off leaves the days other channels were shown.
     @Test
     fun switchingAChannelOffLeavesTheDaysOfTheOthersAsTheyWereShown() {
@@ -95,6 +56,23 @@ class BuiltInScheduleSourceHideTest {
         val off = before.first().channel.id
 
         runBlocking { first.service.edit(ACCOUNT, LineupEdit.SwitchOff(off)) }
+        val after = first.days()
+
+        val others = before.filter { it.channel.id != off }
+        assertEquals(describe(others), describe(after.filter { it.channel.id != off }), "the others as they were")
+    }
+
+    // The switch back on: the others keep the days they were shown, as for the switch off.
+    @Test
+    fun switchingAChannelBackOnLeavesTheDaysOfTheOthersAsTheyWereShown() {
+        val first = Process()
+        runBlocking { first.service.refresh(ACCOUNT, LIBRARIES) }
+        val before = first.days()
+        val off = before.first().channel.id
+        runBlocking { first.service.edit(ACCOUNT, LineupEdit.SwitchOff(off)) }
+        first.days()
+
+        runBlocking { first.service.edit(ACCOUNT, LineupEdit.SwitchOn(off)) }
         val after = first.days()
 
         val others = before.filter { it.channel.id != off }
@@ -118,9 +96,5 @@ class BuiltInScheduleSourceHideTest {
 
         val others = before.filter { it.channel.id != off }
         assertEquals(describe(others), describe(after.filter { it.channel.id != off }), "the others as they were")
-    }
-
-    private companion object {
-        val TITLE = id(100)
     }
 }

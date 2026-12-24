@@ -131,6 +131,7 @@ internal class RememberedDays {
     }
 }
 
+// Only `claims` (what the day reads of the other channels) may differ: every other field is the day's own rules.
 private fun LineupDays.DayInput.sameButClaims(o: LineupDays.DayInput) = copy(claims = null) == o.copy(claims = null)
 
 /**
