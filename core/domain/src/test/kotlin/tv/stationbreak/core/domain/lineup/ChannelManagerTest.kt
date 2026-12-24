@@ -347,6 +347,23 @@ class ChannelManagerTest {
             assertEquals(ResetResult.Chosen, manager.reset(ACCOUNT))
         }
 
+    // #536: the reset drops the mark the edits left, so the lineup differs, but the list the screen gets does not.
+    @Test
+    fun aResetThatChangesNothingInTheListIsReportedUnchanged() =
+        runBlocking<Unit> {
+            seed(lineup(ChannelState.UserHidden))
+            assertEquals(ResetResult.Chosen, manager.reset(ACCOUNT))
+            val laughs = LineupIds.starter("laughs")
+            assertEquals(ChangeResult.Done, manager.change(ACCOUNT, ChannelChange.SetNumber(laughs, 990)))
+            assertEquals(ChangeResult.Done, manager.change(ACCOUNT, ChannelChange.ClearNumber(laughs)))
+            val shown = service.channels(ACCOUNT).first()
+
+            val result = manager.reset(ACCOUNT)
+
+            assertEquals(shown, service.channels(ACCOUNT).first(), "no new list follows")
+            assertEquals(ResetResult.ChosenUnchanged, result)
+        }
+
     @Test
     fun resetReportsNotChosenYetWithoutAChannelOn() =
         runBlocking<Unit> {
