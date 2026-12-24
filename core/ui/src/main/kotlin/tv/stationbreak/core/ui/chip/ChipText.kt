@@ -8,7 +8,7 @@ import tv.stationbreak.core.ui.R
 
 /**
  * [parts] as a screen reader says them, one sentence each. A part that already ends in a full stop (a title such as
- * "Sherlock Jr.") loses it before the join, so the stop is not said twice (#1659).
+ * "Sherlock Jr.") loses its trailing stops (an ellipsis too) before the join, so a stop is not said twice (#1659).
  */
 internal fun spokenSentences(parts: List<String>): String = parts.joinToString(". ") { it.trimEnd().trimEnd('.') }
 

@@ -3,6 +3,7 @@ package tv.stationbreak.core.ui.chip
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -83,5 +85,28 @@ class LineupChangesSheetTest {
     fun anEmptyListSaysSo() {
         show(Port(ChangeList(emptyList(), fromPro = false)))
         awaitDisplayed(ChangesTags.EMPTY)
+    }
+
+    // #1659: the list was held to about half the panel (3.5 rows) with the rest empty; it now runs down to the hints.
+    @Test
+    fun aLongListFillsThePanelDownToTheHints() {
+        val rows =
+            (0 until 30).map {
+                val id = it.toString().padStart(32, '0')
+                ChangeRow(id, ChangeTitleKind.Movie, ChangeWhat.Hidden, null, "Title $it", null)
+            }
+        show(Port(ChangeList(rows, fromPro = false)))
+        awaitDisplayed(ChangesTags.row(0))
+        val sheet = compose.onNodeWithTag(ChangesTags.SHEET).fetchSemanticsNode().boundsInRoot
+        val lowest =
+            rows.indices
+                .filter { runCatching { compose.onNodeWithTag(ChangesTags.row(it)).assertIsDisplayed() }.isSuccess }
+                .maxOf {
+                    compose
+                        .onNodeWithTag(ChangesTags.row(it))
+                        .fetchSemanticsNode()
+                        .boundsInRoot.bottom
+                }
+        assertTrue("rows end at $lowest of ${sheet.bottom}", lowest > sheet.top + 0.7f * sheet.height)
     }
 }
