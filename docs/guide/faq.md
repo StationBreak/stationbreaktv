@@ -121,8 +121,9 @@ you turn them on, and only then can the app send a crash report to the developer
 
 **Is StationBreak free? What does Pro add?**
 The app is free, with the channels it builds for you and up to 5 of your own. Pro is an optional one-time purchase in
-the Amazon Appstore version. It adds changing the lineup (switching built-in channels on or off, hiding, renumbering, reset) and more
-than 5 channels of your own. It also adds the **4:3 picture frame**, showing one channel or every channel in a 4:3 window, and the **CRT look**. See [Free and Pro](free-and-pro.md).
+the Amazon Appstore version. It adds changing the lineup (switching built-in channels on or off, hiding, renumbering,
+reset) and more than 5 channels of your own. It also adds the **4:3 picture frame**, showing one channel or every
+channel in a 4:3 window, and the **CRT look**. See [Free and Pro](free-and-pro.md).
 
 **Where can I buy Pro? What if I get a refund?**
 Paid Pro is sold on Amazon, for Fire TV only. The GitHub download has Pro unlocked. After a refund your built-in

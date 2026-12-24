@@ -38,14 +38,14 @@ Tots' Odds & Ends channel, 33).
 | **Move to band**          | Pro. Puts a title on the band you pick: Tots, Kids, Teens or Adults.                                     |
 | **Mark explicit**         | Pro. Sends a title to After Hours.                                                                       |
 | **Lineup changes**        | The screen under Settings that lists what this household has hidden, moved or marked, each with an Undo. |
-| **Rebuild rest of today** | The action above the Lineup changes list that applies your changes to the rest of today's guide now. What is on air keeps playing. |
+| **Rebuild rest of today** | Applies lineup changes to the rest of today's guide now. What is on air keeps playing.                   |
 | **Grace window**          | The 5 minutes after a right PIN when more changes and undos don't ask for it again.                      |
 
 These are this household's own choices on this TV. They never change your server.
 
 ## Picture
 
-| Term | What it means |
-| --- | --- |
-| **4:3 picture frame** | Pro. Shows the picture in a 4:3 window, like an older TV. Off by default. Can be set for every channel in Settings, or for one channel with **Show in 4:3**. |
-| **CRT look** | Pro. Adds faint lines across the picture and darker corners, like an old tube TV. Off by default. |
+| Term                  | What it means                                                                                            |
+| --------------------- | -------------------------------------------------------------------------------------------------------- |
+| **4:3 picture frame** | Pro. A 4:3 window, like an older TV. Off by default. Settings sets every channel; **Show in 4:3** sets one. |
+| **CRT look**          | Pro. Faint lines and darker corners, like an old tube TV. Off by default.                                |

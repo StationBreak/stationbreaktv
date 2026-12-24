@@ -73,8 +73,8 @@ A preview shows what would air. **Save and watch** tunes to the new channel. To 
 ## Tots channels
 
 Tots channels (numbers 1 to 33) show only titles made for kids and rated within the Tots limit. Unrated titles are left out. This holds
-whatever the channel's sources say: the builder lists what it skipped ("Not made for kids", "Rated above the kids
-limit").
+whatever the channel's sources say. The builder lists what it skipped with the app's words: "Not made for kids",
+and "Rated above the kids limit".
 
 Turn on **Family channel** in the builder and set **Cap** to **Tots** to make your own Tots channel. Kids and Teens
 caps work the same way for those bands. Tots channels use their own band of numbers. The words for the bands and for

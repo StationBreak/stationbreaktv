@@ -10,7 +10,8 @@ To help us help you, include:
 
 - your TV model and its software version (on Fire TV: **Settings → My Fire TV → About**);
 - your server (Jellyfin, Emby or Plex) and its version;
-- how the TV reaches the server (plain http at home, https, a reverse proxy at a path such as `/jellyfin`; for Plex, say if the TV can reach the server directly);
+- how the TV reaches the server (plain http at home, https, a reverse proxy at a path such as `/jellyfin`;
+  for Plex, say if the TV can reach the server directly);
 - what you did, what you expected, and what happened instead, with any message the app showed.
 
 **Never send your password, sign-in token or server address.** We don't need them to help, and we will never ask for
