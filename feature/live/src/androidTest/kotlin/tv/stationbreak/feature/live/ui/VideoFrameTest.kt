@@ -209,33 +209,32 @@ class VideoFrameTest {
             }
         }
         compose.waitUntil(TIMEOUT_MS) { created.get() == 1 && changed.get() >= 1 }
-        val changesBefore = changed.get()
 
-        aspect.value = FOUR_THREE
-        compose.waitForIdle()
-        aspect.value = SCOPE
-        compose.waitForIdle()
-        guideOpen.value = true
-        compose.waitForIdle()
-        aspect.value = FOUR_THREE
-        compose.waitForIdle()
-        guideOpen.value = false
-        compose.waitForIdle()
-        aspect.value = null
-        compose.waitForIdle()
-        frame.value = PictureFrame.FourByThree
-        compose.waitForIdle()
-        aspect.value = SCOPE
-        compose.waitForIdle()
-        frame.value = PictureFrame.Full
-        compose.waitForIdle()
+        // Each step resizes the view, so each is waited for on its own: one surfaceChanged after it, not just any since
+        // the start (a stray one from focus or insets would satisfy that).
+        fun resizing(step: () -> Unit) {
+            val before = changed.get()
+            step()
+            compose.waitForIdle()
+            compose.waitUntil(TIMEOUT_MS) { changed.get() > before }
+        }
+
+        resizing { aspect.value = FOUR_THREE }
+        resizing { aspect.value = SCOPE }
+        resizing { guideOpen.value = true }
+        resizing { aspect.value = FOUR_THREE }
+        resizing { guideOpen.value = false }
+        resizing { aspect.value = null }
+        resizing { frame.value = PictureFrame.FourByThree }
+        resizing { aspect.value = SCOPE }
+        resizing { frame.value = PictureFrame.Full }
+        // The CRT look is drawn over the picture and does not resize it.
         crt.value = true
         compose.waitForIdle()
         crt.value = false
         compose.waitForIdle()
 
-        // Resizing the view tells the holder (surfaceChanged); it never takes the surface down or makes it again.
-        compose.waitUntil(TIMEOUT_MS) { changed.get() > changesBefore }
+        // None of that takes the surface down or makes it again.
         assertEquals("surfaceCreated", 1, created.get())
         assertEquals("surfaceDestroyed", 0, destroyed.get())
         assertEquals(true, view.isAttachedToWindow)
