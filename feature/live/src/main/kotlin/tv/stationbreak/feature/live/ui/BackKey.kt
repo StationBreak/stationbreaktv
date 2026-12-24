@@ -33,8 +33,9 @@ internal fun handleBack(
         val passed = held.passedThrough(key)
         held.releases(key, type)
         // A release alone, just after the window got its focus back, is the Back that closed the panel above (#451).
-        val regained = pressed == null && !passed && held.window.justRegained(atMs)
-        val judged = if (regained) KeyAction.Ignored else pressed ?: keyAction(key, up).takeUnless { passed }
+        val natural = keyAction(key, up)
+        val regained = pressed == null && !passed && opensGuideAfterRegain(natural, held, atMs)
+        val judged = if (regained) KeyAction.Ignored else pressed ?: natural.takeUnless { passed }
         val action = judged?.takeIf { backActs(key, type) }
         action?.let { perform(it, guide, atMs, send) }
         action != null
@@ -62,10 +63,21 @@ private fun backDown(
     }
     held.releases(key, KeyEventType.KeyDown) // A release lost earlier must not outlive this press.
     // A Back right after the window got its focus back closed the window that had it (#451): consumed, nothing done.
-    val action = if (held.window.justRegained(atMs)) KeyAction.Ignored else keyAction(key, up)
+    val natural = keyAction(key, up)
+    val action = if (opensGuideAfterRegain(natural, held, atMs)) KeyAction.Ignored else natural
     if (action != null) held.hold(key, action, atMs) else held.pass(key)
     return action != null
 }
+
+/**
+ * True for a Back that would open the guide and came just after the window got its focus back (#451). A Back that
+ * closes an overlay or is the guide's own is the viewer's, whenever it comes.
+ */
+private fun opensGuideAfterRegain(
+    action: KeyAction?,
+    held: HeldKeys,
+    atMs: Long?,
+): Boolean = action == KeyAction.Guide(open = true) && held.window.justRegained(atMs)
 
 /** Does what [action] asks: sends its command, or opens or closes the guide. */
 internal fun perform(
