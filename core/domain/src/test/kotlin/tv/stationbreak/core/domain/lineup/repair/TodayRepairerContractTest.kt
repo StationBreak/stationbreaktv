@@ -346,6 +346,27 @@ internal class TodayRepairerContractTest : RepairTestBase() {
     }
 
     @Test
+    fun selectionChanged_andTheRebuild_readTheSavedSelectionOnce_andPlanFromThatRead() {
+        // The provider gives the selection at seq 5 on the turn's first read and nothing on any later one.
+        val change = Rig(lineupOf(laughs), comedies + comediesB, setOf(libA, libB))
+        change.applied = 5L
+        change.unknownFromRead = change.providerReads.get() + 2
+        val reads = change.providerReads.get()
+        val changed =
+            runBlocking { change.repairer.selectionChanged(ACCOUNT, setOf(libA), atMs, atLeast = 0L) { true } }
+        assertEquals(6L, assertIs<RepairOutcome.Saved<SelectionRepaired>>(changed).result.seq, "from the one read")
+        assertEquals(reads + 1, change.providerReads.get(), "one read, in its turn")
+
+        val rebuild = Rig(lineupOf(laughs), comedies + comediesB, setOf(libA, libB))
+        rebuild.applied = 5L
+        rebuild.unknownFromRead = rebuild.providerReads.get() + 2
+        val rebuilt = rebuild.providerReads.get()
+        val outcome = runBlocking { rebuild.repairer.rebuildRestOfToday(ACCOUNT, atMs, atLeast = 0L) { true } }
+        assertEquals(6L, assertIs<RepairOutcome.Saved<SelectionRepaired>>(outcome).result.seq, "from the one read")
+        assertEquals(rebuilt + 1, rebuild.providerReads.get(), "one read, in its turn")
+    }
+
+    @Test
     fun repairLost_readsTheSavedSelectionOnce() {
         val rig = lostRig()
         val before = rig.providerReads.get()

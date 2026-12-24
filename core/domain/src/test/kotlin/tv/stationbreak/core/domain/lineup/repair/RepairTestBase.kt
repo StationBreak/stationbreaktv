@@ -140,6 +140,9 @@ internal open class RepairTestBase {
         /** When set, the saved selection cannot be read: the source's provider gives null. */
         @Volatile var unknown: Boolean = false
 
+        /** The provider gives null from this many reads on (a selection that goes between two reads of one turn). */
+        @Volatile var unknownFromRead: Int = Int.MAX_VALUE
+
         @Volatile private var playableGiven = false
 
         /**
@@ -168,12 +171,12 @@ internal open class RepairTestBase {
                 built = { builds += it },
                 persisted = disk?.let { PersistedDays(it, "1:100", {}) },
             ) {
-                providerReads.incrementAndGet()
+                val read = providerReads.incrementAndGet()
                 // With [settings], the app's provider over them stands in for the rig's fields.
                 val given = settings
                 when {
                     given != null -> savedSelectionOf(given)()
-                    unknown -> null
+                    unknown || read >= unknownFromRead -> null
                     else -> selectionOf(chosen, applied, playable, resetSeq)
                 }
             }

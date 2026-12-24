@@ -244,12 +244,13 @@ class TodayRepairer internal constructor(
         run {
             val held = service.loaded(account) ?: return@run RepairOutcome.NoLineup
             // With no saved selection read, the seq shown is unknown: recording would drop what it cannot place.
-            source.savedSelection() ?: return@run RepairOutcome.SelectionUnknown
+            // The provider is read once in this turn: the guard, the seq and the days all come from that read.
+            val current = source.savedSelection() ?: return@run RepairOutcome.SelectionUnknown
             val recorded =
                 probed(clock, source.probes) {
-                    val (current, today) =
+                    val today =
                         clock.time(RepairPhase.Days) {
-                            source.chosenDays(account, Instant.fromEpochMilliseconds(atMs))
+                            source.currentDays(account, current, Instant.fromEpochMilliseconds(atMs))
                         }
                     val seq = maxOf(held.repairs.nextSeq(current.seq), atLeast)
                     val change =
