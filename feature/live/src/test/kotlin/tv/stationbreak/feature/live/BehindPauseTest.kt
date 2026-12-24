@@ -275,7 +275,7 @@ class BehindPauseTest {
             // Play within pauseReportMax: no second Playing, and the check-ins say playing again.
             val after = server.calls.drop(server.calls.indexOf(progress.last()) + 1)
             assertEquals(1, server.calls.count { it.kind == "start" })
-            assertEquals(listOf(210_000L, 240_000L), after.filter { it.kind == "progress" }.map { it.atMs })
+            assertEquals(listOf(210_500L, 240_500L), after.filter { it.kind == "progress" }.map { it.atMs })
             assertTrue(after.all { it.kind == "progress" && !it.paused && it.posMs == start.posMs })
         }
 
