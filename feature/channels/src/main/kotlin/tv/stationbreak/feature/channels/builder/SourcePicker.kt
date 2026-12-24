@@ -69,17 +69,30 @@ internal fun pickerViewOf(
         }
     }
 
-/** The title search's picker: nothing to list until there is enough text, then what the search found. */
+/** The shows and films already picked, as ticked rows: what the Pick tab lists before a search (#560). */
+internal fun pickedRows(sources: List<DraftSource>): List<PickerRow> =
+    sources.mapNotNull { source ->
+        val kind =
+            when (source) {
+                is DraftSource.Show -> TitleKind.Show
+                is DraftSource.Pick -> TitleKind.Film
+                else -> null
+            }
+        kind?.let { PickerRow(source.key, source.label, ticked = true, title = FoundTitle(it, year = null)) }
+    }
+
+/** The title search's picker: what is [picked] until there is enough text, then what the search found. */
 internal fun searchViewOf(
     text: String,
     searching: Boolean,
     hits: Listed<List<TitleHit>>?,
+    picked: List<PickerRow>,
     ticked: (TitleHit) -> Boolean,
 ): PickerView {
     val trimmed = text.trim()
     return when {
         trimmed.codePointCount(0, trimmed.length) !in CatalogPicker.SEARCH_LENGTH -> {
-            PickerView.Entries(emptyList())
+            PickerView.Entries(picked)
         }
 
         searching -> {
@@ -87,7 +100,7 @@ internal fun searchViewOf(
         }
 
         hits == null -> {
-            PickerView.Entries(emptyList())
+            PickerView.Entries(picked)
         }
 
         hits == Listed.Unavailable -> {

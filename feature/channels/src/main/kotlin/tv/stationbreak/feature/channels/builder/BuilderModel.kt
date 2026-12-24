@@ -42,6 +42,8 @@ internal data class BuilderModel(
     /** Where the focus goes back to when the open confirm is closed. */
     val resume: BuilderFocus? = null,
     val preview: PreviewView = PreviewView.NothingFits(emptyList()),
+    /** The source the last preview found airing, for the suggested name (#560); null: the first source. */
+    val namedBy: DraftSource? = null,
     val barCount: Int? = null,
     val confirm: BuilderConfirm? = null,
     /** Whether the save in flight goes on to watch. */
@@ -73,7 +75,7 @@ private fun BuilderModel.ticks(): List<DraftSource> = if (leavingOut) draft.leav
 private fun BuilderModel.view(): PickerView {
     val ticked = ticks()
     return if (tab == SourceKindTab.Pick) {
-        searchViewOf(searchText, searching, hits) { hit ->
+        searchViewOf(searchText, searching, hits, pickedRows(ticked)) { hit ->
             ticked.any { it.sameAs(sourceOf(tab, hit.id.value, hit.name, hit.kind)) }
         }
     } else {

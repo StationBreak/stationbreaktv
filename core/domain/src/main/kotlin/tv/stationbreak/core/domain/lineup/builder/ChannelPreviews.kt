@@ -76,6 +76,8 @@ sealed interface ChannelPreview {
         val totalRuntimeMinutes: Long,
         val next: List<PreviewItem>,
         val skipped: List<SkippedPick>,
+        /** With several sources, the first that airs anything by itself: the one to name the channel after (#560). */
+        val namedBy: DraftSource? = null,
     ) : ChannelPreview
 
     /** The pool is empty: nothing in the library fits the draft. */
@@ -222,7 +224,15 @@ class BuiltInChannelPreviews(
         return if (pool.isEmpty()) {
             ChannelPreview.NothingFits(skipped)
         } else {
-            ChannelPreview.Ready(pool.size, pool.sumOf { it.runtimeMs } / MS_PER_MINUTE, next, skipped)
+            val namedBy =
+                draft.sources.takeIf { it.size > 1 }?.firstOrNull { source ->
+                    currentCoroutineContext().ensureActive()
+                    val only = draft.copy(sources = listOf(source))
+                    val alone = DraftRules.toRules(only, lineup.utcOffsetMinutes, target)
+                    reading.airs(alone, n, today.snapshot)
+                }
+            val minutes = pool.sumOf { it.runtimeMs } / MS_PER_MINUTE
+            ChannelPreview.Ready(pool.size, minutes, next, skipped, namedBy)
         }
     }
 
@@ -338,6 +348,16 @@ class BuiltInChannelPreviews(
                 ),
             )
         }
+
+        // Whether the channel would have anything to air today under [other] rules.
+        fun airs(
+            other: ChannelRules,
+            n: Long,
+            snapshot: RuleSnapshot,
+        ): Boolean =
+            ruledDayOf(ceilings, other, channel, snapshot, settings, n) { r, policy ->
+                PoolEvaluator.evaluate(r, snapshot, policy)
+            }.day.isNotEmpty()
 
         // Picks the channel's hold leaves out (the kids hold, or a PG or TV-14 ceiling's tier limit, #1115): a show or
         // film source that has items under no policy and none under the hold.
