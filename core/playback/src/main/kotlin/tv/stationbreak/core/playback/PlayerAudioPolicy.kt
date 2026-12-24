@@ -20,11 +20,9 @@ internal object PlayerAudioPolicy {
             .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
             .build()
 
-    const val HANDLE_AUDIO_FOCUS = true
-    const val HANDLE_BECOMING_NOISY = true
-
     fun applyTo(builder: ExoPlayer.Builder): ExoPlayer.Builder =
         builder
-            .setAudioAttributes(attributes, HANDLE_AUDIO_FOCUS)
-            .setHandleAudioBecomingNoisy(HANDLE_BECOMING_NOISY)
+            // Audio focus on: the player asks for it when it plays and gives way when another app takes it.
+            .setAudioAttributes(attributes, true)
+            .setHandleAudioBecomingNoisy(true)
 }

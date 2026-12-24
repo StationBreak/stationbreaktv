@@ -268,7 +268,7 @@ class WarmSwapTest {
         val generation = player.play(sourceAt(2.seconds, handle))
         assertTrue("not swapped", decidedThenPlaying(generation).first.swapped)
         assertTrue("the new front plays", onMainValue { player.player.playWhenReady })
-        assertFalse("the old front wants to play", onMainValue { player.standbyPlayer?.playWhenReady ?: false })
+        assertFalse("the old front wants to play", onMainValue { player.standbyPlayer!!.playWhenReady })
     }
 
     @Test

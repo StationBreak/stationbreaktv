@@ -2,6 +2,7 @@
 package tv.stationbreak.core.playback
 
 import android.content.Context
+import android.media.AudioManager
 import android.os.SystemClock
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
@@ -254,6 +255,28 @@ class Media3VideoPlayerTest {
         await<PlayerEvent.Playing> { it.generation == generation }
         Thread.sleep(1_000)
         assertTrue("position did not advance", livePosition(generation)!! > before)
+    }
+
+    // Another app taking audio focus pauses the play (Media3's focus handling, #1640); the front says so as its own
+    // pause does, and says it resumed when the focus is given back.
+    @Test
+    fun anotherAppTakingAudioFocusPausesThePlayAndGivingItBackResumesIt() {
+        val generation = playingAt()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val listener = AudioManager.OnAudioFocusChangeListener { }
+
+        @Suppress("DEPRECATION") // The listener form is the one API 25 has.
+        val granted =
+            audio.requestAudioFocus(listener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+        try {
+            assertEquals(AudioManager.AUDIOFOCUS_REQUEST_GRANTED, granted)
+            await<PlayerEvent.Paused> { it.generation == generation }
+        } finally {
+            @Suppress("DEPRECATION")
+            audio.abandonAudioFocus(listener)
+        }
+        await<PlayerEvent.Resumed> { it.generation == generation }
     }
 
     @Test

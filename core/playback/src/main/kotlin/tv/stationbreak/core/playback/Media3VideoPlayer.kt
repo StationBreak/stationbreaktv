@@ -323,6 +323,7 @@ class Media3VideoPlayer internal constructor(
                 return@onPlayerThread
             }
             active = generation
+            pausedBySystem = false
             current = source
             tracksApplied = false
             tracksReported = false
@@ -348,6 +349,7 @@ class Media3VideoPlayer internal constructor(
             // Only the prepare this call forgot. A play that already took the player has another generation.
             if (active != generation) return@onPlayerThread
             active = 0L
+            pausedBySystem = false
             current = null
             tracksApplied = false
             tracksReported = false
@@ -372,6 +374,7 @@ class Media3VideoPlayer internal constructor(
             // The new front's shape, if it already knows it; else the last one stays until it reports one.
             if (swap != null) aspect.onVideoSize(exo.videoSize)
             active = generation
+            pausedBySystem = false
             // The last play's caption must not stay up over this one.
             captionCues.value = emptyList()
             // In the same step as `active`, so a reader on another thread never sees the old play under the new number.
@@ -445,6 +448,7 @@ class Media3VideoPlayer internal constructor(
                 emit(PlayerEvent.AudioAdvanced(exo.currentPosition.milliseconds, active))
             }
             active = 0L
+            pausedBySystem = false
             captionCues.value = emptyList()
             seeking = false
             exo.stop()
@@ -622,6 +626,7 @@ class Media3VideoPlayer internal constructor(
             released = true
             current = null
             active = 0L
+            pausedBySystem = false
             captionCues.value = emptyList()
             seeking = false
             published = Published.NONE
@@ -745,6 +750,10 @@ class Media3VideoPlayer internal constructor(
      * to the new front ([StandbySlots]), so a hidden standby's events never reach it.
      */
     @Suppress("TooManyFunctions") // One override per Media3 event the player reports.
+    // Whether Android, not the app, paused the front's play (focus lost, audio unplugged), so its return is announced.
+    @Volatile
+    private var pausedBySystem = false
+
     private inner class Analytics : AnalyticsListener {
         override fun onTracksChanged(
             eventTime: AnalyticsListener.EventTime,
@@ -792,6 +801,29 @@ class Media3VideoPlayer internal constructor(
                 aspect.onVideoSize(exo.videoSize)
             }
             emit(PlayerEvent.FirstFrame(clock(), active, skips.sincePlay()))
+        }
+
+        // Android took the audio away (another app or the Assistant took focus, headphones were unplugged) or gave it
+        // back: Media3 paused or resumed the play on its own (#1640). The front says so as the app's own pause and
+        // resume do, so the lineup's pause bookkeeping stays true. The app's own changes come with another reason.
+        override fun onPlayWhenReadyChanged(
+            eventTime: AnalyticsListener.EventTime,
+            playWhenReady: Boolean,
+            reason: Int,
+        ) {
+            if (active <= 0) return
+            val takenAway =
+                reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS ||
+                    reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY
+            if (!playWhenReady && takenAway) {
+                pausedBySystem = true
+                emit(PlayerEvent.Paused(active, clock(), exo.currentPosition))
+            } else if (playWhenReady && pausedBySystem) {
+                pausedBySystem = false
+                emit(PlayerEvent.Resumed(active, clock()))
+            } else if (playWhenReady) {
+                pausedBySystem = false
+            }
         }
 
         override fun onIsPlayingChanged(
