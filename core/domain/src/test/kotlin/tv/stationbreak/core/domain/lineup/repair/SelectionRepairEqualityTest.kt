@@ -12,9 +12,9 @@ import kotlin.test.assertTrue
  * The oracle for #684 (a faster untick repair, with the same bytes): the repair of a selection change that main
  * records must equal, step for step, what the frozen [ReferenceSelectionRepair] records, over the [RepairMatrix] of
  * libraries, lineups and changes. "Equal" is the recorded `ChannelRepair`s (the whole record and the change's pins)
- * and the SHA-256 of the stored lineup file, so a repair that differs in one block, one fix or one pinned library
- * fails. Later #684 PRs (the planning dispatcher, one library walk, parallel lanes) leave this test as it is and
- * must keep it green.
+ * and the SHA-256 of the stored lineup file (with its version field set to 4, #1638), so a repair that differs in one
+ * block, one fix or one pinned library fails. Later #684 PRs (the planning dispatcher, one library walk, parallel
+ * lanes) leave this test as it is and must keep it green.
  *
  * Three runs: the real `TodayRepairer` against the reference (the one that gates), the production planner driven by
  * the test's own copy of the turn against the reference (proves that copy is faithful, so the mutants mean
@@ -27,9 +27,9 @@ import kotlin.test.assertTrue
  *
  * The reference calls live code (`LineupDays`, `KeptWindow`, `layoutTail`, `Fills`, the in-memory fake...). If a
  * change to one of them alters what the reference records, [referenceStillRecordsWhatItDid] fails: the reference's
- * own output is pinned by [GOLDEN], the SHA-256 of the file stored after each step of each scenario. A change of the
- * fixtures (`RepairMatrix`, `SyntheticLib`) moves the golden values too; they are then re-made from a run of the
- * reference and reviewed as the oracle changing.
+ * own output is pinned by [GOLDEN], the SHA-256 of the file (version field set to 4) stored after each step of each
+ * scenario. A change of the fixtures (`RepairMatrix`, `SyntheticLib`) moves the golden values too; they are then
+ * re-made from a run of the reference and reviewed as the oracle changing.
  */
 internal class SelectionRepairEqualityTest {
     @Test
@@ -88,7 +88,8 @@ internal class SelectionRepairEqualityTest {
     }
 
     private companion object {
-        // The SHA-256 of the lineup file stored after each step of each scenario, as the reference records it.
+        // The SHA-256 of the lineup file stored after each step of each scenario, as the reference records it, with
+        // its version field set to 4 (#1638).
         // grown-up-hold-16 moved the catalog scenarios: the reference builds days through the live ceiling, which now
         // places an episode by its series rating. The hand scenarios did not move.
         // Catalog 33 and rules format 6 (#1278, PR 4) moved the nine catalog scenarios again, and only for three
@@ -122,26 +123,26 @@ internal class SelectionRepairEqualityTest {
         val GOLDEN: Map<String, List<String>> =
             mapOf(
                 "catalog: untick the 250-item library, days laid out" to
-                    listOf("59881d125bca916d9b64e155a852f344e2c520ddbd2fefc65b6c7f7627735bcb"),
+                    listOf("d28b83f8b3a3259adfb9c8c5a43fc3c539c1c133a262d1d35421f7aeb388719c"),
                 "catalog: untick the 250-item library, days not laid out" to
-                    listOf("59881d125bca916d9b64e155a852f344e2c520ddbd2fefc65b6c7f7627735bcb"),
+                    listOf("d28b83f8b3a3259adfb9c8c5a43fc3c539c1c133a262d1d35421f7aeb388719c"),
                 "catalog: second untick on repaired days" to
                     listOf(
-                        "59881d125bca916d9b64e155a852f344e2c520ddbd2fefc65b6c7f7627735bcb",
-                        "78f4e83e85d9d834747d9bd85f948a93152a164089725eef81dc1f230cbb6aec",
+                        "d28b83f8b3a3259adfb9c8c5a43fc3c539c1c133a262d1d35421f7aeb388719c",
+                        "1f0005940df77757800789a3454c7c3091e71fb8bd54fbe89e2263f3375575a9",
                     ),
                 "catalog: untick right after an add" to
-                    listOf("0302d11687262b49e3d153c35c88403c4512f5eef368823eb0be6981137b062e"),
+                    listOf("8b23a6b8da0064ef07b090760812ef768f09cd739f14ac300693425614838bd4"),
                 "catalog: untick the one-genre library" to
-                    listOf("9f46cd3db61f6a13e89ce6aa1e6a837ee1019bc0bca35a5bb79a7db513f3125f"),
+                    listOf("3699b5189853d693632ad59dc14409a88af1e3d3e7441950b4bb15766c8ccaf8"),
                 "catalog: untick the biggest library, whose series another shares" to
-                    listOf("3a4aefbcefa8e8242107d01d15fd96c3ebccb389e774806762988bd2d568e8af"),
+                    listOf("e4bb8881839416e9995af61f11ac2618ab9c69ef60451ccd33dc1b5c66cb88bf"),
                 "catalog: untick the library that shares a series" to
-                    listOf("8a3939633dd569f4d59bc21eb3f2a34667581aeec0bbd17881a05ab1a3a707fd"),
+                    listOf("ed96de3f7a8a6462c5314c927f9444b9ab1913ae71518795d0ba4cfdd3f84201"),
                 "catalog: an add that lands with a remove" to
-                    listOf("654804b9beb49b7a81787b37591eb97ddefbd2e4e8ff88a14e3dcdceff6ba152"),
+                    listOf("354c6000efd52111c1b343ef714f1e5738146e9f5baca76db1e5dcc3d636b353"),
                 "catalog: tiny libraries, untick two at once" to
-                    listOf("c2ab10062eb3da62c69c99640f7754c72880a38e42596cc7b8efa884f7c77e18"),
+                    listOf("e93679662b9ddd730f451904353ab52c9e4c8aa2b8d3eb627b12ec27aa44e8a8"),
                 "hand: no extras filter, untick the 50-item library" to
                     listOf("72bfdded481f4c2764fc216a1b08f4b618c9f82ea6da34c478f3025b5ce74e0a"),
                 "hand: extras filter from the start of time" to

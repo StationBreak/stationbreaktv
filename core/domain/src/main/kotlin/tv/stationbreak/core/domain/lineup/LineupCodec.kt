@@ -196,8 +196,8 @@ internal object LineupCodec {
      * The bytes to store for [lineup], its [meta] and its [repairs]: the lowest version that holds all of it
      * ([BASE_VERSION], [REPAIRS_VERSION] when there are repairs, [SWITCH_ONS_VERSION] when a channel holds the added
      * mark, [NO_NUMBER_VERSION] when one holds the `noNumber` reason, [REPAIR_FIXES_VERSION] when the record holds a
-     * break row or a household fix). A mark on a channel that cannot hold it
-     * ([canHoldAddedMark]) is written as an ordinary choice.
+     * break row or a household fix). A mark on a channel that cannot hold it ([canHoldAddedMark]) is written as an
+     * ordinary choice.
      */
     fun encode(
         lineup: Lineup,

@@ -427,10 +427,10 @@ A household's removal must not lose its place to a lost item's fix, or a hidden 
   true and read only as `true`. A record with no household fix is byte for byte what it was, and a record from before
   the key reads every fix as a lost item's. The digest of a day does not hold it: it changes nothing a day airs.
 - **Versioning.** The key was a second exception inside lineup file version 4, on the grounds of the one for `-2`
-  rows: the record is per TV and rebuilt by the next repair (superseded by the amendment of 2026-12-24). An older build reads the key as unknown, so `RepairsCodec.decode`
-  throws, and `LineupCodec` drops the whole record (every channel's selection repairs and fixes on that TV) and loads
-  the lineup, with `LineupEvent.RepairsUnreadable` and the one-time `repairs-unreadable` copy, as in the amendment of
-  2026-11-13. The lineup is never set aside.
+  rows: the record is per TV and rebuilt by the next repair (superseded by the amendment of 2026-12-24). An older
+  build reads the key as unknown, so `RepairsCodec.decode` throws, and `LineupCodec` drops the whole record (every
+  channel's selection repairs and fixes on that TV) and loads the lineup, with `LineupEvent.RepairsUnreadable` and the
+  one-time `repairs-unreadable` copy, as in the amendment of 2026-11-13. The lineup is never set aside.
 
 ## Amendment 2026-12-24: file version 9 for break rows and household fixes ([#1638](https://github.com/StationBreak/stationbreaktv/issues/1638))
 
