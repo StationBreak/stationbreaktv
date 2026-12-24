@@ -40,6 +40,15 @@ class GuideSettingsKeysTest {
     }
 
     @Test
+    fun theCrtRowStepsOffAndOn() {
+        val row = on(SettingsRow.Crt)
+        assertEquals(false, defaults.crt)
+        assertEquals(true, row.press(Key.DirectionRight).crt)
+        assertEquals(false, row.press(Key.DirectionLeft, defaults.copy(crt = true)).crt)
+        assertEquals(true, row.press(Key.DirectionCenter).crt)
+    }
+
+    @Test
     fun upAndDownWalkTheRowsInOrder_andStopAtTheEnds() {
         val opened = SettingsPanel()
         assertEquals(SettingsRow.Appearance, opened.row)
@@ -57,7 +66,7 @@ class GuideSettingsKeysTest {
         // Held: every repeat moves (and stops at the end).
         val last = on(SettingsRow.TuneTimings)
         assertEquals(SettingsStep(last), last.press(Key.DirectionDown, repeat = 3))
-        assertEquals(SettingsStep(on(SettingsRow.FourByThree)), on(SettingsRow.ChannelChange).press(Key.DirectionUp))
+        assertEquals(SettingsStep(on(SettingsRow.Crt)), on(SettingsRow.ChannelChange).press(Key.DirectionUp))
         // A release moves nothing.
         assertEquals(SettingsStep(on(SettingsRow.Libraries)), on(SettingsRow.Libraries).release(Key.DirectionUp))
     }

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
+@file:Suppress("TooManyFunctions") // One wording function for each row.
+
 package tv.stationbreak.feature.guide.ui
 
 import androidx.annotation.StringRes
@@ -24,6 +26,7 @@ internal val FITS = ScreenFit.entries
 internal val CHANGES = ChannelChangeStyle.entries
 internal val LEVELLINGS = listOf(false, true)
 internal val FOUR_BY_THREES = listOf(false, true)
+internal val CRTS = listOf(false, true)
 internal val VERSIONS = DefaultVersion.entries
 internal val CRASH_REPORTS = listOf(false, true)
 
@@ -37,6 +40,7 @@ internal fun choiceShown(
         SettingsRow.Appearance -> shown(THEMES, values.theme, ::themeWords)
         SettingsRow.ScreenFit -> shown(FITS, values.fit, ::fitWords)
         SettingsRow.FourByThree -> shown(FOUR_BY_THREES, values.fourByThree, ::fourByThreeWords)
+        SettingsRow.Crt -> shown(CRTS, values.crt, ::crtWords)
         SettingsRow.ChannelChange -> shown(CHANGES, values.channelChange, ::channelChangeWords)
         SettingsRow.VolumeLevelling -> shown(LEVELLINGS, values.levelling, ::levellingWords)
         SettingsRow.DefaultVersion -> shown(VERSIONS, values.defaultVersion, ::defaultVersionWords)
@@ -78,6 +82,9 @@ private fun channelChangeWords(style: ChannelChangeStyle): Int =
 
 @StringRes
 private fun fourByThreeWords(on: Boolean): Int = if (on) R.string.guide_4x3_on else R.string.guide_4x3_off
+
+@StringRes
+private fun crtWords(on: Boolean): Int = if (on) R.string.guide_crt_on else R.string.guide_crt_off
 
 @StringRes
 private fun levellingWords(on: Boolean): Int = if (on) R.string.guide_levelling_on else R.string.guide_levelling_off

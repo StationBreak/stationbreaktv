@@ -2,7 +2,6 @@
 package tv.stationbreak.feature.live.ui
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -15,16 +14,15 @@ import androidx.compose.ui.platform.testTag
 const val CRT_OVERLAY_TAG = "live:crtOverlay"
 
 /**
- * The look of an old tube set (#92): dark scanlines, and a vignette that darkens toward the corners. Drawn over the
- * picture with Compose's own drawing, once per size and kept as a recording, so the cost per frame is the GPU's one
- * pass over a static layer. It needs no shader, so it is the same on every API level from 25 up (R-PLAT-2); there is
- * no `RenderEffect` or AGSL (API 33) path to fall back from.
+ * The look of an old tube set (#92): dark scanlines, and a vignette that darkens toward the corners, in the
+ * [modifier]'s box (the picture's). Drawn over the picture with Compose's own drawing, once per size and kept as a
+ * recording, so the cost per frame is the GPU's one pass over a static layer. It needs no shader, so it is the same on
+ * every API level from 25 up (R-PLAT-2); there is no `RenderEffect` or AGSL (API 33) path to fall back from.
  */
 @Composable
-fun CrtOverlay(modifier: Modifier = Modifier) {
+fun CrtOverlay(modifier: Modifier) {
     Box(
         modifier
-            .fillMaxSize()
             .testTag(CRT_OVERLAY_TAG)
             .drawWithCache {
                 val pitch = CrtLook.scanlinePitch(size.height)

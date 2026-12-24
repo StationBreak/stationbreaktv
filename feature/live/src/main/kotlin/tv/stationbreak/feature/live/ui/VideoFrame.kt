@@ -36,6 +36,7 @@ fun VideoFrame(
     cues: StateFlow<List<Cue>> = NO_CUES,
     captionsHidden: Boolean = false,
     frame: PictureFrame = PictureFrame.Full,
+    crt: Boolean = false,
 ) {
     val fitted = fitAspect(aspect)
     val fit = if (fitted != null) Modifier.aspectRatio(fitted) else Modifier.fillMaxSize()
@@ -44,6 +45,7 @@ fun VideoFrame(
         // Always the same two boxes, so changing the frame changes a modifier and never makes the surface again.
         Box(window, contentAlignment = Alignment.Center) {
             AndroidView(factory = { surface }, modifier = fit)
+            if (crt) CrtOverlay(fit)
             // After the picture, in the same rectangle: the captions are laid over it, inside its edges.
             CaptionLayer(cues, captionsHidden, fit)
         }

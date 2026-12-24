@@ -43,7 +43,7 @@ class GuideSettingsRowsTest {
             SettingsGroup.entries.map { text(it.flag) },
         )
         assertEquals(
-            listOf(SettingsRow.Appearance, SettingsRow.ScreenFit, SettingsRow.FourByThree),
+            listOf(SettingsRow.Appearance, SettingsRow.ScreenFit, SettingsRow.FourByThree, SettingsRow.Crt),
             SettingsGroup.Picture.rows,
         )
         assertEquals(
@@ -115,6 +115,7 @@ class GuideSettingsRowsTest {
                 SettingsRow.Appearance to (RowKind.Choice to "Appearance"),
                 SettingsRow.ScreenFit to (RowKind.Choice to "Screen fit"),
                 SettingsRow.FourByThree to (RowKind.Choice to "4:3 picture frame"),
+                SettingsRow.Crt to (RowKind.Choice to "CRT look"),
                 SettingsRow.ChannelChange to (RowKind.Choice to "When changing channel"),
                 SettingsRow.VolumeLevelling to (RowKind.Choice to "Even out volume"),
                 SettingsRow.DefaultVersion to (RowKind.Choice to "Default version"),
@@ -408,7 +409,7 @@ class GuideSettingsRowsTest {
     fun noExplainerNamesAWayRoundFamilyModeOrAPriceATrialOrWhenItArrives() {
         val banned = listOf("forgot", "grown-up", "switch", "price", "trial", "free", "soon", "later", "coming")
         val all = strings.filterKeys { it.startsWith("guide_help_") }.values
-        assertEquals(26, all.size)
+        assertEquals(27, all.size)
         for (words in all) {
             for (word in banned) assertTrue("$words has $word", !words.lowercase().contains(word))
         }

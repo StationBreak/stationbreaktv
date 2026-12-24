@@ -4,6 +4,7 @@ package tv.stationbreak.feature.live.ui
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,7 +28,9 @@ class CrtOverlayTest {
     @Test
     fun scanlinesAndAVignetteDarkenAWhitePicture() {
         compose.setContent {
-            Box(Modifier.requiredSize(WIDTH_DP.dp, HEIGHT_DP.dp).background(Color.White)) { CrtOverlay() }
+            Box(Modifier.requiredSize(WIDTH_DP.dp, HEIGHT_DP.dp).background(Color.White)) {
+                CrtOverlay(Modifier.fillMaxSize())
+            }
         }
         compose.waitForIdle()
         val image = compose.onNodeWithTag(CRT_OVERLAY_TAG).captureToImage().asAndroidBitmap()
@@ -35,9 +38,10 @@ class CrtOverlayTest {
         val lineRow = CrtLook.scanlineYs(image.height.toFloat(), pitch)[LINE_AT].toInt()
         val brightRow = (LINE_AT * pitch).toInt()
         val middle = image.width / 2
-        assertTrue("a scanline row is darker", brightness(image.getPixel(middle, lineRow)) < brightness(image.getPixel(middle, brightRow)))
+        val bright = brightness(image.getPixel(middle, brightRow))
+        assertTrue("a scanline row is darker", brightness(image.getPixel(middle, lineRow)) < bright)
         val corner = brightness(image.getPixel(0, brightRow))
-        assertTrue("the corner is darker than the middle", corner < brightness(image.getPixel(middle, brightRow)))
+        assertTrue("the corner is darker than the middle", corner < bright)
     }
 
     private fun brightness(argb: Int): Int = (argb shr GREEN_SHIFT) and CHANNEL
