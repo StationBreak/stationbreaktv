@@ -235,9 +235,10 @@ class Media3VideoPlayer internal constructor(
             HoldingLoadControl(buffering.toLoadControl(allocator), warm.warmHoldBufferMs * US_PER_MS) { holding.get() }
         // The slot's processor is the leading one while this slot is the front: only then does it update the level.
         val built = AtomicReference<Slot?>(null)
+        val renderers = renderersFactory({ slots.front === built.get() }, { built.get()?.levelKey })
         val exo =
-            ExoPlayer
-                .Builder(context, renderersFactory({ slots.front === built.get() }, { built.get()?.levelKey }))
+            PlayerAudioPolicy
+                .applyTo(ExoPlayer.Builder(context, renderers))
                 .setLoadControl(loadControl)
                 .setMediaSourceFactory(CountingMediaSourceFactory(dataSource, loadCounter))
                 .build()
