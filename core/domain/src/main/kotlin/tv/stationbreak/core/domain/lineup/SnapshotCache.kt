@@ -6,10 +6,13 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import tv.stationbreak.core.domain.LibraryAccount
+import tv.stationbreak.core.domain.LibraryRepository
+import tv.stationbreak.core.engine.ExtrasFilter
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.RuleSnapshot
 import java.lang.ref.SoftReference
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Instant
 
 /**
  * The library snapshots the day builds read, kept across lineup revisions (#392). A snapshot depends on the account,
@@ -145,6 +148,19 @@ internal class SnapshotCache(
             leave(flight)
         }
     }
+
+    /**
+     * The snapshot [key] names, from [library] when it is not kept: the read at the key's cut-off, with the extras
+     * filter applied when the key says so. The one place a day build, the repair and a preview read a cut.
+     */
+    suspend fun read(
+        library: LibraryRepository,
+        key: Key,
+    ): Got =
+        get(key) {
+            val read = library.ruleSnapshot(key.account, key.libraries, Instant.fromEpochMilliseconds(key.cutoffMs))
+            if (key.extras) ExtrasFilter.filter(read).snapshot else read
+        }
 
     private fun claim(
         key: Key,
