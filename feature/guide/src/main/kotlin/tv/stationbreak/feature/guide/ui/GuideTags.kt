@@ -95,9 +95,10 @@ object GuideTags {
     /** The help well above the Settings sheet's hint row: the focused row's explainer, or its locked note (#1105). */
     const val SETTINGS_HELP = "guide:settings:help"
 
-    /** The Settings sheet's choice rows: Appearance, Screen fit, When changing channel and Even out volume (#498). */
+    /** The Settings sheet's choice rows: Appearance, Screen fit, 4:3 picture frame, channel change, volume (#498). */
     const val SETTINGS_APPEARANCE = "guide:settings:appearance"
     const val SETTINGS_SCREEN_FIT = "guide:settings:screenFit"
+    const val SETTINGS_FOUR_BY_THREE = "guide:settings:fourByThree"
     const val SETTINGS_CHANNEL_CHANGE = "guide:settings:channelChange"
     const val SETTINGS_LEVELLING = "guide:settings:levelling"
     const val SETTINGS_DEFAULT_VERSION = "guide:settings:defaultVersion"
@@ -179,11 +180,14 @@ object GuideTags {
     const val USER_GUIDE_HINT = "guide:userGuide:hint"
 
     /** The tag of the Settings sheet's [row]. */
+    @Suppress("CyclomaticComplexMethod") // One branch for each row, exhaustive so a new row cannot go unworded.
     internal fun settingsRow(row: SettingsRow): String =
         when (row) {
             SettingsRow.Appearance -> SETTINGS_APPEARANCE
 
             SettingsRow.ScreenFit -> SETTINGS_SCREEN_FIT
+
+            SettingsRow.FourByThree -> SETTINGS_FOUR_BY_THREE
 
             SettingsRow.ChannelChange, SettingsRow.VolumeLevelling, SettingsRow.DefaultVersion -> playbackRowTag(row)
 

@@ -123,6 +123,7 @@ internal fun LiveRoot(
     val pictureLabel by viewModel.pictureLabel.collectAsStateWithLifecycle()
     // What shows while the channel changes is the viewer's choice, made in the guide's Settings.
     val changeStyle by rememberChannelChangeStore().style.collectAsStateWithLifecycle()
+    val frame = rememberPictureFrame()
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     // One surface view for the screen's life; each period's player attaches to it and detaches on the way out.
@@ -170,7 +171,9 @@ internal fun LiveRoot(
         chip = viewModel.chip,
         lineupLocked = lineupLocked,
         pro = pro,
-    ) { VideoFrame(surface, aspect, viewModel.cues, captionsHidden = guideOpen) }
+    ) {
+        VideoFrame(surface, aspect, viewModel.cues, captionsHidden = guideOpen, frame = frame)
+    }
 }
 
 /**

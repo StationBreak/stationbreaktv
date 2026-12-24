@@ -235,7 +235,7 @@ class GuideNoLibrariesUiTest {
         awaitSelected(GuideTags.SETTINGS_BUTTON)
 
         // Select opens the sheet on Appearance; Down is its Screen fit row (Safe, the default), and Libraries is past
-        // When changing channel, Even out volume and Default version.
+        // 4:3 picture frame, When changing channel, Even out volume and Default version.
         openSettings()
         press(KeyEvent.KEYCODE_DPAD_DOWN)
         awaitSelected(GuideTags.SETTINGS_SCREEN_FIT)
@@ -355,6 +355,7 @@ class GuideNoLibrariesUiTest {
             mapOf(
                 GuideTags.SETTINGS_APPEARANCE to ("Appearance" to "Dark"),
                 GuideTags.SETTINGS_SCREEN_FIT to ("Screen fit" to "Safe"),
+                GuideTags.SETTINGS_FOUR_BY_THREE to ("4:3 picture frame" to "Off"),
                 GuideTags.SETTINGS_CHANNEL_CHANGE to ("When changing channel" to "Stand-by card"),
                 GuideTags.SETTINGS_LEVELLING to ("Even out volume" to "On"),
                 GuideTags.SETTINGS_DEFAULT_VERSION to ("Default version" to "Best"),
@@ -525,12 +526,12 @@ class GuideNoLibrariesUiTest {
         const val HEIGHT_DP = 540
         const val TIMEOUT_MS = 5_000L
 
-        // Down presses from Appearance: to Even out volume (Screen fit, When changing channel, it), to Default version
-        // (one more), and to Libraries (past Family Mode and its Cap row; Hours of operation is on the sheet only with
-        // Pro, which this guide does not have).
-        const val ROWS_TO_LEVELLING = 3
-        const val ROWS_TO_DEFAULT_VERSION = 4
-        const val ROWS_TO_LIBRARIES = 7
+        // Down presses from Appearance: to Even out volume (Screen fit, 4:3 picture frame, When changing channel, it),
+        // to Default version (one more), and to Libraries (past Family Mode and its Cap row; Hours of operation is
+        // on the sheet only with Pro, which this guide does not have).
+        const val ROWS_TO_LEVELLING = 4
+        const val ROWS_TO_DEFAULT_VERSION = 5
+        const val ROWS_TO_LIBRARIES = 8
         val HOLE = ScreenLayout.pictureRect(ScreenLayout.safeArea(DpSize(WIDTH_DP.dp, HEIGHT_DP.dp)))
     }
 }

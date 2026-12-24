@@ -83,11 +83,13 @@ private fun capHelp(values: SettingsValues): SettingsHelp? =
     }
 
 // Each other row's explainer. Family Mode's and the Support build's Pro are [settingsHelpOf]'s own.
+@Suppress("CyclomaticComplexMethod") // One branch for each row, exhaustive so a new row cannot go unworded.
 @StringRes
 private fun explainerOf(row: SettingsRow): Int =
     when (row) {
         SettingsRow.Appearance -> R.string.guide_help_appearance
         SettingsRow.ScreenFit -> R.string.guide_help_screen_fit
+        SettingsRow.FourByThree -> R.string.guide_help_four_by_three
         SettingsRow.ChannelChange -> R.string.guide_help_channel_change
         SettingsRow.VolumeLevelling -> R.string.guide_help_levelling
         SettingsRow.DefaultVersion -> R.string.guide_help_default_version

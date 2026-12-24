@@ -23,6 +23,8 @@ import kotlin.math.roundToInt
  *
  * The same [surface] instance stays in the same place in the composition; only its modifier changes, so it is never
  * made again and the picture plays on. The aspect is rounded ([fitAspect]) so a hair's difference lays nothing out.
+ * [frame] is the window the picture is fitted in (#92): the whole box ([PictureFrame.Full], the default), or a
+ * centred 4:3 one.
  * The player's caption [cues] are collected by the caption layer alone, so a cue change recomposes that layer and
  * not the screen above it. They are drawn over the picture, in its rectangle, unless [captionsHidden] (guide open).
  * Public for the benchmark build's playback driver (#601), so its recordings show the picture as the live screen does.
@@ -33,13 +35,18 @@ fun VideoFrame(
     aspect: Float?,
     cues: StateFlow<List<Cue>> = NO_CUES,
     captionsHidden: Boolean = false,
+    frame: PictureFrame = PictureFrame.Full,
 ) {
     val fitted = fitAspect(aspect)
     val fit = if (fitted != null) Modifier.aspectRatio(fitted) else Modifier.fillMaxSize()
+    val window = frame.shape?.let { Modifier.aspectRatio(it) } ?: Modifier.fillMaxSize()
     Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-        AndroidView(factory = { surface }, modifier = fit)
-        // After the picture, in the same rectangle: the captions are laid over it, inside its edges.
-        CaptionLayer(cues, captionsHidden, fit)
+        // Always the same two boxes, so changing the frame changes a modifier and never makes the surface again.
+        Box(window, contentAlignment = Alignment.Center) {
+            AndroidView(factory = { surface }, modifier = fit)
+            // After the picture, in the same rectangle: the captions are laid over it, inside its edges.
+            CaptionLayer(cues, captionsHidden, fit)
+        }
     }
 }
 

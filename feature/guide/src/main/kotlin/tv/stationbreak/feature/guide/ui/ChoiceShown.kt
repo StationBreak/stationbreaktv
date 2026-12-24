@@ -23,10 +23,12 @@ internal val THEMES = GuideTheme.entries
 internal val FITS = ScreenFit.entries
 internal val CHANGES = ChannelChangeStyle.entries
 internal val LEVELLINGS = listOf(false, true)
+internal val FOUR_BY_THREES = listOf(false, true)
 internal val VERSIONS = DefaultVersion.entries
 internal val CRASH_REPORTS = listOf(false, true)
 
 /** What [row] shows on its right for [values], or null for a row that is not a choice. */
+@Suppress("CyclomaticComplexMethod") // One branch for each row, exhaustive so a new row cannot go unworded.
 internal fun choiceShown(
     row: SettingsRow,
     values: SettingsValues,
@@ -34,6 +36,7 @@ internal fun choiceShown(
     when (row) {
         SettingsRow.Appearance -> shown(THEMES, values.theme, ::themeWords)
         SettingsRow.ScreenFit -> shown(FITS, values.fit, ::fitWords)
+        SettingsRow.FourByThree -> shown(FOUR_BY_THREES, values.fourByThree, ::fourByThreeWords)
         SettingsRow.ChannelChange -> shown(CHANGES, values.channelChange, ::channelChangeWords)
         SettingsRow.VolumeLevelling -> shown(LEVELLINGS, values.levelling, ::levellingWords)
         SettingsRow.DefaultVersion -> shown(VERSIONS, values.defaultVersion, ::defaultVersionWords)
@@ -72,6 +75,9 @@ private fun channelChangeWords(style: ChannelChangeStyle): Int =
         ChannelChangeStyle.Stan -> R.string.guide_channel_change_card
         ChannelChangeStyle.Snow -> R.string.guide_channel_change_static
     }
+
+@StringRes
+private fun fourByThreeWords(on: Boolean): Int = if (on) R.string.guide_4x3_on else R.string.guide_4x3_off
 
 @StringRes
 private fun levellingWords(on: Boolean): Int = if (on) R.string.guide_levelling_on else R.string.guide_levelling_off

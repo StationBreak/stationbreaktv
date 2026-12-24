@@ -56,6 +56,7 @@ import tv.stationbreak.core.ui.mark.MarkCaches
 import tv.stationbreak.core.ui.rememberChannelChangeStore
 import tv.stationbreak.core.ui.rememberCrashReportConsentStore
 import tv.stationbreak.core.ui.rememberDefaultVersionStore
+import tv.stationbreak.core.ui.rememberFourByThreeStore
 import tv.stationbreak.core.ui.rememberScreenFitStore
 import tv.stationbreak.core.ui.rememberVolumeLevellingStore
 import tv.stationbreak.core.ui.remoteKeyToAct
@@ -109,6 +110,9 @@ fun GuideDestination(
     val theme by themes.theme.collectAsStateWithLifecycle()
     // The screen fit is the app's one choice, shared with live TV's picture: the guide only sets it.
     val fits = rememberScreenFitStore()
+    // Whether live TV frames the picture in 4:3 (#92) is the TV's own choice, read by live TV; the guide sets it.
+    val fourByThrees = rememberFourByThreeStore()
+    val fourByThree by fourByThrees.enabled.collectAsStateWithLifecycle()
     // Volume levelling (#498) is the TV's own choice, read by the player; the guide only sets it.
     val levellings = rememberVolumeLevellingStore()
     val levelling by levellings.enabled.collectAsStateWithLifecycle()
@@ -139,6 +143,8 @@ fun GuideDestination(
                 libraries,
                 signOut,
                 pro,
+                fourByThree = fourByThree,
+                onFourByThree = { enabled, from -> fourByThrees.choose(enabled, from) },
                 levelling = levelling,
                 onLevelling = { enabled, from -> levellings.choose(enabled, from) },
                 channelChange = channelChange,
@@ -159,6 +165,7 @@ fun GuideDestination(
                         versions.version.value,
                         crashConsent.enabled.value,
                         crashConsent.available,
+                        fourByThree = fourByThrees.enabled.value,
                     )
                 },
             )
@@ -240,6 +247,8 @@ internal fun GuideRoot(
     libraries: LibrariesSlot = NO_LIBRARIES_SLOT,
     signOut: SignOutSlot = NoSignOut,
     pro: ProSlot = NoPro,
+    fourByThree: Boolean = false,
+    onFourByThree: (Boolean, String) -> Unit = { _, _ -> },
     levelling: Boolean = true,
     onLevelling: (Boolean, String) -> Unit = { _, _ -> },
     channelChange: ChannelChangeStyle = ChannelChangeStyle.Stan,
@@ -337,6 +346,7 @@ internal fun GuideRoot(
     LaunchedEffect(theme) { themeChoice = theme }
     val chooseTheme = rememberUpdatedState(onTheme)
     val chooseFit = rememberUpdatedState(onFit)
+    val chooseFourByThree = rememberUpdatedState(onFourByThree)
     val chooseLevelling = rememberUpdatedState(onLevelling)
     val chooseChannelChange = rememberUpdatedState(onChannelChange)
     val chooseDefaultVersion = rememberUpdatedState(onDefaultVersion)
@@ -356,6 +366,7 @@ internal fun GuideRoot(
             defaultVersion,
             crashReports,
             crashReportsAvailable,
+            fourByThree = fourByThree,
             // Fails closed: a lock not yet read counts as on for every guard; only the row's words show it unknown.
             kidsOn = kids?.enabled ?: true,
             kidsPinSet = kids?.pinSet == true,
@@ -481,6 +492,9 @@ internal fun GuideRoot(
                                     chooseTheme.value(next)
                                 }
                                 step.fit?.let { next -> chooseFit.value(next) }
+                                step.fourByThree?.let { next ->
+                                    chooseFourByThree.value(next, step.fourByThreeFrom.orEmpty())
+                                }
                                 step.levelling?.let { next ->
                                     chooseLevelling.value(next, step.levellingFrom.orEmpty())
                                 }

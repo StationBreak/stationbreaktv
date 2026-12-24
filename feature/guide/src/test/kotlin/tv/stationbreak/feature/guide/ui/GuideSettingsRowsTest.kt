@@ -42,7 +42,10 @@ class GuideSettingsRowsTest {
             listOf("Picture", "Playback", "Family Mode", "Library", "Account", "Privacy", "Help"),
             SettingsGroup.entries.map { text(it.flag) },
         )
-        assertEquals(listOf(SettingsRow.Appearance, SettingsRow.ScreenFit), SettingsGroup.Picture.rows)
+        assertEquals(
+            listOf(SettingsRow.Appearance, SettingsRow.ScreenFit, SettingsRow.FourByThree),
+            SettingsGroup.Picture.rows,
+        )
         assertEquals(
             listOf(SettingsRow.ChannelChange, SettingsRow.VolumeLevelling, SettingsRow.DefaultVersion),
             SettingsGroup.Playback.rows,
@@ -111,6 +114,7 @@ class GuideSettingsRowsTest {
             mapOf(
                 SettingsRow.Appearance to (RowKind.Choice to "Appearance"),
                 SettingsRow.ScreenFit to (RowKind.Choice to "Screen fit"),
+                SettingsRow.FourByThree to (RowKind.Choice to "4:3 picture frame"),
                 SettingsRow.ChannelChange to (RowKind.Choice to "When changing channel"),
                 SettingsRow.VolumeLevelling to (RowKind.Choice to "Even out volume"),
                 SettingsRow.DefaultVersion to (RowKind.Choice to "Default version"),
@@ -404,7 +408,7 @@ class GuideSettingsRowsTest {
     fun noExplainerNamesAWayRoundFamilyModeOrAPriceATrialOrWhenItArrives() {
         val banned = listOf("forgot", "grown-up", "switch", "price", "trial", "free", "soon", "later", "coming")
         val all = strings.filterKeys { it.startsWith("guide_help_") }.values
-        assertEquals(25, all.size)
+        assertEquals(26, all.size)
         for (words in all) {
             for (word in banned) assertTrue("$words has $word", !words.lowercase().contains(word))
         }
