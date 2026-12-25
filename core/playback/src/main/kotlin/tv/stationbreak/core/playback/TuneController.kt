@@ -436,7 +436,8 @@ class TuneController(
      * Resolves [item] at [start] with [choice], or the server's default tracks, and the carried [preferences], ahead
      * of the [tune] that will play it, and returns a handle for it; null when it could not be resolved or the
      * controller is closed. It does not touch the player and does not take the tune lock, so it can run while another
-     * item plays.
+     * item plays. Cancelled after the server has answered, it drops the answer: the play session that answer opened is
+     * not ended (the server expires it), as nothing holds a handle that was never returned.
      */
     suspend fun preResolve(
         session: Session,

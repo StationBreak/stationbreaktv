@@ -72,14 +72,18 @@ class FileLastChannelStore internal constructor(
         number: Int?,
         item: ItemId?,
     ): Boolean =
-        locked {
-            try {
-                open(accountFileName(account)).write(textOf(channel, number, item))
-                true
-            } catch (_: IOException) {
-                false
+        // What [load] would read as absent is not saved: a true here would promise a channel that never comes back.
+        isStorable(channel.value) &&
+            locked {
+                try {
+                    open(accountFileName(account)).write(textOf(channel, number, item?.takeIf { isStorable(it.value) }))
+                    true
+                } catch (_: IOException) {
+                    false
+                }
             }
-        }
+
+    private fun isStorable(id: String) = id.trim().let { it.isNotEmpty() && it.length <= MAX_LENGTH }
 
     /** The channel, then its number when there is one or an item follows, then the item. */
     private fun textOf(

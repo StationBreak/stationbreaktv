@@ -60,6 +60,23 @@ class FileLastChannelStoreTest {
         }
 
     @Test
+    fun anIdTooLongForLoadIsNotSaved() =
+        runBlocking {
+            assertTrue(store.save(account, channel))
+            assertFalse(store.save(account, ChannelId("x".repeat(257))))
+            // The earlier save stands.
+            assertEquals(channel, store.load(account))
+        }
+
+    @Test
+    fun anItemThatLoadWouldReadAsAbsentIsLeftOut() =
+        runBlocking {
+            assertTrue(store.save(account, channel, 4, ItemId("y".repeat(257))))
+            assertEquals(channel, store.load(account))
+            assertNull(store.loadItem(account))
+        }
+
+    @Test
     fun aCorruptFileLoadsAsNull() =
         runBlocking {
             store.save(account, channel)
