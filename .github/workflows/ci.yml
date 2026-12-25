@@ -580,10 +580,11 @@ jobs:
           MATRIX_APK: ${{ steps.apk.outputs.matrix-path }}
           # What the debug and benchmark APKs must carry as versionCode (#146).
           EXPECTED_VERSION_CODE: ${{ github.run_number }}
-          # One release APK per flavor (amazon, github). Update when a flavor is added (play, F4.3). None when the
-          # release variants weren't built (see `checks`).
+          # One release APK per APK flavor (amazon, github). The play flavor ships as an .aab (bundlePlayRelease writes
+          # no APK), so it is not counted. Update when an APK flavor is added. None when the release variants weren't
+          # built (see `checks`).
           # Strings, not numbers: in an expression the number 0 is falsy, so `&& 0 || 2` would always give 2.
-          EXPECTED_RELEASE_APKS: ${{ needs.checks.outputs.release == 'false' && '0' || '3' }}
+          EXPECTED_RELEASE_APKS: ${{ needs.checks.outputs.release == 'false' && '0' || '2' }}
         run: |
           BUILD_TOOLS="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION"
           echo "::group::apksigner verify --print-certs (github debug)"
