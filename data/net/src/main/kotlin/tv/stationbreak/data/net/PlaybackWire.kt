@@ -135,12 +135,12 @@ object PlaybackWire {
     private val STREAM_KINDS =
         mapOf("Video" to StreamKind.VIDEO, "Audio" to StreamKind.AUDIO, "Subtitle" to StreamKind.SUBTITLE)
 
-    // How the server delivers a subtitle. Anything else, including a missing method and "Drop", is not delivered.
+    // How the server delivers a subtitle. Anything else is not delivered: a missing method, "Drop", and "Hls" (the
+    // device profile never offers it, and the playlist carries it, so it is not fetched separately).
     private val DELIVERY_METHODS =
         mapOf(
             "Embed" to SubtitleDelivery.IN_STREAM,
             "External" to SubtitleDelivery.SEPARATE,
-            "Hls" to SubtitleDelivery.SEPARATE,
             "Encode" to SubtitleDelivery.BURNED_IN,
         )
 }
