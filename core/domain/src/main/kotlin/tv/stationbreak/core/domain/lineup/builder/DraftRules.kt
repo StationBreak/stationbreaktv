@@ -9,7 +9,9 @@ import tv.stationbreak.core.model.OrderingMode
 import tv.stationbreak.core.rules.AdultMark
 import tv.stationbreak.core.rules.BroadcastDay
 import tv.stationbreak.core.rules.ChannelRules
+import tv.stationbreak.core.rules.Filler
 import tv.stationbreak.core.rules.FillerMode
+import tv.stationbreak.core.rules.FillerScheduling
 import tv.stationbreak.core.rules.FilterKind
 import tv.stationbreak.core.rules.Filters
 import tv.stationbreak.core.rules.Ordering
@@ -70,8 +72,13 @@ internal object DraftRules {
         val adult = adultOf(target)
         val version =
             when (target) {
-                is RulesTarget.NewChannel -> newest.newRulesWriteVersion(previous?.formatVersion, gatePassed)
-                is RulesTarget.Edit -> newest.writeVersion(previous?.formatVersion, gatePassed)
+                is RulesTarget.NewChannel -> {
+                    newest.newRulesWriteVersion(previous?.formatVersion, gatePassed)
+                }
+
+                is RulesTarget.Edit -> {
+                    newest.writeVersion(editedFrom(draft, previous?.formatVersion), gatePassed)
+                }
             }
         if (version >= FORMAT_3) return AdultMark.with(newest.withVersion(version), adult)
         // Version 2 next, with the carried extras version 2 knows left out (a version 1 copy's stale `filters` or
@@ -81,6 +88,16 @@ internal object DraftRules {
         val v2 = assemble(draft, utcOffsetMinutes, 2, carry2)
         val staysV1 = carry != null && carry.formatVersion == 1 && v2.requiredVersion == 1
         return AdultMark.with(if (staysV1) assemble(draft, utcOffsetMinutes, 1, carry) else v2.normalised(), adult)
+    }
+
+    // A filler the viewer turned on is written at the version that schedules it, even over an older file: the file the
+    // viewer chose it for must play it. A file that already says 8 or more, or a draft with no filler on, is as before.
+    private fun editedFrom(
+        draft: ChannelDraft,
+        previousVersion: Int?,
+    ): Int? {
+        val scheduled = FillerScheduling.FORMAT_VERSION
+        return if (draft.filler?.on == true) maxOf(previousVersion ?: 0, scheduled) else previousVersion
     }
 
     /**
@@ -108,11 +125,39 @@ internal object DraftRules {
             exclusions = leftOut(draft, carry),
             maxRating = draft.filters.maxRating,
             ordering = ordering,
-            timing = timingOf(utcOffsetMinutes, carry, ordering),
-            filler = carry?.filler,
+            timing = fillerTiming(draft, timingOf(utcOffsetMinutes, carry, ordering)),
+            filler = fillerOf(draft, carry),
             filters = filtersOf(draft.filters, carry?.filters),
             extras = carry?.extras ?: NO_EXTRAS,
         )
+    }
+
+    // The viewer's filler setting, or the kept filler of a copy while they have not chosen one.
+    private fun fillerOf(
+        draft: ChannelDraft,
+        carry: ChannelRules?,
+    ): Filler? {
+        val chosen = draft.filler ?: return carry?.filler
+        val source = chosen.source?.let(::bareSourceOf)
+        return when (chosen.mode) {
+            DraftFillerMode.Off -> null
+            DraftFillerMode.BetweenShows -> Filler(FillerMode.BetweenEveryN, chosen.every, source)
+            DraftFillerMode.PadToGrid -> Filler(FillerMode.PadToGrid, null, source)
+        }
+    }
+
+    // Padding to the grid needs the channel on the grid (ADR-0037); another setting leaves the timing as it is.
+    private fun fillerTiming(
+        draft: ChannelDraft,
+        timing: Timing,
+    ): Timing {
+        val chosen = draft.filler ?: return timing
+        val grid = chosen.gridMinutes.takeIf { it != DraftFiller.DEFAULT_GRID_MINUTES }
+        return if (chosen.mode == DraftFillerMode.PadToGrid) {
+            timing.copy(alignToGrid = true, gridMinutes = grid)
+        } else {
+            timing
+        }
     }
 
     private fun consuming(stored: List<Source>?): (DraftSource) -> Source {
@@ -288,7 +333,8 @@ internal object DraftRules {
         labels: (DraftSource) -> String,
     ): ChannelDraft {
         val caps = rules.effectiveCaps
-        val kept = KeptReader.itemsOf(rules)
+        val shown = draftFillerOf(rules, labels)
+        val kept = KeptReader.itemsOf(rules, shown != null)
         // What the builder cannot show stays in force until the viewer chooses: no order, or no caps, says so.
         val order =
             when {
@@ -312,7 +358,47 @@ internal object DraftRules {
             numberChosen = false,
             seed = rules.seed,
             adult = AdultMark.isMarked(rules),
+            filler = shown,
         )
+    }
+
+    /**
+     * The filler of [rules] as the builder shows it, or null when it cannot (then it is a kept item, as before): a
+     * file that schedules it (version 8 or more), a mode the builder offers, a source of a kind it offers, a grid it
+     * offers, and no unknown fields. PadToGrid is on the grid and BetweenShows is back to back, as the builder writes
+     * them; a built-in's other layout stays kept.
+     */
+    private fun draftFillerOf(
+        rules: ChannelRules,
+        labels: (DraftSource) -> String,
+    ): DraftFiller? {
+        val filler = rules.filler?.takeIf { fillerShowable(rules, it) } ?: return null
+        val source = filler.source?.let { draftSourceOf(it, labels) }
+        return when (filler.mode) {
+            FillerMode.PadToGrid -> {
+                DraftFiller(DraftFillerMode.PadToGrid, gridMinutes = rules.timing.effectiveGridMinutes, source = source)
+            }
+
+            else -> {
+                DraftFiller(DraftFillerMode.BetweenShows, every = filler.every ?: 1, source = source)
+            }
+        }
+    }
+
+    private fun fillerShowable(
+        rules: ChannelRules,
+        filler: Filler,
+    ): Boolean {
+        val timing = rules.timing
+        val grid = timing.effectiveGridMinutes
+        val shape =
+            when (filler.mode) {
+                FillerMode.PadToGrid -> timing.effectiveAlignToGrid && grid in DraftFiller.GRID_CHOICES
+                FillerMode.BetweenEveryN -> !timing.effectiveAlignToGrid
+                FillerMode.None -> false
+            }
+        val plain = filler.extras.isEmpty() && filler.source?.extras?.isEmpty() != false
+        return shape && plain && rules.formatVersion >= FillerScheduling.FORMAT_VERSION
     }
 
     private fun yearExclusionsOf(rules: ChannelRules): Int = rules.effectiveExclusions.count { it is Source.YearRange }
@@ -355,7 +441,11 @@ internal object DraftRules {
 
     /** Which of a rules value's settings the builder cannot show, as kept items. */
     private object KeptReader {
-        fun itemsOf(rules: ChannelRules): List<KeptItem> {
+        // [fillerShown]: the builder shows the filler (and the grid that goes with it), so it is not kept.
+        fun itemsOf(
+            rules: ChannelRules,
+            fillerShown: Boolean,
+        ): List<KeptItem> {
             val items = ArrayList<KeptItem>()
             when (rules.orderingMode) {
                 OrderingMode.Chronological -> items += KeptItem.Order(KeptOrder.Chronological)
@@ -368,9 +458,9 @@ internal object DraftRules {
             val epoch = rules.timing.effectiveEpochHours
             if (epoch != EPOCH_HOURS) items += KeptItem.EpochHours(epoch)
             if (rules.timing.effectiveBlockLength != 1) items += KeptItem.BlockLength(rules.timing.effectiveBlockLength)
-            if (rules.timing.effectiveAlignToGrid) items += KeptItem.BackToBackOff
-            if (rules.fillerMode != FillerMode.None) items += KeptItem.Filler
-            if (hasOtherSettings(rules)) items += KeptItem.OtherSettings
+            if (rules.timing.effectiveAlignToGrid && !fillerShown) items += KeptItem.BackToBackOff
+            if (rules.fillerMode != FillerMode.None && !fillerShown) items += KeptItem.Filler
+            if (hasOtherSettings(rules, fillerShown)) items += KeptItem.OtherSettings
             return items
         }
 
@@ -393,9 +483,12 @@ internal object DraftRules {
         // Anything left that the builder would write differently: extras, a year-range exclusion,
         // a theme filter or per-kind runtime, a curated tunable, a filler object that does nothing, or timing the
         // builder writes otherwise.
-        private fun hasOtherSettings(rules: ChannelRules): Boolean =
+        private fun hasOtherSettings(
+            rules: ChannelRules,
+            fillerShown: Boolean,
+        ): Boolean =
             hasExtras(rules) ||
-                timingDiffers(rules.timing) ||
+                timingDiffers(rules.timing, fillerShown) ||
                 rules.effectiveExclusions.any { it is Source.YearRange } ||
                 rules.filters?.usesVersion3 == true ||
                 rules.ordering?.let { it.repeatGapMinutes != null || it.pairUpToMinutes != null } == true ||
@@ -416,9 +509,12 @@ internal object DraftRules {
         private fun extrasOf(filters: Filters): List<JsonObject> =
             with(filters) { listOf(extras, yearsExtras, runtimeExtras, episodeRuntimeExtras, movieRuntimeExtras) }
 
-        private fun timingDiffers(timing: Timing): Boolean =
+        private fun timingDiffers(
+            timing: Timing,
+            fillerShown: Boolean,
+        ): Boolean =
             timing.graceHours != null ||
-                timing.gridMinutes != null ||
+                (timing.gridMinutes != null && !fillerShown) ||
                 timing.minRuntimeSeconds != null ||
                 timing.broadcastDay.effectiveStart != LineupDefaults.DAY_START
     }

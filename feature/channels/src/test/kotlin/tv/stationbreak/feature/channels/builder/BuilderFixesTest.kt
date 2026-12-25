@@ -140,7 +140,7 @@ class BuilderFixesTest {
             rig.builder.free = Listed.Ok(listOf(601, 602, 603))
             rig.openEdit(draftOf("Mine", listOf(lib1), number = 602, origin = CUSTOM))
             assertEquals(listOf<ChannelId?>(CUSTOM), rig.builder.freeFor)
-            rig.press(Down, Down, Down, Down, Down, Down, Down)
+            rig.press(Down, Down, Down, Down, Down, Down, Down, Down)
             assertEquals(BuilderFocus.Sheet(SheetRow.Number), rig.ui.focus)
             rig.press(Right)
             assertEquals(603, rig.ui.draft.number)
@@ -207,7 +207,7 @@ class BuilderFixesTest {
             rig.vm.openCopy(BUILT_IN) { it }
             rig.settle()
             rig.vm.next()
-            rig.press(Down, Down)
+            rig.press(Down, Down, Down)
             assertEquals(BuilderFocus.PlayRow(PlayRowKind.Kept), rig.ui.focus)
             rig.select()
             assertEquals(PlayOrder.Shuffle, rig.ui.draft.order)
@@ -220,7 +220,7 @@ class BuilderFixesTest {
         builderTest { rig ->
             val kept = KeptSettings("Mine", listOf(KeptItem.Order(KeptOrder.Chronological)))
             rig.openEdit(draftOf("Mine", listOf(lib1), order = null, kept = kept, origin = CUSTOM))
-            rig.press(Down, Down, Down, Down, Down, Down)
+            rig.press(Down, Down, Down, Down, Down, Down, Down)
             assertEquals(BuilderFocus.Sheet(SheetRow.Kept), rig.ui.focus)
             rig.select()
             assertEquals(emptyList<KeptItem>(), rig.ui.draft.keptInForce)
@@ -291,7 +291,7 @@ class BuilderFixesTest {
             val holder = ChannelId("custom:other")
             rig.channels.list.value = listOf(summary(holder, 600, name = "Other"))
             rig.openEdit()
-            rig.press(Down, Down, Down, Down, Down, Down, Down)
+            rig.press(Down, Down, Down, Down, Down, Down, Down, Down)
             assertEquals(BuilderFocus.Sheet(SheetRow.Number), rig.ui.focus)
             rig.builder.buildResult = BuildResult.Refused(BuildRefusal.NumberTaken(holder))
             val refused = rig.ui.draft
@@ -382,7 +382,7 @@ class BuilderFixesTest {
             rig.openEdit(kids)
             rig.builder.openResult = OpenResult.Opened(kids.copy(seed = Seed(2uL)), null)
             // The Tots draft lists the Cap row after Family channel, so Reshuffle is one row further down.
-            rig.press(Down, Down, Down, Down, Down, Down, Down, Down, Down, Down)
+            rig.press(Down, Down, Down, Down, Down, Down, Down, Down, Down, Down, Down)
             assertEquals(BuilderFocus.Sheet(SheetRow.Reshuffle), rig.ui.focus)
             rig.select()
             assertEquals(Seed(2uL), rig.ui.draft.seed)

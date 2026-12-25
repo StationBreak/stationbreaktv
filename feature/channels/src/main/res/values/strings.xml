@@ -119,6 +119,13 @@
     <string name="builder_series_cap">Episodes in a row</string>
     <string name="builder_cap_no_limit">No limit</string>
     <string name="builder_film_cap">Films of a collection in a row</string>
+    <string name="builder_filler">Filler</string>
+    <string name="builder_filler_off">Off</string>
+    <string name="builder_filler_kept">As copied</string>
+    <string name="builder_filler_every_show">After every show</string>
+    <string name="builder_filler_every_n">After every %1$d shows</string>
+    <string name="builder_filler_half_hour">Fill to the half hour</string>
+    <string name="builder_filler_quarter_hour">Fill to the quarter hour</string>
     <string name="builder_family">Family channel</string>
     <string name="builder_cap">Cap</string>
     <string name="builder_cap_tots">Tots</string>
@@ -239,6 +246,7 @@
     <string name="builder_problem_name_too_long">That name is too long.</string>
     <string name="builder_problem_no_sources">Choose at least one source.</string>
     <string name="builder_problem_cap_out_of_range">Choose %1$d to %2$d in a row.</string>
+    <string name="builder_problem_filler">Choose one of the filler settings in the list.</string>
     <string name="builder_problem_years_incomplete">Years need a start and an end.</string>
     <string name="builder_problem_years_out_of_range">Those years are out of range.</string>
     <string name="builder_problem_years_reversed">The years run backwards.</string>

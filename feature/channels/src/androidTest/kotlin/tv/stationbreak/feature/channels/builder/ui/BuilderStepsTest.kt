@@ -201,10 +201,10 @@ class BuilderStepsTest {
         until { vm.ui.value.step == BuilderStep.Play }
     }
 
-    // Down the Play rows (Order, series, films, kids) and onto Next, then on.
+    // Down the Play rows (Order, series, films, kids, filler) and onto Next, then on.
     private fun toName() {
         toPlay()
-        press(Pad.Down, Pad.Down, Pad.Down, Pad.Down, Pad.Select)
+        press(Pad.Down, Pad.Down, Pad.Down, Pad.Down, Pad.Down, Pad.Select)
         until { vm.ui.value.step == BuilderStep.Name }
     }
 

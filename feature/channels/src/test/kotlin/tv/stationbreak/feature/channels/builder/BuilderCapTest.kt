@@ -55,7 +55,9 @@ class BuilderCapTest {
 
             assertNull(rig.ui.draft.tier)
             assertFalse(PlayRowKind.Cap in playRowsOf(rig.ui.draft))
-            // Family is the last row: Down goes on to Next, and Cap is never a stop.
+            // Cap is never a stop: Down from Family goes to Filler, the last row, then on to Next.
+            rig.press(Down)
+            assertEquals(BuilderFocus.PlayRow(PlayRowKind.Filler), rig.ui.focus)
             rig.press(Down)
             assertEquals(BuilderFocus.Next, rig.ui.focus)
         }

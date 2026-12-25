@@ -193,7 +193,7 @@ class BuilderStepsTest {
             assertEquals("Other", rig.ui.numberHolder)
             assertEquals(2, rig.builder.calls.count { it == "freeNumbers" })
             // The number rows now step over what is free.
-            rig.press(Down, Down, Down, Down, Down, Down, Down, Right)
+            rig.press(Down, Down, Down, Down, Down, Down, Down, Down, Right)
             assertEquals(601, rig.ui.draft.number)
         }
 

@@ -31,7 +31,7 @@ internal sealed interface BuilderMode {
 
 internal enum class NarrowRowKind { Genres, Years, Runtime, Only, Rating, LeaveOut }
 
-internal enum class PlayRowKind { Order, SeriesCap, FilmCap, Family, Cap, Kept }
+internal enum class PlayRowKind { Order, SeriesCap, FilmCap, Family, Cap, Filler, Kept }
 
 /** The rows of the Name page; an edit's page ends in Done, a new channel's in Save and watch. */
 internal enum class NameRowKind { Name, Number, Save, Done }
@@ -46,6 +46,7 @@ internal enum class SheetRow {
     FilmCap,
     Family,
     Cap,
+    Filler,
     Number,
     Kept,
     Preview,

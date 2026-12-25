@@ -22,7 +22,7 @@ internal fun DraftProblem.step(): BuilderStep =
         DraftProblem.TooManyGenres,
         -> BuilderStep.Sources
 
-        DraftProblem.CapOutOfRange, DraftProblem.CapsIncomplete -> BuilderStep.Play
+        DraftProblem.CapOutOfRange, DraftProblem.CapsIncomplete, DraftProblem.FillerInvalid -> BuilderStep.Play
 
         DraftProblem.NameEmpty,
         DraftProblem.NameTooLong,
