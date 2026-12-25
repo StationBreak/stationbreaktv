@@ -88,6 +88,21 @@ class KeptPlaceTest {
         mediaMs: Long,
     ) = Kept(Place(CH7, block, mediaMs), null)
 
+    @Test
+    fun theHoldsStartIsCarriedInKeptWhileTheReturnIsUnplayed() =
+        runTest {
+            val given = kept(one, 20 * MIN).copy(heldSinceMs = 123L)
+            val k = keys(startMin = 30, resume = given) { tune.script(itemOf(1), FakeTune.playsAfter(5.seconds)) }
+            assertEquals(given.copy(untended = true), k.r.live.kept())
+            k.r.at(6_000)
+            assertEquals(123L, checkNotNull(k.r.live.kept()).heldSinceMs)
+            // Played, then paused again: a new pause, so no start carried from the old hold.
+            k.press(LiveCommand.PlayPause)
+            k.press(LiveCommand.PlayPause)
+            assertNull(checkNotNull(k.r.live.kept()).heldSinceMs)
+            k.finish()
+        }
+
     private fun assertNear(
         expectedMs: Long,
         actualMs: Long,
@@ -276,11 +291,13 @@ class KeptPlaceTest {
         runTest {
             val k = keys(startMin = 30, resume = kept(one, 20 * MIN))
             assertEquals(listOf(Call.Tune(itemOf(1), 20.minutes, 0)), k.r.tunes)
-            // What is on now already shows the kept block: no second read at the block's start.
-            assertTrue(
+            // What is on now already shows the kept block: the only reads of its channel are for now, whatever the
+            // block's own start is.
+            val reads =
                 k.r.schedule.onAirCalls
-                    .none { it.second == one.startMs },
-            )
+                    .filter { it.first == CH7 }
+            assertTrue(reads.isNotEmpty())
+            assertTrue("reads: $reads", reads.all { it.second == k.r.nowMs() })
             k.finish()
         }
 
@@ -390,6 +407,24 @@ class KeptPlaceTest {
             // now plays live, with no transport.
             k.r.atMin(30 + 41)
             assertNull(k.transport)
+            k.finish()
+        }
+
+    @Test
+    fun aFlipDuringTheReturnsTuneDropsThePendingPlace() =
+        runTest {
+            val k =
+                keys(startMin = 30, resume = kept(one, 20 * MIN)) {
+                    schedule.channel(CH5, 5, listOf(program(0, 600, 5)))
+                    tune.script(itemOf(1), FakeTune.playsAfter(5.seconds))
+                }
+            // The tune has not answered: the given place is still pending.
+            assertNotNull(k.r.live.kept())
+            k.press(LiveCommand.Tune(CH5))
+            k.r.at(10_000)
+            assertEquals(itemOf(5), k.lastTuned())
+            // Elsewhere now, live: nothing is kept, and the dropped place never comes back.
+            assertNull(k.r.live.kept())
             k.finish()
         }
 

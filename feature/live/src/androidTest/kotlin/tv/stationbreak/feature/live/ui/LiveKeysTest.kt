@@ -10,6 +10,7 @@ import android.view.KeyEvent.KEYCODE_DPAD_LEFT
 import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 import android.view.KeyEvent.KEYCODE_DPAD_UP
 import android.view.KeyEvent.KEYCODE_MEDIA_NEXT
+import android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
 import android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS
 import android.view.KeyEvent.KEYCODE_MENU
 import androidx.activity.ComponentActivity
@@ -276,6 +277,8 @@ class LiveKeysTest {
         assertEquals(SeekDirection.Ahead, (got.last() as LiveCommand.Seek).direction)
         handleLiveKey(key(ACTION_DOWN, KEYCODE_MEDIA_PREVIOUS)) { got += it }
         assertEquals(SeekDirection.Back, (got.last() as LiveCommand.Seek).direction)
+        handleLiveKey(key(ACTION_DOWN, KEYCODE_MEDIA_PLAY_PAUSE)) { got += it }
+        assertEquals(LiveCommand.PlayPause, got.last())
     }
 
     @Test

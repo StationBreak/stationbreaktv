@@ -159,6 +159,9 @@ class LiveChannel(
     // during the return's own start (the landing, the tune) keeps it as it was given.
     private var pendingResume: Kept? = null
 
+    // When the pause this run was given began (the host's clock), for the place it gives back while still untended.
+    private var heldSinceMs: Long? = null
+
     /** The sitting that is running, for tests that look at its transport state. */
     @VisibleForTesting
     internal fun currentSitting(): Sitting? = current
@@ -221,7 +224,8 @@ class LiveChannel(
         val program = place.block.airing as? Airing.Program
         val key = program?.let { AiringKey(place.channel, place.block.startMs, ItemId(it.itemId.value)) }
         // Capped at the place: a pause the reporter has not handled yet must not count the time since as watched.
-        return Kept(place, reporting?.snapshot(atMostMs = place.mediaMs)?.takeIf { it.key == key }, behind.untended)
+        val watched = reporting?.snapshot(atMostMs = place.mediaMs)?.takeIf { it.key == key }
+        return Kept(place, watched, behind.untended, heldSinceMs.takeIf { behind.untended })
     }
 
     /** Where live goes when its channel has left the lineup: [neighbour] is the lineup's `neighbourOf` answer. */
@@ -320,7 +324,7 @@ class LiveChannel(
                 }
             }
         reporting = reporter
-        pendingResume = resume
+        pendingResume = resume.also { heldSinceMs = it?.heldSinceMs }
         // Before any visit of this run, so the kept airing's watched time goes on.
         resume?.watched?.let { reporter?.seed(it) }
         try {
