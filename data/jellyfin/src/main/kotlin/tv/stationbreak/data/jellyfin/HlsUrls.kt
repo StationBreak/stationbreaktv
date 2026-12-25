@@ -14,6 +14,7 @@ import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.StreamKind
 import tv.stationbreak.core.model.StreamUrls
 import tv.stationbreak.core.model.SubtitleDelivery
+import tv.stationbreak.core.model.VideoCodecSupport
 
 /**
  * Stream URLs made from the base address, IDs and the device's own limits, and nothing else: never the server's
@@ -49,6 +50,7 @@ internal class HlsUrls(
         forceTranscode: Boolean,
     ): String {
         val h264 = limits.videoCodecs.firstOrNull { it.codec == Codecs.H264 }
+        val hevc = if (forceTranscode || burnIn != null) null else copiedHevc(source, limits)
         val maxBitrate = limits.maxStreamingBitrate
         // The server resolved the user's own track preference into the source's default; without this the server would
         // fall back to the file's first track.
@@ -60,24 +62,22 @@ internal class HlsUrls(
             .apply {
                 param("MediaSourceId", segment(source.id.value))
                 playSession?.let { param("PlaySessionId", it.value) }
-                param("VideoCodec", Codecs.H264)
-                param("AudioCodec", DeviceProfiles.transcodeAudio(limits))
+                // H.264 stays first: it is what the server encodes to if it won't copy after all.
+                param("VideoCodec", listOfNotNull(Codecs.H264, hevc?.codec).joinToString(","))
+                param("AudioCodec", DeviceProfiles.transcodeAudio(limits, fmp4 = hevc != null))
                 param("MaxAudioChannels", limits.maxAudioChannels)
                 param("TranscodingMaxAudioChannels", limits.maxAudioChannels)
-                h264?.let {
+                (hevc ?: h264)?.let {
                     param("MaxWidth", it.maxWidth)
                     param("MaxHeight", it.maxHeight)
-                    it.maxLevel?.let { level -> param("h264-level", level) }
-                    if (it.profiles.isNotEmpty()) {
-                        // The server's own spelling has no space ("constrainedbaseline").
-                        param("h264-profile", profileNames(it).joinToString(",") { name -> name.replace(" ", "") })
-                    }
-                    param("h264-videobitdepth", it.maxBitDepth)
                 }
+                h264?.let { codecLimits(it) }
+                hevc?.let { codecLimits(it) }
                 param("MaxStreamingBitrate", maxBitrate)
                 param("VideoBitrate", (maxBitrate - AUDIO_RESERVE).coerceAtLeast(1))
                 param("AudioBitrate", AUDIO_RESERVE)
-                param("SegmentContainer", Codecs.TS)
+                // The server only puts HEVC in fragmented MP4.
+                param("SegmentContainer", if (hevc != null) Codecs.MP4 else Codecs.TS)
                 param("BreakOnNonKeyFrames", "True")
                 param("AllowVideoStreamCopy", !forceTranscode)
                 param("AllowAudioStreamCopy", true)
@@ -88,6 +88,32 @@ internal class HlsUrls(
                 }
             }.build()
             .toString()
+    }
+
+    /**
+     * The device's HEVC support when the server is to copy [source]'s HEVC video and convert only the rest: a direct
+     * stream (the caller has ruled out a forced transcode and a burn-in) of HEVC the device takes. Null otherwise, and
+     * the URL asks for H.264 in MPEG-TS. A transcode the server decided on stays H.264 even if only the audio is at
+     * fault (#351).
+     */
+    private fun copiedHevc(
+        source: MediaSource,
+        limits: DeviceCapabilities,
+    ): VideoCodecSupport? {
+        val video = source.streams.firstOrNull { it.kind == StreamKind.VIDEO }
+        if (!source.supportsDirectStream || video == null || Codecs.normalize(video.codec) != Codecs.HEVC) return null
+        return limits.videoCodecs.firstOrNull { it.codec == Codecs.HEVC && it.takes(video) }
+    }
+
+    /** [support]'s level, profiles and bit depth, under the codec's own parameter names (`h264-level`, ...). */
+    private fun HttpUrl.Builder.codecLimits(support: VideoCodecSupport) {
+        support.maxLevel?.let { param("${support.codec}-level", it) }
+        if (support.profiles.isNotEmpty()) {
+            // The server's own spelling has no space ("constrainedbaseline", "main10").
+            val names = profileNames(support).joinToString(",") { it.replace(" ", "") }
+            param("${support.codec}-profile", names)
+        }
+        param("${support.codec}-videobitdepth", support.maxBitDepth)
     }
 
     override fun subtitle(
