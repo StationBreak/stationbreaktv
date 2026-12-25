@@ -325,6 +325,21 @@ class ChannelManagerTest {
             assertEquals(ResetResult.Chosen, manager.reset(ACCOUNT))
         }
 
+    // #544: what a reset waits on before the days are built is its own plan, and that is one library read, with no
+    // refresh or collection pass: the build that follows reads its snapshots afresh (a reset's plan shares none).
+    @Test
+    fun aResetReadsTheLibraryOnceAndStartsNoRefresh() =
+        runBlocking<Unit> {
+            seed(lineup())
+            library.snapshotCutoffs.clear()
+            val passes = library.delegate.collectionPassCompleted(ACCOUNT).first()
+
+            assertEquals(ResetResult.Chosen, manager.reset(ACCOUNT))
+
+            assertEquals(1, library.snapshotCutoffs.size, "one rule snapshot read for the plan")
+            assertEquals(passes, library.delegate.collectionPassCompleted(ACCOUNT).first(), "no collection pass ran")
+        }
+
     // #536: the lineup a reset leaves is the one the account had, so the repository will send no list for it.
     @Test
     fun aSecondResetThatLeavesTheSameLineupIsReportedUnchanged() =

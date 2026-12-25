@@ -8,10 +8,21 @@ private const val BYTES_PER_KB = 1024
 /** The `Lineup` log line of a read or write of the days on disk (#480): numbers and a closed reason only. */
 internal fun daySnapshotLine(event: DaySnapshotEvent): String =
     when (event) {
-        is DaySnapshotEvent.Hit -> "DaySnapshot hit kb=${event.bytes / BYTES_PER_KB} ms=${event.ms}"
-        is DaySnapshotEvent.Miss -> "DaySnapshot miss reason=${event.reason.name}"
-        is DaySnapshotEvent.Saved -> "DaySnapshot saved kb=${event.bytes / BYTES_PER_KB} ms=${event.ms}"
-        DaySnapshotEvent.SaveFailed -> "DaySnapshot saveFailed"
+        is DaySnapshotEvent.Hit -> {
+            "DaySnapshot hit kb=${event.bytes / BYTES_PER_KB} ms=${event.ms}"
+        }
+
+        is DaySnapshotEvent.Miss -> {
+            "DaySnapshot miss reason=${event.reason.name}"
+        }
+
+        is DaySnapshotEvent.Saved -> {
+            "DaySnapshot saved kb=${event.bytes / BYTES_PER_KB} ms=${event.ms}"
+        }
+
+        is DaySnapshotEvent.SaveFailed -> {
+            "DaySnapshot saveFailed reason=${event.reason.name}" + event.error?.let { " error=$it" }.orEmpty()
+        }
     }
 
 /**

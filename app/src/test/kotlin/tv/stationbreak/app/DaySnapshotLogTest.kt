@@ -7,6 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import tv.stationbreak.core.domain.lineup.DaySnapshotEvent
 import tv.stationbreak.core.domain.lineup.DaySnapshotMiss
+import tv.stationbreak.core.domain.lineup.DaySnapshotSaveFailure
 
 /** The days kept on disk (#480): numbers-only log lines, and an app identity that moves with every install. */
 class DaySnapshotLogTest {
@@ -16,7 +17,14 @@ class DaySnapshotLogTest {
         val miss = DaySnapshotEvent.Miss(DaySnapshotMiss.Generation)
         assertEquals("DaySnapshot miss reason=Generation", daySnapshotLine(miss))
         assertEquals("DaySnapshot saved kb=2 ms=40", daySnapshotLine(DaySnapshotEvent.Saved(2_048, 40)))
-        assertEquals("DaySnapshot saveFailed", daySnapshotLine(DaySnapshotEvent.SaveFailed))
+        assertEquals(
+            "DaySnapshot saveFailed reason=WriteRefused",
+            daySnapshotLine(DaySnapshotEvent.SaveFailed(DaySnapshotSaveFailure.WriteRefused)),
+        )
+        assertEquals(
+            "DaySnapshot saveFailed reason=WriteThrew error=IOException",
+            daySnapshotLine(DaySnapshotEvent.SaveFailed(DaySnapshotSaveFailure.WriteThrew, "IOException")),
+        )
     }
 
     @Test
