@@ -13,6 +13,7 @@ import org.acra.data.CrashReportData
 import org.acra.sender.ReportSender
 import org.acra.sender.ReportSenderException
 import org.acra.sender.ReportSenderFactory
+import tv.stationbreak.core.domain.logName
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -67,7 +68,7 @@ internal class CrashReportSender(
                 client.newCall(request).execute().use { it.code }
             } catch (e: IOException) {
                 // No cause, on purpose: ACRA logs it, and OkHttp's message names the endpoint's host.
-                throw ReportSenderException("The report could not be sent: ${e.javaClass.simpleName}")
+                throw ReportSenderException("The report could not be sent: ${e.javaClass.logName()}")
             }
         when {
             code in HTTP_OK -> Unit

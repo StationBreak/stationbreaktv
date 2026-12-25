@@ -14,6 +14,7 @@ import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.ServerSettings
 import tv.stationbreak.core.domain.SessionRepository
 import tv.stationbreak.core.domain.SyncFailure
+import tv.stationbreak.core.domain.logName
 import tv.stationbreak.core.domain.selection.HoldExpiry
 import tv.stationbreak.core.domain.selection.SelectionReady
 import tv.stationbreak.core.domain.selection.ServerListings
@@ -529,7 +530,7 @@ private fun SyncOutcome.label() =
     }
 
 // An Error that escaped a pass as a log field: the class name only, never a message.
-private fun Throwable.label() = "outcome=Error error=${this::class.java.simpleName}"
+private fun Throwable.label() = "outcome=Error error=${javaClass.logName()}"
 
 // The reasons a run does nothing; the names are what the log line says.
 private enum class Skip {

@@ -57,7 +57,7 @@ class ViewerPreference<S, T>(
                     data.edit { it[key] = encode(chosen) }
                 } catch (e: IOException) {
                     // The choice stays in force for this run; the next choice tries the file again.
-                    warn("preference write failed key=${key.name}: ${e.javaClass.simpleName}")
+                    warn("preference write failed key=${key.name}: ${e.javaClass.name.substringAfterLast('.')}")
                 }
             }
         }
@@ -72,7 +72,7 @@ class ViewerPreference<S, T>(
         try {
             data.data.first()[key]
         } catch (e: IOException) {
-            warn("preference read failed key=${key.name}: ${e.javaClass.simpleName}")
+            warn("preference read failed key=${key.name}: ${e.javaClass.name.substringAfterLast('.')}")
             null
         }
 }
@@ -94,7 +94,7 @@ fun viewerPreferencesFile(name: String): ReadOnlyProperty<Context, DataStore<Pre
         name = name,
         corruptionHandler =
             ReplaceFileCorruptionHandler { e ->
-                Log.w(TAG, "preference file corrupt, reset name=$name: ${e.javaClass.simpleName}")
+                Log.w(TAG, "preference file corrupt, reset name=$name: ${e.javaClass.name.substringAfterLast('.')}")
                 emptyPreferences()
             },
         produceMigrations = { context -> listOf(SharedPreferencesMigration(context, name)) },

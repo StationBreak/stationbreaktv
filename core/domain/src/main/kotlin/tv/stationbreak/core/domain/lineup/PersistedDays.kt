@@ -4,6 +4,7 @@ package tv.stationbreak.core.domain.lineup
 import kotlinx.coroutines.CancellationException
 import tv.stationbreak.core.domain.DayStore
 import tv.stationbreak.core.domain.LibraryAccount
+import tv.stationbreak.core.domain.logName
 import tv.stationbreak.core.engine.ExtrasFilter
 import tv.stationbreak.core.engine.GrownUpHold
 import tv.stationbreak.core.engine.KidHold
@@ -354,8 +355,8 @@ class PersistedDays internal constructor(
     private class SaveFault {
         var encodeError: String? = null
         var writeError: String? = null
-        val encode: (Throwable) -> Unit = { encodeError = it::class.simpleName ?: UNNAMED }
-        val write: (Throwable) -> Unit = { writeError = it::class.simpleName ?: UNNAMED }
+        val encode: (Throwable) -> Unit = { encodeError = it.javaClass.logName().ifEmpty { UNNAMED } }
+        val write: (Throwable) -> Unit = { writeError = it.javaClass.logName().ifEmpty { UNNAMED } }
 
         fun event(
             refusedEncode: Boolean,
