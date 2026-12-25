@@ -115,7 +115,8 @@ class PlaybackInfoTest {
                 |{"Index":5,"Type":"Subtitle","Codec":"ass","DeliveryMethod":"Drop"},
                 |{"Index":6,"Type":"Subtitle","Codec":"ass"},
                 |{"Type":"Subtitle","Codec":"ass","DeliveryMethod":"Embed"},
-                |{"Index":7,"Type":"EmbeddedImage","Codec":"mjpeg"}]}],"PlaySessionId":"play-1"}
+                |{"Index":7,"Type":"EmbeddedImage","Codec":"mjpeg"},
+                |{"Index":8,"Type":"Subtitle","Codec":"subrip","DeliveryMethod":"Hls"}]}],"PlaySessionId":"play-1"}
                 """.trimMargin().replace("\n", "")
             jellyfin.on("POST", "/PlaybackInfo") { jellyfin.json(body) }
 
@@ -131,7 +132,7 @@ class PlaybackInfoTest {
             assertEquals(1, source.defaultAudioIndex)
             assertEquals(3, source.defaultSubtitleIndex)
             assertEquals(setOf("AudioCodecNotSupported", "ContainerNotSupported"), source.transcodeReasons)
-            assertEquals(listOf(0, 1, 2, 3, 4, 5, 6), source.streams.map { it.index })
+            assertEquals(listOf(0, 1, 2, 3, 4, 5, 6, 8), source.streams.map { it.index })
             val video = source.streams[0]
             assertEquals(StreamKind.VIDEO, video.kind)
             assertEquals(Triple("h264", 1920, 1080), Triple(video.codec, video.width, video.height))
@@ -144,6 +145,8 @@ class PlaybackInfoTest {
                     SubtitleDelivery.IN_STREAM,
                     SubtitleDelivery.BURNED_IN,
                     SubtitleDelivery.NONE,
+                    SubtitleDelivery.NONE,
+                    // Hls: the playlist carries it and the profile never offers it, so it is not fetched separately.
                     SubtitleDelivery.NONE,
                 ),
                 source.streams.drop(2).map { it.delivery },
