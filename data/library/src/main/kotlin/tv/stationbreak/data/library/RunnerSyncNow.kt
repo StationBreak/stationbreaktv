@@ -112,7 +112,7 @@ class RunnerSyncNow(
         withTimeoutOrNull(timeout) { choices.followed() } ?: return beforeSyncing(SyncFailure.Server)
         val outcome =
             runner.runWaiting(
-                SyncPlan.Both,
+                SyncPlan.Both.copy(applyMassRemoval = true),
                 followServer = false,
                 listed = ServerResult.Success(libraries),
                 listedFor = listedFor,

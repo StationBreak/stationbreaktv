@@ -76,6 +76,44 @@ class ReconciliationTest {
         }
 
     @Test
+    fun aListThatWouldRemoveMoreThanHalfIsSuspectAndRemovesNothingButStillAdds() =
+        runBlocking {
+            firstSyncDone()
+            repeat(151) { library.items.removeAt(0) }
+            val added = SyncWorld.source("n", 1).items.single()
+            library.items.add(added)
+
+            val outcome = reconcile()
+
+            assertEquals(SyncOutcome.Failed(SyncFailure.Suspect), outcome)
+            assertTrue(tombstones().isEmpty())
+            assertTrue(added.id.value in stored())
+        }
+
+    @Test
+    fun removingHalfIsApplied() =
+        runBlocking {
+            firstSyncDone()
+            repeat(150) { library.items.removeAt(0) }
+
+            assertEquals(SyncOutcome.Completed, reconcile())
+
+            assertEquals(150, tombstones().size)
+        }
+
+    @Test
+    fun theViewersSyncAppliesAMassRemoval() =
+        runBlocking {
+            firstSyncDone()
+            repeat(200) { library.items.removeAt(0) }
+
+            val engine = StayCurrentEngine(repository, server, clock, holdMassRemoval = false)
+            assertEquals(SyncOutcome.Completed, reconcile(engine))
+
+            assertEquals(200, tombstones().size)
+        }
+
+    @Test
     fun aReturningIdIsRevived() =
         runBlocking {
             firstSyncDone()

@@ -168,6 +168,15 @@ private fun goneSeries(
     return if (emptyList) gone intersect hidden.absent else gone - hidden.kept
 }
 
+// The smallest library the half rule looks at: in a few items, removing most of them is ordinary.
+private const val MASS_REMOVAL_FLOOR = 20
+
+/** Whether [gone] is more than half of the [held] items of a library big enough to judge. */
+private fun massRemoval(
+    gone: Set<ItemId>,
+    held: Set<ItemId>,
+): Boolean = held.size >= MASS_REMOVAL_FLOOR && gone.size * 2 > held.size
+
 /** One page of an ID listing, from a start index and a count: the item listing or the series listing. */
 private typealias IdLister = suspend (start: Int, count: Int) -> ServerResult<ItemIdPage>
 
@@ -181,7 +190,9 @@ private sealed interface Decision {
         val gone: Set<ItemId>,
         val returning: Set<ItemId>,
         val listedNothing: Boolean = false,
-    ) : Decision
+    ) : Decision {
+        fun keepingAll() = Ready(list, emptySet(), returning, listedNothing)
+    }
 
     /** The read failed or was suspect: [outcome] is what the pass ends as, and nothing is to be written for it. */
     class Stop(
@@ -271,6 +282,7 @@ internal class StayCurrentEngine(
     private val report: (String) -> Unit = {},
     private val hiddenMemory: HiddenSeriesMemory = HiddenSeriesMemory(),
     private val maxWalkRequests: Int = WALK_REQUESTS_MAX,
+    private val holdMassRemoval: Boolean = true,
 ) {
     init {
         require(pageSize in 1..MediaServer.MAX_PAGE_SIZE) { "pageSize must be 1 to ${MediaServer.MAX_PAGE_SIZE}" }
@@ -487,6 +499,9 @@ internal class StayCurrentEngine(
 
         private fun counted() = passed.copy(skipped = skipped)
 
+        // Set when a library's removal was held back (see [massRemoval]): the pass then ends as suspect.
+        private var heldBack = false
+
         suspend fun reconcile(everyChosen: Set<ItemId>): StayResult<ReconcileSummary> {
             // A marked library is neither reconciled nor taken for removed: the rewalk reads it from the start. Nor is
             // one still stamped or held: its rows are the add's or the hold's, not this pass's.
@@ -509,6 +524,7 @@ internal class StayCurrentEngine(
                 if (failed != null) return StayResult(failed, reconciled)
             }
             currentCoroutineContext().ensureActive()
+            if (heldBack) return StayResult(suspect(), reconciled)
             repository.clearFailure(account)
             return StayResult(SyncOutcome.Completed, reconciled)
         }
@@ -603,11 +619,16 @@ internal class StayCurrentEngine(
             val known = repository.allItemIds(account).toSet()
             val itemIds: IdLister = { start, count -> server.libraryItemIds(session, library, start, count) }
             val held = live + also
-            val items =
-                when (val decided = decide(held, tombstoned, itemIds, suspectLive = held)) {
-                    is Decision.Stop -> return decided.outcome
-                    is Decision.Ready -> decided
+            val decided =
+                when (val read = decide(held, tombstoned, itemIds, suspectLive = held)) {
+                    is Decision.Stop -> return read.outcome
+                    is Decision.Ready -> read
                 }
+            // A list that would remove most of a library is more likely a server fault: nothing is removed for it,
+            // though what it adds is still saved. Sync now applies it (see [SyncPlan.applyMassRemoval]).
+            val mass = holdMassRemoval && massRemoval(decided.gone, held)
+            if (mass) heldBack = true
+            val items = if (mass) decided.keepingAll() else decided
             // The series are a separate pass with their own sets (Vimes M3), read after the items'. If it stops, the
             // items' decision is still written, and the pass ends with the series' outcome.
             listedItems += items.list.ids
@@ -636,7 +657,7 @@ internal class StayCurrentEngine(
             // An empty list for a library that had series is more likely a server fault than an emptied library: no
             // series is tombstoned for it this pass, except a hidden one the server itself twice said is not there.
             val emptyList = listsNothing(ready, seriesLive)
-            val seriesGone = goneSeries(ready, hidden, emptyList)
+            val seriesGone = if (mass) emptySet() else goneSeries(ready, hidden, emptyList)
             val seriesReturning = ready?.returning.orEmpty()
             // One transaction for both (the item reconcile and the series reconcile).
             val owned = OwnedSets(live, also, known)

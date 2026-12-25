@@ -33,6 +33,8 @@ import kotlin.time.TimeSource
 data class SyncPlan(
     val incremental: Boolean,
     val reconcile: Boolean,
+    /** The viewer asked (Sync now): a reconcile may remove more than half of a library. */
+    val applyMassRemoval: Boolean = false,
 ) {
     /** True when there is nothing to run. */
     val isEmpty: Boolean get() = !incremental && !reconcile
@@ -291,6 +293,7 @@ class StayCurrentRunner(
                 unfindable = unfindable,
                 report = report,
                 hiddenMemory = hiddenSeries,
+                holdMassRemoval = !plan.applyMassRemoval,
             )
         report.say("StayCurrent incremental=${plan.incremental} reconcile=${plan.reconcile}")
         val generationBefore = repository.generationOrNull(account)
