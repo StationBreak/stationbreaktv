@@ -31,9 +31,7 @@ import tv.stationbreak.core.domain.lineup.repair.TodayRepairs
 import tv.stationbreak.core.domain.lineup.repair.programId
 import tv.stationbreak.core.engine.ExtrasFilter
 import tv.stationbreak.core.engine.lineup.ChannelFloors
-import tv.stationbreak.core.engine.lineup.ChannelSource
 import tv.stationbreak.core.engine.lineup.Lineup
-import tv.stationbreak.core.engine.lineup.LineupChannel
 import tv.stationbreak.core.engine.lineup.StarterCatalogView
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ChannelId
@@ -41,7 +39,6 @@ import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.RuleSnapshot
 import tv.stationbreak.core.model.schedule.ScheduleBlock
 import tv.stationbreak.core.model.schedule.ScheduleContent
-import tv.stationbreak.core.rules.FillerMode
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Instant
@@ -1471,16 +1468,8 @@ private fun ChannelDay.airing(
     ceilingRank = ceilingRank,
     recipeKey = channel.source.recipeKey(),
     floor = ChannelFloors.of(channel, catalog),
-    fillerOn = channel.asksForFiller(),
+    fillerOn = fillerOn,
 )
-
-// Whether the channel's stored rules ask for filler (a mode other than none); a leftovers channel never does.
-private fun LineupChannel.asksForFiller(): Boolean =
-    when (val s = source) {
-        is ChannelSource.Starter -> s.rules.fillerMode != FillerMode.None
-        is ChannelSource.Custom -> s.rules.fillerMode != FillerMode.None
-        is ChannelSource.Leftovers, is ChannelSource.Unusable -> false
-    }
 
 private fun ScheduleBlock.toAiring(info: Map<CanonicalId, ProgramInfo>): AiringBlock =
     when (val c = content) {
