@@ -816,14 +816,16 @@ internal class BehindPlay(
         paused = false
         untended = false
         lines.resumed()
+        val retry = at < cutMs && retries.take()
+        if (!retry) {
+            // No retry to wait for: the unpause is heard now, as for any play.
+            visiting?.unpaused()
+            return if (at >= cutMs) playEnd() else deadOrOver()
+        }
         // Its watched time runs again once the retry plays (the visit's stall ends there), and so does the unpause
         // the server hears of: not before, so no Playing goes out on the failed play's session (#519).
         unpauseOnRetry = true
-        return when {
-            at >= cutMs -> playEnd()
-            !retries.take() -> deadOrOver()
-            else -> tuneAgain(at, goingLive)
-        }
+        return tuneAgain(at, goingLive)
     }
 
     /** The block's retry: the item tuned again at [place], under the snow. Non-null as for [retry]. */
