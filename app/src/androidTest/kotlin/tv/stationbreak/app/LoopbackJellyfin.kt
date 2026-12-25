@@ -83,7 +83,8 @@ internal class LoopbackJellyfin : AutoCloseable {
         /** The shape of the real server's `GET /Items/{id}` answer for a series, with the fields the adapter reads. */
         const val SERIES =
             "{\"Id\":\"$SERIES_ID\",\"Name\":\"Smoke Show\",\"Type\":\"Series\",\"OfficialRating\":\"TV-G\"," +
-                "\"Genres\":[\"Comedy\"],\"Tags\":[\"smoke\"],\"Studios\":[{\"Name\":\"Smoke Studio\",\"Id\":\"s1\"}]," +
+                "\"Genres\":[\"Comedy\"],\"Tags\":[\"smoke\"]," +
+                "\"Studios\":[{\"Name\":\"Smoke Studio\",\"Id\":\"s1\"}]," +
                 "\"ProviderIds\":{\"Imdb\":\"tt0000001\"}}"
 
         /**
