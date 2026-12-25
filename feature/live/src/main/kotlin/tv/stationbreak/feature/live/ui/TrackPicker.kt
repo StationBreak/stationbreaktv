@@ -43,11 +43,11 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Border
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Text
 import tv.stationbreak.core.playback.StreamFacts
+import tv.stationbreak.core.ui.FocusStyle
 import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.guideProse
 import tv.stationbreak.core.ui.guideText
@@ -172,17 +172,9 @@ private fun PickerRowButton(
                 },
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
         shape = ButtonDefaults.shape(ChromeShape),
-        colors =
-            ButtonDefaults.colors(
-                containerColor = if (row.playing) colors.card else colors.card.copy(alpha = 0f),
-                contentColor = colors.textPrimary,
-                focusedContainerColor = colors.focusFill,
-                focusedContentColor = colors.focusText,
-                pressedContainerColor = colors.focusFill,
-                pressedContentColor = colors.focusText,
-            ),
-        border = ButtonDefaults.border(focusedBorder = Border.None, pressedBorder = Border.None),
-        scale = ButtonDefaults.scale(focusedScale = 1f),
+        colors = FocusStyle.chromeButtonColors(if (row.playing) colors.card else colors.card.copy(alpha = 0f)),
+        border = FocusStyle.chromeButtonBorder(),
+        scale = FocusStyle.buttonScale(),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // The playing row's dot (the mock's), with its room on every row so the texts line up. On the focused

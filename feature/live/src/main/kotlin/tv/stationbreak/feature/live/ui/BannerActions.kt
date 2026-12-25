@@ -44,13 +44,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Border
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
 import tv.stationbreak.core.playback.Route
 import tv.stationbreak.core.playback.StreamFacts
+import tv.stationbreak.core.ui.FocusStyle
 import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.ProgramCopy
 import tv.stationbreak.core.ui.ProgramText
@@ -360,17 +360,9 @@ private fun ActionButton(
         modifier = modifier.heightIn(min = 28.dp).widthIn(min = 44.dp),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
         shape = ButtonDefaults.shape(ChromeShape),
-        colors =
-            ButtonDefaults.colors(
-                containerColor = colors.card,
-                contentColor = colors.textPrimary,
-                focusedContainerColor = colors.focusFill,
-                focusedContentColor = colors.focusText,
-                pressedContainerColor = colors.focusFill,
-                pressedContentColor = colors.focusText,
-            ),
-        border = ButtonDefaults.border(focusedBorder = Border.None, pressedBorder = Border.None),
-        scale = ButtonDefaults.scale(focusedScale = 1f),
+        colors = FocusStyle.chromeButtonColors(colors.card),
+        border = FocusStyle.chromeButtonBorder(),
+        scale = FocusStyle.buttonScale(),
     ) {
         Text(text = stringResource(label), style = guideText(ActionTextSize, FontWeight.Medium), maxLines = 1)
         if (value != null) {
