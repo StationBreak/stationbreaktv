@@ -37,11 +37,11 @@ import tv.stationbreak.core.domain.lineup.FirstLineup
 import tv.stationbreak.core.domain.lineup.GuideOpening
 import tv.stationbreak.core.domain.lineup.PlayingAiring
 import tv.stationbreak.core.domain.lineup.ScheduleSource
-import tv.stationbreak.core.domain.logName
 import tv.stationbreak.core.domain.selection.LibrarySelectionView
 import tv.stationbreak.core.domain.tracks.TrackChoiceStore
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.Session
+import tv.stationbreak.core.model.logName
 import tv.stationbreak.core.playback.PlaybackResolver
 import tv.stationbreak.core.playback.TuneController
 import tv.stationbreak.core.playback.VideoPlayer

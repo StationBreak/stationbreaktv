@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.data.net
 
-import tv.stationbreak.core.domain.logName
 import tv.stationbreak.core.model.Redactor
+import tv.stationbreak.core.model.logName
 
 /**
  * Where the adapter's own log statements go. A seam, no-op by default. Every statement is meant to be a fixed phrase

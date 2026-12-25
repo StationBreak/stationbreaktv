@@ -6,13 +6,13 @@ import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ResolvedServer
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.flatMap
-import tv.stationbreak.core.domain.logName
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.CleartextAcknowledgement
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.SignInRequest
 import tv.stationbreak.core.model.StoredSession
+import tv.stationbreak.core.model.logName
 
 /** What differs per adapter in a sign-in: the password body, credential post, answer reader and profile call. */
 interface SignInSteps {

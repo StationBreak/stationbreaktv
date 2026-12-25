@@ -25,7 +25,7 @@ import tv.stationbreak.core.domain.kids.KidsCap
 import tv.stationbreak.core.domain.kids.KidsLockRecord
 import tv.stationbreak.core.domain.kids.KidsLockStore
 import tv.stationbreak.core.domain.kids.PinHash
-import tv.stationbreak.core.domain.logName
+import tv.stationbreak.core.model.logName
 import tv.stationbreak.data.settings.syncDirectoryWithOs
 import tv.stationbreak.data.settings.writeStaged
 import java.io.File

@@ -3,7 +3,7 @@ package tv.stationbreak.app.debugcmd
 
 import kotlinx.coroutines.CancellationException
 import tv.stationbreak.core.domain.lineup.RebuildTodayResult
-import tv.stationbreak.core.domain.logName
+import tv.stationbreak.core.model.logName
 import kotlin.time.TimeSource
 
 /** The one logcat tag the command reports under, so a test session can wait for its `done` line. */

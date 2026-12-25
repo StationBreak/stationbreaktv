@@ -14,7 +14,6 @@ class CoreDomainUseTest {
             "tv.stationbreak.core.domain.ResolvedServer",
             "tv.stationbreak.core.domain.ServerResult",
             "tv.stationbreak.core.domain.flatMap",
-            "tv.stationbreak.core.domain.logName",
         )
 
     @Test

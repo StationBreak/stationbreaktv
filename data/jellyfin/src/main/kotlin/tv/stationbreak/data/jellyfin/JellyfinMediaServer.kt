@@ -15,7 +15,6 @@ import tv.stationbreak.core.domain.ResolvedServer
 import tv.stationbreak.core.domain.ServerCapabilities
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.flatMap
-import tv.stationbreak.core.domain.logName
 import tv.stationbreak.core.model.CleartextAcknowledgement
 import tv.stationbreak.core.model.ClientIdentity
 import tv.stationbreak.core.model.CollectionMemberPage
@@ -41,6 +40,7 @@ import tv.stationbreak.core.model.SignInRequest
 import tv.stationbreak.core.model.SpkiPin
 import tv.stationbreak.core.model.StoredSession
 import tv.stationbreak.core.model.UserItemState
+import tv.stationbreak.core.model.logName
 import tv.stationbreak.data.net.AdapterLog
 import tv.stationbreak.data.net.AddressParser
 import tv.stationbreak.data.net.BaseHttpClient

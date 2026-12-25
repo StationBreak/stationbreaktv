@@ -56,11 +56,11 @@ import tv.stationbreak.core.domain.lineup.ScheduleSource
 import tv.stationbreak.core.domain.lineup.firstOnAir
 import tv.stationbreak.core.domain.lineup.neighbourOf
 import tv.stationbreak.core.domain.lineup.onLineup
-import tv.stationbreak.core.domain.logName
 import tv.stationbreak.core.domain.selection.ChoiceView
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.Session
+import tv.stationbreak.core.model.logName
 import tv.stationbreak.feature.live.report.AiringKey
 import tv.stationbreak.feature.live.report.PlaybackReporter
 import tv.stationbreak.feature.live.report.ReportingConfig

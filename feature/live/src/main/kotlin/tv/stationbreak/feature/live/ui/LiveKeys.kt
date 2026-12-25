@@ -6,7 +6,7 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
-import tv.stationbreak.core.domain.logName
+import tv.stationbreak.core.model.logName
 import tv.stationbreak.core.ui.RemoteKey
 import tv.stationbreak.core.ui.remoteKeyOf
 import tv.stationbreak.feature.live.LiveCommand

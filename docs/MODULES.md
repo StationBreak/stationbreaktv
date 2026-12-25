@@ -249,7 +249,7 @@ sheets), `feature:channels` (the properties sheet) and `feature:settings` (the s
 caption sizes, row padding, gap and the 36 dp row), `KeyCap`, `KeyHint` and `KeyHintRow` (key-cap hint rows, read out as
 one line, with the shared key words), and `scrollEdgeFade`. They read their colours from `LocalPanelColors` only.
 
-`core:domain` also holds `logName()`, the name a log line prints for a class (`state.javaClass.logName()`): taken from
+`core:model` (its JVM source set) holds `logName()`, the name a log line prints for a class (`state.javaClass.logName()`): taken from
 the binary name, because R8 drops the attribute `simpleName` needs from nested classes. It relies on the release build's
 `-dontobfuscate` (`app/proguard-rules.pro`); with obfuscation it would print invented names.
 
@@ -661,13 +661,14 @@ Also allowed (not drawn above):
   with `@Provides` (they hold no `javax.inject`; see "Hilt in pure modules"), and binds the flavor-specific
   `StoreEntitlement` from `core:domain` (ADR-0032).
 - `feature:*` → `core:model`, because screens show domain entities.
+- `core:ui` → `core:model`, for `logName()` in its preference log lines (#1815).
 - `core:playback` → `core:model` and `core:domain`: it speaks the playback vocabulary (`PlaybackInfo`, `DeviceCapabilities`)
   and the `MediaServer` port. It never reaches `data:jellyfin`; the app gives it the media client routed by server kind, wrapped as
   a Media3 `DataSource.Factory`, inside the `VideoPlayerFactory` it binds; a host gets the player from that factory and
   needs no Media3 dependency (ADR-0016). `checkArchitecture` fails a `feature:*` module that declares the player engine
   (`media3-exoplayer*`, `media3-datasource*`); `media3-common` and `media3-ui`, for what a screen draws, are allowed (#352).
 - `data:*` → `core:model`. `data:settings` → `core:rules` too, because it stores channels as rules JSON.
-- `data:jellyfin` → `data:net`, the shared client plumbing (TLS pinning, address and redirect rules, error wording, logging) (`data:net` → `core:model` and `core:domain` only, and OkHttp; from `core:domain` it may use only `MediaServerError`, `ResolvedServer`, `ServerResult` and `logName`, checked by `CoreDomainUseTest`; `ResolvedServer` is the shared server probe's answer). No `core:*` or `feature:*` module
+- `data:jellyfin` → `data:net`, the shared client plumbing (TLS pinning, address and redirect rules, error wording, logging) (`data:net` → `core:model` and `core:domain` only, and OkHttp; from `core:domain` it may use only `MediaServerError`, `ResolvedServer`, `ServerResult`, checked by `CoreDomainUseTest`; `ResolvedServer` is the shared server probe's answer). No `core:*` or `feature:*` module
   depends on `data:net`; `app` binds it. The Jellyfin SDK stays in `data:jellyfin`, and `data:net` never names it.
 - `data:emby` → `core:domain`, `core:model` and `data:net`, and nothing else: not the Jellyfin SDK, not `data:jellyfin`. Only `app`
   depends on it, and wires it unless the `stationbreak.emby` flag is off (`BuildConfig.EMBY_ENABLED`, on by default in debug, benchmark and release builds).

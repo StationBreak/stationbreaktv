@@ -4,9 +4,9 @@ package tv.stationbreak.feature.live
 import kotlinx.coroutines.flow.Flow
 import tv.stationbreak.core.domain.lineup.AiringBlock
 import tv.stationbreak.core.domain.lineup.ChannelOnAir
-import tv.stationbreak.core.domain.logName
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.ItemId
+import tv.stationbreak.core.model.logName
 import tv.stationbreak.core.playback.PlayNote
 import kotlin.time.Instant
 
