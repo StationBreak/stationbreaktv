@@ -52,7 +52,11 @@
     <string name="live_label_up_next">Up next</string>
     <string name="live_id_eyebrow">YOU\'RE WATCHING</string>
     <string name="live_id_channel">CHANNEL %1$s</string>
-    <string name="live_id_later">JOIN US LATER FOR %1$s at %2$s</string>
+    <string name="live_id_join_us">JOIN US LATER FOR</string>
+    <string name="live_id_at">at %1$s</string>
+    <string name="live_id_up_next_at">UP NEXT AT %1$s</string>
+    <string name="live_id_stay_tuned">STAY TUNED</string>
+    <string name="live_id_returns_at">RETURNS AT %1$s</string>
     <string name="live_id_up_next">UP NEXT</string>
     <string name="live_id_coming_up">COMING UP</string>
     <string name="live_id_countdown">UP NEXT IN %1$s</string>
