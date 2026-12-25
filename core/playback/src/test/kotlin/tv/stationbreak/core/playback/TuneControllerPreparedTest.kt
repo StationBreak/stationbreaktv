@@ -552,6 +552,21 @@ class TuneControllerPreparedTest {
             assertEquals(chosen, played.resolved.media.id)
             assertEquals("the handle played: no second resolve", 1, server.playbackInfoCalls.size)
         }
+
+    @Test
+    fun aFallbackAfterAPreparedPlayOfAChosenVersionTranscodesThatVersion() =
+        runTest {
+            answerBoth()
+            player.script = listOf(failed("ERROR_CODE_DECODING_FAILED"), playing(2_000, Duration.ZERO))
+            val chosen = MediaSourceId("src2")
+            val prepared = checkNotNull(controller.preResolve(session, item, Duration.ZERO, null, TrackChoice(chosen)))
+            assertEquals(chosen, prepared.resolved.media.id)
+            val played = controller.tune(session, prepared, TrackChoice(chosen)) as TuneResult.Played
+            assertEquals("the fallback is a fresh resolve", 2, server.playbackInfoCalls.size)
+            assertEquals(Route.TRANSCODE, played.resolved.route)
+            assertEquals("the version that failed, not the first one", chosen, played.resolved.media.id)
+        }
+
     // ---- the carried preferences and a prepared handle (review of #691) ----
 
     private val spanishPrefs = TrackPreferences(audioLanguage = "es")
