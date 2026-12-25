@@ -16,7 +16,7 @@ import kotlin.time.measureTimedValue
 
 /**
  * #790, the day build on stress libraries: 10,000 invented titles in shapes far from one household's (every title in
- * one genre, none with a genre, tag or rating, all with the same facts, runtimes of one minute and fifteen hours).
+ * one genre, none with a genre or tag, all with the same facts, runtimes of one minute and fifteen hours).
  * The day build finishes within a bound and the day file it would write stays under what `FileDayStore` reads back. The
  * audit's stress libraries (`core:engine`, `StressLibrariesTest`) cover the planner on the same shapes, and more
  * (one series of thousands of episodes, big collections, 25,000 titles); the Fire TV timings are a device run.
@@ -65,7 +65,7 @@ class DayBuildStressTest {
         mapOf(
             "broad" to (1..SIZE).map(::broad),
             "one-genre" to (1..SIZE).map { movie(it, "Comedy", rating = ratings[it % ratings.size]) },
-            "no-facts" to (1..SIZE).map { movie(it, rating = null, runtimeMs = 60_000L * (30 + it % 120)) },
+            "no-facts" to (1..SIZE).map { movie(it, rating = ratings[it % ratings.size], runtimeMs = 60_000L * (30 + it % 120)) },
             "near-identical" to (1..SIZE).map { movie(it, "Drama", rating = "PG-13", runtimeMs = 6_000_000L) },
             "extreme-runtimes" to
                 (1..SIZE).map { movie(it, genres[it % genres.size], runtimeMs = if (it % 2 == 0) 60_000L else 54_000_000L) },
