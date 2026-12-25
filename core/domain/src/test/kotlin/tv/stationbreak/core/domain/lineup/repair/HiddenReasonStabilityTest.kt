@@ -2,6 +2,7 @@
 package tv.stationbreak.core.domain.lineup.repair
 
 import tv.stationbreak.core.domain.lineup.HiddenReason
+import tv.stationbreak.core.domain.lineup.leftovers
 import tv.stationbreak.core.domain.lineup.lineupOf
 import tv.stationbreak.core.domain.lineup.rules
 import tv.stationbreak.core.model.ItemId
@@ -63,5 +64,23 @@ internal class HiddenReasonStabilityTest : RepairTestBase() {
 
         assertEquals(HiddenReason.AllBlockedByCeiling, first)
         assertEquals(null, second, "the G thrillers of B are back")
+    }
+
+    // #1444: the new `NoTitleSaysWhoItIsFor` is recorded under the label a strict catch-all's emptied tail had
+    // before, so the lineup file keeps its format; a day built whole says the new reason.
+    @Test
+    fun anEmptiedStrictCatchAllIsRecordedUnderTheOldLabel() {
+        val odds = leftovers("odds-and-ends", 199, null).copy(numberOverride = 60)
+        val unsaidA = (0 until 3).map { film(730 + it, "Documentary", library = libA, rating = "PG") }
+        val kidsB = (0 until 3).map { film(740 + it, "Animation", library = libB, rating = "TV-Y") }
+        val rig = Rig(lineupOf(laughs, odds), comedies + unsaidA + kidsB, setOf(libA, libB))
+        assertEquals(null, rig.day(odds.id).hiddenAt(atMs), "airs the TV-Y films of B")
+
+        rig.change(before = setOf(libA, libB), after = setOf(libA))
+
+        val repair = rig.repairOf(odds.id)
+        assertEquals(HiddenReason.NothingMadeForKids, repair.tailHidden, "recorded under the label of the file")
+        val whole = Rig(lineupOf(laughs, odds), comedies + unsaidA + kidsB, setOf(libA)).day(odds.id).hiddenAt(atMs)
+        assertEquals(HiddenReason.NoTitleSaysWhoItIsFor, whole, "the day built whole says the new reason")
     }
 }
