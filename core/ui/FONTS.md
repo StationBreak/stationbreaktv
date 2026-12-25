@@ -31,7 +31,8 @@ unmodified, fetched from `raw.githubusercontent.com` at that tag only. Apache Li
 
 ## Archivo Black
 
-Archivo Black is the headline face, from google/fonts at the Space Mono commit above, unmodified. SIL OFL 1.1.
+Archivo Black is the headline face, from google/fonts at commit
+`e7db6ca603fd4862010383ff17ffd6cc4ffac1c0`, unmodified. SIL OFL 1.1.
 
 | Bundled file | Upstream path |
 |---|---|
@@ -63,7 +64,7 @@ Fonts load only from the APK. Never from the server, the network or user content
 
 1. Pick a new `google/fonts` commit and fetch the Space Mono files above from
    `raw.githubusercontent.com` at that commit only.
-2. Fetch the Archivo Black files from the same commit. Roboto is pinned by its own tag (see its section).
+2. Fetch the Archivo Black files from the same commit and check the licence text there. Roboto is pinned by its own tag (see its section).
 3. Compare the hashes with the old ones and review what changed; replace the OFL texts too.
 4. Update `fonts.sha256` and the commits above in this file, and record the commits and hashes in the commit message.
 5. Ranchers is pinned to its own `google/fonts` commit (see its section above) and does not move with the pin used

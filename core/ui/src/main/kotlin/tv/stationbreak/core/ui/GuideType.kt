@@ -48,7 +48,10 @@ fun guideProse(
     weight: FontWeight,
 ) = guideText(size, weight).copy(lineHeight = size * PROSE_LINE_HEIGHT)
 
-/** Times, ranges, the clock and channel numbers, in Space Mono, whose figures are all one width. */
+/**
+ * Times, ranges, the clock and channel numbers, in Space Mono, whose figures are all one width. It ships Regular and
+ * Bold: a weight up to Medium draws Regular, SemiBold and up draw Bold.
+ */
 fun guideFigures(
     size: TextUnit,
     weight: FontWeight,

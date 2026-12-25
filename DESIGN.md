@@ -208,7 +208,7 @@ Cream on orange and orange on cream (2.9:1) are for shapes only, never text; on 
 - **Flag** (Space Mono Bold, 10sp, capitals, +13%): NOW, UP NEXT, section headers ("ON THE AIR · 48"), tags.
 
 ### Named Rules
-**The Ten-Foot Floor Rule.** The type scale's floor is 16sp (`TypeScale.Min`, #567). The guide, Channels and Settings still hold smaller sizes, never under 10sp. (The brand sheet's smallest station-screen text, 28px at 1080p, still needs checking from the couch: PROVISIONAL.)
+**The Ten-Foot Floor Rule.** Nothing renders under 10sp, at any font scale. New text takes the type scale, whose smallest size is 16sp (`TypeScale.Min`, #567); the guide, the banner's chips, Channels and Settings have not moved to it yet. (The brand sheet's smallest station-screen text, 28px at 1080p, still needs checking from the couch: PROVISIONAL.)
 
 **The Few Words Rule.** Ranchers is for the name and Stan's lines only, never more than a few words, and never for information the viewer needs to act on.
 
