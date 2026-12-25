@@ -140,7 +140,7 @@ class FirstSyncNavigationTest {
             library: AccountCache,
         ): SessionRepository = SessionRepository(store, server, library)
 
-        // The live screen is in the graph: its clock, and a player that is never made (no real HTTP client here).
+        // The live screen is in the graph: its clock, and a player that does nothing (no real HTTP client here).
         @Provides
         fun clock(): Clock = Clock.System
 
