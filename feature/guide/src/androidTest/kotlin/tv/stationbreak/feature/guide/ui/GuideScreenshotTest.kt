@@ -230,7 +230,7 @@ class GuideScreenshotTest {
 
     @After
     fun tearDown() {
-        if (::vm.isInitialized) vm.close()
+        if (::vm.isInitialized) compose.runOnUiThread { vm.close() }
         pool.shutdownNow()
     }
 

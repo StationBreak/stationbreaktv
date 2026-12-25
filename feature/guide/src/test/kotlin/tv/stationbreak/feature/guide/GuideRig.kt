@@ -2,6 +2,7 @@
 package tv.stationbreak.feature.guide
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
@@ -181,6 +182,9 @@ open class GuideRig {
     /** How many reads [lagNextReadMs] holds for. */
     internal var lagReads = 1
 
+    /** Where the guide reads and builds, when a test keeps it apart from the main thread's dispatcher. */
+    internal var work: CoroutineDispatcher? = null
+
     /** The logos the guide's panel is offered; none unless a test brings some. */
     internal var logos: GuideLogos = GuideLogos.None
 
@@ -210,7 +214,7 @@ open class GuideRig {
             schedule,
             cache,
             clock(startMin),
-            dispatcher,
+            work ?: dispatcher,
             lineupList,
             selection = choices.selection,
             sync = syncNow,
@@ -222,6 +226,7 @@ open class GuideRig {
             acknowledgeMoved = { movedEditor.acknowledgeMoved(movedAccount) },
             clearHours = { !hoursClearFails.also { hoursCleared++ } },
             libraryStatus = libraryStatus,
+            main = dispatcher,
         )
     }
 

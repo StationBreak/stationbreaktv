@@ -24,9 +24,11 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import tv.stationbreak.core.domain.LibraryRepository
 import tv.stationbreak.core.domain.LibraryStatus
 import tv.stationbreak.core.domain.ProEntitlement
@@ -86,9 +88,10 @@ import kotlin.time.Instant
  * key press does not recompose the grid.
  *
  * Each [open] starts a session that [close] (or the next [open]) ends; the session owns the clock tick, the fill-in,
- * the extensions and every details request, so nothing runs while the guide is closed. State is changed under [lock],
- * which is held only to look and to publish: the model is built outside it, so a key press never waits on a rebuild.
- * The keys arrive on the main thread and the session works on [dispatcher].
+ * the extensions and every details request, so nothing runs while the guide is closed. State is read and written on
+ * [main] only, the thread the keys arrive on, so it needs no lock. The schedule is read and the model built on
+ * [dispatcher], so a key press never waits on a rebuild; what comes back is checked against the session and the grid
+ * as they are by then.
  */
 @Suppress("TooManyFunctions", "LongParameterList", "LargeClass") // One session's steps, each small; its ports.
 @HiltViewModel
@@ -143,6 +146,8 @@ internal class GuideViewModel
         val tuneTimings: TuneTimingsPort = TuneTimingsPort.None,
         /** The saved library's state: while its first sync runs, an empty guide says it is loading. */
         private val libraryStatus: Flow<LibraryStatus?> = emptyFlow(),
+        /** Where all of the guide's state is read and written: the thread the keys arrive on. */
+        private val main: CoroutineDispatcher = Dispatchers.Main.immediate,
     ) : ViewModel() {
         @Inject
         constructor(
@@ -328,27 +333,27 @@ internal class GuideViewModel
          * label and Left, Right, Up and Down pass it by ([isNarrowBreak]). The screen sets it from its geometry; 0
          * until then, when every break is a stop.
          */
-        @Volatile var narrowBreakBelowMs: Long = 0L
+        var narrowBreakBelowMs: Long = 0L
 
         /** Things for the screen to do once, in order. Events from an ended session are dropped. */
         val events: Flow<GuideEvent> = eventChannel.receiveAsFlow()
 
-        private val lock = Any()
         private val root = SupervisorJob()
 
         init {
-            CoroutineScope(dispatcher + SupervisorJob(root)).launch { kids.state.collect { shownKids.value = it } }
-            CoroutineScope(dispatcher + SupervisorJob(root)).launch { storedHours.collect { shownHours.value = it } }
+            CoroutineScope(main + SupervisorJob(root)).launch { kids.state.collect { shownKids.value = it } }
+            CoroutineScope(main + SupervisorJob(root)).launch {
+                storedHours.flowOn(dispatcher).collect { shownHours.value = it }
+            }
         }
 
-        // Everything below is read and written under [lock].
+        // Everything below is read and written on [main] only.
         private var session: CoroutineScope? = null
         private var window: ScheduleWindow? = null
         private var currentChannel: ChannelId? = null
 
         // What live is playing on [currentChannel], which the schedule's now cell gives way to until it ends (#556).
-        // Written under [lock] at the open, read by the builds outside it.
-        @Volatile private var playing: PlayingAiring? = null
+        private var playing: PlayingAiring? = null
         private var loaded = false
         private var tickJob: Job? = null
         private var dwellJob: Job? = null
@@ -386,31 +391,29 @@ internal class GuideViewModel
             current: ChannelId?,
             playing: PlayingAiring? = null,
         ) {
-            synchronized(lock) {
-                endSession()
-                openerBeforeExit = null
-                currentChannel = current
-                this.playing = playing?.takeIf { it.channel == current }
-                startWork(newSession())
-                startMovedNote()
-            }
+            endSession()
+            openerBeforeExit = null
+            currentChannel = current
+            this.playing = playing?.takeIf { it.channel == current }
+            startWork(newSession())
+            startMovedNote()
         }
 
         // The note of channels moved to their band's floor (#1107): decided once per opening, when the lock has been
         // read. With Family Mode on it waits for a later opening; with it off the notices are read, not cleared.
-        // Under [lock]. A reload of the grid does not start it again, nor end it.
+        // A reload of the grid does not start it again, nor end it.
         private fun startMovedNote() {
             movedJob?.cancel()
             shownMoved.value = emptyList()
             movedJob =
-                CoroutineScope(dispatcher + SupervisorJob(root)).launch {
+                CoroutineScope(main + SupervisorJob(root)).launch {
                     val lock = shownKids.first { it != null }
-                    if (lock?.enabled == false) shownMoved.value = peekMoved()
+                    if (lock?.enabled == false) shownMoved.value = withContext(dispatcher) { peekMoved() }
                 }
         }
 
         // What a session runs, at an open and again at each reload (which starts a fresh session): the first read,
-        // build and fill-in, the lineup watch, and the library selection. Under [lock].
+        // build and fill-in, the lineup watch, and the library selection.
         private fun startWork(s: CoroutineScope) {
             // The flag is right from the first snapshot, not only once the collector below has run.
             shownSnapshot.value = shownSnapshot.value.copy(noLibraries = selection.value?.gone == true)
@@ -428,7 +431,7 @@ internal class GuideViewModel
         // box had.
         private suspend fun followIdentities() {
             try {
-                identities.identities().collect { shownIdentities.value = it }
+                identities.identities().flowOn(dispatcher).collect { shownIdentities.value = it }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -468,7 +471,7 @@ internal class GuideViewModel
 
         private suspend fun readHoldings(channel: ChannelId): ChannelHoldings? =
             try {
-                holdings.read(channel, clock.now())
+                withContext(dispatcher) { holdings.read(channel, clock.now()) }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -481,15 +484,13 @@ internal class GuideViewModel
         private suspend fun followSelection(s: CoroutineScope) {
             selection.collect { view ->
                 val gone = view?.gone == true
-                synchronized(lock) {
-                    val current = shownSnapshot.value
-                    if (session === s) {
-                        shownSnapshot.value =
-                            when {
-                                gone && current.menu == null -> current.toSettings().copy(noLibraries = true)
-                                else -> current.copy(noLibraries = gone)
-                            }
-                    }
+                val current = shownSnapshot.value
+                if (session === s) {
+                    shownSnapshot.value =
+                        when {
+                            gone && current.menu == null -> current.toSettings().copy(noLibraries = true)
+                            else -> current.copy(noLibraries = gone)
+                        }
                 }
             }
         }
@@ -500,24 +501,20 @@ internal class GuideViewModel
         // While channel management shows, the grid loads when it closes ([daysLanded]).
         private suspend fun followDays(s: CoroutineScope) {
             schedule.daysKept.collect {
-                synchronized(lock) {
-                    when {
-                        session !== s || !hasNoGrid() -> Unit
-                        managing -> daysLanded = true
-                        else -> reload(menu = shownSnapshot.value.menu)
-                    }
+                when {
+                    session !== s || !hasNoGrid() -> Unit
+                    managing -> daysLanded = true
+                    else -> reload(menu = shownSnapshot.value.menu)
                 }
             }
         }
 
         // Whether the first library sync is running: an empty guide says it is loading then.
         private suspend fun followLibrary(s: CoroutineScope) {
-            libraryStatus.collect { status ->
+            libraryStatus.flowOn(dispatcher).collect { status ->
                 val filling = status?.state is SyncState.FirstSyncRunning
-                synchronized(lock) {
-                    val shown = shownSnapshot.value
-                    if (session === s && shown.filling != filling) shownSnapshot.value = shown.copy(filling = filling)
-                }
+                val shown = shownSnapshot.value
+                if (session === s && shown.filling != filling) shownSnapshot.value = shown.copy(filling = filling)
             }
         }
 
@@ -530,12 +527,12 @@ internal class GuideViewModel
         private fun GuideSnapshot.toSettings(): GuideSnapshot = copy(menu = GuideMenuEntry.Settings, onChannel = false)
 
         private fun newSession(): CoroutineScope {
-            val fresh = CoroutineScope(dispatcher + SupervisorJob(root))
+            val fresh = CoroutineScope(main + SupervisorJob(root))
             session = fresh
             return fresh
         }
 
-        // Runs the first read, build and fill-in of a session or of its reload; under [lock].
+        // Runs the first read, build and fill-in of a session or of its reload.
         private fun startLoad(s: CoroutineScope) {
             val id = ++loadId
             // A reload has a grid on screen: it stays, with its focus, until a window with rows arrives.
@@ -544,34 +541,32 @@ internal class GuideViewModel
         }
 
         /** How long the session's first schedule call took, in milliseconds, or -1 before it has returned (Task 9). */
-        val windowMs: Long get() = synchronized(lock) { firstWindowMs }
+        val windowMs: Long get() = firstWindowMs
 
         /** How often this session asked for more of the built schedule, for the measurement line (numbers only). */
-        val extensionsAsked: Int get() = synchronized(lock) { asked }
+        val extensionsAsked: Int get() = asked
 
         /** How many of this session's extensions reached the grid (one that lost a race is dropped). */
-        val extensionsApplied: Int get() = synchronized(lock) { applied }
+        val extensionsApplied: Int get() = applied
 
         /**
          * The most this session's ticks fell behind, in milliseconds: how many minutes earlier than the minute a tick
          * was due at the moment it showed was (0 normally; 60000 for a tick that read the clock a minute short). For
          * the measurement line, to settle on a device whether the panel's clock can lag (#440).
          */
-        val tickLagMaxMs: Long get() = synchronized(lock) { tickLag }
+        val tickLagMaxMs: Long get() = tickLag
 
         /**
          * The latest this session's ticks read the clock after the moment they were due, in milliseconds (a late
          * wake-up, or a wall clock ahead of the timer); 0 when none was late. Early reads are [tickLagMaxMs]'s.
          */
-        val tickLateMaxMs: Long get() = synchronized(lock) { tickLate }
+        val tickLateMaxMs: Long get() = tickLate
 
         /** Closes the guide and stops everything its session was doing. */
         fun close() {
-            synchronized(lock) {
-                movedJob?.cancel()
-                shownMoved.value = emptyList()
-                endSession()
-            }
+            movedJob?.cancel()
+            shownMoved.value = emptyList()
+            endSession()
         }
 
         /**
@@ -583,18 +578,16 @@ internal class GuideViewModel
             repeat: Boolean = false,
             atMs: Long,
         ) {
-            synchronized(lock) {
-                val current = shownSnapshot.value
-                when {
-                    // A cell of a grid that is not shown is never moved to: the menu row takes the focus.
-                    current.menu == null && noLibraries() -> shownSnapshot.value = current.toSettings()
+            val current = shownSnapshot.value
+            when {
+                // A cell of a grid that is not shown is never moved to: the menu row takes the focus.
+                current.menu == null && noLibraries() -> shownSnapshot.value = current.toSettings()
 
-                    current.menu != null -> moveOnMenu(current, current.menu, direction)
+                current.menu != null -> moveOnMenu(current, current.menu, direction)
 
-                    current.onChannel -> moveOnChannel(current, direction, repeat, atMs)
+                current.onChannel -> moveOnChannel(current, direction, repeat, atMs)
 
-                    else -> moveOnGrid(current, direction, repeat, atMs)
-                }
+                else -> moveOnGrid(current, direction, repeat, atMs)
             }
         }
 
@@ -642,7 +635,7 @@ internal class GuideViewModel
                 else -> true
             }
 
-        // The opener the sheet had before Select on Exit changed it, if it did; under [lock].
+        // The opener the sheet had before Select on Exit changed it, if it did.
         private fun GuideSnapshot.withOpenerRestored(): GuideSnapshot =
             openerBeforeExit?.let { opener ->
                 openerBeforeExit = null
@@ -694,22 +687,20 @@ internal class GuideViewModel
          * opened. A later slate or unavailable cell has nothing to watch, so Select does nothing there.
          */
         fun select() {
-            synchronized(lock) {
-                val current = shownSnapshot.value
-                when {
-                    // About (the channel's properties) and Channels (channel management) edit the lineup: shut while
-                    // Kids Mode is on. The rows are still there, drawn inert, so the sheet's keys are as they were.
-                    current.menu != null && kidsOn && current.menu.editsLineup -> Unit
+            val current = shownSnapshot.value
+            when {
+                // About (the channel's properties) and Channels (channel management) edit the lineup: shut while
+                // Kids Mode is on. The rows are still there, drawn inert, so the sheet's keys are as they were.
+                current.menu != null && kidsOn && current.menu.editsLineup -> Unit
 
-                    current.menu != null -> selectOnMenu(current, current.menu)
+                current.menu != null -> selectOnMenu(current, current.menu)
 
-                    // No grid is shown without libraries: there is no cell or channel to act on.
-                    !noLibraries() -> selectOnGrid(current)
-                }
+                // No grid is shown without libraries: there is no cell or channel to act on.
+                !noLibraries() -> selectOnGrid(current)
             }
         }
 
-        // Select on the grid's focus, a cell or a channel; under [lock].
+        // Select on the grid's focus, a cell or a channel.
         private fun selectOnGrid(current: GuideSnapshot) {
             val ready = current.state as? GuideState.Ready
             val located = current.focus?.let { ready?.model?.indexOf(it) }
@@ -723,7 +714,7 @@ internal class GuideViewModel
             }
         }
 
-        // The moment the grid shows, as the hint does: what OK does must be what the hint said. Under the lock.
+        // The moment the grid shows, as the hint does: what OK does must be what the hint said.
         private fun selectCell(
             row: GuideRow,
             cell: GuideCell,
@@ -739,7 +730,7 @@ internal class GuideViewModel
             }
         }
 
-        // Select on a menu entry: what it opens, or Exit; under [lock].
+        // Select on a menu entry: what it opens, or Exit.
         private fun selectOnMenu(
             current: GuideSnapshot,
             entry: GuideMenuEntry,
@@ -776,57 +767,56 @@ internal class GuideViewModel
          * cell or entry, so the details panel's polite live region reads the playing program as it does after any
          * move.
          */
-        fun back(): Boolean =
-            synchronized(lock) {
-                val current = shownSnapshot.value
-                val ready = current.state as? GuideState.Ready
-                val target = current.playingFocus(currentChannel)
-                val focus = current.focus
-                val showsMenu = ready != null || current.state == GuideState.Empty
-                when {
-                    // A sheet Back opened is left by Back again, as the menu row was (and with no libraries the sheet
-                    // is all there is): the activity leaves live TV.
-                    current.menu != null && (current.menuByBack || noLibraries()) -> {
-                        // If this is the Back Exit asked for and the activity does not leave, the sheet is as it was.
-                        shownSnapshot.value = current.withOpenerRestored()
-                        false
-                    }
+        fun back(): Boolean {
+            val current = shownSnapshot.value
+            val ready = current.state as? GuideState.Ready
+            val target = current.playingFocus(currentChannel)
+            val focus = current.focus
+            val showsMenu = ready != null || current.state == GuideState.Empty
+            return when {
+                // A sheet Back opened is left by Back again, as the menu row was (and with no libraries the sheet
+                // is all there is): the activity leaves live TV.
+                current.menu != null && (current.menuByBack || noLibraries()) -> {
+                    // If this is the Back Exit asked for and the activity does not leave, the sheet is as it was.
+                    shownSnapshot.value = current.withOpenerRestored()
+                    false
+                }
 
-                    // Back in a sheet the Menu key opened closes it: the focus is where it was when it opened.
-                    current.menu != null -> {
-                        shownSnapshot.value = current.copy(menu = null)
-                        true
-                    }
+                // Back in a sheet the Menu key opened closes it: the focus is where it was when it opened.
+                current.menu != null -> {
+                    shownSnapshot.value = current.copy(menu = null)
+                    true
+                }
 
-                    // No grid is shown: the menu row, on Settings, where the libraries are chosen again.
-                    noLibraries() -> {
-                        shownSnapshot.value = current.toSettings()
-                        true
-                    }
+                // No grid is shown: the menu row, on Settings, where the libraries are chosen again.
+                noLibraries() -> {
+                    shownSnapshot.value = current.toSettings()
+                    true
+                }
 
-                    // No grid yet (loading, or the guide closed): not the guide's, so Back leaves live TV, as the hint
-                    // says.
-                    !showsMenu -> {
-                        false
-                    }
+                // No grid yet (loading, or the guide closed): not the guide's, so Back leaves live TV, as the hint
+                // says.
+                !showsMenu -> {
+                    false
+                }
 
-                    // From the channel column back to the row's cell, as Right does.
-                    current.onChannel -> {
-                        shownSnapshot.value = current.copy(onChannel = false)
-                        true
-                    }
+                // From the channel column back to the row's cell, as Right does.
+                current.onChannel -> {
+                    shownSnapshot.value = current.copy(onChannel = false)
+                    true
+                }
 
-                    ready != null && target != null && focus != null && !focus.sameCellAs(target) -> {
-                        showPlaying(ready, target)
-                        true
-                    }
+                ready != null && target != null && focus != null && !focus.sameCellAs(target) -> {
+                    showPlaying(ready, target)
+                    true
+                }
 
-                    else -> {
-                        shownSnapshot.value = current.copy(menu = GuideMenuEntry.Channels, menuByBack = true)
-                        true
-                    }
+                else -> {
+                    shownSnapshot.value = current.copy(menu = GuideMenuEntry.Channels, menuByBack = true)
+                    true
                 }
             }
+        }
 
         /**
          * The Menu key: opens the menu sheet from anywhere in the guide (on Channels, the focus on the grid or the
@@ -834,27 +824,26 @@ internal class GuideViewModel
          * it did either. With no libraries the sheet is all there is (Settings is where they are chosen), so it
          * stays; and a guide that is closed has no sheet.
          */
-        fun toggleMenu(): Boolean =
-            synchronized(lock) {
-                val current = shownSnapshot.value
-                when {
-                    current.state == GuideState.Closed -> {
-                        false
-                    }
+        fun toggleMenu(): Boolean {
+            val current = shownSnapshot.value
+            return when {
+                current.state == GuideState.Closed -> {
+                    false
+                }
 
-                    current.menu != null -> {
-                        (!noLibraries()).also {
-                            if (it) shownSnapshot.value = current.copy(menu = null, menuByBack = false)
-                            openerBeforeExit = null
-                        }
-                    }
-
-                    else -> {
-                        shownSnapshot.value = current.copy(menu = GuideMenuEntry.Channels, menuByBack = false)
-                        true
+                current.menu != null -> {
+                    (!noLibraries()).also {
+                        if (it) shownSnapshot.value = current.copy(menu = null, menuByBack = false)
+                        openerBeforeExit = null
                     }
                 }
+
+                else -> {
+                    shownSnapshot.value = current.copy(menu = GuideMenuEntry.Channels, menuByBack = false)
+                    true
+                }
             }
+        }
 
         // The grid at now, [target] focused and its row at the top.
         private fun showPlaying(
@@ -871,12 +860,10 @@ internal class GuideViewModel
          * of the lineup waits until [channelsClosed] (the screen shows what it is changing).
          */
         fun channelsOpened() {
-            synchronized(lock) {
-                if (session == null) return
-                managing = true
-                tickJob?.cancel()
-                tickJob = null
-            }
+            if (session == null) return
+            managing = true
+            tickJob?.cancel()
+            tickJob = null
         }
 
         /** The Libraries screen opens over the guide: as for channel management, the clock and reloads wait. */
@@ -907,13 +894,12 @@ internal class GuideViewModel
                     .activeChannels()
                     .map { it.onGuide() }
                     .distinctUntilChanged()
+                    .flowOn(dispatcher)
                     .collect { now ->
-                        synchronized(lock) {
-                            if (session === s) {
-                                if (lineupAtOpen == null) lineupAtOpen = now
-                                lineupNow = now
-                                if (!managing && now != lineupAtOpen) reload(menu = shownSnapshot.value.menu)
-                            }
+                        if (session === s) {
+                            if (lineupAtOpen == null) lineupAtOpen = now
+                            lineupNow = now
+                            if (!managing && now != lineupAtOpen) reload(menu = shownSnapshot.value.menu)
                         }
                     }
             } catch (e: CancellationException) {
@@ -929,14 +915,12 @@ internal class GuideViewModel
          * as it was.
          */
         fun channelsClosed() {
-            synchronized(lock) {
-                managing = false
-                if (daysLanded || (lineupAtOpen != null && lineupNow != lineupAtOpen)) {
-                    reload(menu = GuideMenuEntry.Channels)
-                } else {
-                    shownSnapshot.value = shownSnapshot.value.copy(menu = GuideMenuEntry.Channels)
-                    resumeTick()
-                }
+            managing = false
+            if (daysLanded || (lineupAtOpen != null && lineupNow != lineupAtOpen)) {
+                reload(menu = GuideMenuEntry.Channels)
+            } else {
+                shownSnapshot.value = shownSnapshot.value.copy(menu = GuideMenuEntry.Channels)
+                resumeTick()
             }
         }
 
@@ -945,22 +929,18 @@ internal class GuideViewModel
          * Like [channelsClosed], a lineup that changed meanwhile loads the grid again; the focus stays where it is.
          */
         fun propertiesClosed() {
-            synchronized(lock) {
-                managing = false
-                if (daysLanded || (lineupAtOpen != null && lineupNow != lineupAtOpen)) {
-                    reload(menu = shownSnapshot.value.menu)
-                } else {
-                    resumeTick()
-                }
+            managing = false
+            if (daysLanded || (lineupAtOpen != null && lineupNow != lineupAtOpen)) {
+                reload(menu = shownSnapshot.value.menu)
+            } else {
+                resumeTick()
             }
         }
 
         /** Channel management ended with a tune: the guide goes with it. */
         fun channelsEnded() {
-            synchronized(lock) {
-                managing = false
-                resumeTick()
-            }
+            managing = false
+            resumeTick()
         }
 
         // The clock under the screen stopped; it starts again with a tick at once, as the minute may have turned.
@@ -979,7 +959,7 @@ internal class GuideViewModel
         // publishes nothing. The shown grid stays until the new one replaces it, and the focus stays on its cell
         // (found again by identity, or the nearest row when its channel is gone), or on the menu entry [menu] names.
         // The measurement stays as it is: the line describes the opening, so [windowMs] stays the first read's, while
-        // the extensions and tick lag of the reload count in the session's totals. Under [lock].
+        // the extensions and tick lag of the reload count in the session's totals.
         private fun reload(menu: GuideMenuEntry?) {
             val old = session ?: return
             old.coroutineContext[Job]?.cancel()
@@ -1045,7 +1025,7 @@ internal class GuideViewModel
             s: CoroutineScope,
             state: GuideState,
         ) {
-            synchronized(lock) { if (session === s) shownSnapshot.value = snapshotOf(state, null) }
+            if (session === s) shownSnapshot.value = snapshotOf(state, null)
         }
 
         // A first read that is quick shows nothing until the grid; one still out after [LOADING_AFTER_MS] says the
@@ -1058,10 +1038,8 @@ internal class GuideViewModel
             val slow =
                 s.launch {
                     delay(LOADING_AFTER_MS.milliseconds)
-                    synchronized(lock) {
-                        if (session === s && shownSnapshot.value.state == GuideState.Closed) {
-                            shownSnapshot.value = snapshotOf(GuideState.Loading, null)
-                        }
+                    if (session === s && shownSnapshot.value.state == GuideState.Closed) {
+                        shownSnapshot.value = snapshotOf(GuideState.Loading, null)
                     }
                 }
             try {
@@ -1072,13 +1050,13 @@ internal class GuideViewModel
                 if (showCached(s, cached, keepsGrid)) fillIn(s, origin, keepsGrid)
             } finally {
                 slow.cancel()
-                synchronized(lock) { if (session === s && loadId == id) loaded = true }
+                if (session === s && loadId == id) loaded = true
             }
         }
 
         // Shows what the first read found, and says whether the build is still to come. Nothing yet while a grid is
         // shown (a reload) leaves that grid and its focus; the build says whether it is final.
-        private fun showCached(
+        private suspend fun showCached(
             s: CoroutineScope,
             cached: ScheduleWindow?,
             keepsGrid: Boolean,
@@ -1109,11 +1087,9 @@ internal class GuideViewModel
             }
             // Nothing came of it. A reload's final build with no rows means nothing is on: the guide is empty. A failed
             // read, or any other guide that already has a grid, keeps it; one still loading is empty.
-            synchronized(lock) {
-                val finalEmpty = keepsGrid && filled != null
-                if (session === s && (finalEmpty || shownSnapshot.value.state !is GuideState.Ready)) {
-                    shownSnapshot.value = snapshotOf(GuideState.Empty, null)
-                }
+            val finalEmpty = keepsGrid && filled != null
+            if (session === s && (finalEmpty || shownSnapshot.value.state !is GuideState.Ready)) {
+                shownSnapshot.value = snapshotOf(GuideState.Empty, null)
             }
         }
 
@@ -1123,60 +1099,64 @@ internal class GuideViewModel
             onFailure: ScheduleWindow?,
             untilMs: Long = fromMs + WINDOW.inWholeMilliseconds,
         ): ScheduleWindow? {
-            val owner = synchronized(lock) { session }
+            val owner = session
             val started = System.nanoTime()
             val result =
                 try {
-                    schedule.schedule(
-                        Instant.fromEpochMilliseconds(fromMs),
-                        Instant.fromEpochMilliseconds(untilMs),
-                        build,
-                    )
+                    withContext(dispatcher) {
+                        schedule.schedule(
+                            Instant.fromEpochMilliseconds(fromMs),
+                            Instant.fromEpochMilliseconds(untilMs),
+                            build,
+                        )
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
                     // The port reports a lineup that cannot be read as null; anything else is the same to the guide.
                     onFailure
                 }
-            synchronized(lock) {
-                // Only the session that made the call: an ended session's late answer is not the next one's.
-                if (session === owner && firstWindowMs == NO_MEASURE) {
-                    firstWindowMs = (System.nanoTime() - started) / NANOS_PER_MS
-                }
+            // Only the session that made the call: an ended session's late answer is not the next one's.
+            if (session === owner && firstWindowMs == NO_MEASURE) {
+                firstWindowMs = (System.nanoTime() - started) / NANOS_PER_MS
             }
             return result
         }
 
-        // Makes [fresh] the window. The model is built before the lock is taken, never at a moment before the one
-        // shown. A tick that publishes a later moment while it is built wins: the model is built again at that moment,
-        // under the lock (rare), so the origin and the "now" line never go back. An [extension] that would end before
+        // Makes [fresh] the window. The model is built off the main thread, never at a moment before the one
+        // shown. A tick that publishes a later moment while it is built wins: the model is built again at that moment
+        // (rare), so the origin and the "now" line never go back. An [extension] that would end before
         // the grid does (it lost a race with something that read further) is dropped.
-        private fun apply(
+        private suspend fun apply(
             s: CoroutineScope,
             fresh: ScheduleWindow,
             extension: Boolean,
         ) {
             val built = maxOf(nowMs(), shownNowMs())
-            val early = modelAt(fresh, built)
-            synchronized(lock) {
-                if (session !== s) return
-                val shownNow = shownNowMs()
-                val now = maxOf(built, shownNow)
-                val model = if (now == built) early else modelAt(fresh, now)
-                val endNow = (shownSnapshot.value.state as? GuideState.Ready)?.model?.endMs
-                if (extension && endNow != null && model.endMs < endNow) return
-                if (extension) applied++
-                window = fresh
-                commit(model, now)
-                if (tickJob == null && !managing) tickJob = s.launch { tickLoop(s) }
+            var now = built
+            var model = modelAt(fresh, now)
+            while (session === s && shownNowMs() > now) {
+                now = shownNowMs()
+                model = modelAt(fresh, now)
             }
+            if (session !== s) return
+            val endNow = (shownSnapshot.value.state as? GuideState.Ready)?.model?.endMs
+            if (extension && endNow != null && model.endMs < endNow) return
+            if (extension) applied++
+            window = fresh
+            commit(model, now)
+            if (tickJob == null && !managing) tickJob = s.launch { tickLoop(s) }
         }
 
-        // The grid for [window] at [now]: the playing channel's now cell is what live plays, until that item ends.
-        private fun modelAt(
+        // The grid for [window] at [now], built off the main thread: the playing channel's now cell is what live plays,
+        // until that item ends.
+        private suspend fun modelAt(
             window: ScheduleWindow,
             now: Long,
-        ): GuideModel = buildGuideModel(window.holding(playing, now), now)
+        ): GuideModel {
+            val live = playing
+            return withContext(dispatcher) { buildGuideModel(window.holding(live, now), now) }
+        }
 
         // The moment the grid shows, or the earliest there is when it shows none.
         private fun shownNowMs(): Long = (shownSnapshot.value.state as? GuideState.Ready)?.nowMs ?: Long.MIN_VALUE
@@ -1197,14 +1177,10 @@ internal class GuideViewModel
         ) {
             var read = first
             while (true) {
-                val (wait, due) =
-                    synchronized(lock) {
-                        val now = maxOf(read, shownNowMs())
-                        val wait = (shownSnapshot.value.state as? GuideState.Ready).nextTickDelayMs(now)
-                        wait to now + wait
-                    }
+                val now = maxOf(read, shownNowMs())
+                val wait = (shownSnapshot.value.state as? GuideState.Ready).nextTickDelayMs(now)
                 delay(wait)
-                read = tick(s, due)
+                read = tick(s, now + wait)
             }
         }
 
@@ -1224,28 +1200,26 @@ internal class GuideViewModel
          * Returns the moment the next tick counts from: the moment shown, or when nothing was shown the later of the
          * clock's reading and [due]. The loop makes no clock read of its own.
          */
-        private fun tick(
+        private suspend fun tick(
             s: CoroutineScope,
             due: Long,
         ): Long {
             val read = nowMs()
-            val built = synchronized(lock) { if (session === s) window else null } ?: return maxOf(read, due)
+            val built = window?.takeIf { session === s } ?: return maxOf(read, due)
             val now = if (due - read in 1..EARLY_WAKE_MS) due else read
             val model = modelAt(built, now)
-            return synchronized(lock) {
-                // A window that was replaced while this one was built has its own newer grid; a later moment is shown.
-                if (session !== s || window !== built || now < shownNowMs()) {
-                    maxOf(read, due)
-                } else {
-                    commit(model, now)
-                    // Measured: how far the shown minute is behind the minute this tick was for, and how late it read.
-                    val minute = ProgramText.MINUTE_MS
-                    tickLag = maxOf(tickLag, (due.floorDiv(minute) - now.floorDiv(minute)) * minute)
-                    tickLate = maxOf(tickLate, read - due)
-                    scrollAsked = null
-                    extendIfNearTheEnd(s, model, now)
-                    now
-                }
+            // A window that was replaced while this one was built has its own newer grid; a later moment is shown.
+            return if (session !== s || window !== built || now < shownNowMs()) {
+                maxOf(read, due)
+            } else {
+                commit(model, now)
+                // Measured: how far the shown minute is behind the minute this tick was for, and how late it read.
+                val minute = ProgramText.MINUTE_MS
+                tickLag = maxOf(tickLag, (due.floorDiv(minute) - now.floorDiv(minute)) * minute)
+                tickLate = maxOf(tickLate, read - due)
+                scrollAsked = null
+                extendIfNearTheEnd(s, model, now)
+                now
             }
         }
 
@@ -1265,7 +1239,7 @@ internal class GuideViewModel
         // focused row, once for each end that row reaches. The row's end, not the grid's: the grid ends where its
         // longest row does (a channel off air to the end of its day is one slate that runs hours past the window), and
         // a row that stops at the window must still be scrolled past it. Each tick forgets what was asked, so a row
-        // whose ask found nothing more built is asked for again, at most once a minute. Under the lock.
+        // whose ask found nothing more built is asked for again, at most once a minute.
         private fun extendIfScrolledNearTheEnd(
             s: CoroutineScope,
             ready: GuideState.Ready,
@@ -1283,7 +1257,7 @@ internal class GuideViewModel
         }
 
         // Extensions only ever read what is already built (never `AsNeeded`), one at a time, and never while the
-        // open's own load (and its fill-in) is still running. True when one was started. Under the lock.
+        // open's own load (and its fill-in) is still running. True when one was started.
         private fun extend(
             s: CoroutineScope,
             model: GuideModel,
@@ -1308,7 +1282,7 @@ internal class GuideViewModel
         // Publishing
 
         // Shows [model] at [now], keeping focus on its cell, or on the cell that replaced it; a focus on the program
-        // that was on now and has just ended goes to what is on now in its row. Under the lock.
+        // that was on now and has just ended goes to what is on now in its row.
         private fun commit(
             model: GuideModel,
             now: Long,
@@ -1419,9 +1393,7 @@ internal class GuideViewModel
             val item =
                 cached
                     ?: fetch(id).also { fetched ->
-                        synchronized(lock) {
-                            if (isOn(focus)) shownPanel.value = shownPanel.value?.copy(item = fetched, loading = false)
-                        }
+                        if (isOn(focus)) shownPanel.value = shownPanel.value?.copy(item = fetched, loading = false)
                     }
             item?.logo?.let { fetchLogo(it, focus) }
         }
@@ -1435,13 +1407,13 @@ internal class GuideViewModel
         ) {
             session?.launch {
                 val image = loadLogo(logo) ?: return@launch
-                synchronized(lock) { if (isOn(focus)) shownPanel.value = shownPanel.value?.copy(logo = image) }
+                if (isOn(focus)) shownPanel.value = shownPanel.value?.copy(logo = image)
             }
         }
 
         private suspend fun loadLogo(logo: ItemLogo): ImageBitmap? =
             try {
-                logos.load(logo)
+                withContext(dispatcher) { logos.load(logo) }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -1449,7 +1421,7 @@ internal class GuideViewModel
                 null
             }
 
-        // Under the lock: the focus is still on [focus]'s cell.
+        // The focus is still on [focus]'s cell.
         private fun isOn(focus: GuideFocus): Boolean {
             val now = shownSnapshot.value.focus
             return now?.channel == focus.channel && now.cellStartMs == focus.cellStartMs
@@ -1457,7 +1429,7 @@ internal class GuideViewModel
 
         private suspend fun fetch(id: CanonicalId): ItemDetails? =
             try {
-                details.details(id)
+                withContext(dispatcher) { details.details(id) }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
