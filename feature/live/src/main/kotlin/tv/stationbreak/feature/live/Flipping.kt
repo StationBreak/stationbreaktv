@@ -18,6 +18,7 @@ import tv.stationbreak.core.domain.logName
 import tv.stationbreak.core.model.ChannelId
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 /** The tune line's `via` for a channel picked in the guide. */
@@ -139,11 +140,12 @@ internal class Flipper(
     // it counts from, and whether it is still waiting rather than committing. The flip key is down from a Flip to its
     // FlipReleased; the held key's pace.
     private var resettle: (suspend (pressedAt: Instant, wait: Duration) -> Unit)? = null
-    private var lastDownAt: Instant? = null
     private var waiting = false
-    private var keyDown = false
-    private val held =
-        HeldFlip(timings.flipRepeatDelay, timings.flipRepeatEvery, timings.flipFastAfter, timings.flipFastEvery)
+    private val keys =
+        StepSettle(
+            timings,
+            HeldFlip(timings.flipRepeatDelay, timings.flipRepeatEvery, timings.flipFastAfter, timings.flipFastEvery),
+        ) { clock.now().toEpochMilliseconds() }
 
     // Presses made while there was no lineup to step through, and the read being made for them.
     private val queued = ArrayList<Pair<FlipDirection, Instant>>()
@@ -322,18 +324,12 @@ internal class Flipper(
         get() = screen.value !in OFF_SCREEN
 
     /**
-     * A press steps at once. A held key's repeat steps only when [held] says it is due, on the key events' own times;
+     * A press steps at once. A held key's repeat steps only when [keys] says it is due, on the key events' own times;
      * between steps it only starts the release fallback again. While the key is down nothing is tuned (#430).
      */
     private fun flip(command: LiveCommand.Flip) {
         val now = clock.now()
-        val keyAtMs = command.atMs ?: now.toEpochMilliseconds()
-        keyDown = true
-        lastDownAt = now
-        when {
-            !command.repeat -> held.press(keyAtMs)
-            !held.repeatSteps(keyAtMs) -> return settleAgain(now, timings.flipReleaseFallback)
-        }
+        if (!keys.key(command.repeat, command.atMs)) return settleAgain(now, timings.flipReleaseFallback)
         press(command.direction, now)
     }
 
@@ -342,10 +338,10 @@ internal class Flipper(
      * commits at its press plus the settle, as a flip always did; a key held past that commits at once.
      */
     private fun released() {
-        if (!keyDown) return
-        keyDown = false
-        val downAt = lastDownAt ?: return
-        val left = (downAt + timings.flipSettle - clock.now()).coerceAtLeast(Duration.ZERO)
+        if (!keys.keyDown) return
+        keys.released()
+        val downAt = Instant.fromEpochMilliseconds(keys.lastKeyAtMs)
+        val left = ((keys.dueAtMs ?: return) - clock.now().toEpochMilliseconds()).coerceAtLeast(0).milliseconds
         settleAgain(downAt, left)
     }
 
@@ -500,7 +496,7 @@ internal class Flipper(
         val again: suspend (Instant, Duration) -> Unit = { at, wait -> settle(steps, next, direction, at, wait) }
         resettle = again
         // A key still down waits for its release (or the fallback); one already up settles now.
-        val wait = if (keyDown) timings.flipReleaseFallback else timings.flipSettle
+        val wait = if (keys.keyDown) timings.flipReleaseFallback else timings.flipSettle
         waiting = true
         settling = scope.launch { again(pressedAt, wait) }
     }

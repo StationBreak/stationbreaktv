@@ -6,6 +6,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /** The Back and Ahead settle (spec 20): the flip's rule (#430, R55) on a clock the test moves. */
 class StepSettleTest {
@@ -85,5 +87,21 @@ class StepSettleTest {
         assertEquals(StepSettle.Target(7, false), settle.drop())
         assertNull(settle.dueAtMs)
         assertNull(settle.drop())
+    }
+
+    @Test
+    fun aGivenPaceDecidesWhichRepeatsStep() {
+        val fast = LiveTimings(flipFastAfter = 1.seconds, flipFastEvery = 100.milliseconds)
+        val pace = HeldFlip(fast.flipRepeatDelay, fast.flipRepeatEvery, fast.flipFastAfter, fast.flipFastEvery)
+        val faster = StepSettle(fast, pace) { now }
+        now = 0
+        assertTrue(faster.key(repeat = false, atMs = 0))
+        // Held past flipFastAfter, the flip's pace steps at flipFastEvery, which the steps' own pace never does.
+        assertTrue(faster.key(repeat = true, atMs = fast.flipRepeatDelay.inWholeMilliseconds + 1_000))
+        assertTrue(faster.key(repeat = true, atMs = fast.flipRepeatDelay.inWholeMilliseconds + 1_100))
+        assertTrue(faster.keyDown)
+        assertEquals(now, faster.lastKeyAtMs)
+        faster.released()
+        assertFalse(faster.keyDown)
     }
 }
