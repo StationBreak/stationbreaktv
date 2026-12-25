@@ -29,6 +29,7 @@ import tv.stationbreak.core.engine.lineup.LineupChannel
 import tv.stationbreak.core.engine.lineup.LineupIds
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.Seed
+import tv.stationbreak.core.rules.FillerMode
 import tv.stationbreak.core.rules.Source
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -281,6 +282,52 @@ class ChannelBuildFreeTierTest {
             assertFalse(builder.canAddCustom(ACCOUNT).first())
             pro.set(true)
             assertTrue(builder.canAddCustom(ACCOUNT).first())
+        }
+
+    private val betweenShows = DraftFiller(DraftFillerMode.BetweenShows, every = 2)
+
+    @Test
+    fun fillerIsPro() =
+        runBlocking<Unit> {
+            seedWith(customs = 1)
+            val before = store.inner.peek(ACCOUNT)
+            val draft = builder.blank(ACCOUNT, null).named().copy(filler = betweenShows)
+
+            assertEquals(BuildResult.Refused(BuildRefusal.NeedsPro), builder.create(ACCOUNT, draft))
+            assertContentEquals(before, store.inner.peek(ACCOUNT))
+
+            pro.set(true)
+            val done = assertIs<BuildResult.Done>(builder.create(ACCOUNT, draft))
+            val rules = (stored().channels.first { it.id == done.id }.source as ChannelSource.Custom).rules
+            assertEquals(FillerMode.BetweenEveryN, rules.fillerMode)
+            assertEquals(8, rules.formatVersion)
+        }
+
+    @Test
+    fun aFreeEditCannotTurnFillerOnButAProEditCan() =
+        runBlocking<Unit> {
+            seedWith(customs = 1)
+            val opened = assertIs<OpenResult.Opened>(builder.open(ACCOUNT, ChannelId("custom:c1"), copy = false))
+            val before = store.inner.peek(ACCOUNT)
+
+            assertEquals(
+                BuildResult.Refused(BuildRefusal.NeedsPro),
+                builder.save(ACCOUNT, ChannelId("custom:c1"), opened.draft.copy(filler = betweenShows)),
+            )
+            assertContentEquals(before, store.inner.peek(ACCOUNT))
+
+            pro.set(true)
+            assertIs<BuildResult.Done>(
+                builder.save(ACCOUNT, ChannelId("custom:c1"), opened.draft.copy(filler = betweenShows)),
+            )
+            pro.set(false)
+            val again = assertIs<OpenResult.Opened>(builder.open(ACCOUNT, ChannelId("custom:c1"), copy = false))
+            val custom = stored().channels.first { it.id == ChannelId("custom:c1") }
+            assertEquals(FillerMode.BetweenEveryN, (custom.source as ChannelSource.Custom).rules.fillerMode)
+            assertIs<BuildResult.Done>(
+                builder.save(ACCOUNT, ChannelId("custom:c1"), again.draft.copy(name = "Renamed")),
+                "a filler the channel already has is not a new one",
+            )
         }
 }
 

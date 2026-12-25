@@ -166,7 +166,7 @@ class ChannelBuildManager(
                     refused(BuildRefusal.Invalid(problem))
                 }
 
-                adultOrigin && !pro.pro.value -> {
+                (adultOrigin || sent.filler?.on == true) && !pro.pro.value -> {
                     refused(BuildRefusal.NeedsPro)
                 }
 
@@ -185,8 +185,10 @@ class ChannelBuildManager(
                     val number = sent.number.takeIf { sent.numberChosen }
                     val limit = if (pro.pro.value) null else FreeTier.CUSTOM_CHANNELS
                     // No limit was set because Pro was on: Pro must still be on in the lock (#1063).
+                    // Filler is Pro (ADR-0037): it needs Pro in the lock too, whatever the free limit says.
+                    val fillerOn = sent.filler?.on == true
                     edited(account, LineupEdit.AddCustom(id, rules, number, sent.tier?.band, limit), sent.tier, id) {
-                        limit != null || pro.pro.value
+                        pro.pro.value || (limit != null && !fillerOn)
                     }
                 }
             }
@@ -221,15 +223,29 @@ class ChannelBuildManager(
                 }
 
                 else -> {
-                    val rules = DraftRules.toRules(sent, lineup.utcOffsetMinutes, RulesTarget.Edit(stored))
-                    // A number the viewer did not pick is the channel's own, or the first free one of the other band
-                    // after a tier change: worked out in the lock.
-                    val number = sent.number.takeIf { sent.numberChosen }
-                    val edit = LineupEdit.ReplaceCustom(id, rules, number, band = sent.tier?.band)
-                    edited(account, edit, sent.tier, id, unlocked(id))
+                    saved(account, id, sent, lineup, stored)
                 }
             }
         }
+
+    // Filler the viewer newly turned on or changed is Pro (ADR-0037); a filler the channel already had stays editable.
+    private suspend fun saved(
+        account: LibraryAccount,
+        id: ChannelId,
+        sent: ChannelDraft,
+        lineup: Lineup,
+        stored: ChannelRules,
+    ): BuildResult {
+        val rules = DraftRules.toRules(sent, lineup.utcOffsetMinutes, RulesTarget.Edit(stored))
+        val newFiller = sent.filler?.on == true && rules.filler != stored.filler
+        if (newFiller && !pro.pro.value) return refused(BuildRefusal.NeedsPro)
+        // A number the viewer did not pick is the channel's own, or the first free one of the other band after a tier
+        // change: worked out in the lock. Pro is asked again there for a filler that is new.
+        val number = sent.number.takeIf { sent.numberChosen }
+        val edit = LineupEdit.ReplaceCustom(id, rules, number, band = sent.tier?.band)
+        val allowed = unlocked(id)
+        return edited(account, edit, sent.tier, id) { allowed(it) && (!newFiller || pro.pro.value) }
+    }
 
     override suspend fun reshuffle(
         account: LibraryAccount,
