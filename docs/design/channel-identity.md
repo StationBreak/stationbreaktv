@@ -31,7 +31,7 @@ Each mark is built from the channel's name, tagline and theme.
 5. **Same box.** Every mark fills a 50×28dp box, drawn on a 200×112 master (4 units per dp) and fitted to the 176×88 safe area (44×22dp), centred. Small parts (a descender, a raindrop, a flag, a road's centre line) may run into the margin; nothing leaves the canvas.
 6. **Legible at guide size.** The whole name stays readable at 1:1 in the guide (50×28dp; 100×56 px on a 1080p TV). Check the guide-size strip of the contact sheet. Letters keep their proportions: never stretched or squashed. A slant (as an italic) and a small turn of whole letters (Continental Drift) are allowed.
 7. **Mono-safe, for Light.** Every mark still reads with all fills white; the build writes this version (`svg-mono/` and the `_mono_` renders), and the Light theme draws it tinted ink. Nothing is drawn in a dark colour: where a shape needs a hole, the hole is cut out of it.
-8. **No voice face.** The station's own faces (Ranchers, Space Mono and Manrope) are never used in a mark, so the station never looks like one of its own channels.
+8. **No voice face.** The station's own faces (Ranchers, Space Mono, Archivo Black and Roboto) are never used in a mark, so the station never looks like one of its own channels.
 9. **Lettering is outlined type from a licensed face.** Text is set in a face from `scripts/channelmarks/fonts/` or `scripts/channelmarks/v2/fonts/` (SIL OFL 1.1 or Apache 2.0, licence text beside it) and converted to outlines. A new face needs its licence checked and its file and licence text added there first.
 10. **Band flavour, not band uniform.** Bands have a leaning, not a rule: Kids → rounded faces, saturated primaries; General → clean display faces, friendly mids; Drama → serifs and slabs, metals and jewel tones; Genre → condensed and italic, neon; World → warm, expressive; Premium → restrained.
 
@@ -53,4 +53,4 @@ Four marks were approved with a note to revisit if they do not hold up on a TV: 
 
 - `ChannelMark` draws the PNG centred in a 50×28dp box with **no tile**. Dark draws the colour render as it is.
 - Light theme draws the mono render tinted with the guide's ink (`GuideColors.Light.markTint`), so every mark is one dark shape; no colour mark has to pass a contrast test on the light page.
-- Fallback for user-built channels with no mark: initials in Manrope Bold 12sp, white, no tile.
+- Fallback for user-built channels with no mark: initials in Roboto Bold 12sp, white, no tile.

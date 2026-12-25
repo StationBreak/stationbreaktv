@@ -1,5 +1,7 @@
 # Number bands
 
+> Type: since #567 the faces are Roboto, Archivo Black and Space Mono, with no SemiBold cut. Faces, weights and sizes below are as first written; [DESIGN.md](../../DESIGN.md) is current.
+
 What the guide and the Channels list show so a viewer can tell what a channel number is for without reading station
 idents (#1100). The 1-99 safety setting is Family Mode. The bands are:
 

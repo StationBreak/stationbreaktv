@@ -1,5 +1,7 @@
 # Channel properties: a sheet showing what a channel is and what feeds it
 
+> Type: since #567 the faces are Roboto, Archivo Black and Space Mono, with no SemiBold cut. Faces, weights and sizes below are as first written; [DESIGN.md](../../DESIGN.md) is current.
+
 **Replaces the body of #631.** Area: `feature:guide`, `feature:channels`, `core:domain`. Blocks the 14-day dogfood (EPICS E2 gate).
 **Target mock:** `docs/design/channel-properties-target.png` (source `channel-properties-target.html`). Uses the tokens from `docs/design/guide-visual-overhaul.md` and the marks from `docs/design/channel-identity.md`.
 

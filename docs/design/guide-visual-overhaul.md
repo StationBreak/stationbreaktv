@@ -1,5 +1,7 @@
 # Guide visual overhaul: make the guide read as a broadcast EPG, not a themed menu
 
+> Type: since #567 the faces are Roboto, Archivo Black and Space Mono, with no SemiBold cut. Faces, weights and sizes below are as first written; [DESIGN.md](../../DESIGN.md) is current.
+
 **Area:** `feature:guide` (plus `core:ui` fonts, `feature:live` picture corner)
 **Type:** epic / design-debt
 **Target mock:** `docs/design/guide-visual-overhaul-target.png` (source: `guide-visual-overhaul-target.html`, 1920×1080; `:root` holds the tokens). Attach a current guide screenshot as the "before".

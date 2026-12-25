@@ -1,5 +1,7 @@
 # Guide: the menu moves behind the Menu button, and the channel box shows what a channel holds
 
+> Type: since #567 the faces are Roboto, Archivo Black and Space Mono, with no SemiBold cut. Faces, weights and sizes below are as first written; [DESIGN.md](../../DESIGN.md) is current.
+
 **Area:** `feature:guide`, `core:domain`, `feature:channels` (properties sheet).
 **From:** dogfood feedback, 2026-11-13. Two changes, each its own issue and PR. Owner decisions are marked; flag in the PR if one proves wrong.
 

@@ -1,5 +1,7 @@
 # Live banner restyle, and audio / subtitle / version choice (#497, #630)
 
+> Type: since #567 the faces are Roboto, Archivo Black and Space Mono, with no SemiBold cut. Faces, weights and sizes below are as first written; [DESIGN.md](../../DESIGN.md) is current.
+
 **Area:** `feature:live`, `core:ui`, `core:playback`, `core:domain`, `core:model`. Pre-dogfood (EPICS E2).
 **Target mock:** `docs/design/live-banner-target.png` (source `live-banner-target.html`; 1 dp = 2 px). Frames: today, tune banner, Select, audio picker, subtitles picker, channel flip.
 
