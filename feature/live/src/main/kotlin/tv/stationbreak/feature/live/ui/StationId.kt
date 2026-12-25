@@ -103,7 +103,7 @@ private const val SAFE_INNER = 0.9f
 private const val BUG_ALPHA = 0.55f
 private const val MARK_FROM_SCALE = 0.96f
 internal const val EYEBROW_SP = 20
-private const val NAME_SP = 44
+internal const val NAME_SP = 44
 internal const val TITLE_SP = 36
 internal const val TIME_SP = 28
 private const val BUG_SP = 14
@@ -212,8 +212,9 @@ internal fun StationIdCard(
     }
 }
 
+// The classic look: the band rule, the mark and the name stacked in the middle.
 @Composable
-private fun BumperContent(
+internal fun ClassicBumper(
     id: StationId,
     frame: () -> IdFrame,
     reduced: Boolean,
