@@ -411,7 +411,10 @@ internal fun Planning.reResolved(
     recipe: Recipe,
     source: ChannelSource.Starter,
 ): ChannelRules {
-    val resolved = resolve(recipe).copy(seed = source.rules.seed, timing = source.rules.timing)
+    val named = resolve(recipe).copy(seed = source.rules.seed, timing = source.rules.timing)
+    // Collections that have not been read whole (a catalog bump after the passes gave up) keep the collection sources
+    // the starter already had, so a pass that failed does not take them away (#454).
+    val resolved = if (snapshot.collectionsSynced) named else RecipeResolver.carryingCollections(named, source.rules)
     val stored = resolved.writeVersion(previousVersion = source.rules.formatVersion)
     return resolved.copy(formatVersion = maxOf(resolved.formatVersion, stored))
 }

@@ -195,21 +195,47 @@ private sealed interface Decision {
  * make it step one item at a time until WorkManager's window ended it, every run. More than this many pages in a row
  * ends the re-read as a failure that is not recorded in the account's sync state, with the flag left set.
  *
- * It is a bound against a proxy or server that sends garbage, not against a hostile server: one that interleaves good
- * items, reports a false total or never ends a listing is not stopped by it. The accepted cost: a library that truly
- * holds more than a page of undecodable items in a row keeps the flag set, and the re-read is tried again every run.
+ * It is a bound against a proxy or server that sends garbage. One that interleaves good items, reports a false total or
+ * never ends a listing is stopped by the walk guards instead ([WALK_REQUESTS_MAX] and the first total). The accepted
+ * cost: a library that truly holds more than a page of undecodable items in a row keeps the flag set, and the
+ * re-read is tried again every run.
  */
 internal const val BACKFILL_MALFORMED_PAGES_MAX = 1
 
-/** What one walk has seen of undecodable items: the run since the last good page, the total, and the server's count. */
+/**
+ * The most requests one page walk may make, whatever the server says (#465). It does not depend on any number the
+ * server supplies, so a server that never ends a listing, or reports a false total, cannot keep a walk going until
+ * WorkManager's window ends it. At the largest page size it is two million items, far past any library.
+ */
+internal const val WALK_REQUESTS_MAX = 10_000
+
+/**
+ * What one walk has seen: the run of undecodable items since the last good page, how many it skipped, the requests it
+ * made, and the total. The total is the first one the server gave and is never updated, so a server cannot raise it
+ * mid-walk to keep the walk going (#465).
+ */
 private class MalformedRun {
     var inARow = 0
     var skipped = 0
     var total: Int? = null
+    private var requests = 0
 
     fun page(totalCount: Int?) {
         inARow = 0
-        if (totalCount != null) total = totalCount
+        if (total == null) total = totalCount
+    }
+
+    /**
+     * Counts a request about to be made at index [next]: false once the walk is past the request cap, or past the
+     * first total plus one page (the same bound [readIds] puts on an ID listing), good and skipped items alike.
+     */
+    fun mayAsk(
+        next: Int,
+        pageSize: Int,
+        maxRequests: Int,
+    ): Boolean {
+        requests += 1
+        return requests <= maxRequests && (total?.let { next.toLong() <= it.toLong() + pageSize } ?: true)
     }
 
     fun skip() {
@@ -244,6 +270,7 @@ internal class StayCurrentEngine(
     private val unfindable: UnfindableIds = UnfindableIds(),
     private val report: (String) -> Unit = {},
     private val hiddenMemory: HiddenSeriesMemory = HiddenSeriesMemory(),
+    private val maxWalkRequests: Int = WALK_REQUESTS_MAX,
 ) {
     init {
         require(pageSize in 1..MediaServer.MAX_PAGE_SIZE) { "pageSize must be 1 to ${MediaServer.MAX_PAGE_SIZE}" }
@@ -831,6 +858,7 @@ internal class StayCurrentEngine(
             val run = MalformedRun()
             var next = 0
             while (true) {
+                if (!run.mayAsk(next, pageSize, maxWalkRequests)) return fail(MediaServerError.ServerError())
                 when (val fetched = server.fetchPage(session, library, next, since, limit)) {
                     is Fetched.Failed -> {
                         return fail(fetched.error)
@@ -871,6 +899,7 @@ internal class StayCurrentEngine(
             val run = MalformedRun()
             var next = 0
             walk@ while (wanted.isNotEmpty()) {
+                if (!run.mayAsk(next, pageSize, maxWalkRequests)) return fail(MediaServerError.ServerError())
                 when (val fetched = server.fetchSeriesPage(session, library, next, null, limit)) {
                     is Fetched.Failed -> {
                         return fail(fetched.error)
@@ -909,6 +938,7 @@ internal class StayCurrentEngine(
             val run = MalformedRun()
             var next = 0
             while (true) {
+                if (!run.mayAsk(next, pageSize, maxWalkRequests)) return fail(MediaServerError.ServerError())
                 when (val fetched = server.fetchSeriesPage(session, library, next, since, limit)) {
                     is Fetched.Failed -> {
                         return fail(fetched.error)

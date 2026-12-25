@@ -173,6 +173,84 @@ class RuleSnapshotKeyContractTest {
             assertTrue("the generation moved between walks", walks.map { it.first }.distinct().size >= 3)
         }
 
+    // #503: a purge deletes versions, tombstones and member rows without moving the generation. That is right only
+    // because the retention (30 days) is longer than any cut-off a day build reads (72 h look-back): what a purge takes
+    // was already out of every snapshot such a cut-off reads.
+    @Test
+    fun aPurgeOfOldHistoryLeavesTheSnapshotAndTheGenerationAsTheyWere() =
+        runBlocking {
+            val film = ItemId(hexId(1))
+            val other = ItemId(hexId(2))
+            val box = ItemId(hexId(0x1001))
+            repository.applySelection(ALICE, setOf(MOVIES), nowMs = 0)
+            repository.put(ALICE, MOVIES, sitem(1), sitem(2))
+            repository.writeCollection(ALICE, box, "Box", listOf(cm(film.value), cm(other.value)))
+            rig.clock.stepMs(HALF_HOUR_MS)
+            // History a purge may take: an edited item's older version, a deleted item, a member that left a BoxSet.
+            repository.put(ALICE, MOVIES, sitem(1).copy(name = "Renamed"))
+            repository.tombstone(ALICE, listOf(other))
+            repository.writeCollection(ALICE, box, "Box", listOf(cm(film.value)))
+            rig.clock.stepMs(RETENTION_PLUS_MS)
+            val cutoff = Instant.fromEpochMilliseconds(rig.clock.nowMs)
+            val before = state(cutoff)
+
+            val purged = repository.purgeHistory(ALICE)
+
+            assertTrue("the purge took something, or this proves nothing: $purged", purged is PurgeOutcome.Purged)
+            val taken = purged as PurgeOutcome.Purged
+            assertTrue(taken.tombstones > 0 && taken.versions > 0 && taken.collectionMembers > 0)
+            assertEquals("the same generation", before.generation, repository.contentGeneration(ALICE))
+            assertEquals("the same snapshot at the same generation", before.snapshot, state(cutoff).snapshot)
+        }
+
+    // #503: each kind of change moves the generation and shows in the snapshot, and under the new generation every
+    // read is the same snapshot, so the generation alone is the key for all of them (the contract tests above cover
+    // item changes and `collectionsSynced`; `GenerationOnlyOnChangeTest` only that each change moves it).
+    @Test
+    fun everyKindOfChangeShowsInTheSnapshotUnderANewGenerationAndNoLongerWithin() =
+        runBlocking {
+            val film = ItemId(hexId(1))
+            val show = ItemId(hexId(500))
+            val box = ItemId(hexId(0x1001))
+            val cutoff = Instant.fromEpochMilliseconds(rig.clock.nowMs + FAR_MS)
+            repository.applySelection(ALICE, setOf(MOVIES), nowMs = 0)
+            repository.put(ALICE, MOVIES, sitem(1))
+            repository.putSeries(ALICE, MOVIES, series(show.value))
+            repository.writeCollection(ALICE, box, "Box", listOf(cm(film.value)))
+            rig.clock.stepMs(HALF_HOUR_MS)
+
+            suspend fun changes(
+                what: String,
+                shows: Boolean = true,
+                write: suspend () -> Unit,
+            ) {
+                val before = state(cutoff)
+                write()
+                rig.clock.stepMs(HALF_HOUR_MS)
+                val after = state(cutoff)
+                assertNotEquals("$what moves the generation", before.generation, after.generation)
+                if (shows) assertNotEquals("$what shows in the snapshot", before.snapshot, after.snapshot)
+                assertEquals("$what: a second read at that generation", after.snapshot, state(cutoff).snapshot)
+                // The same write again changes nothing: the same generation, so the same snapshot.
+                write()
+                rig.clock.stepMs(HALF_HOUR_MS)
+                assertEquals("$what: the same again", after, state(cutoff))
+            }
+
+            // A series that no episode in the library names is not in the snapshot: those moves are the generation's
+            // alone.
+            changes("an item deleted") { repository.tombstone(ALICE, listOf(film)) }
+            changes("an item back") { repository.revive(ALICE, listOf(film)) }
+            val edited = series(show.value, rating = "TV-MA", genres = listOf("Horror"))
+            changes("a series edit", shows = false) { repository.putSeries(ALICE, MOVIES, edited) }
+            changes("a series deleted", shows = false) { repository.tombstoneSeries(ALICE, listOf(show)) }
+            changes("a series back", shows = false) { repository.reviveSeries(ALICE, listOf(show)) }
+            changes("a member added") {
+                repository.writeCollection(ALICE, box, "Box", listOf(cm(film.value), cm(ItemId(hexId(2)).value)))
+            }
+            changes("a member removed") { repository.writeCollection(ALICE, box, "Box", listOf(cm(film.value))) }
+        }
+
     @Test
     fun anotherChoiceOfLibrariesIsAnotherSnapshotUnderTheSameGenerationAndPass() =
         runBlocking {
@@ -192,5 +270,6 @@ class RuleSnapshotKeyContractTest {
     private companion object {
         const val FAR_MS = 1_000L * 3_600_000L
         const val HALF_HOUR_MS = 30L * 60_000L
+        const val RETENTION_PLUS_MS = 31L * 24 * 3_600_000L
     }
 }

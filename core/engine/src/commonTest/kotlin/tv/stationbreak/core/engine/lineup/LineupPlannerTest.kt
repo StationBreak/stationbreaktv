@@ -16,6 +16,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
+@Suppress("LargeClass") // One catalog and lineup fixture shared by every case; splitting it would copy the fixture.
 class LineupPlannerTest {
     // Five grown-up recipes and one kids recipe, all filling.
     private val five = listOf("alpha" to 110, "bravo" to 120, "charlie" to 210, "delta" to 310, "echo" to 410)
@@ -575,6 +576,57 @@ class LineupPlannerTest {
         val later = planOf(told, synced, v2, nowMs = 10_000L, names = names)
         assertEquals(
             kaiju.sources + Source.Collection(kaijuId),
+            later
+                .channel("kaiju")
+                .starter.rules.sources,
+        )
+    }
+
+    @Test
+    fun aGiveUpCatalogBumpKeepsTheCollectionSourcesTheNamesNoLongerGive() {
+        val kaiju = recipeOf("kaiju", 320, hints = listOf("Kaiju"))
+        val v1 = TestCatalog(base.recipes + kaiju)
+        val v2 = TestCatalog(base.recipes + kaiju, version = 2)
+        val kaijuId = idOf(0xC1)
+        val synced = libraryOf(fills(catalog = v1), collections = listOf(collection(kaijuId, movies = emptySet())))
+        val names = CollectionNames(mapOf(kaijuId to "Kaiju"))
+        val first = firstLineup(v1, extra = mapOf("kaiju" to QUALIFYING_ITEMS))
+        val resolved = planOf(first, synced, v1, nowMs = 8_000L, names = names)
+        assertEquals(
+            kaiju.sources + Source.Collection(kaijuId),
+            resolved
+                .channel("kaiju")
+                .starter.rules.sources,
+        )
+
+        // The catalog bumps after the passes gave up, and the stored names have shrunk meanwhile.
+        val unsynced = libraryOf(fills(catalog = v2), collectionsSynced = false)
+        val told =
+            LineupPlanner.plan(
+                resolved,
+                SERVER,
+                USER,
+                0,
+                unsynced,
+                NO_NAMES,
+                9_000L,
+                nextDayStart(9_000L),
+                v2,
+                withoutCollections = true,
+            )
+        assertEquals(2, told.catalogVersion)
+        assertEquals(
+            kaiju.sources + Source.Collection(kaijuId),
+            told
+                .channel("kaiju")
+                .starter.rules.sources,
+            "the collection it had resolved stays",
+        )
+
+        // The first refresh that holds the collections resolves from the names alone, as before.
+        val later = planOf(told, libraryOf(fills(catalog = v2)), v2, nowMs = 10_000L, names = NO_NAMES)
+        assertEquals(
+            kaiju.sources,
             later
                 .channel("kaiju")
                 .starter.rules.sources,

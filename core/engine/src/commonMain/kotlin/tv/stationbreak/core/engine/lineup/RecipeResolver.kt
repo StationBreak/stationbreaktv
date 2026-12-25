@@ -110,6 +110,24 @@ object RecipeResolver {
         return fitted.copy(formatVersion = fitted.newRulesWriteVersion(previousVersion = null, gatePassed = gatePassed))
     }
 
+    /**
+     * [resolved] (a recipe resolved against collection names that are not known to be whole) with the collection
+     * sources [previous] already held and the names no longer give, after its own, so what the viewer's TV had resolved
+     * is not lost to a pass that failed (#454). The same cap and byte budget apply, so these are cut first. They are
+     * dropped by the first refresh that holds the collections, which resolves from the names alone. The same instance
+     * when nothing is carried.
+     */
+    fun carryingCollections(
+        resolved: ChannelRules,
+        previous: ChannelRules,
+    ): ChannelRules {
+        val held = resolved.sources.toSet()
+        val carried = previous.sources.filter { it is Source.Collection && it !in held }
+        if (carried.isEmpty()) return resolved
+        val candidates = resolved.sources + carried
+        return resolved.copy(sources = withinBudget(resolved.copy(sources = candidates.take(1)), candidates))
+    }
+
     // The leading [candidates] that fit [MAX_STARTER_SOURCES] and [STARTER_RULES_BUDGET_BYTES], always at least the
     // first. The rules with the first source alone ([shell]) are measured once; each further source adds its own entry
     // and the separator before it (`RulesWriter.sourceEntry`), measured on its own as the file escapes it, so the
