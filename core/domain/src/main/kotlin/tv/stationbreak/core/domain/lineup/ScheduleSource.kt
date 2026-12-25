@@ -90,6 +90,8 @@ data class ChannelAiring(
     val recipeKey: String? = null,
     /** The lowest number the channel may have (`ChannelFloors`, #1097), for Kids Mode. Always given. */
     val floor: Int,
+    /** True when the channel's rules ask for filler between programs: its gaps show the station-ID card (ADR-0037). */
+    val fillerOn: Boolean = false,
 ) {
     companion object {
         /** The [ceilingRank] of PG and TV-PG: the top kid-safe tier. */
