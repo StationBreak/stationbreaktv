@@ -16,7 +16,7 @@ class FormatVersionGateTest {
 
     @Test
     fun aNewerVersionNeedsAnUpdateEvenWhenTheBodyIsUnreadable() {
-        assertEquals(RulesResult.UpdateRequired(8), read("8"))
+        assertEquals(RulesResult.UpdateRequired(9), read("9"))
         assertEquals(RulesResult.UpdateRequired(2147483647), read("2147483647"))
         assertEquals(RulesResult.UpdateRequired(4294967296), read("4294967296"))
     }
@@ -28,8 +28,8 @@ class FormatVersionGateTest {
 
     @Test
     fun aNewerVersionWithAValidBodyIsNotReadAnyFurther() {
-        val text = minimalRules().with("formatVersion", JsonPrimitive(8)).with("somethingNew", "x").text()
-        assertEquals(RulesResult.UpdateRequired(8), RulesReader.read(text))
+        val text = minimalRules().with("formatVersion", JsonPrimitive(9)).with("somethingNew", "x").text()
+        assertEquals(RulesResult.UpdateRequired(9), RulesReader.read(text))
     }
 
     @Test
@@ -67,8 +67,9 @@ class FormatVersionGateTest {
     }
 
     @Test
-    fun theSupportedVersionIsSeven() {
-        assertEquals(7L, RulesLimits.SUPPORTED_FORMAT_VERSION)
+    fun theSupportedVersionIsEight() {
+        assertEquals(8L, RulesLimits.SUPPORTED_FORMAT_VERSION)
+        assertEquals(8, FillerScheduling.FORMAT_VERSION)
         assertEquals(7, FairWalk.FORMAT_VERSION)
         assertIs<RulesResult.Ok>(RulesReader.read(minimalRules().with("formatVersion", JsonPrimitive(7)).text()))
         assertEquals(5, SpreadDayEnd.FORMAT_VERSION)
@@ -120,9 +121,9 @@ class FormatVersionGateTest {
     }
 
     @Test
-    fun aVersion8FileIsNewer() {
-        val text = minimalRules().with("formatVersion", JsonPrimitive(8)).text()
-        assertEquals(RulesResult.UpdateRequired(8), RulesReader.read(text))
+    fun aVersion9FileIsNewer() {
+        val text = minimalRules().with("formatVersion", JsonPrimitive(9)).text()
+        assertEquals(RulesResult.UpdateRequired(9), RulesReader.read(text))
     }
 
     // Version 6 (curated passes) is a behaviour version too: the fields of version 5 and nothing more.

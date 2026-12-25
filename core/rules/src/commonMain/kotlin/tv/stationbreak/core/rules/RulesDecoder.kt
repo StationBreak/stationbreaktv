@@ -96,7 +96,8 @@ internal class RulesDecoder(
         val every = obj["every"]?.let { ranged(it, "filler.every", 1, RulesVocabulary.MAX_EVERY) }
         val source = obj["source"]?.let { sources.source(it, "filler.source", filler = true) }
         if (mode == FillerMode.BetweenEveryN && every == null) invalid("filler.every is required for betweenEveryN")
-        val missingSource = mode != FillerMode.None && source == null && unsupported.reason == null
+        val needsSource = version < FillerScheduling.FORMAT_VERSION
+        val missingSource = needsSource && mode != FillerMode.None && source == null && unsupported.reason == null
         if (missingSource) invalid("filler.source is required for ${mode.wireName}")
         return Filler(mode, every, source, extras(obj, setOf("mode", "every", "source")))
     }
