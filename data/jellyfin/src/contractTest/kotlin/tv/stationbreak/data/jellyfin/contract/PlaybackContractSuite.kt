@@ -3,14 +3,17 @@ package tv.stationbreak.data.jellyfin.contract
 
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import okhttp3.Call
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -911,6 +914,84 @@ abstract class PlaybackContractSuite {
                 println("MATRIX clip=$clip facts: ${streamFacts(played)}")
             }
         }
+    }
+
+    /**
+     * #351, a probe and not a check (it asserts nothing about the server): how the server answers for HEVC with audio
+     * the device cannot decode, and for sources that are not HEVC, under the transcoding profile the client sends today
+     * (TS, H.264) and under one that also offers fragmented MP4 with `h264,hevc` first. It prints one `FINDING` per
+     * clip and profile: the route, and the codec and container names the server chose (never a URL, ID or token).
+     */
+    @Test
+    fun probeHowTheServerChoosesAmongTranscodingProfiles() {
+        runBlocking {
+            val hevc = VideoCodecSupport("hevc", setOf("main", "main 10"), 153, 3840, 2160, 10, emptySet())
+            val capabilities = INSIGNIA_LIKE.copy(videoCodecs = INSIGNIA_LIKE.videoCodecs + hevc)
+            val audio = DeviceProfiles.transcodeAudio(capabilities)
+            val fmp4 =
+                buildJsonObject {
+                    put("Container", "mp4")
+                    put("Type", "Video")
+                    put("Protocol", "hls")
+                    put("VideoCodec", "h264,hevc")
+                    put("AudioCodec", audio)
+                    put("Context", "Streaming")
+                    put("MaxAudioChannels", capabilities.maxAudioChannels.toString())
+                    put("BreakOnNonKeyFrames", true)
+                }
+            for (clip in listOf("hevc-dts", "hevc-aac", "h264-dts", "h264-aac", "h264-dts-srt-embedded")) {
+                if (clip !in server.seeded.formats) continue
+                val played = play(clip, requestFor(capabilities = capabilities))
+                for ((label, first) in listOf("ts-h264-only" to false, "fmp4-first" to true)) {
+                    val source = rawSourceWith(played, if (first) fmp4 else null)
+                    val url = source["TranscodingUrl"]?.jsonPrimitive?.content?.let(::relativeUrl)
+                    val chosen =
+                        listOf("VideoCodec", "AudioCodec", "Container", "SegmentContainer", "TranscodeReasons")
+                            .joinToString(" ") { "$it=${url?.queryParameter(it)}" }
+                    val streams =
+                        source["MediaStreams"]
+                            ?.jsonArray
+                            ?.mapNotNull { it.jsonObject["DeliveryMethod"]?.jsonPrimitive?.content }
+                            .orEmpty()
+                    finding(
+                        "351 $clip profile=$label directPlay=${source["SupportsDirectPlay"]} " +
+                            "directStream=${source["SupportsDirectStream"]} " +
+                            "transcoding=${source["SupportsTranscoding"]} " +
+                            "$chosen delivery=$streams",
+                    )
+                }
+            }
+        }
+    }
+
+    /** The server's raw first source for [played] with [first] offered as the first transcoding profile, if given. */
+    private fun rawSourceWith(
+        played: Played,
+        first: JsonObject?,
+    ): JsonObject {
+        val token = server.http.signIn(played.account.name, played.account.rawPassword())
+        val body = String(DeviceProfiles.body(played.request, played.session.userId), Charsets.UTF_8)
+        val sent = Json.parseToJsonElement(body).jsonObject
+        val profile = sent.getValue("DeviceProfile").jsonObject
+        val offered = profile.getValue("TranscodingProfiles").jsonArray
+        val changed =
+            if (first == null) {
+                sent
+            } else {
+                val withFirst = JsonObject(profile + ("TranscodingProfiles" to JsonArray(listOf(first) + offered)))
+                JsonObject(sent + ("DeviceProfile" to withFirst))
+            }
+        val reply =
+            server.http.expectOk(
+                "raw playback info",
+                server.http.post("Items/${played.item.value}/PlaybackInfo", changed.toString(), token),
+            )
+        return reply
+            .obj()
+            .getValue("MediaSources")
+            .jsonArray
+            .first()
+            .jsonObject
     }
 
     /** The server's raw answer for [played]'s first source (test code only: it holds the server's URLs). */
