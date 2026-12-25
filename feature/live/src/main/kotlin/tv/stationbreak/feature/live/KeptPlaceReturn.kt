@@ -32,9 +32,24 @@ internal suspend fun Sitting.resumeBlock(
         val visiting = Visiting(reporter.takeIf { airing is Airing.Program })
         try {
             when (airing) {
-                is Airing.Program -> resumeProgram(this, onAir, airing, place, visiting)
-                is Airing.StandIn -> resumeStandIn(this, onAir, airing, place)
-                Airing.Slate, Airing.Break -> null.also { resumeSettled() }
+                is Airing.Program -> {
+                    // The item left the library since the pause and its block is still on: the card with its reason,
+                    // as for any gone item (#645), not a failed tune and the dead-item slate. The place is spent.
+                    if (onAir.now.sameAs(place.block) && (onAir.now.airing as? Airing.Program)?.info == null) {
+                        resumeSettled()
+                        goneItem(this, onAir, airing.itemId)
+                    } else {
+                        resumeProgram(this, onAir, airing, place, visiting)
+                    }
+                }
+
+                is Airing.StandIn -> {
+                    resumeStandIn(this, onAir, airing, place)
+                }
+
+                Airing.Slate, Airing.Break -> {
+                    null.also { resumeSettled() }
+                }
             }
         } finally {
             visiting.leave()

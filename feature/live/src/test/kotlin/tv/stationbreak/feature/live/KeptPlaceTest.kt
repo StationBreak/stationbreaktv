@@ -429,6 +429,19 @@ class KeptPlaceTest {
         }
 
     @Test
+    fun aReturnToAnItemThatLeftTheLibraryShowsTheNotInLibraryCard() =
+        runTest {
+            val gone = program(0, 60, 1, info = null)
+            val k = keys(startMin = 30, resume = kept(one, 20 * MIN), blocks = listOf(gone, two, three))
+            k.r.at(1_000)
+            // The same card a gone item shows, with no tune of it and nothing kept: the place is spent.
+            assertEquals(CardNote.NotInLibrary, (k.r.state as LiveState.Ident).note)
+            assertTrue(k.r.tunes.none { it.item == itemOf(1) })
+            assertNull(k.r.live.kept())
+            k.finish()
+        }
+
+    @Test
     fun aFlipFromADeadKeptPlaceClearsTheTransport() =
         runTest {
             val k =
