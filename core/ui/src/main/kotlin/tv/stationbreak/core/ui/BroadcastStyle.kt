@@ -14,6 +14,10 @@ object BroadcastColors {
     val Ink = BrandColors.Ink
     val Accent = BrandColors.Orange
 
+    /** Quiet text and rules on [Ink]: the station-ID card's corner bug and its countdown bar track. */
+    val Muted = BrandColors.Muted
+    val Line = BrandColors.Line
+
     /** Banner text on [Ink]. */
     val Cream = BrandColors.Cream
 }
