@@ -717,7 +717,7 @@ abstract class PlaybackContractSuite {
             val serverUrl = serverTranscodingUrl(played)
             assertEquals("Encode", serverUrl.queryParameter("SubtitleMethod"), "the server's own burn-in method")
             assertEquals(burned.index.toString(), serverUrl.queryParameter("SubtitleStreamIndex"))
-            assertNoDrift("burn-in", played, burnIn = burned.index, sourceFacts = COPIED_VIDEO_FACTS)
+            assertNoDrift("burn-in", played, burnIn = burned.index, permitted = SOURCE_VIDEO_FACTS)
         }
     }
 
@@ -742,8 +742,8 @@ abstract class PlaybackContractSuite {
             assertNoDrift(
                 "ac3 passthrough",
                 played,
-                sourceFacts = COPIED_VIDEO_FACTS + setOf("audiobitrate", "videobitrate"),
-                permitted = setOf("audiocodec"),
+                sourceFacts = setOf("audiobitrate", "videobitrate"),
+                permitted = SOURCE_VIDEO_FACTS + "audiocodec",
             )
         }
     }
@@ -768,7 +768,7 @@ abstract class PlaybackContractSuite {
                 serverTranscodingUrl(played).queryParameter("AudioStreamIndex"),
                 "the server's own URL",
             )
-            assertNoDrift("preferred audio", played, sourceFacts = COPIED_VIDEO_FACTS)
+            assertNoDrift("preferred audio", played, permitted = SOURCE_VIDEO_FACTS)
             // The preferred track is the loud one; the file's first is quiet.
             val loudness = segmentLoudness(played, played.hls())
             assertTrue(loudness > LOUD_ABOVE_DB, "the transcode should carry the loud preferred track: $loudness dB")
@@ -837,7 +837,8 @@ abstract class PlaybackContractSuite {
      * [sourceFacts] (parameters this case's server URL fills from the clip itself, which the clip's case explains).
      * Names compare case-insensitively (the server writes `allowVideoStreamCopy`, the built URL `AllowVideoStreamCopy`;
      * it reads either). A name in [permitted] is a list the server narrowed to what it will do: its values must be
-     * among the built URL's. Only names are in a failure message (a value of api_key would be a token).
+     * among the built URL's (for `h264-level`, at most its number). Only names are in a failure message (a value of
+     * api_key would be a token).
      */
     private fun assertNoDrift(
         label: String,
@@ -859,10 +860,10 @@ abstract class PlaybackContractSuite {
                 .mapNotNull { name -> built.value(name)?.let { name to it } }
                 .filter { (name, ours) ->
                     val theirs = serverUrl.value(name)
-                    if (name.lowercase() in permitted) {
-                        !ours.split(',').toSet().containsAll(theirs.orEmpty().split(','))
-                    } else {
-                        ours != theirs
+                    when {
+                        name.lowercase() !in permitted -> ours != theirs
+                        name.equals("h264-level", ignoreCase = true) -> theirs.orEmpty().toInt() > ours.toInt()
+                        else -> !ours.split(',').toSet().containsAll(theirs.orEmpty().split(','))
                     }
                 }.map { (name, _) -> name }
         val values = different.joinToString { "$it server=${serverUrl.value(it)} built=${built.value(it)}" }
@@ -1046,11 +1047,10 @@ abstract class PlaybackContractSuite {
         val MEAN_VOLUME = Regex("""mean_volume: (-?[0-9.]+) dB""")
 
         /**
-         * What the server states about a video it copies: the clip's own level and profile (these clips are within the
-         * limits, so the server names what the file has), where for a re-encoded video it states the limit (that case
-         * is the limits case, which compares both).
+         * For a source within the limits, the server states the source's own level and profile, re-encoded or not,
+         * where the built URL states the limit: the server's must be within it. The limits case compares both exactly.
          */
-        val COPIED_VIDEO_FACTS = setOf("h264-level", "h264-profile")
+        val SOURCE_VIDEO_FACTS = setOf("h264-level", "h264-profile")
 
         fun requestFor(
             capabilities: DeviceCapabilities = INSIGNIA_LIKE,
