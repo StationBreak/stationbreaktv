@@ -1,8 +1,9 @@
 # ADR-0037: Filler between programs (#91)
 
-- **Status:** Proposed, 2026-12-24
+- **Status:** Accepted, 2026-12-24
 - **Date:** 2026-12-24
-- **Decided by:** open; the calls marked "default" are reversible and wait for the owner
+- **Decided by:** the owner (Phil, 2026-12-24: Pro at 7:39 AM ET; format 8, alignment, time accounting, the station-ID
+  bumper and custom directories at 6:11 PM ET; the bumper's look at 6:57 PM ET; logged on #91)
 - **Issue:** [#91](https://github.com/StationBreak/stationbreaktv/issues/91) (S3.1.1, F3.1)
 - **Builds on:** [ADR-0002](0002-determinism-scope.md), [ADR-0022](0022-rules-format-v2.md) (formats grow by version),
   [ADR-0025](0025-repairing-today.md) (the recorded tail and the gap fill), [ADR-0028](0028-rating-tiers.md) (tiers)
@@ -14,10 +15,10 @@
 schedules nothing, and a reader that does not schedule a mode treats the file as unsupported ("update required"). The
 slate is "a station-ID card until filler exists". This ADR says how the three modes are scheduled. It adds no field.
 
-Nothing is built yet. The packing logic (a pure function, PR 2 of #91) comes first and is wired to nothing, so every
+Nothing is built yet. Filler is a **Pro** feature (the owner's call). The packing logic (a pure function, PR 2 of #91) comes first and is wired to nothing, so every
 lineup stays byte-identical until a later, separate change turns it on.
 
-## Decision (proposed)
+## Decision
 
 ### 1. Source and pool
 
@@ -43,10 +44,14 @@ too. The caller supplies the tier; the packer only applies the table.
 ### 3. Modes
 
 - **`none`**: nothing changes.
-- **`padToGrid`**: a gap before the next grid mark (today a slate) is filled with filler. Only meaningful when
-  `alignToGrid` is true.
-- **`betweenEveryN`**: after every Nth program of a channel's day, one filler item is aired, if one fits the room the
-  planner gives it. N counts programs aired on the channel's day in order, filler and slates not counted.
+- **`padToGrid`**: a gap before the next grid mark (today a slate) is filled with filler. It writes `alignToGrid=true`
+  and supports the 15-minute and the 30-minute grid. A movie that ends at 9:08 with the next program at 9:15 has no dead
+  air: the seven minutes are filled with custom clips, the station-ID bumper, or (long gaps) the "COMING UP" slate, and
+  the programs after it do not move.
+- **`betweenEveryN`**: after every Nth program of a channel's day, one short bumper or clip is aired, if one fits the
+  room the planner gives it. It keeps `alignToGrid=false`. N counts programs aired on the channel's day in order, filler
+  and slates not counted. The planner counts a filler slot as part of its run, so the planned end of the day absorbs it;
+  this changes where programs land and needs golden vectors in the format.
 
 ### 4. Deterministic packing
 
@@ -59,7 +64,7 @@ All choices come from the channel's rules `seed`, never `Random`. For a slot sta
   passes while a pass takes at least one item. An item may repeat across passes, never twice in one pass. The same
   items in another pool order give the same result.
 - `betweenEveryN` takes the first item in the walk order that fits the room.
-- **The remainder is a station-ID slate** (`ScheduleContent.Slate`), never a drift off the grid. The packer does not
+- **The remainder is the station-ID slate** (`ScheduleContent.Slate`, section 7), never a drift off the grid. The packer does not
   search for an exact fit (a subset-sum); greedy and stable beats exact and surprising.
 
 ### 5. Fit with the lineup and tail repair (ADR-0025)
@@ -71,20 +76,43 @@ draws on the program pool). When the filler source is empty or all gone, the slo
 
 ### 6. Version
 
-A file with a filler mode other than `none` is written with a new `formatVersion` that defines scheduling (the Filler
-section already says so), and the app's lineup-file version moves only if the record gains a filler marker. Until then no
-writer writes a mode but `none`.
+A file with a filler mode other than `none` is written as **`formatVersion: 8`**, which defines scheduling, so an older
+reader says "update required" (the Filler section already says so). The app's lineup-file version moves only if the
+record gains a filler marker. Until then no writer writes a mode but `none`.
 
-## Open questions for Phil
+### 7. The station-ID bumper and custom filler
 
-1. **Free or Pro?** Default: Pro (a per-channel option beyond the starter lineup). Not decided.
-2. **Format change.** Default: the next `formatVersion` (8) defines scheduling and old readers say "update required".
-   Alternative: a reader that ignores unknown filler and plays without it, which the format now forbids.
-3. **App channels and the grid.** The app writes `alignToGrid=false`, so `padToGrid` has no gaps there. Default: filler
-   channels write `alignToGrid=true`.
-4. **Time for `betweenEveryN`.** Default: the planner counts a filler slot as part of its run, so the planned end of the
-   day absorbs it. This changes where programs land and needs golden vectors in the format.
-5. **Bundled station-ID asset** for the slate (backlog F3.1): still the existing card.
+The built-in filler is an animated **station-ID bumper**, built natively in Jetpack Compose from the channel's own
+logo or channelmark, its band colours, its live channel number and its schedule, for example "YOU'RE WATCHING" + the
+mark + "Front Lines" + "CHANNEL 240" + "JOIN US LATER FOR The General at 9:00 PM" (or "UP NEXT"). It works alone, with no
+`filler.source` configured. A viewer may also point `filler.source` at their own commercials or videos, and the walk
+order of section 4 picks from them; the bumper fills what they leave.
+
+Look (signed off by the owner, 2026-12-24 6:57 PM ET):
+
+- A flat, centred broadcast layout: a 20 sp eyebrow, kicker and channel chip, and 36 to 44 sp titles. The typed channel
+  name stays under the channelmark on every channel, for reading at ten feet.
+- A subtle `STATIONBREAK` corner bug, bottom right inside the 4:3 safe core: Space Mono Bold 14 sp, `BrandColors.Muted`
+  (`#B3AB9D`) at 0.55 alpha, no border.
+- Silent in v1: no chime or bundled audio (a sound may be added later).
+- A longer `padToGrid` gap switches to a "COMING UP" slate of three schedule slots with a live countdown bar
+  ("UP NEXT IN M:SS").
+- It renders inside the Pro 4:3 safe core, with black sidebars when 4:3 is on, and reuses `CrtOverlay` when the CRT look
+  is on.
+
+## Decided by the owner
+
+1. **Free or Pro:** Pro.
+2. **Format change:** the next `formatVersion` (8) defines scheduling; older readers say "update required".
+3. **App channels and the grid:** `padToGrid` channels write `alignToGrid=true`, with a 15 or 30 minute grid;
+   `betweenEveryN` channels keep `alignToGrid=false`.
+4. **Time for `betweenEveryN`:** the planner counts a filler slot in its run, with golden vectors.
+5. **Station-ID asset:** the animated bumper of section 7, and optional custom directories through `filler.source`.
+
+## Still to settle when it is built
+
+- How a viewer's own directory reaches `filler.source` (the existing `library`, `collection` and `tag` sources, or a
+  new source kind, which would be one more format change).
 
 ## Consequences
 
