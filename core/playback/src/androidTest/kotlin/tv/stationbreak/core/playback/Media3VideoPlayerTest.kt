@@ -193,7 +193,7 @@ class Media3VideoPlayerTest {
 
     @Test
     fun aClipThatRunsOutEmitsEnded() {
-        // Start 2 s before the end of the 10 s clip, so it runs out inside the wait.
+        // Start 2 s before the end of the clip, so it runs out inside the wait.
         val generation = player.play(sourceAt(8.seconds))
         assertEquals(generation, awaitEnded(generation).generation)
     }
@@ -366,9 +366,21 @@ class Media3VideoPlayerTest {
         val generation = playingAt()
         player.seekTo(generation, 4.seconds)
         player.seekTo(generation, 6.seconds)
-        val events = eventsWithin(3.seconds).filter { it.generation == generation }
-        assertEquals(1, events.count { it is PlayerEvent.Seeking })
-        val done = events.filterIsInstance<PlayerEvent.SeekDone>()
+        // Wait for the SeekDone itself, not a fixed window a slow emulator can overrun (#523), then watch a short
+        // quiet window for a second one.
+        val events = mutableListOf<PlayerEvent>()
+        runBlocking {
+            withTimeout(WAIT) {
+                do {
+                    val event = seen.receive()
+                    events += event
+                } while (!(event is PlayerEvent.SeekDone && event.generation == generation))
+            }
+        }
+        events += eventsWithin(1.seconds)
+        val own = events.filter { it.generation == generation }
+        assertEquals(1, own.count { it is PlayerEvent.Seeking })
+        val done = own.filterIsInstance<PlayerEvent.SeekDone>()
         assertEquals(1, done.size)
         assertTrue("landed ${done.single().positionMs}", done.single().positionMs in 5_500L..6_500L)
     }
@@ -376,7 +388,7 @@ class Media3VideoPlayerTest {
     @Test
     fun aSeekToTheEndCompletesWithSeekDone() {
         val generation = playingAt()
-        player.seekTo(generation, 60.seconds)
+        player.seekTo(generation, CLIP_LENGTH + 50.seconds)
         await<PlayerEvent.SeekDone> { it.generation == generation }
     }
 
@@ -450,5 +462,8 @@ class Media3VideoPlayerTest {
 
     private companion object {
         val WAIT = 30.seconds
+
+        /** The length of the test clip, [h264-aac-10s.mp4]; a seek past it lands on the end whatever it is. */
+        val CLIP_LENGTH = 10.seconds
     }
 }
