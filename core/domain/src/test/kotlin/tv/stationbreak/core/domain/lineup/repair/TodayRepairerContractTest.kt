@@ -393,7 +393,7 @@ internal class TodayRepairerContractTest : RepairTestBase() {
         val rig = lostRig(successors)
         val inSave = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
-        val hook = LostRepairHook(rig.repairer::repairLost, { atMs }) {}
+        val hook = LostRepairHook(rig.repairer::repairLost, { atMs }, report = {})
 
         runBlocking {
             // A change holds the turn (its save is running) while the hook fires with libA playable.

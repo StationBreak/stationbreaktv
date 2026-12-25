@@ -14,6 +14,7 @@ import kotlin.test.assertTrue
 internal class LostRepairHookTest : RepairTestBase() {
     private val events = mutableListOf<LineupEvent>()
     private val asked = mutableListOf<Long>()
+    private val lines = mutableListOf<String>()
     private var answers = ArrayDeque<RepairOutcome<Int>>()
 
     private fun hook() =
@@ -24,6 +25,7 @@ internal class LostRepairHookTest : RepairTestBase() {
             },
             nowMs = { atMs },
             report = { events += it },
+            log = { lines += it },
         )
 
     private fun run(vararg outcomes: RepairOutcome<Int>) {
@@ -36,6 +38,13 @@ internal class LostRepairHookTest : RepairTestBase() {
         run(RepairOutcome.Saved(2))
         assertEquals(1, asked.size)
         assertTrue(events.isEmpty())
+    }
+
+    // #1817: the line a TV log shows says how the check ended, with a count and no title.
+    @Test
+    fun theOutcomeIsLogged_afterTheRetry() {
+        run(RepairOutcome.Stale, RepairOutcome.Saved(3))
+        assertEquals(listOf("LostRepair saved fixes=3"), lines)
     }
 
     @Test
@@ -81,9 +90,7 @@ internal class LostRepairHookTest : RepairTestBase() {
     @Test
     fun cancellation_reachesTheCaller() {
         val cancelling =
-            LostRepairHook({ _, _ -> throw CancellationException("stop") }, { atMs }) {
-                events += it
-            }
+            LostRepairHook({ _, _ -> throw CancellationException("stop") }, { atMs }, report = { events += it })
         assertFailsWith<CancellationException> { runBlocking { cancelling(ACCOUNT) } }
     }
 }

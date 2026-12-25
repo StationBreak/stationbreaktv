@@ -685,7 +685,7 @@ internal object LineupModule {
         // repaired for today (spec 26). The repairer reads the playable libraries itself, under its lock, from the
         // schedule source's saved selection.
         val now = { Clock.System.now().toEpochMilliseconds() }
-        val afterSync = LostRepairHook(repairer::repairLost, now, report)
+        val afterSync = LostRepairHook(repairer::repairLost, now, report) { Log.i(TAG, it) }
         // The playable libraries: none while the selection is gone, never one being added.
         val playable: suspend () -> Set<ItemId>? = { settings.loadPlayableLibraries() }
         // The selection's seq, published once each change is saved: a change of it is a trigger (spec 26).
