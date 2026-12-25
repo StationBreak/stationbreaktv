@@ -293,7 +293,7 @@ internal class Flipper(
 
             is LiveCommand.Tune -> tune(command.channel)
 
-            LiveCommand.ShowBanner, LiveCommand.ShowInfo, LiveCommand.DismissOverlay -> Unit
+            LiveCommand.ShowBanner, LiveCommand.ShowInfo, LiveCommand.DismissOverlay, LiveCommand.CloseInfo -> Unit
 
             // The overlays' (Overlays.handle); Choose also goes to the sitting (LiveChannel.follow).
             is LiveCommand.OpenPicker, is LiveCommand.Choose -> Unit

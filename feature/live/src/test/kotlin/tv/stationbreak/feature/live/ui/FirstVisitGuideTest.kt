@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.stationbreak.core.domain.FakeProEntitlement
@@ -22,6 +23,7 @@ import tv.stationbreak.core.playback.VideoPlayerFactory
 import tv.stationbreak.core.playback.WarmConfig
 import tv.stationbreak.core.playback.WarmSwitches
 import tv.stationbreak.feature.live.DisplayOutput
+import tv.stationbreak.feature.live.LiveCommand
 import tv.stationbreak.feature.live.LiveTimings
 import tv.stationbreak.feature.live.Rig
 import tv.stationbreak.feature.live.report.RecordingServer
@@ -106,5 +108,20 @@ class FirstVisitGuideTest {
             vm.closeGuide()
             vm.openGuide(2L)
             assertFalse(vm.guideOpening(2L).firstVisit)
+        }
+
+    @Test
+    fun openingTheGuideClosesAnInfoOverlayStillOnItsWay() =
+        runTest {
+            val server = RecordingServer({ currentTime })
+            val r = Rig(this, server = server)
+            val vm = viewModel(r, server)
+            sit(r, vm)
+            vm.closeGuide()
+            vm.send(LiveCommand.ShowInfo)
+            vm.send(LiveCommand.ShowInfo)
+            vm.openGuide(2L)
+            runCurrent()
+            assertNull(vm.info.value)
         }
 }
