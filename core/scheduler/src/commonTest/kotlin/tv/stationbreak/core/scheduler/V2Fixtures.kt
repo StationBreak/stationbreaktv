@@ -9,6 +9,7 @@ import tv.stationbreak.core.model.schedule.FilmCollections
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.ScheduleItemKind
 import tv.stationbreak.core.model.schedule.SchedulerSettings
+import tv.stationbreak.core.testing.SeededGen
 
 /** A generated library for the version 2 orders: shows, films, and films in collections. */
 internal class V2Fixture(

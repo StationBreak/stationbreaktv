@@ -12,12 +12,10 @@ kotlin {
         api(project(":core:model"))
     }
     // Test only: the pool vectors are JSON. The library is already in the build for core:model and core:rules.
+    // Also test only: the shared SeededGen for the property tests, and the 15,000-item library for the lineup
+    // planner's size test (MODULES.md: tests may use core:testing).
     sourceSets.commonTest.dependencies {
         implementation(libs.kotlinx.serialization.json)
-    }
-    // Test only: a 15,000-item library for the lineup planner's size test, which runs on the JVM only (MODULES.md:
-    // tests may use it).
-    sourceSets.jvmTest.dependencies {
         implementation(project(":core:testing"))
     }
     jvm {

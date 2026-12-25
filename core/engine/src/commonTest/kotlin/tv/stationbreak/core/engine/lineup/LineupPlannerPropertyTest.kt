@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.engine.lineup
 
-import tv.stationbreak.core.engine.SeededGen
-import tv.stationbreak.core.engine.forAllCases
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.OrderingMode
+import tv.stationbreak.core.testing.SeededGen
+import tv.stationbreak.core.testing.forAllCases
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
