@@ -121,7 +121,7 @@ internal class ChannelDay private constructor(
      */
     val homed: Set<CanonicalId>?,
     /** Whether the rules in force on this day ask for filler: what the scheduler laid, not the stored rules. */
-    val fillerOn: Boolean = false,
+    val fillerOn: Boolean,
 ) {
     companion object {
         /**
@@ -285,6 +285,7 @@ internal class ChannelDay private constructor(
             layout,
             built,
             homed = null,
+            fillerOn = fillerOn,
         )
     }
 }
