@@ -24,9 +24,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.LocalGuideColors
+import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.guideFigures
 import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.feature.live.PictureLabel
@@ -44,7 +44,7 @@ internal val ScrimSolidHeight = 24.dp
 private val SidePadding = 10.dp
 private val MarkWidth = 36.dp
 private val MarkHeight = 20.dp
-private val LabelSize = 11.sp
+private val LabelSize = TypeScale.Min
 
 /**
  * The scrim's colour stops down the label, from [top] (`page` at 88%): solid for the top [ScrimSolidHeight], then

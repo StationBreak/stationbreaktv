@@ -2,43 +2,43 @@
 package tv.stationbreak.core.ui
 
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Typography
 
-private val HeadlineSize = 40.sp
-private val ScreenBodySize = 20.sp
-private val ScreenDetailSize = 18.sp
+private fun TextStyle.asBody(): TextStyle =
+    copy(fontFamily = GuideType.Proportional, fontSize = maxOf(fontSize.value, TypeScale.Min.value).sp)
 
-private fun TextStyle.inManrope(): TextStyle = copy(fontFamily = GuideType.Proportional)
+private fun TextStyle.asHeadline(): TextStyle = copy(fontFamily = GuideType.Headline, fontWeight = FontWeight.Normal)
 
 /**
- * tv-material's type scale with the app's face, Manrope, on every slot, so a screen that does not pick a family still
- * reads as StationBreak. Sizes are tv-material's, except `headlineLarge`: the 40 sp screen title that onboarding used
- * to set on each screen. The guide and live set their own sizes through `guideText`.
+ * tv-material's type scale in the app's faces (see [TypeScale]), so a screen that does not pick a family still reads as
+ * StationBreak. Sizes are tv-material's, raised to [TypeScale.Min] where it is smaller, except `headlineLarge`: the
+ * screen title. The guide and live set their own sizes through `guideText`.
  */
 val StationBreakTypography: Typography =
     Typography().let {
         Typography(
-            displayLarge = it.displayLarge.inManrope(),
-            displayMedium = it.displayMedium.inManrope(),
-            displaySmall = it.displaySmall.inManrope(),
-            headlineLarge = it.headlineLarge.inManrope().copy(fontSize = HeadlineSize),
-            headlineMedium = it.headlineMedium.inManrope(),
-            headlineSmall = it.headlineSmall.inManrope(),
-            titleLarge = it.titleLarge.inManrope(),
-            titleMedium = it.titleMedium.inManrope(),
-            titleSmall = it.titleSmall.inManrope(),
-            bodyLarge = it.bodyLarge.inManrope(),
-            bodyMedium = it.bodyMedium.inManrope(),
-            bodySmall = it.bodySmall.inManrope(),
-            labelLarge = it.labelLarge.inManrope(),
-            labelMedium = it.labelMedium.inManrope(),
-            labelSmall = it.labelSmall.inManrope(),
+            displayLarge = it.displayLarge.asHeadline(),
+            displayMedium = it.displayMedium.asHeadline(),
+            displaySmall = it.displaySmall.asHeadline(),
+            headlineLarge = it.headlineLarge.asHeadline().copy(fontSize = TypeScale.Screen),
+            headlineMedium = it.headlineMedium.asHeadline(),
+            headlineSmall = it.headlineSmall.asHeadline(),
+            titleLarge = it.titleLarge.asBody(),
+            titleMedium = it.titleMedium.asBody(),
+            titleSmall = it.titleSmall.asBody(),
+            bodyLarge = it.bodyLarge.asBody(),
+            bodyMedium = it.bodyMedium.asBody(),
+            bodySmall = it.bodySmall.asBody(),
+            labelLarge = it.labelLarge.asBody(),
+            labelMedium = it.labelMedium.asBody(),
+            labelSmall = it.labelSmall.asBody(),
         )
     }
 
-/** Reading text on a full screen (onboarding's messages, buttons and fields): 20 sp, the 10-foot body size. */
-val Typography.screenBody: TextStyle get() = bodyLarge.copy(fontSize = ScreenBodySize)
+/** Reading text on a full screen (onboarding's messages, buttons and fields): the 10-foot body size. */
+val Typography.screenBody: TextStyle get() = bodyLarge.copy(fontSize = TypeScale.Large)
 
-/** Supporting text under [screenBody]: 18 sp. */
-val Typography.screenDetail: TextStyle get() = bodyLarge.copy(fontSize = ScreenDetailSize)
+/** Supporting text under [screenBody]. */
+val Typography.screenDetail: TextStyle get() = bodyLarge.copy(fontSize = TypeScale.Body)

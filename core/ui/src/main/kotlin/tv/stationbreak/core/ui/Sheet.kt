@@ -36,7 +36,7 @@ const val SHEET_SCRIM_ALPHA = 0.55f
 object SheetMeasures {
     val TitleSize = 24.sp
     val BodySize = 16.sp
-    val CaptionSize = 14.sp
+    val CaptionSize = TypeScale.Min
     val RowTextPadding = 10.dp
     val RowVerticalPadding = 6.dp
     val RowGap = 4.dp

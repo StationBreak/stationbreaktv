@@ -33,38 +33,37 @@ typography:
     fontWeight: 700
     letterSpacing: "0.13em"
   headline:
-    fontFamily: "Manrope"
+    fontFamily: "Archivo Black"
     fontSize: "24sp"
-    fontWeight: 600
-    lineHeight: 1
+    fontWeight: 400
+    lineHeight: 1.2
     letterSpacing: "-0.015em"
   screen-body:
-    fontFamily: "Manrope"
+    fontFamily: "Roboto"
     fontSize: "20sp"
     fontWeight: 400
   sheet-body:
-    fontFamily: "Manrope"
+    fontFamily: "Roboto"
     fontSize: "16sp"
     fontWeight: 500
   sheet-caption:
-    fontFamily: "Manrope"
-    fontSize: "14sp"
+    fontFamily: "Roboto"
+    fontSize: "16sp"
     fontWeight: 400
   title:
-    fontFamily: "Manrope"
+    fontFamily: "Roboto"
     fontSize: "13sp"
     fontWeight: 500
     lineHeight: 1.2
   body:
-    fontFamily: "Manrope"
+    fontFamily: "Roboto"
     fontSize: "11sp"
     fontWeight: 400
     lineHeight: 1.2
   label:
-    fontFamily: "Manrope"
+    fontFamily: "Space Mono"
     fontSize: "11sp"
     fontWeight: 500
-    fontFeature: "tnum"
   flag:
     fontFamily: "Space Mono"
     fontSize: "10sp"
@@ -192,8 +191,8 @@ Cream on orange and orange on cream (2.9:1) are for shapes only, never text; on 
 ## Typography
 
 **Voice Font:** Ranchers (the name, Stan's lines)
-**Teletype Font:** Space Mono Bold (status, clocks, flags, labels)
-**Reading Font:** Manrope, PROVISIONAL (the brand sheet hasn't chosen a reading face; Manrope ships today, and the sheet uses Figtree as a stand-in)
+**Teletype Font:** Space Mono (status, times, channel numbers, codes, flags)
+**Reading Font:** Roboto (body text). **Headline Font:** Archivo Black. Decided 2026-11-04 (#567).
 
 **Character:** Ranchers is a relaxed, rounded display face with a grin: the station sounding like itself. Space Mono Bold is the teletype: capitals, spaced out, orange for the status and grey for the detail. The reading face stays quiet so these two can carry the brand. None of the three is used by a channel mark, so the station never looks like one of its own channels.
 
@@ -201,15 +200,15 @@ Cream on orange and orange on cream (2.9:1) are for shapes only, never text; on 
 - **Name** (Ranchers, "Station Break", capital S and capital B): the wordmark and the station screens' sign-off.
 - **Stan's line** (Ranchers, capitals, a few words at most): "PLEASE STAND BY", "GONE TO BED", "ANYBODY OUT THERE?". Never more than a few words. No closing mark on a statement, "?" on a question, "…" on a short wait (as in "ONE SEC…", "STAND BY…"), and "!" only at the big moments of setup (welcome, server found, "YOU'RE IN!", on the air).
 - **Teletype status** (Space Mono Bold, capitals, +13% tracking): "TUNING CHANNEL 212", "OFF THE AIR · RETURNS AT 6:00 AM". Orange for the status, grey for the detail.
-- **Headline** (reading face, SemiBold, 24sp, -0.015em): the guide panel's programme title, the info overlay title.
+- **Headline** (Archivo Black, 24sp, -0.015em): the guide panel's programme title, the info overlay title.
 - **Screen body** (reading face, 20sp): setup messages, buttons and fields.
-- **Sheet body / caption** (reading face, Medium 16sp / Regular 14sp): the properties sheet and channel rows.
+- **Sheet body / caption** (reading face, Medium 16sp / Regular 16sp): the properties sheet and channel rows.
 - **Title** (reading face, Medium 13sp, 1.2 line height): programme names in the grid.
-- **Body / label** (reading face, 11sp, Regular / Medium tabular): grid metadata, times, channel numbers.
+- **Body / label** (Roboto 11sp; times and channel numbers in Space Mono): grid metadata.
 - **Flag** (Space Mono Bold, 10sp, capitals, +13%): NOW, UP NEXT, section headers ("ON THE AIR · 48"), tags.
 
 ### Named Rules
-**The Ten-Foot Floor Rule.** Nothing renders under 10sp, at any font scale. (The brand sheet's smallest station-screen text, 28px at 1080p, still needs checking from the couch: PROVISIONAL.)
+**The Ten-Foot Floor Rule.** Nothing renders under 10sp, at any font scale. New text takes the type scale, whose smallest size is 16sp (`TypeScale.Min`, #567); the guide, the banner's chips, Channels and Settings have not moved to it yet. (The brand sheet's smallest station-screen text, 28px at 1080p, still needs checking from the couch: PROVISIONAL.)
 
 **The Few Words Rule.** Ranchers is for the name and Stan's lines only, never more than a few words, and never for information the viewer needs to act on.
 
@@ -263,7 +262,7 @@ Stan in a mood, a Ranchers line, a teletype status, then the next step. "PLEASE 
 Near-flat panel cells in one grid, 2dp corners, 1dp gaps. Title in 13sp Medium cream, metadata in 11sp muted. Focus is an orange fill with ink text: no growth, no shadow, a 160ms colour change, and none with reduced motion. The current programme gets a 1.5dp orange progress line along its bottom edge. A cell too narrow for a title (under 48dp) is its fill alone, with no "…", focused or not. Back-to-back programmes of one title, each too narrow to write it and with no episode line to lose, are named once across the run: the title, then a count of the run's programmes in the loaded guide in muted, both 13sp Medium ("Big Buck Bunny · 12"). The label is pinned to the part of the run in view, keeps clear of the chevrons the edge cells draw, steps aside to the wider side of the focused cell, and is not drawn at all where it would not hold the whole count and some of the title. Each programme stays its own cell with its own focus, panel and spoken description; the label is never read. Episode cells wide enough for their "S3 E4" line (110dp and up) keep their own title and line. The playing channel's tile carries a marker and "Playing" for screen readers. A tile also carries its number band: a 3dp stripe in the band's accent at its left edge (none for Adults), and, where the band changes between two visible rows, a 2dp rule in the gap above the tile, across the tile only. Both are decoration; the details panel's teletype flag names the band once ("TOTS · 1-33", with a dot in the accent).
 
 ### Now/Next Banner
-A 58dp ink bar over the picture with a 1dp line, 2dp corners and a 2dp orange progress line along its top. It holds the mark and number, an 18sp title in cream, and a single 11sp line led by a teletype flag (NOW, TUNING IN, UP NEXT). The Select banner's buttons focus with an orange fill and no scale.
+A 58dp ink bar over the picture with a 1dp line, 2dp corners and a 2dp orange progress line along its top. It holds the mark and number, a 20sp title in cream, and a single 16sp line led by a teletype flag (NOW, TUNING IN, UP NEXT). The Select banner's buttons focus with an orange fill and no scale.
 
 ### Sheet and Rows (menu sheet, channel properties, channel screens, settings)
 Sheets are panel-coloured, with a 1dp line on the edge facing the screen. The ground bleeds while the text keeps to the safe area, and the content scrolls and fades while actions stay pinned. A row's focus is the drawn ring in orange (`panelFocus`), with no scale. Section headers are teletype flags in grey with a count ("ON THE AIR · 48"), not text that looks like a row; a section of settings has no count ("PICTURE"). In the channels list, inside a group, a band flag (a dot in the band's accent, then "TOTS · 1-33") opens each run of rows in one number band, and a row has a 3dp stripe in the band's accent inside its focus ring. The flag is a heading, not focusable.

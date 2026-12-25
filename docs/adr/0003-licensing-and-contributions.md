@@ -126,3 +126,9 @@ The channel overhaul (retitled and new channels, #1002 and #1004) adds marks to 
 typeface for them: Rammetto One (SIL OFL 1.1), used by the Wild Hours mark and kept with its licence text in
 `scripts/channelmarks/v2/fonts/`. As before the lettering is outlined, so no font software ships in the APK. The
 generator now draws 113 marks, and the 452 files in the app cover every catalog key.
+
+## Update 2026-12-25: the body font is now Roboto
+
+Manrope is replaced by static Roboto cuts from github.com/googlefonts/roboto-2, under the Apache License 2.0
+(`Apache-Roboto.txt`). Archivo Black (OFL-1.1) is the headline face. The 2026-10-23 decision covers them: they keep
+their own licences and are aggregated with the app. `core/ui/FONTS.md` records each source and hash.

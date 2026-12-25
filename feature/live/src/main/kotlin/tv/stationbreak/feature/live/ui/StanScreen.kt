@@ -33,13 +33,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
 import tv.stationbreak.core.ui.BroadcastType
 import tv.stationbreak.core.ui.ChannelChangeStyle
 import tv.stationbreak.core.ui.LocalScreenFit
 import tv.stationbreak.core.ui.ScreenLayout
+import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.stan.StanStageLayout
 import tv.stationbreak.core.ui.stan.StanStageScope
 import tv.stationbreak.core.ui.stan.rememberStanRenderer
@@ -70,7 +70,7 @@ private const val CLOCK_SIZE = 28f
 private const val SIGN_OFF_RISE = 26.0
 
 /** The project's text floor: nothing is set smaller, however small the stage is drawn (the guide's corner). */
-private val TEXT_FLOOR = 10.sp
+private val TEXT_FLOOR = TypeScale.Min
 private const val MAX_FONT_SCALE = 1.2f
 private const val CLOCK_TICK_MS = 10_000L
 
@@ -274,7 +274,7 @@ private fun StanStageScope.headlineFit(
     }
 }
 
-/** A stage font size as the project's text: following the viewer's font scale up to a point, and never under 10 sp. */
+/** A stage font size as the project's text: following the viewer's font scale up to a point, never under the floor. */
 @Composable
 private fun StanStageScope.copyStyle(
     family: FontFamily,

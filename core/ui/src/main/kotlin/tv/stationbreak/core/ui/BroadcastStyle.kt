@@ -26,11 +26,15 @@ object BroadcastColors {
 }
 
 /**
- * Space Mono Bold for channel numbers and times, and Ranchers for the brand name and Stan's lines ([Voice]); both SIL
+ * Space Mono for channel numbers and times, and Ranchers for the brand name and Stan's lines ([Voice]); both SIL
  * OFL 1.1.
  */
 object BroadcastType {
-    val Mono = FontFamily(Font(R.font.space_mono_bold, FontWeight.Bold))
+    val Mono =
+        FontFamily(
+            Font(R.font.space_mono_regular, FontWeight.Normal),
+            Font(R.font.space_mono_bold, FontWeight.Bold),
+        )
 
     /** Ranchers, the brand face: the name "Station Break" in the marks (DESIGN.md, Marks). */
     val Voice = FontFamily(Font(R.font.ranchers_regular, FontWeight.Normal))
