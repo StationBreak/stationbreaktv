@@ -57,6 +57,7 @@ internal class RememberedDays {
         scheduled: List<Scheduled>,
         inputs: Map<ChannelId, LineupDays.DayInput>,
         nowMs: Long,
+        misses: ReuseMisses? = null,
     ): Map<ChannelId, ChannelDay> {
         val found = HashMap<ChannelId, ChannelDay>()
         val onAirBefore = HashMap<ChannelId, ChannelDay>()
@@ -64,15 +65,19 @@ internal class RememberedDays {
             val id = s.channel.id
             val earlier = made[Where(account, libraries, id, s.n)]
             val wanted = inputs[id]
-            if (earlier == null || wanted == null) continue
+            if (earlier == null || wanted == null) {
+                misses?.unseen++
+                continue
+            }
             val onAir = s.dayStartMs <= nowMs && s.dayStartMs <= earlier.builtAtMs
             // What a leftovers or curated day reads of the other channels moved (one was switched on or off), and
             // nothing else of it did: a day on air stays, and the change reaches the next day (D1, #1657).
             val same = earlier.input == wanted || (onAir && earlier.input.sameButClaims(wanted))
             when {
-                !same -> Unit
+                !same -> misses?.changed++
                 earlier.generation == generation -> found[id] = earlier.day
                 onAir -> onAirBefore[id] = earlier.day
+                else -> misses?.offAir++
             }
         }
         // #1414: of another generation, only a build that had something to air.
@@ -183,4 +188,17 @@ internal fun cutsAndUnbuilt(
                 s.channel.id in repaired && !cuts.containsAll(needs)
             }.mapTo(HashSet()) { it.channel.id }
     return cuts to unbuilt
+}
+
+/**
+ * Why days were not taken over, in channels (#1656), numbers only: [unseen] had no earlier build, [changed] had other
+ * day inputs, [offAir] were of another generation and not on air when built (a build made during the first sync is
+ * never on air, #1419).
+ */
+internal class ReuseMisses {
+    var unseen = 0
+    var changed = 0
+    var offAir = 0
+
+    override fun toString() = "unseen=$unseen changed=$changed offAir=$offAir"
 }

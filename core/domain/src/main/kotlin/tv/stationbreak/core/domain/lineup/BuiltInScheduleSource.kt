@@ -975,7 +975,8 @@ class BuiltInScheduleSource(
                 reportDisk(wanted, diskMs, restored.first.size, before, allocBefore)
                 return restored.first
             }
-            val reused = reusedOf(key, look, disk, scheduled, generation, dayInputs, nowMs)
+            val misses = ReuseMisses()
+            val reused = reusedOf(key, look, disk, scheduled, generation, dayInputs, nowMs, misses)
             val reuseMs = reuseBegan.elapsedNow().inWholeMilliseconds
             val snapshotsBegan = TimeSource.Monotonic.markNow()
             val outcomes = ArrayList<SnapshotCache.Found>()
@@ -1044,6 +1045,7 @@ class BuiltInScheduleSource(
                     inputsMs = wanted.inputsMs,
                     reused = reused.size,
                     reuseMs = reuseMs,
+                    reuseMisses = misses.toString(),
                 ),
             )
             return result
@@ -1160,6 +1162,7 @@ class BuiltInScheduleSource(
         generation: Long,
         dayInputs: Map<ChannelId, LineupDays.DayInput>,
         nowMs: Long,
+        misses: ReuseMisses,
     ): Map<ChannelId, ChannelDay> {
         val carried =
             if (look && disk != null && persisted != null) {
@@ -1169,7 +1172,7 @@ class BuiltInScheduleSource(
             }
         return carried +
             synchronized(lock) {
-                remembered.reusable(key.account, key.libraries, generation, scheduled, dayInputs, nowMs)
+                remembered.reusable(key.account, key.libraries, generation, scheduled, dayInputs, nowMs, misses)
             }
     }
 
@@ -1375,6 +1378,8 @@ class BuiltInScheduleSource(
  *   (#589): the lineup change left their inputs alone.
  * - [reuseMs] is the time it took to work out each channel's day inputs and match them to the remembered days; it is
  *   not part of [poolsMs].
+ * - [reuseMisses] says why the channels not taken over were not (#1656): `unseen` (no earlier build), `changed` (other
+ *   day inputs), `offAir` (of another generation and not on air when built).
  * - [diskMs] is the time spent looking for the days on disk ([PersistedDays]): the whole build on a `disk` hit, the
  *   failed look on a miss, and -1 when the disk was not looked at.
  */
@@ -1397,6 +1402,7 @@ class DayBuild(
     val inputsMs: Long = -1,
     val reused: Int = 0,
     val reuseMs: Long = -1,
+    val reuseMisses: String = "",
 )
 
 /**

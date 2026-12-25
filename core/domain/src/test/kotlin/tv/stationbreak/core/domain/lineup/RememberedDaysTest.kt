@@ -70,6 +70,28 @@ class RememberedDaysTest {
         assertTrue(remembered.take(today, 2).isEmpty(), "another content generation takes nothing")
     }
 
+    // #1656: a build that takes nothing over says why, in channels, so a log line settles the cause.
+    @Test
+    fun theMissesSayWhyNothingWasTakenOver() {
+        val today = madeAt(noon)
+        val channels = today.days.size
+        val remembered = RememberedDays()
+        val unseen = ReuseMisses()
+        remembered.reusable(ACCOUNT, LIBRARIES, 1, today.scheduled, today.inputs, noon, unseen)
+        assertEquals("unseen=$channels changed=0 offAir=0", unseen.toString())
+
+        // Built during the first sync (never on air, #1419), then asked for again from another generation.
+        remembered.remember(ACCOUNT, LIBRARIES, 1, today.inputs, today.days, noon, builtAtMs = Long.MIN_VALUE)
+        val offAir = ReuseMisses()
+        remembered.reusable(ACCOUNT, LIBRARIES, 2, today.scheduled, today.inputs, noon, offAir)
+        assertEquals("unseen=0 changed=0 offAir=$channels", offAir.toString())
+
+        val changed = ReuseMisses()
+        val other = today.inputs.mapValues { (_, input) -> input.copy(offset = input.offset + 1) }
+        remembered.reusable(ACCOUNT, LIBRARIES, 1, today.scheduled, other, noon, changed)
+        assertEquals("unseen=0 changed=$channels offAir=0", changed.toString())
+    }
+
     @Test
     fun anotherGenerationOfTheSameLibraryDropsTheDaysOfTheOldOne() {
         val today = madeAt(noon)
