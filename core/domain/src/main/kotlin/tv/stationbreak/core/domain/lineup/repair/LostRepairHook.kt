@@ -19,10 +19,13 @@ class LostRepairHook(
     private val repair: suspend (LibraryAccount, Long) -> RepairOutcome<Int>,
     private val nowMs: () -> Long,
     private val report: (LineupEvent) -> Unit,
+    private val log: (String) -> Unit = {},
 ) {
     suspend operator fun invoke(account: LibraryAccount) {
         var outcome = repair(account, nowMs())
         if (outcome is RepairOutcome.Stale) outcome = repair(account, nowMs())
+        // The check's outcome for a diagnostic (#1817): words and a count, never a title.
+        log("LostRepair ${outcomeName(outcome)}")
         // Every case by name, so a new outcome must be placed here.
         when (outcome) {
             is RepairOutcome.Saved, RepairOutcome.SelectionUnknown, RepairOutcome.NoLineup -> Unit
@@ -33,3 +36,16 @@ class LostRepairHook(
         }
     }
 }
+
+// Literals, not class names: a minified build renames the classes (#1801).
+private fun outcomeName(outcome: RepairOutcome<Int>): String =
+    when (outcome) {
+        is RepairOutcome.Saved -> "saved fixes=${outcome.result}"
+        RepairOutcome.SelectionUnknown -> "selectionUnknown"
+        RepairOutcome.NoLineup -> "noLineup"
+        RepairOutcome.Stale -> "stale"
+        RepairOutcome.Refused -> "refused"
+        RepairOutcome.Unsaved -> "unsaved"
+        RepairOutcome.UndoFailed -> "undoFailed"
+        RepairOutcome.AlreadySaved -> "alreadySaved"
+    }
