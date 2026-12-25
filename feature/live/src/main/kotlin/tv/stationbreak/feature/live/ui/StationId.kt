@@ -208,7 +208,7 @@ internal fun StationIdCard(
             )
         }
     } else {
-        StationIdBumper(id, fourByThree, gapMs, elapsed, modifier.testTag(STATION_ID_CARD_TAG))
+        Box(modifier.testTag(STATION_ID_CARD_TAG)) { StationIdBumper(id, fourByThree, gapMs, elapsed) }
     }
 }
 
