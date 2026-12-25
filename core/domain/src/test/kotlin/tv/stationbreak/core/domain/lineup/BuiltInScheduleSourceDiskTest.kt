@@ -32,13 +32,19 @@ class BuiltInScheduleSourceDiskTest {
         library.seed(fillingLibrary())
     }
 
+    // A service of its own over the shared stores: a service takes one schedule source.
+    private fun freshService(): LineupService {
+        val seams = LineupSeams(TestCatalog, derived = disk)
+        return LineupService(lineups, library, clock, { 0 }, {}, seams)
+    }
+
     /** One process's service and source, and what it reported. */
     private inner class Process(
         app: String = "1:100",
     ) {
         val builds: MutableList<DayBuild> = Collections.synchronizedList(mutableListOf())
         val events: MutableList<DaySnapshotEvent> = Collections.synchronizedList(mutableListOf())
-        val service = LineupService(lineups, library, clock, { 0 }, {}, LineupSeams(TestCatalog, derived = disk))
+        val service = freshService()
         val source =
             BuiltInScheduleSource(
                 service,
@@ -77,7 +83,7 @@ class BuiltInScheduleSourceDiskTest {
         assertTrue(next.events.single() is DaySnapshotEvent.Hit, "and nothing was written again")
 
         // The same days as a build that never saw the file.
-        val fresh = BuiltInScheduleSource(next.service, library) { selectionOf(LIBRARIES) }
+        val fresh = BuiltInScheduleSource(freshService(), library) { selectionOf(LIBRARIES) }
         assertEquals(describe(warm), describe(runBlocking { fresh.channelDays(ACCOUNT, LIBRARIES, NOON) }))
     }
 
@@ -194,8 +200,8 @@ class BuiltInScheduleSourceDiskTest {
         assertEquals(DaySnapshotEvent.Miss(DaySnapshotMiss.Libraries), next.events.first())
     }
 
-    private fun fresh(process: Process): List<ChannelDay> {
-        val fresh = BuiltInScheduleSource(process.service, library) { selectionOf(LIBRARIES) }
+    private fun fresh(): List<ChannelDay> {
+        val fresh = BuiltInScheduleSource(freshService(), library) { selectionOf(LIBRARIES) }
         return runBlocking { fresh.channelDays(ACCOUNT, LIBRARIES, NOON) }
     }
 
@@ -222,7 +228,7 @@ class BuiltInScheduleSourceDiskTest {
 
         assertEquals(DaySnapshotEvent.Miss(DaySnapshotMiss.Unreadable), next.events.first())
         assertEquals("miss", next.builds.single().snapshot)
-        assertEquals(describe(fresh(next)), describe(days))
+        assertEquals(describe(fresh()), describe(days))
     }
 
     @Test

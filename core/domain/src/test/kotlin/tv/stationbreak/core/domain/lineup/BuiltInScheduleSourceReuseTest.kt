@@ -69,7 +69,8 @@ class BuiltInScheduleSourceReuseTest {
 
     // The days a build with nothing to take over gives the same lineup: a source of its own.
     private fun fullBuild(): List<ChannelDay> {
-        val fresh = BuiltInScheduleSource(service, counting) { selectionOf(chosen) }
+        val alone = LineupService(store, counting, clock, { 0 }, {}, catalog)
+        val fresh = BuiltInScheduleSource(alone, counting) { selectionOf(chosen) }
         return runBlocking { fresh.channelDays(ACCOUNT, chosen, NOON) }
     }
 

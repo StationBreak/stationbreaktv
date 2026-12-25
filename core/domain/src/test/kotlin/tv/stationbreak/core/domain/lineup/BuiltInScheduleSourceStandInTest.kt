@@ -90,7 +90,8 @@ class BuiltInScheduleSourceStandInTest {
     @Test
     fun standInsAreTheSameForTwoSourcesOnTheSameLibrary() {
         name(*(100..106).toList().toIntArray())
-        val other = BuiltInScheduleSource(service, library) { selectionOf(LIBRARIES) }
+        val alone = LineupService(store, library, clock, { 0 }, {}, TestCatalog)
+        val other = BuiltInScheduleSource(alone, library) { selectionOf(LIBRARIES) }
         val block = dead(lengthMs = 6 * 3_600_000L)
         val exclude = setOf(itemOf(block).itemId)
 

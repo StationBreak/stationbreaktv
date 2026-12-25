@@ -973,10 +973,17 @@ class LineupService internal constructor(
      * [seqs] gives the seq and the reset seq saved with the TV's selection (the schedule source's): a roll of the
      * record then prunes the selection repairs a saved later seq has superseded, and those below the reset seq
      * (`TodayRepairs.pruned`), and a trim drops the repairs not shown first. Without it nothing is pruned.
+     *
+     * A schedule source registers here once, as its construction's one hook into the service (the roll hook is a single
+     * slot, and [alsoForget] is never unregistered): a second source on the same service fails.
      */
     internal fun savedSeqFrom(seqs: suspend () -> SavedSeqs?) {
+        check(!sourceRegistered) { "one schedule source per lineup service" }
+        sourceRegistered = true
         savedSeq = seqs
     }
+
+    private var sourceRegistered = false
 
     // The seq of the selection change whose save is under way (the repairer's turn), or null.
     @Volatile private var savingSeq: Long? = null
