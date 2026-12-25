@@ -149,6 +149,38 @@ class DaySnapshotCodecTest {
         assertTrue(body.all { it.homed == null })
     }
 
+    // #1444: the new empty reason is written by name in the same format; a name this build does not know (a file a
+    // later build wrote) is a miss that rebuilds, not a crash.
+    @Test
+    fun theNewEmptyReasonRoundTripsByName_andAnUnknownNameIsAnUnreadableMiss() {
+        val built = inKeyOrder(days.curatedDays(lineup, noon))
+        val reason = HiddenReason.NoTitleSaysWhoItIsFor
+        val marked = built.mapIndexed { i, day -> if (i == 0) day.withHidden(reason) else day }
+        val file = DaySnapshotCodec.encode(key, marked)
+        val text = file.decodeToString()
+        assertTrue("\"NoTitleSaysWhoItIsFor\"" in text)
+        val header = DaySnapshotCodec.header(file) as DaySnapshotCodec.Header.Read
+        assertEquals(HiddenReason.NoTitleSaysWhoItIsFor, DaySnapshotCodec.body(file, header, built.size)[0].hidden)
+
+        assertTrue(runBlocking { persisted.save(ACCOUNT, key, marked) })
+        val (where, bytes) = store.only()
+        val unknown = bytes.decodeToString().replaceFirst("NoTitleSaysWhoItIsFor", "ANameFromALaterBuild")
+        store.files[where] = withChecksum(unknown)
+        assertNull(runBlocking { persisted.load(ACCOUNT, key, scheduled, days::restore) })
+        assertEquals(DaySnapshotEvent.Miss(DaySnapshotMiss.Unreadable), events.last())
+    }
+
+    private fun ChannelDay.withHidden(reason: HiddenReason): ChannelDay =
+        days.restore(
+            s = scheduled.first { it.channel.id == channel.id },
+            pool = pool,
+            films = films,
+            hidden = reason,
+            weights = weights,
+            homed = homed,
+            keeps = tv.stationbreak.core.model.schedule.TitleKeeps.NONE,
+        )
+
     // The same day with its home set not known: what a day read from a file of format 7 is.
     private fun ChannelDay.unbuiltCopy(): ChannelDay =
         days.restore(

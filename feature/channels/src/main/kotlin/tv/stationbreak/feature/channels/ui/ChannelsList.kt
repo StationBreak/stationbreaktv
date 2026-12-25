@@ -291,4 +291,5 @@ internal fun reasonText(reason: HiddenReason): Int =
         HiddenReason.AllFilteredOut -> R.string.channels_reason_all_filtered
         HiddenReason.AllBlockedByCeiling -> R.string.channels_reason_ceiling
         HiddenReason.EmptyToday -> R.string.channels_reason_empty_today
+        HiddenReason.NoTitleSaysWhoItIsFor -> R.string.channels_reason_no_title_says
     }

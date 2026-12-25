@@ -42,11 +42,7 @@ enum class HiddenReason {
     /** Nothing in the library matches the channel's sources. For a leftovers channel: nothing is left over. */
     NoMatches,
 
-    /**
-     * A kid channel matched items but none is made for kids. Also the label of a strict catch-all leftovers channel
-     * (Kids' 66, Teens' 99, #1440) that kept nothing because no title left over has evidence of who it is for
-     * (`PoolCounts.heldOut` counts those too): the nearest label that exists, with no string of its own.
-     */
+    /** A kid channel matched items but none is made for kids. */
     NothingMadeForKids,
 
     /**
@@ -67,6 +63,13 @@ enum class HiddenReason {
 
     /** The channel has content, but none for this day (all too new, gone before it, or too long or short to air). */
     EmptyToday,
+
+    /**
+     * A strict catch-all leftovers channel (Kids' 66, Teens' 99, or an Odds & Ends lowered to a Family or Teen ceiling,
+     * #1440) kept nothing because no title left over has evidence of who it is for (`PoolCounts.heldOut` counts those).
+     * Last in the enum so that no other reason's position moves; it is in the precedence as the kid hold's is.
+     */
+    NoTitleSaysWhoItIsFor,
 }
 
 /**

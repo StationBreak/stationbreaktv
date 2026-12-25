@@ -110,7 +110,7 @@ enum class CatchAll(
  * A strict catch-all channel ([CatchAll.of], [CatchAll.strict]: 66, 99) keeps, of what the policy and the ceiling
  * admit, only the items of a title with evidence of who it is for ([CatchAll.accepts]: kid or teen evidence from the
  * same `Titles.of` the curation reads), and counts the rest in `heldOut` (so an emptied one reads as
- * `HiddenReason.NothingMadeForKids`). Odds & Ends takes them. Tots' 33 is not strict.
+ * `HiddenReason.NoTitleSaysWhoItIsFor`). Odds & Ends takes them. Tots' 33 is not strict.
  */
 object Leftovers {
     /**

@@ -298,4 +298,44 @@ class ReleasedTitlesDaysTest {
             assertNotEquals(base, laughsInput(lineupOf(laughsChannel, *channels.toTypedArray())), change)
         }
     }
+
+    // #1444: a strict catch-all emptied by its evidence test has its own reason; only the label differs, never the day.
+    private fun dayOfChannel(
+        lineup: Lineup,
+        items: List<RuleItem>,
+        channel: String,
+    ): ChannelDay {
+        val scheduled = days.scheduled(lineup, noon, null)
+        val snapshots =
+            scheduled.map { it.cutoffMs }.distinct().associateWith {
+                RuleSnapshot(it, setOf(LIBRARY_ID), items, emptyMap(), emptyMap(), collectionsSynced = true)
+            }
+        return days.days(lineup, scheduled, snapshots).single { it.channel.id.value == channel }
+    }
+
+    // One PG documentary with no kid or teen evidence, which no starter claims.
+    private val noEvidence = listOf(movie(7, "Documentary", rating = "PG"))
+
+    @Test
+    fun anEmptiedStrictCatchAllIsHiddenAsNoTitleSaysWhoItIsFor_andNothingAirsOnIt() {
+        val teen = leftovers("teen-odds-and-ends", 99, "TV-14")
+        val strict =
+            mapOf(
+                familyOdds to lineupOf(laughsChannel, family66),
+                teenOdds to lineupOf(laughsChannel, teen),
+                odds to lineupOf(laughsChannel, odds199.movedTo(60)),
+            )
+        for ((channel, lineup) in strict) {
+            val day = dayOfChannel(lineup, noEvidence, channel)
+            assertEquals(HiddenReason.NoTitleSaysWhoItIsFor, day.hidden, channel)
+            assertEquals(emptySet(), day.ids(), "$channel airs nothing, as before")
+        }
+    }
+
+    @Test
+    fun aCatchAllThatIsNotStrictStillAirsTheTitleWithNoEvidence() {
+        val day = dayOfChannel(lineupOf(laughsChannel, family66, odds199), noEvidence, odds)
+        assertNull(day.hidden)
+        assertEquals(setOf(id(7)), day.ids(), "Odds & Ends takes it, with the 66 as it was")
+    }
 }

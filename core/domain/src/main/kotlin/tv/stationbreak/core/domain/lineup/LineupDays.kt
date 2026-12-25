@@ -16,6 +16,7 @@ import tv.stationbreak.core.engine.Pool
 import tv.stationbreak.core.engine.PoolCounts
 import tv.stationbreak.core.engine.PoolEvaluator
 import tv.stationbreak.core.engine.PoolPolicy
+import tv.stationbreak.core.engine.lineup.CatchAll
 import tv.stationbreak.core.engine.lineup.ChannelCeilings
 import tv.stationbreak.core.engine.lineup.ChannelSource
 import tv.stationbreak.core.engine.lineup.ChannelState
@@ -1640,7 +1641,8 @@ internal class LineupDays(
             val day = EpochPool.build(s.settings, pool.items, s.n)
             epochPools[s] = day
             // A leftovers channel is never curated: no keeps, no weights.
-            return dayOf(s, day, NO_FILMS, hiddenReason(pool, day), TitleKeeps.NONE, NO_WEIGHTS, emptySet())
+            val hidden = hiddenReason(pool, day, strictCatchAll = isStrictCatchAll(s.channel, chain.cut))
+            return dayOf(s, day, NO_FILMS, hidden, TitleKeeps.NONE, NO_WEIGHTS, emptySet())
         }
 
         // The curated days' cache: one curation per cut and [DayCuration], however many channels read it.
@@ -1757,6 +1759,15 @@ internal class LineupDays(
                 ceilings.of(channel),
                 policyOf(channel, lineup, LineupDay.startingAt(cut.dayStartMs)),
             )
+
+        // Whether the leftovers [channel] is a strict catch-all on [cut]'s day (#1440), as [leftoversPool] reads it.
+        private fun isStrictCatchAll(
+            channel: LineupChannel,
+            cut: Cut,
+        ): Boolean =
+            CatchAll
+                .of(policyOf(channel, lineup, LineupDay.startingAt(cut.dayStartMs)), ceilings.of(channel))
+                ?.strict == true
 
         // Every opt-in recipe of the catalog, as the lineup holds it on the day (its rules for that day: the rules in
         // force, so a catalog swap or a re-resolve waiting for the boundary withholds today what it withheld before,
@@ -1980,6 +1991,7 @@ internal fun hiddenReason(
     pool: Pool,
     day: List<ScheduleItem>,
     notChosen: Boolean = false,
+    strictCatchAll: Boolean = false,
 ): HiddenReason? {
     val counts = pool.counts
     val unresolved = counts.unresolvedSources.isNotEmpty() || counts.unresolvedExclusions.isNotEmpty()
@@ -1991,17 +2003,21 @@ internal fun hiddenReason(
         !counts.collectionsSynced && unresolved -> HiddenReason.CollectionsNotSynced
         notChosen -> HiddenReason.LibraryNotChosen
         matched == 0 -> HiddenReason.NoMatches
-        pool.items.isEmpty() -> emptyPoolReason(counts)
+        pool.items.isEmpty() -> emptyPoolReason(counts, strictCatchAll)
         else -> HiddenReason.EmptyToday
     }
 }
 
 // Why a pool that matched something has nothing airable: the ceiling wins, then the holds, then the filters, then the
-// exclusions. `heldOut` is the kid hold's, and for a strict catch-all leftovers channel (#1440) the items its evidence
-// test dropped: both read as NothingMadeForKids, which has a string in the app; a reason of its own would need one.
-private fun emptyPoolReason(counts: PoolCounts): HiddenReason =
+// exclusions. `heldOut` is the kid hold's, except for a strict catch-all leftovers channel (#1440), whose pool never
+// applies the kid hold: there it counts only the items its evidence test dropped, which is NoTitleSaysWhoItIsFor.
+private fun emptyPoolReason(
+    counts: PoolCounts,
+    strictCatchAll: Boolean,
+): HiddenReason =
     when {
         counts.blockedByCeiling > 0 -> HiddenReason.AllBlockedByCeiling
+        counts.heldOut > 0 && strictCatchAll -> HiddenReason.NoTitleSaysWhoItIsFor
         counts.heldOut > 0 -> HiddenReason.NothingMadeForKids
         counts.madeForKidsOut > 0 -> HiddenReason.ChildrensRatingsOnly
         counts.filteredOut > 0 -> HiddenReason.AllFilteredOut
