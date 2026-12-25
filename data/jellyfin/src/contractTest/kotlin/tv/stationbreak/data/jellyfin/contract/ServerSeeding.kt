@@ -211,7 +211,7 @@ internal object ServerSeeding {
             .getValue("Id")
             .jsonPrimitive.content
 
-    /** Gives the series genres, tags, one studio and a rating (spec 10), and returns its ID. Episodes are left without any. */
+    /** Gives the series genres, tags, a studio and a rating (spec 10), and returns its ID. Episodes get none. */
     private fun seedSeriesMetadata(
         http: Harness,
         token: String,
