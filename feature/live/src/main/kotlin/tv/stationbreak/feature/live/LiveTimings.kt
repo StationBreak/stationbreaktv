@@ -59,6 +59,7 @@ import kotlin.time.Duration.Companion.seconds
  * @property noChannelsRecheck how often live TV looks at the schedule again while no channel is on the air (#1417):
  *   today's days can fill in (a library sync, a rebuild) with the channel list unchanged, and nothing else tells live
  *   TV. Stops once a channel is chosen.
+ * @property cutSlack how far past a block's start a prepared cut may still happen (the spec's +-2 s offset error).
  */
 data class LiveTimings(
     val bannerLinger: Duration = 4.seconds,
@@ -86,6 +87,7 @@ data class LiveTimings(
     val holdRearmMin: Duration = 250.milliseconds,
     val boundaryCardAfter: Duration = 400.milliseconds,
     val noChannelsRecheck: Duration = 1.minutes,
+    val cutSlack: Duration = 2.seconds,
 ) {
     init {
         require(flipReleaseFallback > keyRepeatTimeout) { "flipReleaseFallback must outlast the key-repeat timeout" }
@@ -102,6 +104,7 @@ data class LiveTimings(
         require(seekLandingSlack >= Duration.ZERO) { "seekLandingSlack must not be negative" }
         require(boundaryCardAfter >= Duration.ZERO) { "boundaryCardAfter must not be negative" }
         require(noChannelsRecheck > Duration.ZERO) { "noChannelsRecheck must be positive" }
+        require(cutSlack >= Duration.ZERO) { "cutSlack must not be negative" }
         require(holdRearmMin > Duration.ZERO) { "holdRearmMin must be positive" }
     }
 
