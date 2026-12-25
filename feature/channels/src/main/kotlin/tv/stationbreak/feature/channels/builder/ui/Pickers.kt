@@ -32,6 +32,7 @@ import tv.stationbreak.feature.channels.builder.NarrowRowKind
 import tv.stationbreak.feature.channels.builder.PickerRow
 import tv.stationbreak.feature.channels.builder.PickerView
 import tv.stationbreak.feature.channels.builder.SourceKindTab
+import tv.stationbreak.feature.channels.builder.sourceFocusOrder
 import tv.stationbreak.feature.channels.ui.ChannelsPalette
 import tv.stationbreak.feature.channels.ui.joiner
 import tv.stationbreak.feature.channels.ui.spokenParts
@@ -103,17 +104,22 @@ private sealed interface SourceLine {
     }
 }
 
-// The order is sourceFocusOrder's, which the D-pad walks: the filters first, then the search line, then the entries.
-private fun linesOf(ui: BuilderUi): List<SourceLine> =
-    buildList {
-        add(SourceLine.Narrow)
-        if (ui.narrow != null) NarrowRowKind.entries.forEach { add(SourceLine.NarrowValue(it)) }
-        if (ui.tab == SourceKindTab.Pick) add(SourceLine.Search)
-        when (val view = ui.entries) {
-            is PickerView.Entries -> view.rows.forEach { add(SourceLine.Entry(it)) }
-            else -> add(SourceLine.Note(view))
+// The lines in sourceFocusOrder, which the D-pad walks; a note for a list with no rows goes under them.
+private fun linesOf(ui: BuilderUi): List<SourceLine> {
+    val rows = (ui.entries as? PickerView.Entries)?.rows.orEmpty().associateBy { it.key }
+    val stops =
+        sourceFocusOrder(ui.tab, ui.narrow != null, rows.keys.toList()).map { focus ->
+            when (focus) {
+                BuilderFocus.Narrow -> SourceLine.Narrow
+                is BuilderFocus.NarrowRow -> SourceLine.NarrowValue(focus.row)
+                BuilderFocus.Search -> SourceLine.Search
+                is BuilderFocus.Entry -> SourceLine.Entry(rows.getValue(focus.key))
+                else -> error("Not a line of the Sources list: $focus")
+            }
         }
-    }
+    val note = ui.entries.takeIf { it !is PickerView.Entries }?.let { SourceLine.Note(it) }
+    return stops + listOfNotNull(note)
+}
 
 private fun SourceLine.isFocus(focus: BuilderFocus?): Boolean =
     when (this) {

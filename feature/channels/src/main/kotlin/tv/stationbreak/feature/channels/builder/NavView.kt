@@ -13,7 +13,9 @@ internal class NavView(
     val playRows: List<PlayRowKind>,
     val sheetRows: List<SheetRow>,
     val nameRows: List<NameRowKind>,
-)
+) {
+    fun sourceOrder() = sourceFocusOrder(tab, narrowOpen, entryKeys)
+}
 
 private val PanelMove.step: Int get() = if (this == PanelMove.Up || this == PanelMove.Left) -1 else 1
 
@@ -96,7 +98,7 @@ private fun fromSourceList(
     focus: BuilderFocus,
     move: PanelMove,
 ): BuilderFocus {
-    val order = sourceFocusOrder(view)
+    val order = view.sourceOrder()
     val at = order.indexOf(focus)
     return when {
         at < 0 -> order.first()
@@ -128,9 +130,14 @@ private fun fromNext(
 ): BuilderFocus =
     when {
         view.step == BuilderStep.Play && move == PanelMove.Up -> BuilderFocus.PlayRow(view.playRows.last())
+
         view.step == BuilderStep.Play -> BuilderFocus.Next
-        move == PanelMove.Up -> sourceFocusOrder(view).last()
+
+        move == PanelMove.Up -> view.sourceOrder().last()
+
+        // On purpose: Left goes to the top of the list, the way into the filters. Up goes to the bottom line.
         move == PanelMove.Left -> BuilderFocus.Narrow
+
         else -> BuilderFocus.Next
     }
 
@@ -158,15 +165,18 @@ private fun <T> inList(
 }
 
 /**
- * The lines of the Sources list the D-pad stops on, top to bottom. The rule is filters first, then the metadata
- * sources: Only include comes first, with its rows under it when open; the Pick tab's search line is next; the tab's
- * entries come last. A new filter kind goes in the filter block, so it lands at the top too. The list draws in this
- * order.
+ * The lines of the Sources list the D-pad stops on, top to bottom; the list draws from this too. The rule is filters
+ * first, then the metadata sources: Only include comes first, with its rows under it when open; the Pick tab's search
+ * line is next; the tab's entries come last. A new filter kind goes in the filter block, so it lands at the top too.
  */
-internal fun sourceFocusOrder(view: NavView): List<BuilderFocus> =
+internal fun sourceFocusOrder(
+    tab: SourceKindTab,
+    narrowOpen: Boolean,
+    entryKeys: List<String>,
+): List<BuilderFocus> =
     buildList {
         add(BuilderFocus.Narrow)
-        if (view.narrowOpen) NarrowRowKind.entries.forEach { add(BuilderFocus.NarrowRow(it)) }
-        if (view.tab == SourceKindTab.Pick) add(BuilderFocus.Search)
-        view.entryKeys.forEach { add(BuilderFocus.Entry(it)) }
+        if (narrowOpen) NarrowRowKind.entries.forEach { add(BuilderFocus.NarrowRow(it)) }
+        if (tab == SourceKindTab.Pick) add(BuilderFocus.Search)
+        entryKeys.forEach { add(BuilderFocus.Entry(it)) }
     }
