@@ -83,6 +83,20 @@ class SeriesReconcileTest {
         }
 
     @Test
+    fun aHeldBackLibraryKeepsItsSeriesToo() =
+        runBlocking {
+            firstSyncDone()
+            repeat(11) { episodes.items.removeAt(0) }
+            seriesSource.series.removeAt(5)
+
+            val outcome = reconcile()
+
+            assertEquals(SyncOutcome.Failed(SyncFailure.Suspect), outcome)
+            assertEquals(emptySet<String>(), tombstoned())
+            assertEquals(ReconcileSummary(), summary)
+        }
+
+    @Test
     fun aGoneSeriesIsTombstonedAfterASecondRead() =
         runBlocking {
             firstSyncDone()
