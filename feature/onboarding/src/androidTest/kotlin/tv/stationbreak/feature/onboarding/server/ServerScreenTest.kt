@@ -403,11 +403,13 @@ class ServerScreenTest {
     fun aBlankAddressShowsUnderTheFieldAndSendsNothing() =
         withTreeOnFailure {
             launch()
-            press(KeyEvent.KEYCODE_DPAD_DOWN)
-            press(KeyEvent.KEYCODE_DPAD_CENTER)
+            // Down moves from the field only once it has focus, and Select hits the Test button only once Down has
+            // landed there; without these waits either key can act on the wrong node (#385).
+            press(KeyEvent.KEYCODE_DPAD_DOWN, ServerTags.FIELD)
+            press(KeyEvent.KEYCODE_DPAD_CENTER, ServerTags.TEST)
             compose.onNodeWithTag(ServerTags.FIELD_ERROR).assertExists()
             compose.onNodeWithText("Type your server", substring = true).assertExists()
-            compose.onNodeWithTag(ServerTags.FIELD).assertIsFocused()
+            awaitFocused(ServerTags.FIELD)
             assertTrue(server.fake.discoverCalls.isEmpty())
         }
 
