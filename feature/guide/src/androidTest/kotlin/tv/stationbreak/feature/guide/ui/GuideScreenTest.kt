@@ -280,7 +280,7 @@ class GuideScreenTest {
     @After
     fun tearDown() {
         InstrumentationRegistry.getInstrumentation().uiAutomation.setOnAccessibilityEventListener(null)
-        if (::vm.isInitialized) vm.close()
+        if (::vm.isInitialized) compose.runOnUiThread { vm.close() }
         pool.shutdownNow()
         loadPool.shutdownNow()
     }
@@ -1071,9 +1071,9 @@ class GuideScreenTest {
         cell(CH7, 60).assertIsSelected()
 
         // Nobody signed in: nothing to show, said plainly.
-        vm.close()
+        compose.runOnUiThread { vm.close() }
         fake.signedOut = true
-        vm.open(CH7)
+        compose.runOnUiThread { vm.open(CH7) }
         compose.waitUntil(TIMEOUT_MS) { vm.snapshot.value == GuideSnapshot(GuideState.Empty, null) }
         compose.waitForIdle()
         compose.onNodeWithTag(GuideTags.EMPTY).assertExists()

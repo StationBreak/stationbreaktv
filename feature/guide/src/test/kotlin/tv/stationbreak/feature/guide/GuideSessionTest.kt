@@ -5,6 +5,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
@@ -32,6 +34,25 @@ class GuideSessionTest : GuideRig() {
             vm.snapshot.collect { (it.state as? GuideState.Ready)?.let(shown::add) }
         }
         return shown
+    }
+
+    @Test
+    fun theScheduleIsReadOffTheMainThreadAndPublishedOnIt() {
+        val off = TestCoroutineScheduler()
+        work = StandardTestDispatcher(off)
+        guideTest { vm ->
+            vm.open(CH7)
+            runCurrent()
+            assertTrue(schedule.calls == 0)
+            off.runCurrent()
+            assertEquals(1, schedule.calls)
+            // Built on the work dispatcher, and nothing is shown until the main one takes it.
+            runCurrent()
+            off.runCurrent()
+            assertTrue(vm.snapshot.value.state !is GuideState.Ready)
+            runCurrent()
+            assertTrue(vm.snapshot.value.state is GuideState.Ready)
+        }
     }
 
     private fun assertNeverBack(shown: List<GuideState.Ready>) {
