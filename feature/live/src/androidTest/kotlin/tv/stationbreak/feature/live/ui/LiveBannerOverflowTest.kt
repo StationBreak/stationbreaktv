@@ -151,12 +151,12 @@ class LiveBannerOverflowTest {
     }
 
     @Test
-    fun theTitleIs18spBoldAndTheMetaLineStays11sp() {
+    fun theTitleIs20spBoldAndTheMetaLineIs16sp() {
         show(LiveState.Watching(banner(longEpisode)))
         val title = layout(compose.onNodeWithTag(LiveTags.BANNER_TITLE)).layoutInput.style
-        assertEquals(18.sp, title.fontSize)
+        assertEquals(20.sp, title.fontSize)
         assertEquals(FontWeight.Bold, title.fontWeight)
-        assertEquals(11.sp, layout(compose.onNodeWithTag(LiveTags.BANNER_SLOT)).layoutInput.style.fontSize)
+        assertEquals(16.sp, layout(compose.onNodeWithTag(LiveTags.BANNER_SLOT)).layoutInput.style.fontSize)
     }
 
     @Test
