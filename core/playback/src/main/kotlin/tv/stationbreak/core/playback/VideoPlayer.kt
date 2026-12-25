@@ -166,6 +166,10 @@ data class WarmOutcome(
 /** One player for the host's lifetime: [play] replaces what is playing, [stop] ends it, [release] ends the player. */
 @Suppress("TooManyFunctions") // Spec 24 added the warm standby's calls beside the transport.
 interface VideoPlayer {
+    /**
+     * What the player reports. A `tryEmit` flow with a buffer of 64: a subscriber must stay non-blocking, as a slow one
+     * makes the flow drop events for every subscriber.
+     */
     val events: SharedFlow<PlayerEvent>
 
     /**
