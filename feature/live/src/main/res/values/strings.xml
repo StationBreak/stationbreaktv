@@ -60,6 +60,7 @@
     <string name="live_id_up_next">UP NEXT</string>
     <string name="live_id_coming_up">COMING UP</string>
     <string name="live_id_countdown">UP NEXT IN %1$s</string>
+    <string name="live_id_tonight_on">TONIGHT ON</string>
     <string name="live_id_bug">STATIONBREAK</string>
     <string name="live_label_filling_in">Programme change</string>
     <string name="live_label_switching_audio">Switching audio</string>

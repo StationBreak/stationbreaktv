@@ -103,7 +103,7 @@ private const val SAFE_INNER = 0.9f
 private const val BUG_ALPHA = 0.55f
 private const val MARK_FROM_SCALE = 0.96f
 internal const val EYEBROW_SP = 20
-private const val NAME_SP = 44
+internal const val NAME_SP = 44
 internal const val TITLE_SP = 36
 internal const val TIME_SP = 28
 private const val BUG_SP = 14
@@ -121,8 +121,8 @@ private val ChipShape = RoundedCornerShape(2.dp)
  * centre, then the eyebrow, the channel's mark, its name, its number chip and what is on next come in on one clock
  * ([elapsedMs], read while drawing, so a frame recomposes nothing), and the whole card leaves over the last 1.3 s. It
  * sits on the warm ground inside the 4:3 safe core with the corner bug; [fourByThree] draws that core between black
- * sidebars (the Pro look) and the caller puts `CrtOverlay` over it when that look is on. [closing] is false for a
- * bumper that hands over to the slate (see [StationIdCard]).
+ * sidebars (the Pro look) and the caller puts `CrtOverlay` over it when that look is on. A gap long enough for the
+ * slate is drawn by [StationIdCard] instead, which hands over to it.
  */
 @Composable
 internal fun StationIdBumper(
@@ -208,12 +208,13 @@ internal fun StationIdCard(
             )
         }
     } else {
-        Box(modifier.testTag(STATION_ID_CARD_TAG)) { StationIdBumper(id, fourByThree, gapMs, elapsed) }
+        Box(modifier.fillMaxSize().testTag(STATION_ID_CARD_TAG)) { StationIdBumper(id, fourByThree, gapMs, elapsed) }
     }
 }
 
+// The classic look: the band rule, the mark and the name stacked in the middle.
 @Composable
-private fun BumperContent(
+internal fun ClassicBumper(
     id: StationId,
     frame: () -> IdFrame,
     reduced: Boolean,
