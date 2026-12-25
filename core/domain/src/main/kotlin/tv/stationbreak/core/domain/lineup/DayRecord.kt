@@ -5,6 +5,7 @@ import tv.stationbreak.core.domain.lineup.repair.ChannelRepair
 import tv.stationbreak.core.domain.lineup.repair.Composed
 import tv.stationbreak.core.domain.lineup.repair.LostFix
 import tv.stationbreak.core.domain.lineup.repair.RepairedDay
+import tv.stationbreak.core.domain.lineup.repair.TailFiller
 import tv.stationbreak.core.domain.lineup.repair.TodayRepairs
 import tv.stationbreak.core.domain.lineup.repair.programId
 import tv.stationbreak.core.model.CanonicalId
@@ -50,15 +51,17 @@ internal class DayRecord(
 
     /**
      * The day `[startMs, endMs)` as the record composes it ([RepairedDay.compose], given only this day's fixes): a
-     * repaired day from the record alone, never reading [original]; any other the build's blocks with the fixes.
+     * repaired day from the record alone, never reading [original] (with [tailFiller] on its tail); any other the
+     * build's blocks with the fixes.
      */
     fun compose(
         startMs: Long,
         endMs: Long,
+        tailFiller: TailFiller? = null,
         original: () -> List<ScheduleBlock>,
     ): Composed =
         if (repair != null) {
-            RepairedDay.compose(startMs, endMs, emptyList(), repair, fixes)
+            RepairedDay.compose(startMs, endMs, emptyList(), repair, fixes, tailFiller)
         } else {
             RepairedDay.compose(startMs, endMs, original(), null, fixes)
         }

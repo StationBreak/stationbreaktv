@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.domain.lineup.repair
 
+import tv.stationbreak.core.domain.lineup.HiddenReason
 import tv.stationbreak.core.domain.lineup.id
 import tv.stationbreak.core.model.schedule.ScheduleBlock
 import tv.stationbreak.core.model.schedule.ScheduleContent
@@ -44,6 +45,32 @@ class RepairedDayTest {
         val composed = compose(null, original = original)
         assertEquals(original, composed.blocks)
         assertTrue(composed.fixRemainders.isEmpty())
+    }
+
+    @Test
+    fun theFillerIsLaidOnTheTailOnly() {
+        val repair = repairOf(dayEndMs = dayEnd)
+        val seen = ArrayList<List<ScheduleBlock>>()
+        val filler = { tail: List<ScheduleBlock> ->
+            seen += tail
+            tail.map { it.copy(content = ScheduleContent.Slate) }
+        }
+
+        val plain = RepairedDay.compose(dayStart, dayEnd, emptyList(), repair, emptyList()).blocks
+        val filled = RepairedDay.compose(dayStart, dayEnd, emptyList(), repair, emptyList(), filler).blocks
+
+        assertEquals(listOf(plain.filter { it.startMs >= repair.pinEndMs }), seen, "the tail from the pin's end, once")
+        assertEquals(plain.filter { it.startMs < repair.pinEndMs }, filled.filter { it.startMs < repair.pinEndMs })
+        assertTrue(filled.filter { it.startMs >= repair.pinEndMs }.all { it.content == ScheduleContent.Slate })
+        assertCovers(filled)
+    }
+
+    @Test
+    fun aTailHiddenAtTheChangeGetsNoFiller() {
+        val repair = repairOf(dayEndMs = dayEnd, hidden = HiddenReason.EmptyToday)
+        val filled = RepairedDay.compose(dayStart, dayEnd, emptyList(), repair, emptyList()) { error("no filler") }
+
+        assertEquals(RepairedDay.compose(dayStart, dayEnd, emptyList(), repair, emptyList()).blocks, filled.blocks)
     }
 
     @Test

@@ -13,6 +13,9 @@ internal class Composed(
     val fixRemainders: Set<Long>,
 )
 
+/** Lays filler on the blocks it is given (a repaired day's tail) and returns them with it. */
+internal typealias TailFiller = (List<ScheduleBlock>) -> List<ScheduleBlock>
+
 /** Builds one channel's day from its repair record (spec 26). Pure: it reads only its arguments. */
 internal object RepairedDay {
     /**
@@ -21,16 +24,20 @@ internal object RepairedDay {
      * `[dayStartMs, keptFromMs)` (left out when empty), then the record's blocks. Each of [fixes] whose block is in
      * the result and whose gone item still names it is replaced by its pieces; time the pieces leave stays an unnamed
      * `Program(gone)` and its start goes in [Composed.fixRemainders]. A fix that matches no block, or whose pieces do
-     * not lie contiguously inside its block, is ignored.
+     * not lie contiguously inside its block, is ignored. [tailFiller] lays filler on the record's tail (the blocks from
+     * the pin's end, none on a day hidden at the change) before the fixes are applied, so a fix names the blocks as the
+     * viewer saw them; the record itself holds none.
      */
+    @Suppress("LongParameterList") // The day, the record, its fixes and the tail's filler, one for one.
     fun compose(
         dayStartMs: Long,
         dayEndMs: Long,
         original: List<ScheduleBlock>,
         repair: ChannelRepair?,
         fixes: List<LostFix>,
+        tailFiller: TailFiller? = null,
     ): Composed {
-        val base = repair?.let { recorded(dayStartMs, dayEndMs, it) } ?: original
+        val base = repair?.let { withTailFiller(recorded(dayStartMs, dayEndMs, it), it, tailFiller) } ?: original
         if (fixes.isEmpty()) return Composed(base, emptySet())
         // Two fixes of one block: the last in the list wins; the caller passes one channel-day's fixes in record order.
         val byBlock = fixes.associateBy { it.blockStartMs to it.blockEndMs }
@@ -52,6 +59,17 @@ internal object RepairedDay {
             }
         }
         return Composed(out, remainders)
+    }
+
+    // [blocks] with [filler] laid on the part from the pin's end, unless the tail is hidden or there is no filler.
+    private fun withTailFiller(
+        blocks: List<ScheduleBlock>?,
+        repair: ChannelRepair,
+        filler: TailFiller?,
+    ): List<ScheduleBlock>? {
+        if (blocks == null || filler == null || repair.tailHidden != null) return blocks
+        val (aired, tail) = blocks.partition { it.startMs < repair.pinEndMs }
+        return aired + filler(tail)
     }
 
     // The slate over the past, then the record's blocks; null when the record does not run contiguously to the end.
