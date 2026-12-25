@@ -406,6 +406,27 @@ class BehindEdgesTest {
         }
 
     @Test
+    fun aRetryThatIsDeadLeavesNothingOwedToTheServer() =
+        runTest {
+            val server = RecordingServer({ currentTime })
+            val facts = ReportFacts(MediaSourceId("src"), PlaySessionId("ps"), PlayMethod.DirectPlay, 60.minutes)
+            val failed = PlaybackEnd.Failed("Boom", positionMs = 10 * MIN + 31_000)
+            val k =
+                keys(server = server, blocks = listOf(program(0, 60, 1), program(60, 120, 2))) {
+                    tune.reportFacts = facts
+                    tune.script(itemOf(1), tune.playsThenEnds(100.seconds, failed), FakeTune.dead())
+                }
+            k.pressAt(31_000, LiveCommand.PlayPause)
+            k.r.at(150_000)
+            val before = server.calls.size
+            k.press(LiveCommand.PlayPause)
+            k.r.at(200_000)
+            // The retry was dead: the server never hears the viewer is playing on the failed play's session (#1770).
+            assertTrue(server.calls.drop(before).none { it.kind == "progress" && !it.paused })
+            k.finish()
+        }
+
+    @Test
     fun aSeekTimeoutRetriesAtTheSeeksTargetAfterAPositionRead() =
         runTest {
             val failed = PlaybackEnd.Failed("SeekTimeout", positionMs = 11 * MIN)
