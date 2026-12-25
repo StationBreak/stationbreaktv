@@ -51,6 +51,8 @@ class DayBuildStressTest {
         )
     }
 
+    private fun minutes(n: Int) = 60_000L * n
+
     private fun broad(n: Int) =
         movie(
             n,
@@ -58,17 +60,17 @@ class DayBuildStressTest {
             genres[(n / 7) % genres.size],
             rating = ratings[n % ratings.size],
             tags = if (n % 11 == 0) listOf("late") else emptyList(),
-            runtimeMs = 60_000L * (60 + n % 90),
+            runtimeMs = minutes(60 + n % 90),
         )
 
     private val shapes: Map<String, List<RuleItem>> =
         mapOf(
             "broad" to (1..SIZE).map(::broad),
             "one-genre" to (1..SIZE).map { movie(it, "Comedy", rating = ratings[it % ratings.size]) },
-            "no-facts" to (1..SIZE).map { movie(it, rating = ratings[it % ratings.size], runtimeMs = 60_000L * (30 + it % 120)) },
+            "no-facts" to (1..SIZE).map { movie(it, rating = ratings[it % ratings.size], runtimeMs = minutes(30 + it % 120)) },
             "near-identical" to (1..SIZE).map { movie(it, "Drama", rating = "PG-13", runtimeMs = 6_000_000L) },
             "extreme-runtimes" to
-                (1..SIZE).map { movie(it, genres[it % genres.size], runtimeMs = if (it % 2 == 0) 60_000L else 54_000_000L) },
+                (1..SIZE).map { movie(it, genres[it % genres.size], runtimeMs = minutes(if (it % 2 == 0) 1 else 900)) },
         )
 
     @Test
