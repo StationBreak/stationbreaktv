@@ -925,20 +925,8 @@ abstract class PlaybackContractSuite {
     @Test
     fun probeHowTheServerChoosesAmongTranscodingProfiles() {
         runBlocking {
-            val hevc = VideoCodecSupport("hevc", setOf("main", "main 10"), 153, 3840, 2160, 10, emptySet())
-            val capabilities = INSIGNIA_LIKE.copy(videoCodecs = INSIGNIA_LIKE.videoCodecs + hevc)
-            val audio = DeviceProfiles.transcodeAudio(capabilities)
-            val fmp4 =
-                buildJsonObject {
-                    put("Container", "mp4")
-                    put("Type", "Video")
-                    put("Protocol", "hls")
-                    put("VideoCodec", "h264,hevc")
-                    put("AudioCodec", audio)
-                    put("Context", "Streaming")
-                    put("MaxAudioChannels", capabilities.maxAudioChannels.toString())
-                    put("BreakOnNonKeyFrames", true)
-                }
+            val capabilities = hevcCapabilities()
+            val fmp4 = fmp4Profile(capabilities)
             for (clip in listOf("hevc-dts", "hevc-aac", "h264-dts", "h264-aac", "h264-dts-srt-embedded")) {
                 if (clip !in server.seeded.formats) continue
                 val played = play(clip, requestFor(capabilities = capabilities))
@@ -961,6 +949,54 @@ abstract class PlaybackContractSuite {
                     )
                 }
             }
+        }
+    }
+
+    /** [INSIGNIA_LIKE] that also decodes HEVC, for the #351 probes. */
+    private fun hevcCapabilities(): DeviceCapabilities {
+        val hevc = VideoCodecSupport("hevc", setOf("main", "main 10"), 153, 3840, 2160, 10, emptySet())
+        return INSIGNIA_LIKE.copy(videoCodecs = INSIGNIA_LIKE.videoCodecs + hevc)
+    }
+
+    /** A fragmented-MP4 HLS transcoding profile that offers `h264,hevc`, for the #351 probes. */
+    private fun fmp4Profile(capabilities: DeviceCapabilities): JsonObject =
+        buildJsonObject {
+            put("Container", "mp4")
+            put("Type", "Video")
+            put("Protocol", "hls")
+            put("VideoCodec", "h264,hevc")
+            put("AudioCodec", DeviceProfiles.transcodeAudio(capabilities))
+            put("Context", "Streaming")
+            put("MaxAudioChannels", capabilities.maxAudioChannels.toString())
+            put("BreakOnNonKeyFrames", true)
+        }
+
+    /**
+     * #351, a probe and not a check: what the server serves when it copies the HEVC video of `hevc-dts` into fragmented
+     * MP4. It prints whether the playlists and the first segment are served, whether the variant has an init segment
+     * (`#EXT-X-MAP`), and which MP4 box names and HEVC sample entries the init and the first segment hold (names only).
+     */
+    @Test
+    fun probeTheFmp4SegmentsOfHevcWithDts() {
+        runBlocking {
+            assumeTrue("hevc-dts" in server.seeded.formats, "no hevc-dts clip")
+            val played = play("hevc-dts", requestFor(capabilities = hevcCapabilities()))
+            val relative = rawSourceWith(played, fmp4Profile(hevcCapabilities()))["TranscodingUrl"]
+            val base = played.hls().toHttpUrl()
+            val built = base.resolve(relative?.jsonPrimitive?.content.orEmpty())
+            assertNotNull(built, "the server's transcoding URL")
+            val master = fetch(played.factory, built)
+            val variant = fetch(played.factory, entries(master.url, master.body).first())
+            val init = Regex("""#EXT-X-MAP:URI="([^"]+)"""").find(variant.body)?.groupValues?.get(1)
+            val segment = fetch(played.factory, entries(variant.url, variant.body).first())
+            val ok = "master=${master.code} variant=${variant.code} segment=${segment.code}"
+            finding("351 fmp4 playlists $ok map=${init != null}")
+            val initUrl = init?.let { variant.url.resolve(it) }
+            val initBody = initUrl?.let { fetch(played.factory, it).body }.orEmpty()
+            val names = listOf("ftyp", "moov", "moof", "mdat", "mdhd", "tfdt", "hvc1", "hev1", "avc1", "mp4a")
+            val inInit = names.filter { it in initBody }
+            val inSegment = names.filter { it in segment.body }
+            finding("351 fmp4 initBoxes=$inInit segmentBoxes=$inSegment")
         }
     }
 
