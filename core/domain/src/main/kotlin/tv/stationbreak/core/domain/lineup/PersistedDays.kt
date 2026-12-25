@@ -332,7 +332,7 @@ class PersistedDays internal constructor(
         val sameFormat = header?.key?.copy(format = key.format)
         val readKey = if (anyGeneration) sameFormat?.copy(generation = key.generation) else sameFormat
         // A day with filler is laid out from the library snapshot (its filler pool is not kept), so it is built again.
-        val filled = DaySnapshotMiss.Channels.takeIf { scheduled.any { day -> day.filledRules() != null } }
+        val filled = DaySnapshotMiss.Channels.takeIf { scheduled.any { day -> day.filler() != null } }
         val moved = (if (readKey == null) DaySnapshotMiss.Format else readKey.firstDifference(key)) ?: filled
         if (header == null || moved != null) return Read.Missed(moved ?: DaySnapshotMiss.Format)
         val body = DaySnapshotCodec.body(file, header, scheduled.size)

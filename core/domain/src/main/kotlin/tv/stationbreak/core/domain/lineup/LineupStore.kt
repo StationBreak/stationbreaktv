@@ -2,6 +2,7 @@
 package tv.stationbreak.core.domain.lineup
 
 import tv.stationbreak.core.domain.LibraryAccount
+import tv.stationbreak.core.domain.filler.FillerChoices
 
 /**
  * The port to the stored channel lineup, one opaque byte blob per account (spec 12). It knows nothing of the lineup
@@ -72,6 +73,18 @@ interface LineupStore {
      * the update at 6 until the marker of 7 (ADR-0035). Never throws.
      */
     suspend fun legacyMoveMarker(account: LibraryAccount): Long? = null
+
+    /**
+     * The viewer's filler choices for [account] (#1821), kept next to, but outside, the lineup file (so an older build
+     * ignores them): [FillerChoices.NONE] when there are none or they do not read. Never throws.
+     */
+    suspend fun fillerChoices(account: LibraryAccount): FillerChoices = FillerChoices.NONE
+
+    /** Replaces the account's filler choices in one atomic write. True when they were stored. Never throws. */
+    suspend fun saveFillerChoices(
+        account: LibraryAccount,
+        choices: FillerChoices,
+    ): Boolean = false
 
     /**
      * Deletes the account's lineup and its upgrade copies (and nothing of any other account). True when none remains.

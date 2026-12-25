@@ -53,7 +53,7 @@ internal class AdmittedNow(
     private suspend fun snapshots(): Read? {
         val libraries = playable
         if (libraries == null || read != null) return read
-        val scheduled = days.scheduled(held.lineup, atMs, held.meta.extrasFromMs, held.moveMarkerMs)
+        val scheduled = days.scheduled(held.lineup, atMs, held.meta.extrasFromMs, held.moveMarkerMs, held.fillers)
         val (plain, filtered) = snapshotsOf(library, account, libraries, scheduled.map { it.cut }.distinct())
         return Read(libraries, scheduled, plain, filtered).also { read = it }
     }

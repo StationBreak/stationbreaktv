@@ -9,6 +9,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import tv.stationbreak.core.domain.LibraryAccount
+import tv.stationbreak.core.domain.filler.FillerChoices
 import tv.stationbreak.core.domain.lineup.CopyTag
 import tv.stationbreak.core.domain.lineup.LineupStore
 import tv.stationbreak.core.domain.lineup.MoveMarkerClock
@@ -160,6 +161,28 @@ class FileLineupStore internal constructor(
         }
     }
 
+    // The viewer's filler choices (#1821): `<name>.filler`, text, beside the lineup file and outside it.
+    override suspend fun fillerChoices(account: LibraryAccount): FillerChoices {
+        val name = nameOf(account) ?: return FillerChoices.NONE
+        return locked {
+            try {
+                files.read(name + FILLER)?.decodeToString()?.let(FillerChoices::parse) ?: FillerChoices.NONE
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                FillerChoices.NONE
+            }
+        }
+    }
+
+    override suspend fun saveFillerChoices(
+        account: LibraryAccount,
+        choices: FillerChoices,
+    ): Boolean {
+        val name = nameOf(account) ?: return false
+        return locked { attempt { files.write(name + FILLER, choices.text().encodeToByteArray()) } }
+    }
+
     override suspend fun forget(account: LibraryAccount): Boolean {
         val name = nameOf(account) ?: return false
         // The account's set-aside and upgrade copies go with it: forgetting is the one explicit way to remove them.
@@ -168,6 +191,7 @@ class FileLineupStore internal constructor(
                 files.delete(name)
                 files.delete(name + MOVE)
                 files.delete(name + MOVE_6)
+                files.delete(name + FILLER)
                 asideCopies(name).forEach { files.delete(it.first) }
                 upgradeCopies(name).forEach { files.delete(it) }
             }
@@ -249,6 +273,7 @@ class FileLineupStore internal constructor(
         // still moves its channels at the first day boundary after the first start of the build that writes 7.
         const val MOVE = ".move7"
         const val MOVE_6 = ".move"
+        const val FILLER = ".filler"
 
         // 2026-12-04T00:00:00Z, the build date of format 6: no first start of that build is earlier.
         const val LEGACY_FLOOR_MS = 1_796_342_400_000L

@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.domain.LibraryRepository
+import tv.stationbreak.core.domain.filler.FillerChoices
 import tv.stationbreak.core.domain.filler.FillerPlan
 import tv.stationbreak.core.domain.filler.FillerPool
 import tv.stationbreak.core.domain.lineup.repair.ChannelRepair
@@ -60,7 +61,6 @@ import tv.stationbreak.core.model.schedule.SchedulerSettings
 import tv.stationbreak.core.model.schedule.TitleKeeps
 import tv.stationbreak.core.model.schedule.TitleWeights
 import tv.stationbreak.core.rules.ChannelRules
-import tv.stationbreak.core.rules.FillerMode
 import tv.stationbreak.core.rules.Filters
 import tv.stationbreak.core.rules.RatingLadder
 import tv.stationbreak.core.rules.Source
@@ -372,6 +372,8 @@ internal class Scheduled(
     val starting: Boolean = false,
     /** The account's move marker the day was worked out under (ADR-0034); null: none known. */
     val moveMarkerMs: Long?,
+    /** The viewer's filler choices the day was worked out under (#1821). */
+    val fillers: FillerChoices = FillerChoices.NONE,
 ) {
     /** The day's cut-off (`S - G`): the library snapshot the day is built from is read at it. */
     val cutoffMs: Long get() = Epochs.cutoff(settings, n)
@@ -447,6 +449,7 @@ internal class LineupDays(
         atMs: Long,
         extrasFromMs: Long?,
         moveMarkerMs: Long?,
+        fillers: FillerChoices = FillerChoices.NONE,
     ): List<Scheduled> {
         val ruled = ruledAt(lineup, atMs, moveMarkerMs)
         // The curated starters on the air on each day start: the on-set of that day, unless the basis holds it.
@@ -469,7 +472,7 @@ internal class LineupDays(
             val curation =
                 if (reads) curations.getOrPut(start) { curationOf(lineup, start, curatedOn[start].orEmpty()) } else null
             val extras = extrasFromMs != null && start >= extrasFromMs
-            Scheduled(channel, settings, n, extras, curation, starting, moveMarkerMs)
+            Scheduled(channel, settings, n, extras, curation, starting, moveMarkerMs, fillers)
         }
     }
 
@@ -547,13 +550,15 @@ internal class LineupDays(
         lineup: Lineup,
         extrasFromMs: Long?,
         moveMarkerMs: Long?,
-    ): String = sha256Hex(inputsJsonOf(lineup, extrasFromMs, moveMarkerMs).toString().encodeToByteArray())
+        fillers: FillerChoices = FillerChoices.NONE,
+    ): String = sha256Hex(inputsJsonOf(lineup, extrasFromMs, moveMarkerMs, fillers).toString().encodeToByteArray())
 
     /** What [inputsOf] hashes. */
     fun inputsJsonOf(
         lineup: Lineup,
         extrasFromMs: Long?,
         moveMarkerMs: Long?,
+        fillers: FillerChoices = FillerChoices.NONE,
     ): JsonObject {
         val channels =
             lineup.channels.sortedBy { it.id.value }.map {
@@ -573,7 +578,10 @@ internal class LineupDays(
                 "curation" to JsonPrimitive(Curation.VERSION_NAME),
                 // The move marker (ADR-0034): custom channels read as format 6 for the days after it.
                 "moveMarker" to JsonPrimitive(moveMarkerMs),
-            ),
+            ).also {
+                // The viewer's filler choices (#1821): left out when there are none, so a day keys as before.
+                if (!fillers.isEmpty) it["fillers"] = JsonPrimitive(fillers.text())
+            },
         )
     }
 
@@ -1314,15 +1322,16 @@ internal class LineupDays(
         // The filler of [s]'s day: its rules' mode and source as in force that day, null when it airs none. The pool is
         // read from the day's snapshot on first use.
         private fun fillerPlanOf(s: Scheduled): FillerPlan? {
-            val rules = s.filledRules()
+            val rules = s.dayRules()
+            val filler = s.filler()
             val number = s.channel.number
-            if (rules == null || number == null) return null
+            if (rules == null || filler == null || number == null) return null
             return FillerPlan(
-                rules.fillerMode,
-                rules.filler?.every,
+                filler.mode,
+                filler.every,
                 rules.seed.value,
                 number,
-                lazy { FillerPool.of(rules, snapshotOf(s.cut)) },
+                lazy { FillerPool.of(rules, filler, snapshotOf(s.cut)) },
             )
         }
 
@@ -2083,15 +2092,4 @@ internal fun collectionNamesOf(snapshot: RuleSnapshot): CollectionNames {
     val names = HashMap<CanonicalId, String>()
     for ((id, collection) in snapshot.collections) collection.name?.let { names[id] = it }
     return CollectionNames(names)
-}
-
-/** The rules of [Scheduled]'s day when they ask for filler (a mode other than `none`), else null. */
-internal fun Scheduled.filledRules(): ChannelRules? {
-    val rules =
-        when (val source = channel.source) {
-            is ChannelSource.Starter -> dayRulesAt(moveMarkerMs, source, dayStartMs)
-            is ChannelSource.Custom -> dayRulesAt(moveMarkerMs, source, dayStartMs)
-            is ChannelSource.Leftovers, is ChannelSource.Unusable -> null
-        }
-    return rules?.takeIf { it.fillerMode != FillerMode.None }
 }
