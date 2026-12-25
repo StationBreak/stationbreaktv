@@ -54,6 +54,7 @@ import tv.stationbreak.core.model.CollectionNames
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.RuleSnapshot
 import tv.stationbreak.core.model.schedule.FilmCollections
+import tv.stationbreak.core.model.schedule.ScheduleBlock
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.SchedulerSettings
 import tv.stationbreak.core.model.schedule.TitleKeeps
@@ -122,6 +123,8 @@ internal class ChannelDay private constructor(
     val homed: Set<CanonicalId>?,
     /** Whether the rules in force on this day ask for filler: what the scheduler laid, not the stored rules. */
     val fillerOn: Boolean,
+    // The filler laid on the tail of a repaired day; none for a day with no build (its snapshot is not read).
+    private val filler: FillerPlan?,
 ) {
     companion object {
         /**
@@ -169,6 +172,7 @@ internal class ChannelDay private constructor(
                 layout,
                 homed = dayHomed,
                 fillerOn = filler != null,
+                filler = filler,
             )
         }
     }
@@ -252,6 +256,7 @@ internal class ChannelDay private constructor(
         recorded,
         homed,
         fillerOn,
+        filler,
     )
 
     /** This day with [next] laid over its build instead of its record; this very day when the record is the same. */
@@ -261,7 +266,8 @@ internal class ChannelDay private constructor(
             next?.let { r ->
                 val start = epochStartMs
                 val end = epochEndMs
-                val composed = lazy { r.compose(start, end) { layout.value.blocks } }
+                val tailFiller = filler?.let { plan -> { tail: List<ScheduleBlock> -> plan.applyTo(tail, end) } }
+                val composed = lazy { r.compose(start, end, tailFiller) { layout.value.blocks } }
                 Recorded(r, composed, lazy { composedDay(n, start, end, composed.value.blocks, pool) })
             }
         return copy(channel, name, recorded)
@@ -286,6 +292,7 @@ internal class ChannelDay private constructor(
             built,
             homed = null,
             fillerOn = fillerOn,
+            filler = null,
         )
     }
 }
