@@ -55,6 +55,25 @@ class GuideSessionTest : GuideRig() {
         }
     }
 
+    @Test
+    fun aCloseWhileTheGridIsBuiltOffMainPublishesNothing() {
+        val off = TestCoroutineScheduler()
+        work = StandardTestDispatcher(off)
+        guideTest { vm ->
+            vm.open(CH7)
+            runCurrent()
+            off.runCurrent()
+            // The read has answered off the main thread and the main one has not taken it yet.
+            assertEquals(1, schedule.calls)
+            vm.close()
+            repeat(5) {
+                runCurrent()
+                off.runCurrent()
+            }
+            assertTrue(vm.snapshot.value.state !is GuideState.Ready)
+        }
+    }
+
     private fun assertNeverBack(shown: List<GuideState.Ready>) {
         assertEquals(shown.map { it.nowMs }.sorted(), shown.map { it.nowMs })
         assertEquals(shown.map { it.model.originMs }.sorted(), shown.map { it.model.originMs })
