@@ -30,7 +30,7 @@ const val SHEET_SCRIM_ALPHA = 0.55f
 /**
  * The measures of a sheet over the guide family (DESIGN.md "Sheet and Rows"), shared by every sheet that lists rows:
  * the title, body (sheet-body) and caption (sheet-caption) sizes, a row's text inset, its vertical padding, the gap
- * between rows, a row's height at least (the menu sheet's 36 dp), and the room between the content and the sheet's
+ * between rows, a row's height at least, and the room between the content and the sheet's
  * line. [Width] is DESIGN.md's `sheet` width, from the safe area's edge.
  */
 object SheetMeasures {
