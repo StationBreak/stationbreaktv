@@ -267,8 +267,14 @@ private fun LiveLayers(
             }
 
             is LiveState.Ident -> {
-                StationGround(state, changeStyle, nowMs)
-                CardBanner(state.upNext, state.channel)
+                val filler = state.filler
+                val id = state.channel?.let { stationIdOf(it, state.upNext) }
+                if (filler != null && id != null) {
+                    StationIdCard(id, filler.fromMs, filler.untilMs, nowMs, fourByThree = false)
+                } else {
+                    StationGround(state, changeStyle, nowMs)
+                    CardBanner(state.upNext, state.channel)
+                }
             }
 
             LiveState.Starting, LiveState.BuildingChannels, LiveState.NoChannels, LiveState.NoLibraries -> {

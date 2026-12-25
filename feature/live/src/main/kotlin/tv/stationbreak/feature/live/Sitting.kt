@@ -571,7 +571,10 @@ internal class Sitting(
         val up = upNext(onAir)
         tuner.stop(session)
         heldBlockStartMs = null
-        state.value = LiveState.Ident(up, onAir.tag(), note)
+        // A channel with filler shows the station-ID card for the whole gap, on the clock the banners use.
+        val window = FillerWindow(onAir.now.startMs - driftMs, onAir.now.endMs - driftMs)
+        val filler = window.takeIf { onAir.channel.fillerOn }
+        state.value = LiveState.Ident(up, onAir.tag(), note, filler)
         // A card with no picture also looks ahead, so a flip off it is not a fresh tune (#392).
         onSettled(scope, false)
         waitUntil(untilMs)

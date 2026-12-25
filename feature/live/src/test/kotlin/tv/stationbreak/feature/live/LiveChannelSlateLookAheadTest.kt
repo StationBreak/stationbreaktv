@@ -12,6 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.stationbreak.core.domain.lineup.AiringBlock
+import tv.stationbreak.core.domain.lineup.ScheduleFixtures
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.CH5
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.CH9
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.itemOf
@@ -41,12 +42,13 @@ class LiveChannelSlateLookAheadTest {
         onFive: List<AiringBlock>,
         timings: LiveTimings = LiveTimings(),
         nine: List<AiringBlock> = listOf(program(0, 600, 9)),
+        fillerOn: Boolean = false,
         setup: Rig.() -> Unit = {},
     ): Seated {
         val r = Rig(this, timings = timings)
         r.setup()
         r.schedule.channel(ch2, 2, listOf(program(0, 600, 2)))
-        r.schedule.channel(CH5, 5, onFive)
+        r.schedule.channel(CH5, 5, onFive, fillerOn = fillerOn)
         r.schedule.channel(CH9, 9, nine)
         r.lastChannel.save(r.account, CH5)
         val keys = Channel<LiveCommand>(Channel.UNLIMITED)
@@ -79,6 +81,19 @@ class LiveChannelSlateLookAheadTest {
                     .map { it.item }
                     .toSet(),
             )
+        }
+
+    @Test
+    fun aSlateOfAChannelWithFillerHoldsTheIdentWithItsGap() =
+        runTest {
+            val filled = sitting(listOf(slate(0, 600)), fillerOn = true)
+            assertEquals(
+                FillerWindow(ScheduleFixtures.T0, ScheduleFixtures.T0 + 600 * ScheduleFixtures.MIN),
+                (filled.r.state as LiveState.Ident).filler,
+            )
+
+            val plain = sitting(listOf(slate(0, 600)))
+            assertEquals(null, (plain.r.state as LiveState.Ident).filler)
         }
 
     @Test

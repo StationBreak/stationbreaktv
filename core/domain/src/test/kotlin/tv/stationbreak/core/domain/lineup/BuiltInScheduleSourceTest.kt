@@ -14,6 +14,8 @@ import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.RuleCollection
 import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.UserId
+import tv.stationbreak.core.rules.Filler
+import tv.stationbreak.core.rules.FillerMode
 import tv.stationbreak.core.rules.Source
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -271,6 +273,29 @@ class BuiltInScheduleSourceTest {
         holding(lineupOf(channel("custom-1", 600, ChannelState.On, mine)))
 
         assertNull(airings().single().recipeKey)
+    }
+
+    @Test
+    fun anAiringSaysWhetherTheChannelAsksForFiller() {
+        library.seed(fillingLibrary())
+        val plain = ChannelSource.Custom(rules("Plain", Source.Genre("Comedy")))
+        val filled =
+            ChannelSource.Custom(
+                rules("Filled", Source.Genre("Comedy")).copy(
+                    formatVersion = 8,
+                    filler = Filler(FillerMode.BetweenEveryN, 2, null),
+                ),
+            )
+        holding(
+            lineupOf(
+                channel("custom-1", 600, ChannelState.On, plain),
+                channel("custom-2", 601, ChannelState.On, filled),
+            ),
+        )
+
+        val byNumber = airings().associateBy { it.number }
+        assertFalse(checkNotNull(byNumber[600]).fillerOn)
+        assertTrue(checkNotNull(byNumber[601]).fillerOn)
     }
 
     @Test
