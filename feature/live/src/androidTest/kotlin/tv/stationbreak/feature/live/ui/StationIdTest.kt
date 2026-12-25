@@ -3,6 +3,7 @@ package tv.stationbreak.feature.live.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -21,7 +22,26 @@ class StationIdTest {
             StationIdSlot("10:30 PM", "Dusk"),
             StationIdSlot("11:00 PM", "Late"),
         )
-    private val id = StationId("240", "Front Lines", markKey = null, band = StationIdBand.Adults, next = slots)
+
+    private fun idOf(
+        number: String,
+        next: List<StationIdSlot> = slots,
+    ) = StationId(number, "Front Lines", markKey = null, band = StationIdBand.Adults, next = next)
+
+    // A channel whose look is the classic one, with or without a show next, so its words can be asserted.
+    private val id =
+        idOf(
+            (100..999).map { it.toString() }.first {
+                StationIdVariant.of(idOf(it)) == StationIdVariant.Classic &&
+                    StationIdVariant.of(idOf(it, emptyList())) == StationIdVariant.Classic
+            },
+        )
+
+    // A channel number whose look is [variant] for the slots above.
+    private fun idFor(variant: StationIdVariant): StationId {
+        val number = (100..999).map { it.toString() }.first { StationIdVariant.of(idOf(it)) == variant }
+        return idOf(number)
+    }
 
     @Test
     fun theBumperNamesTheChannelAndWhatIsOnLater() {
@@ -29,7 +49,7 @@ class StationIdTest {
 
         rule.onNodeWithTag(STATION_ID_TAG).assertIsDisplayed()
         rule.onNodeWithText("Front Lines").assertIsDisplayed()
-        rule.onNodeWithText("CHANNEL 240").assertIsDisplayed()
+        rule.onNodeWithText("CHANNEL ${id.channelNumber}").assertIsDisplayed()
         rule.onNodeWithText("JOIN US LATER FOR").assertIsDisplayed()
         rule.onNodeWithText("The General").assertIsDisplayed()
         rule.onNodeWithText("STATIONBREAK").assertIsDisplayed()
@@ -93,6 +113,36 @@ class StationIdTest {
         }
 
         rule.onNodeWithTag(STATION_ID_TAG).assertIsDisplayed()
+        rule.onNodeWithText("Front Lines").assertIsDisplayed()
+    }
+
+    @Test
+    fun theSplitCardShowsTheNumberTheNameAndWhatIsNext() {
+        val split = idFor(StationIdVariant.SplitCard)
+        rule.setContent { StationIdBumper(split, fourByThree = false, durationMs = 10_000L, elapsedMs = { 5_000L }) }
+
+        rule.onNodeWithText(split.channelNumber).assertIsDisplayed()
+        rule.onNodeWithText("Front Lines").assertIsDisplayed()
+        rule.onNodeWithText("The General", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun theTeaserShowsTonightOnTheChannelAndTwoShows() {
+        val teaser = idFor(StationIdVariant.Teaser)
+        rule.setContent { StationIdBumper(teaser, fourByThree = false, durationMs = 10_000L, elapsedMs = { 5_000L }) }
+
+        rule.onNodeWithText("TONIGHT ON").assertIsDisplayed()
+        rule.onNodeWithText("Front Lines").assertIsDisplayed()
+        rule.onNodeWithText("The General").assertIsDisplayed()
+        rule.onNodeWithText("Dusk").assertIsDisplayed()
+    }
+
+    @Test
+    fun theRuleFrameShowsEveryDigitOfTheNumberAndTheName() {
+        val framed = idFor(StationIdVariant.RuleFrame)
+        rule.setContent { StationIdBumper(framed, fourByThree = false, durationMs = 10_000L, elapsedMs = { 5_000L }) }
+
+        framed.channelNumber.toSet().forEach { rule.onAllNodesWithText(it.toString())[0].assertIsDisplayed() }
         rule.onNodeWithText("Front Lines").assertIsDisplayed()
     }
 }
