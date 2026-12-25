@@ -330,7 +330,9 @@ class PersistedDays internal constructor(
         // Read for the day on air (#1214), the generation is left out of the comparison.
         val sameFormat = header?.key?.copy(format = key.format)
         val readKey = if (anyGeneration) sameFormat?.copy(generation = key.generation) else sameFormat
-        val moved = if (readKey == null) DaySnapshotMiss.Format else readKey.firstDifference(key)
+        // A day with filler is laid out from the library snapshot (its filler pool is not kept), so it is built again.
+        val filled = DaySnapshotMiss.Channels.takeIf { scheduled.any { day -> day.filledRules() != null } }
+        val moved = (if (readKey == null) DaySnapshotMiss.Format else readKey.firstDifference(key)) ?: filled
         if (header == null || moved != null) return Read.Missed(moved ?: DaySnapshotMiss.Format)
         val body = DaySnapshotCodec.body(file, header, scheduled.size)
         // Each day is the one its channel expects, by ID: a file whose days are in another order is a miss.
