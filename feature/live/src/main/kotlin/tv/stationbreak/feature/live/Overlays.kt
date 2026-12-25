@@ -40,11 +40,13 @@ internal class Overlays(
 
             LiveCommand.DismissOverlay -> dismiss(scope)
 
+            LiveCommand.CloseInfo -> closeInfo()
+
             is LiveCommand.OpenPicker -> openPicker(command.kind)
 
             is LiveCommand.Choose -> closePicker(scope)
 
-            is LiveCommand.Flip -> keepActions(scope)
+            is LiveCommand.Flip -> if (shownWatching()?.banner?.actions == true) arm(scope)
 
             LiveCommand.Previous, is LiveCommand.Tune, LiveCommand.FlipReleased -> Unit
 
@@ -147,8 +149,7 @@ internal class Overlays(
         if (shownWatching()?.banner?.picker != null) {
             closePicker(scope)
         } else if (screen.info.value != null) {
-            fetch?.cancel()
-            screen.showInfo(null)
+            closeInfo()
             showBanner(scope)
         } else if (shownWatching()?.banner?.actions == true) {
             timer?.cancel()
@@ -156,9 +157,9 @@ internal class Overlays(
         }
     }
 
-    private fun keepActions(scope: CoroutineScope) {
-        val shown = shownWatching() ?: return
-        if (shown.banner?.actions == true) arm(scope)
+    private fun closeInfo() {
+        fetch?.cancel()
+        screen.showInfo(null)
     }
 
     /** Starts the actions banner's clock again from now; it hides the banner unless a picker is open by then. */

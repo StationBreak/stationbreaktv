@@ -49,6 +49,9 @@ sealed interface LiveCommand {
     /** Back: closes the info overlay (the actions banner comes back), else the actions banner; else nothing. */
     data object DismissOverlay : LiveCommand
 
+    /** The guide opened: a program info overlay, open or still asked for ahead of it, is closed under it (#422). */
+    data object CloseInfo : LiveCommand
+
     /** Opens the [kind] picker over the actions banner's chips (the chip, or the remote's Captions / Audio key). */
     data class OpenPicker(
         val kind: PickerKind,

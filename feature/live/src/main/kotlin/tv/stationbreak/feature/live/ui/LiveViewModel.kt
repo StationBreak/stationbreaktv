@@ -273,6 +273,8 @@ internal class LiveViewModel
         /** Opens the guide over the channel playing now; [atNanos] is when its key arrived (`System.nanoTime`). */
         fun openGuide(atNanos: Long) {
             guide.open(atNanos, live?.playingChannel, live?.playingAiring)
+            // Queued behind the presses before it, so an Info key the machine has not reached yet is closed too.
+            send(LiveCommand.CloseInfo)
         }
 
         // The first visit's guide (#94): over the channel just tuned, with the welcome note.
