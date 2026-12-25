@@ -29,6 +29,12 @@ data class ReportTarget(
     val runtime: Duration?,
 )
 
+/** Which visit an event is about: the sitting it was made in and the airing. */
+data class VisitKey(
+    val sittingId: Long,
+    val airing: AiringKey,
+)
+
 /**
  * Tells the server what the viewer is watching (ADR-0018, spec 16) without ever slowing a tune, hold, cut or flip.
  *
@@ -109,8 +115,9 @@ class PlaybackReporter(
         airing: AiringKey,
         target: ReportTarget,
         fromMs: Long,
-    ) {
+    ): VisitKey {
         events.trySend(ReportEvent.Visit(sittingId, airing, target, clock.now(), fromMs))
+        return VisitKey(sittingId, airing)
     }
 
     /**
@@ -147,10 +154,11 @@ class PlaybackReporter(
 
     /**
      * The viewer left the item for good (boundary, flip, exit, or a dead item). Stopped follows, queued behind what is
-     * already waiting, if it was reported as playing.
+     * already waiting, if it was reported as playing. With [visit] (what [visit] returned) a leave that arrives after
+     * another visit has taken over is ignored; without it, whichever visit is open ends.
      */
-    fun leave() {
-        events.trySend(ReportEvent.Leave(clock.now()))
+    fun leave(visit: VisitKey? = null) {
+        events.trySend(ReportEvent.Leave(clock.now(), visit))
     }
 
     /** The run ended: leaves any open item, sends what is queued, then the reporter ignores everything. */
