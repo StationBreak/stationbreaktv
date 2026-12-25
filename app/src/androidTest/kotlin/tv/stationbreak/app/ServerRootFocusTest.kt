@@ -54,7 +54,8 @@ class ServerRootFocusTest {
     fun dpadDownMovesFocusToTest() {
         openServerScreen()
         pressDpad(Key.DirectionDown)
-        compose.onNodeWithTag(ServerTags.TEST).assertIsFocused()
+        // Focus moves on the next frame, so wait for it as the other two tests do (#370).
+        awaitFocused(ServerTags.TEST)
     }
 
     @Test
