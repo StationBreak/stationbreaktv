@@ -193,6 +193,16 @@ class HeldKeyRepeatTest {
     }
 
     @Test
+    fun aLongSelectThatClosedTheGuideNeverReachesABannerThatWasUnderIt() {
+        // The banner was up when the guide opened over it: Select passed to the guide, and the banner is back (#427).
+        assertFalse(down(Key.DirectionCenter, 0, actions.copy(guide = true)))
+        assertTrue(down(Key.DirectionCenter, 1, actions))
+        assertTrue(down(Key.DirectionCenter, 2, actions))
+        assertTrue(release(Key.DirectionCenter, actions))
+        assertEquals(emptyList<LiveCommand>(), sent)
+    }
+
+    @Test
     fun aRepeatStreamOfAnUnseenUpNeverFlips() {
         assertTrue(down(Key.DirectionUp, 4, OverlayUp.None))
         assertEquals(emptyList<LiveCommand>(), sent)

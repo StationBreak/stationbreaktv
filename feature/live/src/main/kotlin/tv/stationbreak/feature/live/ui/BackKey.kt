@@ -58,14 +58,14 @@ private fun backDown(
     // is a guide Back, not another open. It passes and leaves the first press's hold, which still opens the guide.
     // A hold gone stale (its release was lost) is not that press: it is cleared below and this down judged afresh.
     if (held.consumedPress(key) == KeyAction.Guide(open = true) && !held.stale(key, atMs)) {
-        held.pass(key)
+        held.pass(key, up.guide)
         return false
     }
     held.releases(key, KeyEventType.KeyDown) // A release lost earlier must not outlive this press.
     // A Back right after the window got its focus back closed the window that had it (#451): consumed, nothing done.
     val natural = keyAction(key, up)
     val action = if (opensGuideAfterRegain(natural, held, atMs)) KeyAction.Ignored else natural
-    if (action != null) held.hold(key, action, atMs) else held.pass(key)
+    if (action != null) held.hold(key, action, atMs) else held.pass(key, up.guide)
     return action != null
 }
 
