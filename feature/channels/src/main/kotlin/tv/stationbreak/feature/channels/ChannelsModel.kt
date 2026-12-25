@@ -20,6 +20,8 @@ internal data class ChannelsModel(
     val gettingReady: Set<ChannelId> = emptySet(),
     /** The first read of [reasons] has landed, or failed. */
     val reasonsRead: Boolean = false,
+    /** The channels the viewer shows in a 4:3 window, as the store holds them (#92). */
+    val fourByThree: Set<String> = emptySet(),
     /** [channels] and [reasons] as rows, made only when one of them changes. */
     val rows: List<ChannelRow> = emptyList(),
     val access: LineupAccess = LineupAccess.Loading,

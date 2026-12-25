@@ -23,6 +23,8 @@
     <string name="channels_action_watch">Watch</string>
     <string name="channels_action_switch_on">Switch on</string>
     <string name="channels_action_switch_off">Switch off</string>
+    <string name="channels_action_four_by_three_on">Show in 4:3</string>
+    <string name="channels_action_four_by_three_off">Show full screen</string>
     <string name="channels_action_change_number">Change number</string>
     <string name="channels_action_default_number">Default number</string>
     <string name="channels_action_cancel">Cancel</string>
@@ -100,6 +102,11 @@
     <string name="builder_source_genres">Genres</string>
     <string name="builder_source_pick">Choose shows and films</string>
     <string name="builder_live">Updates itself</string>
+    <!-- A title search result and an empty one (#560): placeholders for the design partner. -->
+    <string name="builder_search_nothing">Nothing found</string>
+    <string name="builder_kind_film">Film</string>
+    <string name="builder_kind_show">Show</string>
+    <string name="builder_kind_year">%1$s · %2$d</string>
     <string name="builder_narrow_down">Only include</string>
     <string name="builder_leave_out">Leave out</string>
     <string name="builder_order_shuffle">Shuffle</string>

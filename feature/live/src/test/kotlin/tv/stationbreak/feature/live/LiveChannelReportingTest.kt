@@ -74,8 +74,9 @@ class LiveChannelReportingTest {
             assertEquals(1, server.calls.count { it.kind == "start" })
             checkNotNull(r.live.reporting).paused()
             r.at(400_000)
-            // Paused at 31 s: check-ins at 60 s and 90 s are under a minute into the pause, then the silence.
-            assertEquals(listOf(60_000L, 90_000L), server.calls.filter { it.paused }.map { it.atMs })
+            // The first frame is at 0.5 s, so the dwell ends at 30.5 s. Paused at 31 s: check-ins at 60.5 s and
+            // 90.5 s are under a minute into the pause, then the silence.
+            assertEquals(listOf(60_500L, 90_500L), server.calls.filter { it.paused }.map { it.atMs })
             assertEquals(2, server.calls.count { it.kind == "progress" })
         }
 

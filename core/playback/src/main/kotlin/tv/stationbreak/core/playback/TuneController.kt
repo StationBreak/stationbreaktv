@@ -59,8 +59,19 @@ sealed interface FallbackCause {
     data class LoadFailed(
         val reason: TuneFailure,
         val diagnostic: String?,
+        val attempt: FailedAttempt? = null,
     ) : FallbackCause
 }
+
+/**
+ * What the failed attempt cost, for the line of the tune that followed it (#417): the server's [container] for the
+ * file, and the media requests made before the failure ([loads]; null when none were seen). Numbers and a container
+ * name only, never a title, path or URL.
+ */
+data class FailedAttempt(
+    val container: String,
+    val loads: LoadStats?,
+)
 
 /** The first attempt, on route [from], was abandoned for [cause]; what followed was always a forced transcode. */
 data class Fallback(
@@ -154,6 +165,9 @@ class Prepared internal constructor(
      * and cleared under the controller's warm lock, together with the controller's record of who holds the standby.
      */
     @Volatile internal var warmHandle: String? = null
+
+    /** True when the player was asked to warm this handle and answered that it cannot (`NO_WARM_HANDLE`). */
+    @Volatile internal var warmDeclined: Boolean = false
 
     override fun toString(): String = "Prepared"
 }
@@ -470,6 +484,7 @@ class TuneController(
             if (other != null) forgetHeld(other)
             val handle = player.warm(prepared.resolved.source)
             val issued = handle != VideoPlayer.NO_WARM_HANDLE
+            prepared.warmDeclined = !issued
             if (issued) {
                 if (prepared.warmHandle != handle) WarmLog.line("requested route=direct")
                 prepared.warmHandle = handle
@@ -510,8 +525,9 @@ class TuneController(
 
     /**
      * Why a play given no warm key was cold, decided before the play (spec 24): `Transcode` when it does not play
-     * direct, `Disabled` when warming is not wanted, `WrongDirection` when a standby is held for another handle or this
-     * handle was never warmed, `NoHandle` when there was no prepared handle at all.
+     * direct, `Disabled` when warming is not wanted or the player answered that it cannot warm, `WrongDirection` when a
+     * standby is held for another handle, `NotWarmed` when this handle was never warmed and none is held, `NoHandle`
+     * when there was no prepared handle at all.
      */
     private fun coldReason(
         resolved: ResolvedPlayback,
@@ -519,8 +535,9 @@ class TuneController(
     ): WarmReason =
         when {
             resolved.route != Route.DIRECT_PLAY -> WarmReason.Transcode
-            !masterOn() -> WarmReason.Disabled
-            prepared != null || synchronized(warmLock) { holder != null } -> WarmReason.WrongDirection
+            !masterOn() || prepared?.warmDeclined == true -> WarmReason.Disabled
+            synchronized(warmLock) { holder != null } -> WarmReason.WrongDirection
+            prepared != null -> WarmReason.NotWarmed
             else -> WarmReason.NoHandle
         }
 
@@ -773,8 +790,9 @@ class TuneController(
         val diagnostic: String?,
         val expired: Boolean = false,
         override val canFallBack: Boolean = false,
+        val attempt: FailedAttempt? = null,
     ) : Attempt {
-        override fun fallbackCause() = FallbackCause.LoadFailed(reason, diagnostic)
+        override fun fallbackCause() = FallbackCause.LoadFailed(reason, diagnostic, attempt)
     }
 
     private class Resolution(
@@ -867,7 +885,8 @@ class TuneController(
         val diagnostic = event.httpStatus?.let { "${event.errorCode} (HTTP $it)" } ?: event.errorCode
         // A transcode is already the last resort: asking for one again would play the same thing.
         val canFallBack = !expired && !forced && resolved.route != Route.TRANSCODE
-        return Broke(resolved, TuneFailure.PLAYER, diagnostic, expired, canFallBack)
+        val attempt = FailedAttempt(containerSubtype(resolved.media.container?.let { "video/$it" }), event.loads)
+        return Broke(resolved, TuneFailure.PLAYER, diagnostic, expired, canFallBack, attempt)
     }
 
     private fun landed(

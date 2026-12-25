@@ -6,8 +6,8 @@ import kotlin.test.assertEquals
 
 class PlexFlagPolicyTest {
     @Test
-    fun aDebugOrBenchmarkBuildFollowsTheProperty() {
-        for (type in listOf("debug", "benchmark")) {
+    fun aDebugBenchmarkOrReleaseBuildFollowsTheProperty() {
+        for (type in listOf("debug", "benchmark", "release")) {
             assertEquals(true, PlexFlagPolicy.enabled(type, true), type)
             assertEquals(false, PlexFlagPolicy.enabled(type, false), type)
         }
@@ -17,7 +17,6 @@ class PlexFlagPolicyTest {
     fun noOtherBuildTypeIsEverOn() {
         val others =
             listOf(
-                "release",
                 "nonMinifiedRelease",
                 "benchmarkRelease",
                 "nonMinifiedBenchmark",

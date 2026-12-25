@@ -41,7 +41,10 @@ internal enum class SettingsRow(
     /** Safe or Edge: how far in from the screen's edge text keeps. */
     ScreenFit(RowKind.Choice, R.string.guide_settings_screen_fit),
 
-    /** Off or On: whether live TV frames the picture in a 4:3 window (#92). */
+    /**
+     * Off or On: whether live TV frames the picture in a 4:3 window (#92). Pro: shown only with Pro ([isShown]), and
+     * live TV frames it only with Pro.
+     */
     FourByThree(RowKind.Choice, R.string.guide_settings_four_by_three),
 
     /**
@@ -153,7 +156,7 @@ internal enum class SettingsRow(
             ChangePin -> values.kidsPinSet && !values.kidsOn
             RemovePin -> values.kidsPinSet
             TurnOffFamily -> values.kidsKnown && !values.kidsExited && values.familySetUp
-            Hours, Crt -> values.pro
+            Hours, FourByThree, Crt -> values.pro
             Pro -> values.offer is ProOffer.Support || values.storeAvailable || values.pro
             else -> true
         }

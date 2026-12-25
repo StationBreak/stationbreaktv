@@ -273,6 +273,16 @@ private fun ChangeLine(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            changeWhere(row).forEachIndexed { line, text ->
+                Text(
+                    text = text,
+                    modifier = Modifier.testTag(ChangesTags.where(index, line)),
+                    style = guideProse(SheetMeasures.CaptionSize, FontWeight.Normal),
+                    color = colors.secondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         Text(
             text = stringResource(R.string.changes_undo),

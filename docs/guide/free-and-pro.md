@@ -10,7 +10,7 @@ in the Amazon Appstore version for Fire TV. It adds the ways to change your line
   that aren't in your lineup right now.
 - **Hide a title** you don't want scheduled, and unhide it. See [Hiding and moving titles](mature-content.md#hiding-and-moving-titles).
 - Up to **5 channels of your own**. Deleting one is always free.
-- **Use my collections**, choosing your libraries, and any Jellyfin or Emby server.
+- **Use my collections**, choosing your libraries, and any Jellyfin, Emby or Plex server.
 - The kids rules in [Mature content and kids](mature-content.md): Tots channels hold back anything that isn't made for
   kids, and **After Hours** never turns up by itself. Family Mode with a PIN, its Tots, Kids and Teens levels, and the
   fall-back to the restricted mode after the TV sits idle are free too. Keeping children safe isn't a paid feature.
@@ -24,6 +24,14 @@ in the Amazon Appstore version for Fire TV. It adds the ways to change your line
 - **Move to band** and **Mark explicit** for a single title, when the app has put it on the wrong band. These change only
   this household's own list, never your server. The **Lineup changes** screen shows your hides, moves and marks, and
   lets you undo each one.
+- **4:3 picture frame**: shows the picture in a 4:3 window, like an older TV. It is **off** by default. With Pro, open the
+  guide's menu, choose **Settings**, and turn on **4:3 picture frame** under **Picture** to use it on every channel. To use
+  it on one channel only, open **Channels**, select a channel that is on the air and choose **Show in 4:3**; choose
+  **Show full screen** to undo it. Without Pro the rows aren't shown, and **Show in 4:3** says it is part of Pro.
+  Family Mode does not lock these choices.
+- **CRT look**: adds faint lines across the picture and darker corners, like an old tube TV. It is **off** by default.
+  With Pro, turn it on in **Settings → CRT look**, under **Picture**. It works with or without the 4:3 picture frame.
+  Family Mode does not lock it.
 - Planned for later, and not in version 1.0: a bedtime card with optional white noise, and a holiday or sick-day mode.
 
 Pro is bought once and doesn't expire. Buying Pro never takes anything away from the free app.
@@ -36,6 +44,8 @@ Pro stops, and your lineup is tidied the way it would be on the free app:
   channels and numbers) are not kept. If you buy Pro again you set them up again.
 - Five of your own channels keep working (the five with the lowest IDs). Any others are **locked, not deleted**: they stay in your lineup
   file and come back if you buy Pro again.
+- The **4:3 picture frame** and **CRT look** stop showing, and their rows leave Settings. Your choices are kept, and come
+  back if you buy Pro again.
 
 ## Where Pro is sold
 

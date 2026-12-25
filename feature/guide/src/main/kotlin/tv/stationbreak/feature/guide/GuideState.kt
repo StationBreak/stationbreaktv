@@ -54,6 +54,7 @@ internal sealed interface GuideState {
  *
  * [noLibraries] is true while the stored library selection is gone (spec 26): no grid is shown then, the focus is on
  * the menu row and no programme is shown. The one place the guide reads that from: a screen draws from this flag only.
+ * [filling] is true while the account's first library sync runs: an empty guide says it is loading then (#1699).
  */
 internal data class GuideSnapshot(
     val state: GuideState,
@@ -62,6 +63,7 @@ internal data class GuideSnapshot(
     val onChannel: Boolean = false,
     val noLibraries: Boolean = false,
     val menuByBack: Boolean = false,
+    val filling: Boolean = false,
 ) {
     companion object {
         /** The guide closed: nothing shown, nothing focused. */

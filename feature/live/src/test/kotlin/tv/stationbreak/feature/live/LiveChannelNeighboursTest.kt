@@ -148,6 +148,25 @@ class LiveChannelNeighboursTest {
         }
 
     @Test
+    fun noUpkeepWhileThePausedViewerIsBehindLiveAndItResumesOnPlay() =
+        runTest {
+            val w = watching { schedule.channel(CH9, 9, listOf(program(0, 12, 9), program(12, 600, 19))) }
+            w.keys.trySend(LiveCommand.PlayPause)
+            runCurrent()
+            val resolvedBefore = w.r.preResolves().size
+            // Past the end of 9's first block while paused: nothing is discarded or resolved.
+            advanceTimeBy(2.minutes)
+            runCurrent()
+            assertEquals(resolvedBefore, w.r.preResolves().size)
+            assertTrue(w.r.discards().none { it.item == itemOf(9) })
+            w.keys.trySend(LiveCommand.PlayPause)
+            runCurrent()
+            advanceTimeBy(2.seconds)
+            runCurrent()
+            assertTrue("resolved again on Play", w.r.preResolves().any { it.item == itemOf(19) })
+        }
+
+    @Test
     fun aFlipToANeighbourShowsTheSnowBeforeThePicture() =
         runTest {
             val w = watching()

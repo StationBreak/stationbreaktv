@@ -964,7 +964,9 @@ internal class LineupDays(
      * Where the build homes the titles of [snapshot] on [day]'s frozen curation ([Scheduled.curation], the on-set and
      * flag of that day, never worked out again): the build's own homing, through its own curation channels (their
      * rules for the day, ceiling, hold and recipe number), over another snapshot. Null for a day with no curation. A
-     * repair (spec 26) gives a title the selection adds only to its home here (ADR-0023 §3). Reads nothing.
+     * repair (spec 26) gives a title the selection adds only to its home here (ADR-0023 §3). Reads nothing. The
+     * repair itself reads [Admitted.homes] (the same value, from the build that made the days, curated once); this
+     * works it out afresh, which the reference repair of the tests keeps as its independent oracle.
      */
     internal fun homesFor(
         lineup: Lineup,
@@ -992,7 +994,9 @@ internal class LineupDays(
         val build = Build(lineup, markerOf(scheduled), snapshots, filteredSnapshots, libraries = libraries)
         val days = build.days(scheduled)
         val pools = scheduled.associate { it.channel.id to build.epochPoolOf(it) }
-        return Admitted(days.associateBy { it.channel.id }, pools)
+        return Admitted(days.associateBy { it.channel.id }, pools) { s ->
+            s.curation?.let { build.curated(s.cut, it).homes }
+        }
     }
 
     /**
@@ -1867,7 +1871,15 @@ private fun unnamed(source: ChannelSource): ChannelSource =
 internal class Admitted(
     val days: Map<ChannelId, ChannelDay>,
     private val pools: Map<ChannelId, List<ScheduleItem>>,
+    private val homesOf: (Scheduled) -> Homes?,
 ) {
+    /**
+     * Where the build homes the titles on [day]'s frozen curation: the curation the days were made with, over the
+     * snapshot [day] reads (a cut is curated once, however many days ask). Null for a day with no curation. Worked out
+     * when first asked, so a repair that never asks pays nothing.
+     */
+    fun homes(day: Scheduled): Homes? = homesOf(day)
+
     /** What [channel] admits: its epoch pool, empty for a channel that is not scheduled. */
     fun pool(channel: ChannelId): List<ScheduleItem> = pools[channel].orEmpty()
 

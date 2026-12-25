@@ -11,6 +11,8 @@ import tv.stationbreak.core.domain.lineup.NumberBand
 import tv.stationbreak.core.domain.lineup.OverrideEntry
 import tv.stationbreak.core.domain.lineup.OverrideResult
 import tv.stationbreak.core.domain.lineup.ProgramInfo
+import tv.stationbreak.core.domain.lineup.TitleWhereabouts
+import tv.stationbreak.core.domain.lineup.Whereabouts
 import tv.stationbreak.core.domain.lineup.band
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.HouseholdPlacement
@@ -55,6 +57,8 @@ data class LineupChange(
     val action: ChangeAction,
     val name: String?,
     val seriesName: String? = null,
+    /** Where the title is in today's lineup (#1627): null for a hidden or gone title, and when it could not be read. */
+    val where: Whereabouts? = null,
 ) {
     // Names are text a person typed: they never reach a log.
     override fun toString(): String = "LineupChange(title=$title, action=$action)"
@@ -88,6 +92,7 @@ class LineupChanges(
     private val accounts: Flow<LibraryAccount?>,
     private val gate: ChipPin,
     private val pro: ProEntitlement,
+    private val whereabouts: TitleWhereabouts = TitleWhereabouts { null },
 ) {
     /** The household's changes now, or null with no signed-in account. */
     suspend fun list(): LineupChangeList? {
@@ -96,7 +101,10 @@ class LineupChanges(
         val ids = entries.mapTo(HashSet()) { it.id }
         val names = if (ids.isEmpty()) emptyMap() else library.titleNames(account, ids)
         val info = if (ids.isEmpty()) emptyMap() else library.programInfo(account, ids)
-        val rows = entries.map { row(it, names, info) }.sortedWith(ORDER)
+        // A hidden title is off the air and a gone one is nowhere: only the rest are looked for in the lineup.
+        val shown = entries.filter { actionOf(it.override).isOnAir && (it.id in names || it.id in info) }
+        val where = if (shown.isEmpty()) null else whereabouts.of(shown.mapTo(HashSet()) { it.id })
+        val rows = entries.map { row(it, names, info, where?.get(it.id)) }.sortedWith(ORDER)
         return LineupChangeList(rows, fromPro = !pro.pro.value && rows.any { it.action.fromPro })
     }
 
@@ -126,21 +134,22 @@ class LineupChanges(
         entry: OverrideEntry,
         names: Map<CanonicalId, String>,
         info: Map<CanonicalId, ProgramInfo>,
+        where: Whereabouts?,
     ): LineupChange {
         val program = info[entry.id]
         val action = actionOf(entry.override)
         return when {
             program?.kind == ScheduleItemKind.Episode -> {
-                LineupChange(entry, ChangeTitle.Episode, action, program.title, program.seriesName)
+                LineupChange(entry, ChangeTitle.Episode, action, program.title, program.seriesName, where)
             }
 
             program != null -> {
-                LineupChange(entry, ChangeTitle.Movie, action, names[entry.id] ?: program.title)
+                LineupChange(entry, ChangeTitle.Movie, action, names[entry.id] ?: program.title, where = where)
             }
 
             // Not a movie or an episode, but named: a series.
             names[entry.id] != null -> {
-                LineupChange(entry, ChangeTitle.Series, action, names[entry.id])
+                LineupChange(entry, ChangeTitle.Series, action, names[entry.id], where = where)
             }
 
             else -> {
@@ -173,6 +182,10 @@ class LineupChanges(
             )
     }
 }
+
+// Whether the title still airs: a hide takes it off the air, a move or a mark does not.
+private val ChangeAction.isOnAir: Boolean
+    get() = this != ChangeAction.Hidden && this != ChangeAction.HiddenMarkedExplicit
 
 // Whether the row records something only Pro can make (a move or a mark), for the free viewer's note.
 private val ChangeAction.fromPro: Boolean

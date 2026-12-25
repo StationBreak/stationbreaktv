@@ -38,7 +38,7 @@ MAX_JSON_DEPTH = 64
 TIMEOUT_SECONDS = 60
 ITEM_TYPES = "Movie,Episode,Video,MusicVideo"
 ITEM_FIELDS = "DateCreated,PremiereDate,Genres,Tags,Studios,ParentId"
-SERIES_FIELDS = "Genres,Tags,Studios"
+SERIES_FIELDS = "Genres,Tags,Studios,ProviderIds"  # as data:jellyfin asks for a series
 NO_EXTRAS = {"enableImages": "false", "enableUserData": "false", "collapseBoxSetItems": "false"}
 # The collection types worth a channel (data:jellyfin `kind`): an absent type is mixed content.
 VIDEO_LIBRARIES = {None, "movies", "tvshows", "homevideos", "musicvideos"}

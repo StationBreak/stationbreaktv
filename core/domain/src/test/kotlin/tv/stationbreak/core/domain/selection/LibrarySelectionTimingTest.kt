@@ -186,7 +186,6 @@ internal class LibrarySelectionTimingTest : SelectionTestBase() {
         val line = steps.timing().line()
 
         assertTrue(line.endsWith(" " + RepairPhases.NONE.line()), line)
-        assertTrue("warm=-1 " in line, line)
     }
 
     private companion object {

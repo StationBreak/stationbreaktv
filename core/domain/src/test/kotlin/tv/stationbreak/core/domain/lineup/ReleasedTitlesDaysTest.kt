@@ -12,6 +12,7 @@ import tv.stationbreak.core.engine.lineup.LineupEdits
 import tv.stationbreak.core.engine.lineup.LineupIds
 import tv.stationbreak.core.engine.lineup.StarterCatalogView
 import tv.stationbreak.core.model.CanonicalId
+import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.RuleItem
 import tv.stationbreak.core.model.RuleSnapshot
 import tv.stationbreak.core.rules.Source
@@ -20,6 +21,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 private typealias Aired = Map<String, Set<CanonicalId>>
@@ -229,6 +232,29 @@ class ReleasedTitlesDaysTest {
         val aired = build(lineup, items)
         assertEquals(setOf(familyOdds), aired.airing(family), "released: not a guest of the western channel either")
         assertEquals(setOf(LineupIds.starter("westerns").value), aired.airing(id(7)), "its own title airs there")
+    }
+
+    @Test
+    fun theAdmittedBuildGivesTheHomesAFreshCurationOfTheSameSnapshotGives() {
+        val lineup = lineup()
+        val scheduled = days.scheduled(lineup, noon, null)
+        val snapshot =
+            RuleSnapshot(noon, setOf(LIBRARY_ID), library(), emptyMap(), emptyMap(), collectionsSynced = true)
+        val snapshots = mapOf(scheduled.first().cutoffMs to snapshot)
+        val admitted = days.admitted(lineup, scheduled, snapshots, snapshots, setOf(ItemId(LIBRARY_ID.value)))
+
+        val curated = scheduled.filter { it.curation != null }
+        assertTrue(curated.isNotEmpty(), "the fixture has curated days")
+        for (s in curated) {
+            val homes = checkNotNull(admitted.homes(s))
+            val fresh = checkNotNull(days.homesFor(lineup, s, snapshot))
+            for (title in listOf(family, plain, id(3))) {
+                assertEquals(fresh.homeOf(title), homes.homeOf(title), "home of $title on ${s.channel.id}")
+                assertEquals(fresh.isReleased(title), homes.isReleased(title), "released $title on ${s.channel.id}")
+            }
+            assertSame(homes, admitted.homes(s), "curated once: the same answer the second time")
+        }
+        scheduled.filter { it.curation == null }.forEach { assertNull(admitted.homes(it)) }
     }
 
     @Test

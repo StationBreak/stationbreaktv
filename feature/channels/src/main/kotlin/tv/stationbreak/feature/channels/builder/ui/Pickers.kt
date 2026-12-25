@@ -20,12 +20,14 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import tv.stationbreak.core.domain.TitleKind
 import tv.stationbreak.core.domain.lineup.builder.CatalogPicker
 import tv.stationbreak.core.domain.lineup.builder.OnlyKind
 import tv.stationbreak.core.ui.panelFocus
 import tv.stationbreak.feature.channels.R
 import tv.stationbreak.feature.channels.builder.BuilderFocus
 import tv.stationbreak.feature.channels.builder.BuilderUi
+import tv.stationbreak.feature.channels.builder.FoundTitle
 import tv.stationbreak.feature.channels.builder.NarrowRowKind
 import tv.stationbreak.feature.channels.builder.PickerRow
 import tv.stationbreak.feature.channels.builder.PickerView
@@ -158,6 +160,10 @@ private fun NoteLine(
                 stringResource(R.string.builder_list_empty)
             }
 
+            PickerView.NoMatches -> {
+                stringResource(R.string.builder_search_nothing)
+            }
+
             PickerView.Unavailable -> {
                 val libraries = tab == SourceKindTab.Libraries
                 val text = if (libraries) R.string.builder_libraries_unavailable else R.string.builder_list_unavailable
@@ -181,8 +187,9 @@ private fun EntryLine(
     row: PickerRow,
     focused: Boolean,
 ) {
-    val live = if (row.live) stringResource(R.string.builder_live) else null
-    val said = spokenParts(row.label, live, join = joiner(R.string.spoken_pair))
+    val about = row.title?.let { aboutText(it) }
+    val live = stringResource(R.string.builder_live)
+    val said = spokenParts(row.label, about, live, join = joiner(R.string.spoken_pair))
     FocusLine(focused, BuilderTags.entry(row.key), ticked = row.ticked, spoken = Spoken(said)) {
         Row {
             Text(
@@ -191,15 +198,24 @@ private fun EntryLine(
                 style = MaterialTheme.typography.bodyLarge,
             )
             Text(row.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            if (row.live) {
+            if (about != null) {
                 Text(
-                    stringResource(R.string.builder_live),
+                    about,
+                    Modifier.padding(end = 16.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     color = ChannelsPalette.secondary,
                 )
             }
+            Text(live, style = MaterialTheme.typography.bodyMedium, color = ChannelsPalette.secondary)
         }
     }
+}
+
+@Composable
+private fun aboutText(title: FoundTitle): String {
+    val film = title.kind == TitleKind.Film
+    val kind = stringResource(if (film) R.string.builder_kind_film else R.string.builder_kind_show)
+    return title.year?.let { stringResource(R.string.builder_kind_year, kind, it) } ?: kind
 }
 
 private const val TICK = "✓"

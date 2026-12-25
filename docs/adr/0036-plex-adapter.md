@@ -10,7 +10,7 @@
 ## Context
 
 `ServerKind` already has `Plex`. A Plex adapter is a third `MediaServer` implementation, `:data:plex`, registered by the
-router only when a default-off switch is on, the same rule as Emby. Plex differs from Jellyfin and Emby in four ways that
+router unless its switch is turned off (it was default-off until #1704), the same rule as Emby. Plex differs from Jellyfin and Emby in four ways that
 the port must absorb: sign-in goes through plex.tv, not the server; one account reaches many servers by several
 addresses; the API is XML-first with JSON on request; and the user's token is not the server's token.
 
@@ -133,10 +133,11 @@ final position, which stores the resume point and `lastViewedAt`. `markPlayed` i
 server (#1505) but is not in the docs. `userData` reads `viewOffset`, `viewCount` and
 `lastViewedAt` from the item. Plex marks an item watched itself near the end; we do not scrobble on top of it.
 
-**9. Off by default.** `BuildConfig.PLEX_ENABLED`, off, behind `-Pstationbreak.plex=true`, debug and benchmark only (the benchmark APK is for testing on a device; CI passes the property to it), and stripped from
-`amazonRelease` and `githubRelease`. Emby ships since #1580, so the small dex reader of ADR-0036 (Emby dex scan) is kept for Plex alone
-(`PlexDexScan`: `VerifyNoPlexInDex` runs after `assemble` and `package`, and `VerifyNoPlexInBundle` reads the `.aab` after `bundle`, of each release variant, #1504, #1642). Plex goes to `main` behind
-the switch; the owner turns it on after it passes against the owner's Plex server.
+**9. On by default, in release builds (#1704).** `BuildConfig.PLEX_ENABLED` is on in the debug, benchmark and release builds
+(amazon, github and play), as Emby's is since #1580; `-Pstationbreak.plex=false` is the off switch for a build that must go without it, and the
+matrix and Baseline Profile build types keep it off (`PlexFlagPolicy`). `:data:plex` is a `releaseImplementation`, and `PlexReleaseGuardTest`
+fails a release that has the flag off or no Plex factory. The dex and bundle scan this ADR first made (`PlexDexScan`, `VerifyNoPlexInDex`,
+`VerifyNoPlexInBundle`, #1504, #1642) is retired: it kept an unfinished adapter out of a release, and Plex now ships. The go-ahead is on issue #1704 (Phil, 2026-12-24).
 
 **10. Tests.** Fixtures are copied or derived from the documented samples and are labelled as doc-derived until a real
 server's answers replace them. Real-server answers go on a record issue, as #1347 did for Emby. The owner's server was used once for the

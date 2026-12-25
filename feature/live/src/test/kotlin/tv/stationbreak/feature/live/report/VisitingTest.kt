@@ -41,4 +41,42 @@ class VisitingTest {
         // 30 s watched before the failure, so 9 min is reached at 540 s: the tick at 540 s marks it played.
         assertEquals(540.seconds.inWholeMilliseconds, playedAt(null))
     }
+
+    @Test
+    fun aDoubleLeaveStopsOnceAndLeavesNothingOpen() =
+        runTest {
+            val rig = Rig(this)
+            val visiting = Visiting(rig.reporter)
+            rig.reporter.sittingStarted(1)
+            visiting.playing(0) { rig.reporter.visit(1, key("a"), target("a", 10.minutes), 0) }
+            rig.at(31_000)
+            visiting.leave()
+            visiting.leave()
+            rig.at(32_000)
+            assertEquals(1, rig.calls.count { it.kind == "stopped" })
+        }
+
+    @Test
+    fun aLeaveWithNoVisitSendsNothing() =
+        runTest {
+            val rig = Rig(this)
+            val visiting = Visiting(rig.reporter)
+            visiting.leave()
+            rig.at(1_000)
+            assertEquals(emptyList<Call>(), rig.calls)
+        }
+
+    @Test
+    fun aFailedPlayWhoseRetryHasNoReportFactsKeepsTheStallOpen() =
+        runTest {
+            val rig = Rig(this)
+            val visiting = Visiting(rig.reporter)
+            rig.reporter.sittingStarted(1)
+            visiting.playing(0) { rig.reporter.visit(1, key("a"), target("a", 10.minutes), 0) }
+            rig.at(30_000)
+            visiting.failedPlay(30_000)
+            // The retry plays, but its outcome carries no report facts: playing() is never called again.
+            rig.at(700_000)
+            assertEquals(null, rig.calls.firstOrNull { it.kind == "played" })
+        }
 }

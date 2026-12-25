@@ -61,8 +61,15 @@ movie has no series data), so a file the app's own types would refuse is refused
 `id`, `officialRating` (text or null, as stored), `genres`, `tags`, `studios`, `name`, and optionally `providerIds`
 (an object of at most eight ids at outside databases, key to id, keys lower case such as `imdb`, `tmdb`, `tvdb`; absent
 means none, and the writer leaves it out when there are none, so a file without ids keeps its bytes). Only the kid
-hold's bump list reads it (ADR-0029). `export.py` does not write it yet, so a snapshot made by the exporter has no ids and
-the audit shows a listed series as the app would without ids; a file made another way may carry them.
+hold's bump list reads it (ADR-0029). `export.py` writes it, from the `ProviderIds` the server sends for a series, as the
+app's cache keeps them (`ProviderIds.of`): keys lower-cased and kept only as `[a-z0-9._-]` up to 32 characters; a value
+kept only as 1 to 64 printable ASCII characters with no `;` or `=`, else the entry is dropped, never cut; at most
+eight, `imdb`, `tmdb` and `tvdb` first, then the rest in key order. All keys up to eight are kept, not only the three the
+engine reads, so the file shows what the cache holds. The key is written only for a series that has ids, and its keys
+are in key order. A snapshot with `providerIds` needs a reader from the version that added it on: an older reader
+refuses the unknown series key by design (a key it does not know is refused, never skipped), so an export of a library
+whose series have ids does not open there. The reader here is as strict: any other series key, an id over 64 characters
+or not text, or more than eight ids is refused.
 
 ### A collection (`RuleCollection`)
 

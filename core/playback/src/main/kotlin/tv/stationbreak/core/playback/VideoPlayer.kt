@@ -91,7 +91,8 @@ sealed interface PlayerEvent {
     /**
      * [errorCode] is the stable name of the Media3 error code (`ERROR_CODE_...`), never a class name or a message.
      * [httpStatus] is set when a media load was answered with an HTTP error. [atMs], [positionMs] and [bufferedMs]
-     * are as for [Stalled] (diagnostics only).
+     * are as for [Stalled] (diagnostics only). [loads] is what the media's requests cost before the failure, null when
+     * none was seen or the numbers could not be kept (#417).
      */
     data class Failed(
         val errorCode: String,
@@ -100,6 +101,7 @@ sealed interface PlayerEvent {
         val atMs: Long = NOT_KNOWN,
         val positionMs: Long = NOT_KNOWN,
         val bufferedMs: Long = NOT_KNOWN,
+        val loads: LoadStats? = null,
     ) : PlayerEvent
 
     /** [VideoPlayer.pause] paused the play at [positionMs]. */

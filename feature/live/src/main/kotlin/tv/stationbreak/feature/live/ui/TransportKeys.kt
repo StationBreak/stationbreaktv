@@ -7,28 +7,20 @@ import tv.stationbreak.feature.live.SeekDirection
 
 /**
  * The transport commands for [key] (ADR-0021, 2), or null when it is none. The media keys always are; Left and Right
- * are only while [scrubbing] (paused, with no overlay up).
+ * are only while [dpadSeeks] (no overlay up, playing or paused; #530).
  */
 internal fun transportCommand(
     key: Key,
-    scrubbing: Boolean,
+    dpadSeeks: Boolean,
 ): LiveCommand? =
     when (key) {
         Key.MediaPlayPause -> LiveCommand.PlayPause
-
         Key.MediaPlay -> LiveCommand.Play
-
         Key.MediaPause -> LiveCommand.Pause
-
         Key.MediaRewind, Key.MediaPrevious, Key.MediaSkipBackward -> LiveCommand.Seek(SeekDirection.Back)
-
         Key.MediaFastForward, Key.MediaNext, Key.MediaSkipForward -> LiveCommand.Seek(SeekDirection.Ahead)
-
-        // DESIGN(#383): D-pad scrubbing while paused is provisional; detailed UX comes with the design partner.
-        Key.DirectionLeft -> LiveCommand.Seek(SeekDirection.Back).takeIf { scrubbing }
-
-        Key.DirectionRight -> LiveCommand.Seek(SeekDirection.Ahead).takeIf { scrubbing }
-
+        Key.DirectionLeft -> LiveCommand.Seek(SeekDirection.Back).takeIf { dpadSeeks }
+        Key.DirectionRight -> LiveCommand.Seek(SeekDirection.Ahead).takeIf { dpadSeeks }
         else -> null
     }
 

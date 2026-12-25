@@ -232,7 +232,7 @@ internal class ReferenceSelectionRepair(
                 val union = LinkedHashMap<CanonicalId, ScheduleItem>()
                 for (item in dayPool) union[item.id] = item
                 for (item in now) union.putIfAbsent(item.id, item)
-                union.values.filter { it.id !in aired }
+                union.values.filter { it.id !in aired }.ifEmpty { union.values.toList() }
             } else {
                 dayPool
             }

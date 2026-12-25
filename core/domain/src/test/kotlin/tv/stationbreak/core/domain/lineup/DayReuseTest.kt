@@ -16,6 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -186,6 +187,48 @@ class DayReuseTest {
 
         assertEquals(2, tv.builds.size)
         assertTrue(after.none { it.channel.id == frights })
+    }
+
+    // #548: a rules edit to one custom channel evaluates that channel's pool again and no other. The lineup
+    // has seven days; a cold build makes 6 evaluations (the counts are the engine's own, pinned here), the edit costs
+    // 1 (the edited channel's) and takes over the other six built days (the same pools, not copies), and the result
+    // is what a build with nothing to take over gives, but for the leftovers days: they claim what the edited channel
+    // gives up, yet a day on air stays as it was and the change reaches the next day (D1, #1657; shown days, #1214).
+    @Test
+    fun aRulesEditToOneChannelBuildsOnlyThatChannel() {
+        val mine = ChannelSource.Custom(rules("Mine", Source.Genre("Western")))
+        val custom = channel("custom-1", 600, ChannelState.On, mine)
+        val tv = process(held().let { it.copy(channels = it.channels + custom) })
+        val before = tv.days()
+        val first = tv.builds.single()
+        assertEquals(6, first.evaluations, "a cold build evaluates each channel's pool")
+        assertEquals(0, first.reused)
+
+        tv.edit(LineupEdit.ReplaceCustom(custom.id, rules("Mine", Source.Genre("Crime")), 600, band = null))
+        val after = tv.days()
+        val second = tv.builds.last()
+
+        assertEquals(1, second.evaluations, "only the edited channel's pool is evaluated")
+        assertEquals(6, second.reused, "the other six days are taken over")
+        val was = pools(before)
+        for ((id, pool) in pools(after)) {
+            if (id == custom.id) assertNotSame(was.getValue(id), pool) else assertSame(was.getValue(id), pool, "$id")
+        }
+        val fresh = BuiltInScheduleSource(tv.service, library) { selectionOf(LIBRARIES) }
+        val expected = runBlocking { fresh.channelDays(ACCOUNT, LIBRARIES, NOON) }
+        assertEquals(expected.map { it.channel.id }, after.map { it.channel.id })
+        for (day in expected) {
+            val shown = after.first { it.channel.id == day.channel.id }
+            // A fresh build airs the released Westerns on the leftovers day; the day on air keeps its titles.
+            val leftovers = day.channel.source is ChannelSource.Leftovers
+            val want = if (leftovers) before.first { it.channel.id == day.channel.id } else day
+            assertEquals(want.aired(), shown.aired(), "${day.channel.id}")
+        }
+        assertNotEquals(
+            expected.first { it.channel.id.value == "leftovers:odds-and-ends" }.aired(),
+            after.first { it.channel.id.value == "leftovers:odds-and-ends" }.aired(),
+            "a fresh build gives the leftovers day the released titles at once; the one on air waits for the next day",
+        )
     }
 
     @Test

@@ -111,6 +111,12 @@ class ReleaseVersionTest {
     }
 
     @Test
+    fun `a dev build with no commit is named without one`() {
+        assertEquals("1.0.1-dev", ReleaseVersion.snapshot("v1.0.0", 7, "").name)
+        assertEquals("0.0.1-dev", ReleaseVersion.snapshot(null, 7, "").name)
+    }
+
+    @Test
     fun `a dev build refuses a pre-release base, a bad sha and a base with no next patch`() {
         assertFailsWith<IllegalArgumentException> { ReleaseVersion.snapshot("v1.0.0-rc.1", 5, "abc1234") }
         assertFailsWith<IllegalArgumentException> { ReleaseVersion.snapshot("v1.0.999", 5, "abc1234") }

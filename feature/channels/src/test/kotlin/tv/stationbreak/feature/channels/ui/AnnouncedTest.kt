@@ -93,7 +93,15 @@ class AnnouncedTest {
             )
         val said = choicesOf(panel).indices.map { (announcedOf(panel.copy(choice = it)) as Announced.Pick).choice }
 
-        val expected = listOf(Choice.Watch, Choice.SwitchOff, Choice.CopyToCustomise, Choice.ChangeNumber, Choice.About)
+        val expected =
+            listOf(
+                Choice.Watch,
+                Choice.SwitchOff,
+                Choice.CopyToCustomise,
+                Choice.ChangeNumber,
+                Choice.FourByThreeOn,
+                Choice.About,
+            )
         assertEquals(expected, said)
     }
 

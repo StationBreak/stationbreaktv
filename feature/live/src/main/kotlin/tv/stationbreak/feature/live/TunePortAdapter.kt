@@ -138,6 +138,7 @@ class TunePortAdapter(
             av = av,
             carriedMs = resolved.carriedMs,
             warm = warm,
+            failedAttempt = (fallback?.cause as? FallbackCause.LoadFailed)?.attempt,
         )
 
     private fun Route.label() =

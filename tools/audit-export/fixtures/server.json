@@ -242,6 +242,18 @@
         ]
       },
       {
+        "Id": "33333333-3333-3333-3333-333333330007",
+        "Name": "Seventh",
+        "Type": "Episode",
+        "RunTimeTicks": 13200000000,
+        "DateCreated": "2022-01-02T03:04:05Z",
+        "SeriesId": "55555555-5555-5555-5555-555555550002",
+        "SeasonId": "44444444-4444-4444-4444-444444440001",
+        "ParentIndexNumber": 1,
+        "IndexNumber": 7,
+        "ParentId": "44444444-4444-4444-4444-444444440001"
+      },
+      {
         "Id": "11111111-1111-1111-1111-111111110001",
         "Name": "Velmiren Zudar Elsewhere",
         "Type": "Movie",
@@ -269,15 +281,25 @@
           {
             "Name": "Net One"
           }
-        ]
+        ],
+        "ProviderIds": {
+          "Tvdb": "76088",
+          "imdb": "tt0101178",
+          "Zap2It": "SH0001",
+          "tmdb": 504,
+          "bad key": "x",
+          "tvrage": "a=b",
+          "plugin.id": "ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp"
+        }
       },
       {
         "Id": "55555555-5555-5555-5555-555555550002",
-        "Name": "Unwatched Series",
+        "Name": "Series Without Ids",
         "OfficialRating": null,
         "Genres": [],
         "Tags": [],
-        "Studios": []
+        "Studios": [],
+        "ProviderIds": {}
       },
       {
         "Id": "55555555-5555-5555-5555-555555550001",

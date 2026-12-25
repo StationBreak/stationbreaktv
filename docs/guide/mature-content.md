@@ -33,7 +33,7 @@ knows what is on it. They are not a safety guarantee, and they don't replace the
   exception: a channel whose rating limit is PG or lower follows the Kids rules, and one whose limit is TV-14 or lower
   follows the Teens rules, since the app numbers it in those bands. Titles with a horror, violence or adult keyword stay
   off it even when the rating would fit. A channel with a higher limit, or none, is unchanged. If you turn on
-  **Tots channel** in the builder, it gets the Tots rules above.
+  **Family channel** in the builder and set **Cap** to **Tots**, it gets the Tots rules above.
 - **Copies of After Hours stay adult.** A copy of After Hours is always an adult channel. You aren't asked, and you
   can't choose otherwise or change it later. Copying After Hours is only for StationBreak Pro, as any change to a built-in
   channel is. If you copy its tags into a new custom channel by hand, the app can't tell, and that channel is not marked adult.
@@ -130,12 +130,19 @@ title's name, what you did to it (**Hidden**, **Moved to Kids**, **Marked explic
 says **Whole series** and a hidden episode says **Episode of** and its series, so the two are never mixed up. A title
 that is no longer in your library shows as **A title that is no longer in your library**, and can still be undone.
 
+Each row also says where the title is now. A hidden title says **Off the air**. A moved or marked title says which
+channels carry it, **On 220 Golden Age Matinee**, or **On … and 2 more** when more than three do, and under that its next
+airing (**Next: 8:00 PM on 220 Golden Age Matinee**), **On now, …**, or **Not on the schedule yet**. A title no channel
+carries says **No channel carries it**. A title that is no longer in your library shows none of this.
+
 The list is in alphabetical order, with the titles that are gone at the end. Use Up and Down to move through a long
 list, and press OK to undo the one you're on. Undoing a hide returns the title to its normal place; undoing a move or an
 explicit mark takes the title back to where the app would have put it.
 
 **Rebuild rest of today**, above the list, applies your changes to the rest of today's guide now; what is on air keeps
-playing. It says when there is nothing to rebuild, and with a Family Mode PIN set it asks for it as **Undo** does.
+playing. Hidden or moved titles drop from the rest of today on channels that may no longer carry them. A moved title
+the new channel admits can land on that channel for the rest of today. It says when there is nothing to rebuild, and
+with a Family Mode PIN set it asks for it as **Undo** does.
 
 The list is the same with or without Pro: it shows your hides, moves and explicit marks. If your Pro has ended, any move
 or mark you made before still shows, with a note, so you can take it back, and it keeps working until you do. Someone who
@@ -152,9 +159,9 @@ that is done. The guide changes at once, but a programme already playing on the 
 or its slot ends.
 
 Anything that puts a title **on** a channel waits for the next day's schedule, which starts at 6 AM standard time (7 AM
-on the clock during daylight saving time). That covers the new band of a title you moved, After Hours for one you
-marked explicit, and a title you unhide or undo: today's guide keeps the change, and the title is back in its normal
-place the next day.
+on the clock during daylight saving time), unless you choose **Rebuild rest of today**. That covers the new band of a
+title you moved, After Hours for one you marked explicit, and a title you unhide or undo: today's guide keeps the
+change until the next day, or until a rebuild applies it to the rest of today.
 
 ### The PIN and the 5-minute grace window
 
@@ -257,7 +264,7 @@ boundary: the server's account controls remain the real limit.
 
 ### If you forget the PIN
 
-Quick Connect is Jellyfin's. On an Emby server the PIN can't be reset from the TV; clearing the app's data removes it,
+Quick Connect is Jellyfin's. On an Emby or Plex server the PIN can't be reset from the TV; clearing the app's data removes it,
 and also signs you out and removes your channels.
 
 On a Jellyfin server, when the PIN pad asks for the PIN (to turn Family Mode off, change the PIN or change the limit), choose **Forgot PIN?**

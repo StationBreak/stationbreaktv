@@ -16,6 +16,9 @@ Open it from the guide's menu: **Channels**. Channels are grouped as **On the ai
 (channels that didn't make the lineup) and **Switched off**. Select a channel to:
 
 - **Watch** it;
+- **Show in 4:3** a channel that is on the air, so it plays in a 4:3 window; **Show full screen** puts it back.
+  **Show in 4:3** is part of StationBreak Pro. The choice changes only how this TV shows the channel, not your lineup.
+  Family Mode does not lock it. See [Free and Pro](free-and-pro.md);
 - **Copy to customise** a built-in channel. Built-in channels can't be edited: a copy becomes your own channel that you
   edit freely. A copy of **After Hours** is always an adult channel and can't be changed to anything else; copying it is
   only for StationBreak Pro;
@@ -51,15 +54,17 @@ a built-in channel holds is taken.
 
 Choose **New channel**. Three steps:
 
-1. **Sources**: what can air. Libraries, Collections, Tags, Genres, or **Choose shows and films** by name. Then
-   **Only include** (genres, years, runtime, only films or only shows, a rating limit) and **Leave out** anything you
-   don't want.
+1. **Sources**: what can air. Libraries, Collections, Tags, Genres, or **Choose shows and films** by name. When you
+   **Choose shows and films**, each result says whether it is a **Film** or a **Show**, with its year when the library
+   has one (**Film · 1927**). A search with no match says **Nothing found**. Then **Only include** (genres, years,
+   runtime, only films or only shows, a rating limit) and **Leave out** anything you don't want.
 2. **How it plays**:
    - **Shuffle**: random order; no show plays more episodes in a row than its limit while others wait.
    - **Rotation**: shows and collections take turns, each keeping its place.
    - **In order**: one show start to finish, then the next, oldest first.
 
-   You can cap **Episodes in a row** and **Films of a collection in a row**.
+   You can cap **Episodes in a row** and **Films of a collection in a row**. Turn on **Family channel** and set **Cap**
+   to **Tots**, **Kids** or **Teens** to hold the channel to that band.
 3. **Name and number**.
 
 A preview shows what would air. **Save and watch** tunes to the new channel. To change it later, select it in
@@ -68,8 +73,9 @@ A preview shows what would air. **Save and watch** tunes to the new channel. To 
 ## Tots channels
 
 Tots channels (numbers 1 to 33) show only titles made for kids and rated within the Tots limit. Unrated titles are left out. This holds
-whatever the channel's sources say: the builder lists what it skipped ("Not made for kids", "Rated above the Tots
-limit").
+whatever the channel's sources say. The builder lists what it skipped with the app's words: "Not made for kids",
+and "Rated above the kids limit".
 
-Turn on **Tots channel** in the builder to make your own. Tots channels use their own band of numbers. The words for
-the bands and for Family Mode are in the [glossary](glossary.md).
+Turn on **Family channel** in the builder and set **Cap** to **Tots** to make your own Tots channel. Kids and Teens
+caps work the same way for those bands. Tots channels use their own band of numbers. The words for the bands and for
+Family Mode are in the [glossary](glossary.md).

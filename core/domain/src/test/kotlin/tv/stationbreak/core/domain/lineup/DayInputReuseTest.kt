@@ -199,7 +199,17 @@ class DayInputReuseTest {
             leftovers("kids-odds-and-ends", 99, "PG"),
             leftovers("odds-and-ends", 199, null).copy(onSinceMs = noon + 18 * hour),
         )
-    private val fixtures = listOf(ranked, programmedLineup, bare, bareStarting)
+
+    // The only leftovers channel starts at the next boundary, and no unedited starter's key holds the household flag.
+    // Its day is empty (`startingDay`, #620) whatever the flag says, even under `v3Box`, whose opt-in recipe anchors on
+    // a household collection (#619): so no counterexample drops `claims.household` alone, and it stays implied. If a
+    // starting day ever reads the flag, this scenario makes `claims.household` pinned and the pin test says so.
+    private val onlyStarting =
+        lineupOf(
+            channel("custom-1", 600, ChannelState.On, ChannelSource.Custom(rules("Mine", Source.Genre("Horror")))),
+            leftovers("odds-and-ends", 199, null).copy(onSinceMs = noon + 18 * hour),
+        )
+    private val fixtures = listOf(ranked, programmedLineup, bare, bareStarting, onlyStarting)
 
     private val numbers = listOf(5, 50, 98, 99, 120, 199, 250, 600)
 
@@ -542,7 +552,9 @@ class DayInputReuseTest {
 
         // What dropping a field alone gives (see the test): a counterexample (pinned) or none (implied by another,
         // and pinned with it by a group): n by the cut and the cut's own day start; settings, server and offset by one
-        // another; the household flag of a leftovers day by its curation (which holds the flag in force); starting by
+        // another; the household flag of a leftovers day by its curation (which holds the flag in force; a starting
+        // leftovers channel has none, but its day is empty whatever the flag says, so `onlyStarting` finds no
+        // counterexample); starting by
         // the key (a later onSince is in it); curation by the key of the curated members (a
         // curated starter's key holds the curation, a leftovers channel reads it through its claimed channels' keys);
         // a claimed channel's scheduled day by its key and rules. Since #1078 a claimed channel's key is pinned alone:

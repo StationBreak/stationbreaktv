@@ -17,4 +17,9 @@ object ChangesTags {
     fun name(index: Int): String = "changes:name:$index"
 
     fun undo(index: Int): String = "changes:undo:$index"
+
+    fun where(
+        index: Int,
+        line: Int,
+    ): String = "changes:where:$index:$line"
 }

@@ -8,6 +8,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -27,9 +28,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import tv.stationbreak.core.domain.LibraryRepository
+import tv.stationbreak.core.domain.LibraryStatus
 import tv.stationbreak.core.domain.ProEntitlement
 import tv.stationbreak.core.domain.SyncNow
 import tv.stationbreak.core.domain.SyncNowState
+import tv.stationbreak.core.domain.SyncState
 import tv.stationbreak.core.domain.details.LogoCache
 import tv.stationbreak.core.domain.details.ProgramDetailsCache
 import tv.stationbreak.core.domain.hours.HoursEdit
@@ -138,6 +141,8 @@ internal class GuideViewModel
         val chip: TitleChipPort = TitleChipPort.None,
         /** The recent channel changes (#553): what the Settings row Channel change times lists. */
         val tuneTimings: TuneTimingsPort = TuneTimingsPort.None,
+        /** The saved library's state: while its first sync runs, an empty guide says it is loading. */
+        private val libraryStatus: Flow<LibraryStatus?> = emptyFlow(),
     ) : ViewModel() {
         @Inject
         constructor(
@@ -192,6 +197,7 @@ internal class GuideViewModel
             hours::clear,
             chip,
             tuneTimings,
+            library.activeStatus(),
         )
 
         private val shownSnapshot = MutableStateFlow(GuideSnapshot.Closed)
@@ -356,6 +362,9 @@ internal class GuideViewModel
         private var lineupNow: List<Triple<ChannelId, Int?, PlayKey>>? = null
         private var managing = false
 
+        // Days were kept while channel management showed over a guide with no grid: the grid loads when it closes.
+        private var daysLanded = false
+
         // How the sheet was opened when Select on Exit made Back leave regardless (see [selectOnMenu]); null otherwise.
         private var openerBeforeExit: Boolean? = null
         private var movedJob: Job? = null
@@ -405,9 +414,12 @@ internal class GuideViewModel
         private fun startWork(s: CoroutineScope) {
             // The flag is right from the first snapshot, not only once the collector below has run.
             shownSnapshot.value = shownSnapshot.value.copy(noLibraries = selection.value?.gone == true)
+            // Listening before the first read: days kept while it runs are not missed.
+            s.launch(start = CoroutineStart.UNDISPATCHED) { followDays(s) }
             startLoad(s)
             startWatch(s)
             s.launch { followSelection(s) }
+            s.launch { followLibrary(s) }
             s.launch { followHoldings() }
             s.launch { followIdentities() }
         }
@@ -481,6 +493,35 @@ internal class GuideViewModel
                 }
             }
         }
+
+        // Days kept while the guide shows no grid (it opened before the library was downloaded: Loading or Empty) load
+        // the grid again, whoever built them: the lineup watch cannot see it, as the channels and their numbers did not
+        // change, only what they hold, and the sync's end comes before the refresh that rebuilds the days (#1699).
+        // While channel management shows, the grid loads when it closes ([daysLanded]).
+        private suspend fun followDays(s: CoroutineScope) {
+            schedule.daysKept.collect {
+                synchronized(lock) {
+                    when {
+                        session !== s || !hasNoGrid() -> Unit
+                        managing -> daysLanded = true
+                        else -> reload(menu = shownSnapshot.value.menu)
+                    }
+                }
+            }
+        }
+
+        // Whether the first library sync is running: an empty guide says it is loading then.
+        private suspend fun followLibrary(s: CoroutineScope) {
+            libraryStatus.collect { status ->
+                val filling = status?.state is SyncState.FirstSyncRunning
+                synchronized(lock) {
+                    val shown = shownSnapshot.value
+                    if (session === s && shown.filling != filling) shownSnapshot.value = shown.copy(filling = filling)
+                }
+            }
+        }
+
+        private fun hasNoGrid() = shownSnapshot.value.state.let { it == GuideState.Empty || it == GuideState.Loading }
 
         // The one value: the flag the snapshot carries, set by [followSelection] and nowhere else.
         private fun noLibraries(): Boolean = shownSnapshot.value.noLibraries
@@ -890,7 +931,7 @@ internal class GuideViewModel
         fun channelsClosed() {
             synchronized(lock) {
                 managing = false
-                if (lineupAtOpen != null && lineupNow != lineupAtOpen) {
+                if (daysLanded || (lineupAtOpen != null && lineupNow != lineupAtOpen)) {
                     reload(menu = GuideMenuEntry.Channels)
                 } else {
                     shownSnapshot.value = shownSnapshot.value.copy(menu = GuideMenuEntry.Channels)
@@ -906,7 +947,7 @@ internal class GuideViewModel
         fun propertiesClosed() {
             synchronized(lock) {
                 managing = false
-                if (lineupAtOpen != null && lineupNow != lineupAtOpen) {
+                if (daysLanded || (lineupAtOpen != null && lineupNow != lineupAtOpen)) {
                     reload(menu = shownSnapshot.value.menu)
                 } else {
                     resumeTick()
@@ -928,8 +969,7 @@ internal class GuideViewModel
             if (window != null && tickJob == null) {
                 tickJob =
                     s.launch {
-                        tick(s, nowMs())
-                        tickLoop(s)
+                        tickLoop(s, tick(s, nowMs()))
                     }
             }
         }
@@ -965,6 +1005,7 @@ internal class GuideViewModel
             loadJob = null
             window = null
             loaded = false
+            daysLanded = false
             tickJob = null
             dwellJob = null
             extensionJob = null
@@ -1051,7 +1092,8 @@ internal class GuideViewModel
                 else -> publishIfCurrent(s, GuideState.Loading)
             }
             // No answer at all while a grid is shown (a reload) is not an answer either: the build decides.
-            return if (cached == null) keepsGrid else !final || (keepsGrid && noRows)
+            // A read with no rows is asked again by the build, which sees days kept since the read.
+            return if (cached == null) keepsGrid else !final || noRows
         }
 
         // The one build. An incomplete window after it is final: a channel stopped airing or the lineup changed.
@@ -1147,9 +1189,13 @@ internal class GuideViewModel
         // fresh one: a tick that read the clock a little short of its minute showed the minute before, and the next
         // must come at the clock's minute; a second read taken after the minute began would wait a whole minute and
         // leave the minute before on screen. Never earlier than the moment shown, so a clock still short of it does not
-        // tick that moment again.
-        private suspend fun tickLoop(s: CoroutineScope) {
-            var read = nowMs()
+        // tick that moment again. A loop that follows a tick (the clock restarting) starts from what that tick
+        // returned, not from a read of its own: the minute may turn between the two.
+        private suspend fun tickLoop(
+            s: CoroutineScope,
+            first: Long = nowMs(),
+        ) {
+            var read = first
             while (true) {
                 val (wait, due) =
                     synchronized(lock) {

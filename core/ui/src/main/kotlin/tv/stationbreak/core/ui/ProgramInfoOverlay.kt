@@ -52,6 +52,7 @@ private const val FADE_FRACTION = 0.25f
 
 // In sp, as the text is: the cap and the step then follow the font scale with it.
 private val OverviewLineHeight = 18.sp
+private const val DETAIL_GENRES = 2
 private const val DETAIL_SEPARATOR = " · "
 private const val PANEL_FRACTION = 0.65f
 private const val SKELETON_ALPHA = 0.12f
@@ -167,14 +168,24 @@ private fun detailLine(
     year: Int?,
     genres: List<String>,
     runtimeMinutes: Int?,
+): String? = detailLineOf(year, genres, runtimeMinutes?.let { stringResource(R.string.program_runtime_minutes, it) })
+
+/**
+ * Year, runtime, then the first [DETAIL_GENRES] genres: the line is cut at the panel edge, so the genres give way,
+ * never the year or the runtime (#432). Null when there is nothing to say.
+ */
+internal fun detailLineOf(
+    year: Int?,
+    genres: List<String>,
+    runtime: String?,
 ): String? {
-    val parts =
-        listOfNotNull(
-            year?.toString(),
-            genres.takeIf { it.isNotEmpty() }?.joinToString(", "),
-            runtimeMinutes?.let { stringResource(R.string.program_runtime_minutes, it) },
-        )
-    return parts.takeIf { it.isNotEmpty() }?.joinToString(DETAIL_SEPARATOR)
+    val named =
+        genres
+            .filter { it.isNotBlank() }
+            .take(DETAIL_GENRES)
+            .joinToString(", ")
+            .ifEmpty { null }
+    return listOfNotNull(year?.toString(), runtime, named).joinToString(DETAIL_SEPARATOR).ifEmpty { null }
 }
 
 @Composable

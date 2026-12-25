@@ -45,16 +45,20 @@ idle transcode does while paused, and what a seek on a Jellyfin transcode costs.
    | Key | Live or behind | Paused |
    |---|---|---|
    | Play/Pause | Pause | Play |
-   | Rewind, MEDIA_PREVIOUS, SKIP_BACKWARD | Back 10 s | Back 10 s, stays paused; D-pad Left scrubs the same (scrubbing: provisional; detailed UX with the design partner) |
-   | Fast-forward, MEDIA_NEXT, SKIP_FORWARD | Ahead 30 s, capped at live; at the cap, live. Already live: nothing | Ahead 30 s, capped, stays paused; D-pad Right scrubs the same |
+   | Rewind, MEDIA_PREVIOUS, SKIP_BACKWARD | Back 10 s; D-pad Left steps the same | Back 10 s, stays paused; D-pad Left steps the same |
+   | Fast-forward, MEDIA_NEXT, SKIP_FORWARD | Ahead 30 s, capped at live; at the cap, live. Already live: nothing; D-pad Right steps the same | Ahead 30 s, capped, stays paused; D-pad Right steps the same |
    | Select | Actions banner; "Live" is added while behind (provisional; detailed UX with the design partner) | Play |
    | Back | Guide | Guide |
    | Up, Down, CH+, CH-, Menu, guide tune | Flip (the behind state is dropped) | Flip (dropped) |
 
    A held Rewind or FF moves only the bar's target; one seek happens on release or after `flipSettle`. Transport keys are
    ignored while the snow shows, while the number is moving, and on any card. On a non-seekable direct-play source, back
-   and skip do nothing; the app does not re-tune to gain seeking. D-pad Left and Right stay unmapped while playing, so a
-   viewer reaching for Up or Down never moves their place. The transport bar's look is left to the design partner.
+   and skip do nothing; the app does not re-tune to gain seeking. D-pad Left and Right step back and ahead with no overlay up, playing or
+   paused (#530, owner feedback from the spec 20 device check, #383). They send the same steps as Rewind and
+   Fast-forward, with the same held repeat and release, at a constant pace however long the key is held (no
+   acceleration, owner decision on #530). With the actions banner up they still move between its buttons; with the
+   info overlay or the guide up they do nothing. Whether a stray Left or Right while watching is a nuisance is a device
+   check, still open. The transport bar's look is left to the design partner.
    The transport strip's offset follows the scrub step (#1114): each Back or Ahead step, press or held repeat, moves the
    "behind live" it shows by exactly that step, paused or playing. It reads in hours, minutes and seconds with zero units
    dropped ("10 seconds", "1 minute 10 seconds", "1 hour", "1 hour 2 minutes 10 seconds"), from `plurals` resources.

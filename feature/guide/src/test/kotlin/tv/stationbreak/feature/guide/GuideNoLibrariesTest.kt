@@ -224,5 +224,6 @@ class GuideNoLibrariesTest : GuideRig() {
         assertEquals(GuideMessage.NoLibraries, guideMessageOf(GuideState.Loading, noLibraries = true))
         assertEquals(GuideMessage.Loading, guideMessageOf(GuideState.Loading, noLibraries = false))
         assertEquals(GuideMessage.Empty, guideMessageOf(GuideState.Empty, noLibraries = false))
+        assertEquals(GuideMessage.Loading, guideMessageOf(GuideState.Empty, noLibraries = false, filling = true))
     }
 }

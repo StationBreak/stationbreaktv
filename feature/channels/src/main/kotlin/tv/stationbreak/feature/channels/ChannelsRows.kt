@@ -15,6 +15,7 @@ internal fun channelRows(
     reasons: Map<ChannelId, HiddenReason?>,
     gettingReady: Set<ChannelId> = emptySet(),
     nowMs: Long = 0L,
+    fourByThree: Set<String> = emptySet(),
 ): List<ChannelRow> =
     channels
         .sortedWith(compareBy<ChannelSummary>({ groupOf(it) }, { it.number ?: Int.MAX_VALUE }))
@@ -44,6 +45,7 @@ internal fun channelRows(
                 gettingReady = waiting,
                 markKey = c.recipeKey,
                 viewerMade = c.viewerMade,
+                fourByThree = c.id.value in fourByThree,
             )
         }
 

@@ -9,6 +9,7 @@
     <string name="pro_custom_limit_note">Free includes %1$d custom channels. Delete some of yours to make room. More is part of StationBreak Pro.</string>
     <string name="channels_pro_needs_reshape">Switching channels on and off, and changing their numbers, is part of StationBreak Pro.</string>
     <string name="channels_pro_needs_reset">Resetting your channels is part of StationBreak Pro.</string>
+    <string name="channels_pro_needs_four_by_three">Showing a channel in a 4:3 window is part of StationBreak Pro.</string>
     <string name="channels_pro_needs_adult_copy">Adult content. Copying it is part of StationBreak Pro.</string>
     <string name="channels_action_see_pro">See Pro</string>
     <string name="builder_pro_needs">This is part of StationBreak Pro.</string>

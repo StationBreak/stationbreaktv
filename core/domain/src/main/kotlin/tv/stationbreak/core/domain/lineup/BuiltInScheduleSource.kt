@@ -11,8 +11,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
@@ -299,11 +302,7 @@ class BuiltInScheduleSource(
         val filtered = HashMap<Long, RuleSnapshot>()
         for (cut in cuts.distinctBy { it.cutoffMs to it.extras }) {
             val cacheKey = SnapshotCache.Key(account, libraries, cut.cutoffMs, generation, cut.extras)
-            val got =
-                snapshots.get(cacheKey) {
-                    val read = library.ruleSnapshot(account, libraries, Instant.fromEpochMilliseconds(cut.cutoffMs))
-                    if (cut.extras) ExtrasFilter.filter(read).snapshot else read
-                }
+            val got = snapshots.read(library, cacheKey)
             (if (cut.extras) filtered else plain)[cut.cutoffMs] = got.snapshot
         }
         return plain to filtered
@@ -427,6 +426,11 @@ class BuiltInScheduleSource(
             today?.let { onAirOf(account, chosen, it, at, next) }
         }
     }
+
+    private val keptDays =
+        MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    override val daysKept: Flow<Unit> get() = keptDays
 
     override suspend fun schedule(
         from: Instant,
@@ -1188,6 +1192,7 @@ class BuiltInScheduleSource(
         if (!whole) return@synchronized
         kept[key] = result
         while (kept.size > KEPT) kept.remove(kept.keys.first())
+        keptDays.tryEmit(Unit)
     }
 
     // The days a build made for a revision, at a moment, under a key: what [save] checks they are still wanted for.
@@ -1317,13 +1322,8 @@ class BuiltInScheduleSource(
         val filtered = HashMap<Long, RuleSnapshot>()
         for (cut in cuts) {
             checkpoint()
-            val at = Instant.fromEpochMilliseconds(cut.cutoffMs)
             val cacheKey = SnapshotCache.Key(account, key.libraries, cut.cutoffMs, generation, cut.extras)
-            val got =
-                snapshots.get(cacheKey) {
-                    val read = library.ruleSnapshot(account, key.libraries, at)
-                    if (cut.extras) ExtrasFilter.filter(read).snapshot else read
-                }
+            val got = snapshots.read(library, cacheKey)
             outcomes += got.found
             (if (cut.extras) filtered else plain)[cut.cutoffMs] = got.snapshot
         }

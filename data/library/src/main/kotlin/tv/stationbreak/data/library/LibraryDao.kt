@@ -419,6 +419,18 @@ internal abstract class LibraryDao {
         libraryId: String,
     ): List<String>
 
+    // As [referencedSeriesIds], tombstoned episodes too: an as-of read of one still needs its series row (#651). Uses
+    // the library index (serverId, userId, libraryId), as the live query does.
+    @Query(
+        "SELECT DISTINCT seriesId FROM item WHERE serverId = :serverId AND userId = :userId " +
+            "AND libraryId = :libraryId AND seriesId IS NOT NULL ORDER BY seriesId",
+    )
+    abstract suspend fun namedSeriesIds(
+        serverId: String,
+        userId: String,
+        libraryId: String,
+    ): List<String>
+
     // The names of the live items among [ids] (at most MAX_VARIABLES of them), with the live series' name (spec 14), or
     // the episode's own series name when no series row is held (#607).
     @Query(
@@ -1114,10 +1126,11 @@ internal abstract class LibraryDao {
     }
 
     /**
-     * The end of a selection change (spec 26): each series row of [gone] that a live episode of one of [staying] names
-     * moves to that library ([rehomeSharedSeries]), and then [gone] are deleted, with everything under them (the
-     * foreign keys). Call it inside the change's transaction, after the items of [gone] that another library lists
-     * have moved (CacheTransactionDao.applySelection), so the moved episodes keep their series.
+     * The end of a selection change (spec 26): each series row of [gone] that an episode of one of
+     * [staying] names (live first, then tombstoned) moves to that library ([rehomeSharedSeries]), and then [gone] are
+     * deleted, with everything under them (the foreign keys). Call it inside the change's
+     * transaction, after the items of [gone] that another library lists have
+     * moved (CacheTransactionDao.applySelection), so the moved episodes keep their series.
      */
     suspend fun deleteLeavers(
         serverId: String,
@@ -1148,9 +1161,11 @@ internal abstract class LibraryDao {
     )
 
     /**
-     * Before [gone] are deleted: each of their series rows that a live episode of one of [staying] names moves to the
-     * smallest such library, so the cascade does not take a series another library still uses. The episodes are read
-     * per staying library through the library index ([referencedSeriesIds]), never by scanning for a series ID.
+     * Before [gone] are deleted: each of their series rows that an episode of one of [staying] names moves to a staying
+     * library, so the cascade does not take a series another library still uses or an as-of read of a tombstone needs
+     * (#651). A live episode wins: the smallest library with one takes the series, as before. A series only tombstoned
+     * episodes name goes, second, to the smallest library with one. The episodes are read per staying library through
+     * the library index ([referencedSeriesIds], [namedSeriesIds]), never by scanning for a series ID.
      */
     private suspend fun rehomeSharedSeries(
         serverId: String,
@@ -1161,11 +1176,19 @@ internal abstract class LibraryDao {
         if (staying.isEmpty()) return
         val orphans = HashSet<String>()
         for (chunk in gone.chunked(MAX_VARIABLES)) orphans.addAll(seriesIdsIn(serverId, userId, chunk))
-        for (library in staying.sorted()) {
-            if (orphans.isEmpty()) return
-            val named = referencedSeriesIds(serverId, userId, library).filter { it in orphans }
-            for (chunk in named.chunked(MAX_VARIABLES)) rehomeSeries(serverId, userId, library, chunk)
-            orphans.removeAll(named.toSet())
+        for (live in listOf(true, false)) {
+            for (library in staying.sorted()) {
+                if (orphans.isEmpty()) return
+                val ids =
+                    if (live) {
+                        referencedSeriesIds(serverId, userId, library)
+                    } else {
+                        namedSeriesIds(serverId, userId, library)
+                    }
+                val named = ids.filter { it in orphans }
+                for (chunk in named.chunked(MAX_VARIABLES)) rehomeSeries(serverId, userId, library, chunk)
+                orphans.removeAll(named.toSet())
+            }
         }
     }
 

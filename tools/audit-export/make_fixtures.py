@@ -79,14 +79,18 @@ shows_items = [
     episode(4, "Fourth", S_MISSING, OfficialRating="TV-MA"),
     episode(5, "Fifth", "series-x"),
     episode(6, "Sixth", S1, IndexNumber=3, Genres=["Comedy"], Tags=["sitcom"]),
+    episode(7, "Seventh", S2),
     movie(1, "Velmiren Zudar Elsewhere", ParentId=A2),
 ]
 mixed_items = []
 
 series = [
     {"Id": S1, "Name": "Fabra Quinzu", "OfficialRating": "TV-14", "Genres": ["Comedy"], "Tags": ["sitcom"],
-     "Studios": [{"Name": "Net One"}]},
-    {"Id": S2, "Name": "Unwatched Series", "OfficialRating": None, "Genres": [], "Tags": [], "Studios": []},
+     "Studios": [{"Name": "Net One"}],
+     "ProviderIds": {"Tvdb": "76088", "imdb": "tt0101178", "Zap2It": "SH0001", "tmdb": 504, "bad key": "x",
+                     "tvrage": "a=b", "plugin.id": "p" * 65}},
+    {"Id": S2, "Name": "Series Without Ids", "OfficialRating": None, "Genres": [], "Tags": [], "Studios": [],
+     "ProviderIds": {}},
     {"Id": S1.upper(), "Name": "Duplicate Series Row", "Genres": ["Drama"]},
 ]
 

@@ -9,6 +9,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import tv.stationbreak.core.domain.LibraryAccount
+import tv.stationbreak.core.domain.lineup.CopyTag
 import tv.stationbreak.core.domain.lineup.LineupStore
 import tv.stationbreak.core.domain.lineup.MoveMarkerClock
 import tv.stationbreak.core.domain.lineup.StoredBytes
@@ -84,11 +85,10 @@ class FileLineupStore internal constructor(
      */
     override suspend fun keepCopy(
         account: LibraryAccount,
-        tag: String,
+        tag: CopyTag,
     ): Boolean {
-        val name = nameOf(account)
-        if (name == null || !TAG.matches(tag)) return false
-        val copy = "$name.$tag$BACKUP"
+        val name = nameOf(account) ?: return false
+        val copy = "$name.${tag.value}$BACKUP"
         return locked {
             attempt {
                 // Nothing to copy, or the copy is already there (the first one is the one worth keeping): done.
@@ -189,11 +189,16 @@ class FileLineupStore internal constructor(
             }.sortedBy { it.second }
     }
 
-    // The upgrade copies of [name] (paths): `<name>.<tag>.bak`, the tags of [TAG].
+    // The upgrade copies of [name] (paths): `<name>.<tag>.bak` (or its staged `.bak.new`) for a [CopyTag.parse]d tag.
     private fun upgradeCopies(name: String): List<String> {
         val directory = name.substringBeforeLast('/')
-        val pattern = Regex(Regex.escape(name.substringAfterLast('/')) + "\\.($TAGS)\\.bak(\\.new)?")
-        return files.list(directory).filter { pattern.matches(it) }.map { "$directory/$it" }
+        val prefix = name.substringAfterLast('/') + "."
+        return files
+            .list(directory)
+            .filter { file ->
+                val rest = file.removePrefix(prefix).removeSuffix(STAGED)
+                file.startsWith(prefix) && rest.endsWith(BACKUP) && CopyTag.parse(rest.removeSuffix(BACKUP)) != null
+            }.map { "$directory/$it" }
     }
 
     // Listed rather than read, so a copy too large to read still counts as there.
@@ -238,6 +243,7 @@ class FileLineupStore internal constructor(
         const val SUFFIX = ".json"
         const val ASIDE = ".unreadable"
         const val BACKUP = ".bak"
+        const val STAGED = ".new"
 
         // `.move7` (ADR-0035): the marker of format 7 is its own file, so a TV that wrote the format 6 marker (`.move`)
         // still moves its channels at the first day boundary after the first start of the build that writes 7.
@@ -246,11 +252,6 @@ class FileLineupStore internal constructor(
 
         // 2026-12-04T00:00:00Z, the build date of format 6: no first start of that build is earlier.
         const val LEGACY_FLOOR_MS = 1_796_342_400_000L
-
-        // `v` and digits for an upgrade, with `-to` and digits when the file's version is not the one below the new one
-        // (`v3-to5`); `repairs-unreadable` before a file's unreadable repair record is dropped.
-        const val TAGS = "v[0-9]+(-to[0-9]+|-rules[67])?|repairs-unreadable"
-        val TAG = Regex(TAGS)
 
         // Copies kept per account; the oldest goes when a further one is made.
         const val MAX_ASIDE = 3

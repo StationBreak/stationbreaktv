@@ -367,16 +367,23 @@ class TodayRepairer internal constructor(
 
     // Puts the record back as it was before the change of [seq] ([before]) when it is still what the change wrote
     // ([written]); otherwise (a roll or a trim came between) takes that change's repairs and their fixes out of what
-    // is there now.
+    // is there now, and puts back the shown repairs a trim dropped meanwhile (#650), which a day that ended since
+    // sheds again as the record is saved. Those come back only if they fit: else just the change's repairs go.
     private suspend fun undo(
         account: LibraryAccount,
         before: TodayRepairs,
         written: TodayRepairs?,
         seq: Long,
-    ): LineupService.Recorded =
-        service.recordRepairsOutcome(account) { now ->
+    ): LineupService.Recorded {
+        val back =
+            service.recordRepairsOutcome(account) { now ->
+                if (now.repairs == written) before else now.repairs.withoutSelection(seq).withShownBackFrom(before)
+            }
+        if (back != LineupService.Recorded.Refused) return back
+        return service.recordRepairsOutcome(account) { now ->
             if (now.repairs == written) before else now.repairs.withoutSelection(seq)
         }
+    }
 
     /**
      * Fixes every gone block from the one on air at [atMs] to each channel day's end, over the days a tune sees (the

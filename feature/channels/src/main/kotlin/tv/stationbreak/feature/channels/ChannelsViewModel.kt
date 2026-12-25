@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.channels
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -35,6 +37,7 @@ import tv.stationbreak.core.domain.lineup.ScheduleSource
 import tv.stationbreak.core.domain.lineup.builder.ChannelBuilder
 import tv.stationbreak.core.domain.store.StoreEntitlement
 import tv.stationbreak.core.model.ChannelId
+import tv.stationbreak.core.ui.FourByThreeChannels
 import tv.stationbreak.feature.channels.builder.BuilderMode
 import javax.inject.Inject
 import kotlin.time.Clock
@@ -63,6 +66,7 @@ internal val ACCESS_WAIT = 10.seconds
 @Suppress(
     "TooManyFunctions", // One screen's actions, each small.
     "LongParameterList", // Its ports, one each.
+    "LargeClass", // The whole screen's state machine; its pure parts are in ChannelsTransitions and ChannelsRows.
 )
 @HiltViewModel
 internal class ChannelsViewModel
@@ -78,6 +82,8 @@ internal class ChannelsViewModel
         private val readiness: ChannelReadiness,
         private val clock: Clock,
         dispatcher: CoroutineDispatcher,
+        /** The channels shown in a 4:3 window, kept on this TV (#92). */
+        private val frames: ChannelFrames,
         /** Whether the store is available (#99): off, Pro is never mentioned and its choices stay hidden. */
         private val storeAvailable: StateFlow<Boolean> = MutableStateFlow(false),
     ) : ViewModel() {
@@ -94,6 +100,7 @@ internal class ChannelsViewModel
             readiness: ChannelReadiness,
             clock: Clock,
             store: StoreEntitlement,
+            @ApplicationContext context: Context,
         ) : this(
             library,
             repository,
@@ -106,6 +113,7 @@ internal class ChannelsViewModel
             readiness,
             clock,
             Dispatchers.Default,
+            StoredFrames(FourByThreeChannels.get(context)),
             store.available,
         )
 
@@ -180,6 +188,8 @@ internal class ChannelsViewModel
                         editor.access(account).collect { a -> change(generation) { it.copy(access = a) } }
                     }
                 val entitled = launch { pro.pro.collect { p -> change(generation) { proChanged(it, p) } } }
+                val framed =
+                    launch { frames.marked.collect { set -> change(generation) { it.copy(fourByThree = set) } } }
                 val offered = launch { storeAvailable.collect { o -> change(generation) { it.copy(proOffered = o) } } }
                 val capped =
                     launch {
@@ -222,6 +232,7 @@ internal class ChannelsViewModel
                     offered.cancel()
                     capped.cancel()
                     flag.cancel()
+                    framed.cancel()
                 }
             }
 
@@ -268,7 +279,10 @@ internal class ChannelsViewModel
             var next = f(old)
             // The rows are sorted only when the channels or their reasons changed: a key press does no sorting.
             val rowsChanged =
-                next.channels !== old.channels || next.reasons !== old.reasons || next.gettingReady !== old.gettingReady
+                next.channels !== old.channels ||
+                    next.reasons !== old.reasons ||
+                    next.gettingReady !== old.gettingReady ||
+                    next.fourByThree !== old.fourByThree
             if (rowsChanged) next = next.copy(rows = rowsOf(next))
             // A new panel (or the reset question) starts with its own choice and digits, in the same assignment.
             if (next.panel != old.panel || next.confirmingReset != old.confirmingReset || next.about != old.about) {
@@ -427,23 +441,46 @@ internal class ChannelsViewModel
             id: ChannelId,
         ) = when (choice) {
             // The panel is closed in the model first, so the screen is finished with nothing open over it.
-            Choice.Watch -> dismiss()
+            Choice.Watch -> {
+                dismiss()
+            }
 
-            Choice.SwitchOn -> switchOn(id)
+            Choice.SwitchOn -> {
+                switchOn(id)
+            }
 
-            Choice.SwitchOff -> switchOff(id)
+            Choice.SwitchOff -> {
+                switchOff(id)
+            }
 
-            Choice.CopyToCustomise -> openBuilder(BuilderMode.Copy(id))
+            Choice.CopyToCustomise -> {
+                openBuilder(BuilderMode.Copy(id))
+            }
 
-            Choice.Edit -> openBuilder(BuilderMode.Edit(id))
+            Choice.Edit -> {
+                openBuilder(BuilderMode.Edit(id))
+            }
 
-            Choice.ChangeNumber -> startNumber(id)
+            Choice.FourByThreeOn, Choice.FourByThreeOff -> {
+                frames.toggle(id)
+                dismiss()
+            }
 
-            Choice.DefaultNumber -> defaultNumber(id)
+            Choice.ChangeNumber -> {
+                startNumber(id)
+            }
 
-            Choice.About -> openAbout(id)
+            Choice.DefaultNumber -> {
+                defaultNumber(id)
+            }
 
-            Choice.Confirm, Choice.Cancel, Choice.SeePro -> Unit
+            Choice.About -> {
+                openAbout(id)
+            }
+
+            Choice.Confirm, Choice.Cancel, Choice.SeePro -> {
+                Unit
+            }
         }
 
         private fun confirm(panel: ChannelsPanel?) {
@@ -457,7 +494,7 @@ internal class ChannelsViewModel
         }
 
         private fun rowsOf(m: ChannelsModel): List<ChannelRow> =
-            channelRows(m.channels, m.reasons, m.gettingReady, clock.now().toEpochMilliseconds())
+            channelRows(m.channels, m.reasons, m.gettingReady, clock.now().toEpochMilliseconds(), m.fourByThree)
 
         /** Focus to the row above or below; the "Use my collections" switch is the first stop and Forget the last. */
         fun move(up: Boolean) {

@@ -110,9 +110,9 @@ internal val MaxGridWidth = 60_000.dp
  * dp): the panel takes the band from the safe area's left edge to the hole, as tall as the hole reaches down, and the
  * clock strip and the grid start below it. Live owns where the picture is; the guide only lays out around it. Times
  * become widths at [viewportWidth] per [GUIDE_VIEWPORT_SPAN]: about 6.5 dp a minute (780 dp over 120 minutes) on a 960
- * dp-wide screen. The hole must be in the safe area's top-right corner, where `ScreenLayout.pictureRect` puts it
- * (anything else is refused), and the guide is laid out left to right whatever the layout direction, as that corner
- * and its hole are.
+ * dp-wide screen. The hole is taken to be in the safe area's top-right corner, where `ScreenLayout.pictureRect` puts
+ * it (one elsewhere keeps its size and is moved there), and the guide is laid out left to right whatever the layout
+ * direction, as that corner and its hole are.
  */
 @Immutable
 internal class GuideGeometry(
@@ -129,17 +129,20 @@ internal class GuideGeometry(
      */
     val bleed: Dp = safe.left
 
+    // The panel takes the band left of the hole and the grid starts below it, so the hole is taken as sitting in the
+    // safe area's top-right corner, where live puts it (`ScreenLayout.pictureRect`), with the size it was given. One
+    // that sits elsewhere (say the guide slot gains padding) is moved there and noted, not refused (#442). One too wide
+    // to leave the panel any room gives a panel of no width.
+    private val inCorner: Boolean =
+        abs(hole.top.value - safe.top.value) <= CORNER_SLACK && abs(hole.right.value - safe.right.value) <= CORNER_SLACK
+
     init {
-        // The panel takes the band left of the hole and the grid starts below it: a hole anywhere else would be drawn
-        // over. Live puts it at ScreenLayout.pictureRect, the safe area's top-right corner.
-        val atTop = abs(hole.top.value - safe.top.value) <= CORNER_SLACK
-        val atRight = abs(hole.right.value - safe.right.value) <= CORNER_SLACK
-        require(atTop && atRight) { "The picture hole must be in the safe area's top-right corner: $hole in $safe" }
-        require(hole.left - PanelGap > safe.left) { "The picture hole leaves no room for the panel: $hole in $safe" }
+        // Host tests have no Log, hence runCatching.
+        if (!inCorner) runCatching { Log.w("SBGUIDE", "picture hole not in the safe area's corner; moved there") }
     }
 
-    val panelWidth: Dp = hole.left - safe.left - PanelGap
-    val topHeight: Dp = hole.bottom - safe.top
+    val panelWidth: Dp = (safe.right - (hole.right - hole.left) - safe.left - PanelGap).coerceAtLeast(0.dp)
+    val topHeight: Dp = hole.bottom - hole.top
     val viewportWidth: Dp = safe.right - safe.left - ChannelColumnWidth
     val spanMs: Long = GUIDE_VIEWPORT_SPAN.inWholeMilliseconds
 
@@ -200,6 +203,7 @@ internal fun GuideScreen(
     // The panel's variant, read as a state of its own so a move on the grid does not recompose this level.
     val onChannel by remember(shown) { derivedStateOf { shown.value.onChannel } }
     val noLibraries by remember(shown) { derivedStateOf { shown.value.noLibraries } }
+    val filling by remember(shown) { derivedStateOf { shown.value.filling } }
     // The clock and the viewport as states of their own, so reading them is invalidated only when they change.
     val now = remember(shown) { derivedStateOf { (shown.value.state as? GuideState.Ready)?.nowMs } }
     val viewport =
@@ -237,7 +241,7 @@ internal fun GuideScreen(
                     current,
                     geometry,
                     GridReaders(focusOf, viewportOf, nowOf, channelFocusOf),
-                    noLibraries,
+                    NoGridWhy(noLibraries, filling),
                 )
                 Spacer(Modifier.height(HintGap))
                 HintRow(snapshotOf, current, geometry.narrowBreakBelowMs, settingsValues.kidsOn)
@@ -315,6 +319,12 @@ private object SameGridFrame : SnapshotMutationPolicy<GuideState> {
 /** Called each time the grid's body composes. Tests count compositions with it; null (the default) in the app. */
 internal val LocalBodyComposed = staticCompositionLocalOf<(() -> Unit)?> { null }
 
+/** Why there may be no grid: no libraries (spec 26), or the first library sync still running (#1699). */
+private data class NoGridWhy(
+    val noLibraries: Boolean,
+    val filling: Boolean,
+)
+
 /** The clock strip and the grid, or what stands in for them while there is no grid. Reads the state itself. */
 @Composable
 private fun GuideBody(
@@ -322,13 +332,13 @@ private fun GuideBody(
     current: ChannelId?,
     geometry: GuideGeometry,
     readers: GridReaders,
-    noLibraries: Boolean,
+    why: NoGridWhy,
 ) {
     val frame by remember(stateOf) { derivedStateOf(SameGridFrame, stateOf) }
     LocalBodyComposed.current?.invoke()
     val height = ClockHeight + RowHeight * GUIDE_VISIBLE_ROWS
     val state = frame
-    val message = guideMessageOf(state, noLibraries)
+    val message = guideMessageOf(state, why.noLibraries, why.filling)
     when {
         message != null -> {
             Message(message.text, message.tag, height)
@@ -369,17 +379,19 @@ internal enum class GuideMessage(
 
 /**
  * The line that stands where the grid goes, or null when the grid (or nothing yet) is drawn: no libraries (spec 26)
- * whatever the schedule still holds, once the guide is open; else Loading or Empty as they are.
+ * whatever the schedule still holds, once the guide is open; else Loading or Empty as they are, except that an empty
+ * guide says it is loading while the first library sync runs ([filling]: the days are not there yet, #1699).
  */
 internal fun guideMessageOf(
     state: GuideState,
     noLibraries: Boolean,
+    filling: Boolean = false,
 ): GuideMessage? =
     when {
         state == GuideState.Closed -> null
         noLibraries -> GuideMessage.NoLibraries
         state == GuideState.Loading -> GuideMessage.Loading
-        state == GuideState.Empty -> GuideMessage.Empty
+        state == GuideState.Empty -> if (filling) GuideMessage.Loading else GuideMessage.Empty
         else -> null
     }
 

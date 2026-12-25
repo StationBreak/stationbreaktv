@@ -124,7 +124,7 @@ internal fun LiveRoot(
     val pictureLabel by viewModel.pictureLabel.collectAsStateWithLifecycle()
     // What shows while the channel changes is the viewer's choice, made in the guide's Settings.
     val changeStyle by rememberChannelChangeStore().style.collectAsStateWithLifecycle()
-    val frame = rememberPictureFrame()
+    val frame = rememberPictureFrame(viewModel.pro, viewModel.playing)
     val crt = rememberCrt(viewModel.pro)
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
@@ -226,6 +226,7 @@ internal fun LiveKeysRoot(
     }
     val held = remember(heldStaleAfterMs) { HeldKeys(heldStaleAfterMs) }
     ClearHeldOnStop(owner, held)
+    NoteWindowRegained(held.window)
     // A fresh panel starts at the top of its overview.
     val overview = remember(info == null) { ScrollState(0) }
     val density = LocalDensity.current

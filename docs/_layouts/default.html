@@ -25,6 +25,9 @@
     </nav>
   </header>
   <main id="content" class="{% unless page.body_class == 'landing' %}doc{% endunless %}">
+    {% if page.url contains '/guide/' and page.url != '/guide/' %}
+    <p class="crumb"><a href="{{ '/guide/' | relative_url }}">Guide</a></p>
+    {% endif %}
     {{ content }}
   </main>
   <footer class="foot">
@@ -36,7 +39,7 @@
       <a href="{{ '/support/' | relative_url }}">Support</a> ·
       <a href="https://github.com/StationBreak/stationbreaktv">GitHub</a>
     </p>
-    <p class="small">StationBreak is released under the GNU GPL. It plays only your own media from your own Jellyfin server.</p>
+    <p class="small">StationBreak is released under the GNU GPL. It plays only your own media from your own Jellyfin, Emby or Plex server.</p>
     <p class="small">StationBreak is a trade name of Test Pattern Labs LLC.</p>
   </footer>
 </body>

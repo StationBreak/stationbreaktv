@@ -9,7 +9,8 @@ object SourceScan {
     /**
      * [source] with every comment (line, block and KDoc, nested blocks included) replaced by a space or dropped, and
      * its line breaks kept. String, raw-string and character literals are copied whole, so a URL in a string is not
-     * mistaken for a line comment, nor a slash-star in a string for a block comment.
+     * mistaken for a line comment, nor a slash-star in a string for a block comment. `${...}` templates are not
+     * followed: a string nested in one that holds `//` cuts the rest of its line.
      */
     fun stripComments(source: String): String {
         val out = StringBuilder(source.length)

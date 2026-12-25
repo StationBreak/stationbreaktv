@@ -301,3 +301,33 @@ fun Lineup.viewerCustomCount(): Int = channels.count { LineupIds.isCustom(it.id)
 
 /** Whether the viewer made this channel and this app can read it, so the viewer may change it. */
 fun LineupChannel.isViewerCustom(): Boolean = source is ChannelSource.Custom && LineupIds.isCustom(id)
+
+/**
+ * Whether a channel is an unedited starter stored before the app wrote `alignToGrid: false` (no value, which the
+ * format reads as the grid). The one meaning of "unmigrated" for the back-to-back migration: the planner sets the flag
+ * where this is true, and the refresher asks for a plan while it is. An edited starter and a Custom channel are never
+ * touched.
+ */
+fun LineupChannel.isUnmigratedStarter(): Boolean {
+    val starter = source as? ChannelSource.Starter ?: return false
+    return !starter.edited && starter.rules.timing.alignToGrid == null
+}
+
+/** Whether any channel [isUnmigratedStarter]: the lineup still waits for the back-to-back migration. */
+fun Lineup.hasUnmigratedStarters(): Boolean = channels.any { it.isUnmigratedStarter() }
+
+/**
+ * An unedited starter stored before the app wrote `alignToGrid: false` is set to back to back, once and whatever the
+ * catalog version (the refresh keeps the stored timing, so it would never get there otherwise). At once and not at a
+ * boundary (F12): old files only. Previous rules, if any, keep the same timing. Any other channel is returned as is.
+ */
+internal fun LineupChannel.backToBack(): LineupChannel {
+    val starter = source as? ChannelSource.Starter
+    if (starter == null || !isUnmigratedStarter()) return this
+    return copy(source = starter.mapRules { it.copy(timing = it.timing.copy(alignToGrid = false)) })
+}
+
+internal fun Lineup.backToBack(): Lineup {
+    if (!hasUnmigratedStarters()) return this
+    return copy(channels = channels.map { it.backToBack() })
+}

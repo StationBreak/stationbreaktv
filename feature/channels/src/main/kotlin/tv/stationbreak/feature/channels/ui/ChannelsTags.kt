@@ -49,6 +49,8 @@ object ChannelsTags {
     const val ACTION_SWITCH_OFF = "channels:action:switchOff"
     const val ACTION_COPY = "channels:action:copy"
     const val ACTION_EDIT = "channels:action:edit"
+    const val ACTION_FOUR_BY_THREE_ON = "channels:action:fourByThreeOn"
+    const val ACTION_FOUR_BY_THREE_OFF = "channels:action:fourByThreeOff"
     const val ACTION_CHANGE_NUMBER = "channels:action:changeNumber"
     const val ACTION_DEFAULT_NUMBER = "channels:action:defaultNumber"
     const val ACTION_ABOUT = "channels:action:about"

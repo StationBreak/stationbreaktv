@@ -44,7 +44,7 @@ import kotlin.time.Instant
  * `revoke` reports not revoked (no server call), and the reads, `playbackInfo` and `stopEncoding` go to the chosen
  * server. `discover` (the Connect screen's Test) asks `/identity` with no credentials; `connect` and `trust` fail with
  * [MediaServerError.NotAMediaServer] and touch no network. It is
- * registered only when the default-off `stationbreak.plex` flag is on, in debug and benchmark builds.
+ * registered unless the `stationbreak.plex` flag is turned off (on by default in debug, benchmark and release builds).
  */
 @Suppress("TooManyFunctions") // The port's methods: one interface by decision (as MediaServerRouter).
 class PlexMediaServer internal constructor(

@@ -358,7 +358,7 @@ class TuneCommandTest {
         }
 
     @Test
-    fun aGuideTuneBeforeTheFirstSittingDropsTheEarlyPresses() =
+    fun aGuideTuneBeforeTheFirstSittingWaitsForItAndDropsTheEarlyPresses() =
         runTest {
             // A cold launch: the first day build takes 20 s, and a press is made before it lands.
             val r = Rig(this)
@@ -381,11 +381,37 @@ class TuneCommandTest {
             advanceTimeBy(40.seconds)
             runCurrent()
 
-            // No account to tune with before the first sitting has a channel: the pick is dropped, the first sitting
-            // lands on the saved 5 as it would have, and the early Up the pick replaced is not stepped from there.
-            assertEquals(listOf(itemOf(5)), r.tunes.map { it.item })
-            assertTrue(r.reports.any { it is TuneReport.PressDropped && it.reason == "tune-no-anchor" })
+            // No account to tune with before the first sitting has a channel: the pick waits, the first sitting lands
+            // on the saved 5 as it would have, then 2 is tuned; the early Up the pick replaced is not stepped from 5.
+            assertEquals(listOf(itemOf(5), itemOf(2)), r.tunes.map { it.item })
+            assertTrue(r.reports.none { it is TuneReport.PressDropped && it.reason == "tune-no-anchor" })
             assertTrue(r.reports.none { it is TuneReport.Failed })
+        }
+
+    @Test
+    fun aHeldGuidePickIsReplacedByAFlipPressMadeAfterIt() =
+        runTest {
+            val r = Rig(this)
+            r.schedule.channel(CH2, 2, listOf(program(0, 600, 2)))
+            r.schedule.channel(CH5, 5, listOf(program(0, 600, 5)))
+            r.schedule.channel(CH9, 9, listOf(program(0, 600, 9)))
+            r.lastChannel.save(r.account, CH5)
+            r.tune.preResolveResult = { false }
+            r.schedule.airingsDelayMs = 20_000
+            val keys = Channel<LiveCommand>(Channel.UNLIMITED)
+            r.start(commands = keys.receiveAsFlow())
+            advanceTimeBy(1.seconds)
+            r.schedule.airingsDelayMs = 0
+            keys.trySend(LiveCommand.Tune(CH2))
+            runCurrent()
+            keys.trySend(LiveCommand.Flip(FlipDirection.Up))
+            keys.trySend(LiveCommand.FlipReleased)
+            advanceTimeBy(40.seconds)
+            runCurrent()
+
+            // The later press is the viewer's latest word: the sitting lands on 5, the Up steps from it to 9, and the
+            // held pick (2) is never tuned.
+            assertEquals(listOf(itemOf(5), itemOf(9)), r.tunes.map { it.item })
         }
 
     @Test

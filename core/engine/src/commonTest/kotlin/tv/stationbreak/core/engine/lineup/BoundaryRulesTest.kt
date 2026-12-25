@@ -8,6 +8,7 @@ import tv.stationbreak.core.rules.Source
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -272,6 +273,30 @@ class BoundaryRulesTest {
         assertTrue(pending.channel("alpha").starter.previousRules != null)
         val reset = planOf(null, libraryOf(fills(changed())), changed(), nowMs = noon, boundaryMs = boundary)
         assertTrue(reset.channels.mapNotNull { it.source as? ChannelSource.Starter }.all { it.previousRules == null })
+    }
+
+    @Test
+    fun theBackToBackMigrationAlsoRunsUnderAnOlderCatalog() {
+        val lineup = first()
+        val old =
+            lineup.withChannel("alpha") {
+                val rules = it.starter.rules
+                it.copy(source = it.starter.copy(rules = rules.copy(timing = rules.timing.copy(alignToGrid = null))))
+            }
+        assertTrue(old.hasUnmigratedStarters())
+        val newer = old.copy(catalogVersion = 5)
+        val fixed = replan(newer, TestCatalog(base.recipes, version = 4))
+        assertEquals(
+            false,
+            fixed
+                .channel("alpha")
+                .starter.rules.timing.alignToGrid,
+        )
+        assertEquals(5, fixed.catalogVersion)
+        assertFalse(fixed.hasUnmigratedStarters())
+        // Nothing to migrate: the older catalog still returns the stored lineup as it was.
+        val settled = lineup.copy(catalogVersion = 5)
+        assertEquals(settled, replan(settled, TestCatalog(base.recipes, version = 4)))
     }
 
     @Test

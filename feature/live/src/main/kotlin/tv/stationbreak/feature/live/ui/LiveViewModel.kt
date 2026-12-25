@@ -194,6 +194,11 @@ internal class LiveViewModel
         /** Whether Pro is unlocked, read at each draw so a purchase or a refund reaches a screen already open. */
         val pro: StateFlow<Boolean> get() = entitlement.pro
 
+        private val shownPlaying = MutableStateFlow<ChannelId?>(null)
+
+        /** The channel tuned last, which a channel's own 4:3 frame follows (#92); null before the first tune. */
+        val playing: StateFlow<ChannelId?> = shownPlaying.asStateFlow()
+
         private val shownInfo = MutableStateFlow<LiveInfo?>(null)
 
         /** The program info overlay (spec 17), while one is open. */
@@ -444,7 +449,13 @@ internal class LiveViewModel
                     }
                 coroutineScope {
                     // SignedOut is held back: the screen must not navigate away before the session is cleared.
-                    val mirror = launch { machine.state.collect { if (it != LiveState.SignedOut) shown.value = it } }
+                    val mirror =
+                        launch {
+                            machine.state.collect {
+                                if (it != LiveState.SignedOut) shown.value = it
+                                shownPlaying.value = machine.playingChannel
+                            }
+                        }
                     val infoMirror = launch { machine.info.collect { shownInfo.value = it } }
                     val labelMirror = launch { machine.pictureLabel.collect { shownLabel.value = it } }
                     val transportMirror = launch { machine.transport.collect { shownTransport.value = it } }

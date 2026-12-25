@@ -10,6 +10,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.stationbreak.core.domain.LibraryAccount
+import tv.stationbreak.core.domain.lineup.CopyTag
 import tv.stationbreak.core.domain.lineup.MoveMarkerClock
 import tv.stationbreak.core.domain.lineup.StoredBytes
 import tv.stationbreak.core.model.ServerId
@@ -234,8 +235,8 @@ class FileLineupStoreTest {
         runBlocking {
             assertTrue(store.save(one, byteArrayOf(1)))
             store.moveMarker(one, start)
-            assertTrue(store.keepCopy(one, "v8-rules6"))
-            assertTrue(store.keepCopy(one, "v8-rules7"))
+            assertTrue(store.keepCopy(one, CopyTag.parse("v8-rules6")!!))
+            assertTrue(store.keepCopy(one, CopyTag.rules7(8)))
             assertTrue(files.held.keys.any { it.endsWith("v8-rules6.bak") })
             assertTrue(files.held.keys.any { it.endsWith("v8-rules7.bak") })
             assertTrue(store.forget(one))
@@ -262,7 +263,7 @@ class FileLineupStoreTest {
         runBlocking {
             store.save(one, bytes)
 
-            assertTrue(store.keepCopy(one, "v1"))
+            assertTrue(store.keepCopy(one, CopyTag.version(1)))
             store.save(one, byteArrayOf(8, 8))
 
             assertArrayEquals(bytes, files.held[bakName])
@@ -275,7 +276,7 @@ class FileLineupStoreTest {
             val two = byteArrayOf(2, 2)
             store.save(one, two)
 
-            assertTrue(store.keepCopy(one, "v2"))
+            assertTrue(store.keepCopy(one, CopyTag.version(2)))
             store.save(one, byteArrayOf(3, 3, 3))
 
             assertArrayEquals(two, files.held["$serverA/$userOne.json.v2.bak"])
@@ -288,7 +289,7 @@ class FileLineupStoreTest {
             store.save(one, bytes)
 
             // The service names the copy after the version it read, once, before the first version-3 save.
-            assertTrue(store.keepCopy(one, "v1"))
+            assertTrue(store.keepCopy(one, CopyTag.version(1)))
             store.save(one, byteArrayOf(3, 3, 3))
 
             assertEquals(listOf(bakName), files.held.keys.filter { it.endsWith(".bak") })
@@ -299,11 +300,11 @@ class FileLineupStoreTest {
     fun laterSavesKeepNoMoreBackups() =
         runBlocking {
             store.save(one, bytes)
-            store.keepCopy(one, "v1")
+            store.keepCopy(one, CopyTag.version(1))
             store.save(one, byteArrayOf(8))
 
             // The copy exists: a second request changes nothing, even though the file now differs.
-            assertTrue(store.keepCopy(one, "v1"))
+            assertTrue(store.keepCopy(one, CopyTag.version(1)))
             store.save(one, byteArrayOf(9))
 
             assertArrayEquals(bytes, files.held[bakName])
@@ -314,7 +315,7 @@ class FileLineupStoreTest {
     fun aCrashAfterTheBackupLeavesTheLineupReadable() =
         runBlocking {
             store.save(one, bytes)
-            assertTrue(store.keepCopy(one, "v1"))
+            assertTrue(store.keepCopy(one, CopyTag.version(1)))
             // The new version's write never lands: the old file is whole beside its copy.
             files.failWrites = true
             assertFalse(store.save(one, byteArrayOf(8)))
@@ -329,7 +330,7 @@ class FileLineupStoreTest {
             store.save(one, bytes)
             files.failWrites = true
 
-            assertFalse(store.keepCopy(one, "v1"))
+            assertFalse(store.keepCopy(one, CopyTag.version(1)))
             files.failWrites = false
 
             assertArrayEquals(bytes, store.load(one).bytesOrNull())
@@ -340,7 +341,7 @@ class FileLineupStoreTest {
     fun unreadableSetAsidesNeverPruneTheUpgradeBackup() =
         runBlocking {
             store.save(one, bytes)
-            store.keepCopy(one, "v1")
+            store.keepCopy(one, CopyTag.version(1))
             for (n in 1..6) {
                 store.save(one, byteArrayOf(n.toByte()))
                 store.setAside(one)
@@ -355,8 +356,7 @@ class FileLineupStoreTest {
         runBlocking {
             store.save(one, bytes)
 
-            assertTrue(store.keepCopy(one, "repairs-unreadable"))
-            assertFalse(store.keepCopy(one, "anything-else"))
+            assertTrue(store.keepCopy(one, CopyTag.UNREADABLE))
             store.save(one, byteArrayOf(4))
 
             val copy = "$serverA/$userOne.json.repairs-unreadable.bak"
@@ -369,10 +369,10 @@ class FileLineupStoreTest {
     fun forgetRemovesTheUpgradeBackups() =
         runBlocking {
             store.save(one, bytes)
-            store.keepCopy(one, "v1")
-            store.keepCopy(one, "v2")
+            store.keepCopy(one, CopyTag.version(1))
+            store.keepCopy(one, CopyTag.version(2))
             store.save(two, byteArrayOf(9))
-            store.keepCopy(two, "v1")
+            store.keepCopy(two, CopyTag.version(1))
 
             assertTrue(store.forget(one))
 
@@ -388,27 +388,20 @@ class FileLineupStoreTest {
     fun everyUpgradePairHasATagAndForgetRemovesThemAll() =
         runBlocking {
             store.save(one, bytes)
-            val tags = listOf("v1", "v2", "v3", "v1-to4", "v1-to5", "v2-to4", "v2-to5", "v3-to5", "v4-to5")
-            for (tag in tags) assertTrue(tag, store.keepCopy(one, tag))
-            for (tag in tags) assertArrayEquals(tag, bytes, files.held["$serverA/$userOne.json.$tag.bak"])
+            val tags =
+                listOf("v1", "v2", "v3", "v1-to4", "v1-to5", "v2-to4", "v2-to5", "v3-to5", "v4-to5").map {
+                    checkNotNull(CopyTag.parse(it))
+                }
+            for (tag in tags) assertTrue(tag.value, store.keepCopy(one, tag))
+            for (tag in tags) assertArrayEquals(tag.value, bytes, files.held["$serverA/$userOne.json.${tag.value}.bak"])
             // A fresh pair is written even when another tag exists: they do not share a copy.
             store.save(one, byteArrayOf(5))
-            assertTrue(store.keepCopy(one, "v3-to5"))
+            assertTrue(store.keepCopy(one, CopyTag.upgrade(3, 5)))
             assertArrayEquals("first write wins", bytes, files.held["$serverA/$userOne.json.v3-to5.bak"])
 
             assertTrue(store.forget(one))
 
             assertTrue(files.held.keys.toString(), files.held.isEmpty())
-        }
-
-    @Test
-    fun aTagOutsideTheFamilyIsRefused() =
-        runBlocking {
-            store.save(one, bytes)
-            for (bad in listOf("v3-to", "v-to5", "v3-5", "v3-to5x", "to5", "v3-to5-to6", "v3-TO5")) {
-                assertFalse(bad, store.keepCopy(one, bad))
-            }
-            assertEquals(listOf("$serverA/$userOne.json"), files.held.keys.toList())
         }
 
     @Test
@@ -424,15 +417,13 @@ class FileLineupStoreTest {
         }
 
     @Test
-    fun noFileMeansNothingToKeepAndABadTagIsRefused() =
+    fun noFileMeansNothingToKeepAndAnAccountWithoutAFileIsRefused() =
         runBlocking {
-            assertTrue(store.keepCopy(one, "v1"))
+            assertTrue(store.keepCopy(one, CopyTag.version(1)))
             assertTrue(files.held.isEmpty())
             store.save(one, bytes)
 
-            assertFalse(store.keepCopy(one, "../v1"))
-            assertFalse(store.keepCopy(one, ""))
-            assertFalse(store.keepCopy(LibraryAccount(ServerId("not-an-id"), UserId(userOne)), "v1"))
+            assertFalse(store.keepCopy(LibraryAccount(ServerId("not-an-id"), UserId(userOne)), CopyTag.version(1)))
 
             assertEquals(listOf("$serverA/$userOne.json"), files.held.keys.toList())
         }

@@ -57,31 +57,34 @@ internal object LineupGate {
         val snapshot = ExtrasFilter.filter(input.snapshot).snapshot
         val names = LineupAudit.collectionNamesOf(snapshot)
         val base = PlannedLineup.of(snapshot, names, null)
-        val picks =
-            base.lineup.channels
-                .filter { it.isOnStarter() }
-                .map { (it.source as ChannelSource.Starter).recipeKey }
-                .sorted()
+        val basePicks = plannerPicks(base)
         val optIn = if (case.afterHours) listOf(AdultMark.AFTER_HOURS_KEY) else emptyList()
         val ownChoice = optIn.isEmpty() && case.customs.isEmpty()
         val standard = if (ownChoice) base else PlannedLineup.of(snapshot, names, Viewer(optIn, case.customs))
-        val everyKey = StarterCatalog.recipes.filter { !it.optIn && it.key !in picks }.map { it.key }
+        val everyKey = StarterCatalog.recipes.filter { !it.optIn && it.key !in basePicks }.map { it.key }
         val everything = PlannedLineup.of(snapshot, names, Viewer(everyKey + optIn, case.customs))
 
         val top = LinkedHashMap<String, JsonElement>()
         top["case"] = JsonPrimitive(case.key)
-        top["picks"] = JsonArray(picks.map(::JsonPrimitive))
+        top["picks"] = JsonArray(plannerPicks(standard).map(::JsonPrimitive))
         val violations = ArrayList(FailUpward.check(snapshot))
         val warnings = ArrayList<String>()
         for ((name, planned) in listOf("default" to standard, "everything" to everything)) {
             val view = HouseholdViews.of(planned, epoch)
-            violations += GateInvariants.check(name, view, case, picks)
+            violations += GateInvariants.check(name, view, case, plannerPicks(planned))
             val pass = GatePass(name, planned, view, case)
             warnings += pass.warnings()
             pass.addTo(top)
         }
         return GateResult(case, JsonLayout.layout(top), violations, warnings)
     }
+
+    /** The starters the planner itself has on in [planned]; one the viewer switched on is not a pick. */
+    fun plannerPicks(planned: PlannedLineup): List<String> =
+        planned.lineup.channels
+            .filter { it.isOnStarter() && !it.chosenByViewer }
+            .map { (it.source as ChannelSource.Starter).recipeKey }
+            .sorted()
 
     private fun LineupChannel.isOnStarter() = source is ChannelSource.Starter && state == ChannelState.On
 

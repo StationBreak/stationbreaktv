@@ -59,13 +59,14 @@ data class ReleaseVersion(
          * (`v1.0.0` gives `1.0.1-dev+abc1234`) and without one `0.0.1`. The name carries the commit and no counter, so one commit reads the same everywhere (#1455). The code is the run number, as debug and
          * benchmark APKs already use (#146). It must stay below the base release's code: nothing fits between that and
          * the next patch's lowest code (1.0.1-alpha.0), so a dev build never collides with or beats a real release.
+         * A local build that sets only CI_VERSION_CODE has no commit ([sha] blank) and is named without `+SHA` (#1335).
          */
         fun snapshot(
             baseTag: String?,
             run: Int,
             sha: String,
         ): ReleaseVersion {
-            require(sha.matches(Regex("[0-9a-f]{7,40}"))) { "CI_SHORT_SHA must be 7 to 40 hex digits, not '$sha'" }
+            require(sha.isEmpty() || sha.matches(Regex("[0-9a-f]{7,40}"))) { "CI_SHORT_SHA must be 7 to 40 hex digits, not '$sha'" }
             val base = baseTag?.takeIf { it.isNotBlank() }?.let { parse(it.removePrefix("v")) }
             require(base == null || !base.name.contains('-')) { "CI_BASE_TAG must be a final release, not '$baseTag'" }
             val limit = base?.code ?: MAX_CODE.toInt()
@@ -75,7 +76,7 @@ data class ReleaseVersion(
                     require(patch.toInt() < 999) { "'$baseTag' has no next patch version" }
                     "$major.$minor.${patch.toInt() + 1}"
                 } ?: "0.0.1"
-            return ReleaseVersion("$next-dev+$sha", run)
+            return ReleaseVersion(if (sha.isEmpty()) "$next-dev" else "$next-dev+$sha", run)
         }
     }
 }

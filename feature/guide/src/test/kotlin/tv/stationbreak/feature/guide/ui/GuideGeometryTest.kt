@@ -5,7 +5,6 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.stationbreak.core.ui.ScreenFit
@@ -103,13 +102,23 @@ class GuideGeometryTest {
     }
 
     @Test
-    fun aHoleThatIsNotInTheTopRightCornerIsRefused() {
-        // The panel takes the band left of the hole and the grid starts below it: that only works for a hole in the
-        // top-right corner of the safe area.
-        val low = DpRect(left = 566.dp, top = 100.dp, right = 912.dp, bottom = 300.dp)
-        assertThrows(IllegalArgumentException::class.java) { GuideGeometry(screen, low) }
-        val left = DpRect(left = 48.dp, top = 27.dp, right = 400.dp, bottom = 221.dp)
-        assertThrows(IllegalArgumentException::class.java) { GuideGeometry(screen, left) }
+    fun aHoleThatIsNotInTheTopRightCornerIsMovedThereAndKeepsItsSize() {
+        // Not refused (#442): the guide slot could gain padding. The hole keeps its size and is taken at the corner, so
+        // the panel and the grid stay clear of a picture of that size.
+        val corner = GuideGeometry(screen, DpRect(left = 600.dp, top = 27.dp, right = 912.dp, bottom = 200.dp))
+        val low = DpRect(left = 566.dp, top = 100.dp, right = 878.dp, bottom = 273.dp)
+        val left = DpRect(left = 48.dp, top = 27.dp, right = 360.dp, bottom = 200.dp)
+        listOf(low, left).forEach { hole ->
+            val geometry = GuideGeometry(screen, hole)
+            assertEquals(corner.panelWidth.value, geometry.panelWidth.value, EPS)
+            assertEquals(corner.topHeight.value, geometry.topHeight.value, EPS)
+        }
+    }
+
+    @Test
+    fun aHoleTooWideForAPanelLeavesAPanelOfNoWidth() {
+        val wide = DpRect(left = 60.dp, top = 27.dp, right = 912.dp, bottom = 200.dp)
+        assertEquals(0f, GuideGeometry(screen, wide).panelWidth.value, EPS)
     }
 
     @Test

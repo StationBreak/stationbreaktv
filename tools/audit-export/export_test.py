@@ -108,6 +108,54 @@ class VectorTest(unittest.TestCase):
         self.assertEqual(16, len(many))
 
 
+class ProviderIdsTest(unittest.TestCase):
+    """`acceptance.provider_ids` is data:net's `ProviderIds.of` (ProviderIdsTest.kt holds the app's side)."""
+
+    def test_keysAreLowerCasedAndTheResultIsInKeyOrder(self):
+        ids = acceptance.provider_ids({"Tvdb": "1", "IMDB": "tt1", "tmdb": "2"})
+        self.assertEqual(["imdb", "tmdb", "tvdb"], list(ids))
+        self.assertEqual("tt1", ids["imdb"])
+
+    def test_noIdsGiveAnEmptyMapForAnythingButAnObject(self):
+        for raw in (None, [], "x", 5, True, {}):
+            self.assertEqual({}, acceptance.provider_ids(raw), raw)
+
+    def test_aValueThatIsNotTextOrNotUsableDropsItsEntryAndIsNeverCut(self):
+        raw = {
+            "a": "ok", "num": 7, "flag": True, "nil": None, "obj": {}, "blank": " ", "empty": "", "eq": "a=b", "semi": "a;b",
+            "space": "a b", "long": "x" * 65, "edge": "x" * 64, "unicode": "caf\u00e9", "ctl": "a\n",
+        }  # fmt: skip
+        self.assertEqual({"a": "ok", "edge": "x" * 64}, acceptance.provider_ids(raw))
+
+    def test_aKeyThatIsNotLowerCaseAsciiOfUpToThirtyTwoDropsItsEntry(self):
+        raw = {"a b": "1", "a/b": "1", "": "1", "k" * 33: "1", "k" * 32: "1", "p.i-d_9": "1", "\u00e9": "1"}
+        self.assertEqual(["k" * 32, "p.i-d_9"], list(acceptance.provider_ids(raw)))
+
+    def test_atMostEightKeepTheEngineKeysFirstThenKeyOrder(self):
+        raw = {f"k{i}": str(i) for i in range(10)} | {"imdb": "tt1", "tmdb": "2", "tvdb": "3"}
+        ids = acceptance.provider_ids(raw)
+        self.assertEqual(8, len(ids))
+        self.assertEqual(["imdb", "k0", "k1", "k2", "k3", "k4", "tmdb", "tvdb"], list(ids))
+        self.assertEqual(8, len(acceptance.provider_ids({f"k{i}": "v" for i in range(30)})))
+
+    def test_keysThatDifferOnlyInCaseKeepTheValueOfTheOneThatSortsFirst(self):
+        self.assertEqual({"imdb": "third"}, acceptance.provider_ids({"imdb": "second", "IMDB": "third"}))  # "I" sorts before "i"
+        self.assertEqual({"imdb": "A"}, acceptance.provider_ids({"IMDB": "A", "imdb": "B"}))  # "I" sorts before "i"
+
+    def test_aSeriesRowKeepsTheIdsAndOnlyANonEmptySetReachesTheSnapshot(self):
+        counts = acceptance.Counts()
+        none = acceptance.series_row({"Id": "5" * 32}, counts)
+        some = acceptance.series_row({"Id": "6" * 32, "ProviderIds": {"Imdb": "tt1"}}, counts)
+        self.assertEqual({}, none["providerIds"])
+        self.assertEqual({"imdb": "tt1"}, some["providerIds"])
+        episodes = [
+            {"kind": "Episode", "seriesId": "5" * 32}, {"kind": "Episode", "seriesId": "6" * 32},
+        ]  # fmt: skip
+        built = acceptance._series(episodes, [none, some])
+        self.assertNotIn("providerIds", built[0])
+        self.assertEqual({"imdb": "tt1"}, built[1]["providerIds"])
+
+
 class FixtureTest(unittest.TestCase):
     def test_theFixtureRowsAreWhatTheAnswersBecome(self):
         server, rows = load("server.json"), load("rows.json")
@@ -134,7 +182,19 @@ class FixtureTest(unittest.TestCase):
         second = next(i for i in snapshot["items"] if i["name"] == "Second")
         self.assertIsNone(second["seasonId"])
         series_ids = [s["id"] for s in snapshot["series"]]
-        self.assertEqual(["5" * 28 + "0001"], series_ids)  # not the unwatched series, not the missing one
+        self.assertEqual(["5" * 28 + "0001", "5" * 28 + "0002"], series_ids)  # not the missing one
+
+    def test_aSeriesWithIdsWritesThemSortedAndASeriesWithoutNoKeyAtAll(self):
+        series = {s["id"]: s for s in load("expected-snapshot.json")["series"]}
+        self.assertEqual(
+            {"imdb": "tt0101178", "tvdb": "76088", "zap2it": "SH0001"}, series["5" * 28 + "0001"]["providerIds"]
+        )  # the server sent "Tvdb" and "Zap2It": lower-cased; a number, a bad key, an `=` and a long id are dropped
+        self.assertNotIn("providerIds", series["5" * 28 + "0002"])
+        self.assertIn(',"providerIds":{"imdb":"tt0101178","tvdb":"76088","zap2it":"SH0001"}}', export.layout(load("expected-snapshot.json")))
+        self.assertEqual(1, export.layout(load("expected-snapshot.json")).count("providerIds"))
+
+    def test_theSeriesAreAskedForTheirProviderIds(self):
+        self.assertIn("ProviderIds", export.SERIES_FIELDS.split(","))
 
     def test_theCollectionKeepsOnlyTheFourKindsOfMemberItsCanonicalIdsAndNoDuplicates(self):
         collection = load("expected-snapshot.json")["collections"][0]

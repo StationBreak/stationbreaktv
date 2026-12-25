@@ -93,8 +93,8 @@ stationbreaktv/
 │   │                            discovered (#1495: `resources`, connections tried local, then remote, then relay, each confirmed by a
 │   │                            credential-free `/identity`) and the viewer picks one. Reads and playback go to that server. `PlexMediaServer`
 │   │                            is also the media client: playback requests carry the server token as `X-Plex-Token` to the session's
-│   │                            own server only. Built on `data:net`; no Jellyfin SDK. `app` registers it only when the default-off
-│   │                            `stationbreak.plex` flag is on (debug and benchmark builds only). Implements MediaServer.
+│   │                            own server only. Built on `data:net`; no Jellyfin SDK. `app` registers it unless the
+│   │                            `stationbreak.plex` flag is off (on by default in debug, benchmark and release builds). Implements MediaServer.
 │   ├── library/        [Android] Room DB: library cache (with tombstones and item history). Sync worker.
 │   │                            Implements LibraryRepository.
 │   └── settings/       [Android] DataStore: servers, prefs, last channel; the channel lineup files; Keystore-backed
@@ -391,10 +391,11 @@ module that declares `androidx.room*` or `androidx.work*`. `app` binds the repos
   - **Shared items.** An item two libraries list has one owner; every other library that lists it has an
     `item_also_listed` row. A chosen writer takes an item from an owner being added, and any writer takes a tombstone,
     each as a versioned move. Before a library's rows go, each item it owns that a staying library lists moves there (a
-    chosen one first, then one being added, then a held one), and a series row a live episode of a staying library
-    names moves too.
+    chosen one first, then one being added, then a held one), and a series row an episode of a staying library names moves too (a live episode first,
+    then a tombstoned one).
   - **Coverage.** A library's `coveredFromMs` is the earliest moment its next incremental pass must read from (an add
-    or a rewalk that landed, a hold placed); the next incremental pass clears it.
+    or a rewalk that landed, a hold placed); the next incremental pass clears it, unless the library is held or the
+    value moved during the pass.
   - **The generation** moves when a library's rows are deleted (an untick, an expired hold, or an add dropped after
     its walk wrote rows; a library that holds no row goes without a bump), and for a page only for a field the scheduler or the rules read: an item's in a library that
     is not being added, and a series' in any library (episodes of other libraries read a series row by its id). A
@@ -670,7 +671,7 @@ Also allowed (not drawn above):
 - `data:emby` → `core:domain`, `core:model` and `data:net`, and nothing else: not the Jellyfin SDK, not `data:jellyfin`. Only `app`
   depends on it, and wires it unless the `stationbreak.emby` flag is off (`BuildConfig.EMBY_ENABLED`, on by default in debug, benchmark and release builds).
 - `data:plex` → `core:domain`, `core:model` and `data:net`, and nothing else: not the Jellyfin SDK, not another adapter. Only `app`
-  depends on it, and wires it behind the default-off `stationbreak.plex` flag (`BuildConfig.PLEX_ENABLED`, debug and benchmark builds only), as a `debugImplementation` and `benchmarkImplementation`, so a release dex holds no Plex class (checked after the release build, #1504).
+  depends on it, and wires it unless the `stationbreak.plex` flag is off (`BuildConfig.PLEX_ENABLED`, on by default in debug, benchmark and release builds; the matrix build has neither Emby nor Plex).
 - `core:domain` and `core:engine` → `core:model` directly.
 - `core:testing` → `core:model` and `core:rules`, to build fixtures and golden vectors.
 - `data:library`'s tests → `core:scheduler`, **test source sets only**, so the edit-cutoff property test can build real days from

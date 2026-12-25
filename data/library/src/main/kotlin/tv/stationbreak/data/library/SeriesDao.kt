@@ -60,11 +60,13 @@ internal abstract class SeriesDao {
         userId: String,
     ): List<String>
 
-    // [pattern] is bound, never joined into the text; see likePattern.
+    // [pattern] is bound, never joined into the text; see likePattern. A series row has no year of its own: it is the
+    // earliest of its live episodes' (null when none carries one).
     @Query(
-        "SELECT seriesId AS id, name AS name, NULL AS year FROM series WHERE serverId = :serverId " +
-            "AND userId = :userId AND deletedAtMs IS NULL AND name LIKE :pattern ESCAPE '\\' " +
-            "ORDER BY name, seriesId LIMIT :limit",
+        "SELECT seriesId AS id, name AS name, (SELECT MIN(productionYear) FROM item WHERE item.serverId = :serverId " +
+            "AND item.userId = :userId AND item.seriesId = series.seriesId AND item.deletedAtMs IS NULL) AS year " +
+            "FROM series WHERE serverId = :serverId AND userId = :userId AND deletedAtMs IS NULL " +
+            "AND name LIKE :pattern ESCAPE '\\' ORDER BY name, seriesId LIMIT :limit",
     )
     abstract suspend fun searchSeries(
         serverId: String,

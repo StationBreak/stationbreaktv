@@ -12,7 +12,11 @@ import tv.stationbreak.core.domain.lineup.InMemoryHouseholdOverrideStore
 import tv.stationbreak.core.domain.lineup.NumberBand
 import tv.stationbreak.core.domain.lineup.OverrideEntry
 import tv.stationbreak.core.domain.lineup.OverrideResult
+import tv.stationbreak.core.domain.lineup.TitleWhereabouts
+import tv.stationbreak.core.domain.lineup.WhereChannel
+import tv.stationbreak.core.domain.lineup.Whereabouts
 import tv.stationbreak.core.model.CanonicalId
+import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.ItemKind
 import tv.stationbreak.core.model.MediaItem
@@ -269,5 +273,50 @@ class LineupChangesTest {
         now += 2.minutes.inWholeMilliseconds
         store.failWrites = false
         assertEquals(ChipAnswer.NeedsPin, undoOf(series))
+    }
+
+    private val retro = WhereChannel(ChannelId("retro"), 12, "Retro")
+
+    private fun withWhere(ask: MutableList<Set<CanonicalId>>): LineupChanges =
+        LineupChanges(
+            store,
+            library,
+            accounts,
+            ChipPin(lock, grace),
+            pro,
+            TitleWhereabouts { ids ->
+                ask += ids
+                ids.associateWith { Whereabouts(listOf(retro), null) }
+            },
+        )
+
+    @Test
+    fun aMovedTitleCarriesWhereItIs() {
+        put { store.moveToBand(account, movie, NumberBand.Kids) }
+        val asked = mutableListOf<Set<CanonicalId>>()
+
+        val row = runBlocking { checkNotNull(withWhere(asked).list()).changes.single() }
+
+        assertEquals(Whereabouts(listOf(retro), null), row.where)
+        assertEquals(listOf(setOf(movie)), asked)
+    }
+
+    @Test
+    fun aHiddenTitleAndAGoneOneAreNeverLookedFor() {
+        put { store.hide(account, series) }
+        put { store.hide(account, gone) }
+        val asked = mutableListOf<Set<CanonicalId>>()
+
+        val rows = runBlocking { checkNotNull(withWhere(asked).list()).changes }
+
+        assertTrue(rows.all { it.where == null })
+        assertTrue(asked.isEmpty())
+    }
+
+    @Test
+    fun noLineupToLookInLeavesTheRowsWithoutWhereabouts() {
+        put { store.moveToBand(account, movie, NumberBand.Kids) }
+
+        assertNull(list().changes.single().where)
     }
 }

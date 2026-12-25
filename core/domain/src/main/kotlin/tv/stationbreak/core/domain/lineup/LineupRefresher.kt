@@ -26,9 +26,8 @@ import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.domain.LibraryRepository
-import tv.stationbreak.core.engine.lineup.ChannelSource
 import tv.stationbreak.core.engine.lineup.Lineup
-import tv.stationbreak.core.engine.lineup.LineupChannel
+import tv.stationbreak.core.engine.lineup.hasUnmigratedStarters
 import tv.stationbreak.core.model.ItemId
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.Instant
@@ -36,7 +35,8 @@ import kotlin.time.Instant
 /**
  * Keeps the active account's lineup up to date (spec 12) without wasted work. The lineup is **behind** when it is
  * absent, not yet finalised, planned from an older catalog than this app's, planned from a different set of libraries
- * than the user has chosen now, or planned from an older content generation than the library holds now
+ * than the user has chosen now, holding an unedited starter that predates `alignToGrid: false`
+ * ([hasUnmigratedStarters]), or planned from an older content generation than the library holds now
  * ([LibraryRepository.contentGeneration], durable, so a change that landed before a process died still counts).
  * [LineupService.refresh] runs
  * - at start, when the lineup is behind;
@@ -284,12 +284,7 @@ class LineupRefresher(
     // `alignToGrid: false` (the planner sets it, but only when a plan runs, and a steady library would never run one).
     private fun needsPlan(lineup: Lineup): Boolean {
         val catalog = service.catalog.version
-        return !lineup.finalised || lineup.catalogVersion < catalog || lineup.channels.any(::needsBackToBack)
-    }
-
-    private fun needsBackToBack(channel: LineupChannel): Boolean {
-        val source = channel.source as? ChannelSource.Starter ?: return false
-        return !source.edited && source.rules.timing.alignToGrid == null
+        return !lineup.finalised || lineup.catalogVersion < catalog || lineup.hasUnmigratedStarters()
     }
 
     private suspend fun act(

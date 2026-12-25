@@ -18,14 +18,14 @@ their experience wins.
 
 **Secondary:**
 
-- The self-hoster who runs Jellyfin. They set StationBreak up once (server URL, sign-in, channels) and from then on
+- The self-hoster who runs Jellyfin, Emby or Plex. They set StationBreak up once (server URL, sign-in, channels) and from then on
   are mostly another viewer on the couch.
 - Nostalgia fans who want period-feeling channels with bumpers and filler (Phase 3 retro mode and filler serve them).
 
 ## Product Purpose
 
-StationBreak turns a personal Jellyfin library into always-on, flip-through broadcast channels. It computes what is
-airing now and at what offset, then plays that file directly from Jellyfin, so tuning in lands mid-programme like
+StationBreak turns a personal Jellyfin, Emby or Plex library into always-on, flip-through broadcast channels. It computes what is
+airing now and at what offset, then plays that file directly from the server, so tuning in lands mid-programme like
 cable. Success for v1 (the MVP gate): it replaces NostalgiaTV for daily use on the reference Insignia Fire TV for two
 weeks. Phase 3 success: 5 to 10 outside beta testers from r/jellyfin run it without hand-holding.
 
@@ -64,7 +64,7 @@ TVs people already own. Against the alternatives:
   station ident card; a long one is cut at the block boundary.
 - Performance is a design constraint: flips must feel fast on the Firestick and comfortable on the Insignia; the guide
   must stay smooth with 10k+ item libraries and a 6-hour × 50+ channel grid on low-end GPUs.
-- Non-goals for v1: being a general Jellyfin client (browsing, search, music), real broadcast/IPTV, DVR, reminders.
+- Non-goals for v1: being a general media-server client (browsing, search, music), real broadcast/IPTV, DVR, reminders.
 - Business model: free GPL app with a one-time Pro unlock in the stores. What Pro contains is the #793 feature set (Q-BIZ-2);
   free must fully replace NostalgiaTV. Pro ($20 lifetime) is in the submitted v1 Amazon build.
 - No telemetry by default; any crash reporting is opt-in.

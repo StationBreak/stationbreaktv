@@ -98,17 +98,23 @@ internal class WatchLedger(
     private var paused = false
     private var seeking = false
 
-    fun sittingStarted(
+    fun sittingStarted(id: Long) {
+        sittingId = id
+        sittingStart = null
+    }
+
+    /** Picture plays in sitting [id] at [at]: the dwell clock starts at the first one, not at the tune (ADR-0018). */
+    fun sittingPlaying(
         id: Long,
         at: Instant,
     ) {
-        sittingId = id
-        sittingStart = at
+        if (sittingId == id && sittingStart == null) sittingStart = at
     }
 
     /**
      * How long to wait before reporting an item that just began in sitting [id] (R4): what is left of `startAfter`
-     * since the sitting began, so none once the sitting is that old; the full `startAfter` for any other sitting.
+     * since the sitting's first play ([sittingPlaying]), so none once it is that old; the full `startAfter` for any
+     * other sitting.
      */
     fun dwell(
         id: Long,

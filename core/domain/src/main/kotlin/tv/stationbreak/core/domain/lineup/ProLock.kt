@@ -124,6 +124,8 @@ class ProLockedScheduleSource(
     private val delegate: ScheduleSource,
     private val locked: ProLockedIds,
 ) : ScheduleSource {
+    override val daysKept: Flow<Unit> get() = delegate.daysKept
+
     override suspend fun onAir(
         channel: ChannelId,
         at: Instant,

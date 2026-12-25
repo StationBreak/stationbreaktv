@@ -471,7 +471,7 @@ internal class BuilderViewModel
         // Next walks a new channel's pages; an edit's are left by Done or Back, and nothing moves before it opens.
         private fun steppable(m: BuilderModel) = m.ready && m.confirm == null && !m.onSheet && !m.editing()
 
-        /** On to the next page: Sources needs a source; Play moves on with a name suggested from the first source. */
+        /** On to the next page: Sources needs a source; Play moves on with a name suggested from a source that airs. */
         fun next() {
             synchronized(lock) {
                 val m = model
@@ -481,7 +481,7 @@ internal class BuilderViewModel
                     apply { it.copy(step = BuilderStep.Play, focus = order, narrowOpen = false) }
                 } else if (m.step == BuilderStep.Play) {
                     val name = BuilderFocus.NameRow(NameRowKind.Name)
-                    apply { it.copy(step = BuilderStep.Name, draft = it.draft.suggested(), focus = name) }
+                    apply { it.copy(step = BuilderStep.Name, draft = it.draft.suggested(it.namedBy), focus = name) }
                 }
             }
         }

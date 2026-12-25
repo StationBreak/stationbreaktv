@@ -100,7 +100,7 @@ class ProgramInfoOverlayTest {
         tag(ProgramInfoTags.OVERVIEW).assertIsDisplayed()
         text("A test overview.").assertIsDisplayed()
         tag(ProgramInfoTags.DETAILS).assertIsDisplayed()
-        text("1999 · Drama, Comedy · 45 min").assertIsDisplayed()
+        text("1999 · 45 min · Drama, Comedy").assertIsDisplayed()
         tag(ProgramInfoTags.LOADING).assertDoesNotExist()
     }
 

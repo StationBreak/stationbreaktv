@@ -5,23 +5,36 @@ permalink: /privacy/
 # Privacy
 
 StationBreak is a trade name of Test Pattern Labs LLC. The app talks to the media server you connect it
-to, Jellyfin or Emby. The Amazon Appstore version also talks to Amazon's store, to check whether you have the optional Pro purchase and
+to, Jellyfin, Emby or Plex. With Plex it also talks to Plex's own service, plex.tv, to sign in and find your servers (see below). The Amazon Appstore version also talks to Amazon's store, to check whether you have the optional Pro purchase and
 to buy or restore it. It has no analytics, no advertising and no account with us. The other exception is crash reports, which are off
 until you turn them on (see [Crash reports](#crash-reports-optional)). Nobody but you and whoever runs your media
-server sees what you watch.
+server sees what you watch: Plex's service gets only the sign-in requests listed below.
 
 ## What the app sends to your media server
 
-- Your sign-in: a username and password, or (Jellyfin only) a Quick Connect request. The password is sent only to sign in, and only
+- Your sign-in: a username and password (Jellyfin and Emby), or (Jellyfin only) a Quick Connect request. Plex has neither: see "What the app sends to Plex" below. The password is sent only to sign in, and only
   after any warning about an unencrypted connection.
 - Requests to read your libraries and channel logos, and to play media.
 - What this TV is playing, as other apps for your server do, so the server's dashboard shows it and watched status can
   update.
 
+## What the app sends to Plex
+
+Only if you connect a Plex server. Signing in with Plex goes through Plex's service, not your server:
+
+- To plex.tv: a request for a sign-in code, then checks until you have entered it at plex.tv/link, and later a check that
+  your sign-in is still valid. With them go this install's random client ID, the app's name and version, the platform and
+  the TV's device name, which Plex's service requires. The app never sees your Plex password.
+- To clients.plex.tv: a request for the list of your account's servers and the addresses to reach them.
+- To your Plex server, at an address Plex lists for it (Plex's own relay, if it can be reached no other way): the same requests
+  as for any server, with the server's access token in a header, never in an address.
+
+Plex's own privacy policy covers what plex.tv does with these. The app adds no analytics or advertising either way.
+
 ## What the app keeps on the TV
 
 - The server's address, and the fingerprint of its certificate if you chose to trust a self-signed one.
-- The sign-in token the server issued, encrypted with a key held by the TV's secure key store. Never your password.
+- The sign-in token the server issued (for Plex, a token for your account and one for the server, and the random client ID), encrypted with a key held by the TV's secure key store. Never your password.
 - A copy of your library's titles and metadata, the channel lineup, your channel changes and your settings.
 - A cache of channel logos from your server.
 - Your choice about crash reports (off unless you changed it), and, if you turned them on, any crash report that is
