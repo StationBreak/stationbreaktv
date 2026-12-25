@@ -159,7 +159,7 @@ internal class NextUp(
                     null
                 }
 
-                fitsCut(held, block, now()) -> {
+                fitsCut(held, block, now(), timings.cutSlack) -> {
                     held
                 }
 
@@ -224,9 +224,6 @@ internal class NextUp(
     }
 }
 
-/** How far past a block's start a prepared cut may still happen (the spec's +-2 s offset error). */
-private const val CUT_SLACK_MS = 2_000L
-
 /** What [NextUp.prepare] resolves: [item] for its block at [blockStartMs], from [start], at [resolveAtMs]. */
 private class Plan(
     val item: CanonicalId,
@@ -269,13 +266,14 @@ private fun fitsCut(
     held: Pending.AtBoundary,
     block: AiringBlock,
     nowMs: Long,
+    slack: Duration,
 ): Boolean {
     val program = block.airing as? Airing.Program
     return program != null &&
         program.itemId == held.item &&
         block.startMs == held.blockStartMs &&
         block.positionAt(block.startMs) == held.start &&
-        nowMs - block.startMs <= CUT_SLACK_MS
+        nowMs - block.startMs <= slack.inWholeMilliseconds
 }
 
 /** True when [block] is a station break and [held] is for a block after it: it is kept for that block. */

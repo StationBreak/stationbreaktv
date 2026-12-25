@@ -21,8 +21,8 @@ import tv.stationbreak.core.playback.WarmUse
 import kotlin.time.Duration
 
 /** An item resolved ahead of its tune. Opaque to the machine: the adapter maps it to core:playback's handle. */
-class NextHandle(
-    val token: Any,
+class NextHandle internal constructor(
+    internal val token: Any,
 ) {
     override fun toString(): String = "NextHandle"
 }
@@ -135,6 +135,10 @@ interface TunePort {
         item: ItemId,
     ) = Unit
 
+    /**
+     * Resolves [item] ahead of its tune, from [start]; null when it cannot. Never throws, except a cancellation: a
+     * failure is a null (a caller that awaits it in a `finally` would otherwise lose its own exception to this one).
+     */
     suspend fun preResolve(
         session: Session,
         item: ItemId,
