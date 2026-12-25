@@ -25,6 +25,7 @@ import tv.stationbreak.app.di.ProRevocationWatch
 import tv.stationbreak.app.di.StoreStartup
 import tv.stationbreak.core.domain.kids.KidsIdleFallback
 import tv.stationbreak.core.domain.lineup.LineupRefresher
+import tv.stationbreak.core.domain.lineup.RebuildPending
 import tv.stationbreak.core.domain.lineup.ScheduleWarmer
 import tv.stationbreak.core.domain.lineup.chip.PinGrace
 import tv.stationbreak.core.domain.selection.ResumeGate
@@ -73,6 +74,8 @@ class StationBreakApp :
         fun proRevocationWatch(): ProRevocationWatch
 
         fun pinGrace(): PinGrace
+
+        fun rebuildPending(): RebuildPending
     }
 
     /** The app's start's own reach into the graph: the selection's resume and the gate it opens, for nothing else. */
@@ -120,6 +123,9 @@ class StationBreakApp :
         ProcessLifecycleOwner.get().lifecycle.addObserver(ForegroundTrigger(scope) { idle.recheck() })
         // The chip's PIN grace window (#991) ends at once when the app goes to the background or the screen turns off.
         endGraceWhenAway(graph().pinGrace())
+        // The household's changes are seen from the start (#1817): the action to rebuild today's tail is on offer for a
+        // change made before any screen asked for it. Built off the main thread, like the rest of the graph.
+        scope.launch { graph().rebuildPending() }
         // The channel lineup follows the saved library: at start, and after each sync (spec 12), once per quiet sync
         // run, when its writing ends (#434). In a process WorkManager started for the sync, that refresh is best
         // effort: it starts as the worker's doWork returns, so the system may kill the then cached process before it
