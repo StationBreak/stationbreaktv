@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
+package tv.stationbreak.core.domain.lineup
+
+import tv.stationbreak.core.domain.filler.FillerPlan
+import tv.stationbreak.core.engine.lineup.ChannelState
+import tv.stationbreak.core.engine.toSchedulerSettings
+import tv.stationbreak.core.model.schedule.ScheduleItem
+import tv.stationbreak.core.model.schedule.ScheduleItemKind
+import tv.stationbreak.core.model.schedule.TitleKeeps
+import tv.stationbreak.core.rules.FillerMode
+import tv.stationbreak.core.rules.Source
+import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** A day knows whether the rules it was built from asked for filler, and keeps that when it is made unbuilt (#1808). */
+class ChannelDayFillerTest {
+    private val rules = rules("Filled", Source.Genre("Comedy"))
+    private val settings = rules.toSchedulerSettings()
+    private val channel = starter("filled", 110, ChannelState.On, rules)
+    private val pool =
+        (1..6).map {
+            ScheduleItem(id(it), ScheduleItemKind.Movie, 60 * 60_000L, ADDED_MS, null, null, null, null, null, null)
+        }
+
+    private fun dayOf(filler: FillerPlan?) =
+        ChannelDay.of(
+            channel,
+            "Filled",
+            settings,
+            20_800L,
+            pool,
+            NO_FILMS,
+            null,
+            null,
+            TitleKeeps.NONE,
+            null,
+            filler = filler,
+        )
+
+    @Test
+    fun aDayBuiltWithAFillerPlanSaysSoAndKeepsItUnbuilt() {
+        val plan = FillerPlan(FillerMode.BetweenEveryN, 2, 7uL, 110, lazy { emptyList() })
+
+        val day = dayOf(plan)
+
+        assertTrue(day.fillerOn)
+        assertTrue(day.unbuilt().fillerOn, "a repaired day made from its record still reports the filler")
+    }
+
+    @Test
+    fun aDayBuiltWithoutOneSaysNo() {
+        assertFalse(dayOf(null).fillerOn)
+    }
+}
