@@ -142,6 +142,20 @@ class FailWhilePausedTest {
         }
 
     @Test
+    fun aHeldStepKeyWhileBrokenStepsAgainOnceItsRepeatDelayHasPassed() =
+        runTest {
+            val k = keys { listOf(failsAtTwoMinutes()) }
+            k.pressAt(MIN, LiveCommand.PlayPause)
+            k.pressAt(12 * MIN, LiveCommand.Seek(SeekDirection.Back, atMs = 12 * MIN))
+            // The first repeat after the 400 ms delay steps again, 10 s further back (#1770).
+            val at = 12 * MIN + 500
+            k.pressAt(at, LiveCommand.Seek(SeekDirection.Back, true, at))
+            k.pressAt(at + 400, LiveCommand.SeekReleased)
+            assertEquals(10 * MIN + 40_000, checkNotNull(k.transport).mediaMs)
+            k.finish()
+        }
+
+    @Test
     fun aStepWhileBrokenMovesNothingOnAPlayThatCannotSeek() =
         runTest {
             val k = keys { listOf(failsAtTwoMinutes()) }

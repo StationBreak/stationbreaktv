@@ -770,10 +770,10 @@ internal class BehindPlay(
         var at = steps.drop()?.toMs ?: from
         showBroken(at)
         // Held keys step at the flip's pace, as a behind play's steps do; a play that cannot seek takes no step (#519).
-        val pace = HeldFlip(timings.flipRepeatDelay, timings.flipRepeatEvery)
+        val pace = StepSettle(timings, nowMs = ::nowMs)
         var op = host.receive(block.startMs)
         while (op != TransportOp.Toggle && op != TransportOp.Play && op != TransportOp.GoLive) {
-            if (op is TransportOp.Step && play.control.seekable() && heldStepDue(pace, op)) {
+            if (op is TransportOp.Step && play.control.seekable() && pace.paces(op.repeat, op.atMs)) {
                 at = steppedFrom(at, op.direction).also(::showBroken)
             }
             op = host.receive(block.startMs)
@@ -782,16 +782,6 @@ internal class BehindPlay(
         // Live once the block has ended by the clock is what is on now: the item's end.
         if (toLive && blockEnded()) return itemEnd()
         return playAfterBreak(if (toLive) TransportMath.liveMs(block, host.vnowMs()) else at, toLive)
-    }
-
-    /** True when the held [op] steps: a press always, a repeat when [pace] says it is due. */
-    private fun heldStepDue(
-        pace: HeldFlip,
-        op: TransportOp.Step,
-    ): Boolean {
-        val keyAtMs = op.atMs ?: nowMs()
-        if (!op.repeat) pace.press(keyAtMs)
-        return !op.repeat || pace.repeatSteps(keyAtMs)
     }
 
     /** The broken play's place, paused, with the transport up. */
@@ -837,7 +827,10 @@ internal class BehindPlay(
         known(place)
         linger?.cancel()
         host.publishTransport(null)
-        return when (retune.at(place, ::carryOn)) {
+        val outcome = retune.at(place, ::carryOn)
+        // The unpause was owed to a retry that plays: any other end drops it, so no later carryOn sends it stale.
+        if (outcome !is TuneOutcome.Playing) unpauseOnRetry = false
+        return when (outcome) {
             is TuneOutcome.Playing -> {
                 shown(goingLive)
             }
