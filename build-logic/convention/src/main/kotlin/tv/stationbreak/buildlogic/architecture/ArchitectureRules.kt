@@ -90,6 +90,12 @@ enum class Rule(
         "no module may declare com.squareup.okhttp3:logging-interceptor, in any configuration: its " +
             "HttpLoggingInterceptor prints URLs, headers and tokens (F0.3 R18)",
     ),
+    NO_PLAYER_ENGINE_IN_FEATURES(
+        "no-player-engine-in-features",
+        "a feature:* module may not declare Media3's player engine (media3-exoplayer*, media3-datasource*): it gets its " +
+            "player from VideoPlayerFactory, which core:playback owns (ADR-0016). media3-common and media3-ui are " +
+            "allowed, for the types a screen draws (captions)",
+    ),
     BENCHMARK_FOR_PROFILE_ONLY(
         "benchmark-for-profile-only",
         "benchmark (the Baseline Profile generator, #416) may be named only by app's baselineProfile configuration: " +
@@ -218,6 +224,10 @@ object ArchitectureRules {
     private val OKHTTP_MODULES = setOf(DATA_JELLYFIN, ":data:emby", ":data:plex", ":data:net")
     private const val SDK_GROUP = "org.jellyfin.sdk"
     private const val OKHTTP_GROUP = "com.squareup.okhttp3"
+    private const val MEDIA3_GROUP = "androidx.media3"
+
+    // media3-exoplayer, media3-exoplayer-hls and media3-datasource* (the OkHttp one too): the engine that plays.
+    private val MEDIA3_ENGINES = listOf("media3-exoplayer", "media3-datasource")
     private const val OKHTTP_LOGGING = "com.squareup.okhttp3:logging-interceptor"
 
     private val SCHEDULER_FORBIDDEN = setOf(":core:engine", ":core:rules")
@@ -303,6 +313,10 @@ object ArchitectureRules {
 
                     spec.platform == Platform.PURE && android -> {
                         Rule.NO_ANDROID_IN_PURE_MODULES
+                    }
+
+                    isFeature(module) && dependency.group == MEDIA3_GROUP && MEDIA3_ENGINES.any { dependency.name.startsWith(it) } -> {
+                        Rule.NO_PLAYER_ENGINE_IN_FEATURES
                     }
 
                     brokenStoreSdk(module, dependency.group, edge.configuration) -> {
