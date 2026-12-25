@@ -18,6 +18,9 @@ object BroadcastColors {
     val Muted = BrandColors.Muted
     val Line = BrandColors.Line
 
+    /** The fill of a chip on [Ink] (the station-ID card's channel number). */
+    val Panel = BrandColors.Panel
+
     /** Banner text on [Ink]. */
     val Cream = BrandColors.Cream
 }

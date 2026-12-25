@@ -58,7 +58,18 @@ internal class StepSettle(
         keyDown = true
         lastKeyAtMs = now
         dueAtMs = now + fallbackMs
-        val keyAtMs = atMs ?: now
+        return paces(repeat, atMs)
+    }
+
+    /**
+     * Only the held pace, with no settle: a press always steps, a repeat when the pace is due. For a held key that
+     * settles nothing (a step on a broken play's held place).
+     */
+    fun paces(
+        repeat: Boolean,
+        atMs: Long?,
+    ): Boolean {
+        val keyAtMs = atMs ?: nowMs()
         if (!repeat) pace.press(keyAtMs)
         return !repeat || pace.repeatSteps(keyAtMs)
     }

@@ -2,6 +2,7 @@
 package tv.stationbreak.feature.guide
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -21,6 +22,7 @@ import tv.stationbreak.core.domain.lineup.ScheduleFixtures.MIN
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.program
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.slate
 import tv.stationbreak.core.model.ChannelId
+import kotlin.coroutines.CoroutineContext
 
 /**
  * A guide session against the clock, scrolling and the edges of what is loaded: the moment shown never goes back,
@@ -100,6 +102,74 @@ class GuideSessionTest : GuideRig() {
             assertTrue("the fill-in was shown", vm.ready().model.complete)
             assertNeverBack(shown)
             assertEquals(min(90), vm.ready().model.originMs)
+        }
+
+    // Holds each block sent off the main thread until the test runs it, so two builds can finish in either order.
+    private class HeldDispatcher : CoroutineDispatcher() {
+        val held = mutableListOf<Runnable>()
+
+        override fun dispatch(
+            context: CoroutineContext,
+            block: Runnable,
+        ) {
+            held += block
+        }
+    }
+
+    private fun TestScope.run(
+        off: HeldDispatcher,
+        index: Int = 0,
+    ) {
+        off.held.removeAt(index).run()
+        runCurrent()
+    }
+
+    private fun TestScope.drain(off: HeldDispatcher) {
+        runCurrent()
+        while (off.held.isNotEmpty()) run(off)
+    }
+
+    // The fill-in and the tick into the next half hour, both being built off the main thread, the fill-in first.
+    private fun whileTheFillInAndATickAreBuilding(finish: TestScope.(HeldDispatcher, GuideViewModel) -> Unit) {
+        val off = HeldDispatcher()
+        work = off
+        guideTest(startMin = 89) { vm ->
+            fake.cachedUntilMs = min(180)
+            val gate = CompletableDeferred<Unit>()
+            schedule.asNeededGate = gate
+            val shown = readies(vm)
+            vm.open(CH7)
+            drain(off)
+            gate.complete(Unit)
+            runCurrent()
+            run(off) // the fill-in's read; its build is now held
+            after(MIN)
+            // First the fill-in's build, last the tick's; a details read may stand between them.
+
+            finish(off, vm)
+
+            drain(off)
+            assertTrue("the fill-in was shown", vm.ready().model.complete)
+            assertNeverBack(shown)
+        }
+    }
+
+    @Test
+    fun aTickShownWhileTheFillInIsBuiltIsNotUndoneByIt() =
+        whileTheFillInAndATickAreBuilding { off, vm ->
+            run(off, off.held.lastIndex) // the tick's build lands first
+            assertEquals(min(90), vm.ready().nowMs)
+            drain(off)
+            assertEquals(min(90), vm.ready().nowMs)
+            assertEquals(min(90), vm.ready().model.originMs)
+        }
+
+    @Test
+    fun aTickBuiltOnAReplacedWindowIsDropped() =
+        whileTheFillInAndATickAreBuilding { off, vm ->
+            run(off) // the fill-in lands first
+            assertTrue(vm.ready().model.complete)
+            drain(off) // then the tick's grid, built from the cached rows
         }
 
     @Test

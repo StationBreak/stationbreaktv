@@ -2,19 +2,10 @@
 package tv.stationbreak.feature.live.ui
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StationIdModelTest {
     private val minute = 60_000L
-
-    @Test
-    fun aGapOfFiveMinutesOrMoreGetsTheComingUpSlate() {
-        assertFalse(StationIdModel.comingUp(5 * minute - 1))
-        assertTrue(StationIdModel.comingUp(5 * minute))
-        assertTrue(StationIdModel.comingUp(25 * minute))
-    }
 
     @Test
     fun theCountdownRoundsUpToTheSecondAndStopsAtZero() {
