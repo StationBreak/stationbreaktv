@@ -32,7 +32,6 @@ import tv.stationbreak.core.playback.TrackChoice
 import tv.stationbreak.feature.live.report.PlaybackReporter
 import kotlin.time.Clock
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 /** Why a sitting stopped following its channel. */
@@ -121,7 +120,7 @@ private sealed interface Woke {
  *
  * Dead items are handled in `DeadItems.kt`; choosing the channel is [LiveChannel]'s.
  */
-@Suppress("LongParameterList", "TooManyFunctions") // Ports one for one; a function per step, plus 2 catch-up wrappers.
+@Suppress("LongParameterList", "TooManyFunctions") // Ports one for one; a function per step of the block loop.
 internal class Sitting(
     val session: Session,
     val channel: ChannelId,
@@ -170,7 +169,7 @@ internal class Sitting(
     /** [ChannelOnAir.builtUntilMs] as of the last anchor; a drift that reaches it re-anchors (ADR-0017). */
     private var limitMs = Long.MAX_VALUE
 
-    private val nextUp = NextUp(session, tuner, timings, ::vnowMs, lead)
+    internal val nextUp = NextUp(session, tuner, timings, ::vnowMs, lead)
     private var lingering: Job? = null
 
     /** This block's wall-clock look-ahead at the next block: dropped while behind, started again at live. */
@@ -187,7 +186,7 @@ internal class Sitting(
     internal var onAirChoice: OnAirChoice? = null
 
     /** When the last play was cut off at a boundary (or an ident card ended): the start of the next tune's gap. */
-    private var cutFrom: Instant? = null
+    internal var cutFrom: Instant? = null
 
     fun vnowMs(): Long = clock.now().toEpochMilliseconds() + driftMs
 
@@ -314,138 +313,6 @@ internal class Sitting(
             }
         }
 
-    /**
-     * A return to a kept paused [place] (spec 20, ADR-0021 5): the item of its block tuned at the place under the snow
-     * and paused on the first frame, before the picture shows, then a behind play from there, still paused. Nothing
-     * plays on by itself: Play is the viewer's. A block still on air and one ended by the clock go the same way. No
-     * boundary look-ahead starts (the viewer is behind); it starts once back at live, or on the ident. [onAir] is
-     * what is on now. Null when [follow] goes on with what is on: the item ended (caught up), or the play went live and
-     * reached its boundary or broke.
-     */
-    internal suspend fun resumeBlock(
-        onAir: ChannelOnAir,
-        place: Place,
-    ): Exit? =
-        coroutineScope {
-            val airing = place.block.airing
-            if (airing is Airing.Program && onAir.now.sameAs(place.block)) boundary.startDropped(this, onAir)
-            // A stand-in is never reported.
-            val visiting = Visiting(reporter.takeIf { airing is Airing.Program })
-            try {
-                when (airing) {
-                    is Airing.Program -> resumeProgram(this, onAir, airing, place, visiting)
-                    is Airing.StandIn -> resumeStandIn(this, onAir, airing, place)
-                    Airing.Slate, Airing.Break -> null.also { resumeSettled() }
-                }
-            } finally {
-                visiting.leave()
-                boundary.keep()
-                coroutineContext[Job]?.cancelChildren()
-            }
-        }
-
-    /**
-     * A kept place's [item] tuned at the place under the snow, with [label]'s banner, and paused on the first frame,
-     * before the picture shows (C14). A dead tune is not retried and falls back to nothing (no slate, no stand-in, no
-     * live): the banner over no picture, with the place paused; the block's one retry waits for Play.
-     */
-    @Suppress("LongParameterList") // The block's scope, what is on, the place, its item, and how it is tuned.
-    internal suspend fun tunePaused(
-        scope: CoroutineScope,
-        onAir: ChannelOnAir,
-        place: Place,
-        item: ItemId,
-        label: BannerLabel,
-        kind: TuneKind,
-    ): TuneOutcome {
-        val block = place.block
-        val position = place.mediaMs.milliseconds
-        val banner = bannerFor(onAir.channel, block, label, place.mediaMs, driftMs, onAir.nextProgram())
-        val outcome =
-            tuneAndShow(scope, banner, true, TuneWhat(kind, block, position), onAir, { it.control.pause() }) {
-                tuner.tune(session, item, position, choiceFor(block, item))
-            }
-        if (outcome is TuneOutcome.Dead) {
-            heldBlockStartMs = block.startMs
-            showWatching(scope, banner, block)
-            onSettled(scope, false)
-        }
-        return outcome
-    }
-
-    /** The play a [tunePaused] outcome hands the behind play: none at all for a dead tune; null when it ended. */
-    internal fun pausedPlay(outcome: TuneOutcome): TuneOutcome.Playing? =
-        (outcome as? TuneOutcome.Playing) ?: NO_PLAY.takeIf { outcome is TuneOutcome.Dead }
-
-    /** A kept place's tune that signed out or was stopped: the place is settled and the sitting ends. */
-    internal fun resumeEnded(outcome: TuneOutcome): Exit {
-        resumeSettled()
-        return if (outcome == TuneOutcome.Expired) expired() else Exit.Stopped
-    }
-
-    /** [resumeBlock] for a program's block: the paused tune, then its behind play, reported as the same airing. */
-    private suspend fun resumeProgram(
-        scope: CoroutineScope,
-        onAir: ChannelOnAir,
-        program: Airing.Program,
-        place: Place,
-        visiting: Visiting,
-    ): Exit? {
-        val item = ItemId(program.itemId.value)
-        val outcome = tunePaused(scope, onAir, place, item, BannerLabel.TuningIn, TuneKind.Fresh)
-        val play = pausedPlay(outcome) ?: return resumeEnded(outcome)
-        val retune = retuneAt(scope, onAir, place.block, item, BannerLabel.TuningIn)
-        val dead = outcome is TuneOutcome.Dead
-        return resumeHeld(scope, onAir, program, play, place, visiting, retune, BlockRetries(), dead)
-    }
-
-    /** The resumed play, from the kept place (paused), until its item ends, it goes live and ends, or an exit. */
-    @Suppress("LongParameterList") // The block's scope and what is on, the program, its play, place, visit and retry.
-    private suspend fun resumeHeld(
-        scope: CoroutineScope,
-        onAir: ChannelOnAir,
-        program: Airing.Program,
-        play: TuneOutcome.Playing,
-        place: Place,
-        visiting: Visiting,
-        retune: Retune,
-        retries: BlockRetries,
-        dead: Boolean,
-    ): Exit? {
-        val block = place.block
-        // The behind play starts at once from here, with no suspension first: it holds the kept place from now on.
-        resumeSettled()
-        val held = holdReporting(block, program, play, visiting, place.mediaMs, retune, retries, place, dead)
-        return when (held) {
-            // Live again and the block's end came, or the live play broke: what is on now, by the usual loop.
-            Held.Boundary, is Held.Failed -> {
-                null
-            }
-
-            is Held.CaughtUp -> {
-                held.catchUp?.let { nextUp.catchUp(it) }
-                cutFrom = clock.now()
-                null
-            }
-
-            // The file ended with the clock still inside its block: the ident to the block's end, as on the live path.
-            Held.Ended, Held.EndedInBlock -> {
-                rearmBoundaryLookAhead()
-                visiting.leave()
-                holdIdent(scope, onAir, block.endMs)
-            }
-
-            Held.Dead -> {
-                visiting.leave()
-                deadItem(scope, onAir, program.itemId)
-            }
-
-            is Held.Exited -> {
-                held.exit
-            }
-        }
-    }
-
     /** One program's block, every try at it. [visiting] is left by the caller when the block is left for good. */
     @Suppress("ReturnCount", "CyclomaticComplexMethod", "LongMethod") // One block's steps: each return is an ending.
     private suspend fun playProgram(
@@ -513,44 +380,12 @@ internal class Sitting(
                         val from = asked.inWholeMilliseconds
                         val item = ItemId(program.itemId.value)
                         val retune = retuneAt(scope, onAir, block, item, BannerLabel.TuningIn)
-                        when (val held = holdReporting(block, program, outcome, visiting, from, retune, retries)) {
-                            Held.Boundary -> {
-                                return null
-                            }
+                        val held = holdReporting(block, program, outcome, visiting, from, retune, retries)
+                        when (val next = heldNext(held, scope, onAir, block, program, visiting)) {
+                            is HeldNext.Leave -> return next.exit
 
-                            // Caught up: the visit is left (by the caller) and the sitting follows what is on now, with
-                            // the handle resolved for it.
-                            is Held.CaughtUp -> {
-                                held.catchUp?.let { nextUp.catchUp(it) }
-                                // The item's end is the cut: the catch-up's tune reports its gap from here.
-                                cutFrom = clock.now()
-                                return null
-                            }
-
-                            Held.Ended -> {
-                                visiting.leave()
-                                return holdIdent(scope, onAir, block.endMs)
-                            }
-
-                            // Behind, the file ended early with the clock still in its block: the ident holds to the
-                            // block's end, as on the live path, and the next block is resolved ahead again.
-                            Held.EndedInBlock -> {
-                                rearmBoundaryLookAhead()
-                                visiting.leave()
-                                return holdIdent(scope, onAir, block.endMs)
-                            }
-
-                            is Held.Failed -> {
-                                !retries.take()
-                            }
-
-                            Held.Dead -> {
-                                true
-                            }
-
-                            is Held.Exited -> {
-                                return held.exit
-                            }
+                            // The live play broke: one retry for the block, from the clock.
+                            HeldNext.Failed -> !retries.take()
                         }
                     }
 
@@ -623,7 +458,7 @@ internal class Sitting(
         return outcome
     }
 
-    private fun showWatching(
+    internal fun showWatching(
         scope: CoroutineScope,
         banner: Banner,
         block: AiringBlock,
