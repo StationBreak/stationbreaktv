@@ -21,7 +21,7 @@ import tv.stationbreak.core.rules.Source
 import tv.stationbreak.core.rules.StudioFold2Gate
 import tv.stationbreak.core.rules.Timing
 
-// The newest version this app reads (7, the fair curated walk): the rules are built at it and then written at the
+// The newest version this app reads (8, which schedules filler): the rules are built at it and then written at the
 // version of new rules (`ChannelRules.newRulesWriteVersion`).
 private const val LATEST_FORMAT = RulesLimits.SUPPORTED_FORMAT_VERSION.toInt()
 
