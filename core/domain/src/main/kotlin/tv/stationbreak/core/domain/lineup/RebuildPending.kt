@@ -28,8 +28,10 @@ import kotlin.time.Clock
  *   sets the end, and a rebuild clears it;
  * - the record holds a household fix (#1611) with a block still ahead, which a restart does not lose: a rebuild
  *   would still change that block.
- * A change that only adds to a channel and was made before a restart shows nothing: the signal is not stored.
+ * A change that only adds to a channel and was made before a restart shows nothing: the signal is not stored, and a
+ * change is seen only while this is alive, so the app builds it at start and not when a screen first asks (#1817).
  */
+@Suppress("LongParameterList") // The household, the account, the lineup, the day ends, a scope, a clock and a log.
 class RebuildPending(
     store: HouseholdOverrideStore,
     accounts: Flow<LibraryAccount?>,
@@ -37,6 +39,7 @@ class RebuildPending(
     private val days: TodayEnds,
     private val scope: CoroutineScope,
     private val clock: Clock,
+    private val report: (String) -> Unit = {},
 ) {
     // Per account, the end of the day a change of its list was seen on; the count of changes seen, for [rebuilt].
     private val seen = MutableStateFlow<Map<LibraryAccount, Long>>(emptyMap())
@@ -80,6 +83,16 @@ class RebuildPending(
         changes.update { it + 1 }
         val now = clock.now().toEpochMilliseconds()
         val end = days.endOfToday(account, now)
+        // Numbers and words only (#1817): whether a day on air gave an end, and whether the action is now on offer.
+        report(
+            "RebuildPending noted end=${if (end == null) {
+                "none"
+            } else if (end <= now) {
+                "passed"
+            } else {
+                "ahead"
+            }}",
+        )
         // An end that has passed: the next day is built with the list, so there is nothing to rebuild.
         if (end != null && end <= now) return
         val until = end ?: UNKNOWN_END

@@ -105,6 +105,27 @@ internal class RestOfTodayTest : HouseholdRepairTestBase() {
             assertEquals(RebuildOutcome.NothingToDo, service.rebuild())
         }
 
+    // #1817: the line a TV log shows says whether a day on air gave an end, never which title.
+    @Test
+    fun aChangeIsReported_withWhetherADayGaveAnEnd() =
+        runTest {
+            val rig = rigWith()
+            val lines = mutableListOf<String>()
+            val pending =
+                RebuildPending(rig.household, flowOf(ACCOUNT), rig.service, ends, backgroundScope, clock, lines::add)
+            val service = RestOfTodayService(rebuilder().first, pending, backgroundScope)
+            runCurrent()
+
+            rig.household.moveToBand(ACCOUNT, movies[0].item.id, NumberBand.Adults)
+            runCurrent()
+            endMs = null
+            rig.household.moveToBand(ACCOUNT, movies[1].item.id, NumberBand.Adults)
+            runCurrent()
+
+            assertEquals(listOf("RebuildPending noted end=ahead", "RebuildPending noted end=none"), lines)
+            assertEquals(RestOfTodayStatus.Idle(true), service.status.value)
+        }
+
     @Test
     fun aRebuildThatFails_leavesItPending() =
         runTest {

@@ -561,7 +561,7 @@ internal object LineupModule {
 
     /**
      * Whether the household's changes wait to be rebuilt into today (#1634): followed on the [AppScope], which outlives
-     * the Lineup changes screen, so a change made before it opens is already counted.
+     * the Lineup changes screen, and built at the app's start (#1817), so a change made before a screen asks counts.
      */
     @Provides
     @Singleton
@@ -573,7 +573,7 @@ internal object LineupModule {
         @AppScope scope: CoroutineScope,
     ): RebuildPending {
         val accounts = library.activeAccount()
-        return RebuildPending(overrides, accounts, service, repairer, scope, Clock.System)
+        return RebuildPending(overrides, accounts, service, repairer, scope, Clock.System) { Log.i(TAG, it) }
     }
 
     /** The "Rebuild rest of today" action: the selection's own rebuild, under the selection's lock. */
