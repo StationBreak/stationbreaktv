@@ -215,6 +215,8 @@ class LineupCodecV4Test {
     }
 
     // A new HiddenReason value is a schema change of the stored repairs: bump LineupCodec.VERSION and update this test.
+    // The one exception is a label that the repairer records under an old name (`NoTitleSaysWhoItIsFor` is recorded as
+    // `NothingMadeForKids`, #1444), so it never reaches the file.
     @Test
     fun theHiddenReasonsArePinnedToTheFileVersion() {
         assertEquals(
@@ -229,6 +231,7 @@ class LineupCodecV4Test {
                 "AllFilteredOut",
                 "AllBlockedByCeiling",
                 "EmptyToday",
+                "NoTitleSaysWhoItIsFor",
             ),
             HiddenReason.entries.map { it.name },
             GUARD,

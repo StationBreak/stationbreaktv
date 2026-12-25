@@ -80,6 +80,7 @@
     <string name="channels_reason_library_not_chosen">Its library isn\'t chosen on this TV</string>
     <string name="channels_reason_no_matches">Nothing in your libraries fits this channel</string>
     <string name="channels_reason_not_for_kids">No rated kids\' titles fit this channel</string>
+    <string name="channels_reason_no_title_says">No leftover title says who it is for</string>
     <string name="channels_reason_childrens_only">Kids\' titles air on the Tots channels</string>
     <string name="channels_reason_all_excluded">Everything that fits is excluded</string>
     <string name="channels_reason_all_filtered">Everything that fits is filtered out</string>

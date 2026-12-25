@@ -186,7 +186,13 @@ internal class ReferenceSelectionRepair(
             pinEndMs = kept?.pinEndMs ?: start,
             pinLibrary = kept?.pinItem?.let { libraryOf(it, s, snapshot) },
             blocks = blocks,
-            tailHidden = if (nothing) reason else null,
+            // #1444: recorded under the label it had before, so the lineup file keeps its format.
+            tailHidden =
+                if (nothing) {
+                    if (reason == HiddenReason.NoTitleSaysWhoItIsFor) HiddenReason.NothingMadeForKids else reason
+                } else {
+                    null
+                },
         )
     }
 

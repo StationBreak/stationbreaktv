@@ -435,9 +435,15 @@ internal class SelectionRepair(
             pinEndMs = seam.pinEndMs ?: start,
             pinLibrary = clock.time(RepairPhase.Pin) { kept?.pinItem?.let { libraryOf(it, s, snapshot, p.removedBy) } },
             blocks = blocks,
-            tailHidden = if (nothing) reason else null,
+            tailHidden = if (nothing) recordedReason(reason) else null,
         )
     }
+
+    // A label must not move the lineup file version (#1444): the new `NoTitleSaysWhoItIsFor` is recorded under the
+    // label a strict catch-all's emptied tail had before (`NothingMadeForKids`), so the record, and so the file, keep
+    // their format and content. It is mapped here, not in the codec, because a saved record is read back and compared.
+    private fun recordedReason(reason: HiddenReason): HiddenReason =
+        if (reason == HiddenReason.NoTitleSaysWhoItIsFor) HiddenReason.NothingMadeForKids else reason
 
     // The scheduler's tail of [day] from [fromMs] over its tail [pool], with [aired] left out and [pastAirings] (what
     // aired before it, with its ends) for a spread end of the day; none at the day's end (where there is no pool).
