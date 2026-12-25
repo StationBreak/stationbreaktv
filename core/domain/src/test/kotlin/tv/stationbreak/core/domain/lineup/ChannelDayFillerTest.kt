@@ -1,15 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.domain.lineup
 
+import tv.stationbreak.core.domain.filler.FillerItem
 import tv.stationbreak.core.domain.filler.FillerPlan
+import tv.stationbreak.core.domain.lineup.repair.repairOf
+import tv.stationbreak.core.engine.RatingTier
 import tv.stationbreak.core.engine.lineup.ChannelState
 import tv.stationbreak.core.engine.toSchedulerSettings
+import tv.stationbreak.core.model.schedule.ScheduleContent
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.ScheduleItemKind
 import tv.stationbreak.core.model.schedule.TitleKeeps
 import tv.stationbreak.core.rules.FillerMode
 import tv.stationbreak.core.rules.Source
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -51,5 +56,43 @@ class ChannelDayFillerTest {
     @Test
     fun aDayBuiltWithoutOneSaysNo() {
         assertFalse(dayOf(null).fillerOn)
+    }
+
+    @Test
+    fun aRepairedDayGetsFillerOnItsTailAndNoneOnTheAiredPart() {
+        val minute = 60_000L
+        val items = (1..3).map { FillerItem(id(900 + it), (it + 1) * minute, RatingTier.Kids) }
+        val plan = FillerPlan(FillerMode.BetweenEveryN, 1, 7uL, 110, lazy { items })
+        val built = dayOf(plan)
+        val repair =
+            repairOf(
+                channel = channel.id.value,
+                n = 20_800L,
+                atMs = built.epochStartMs + 10 * minute,
+                dayEndMs = built.epochEndMs,
+            )
+        val record = DayRecord(repair, emptyList(), "d", 1L)
+        val ids = items.map { it.id }.toSet()
+
+        fun fillerIn(day: ChannelDay) =
+            day
+                .withRecord(record)
+                .day.blocks
+                .filter { (it.content as? ScheduleContent.Program)?.itemId in ids }
+
+        val filled = fillerIn(built)
+        assertTrue(filled.isNotEmpty() && filled.all { it.startMs >= repair.pinEndMs }, "filler on the tail only")
+        assertTrue(fillerIn(dayOf(null)).isEmpty(), "a channel without filler gets none")
+        assertEquals(
+            dayOf(null)
+                .withRecord(record)
+                .day.blocks
+                .filter { it.startMs < repair.pinEndMs },
+            built
+                .withRecord(record)
+                .day.blocks
+                .filter { it.startMs < repair.pinEndMs },
+            "the aired part is the record's",
+        )
     }
 }
