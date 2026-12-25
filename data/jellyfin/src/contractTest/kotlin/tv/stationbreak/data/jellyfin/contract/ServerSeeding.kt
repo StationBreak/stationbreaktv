@@ -52,6 +52,7 @@ internal object ServerSeeding {
     val SERIES_GENRES = listOf("Contract Drama", "Contract Mystery")
     val SERIES_TAGS = listOf("contract slow burn")
     const val SERIES_RATING = "TV-14"
+    const val SERIES_STUDIO = "Contract Studio"
 
     /** The provider ids the series and every seeded movie are given (spec 26), as the server stores them. Synthetic. */
     val PROVIDER_IDS = mapOf("Imdb" to "tt0000001", "Tmdb" to "424242")
@@ -210,7 +211,7 @@ internal object ServerSeeding {
             .getValue("Id")
             .jsonPrimitive.content
 
-    /** Gives the series genres, tags and a rating (spec 10), and returns its ID. Episodes are left without any. */
+    /** Gives the series genres, tags, a studio and a rating (spec 10), and returns its ID. Episodes get none. */
     private fun seedSeriesMetadata(
         http: Harness,
         token: String,
@@ -237,6 +238,7 @@ internal object ServerSeeding {
                     mapOf(
                         "Genres" to JsonArray(SERIES_GENRES.map(::JsonPrimitive)),
                         "Tags" to JsonArray(SERIES_TAGS.map(::JsonPrimitive)),
+                        "Studios" to JsonArray(listOf(JsonObject(mapOf("Name" to JsonPrimitive(SERIES_STUDIO))))),
                         "OfficialRating" to JsonPrimitive(SERIES_RATING),
                         "ProviderIds" to providerIdsJson(),
                     ),

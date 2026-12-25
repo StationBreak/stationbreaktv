@@ -796,7 +796,8 @@ abstract class ContractSuite {
         // Genres and tags arrive; whether the server keeps their order is recorded (the cache stores the order).
         assertEquals(ServerSeeding.SERIES_GENRES.toSet(), series.genres.toSet())
         assertEquals(ServerSeeding.SERIES_TAGS.toSet(), series.tags.toSet())
-        finding("series genres arrive as ${series.genres} tags ${series.tags}")
+        assertEquals(listOf(ServerSeeding.SERIES_STUDIO), series.studios)
+        finding("series genres arrive as ${series.genres} tags ${series.tags} studios ${series.studios}")
         val ids = adapter.librarySeriesIds(session, shows, 0, BIG_PAGE).getOrNull()
         assertEquals(listOf(ItemId(seeded.seriesId)), ids?.ids)
         assertEquals(1, ids?.totalCount)
@@ -886,6 +887,7 @@ abstract class ContractSuite {
 
             val byId = adapter.seriesById(session, ItemId(server.seeded.seriesId))
             assertEquals(listed, byId.getOrNull(), "the by-id read maps the same info as the list: $byId")
+            assertEquals(listOf(ServerSeeding.SERIES_STUDIO), byId.getOrNull()?.studios)
             finding("seriesById arrives as ${byId.getOrNull()}")
 
             val unknown = adapter.seriesById(session, ItemId(UUID.randomUUID().toString().replace("-", "")))
