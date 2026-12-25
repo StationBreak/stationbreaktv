@@ -383,6 +383,29 @@ class BehindEdgesTest {
         }
 
     @Test
+    fun theServerHearsNothingOfPlayUntilTheRetryOfABrokenPausedPlayPlays() =
+        runTest {
+            val server = RecordingServer({ currentTime })
+            val facts = ReportFacts(MediaSourceId("src"), PlaySessionId("ps"), PlayMethod.DirectPlay, 60.minutes)
+            val failed = PlaybackEnd.Failed("Boom", positionMs = 10 * MIN + 31_000)
+            val k =
+                keys(server = server, blocks = listOf(program(0, 60, 1), program(60, 120, 2))) {
+                    tune.reportFacts = facts
+                    tune.script(itemOf(1), tune.playsThenEnds(100.seconds, failed), FakeTune.playsAfter(20.seconds))
+                }
+            k.pressAt(31_000, LiveCommand.PlayPause)
+            k.r.at(150_000)
+            val before = server.calls.size
+            k.press(LiveCommand.PlayPause)
+            // The retry is still tuning: nothing says the viewer is playing on the failed play's session (#519).
+            k.r.at(160_000)
+            assertTrue(server.calls.drop(before).none { it.kind == "start" || (it.kind == "progress" && !it.paused) })
+            k.r.at(200_000)
+            assertTrue(server.calls.drop(before).any { it.kind == "progress" && !it.paused })
+            k.finish()
+        }
+
+    @Test
     fun aSeekTimeoutRetriesAtTheSeeksTargetAfterAPositionRead() =
         runTest {
             val failed = PlaybackEnd.Failed("SeekTimeout", positionMs = 11 * MIN)

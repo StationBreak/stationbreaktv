@@ -126,6 +126,43 @@ class FailWhilePausedTest {
         }
 
     @Test
+    fun aHeldStepKeyWhileBrokenStepsAtTheFlipsPaceNotOnEveryRepeat() =
+        runTest {
+            val k = keys { listOf(failsAtTwoMinutes()) }
+            k.pressAt(MIN, LiveCommand.PlayPause)
+            k.pressAt(12 * MIN, LiveCommand.Seek(SeekDirection.Back, atMs = 12 * MIN))
+            // Three auto-repeats inside the repeat delay (400 ms): none of them steps (#519).
+            for (i in 1..3) {
+                val at = 12 * MIN + i * 100L
+                k.pressAt(at, LiveCommand.Seek(SeekDirection.Back, true, at))
+            }
+            k.pressAt(12 * MIN + 400, LiveCommand.SeekReleased)
+            assertEquals(10 * MIN + 50_000, checkNotNull(k.transport).mediaMs)
+            k.finish()
+        }
+
+    @Test
+    fun aStepWhileBrokenMovesNothingOnAPlayThatCannotSeek() =
+        runTest {
+            val k = keys { listOf(failsAtTwoMinutes()) }
+            k.pressAt(MIN, LiveCommand.PlayPause)
+            k.r.atMin(12)
+            checkNotNull(k.r.tune.controlOf(itemOf(1))).seekableValue = false
+            k.pressAt(12 * MIN, LiveCommand.Seek(SeekDirection.Back, atMs = 12 * MIN))
+            k.pressAt(12 * MIN + 50, LiveCommand.SeekReleased)
+            assertEquals(11 * MIN, checkNotNull(k.transport).mediaMs)
+            // Play retries at the place it was left.
+            k.pressAt(12 * MIN + 100, LiveCommand.PlayPause)
+            assertEquals(
+                11.minutes,
+                k.r.tunes
+                    .last()
+                    .start,
+            )
+            k.finish()
+        }
+
+    @Test
     fun aStepStillSettlingWhenThePlayFailsIsWherePlayLands() =
         runTest {
             val k = keys { listOf(failsAtTwoMinutes()) }

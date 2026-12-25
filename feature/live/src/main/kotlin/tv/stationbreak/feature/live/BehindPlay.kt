@@ -280,6 +280,9 @@ internal class BehindPlay(
     private var visible = true
     private var linger: Job? = null
 
+    /** True from Play on a broken, paused play until its retry plays: the visit is told of the unpause then (#519). */
+    private var unpauseOnRetry = false
+
     /** Set when the play's own end came (not a cut): its last notes are waited for. */
     private var playEnded = false
 
@@ -766,15 +769,29 @@ internal class BehindPlay(
         // A step still settling is folded into the place: the strip showed it, so Play lands there, with no seek after.
         var at = steps.drop()?.toMs ?: from
         showBroken(at)
+        // Held keys step at the flip's pace, as a behind play's steps do; a play that cannot seek takes no step (#519).
+        val pace = HeldFlip(timings.flipRepeatDelay, timings.flipRepeatEvery)
         var op = host.receive(block.startMs)
         while (op != TransportOp.Toggle && op != TransportOp.Play && op != TransportOp.GoLive) {
-            if (op is TransportOp.Step) at = steppedFrom(at, op.direction).also(::showBroken)
+            if (op is TransportOp.Step && play.control.seekable() && heldStepDue(pace, op)) {
+                at = steppedFrom(at, op.direction).also(::showBroken)
+            }
             op = host.receive(block.startMs)
         }
         val toLive = op == TransportOp.GoLive
         // Live once the block has ended by the clock is what is on now: the item's end.
         if (toLive && blockEnded()) return itemEnd()
         return playAfterBreak(if (toLive) TransportMath.liveMs(block, host.vnowMs()) else at, toLive)
+    }
+
+    /** True when the held [op] steps: a press always, a repeat when [pace] says it is due. */
+    private fun heldStepDue(
+        pace: HeldFlip,
+        op: TransportOp.Step,
+    ): Boolean {
+        val keyAtMs = op.atMs ?: nowMs()
+        if (!op.repeat) pace.press(keyAtMs)
+        return !op.repeat || pace.repeatSteps(keyAtMs)
     }
 
     /** The broken play's place, paused, with the transport up. */
@@ -799,8 +816,9 @@ internal class BehindPlay(
         paused = false
         untended = false
         lines.resumed()
-        // Its watched time runs again once the retry plays (the visit's stall ends there).
-        visiting?.unpaused()
+        // Its watched time runs again once the retry plays (the visit's stall ends there), and so does the unpause
+        // the server hears of: not before, so no Playing goes out on the failed play's session (#519).
+        unpauseOnRetry = true
         return when {
             at >= cutMs -> playEnd()
             !retries.take() -> deadOrOver()
@@ -868,6 +886,8 @@ internal class BehindPlay(
      */
     private fun carryOn(outcome: TuneOutcome.Playing) {
         play = outcome
+        if (unpauseOnRetry) visiting?.unpaused()
+        unpauseOnRetry = false
         subscribe()
         if (paused) play.control.pause()
     }
