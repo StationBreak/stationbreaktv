@@ -375,13 +375,13 @@ internal class LiveViewModel
             try {
                 // Its own scope, so a leave cancels this period and never the caller's job.
                 coroutineScope {
+                    val given = resume?.let { it.kept.copy(heldSinceMs = it.keptAtMs) }
                     val running =
-                        LivePeriod(makePlayer(), coroutineContext.job, resume?.kept, trimHost) { place ->
-                            // Never played since it was given back: the same untended pause, so the same hold.
-                            val since = resume?.keptAtMs?.takeIf { place?.untended == true }
-                            kept = place?.let { KeptPlace(it, since ?: elapsedMs()) }
+                        LivePeriod(makePlayer(), coroutineContext.job, given, trimHost) { place ->
+                            // A place never played since it was given back carries the pause's start (#526).
+                            kept = place?.let { KeptPlace(it, it.heldSinceMs ?: elapsedMs()) }
                         }
-                    ended = period(running, session, surface, tuners, log, resume?.kept)
+                    ended = period(running, session, surface, tuners, log, given)
                 }
             } catch (e: CancellationException) {
                 // The leave cancelled the period: the sitting is over and the caller carries on. A cancel of the caller

@@ -97,6 +97,12 @@ data class Kept(
      * Bookkeeping for the host's hold; `LiveChannel.run` ignores it on input.
      */
     val untended: Boolean = false,
+    /**
+     * When the untended pause began, on the host's monotonic clock (ms, opaque here): set by the host when it keeps the
+     * place, carried through a run that has not played it, so the host need not infer it (#526). Null from a run that
+     * was given none, and once the place has been played.
+     */
+    val heldSinceMs: Long? = null,
 )
 
 /**
