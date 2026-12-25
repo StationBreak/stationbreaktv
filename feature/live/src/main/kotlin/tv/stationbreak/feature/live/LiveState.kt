@@ -57,6 +57,7 @@ sealed interface LiveState {
         val upNext: Banner?,
         val channel: ChannelTag? = null,
         val note: CardNote? = null,
+        val filler: FillerWindow? = null,
     ) : LiveState
 
     /**
@@ -71,6 +72,15 @@ sealed interface LiveState {
     /** The session ended: hand over to sign-in. */
     data object SignedOut : LiveState
 }
+
+/**
+ * The gap an ident card of a channel with filler fills, on the clock the banners use: the card is then the station-ID
+ * bumper and the "COMING UP" slate (ADR-0037), not the plain ident.
+ */
+data class FillerWindow(
+    val fromMs: Long,
+    val untilMs: Long,
+)
 
 /** A channel's number and name (and [recipeKey], for its mark): all a card says when no show follows. */
 data class ChannelTag(

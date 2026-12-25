@@ -86,6 +86,8 @@ class FakeSchedule : ScheduleSource {
         var recipeKey: String? = null,
         /** The lowest number the channel may have (`ChannelFloors`). */
         var floor: Int = NO_FLOOR,
+        /** Whether the channel's rules ask for filler. */
+        var fillerOn: Boolean = false,
     )
 
     val channels = linkedMapOf<ChannelId, Entry>()
@@ -128,13 +130,26 @@ class FakeSchedule : ScheduleSource {
         blocks: List<AiringBlock>,
         hidden: HiddenReason? = null,
         recipeKey: String? = null,
-    ): Entry = Entry(number, "Test Channel $number", hidden, blocks, recipeKey = recipeKey).also { channels[id] = it }
+        fillerOn: Boolean = false,
+    ): Entry =
+        Entry(number, "Test Channel $number", hidden, blocks, recipeKey = recipeKey, fillerOn = fillerOn)
+            .also { channels[id] = it }
 
     private fun airing(
         id: ChannelId,
         e: Entry,
         at: Long,
-    ) = ChannelAiring(id, e.number, e.name, Instant.fromEpochMilliseconds(dayStart(e, at)), e.hidden, e.ceilingRank, e.recipeKey, e.floor)
+    ) = ChannelAiring(
+        id,
+        e.number,
+        e.name,
+        Instant.fromEpochMilliseconds(dayStart(e, at)),
+        e.hidden,
+        e.ceilingRank,
+        e.recipeKey,
+        e.floor,
+        e.fillerOn,
+    )
 
     private fun dayStart(
         e: Entry,
