@@ -96,7 +96,8 @@ internal fun keyAction(
  * reached a button instead would click it, since tv-material buttons click on the release, and a Back release that
  * reached the activity would leave live TV. The same goes for the auto-repeat downs of a key held down: they are part
  * of the press, not new ones. It also keeps the presses whose first down passed through untaken, so their repeats keep
- * going where that down went; a repeat of a press whose first down never came here at all is no press of live TV's.
+ * going where that down went, unless that was the guide and it has closed since (#427); a repeat of a press whose
+ * first down never came here at all is no press of live TV's.
  */
 internal class HeldKeys(
     private val staleAfterMs: Long = LiveTimings().flipReleaseFallback.inWholeMilliseconds,
@@ -105,7 +106,9 @@ internal class HeldKeys(
     val window = WindowRegain()
 
     private val consumed = mutableMapOf<Key, KeyAction>()
-    private val passed = mutableSetOf<Key>()
+
+    // The presses that passed through, each with whether the guide was open to take it.
+    private val passed = mutableMapOf<Key, Boolean>()
 
     // The key event time (uptime ms) of each consumed press's last down or repeat; absent when the event had none.
     private val lastDownMs = mutableMapOf<Key, Long>()
@@ -153,6 +156,9 @@ internal class HeldKeys(
     /** True when [key]'s press, now being held, began with a first down that came here and passed through. */
     fun passedThrough(key: Key): Boolean = key in passed
 
+    /** True when [key]'s press, now being held, passed through to the guide. */
+    fun passedToGuide(key: Key): Boolean = passed[key] == true
+
     /**
      * True for the release of a press that was consumed. Any other event of [key] that is not a repeat ends the hold,
      * so a release lost earlier cannot outlive the next press and swallow its release.
@@ -168,9 +174,12 @@ internal class HeldKeys(
         return held
     }
 
-    /** Marks the first down of [key] as seen and left to whatever has the focus. */
-    fun pass(key: Key) {
-        passed += key
+    /** Marks the first down of [key] as seen and left to whatever has the focus: the guide, when [toGuide]. */
+    fun pass(
+        key: Key,
+        toGuide: Boolean,
+    ) {
+        passed[key] = toGuide
     }
 
     /** Marks the press of [key], which did [action], as consumed, so its repeats and release are consumed too. */
@@ -223,7 +232,7 @@ internal fun handleLiveKey(
     send: (LiveCommand) -> Unit,
 ): Boolean =
     when {
-        type == KeyEventType.KeyDown && repeat > 0 -> handleRepeat(key, held, atMs, send)
+        type == KeyEventType.KeyDown && repeat > 0 -> handleRepeat(key, up, held, atMs, send)
         remoteKeyOf(key) == RemoteKey.Back -> handleBack(type, key, up, held, guide, atMs, send)
         else -> handlePress(type, key, up, held, guide, atMs, send)
     }
@@ -246,7 +255,7 @@ private fun handlePress(
         perform(action, guide, atMs, send)
         held.hold(key, action, atMs)
     } else if (type == KeyEventType.KeyDown) {
-        held.pass(key)
+        held.pass(key, up.guide)
     }
     return release || (action != null && (type == KeyEventType.KeyDown || type == KeyEventType.KeyUp))
 }
@@ -256,14 +265,20 @@ private fun handlePress(
  * consumed and send again only when it flipped or sought, marked as repeats so the machine steps at the held-key
  * rate (#430);
  * those of a press that passed through pass too; and those of a press whose first down never came here are consumed
- * and do nothing.
+ * and do nothing. A press that passed to the guide is consumed from the repeat that finds the guide closed, so it
+ * cannot click what was under the guide (#427).
  */
 private fun handleRepeat(
     key: Key,
+    up: OverlayUp,
     held: HeldKeys,
     atMs: Long?,
     send: (LiveCommand) -> Unit,
 ): Boolean {
+    if (!up.guide && held.passedToGuide(key)) {
+        held.releases(key, KeyEventType.KeyDown)
+        held.hold(key, KeyAction.Ignored, atMs)
+    }
     val press = held.consumedPress(key)
     held.repeated(key, atMs)
     val command = (press as? KeyAction.Send)?.command
