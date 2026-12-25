@@ -76,6 +76,29 @@ object FocusStyle {
     @Composable
     fun buttonScale(): ButtonScale = ButtonDefaults.scale(focusedScale = BUTTON_SCALE)
 
+    /**
+     * The guide family's action buttons (the live banner's and its pickers'): [container] at rest, the guide's focus
+     * fill when focused or pressed. The fill is the whole focus: use it with [chromeButtonBorder] and [buttonScale].
+     */
+    @Composable
+    fun chromeButtonColors(container: Color): ButtonColors {
+        val colors = LocalGuideColors.current
+        return ButtonDefaults.colors(
+            containerColor = container,
+            contentColor = colors.textPrimary,
+            focusedContainerColor = colors.focusFill,
+            focusedContentColor = colors.focusText,
+            pressedContainerColor = colors.focusFill,
+            pressedContentColor = colors.focusText,
+        )
+    }
+
+    @Composable
+    fun chromeButtonBorder(): ButtonBorder {
+        val none = Border.None
+        return ButtonDefaults.border(focusedBorder = none, pressedBorder = none)
+    }
+
     @Composable
     fun surfaceBorder(): ClickableSurfaceBorder =
         ClickableSurfaceDefaults.border(
