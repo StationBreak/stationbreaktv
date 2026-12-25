@@ -50,7 +50,6 @@ class HardeningTest {
                 run = 1,
             )
 
-            assertEquals(listOf("a"), repository.snapshot(ALICE, many, EPOCH).map { it.id.value })
-            assertEquals(1, repository.excludedCount(ALICE, many))
+            assertEquals(listOf("a"), repository.liveItems(ALICE, many, EPOCH).map { it.id.value })
         }
 }

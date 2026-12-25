@@ -46,7 +46,7 @@ class OfflineReadTest {
             clock.instant += 30.hours
             val reopened = TestLibraries.onDisk(folder.root, clock = clock)
 
-            assertEquals(listOf("a", "b"), reopened.snapshot(ALICE, setOf(MOVIES), EPOCH).map { it.id.value })
+            assertEquals(listOf("a", "b"), reopened.liveItems(ALICE, setOf(MOVIES), EPOCH).map { it.id.value })
             assertEquals(LibraryStatus(SyncState.Idle, success), reopened.status(ALICE).first())
             reopened.close()
         }
@@ -72,7 +72,7 @@ class OfflineReadTest {
 
             repository.failSync(ALICE, SyncFailure.Network)
 
-            assertEquals(listOf("a"), repository.snapshot(ALICE, setOf(MOVIES), EPOCH).map { it.id.value })
+            assertEquals(listOf("a"), repository.liveItems(ALICE, setOf(MOVIES), EPOCH).map { it.id.value })
             val expected = LibraryStatus(SyncState.LastSyncFailed(SyncFailure.Network), success)
             assertEquals(expected, repository.status(ALICE).first())
             repository.close()

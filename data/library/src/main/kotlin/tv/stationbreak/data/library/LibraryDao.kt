@@ -370,28 +370,6 @@ internal abstract class LibraryDao {
     @Update
     abstract suspend fun updateItems(rows: List<ItemEntity>)
 
-    @Query(
-        "SELECT * FROM item WHERE serverId = :serverId AND userId = :userId AND libraryId IN (:libraries) " +
-            "AND deletedAtMs IS NULL AND createdAtMs IS NOT NULL AND createdAtMs < :beforeMs " +
-            "AND runtimeMs IS NOT NULL AND runtimeMs > 0 ORDER BY itemId",
-    )
-    protected abstract suspend fun snapshotChunk(
-        serverId: String,
-        userId: String,
-        libraries: List<String>,
-        beforeMs: Long,
-    ): List<ItemEntity>
-
-    @Query(
-        "SELECT COUNT(*) FROM item WHERE serverId = :serverId AND userId = :userId AND libraryId IN (:libraries) " +
-            "AND deletedAtMs IS NULL AND (runtimeMs IS NULL OR runtimeMs <= 0)",
-    )
-    protected abstract suspend fun excludedChunk(
-        serverId: String,
-        userId: String,
-        libraries: List<String>,
-    ): Int
-
     @Query("SELECT * FROM item WHERE serverId = :serverId AND userId = :userId ORDER BY itemId")
     abstract suspend fun allItems(
         serverId: String,
@@ -1448,29 +1426,6 @@ internal abstract class LibraryDao {
         userId: String,
         nowMs: Long,
     ) = saveState(AccountStateEntity(serverId, userId, AccountStateEntity.STATE_IDLE, null, null, nowMs))
-
-    /** The snapshot's items with their genres, tags and studios, all from one moment. */
-    @Transaction
-    open suspend fun snapshotRows(
-        serverId: String,
-        userId: String,
-        libraries: List<String>,
-        beforeMs: Long,
-    ): List<ItemRows> {
-        val items =
-            libraries
-                .chunked(MAX_VARIABLES)
-                .flatMap { snapshotChunk(serverId, userId, it, beforeMs) }
-                .sortedBy { it.itemId }
-        return withSideTables(serverId, userId, items)
-    }
-
-    /** How many live items of [libraries] have no usable running time. [libraries] may be any length. */
-    open suspend fun excludedCount(
-        serverId: String,
-        userId: String,
-        libraries: List<String>,
-    ): Int = libraries.chunked(MAX_VARIABLES).sumOf { excludedChunk(serverId, userId, it) }
 
     /** Every item of the account, with its genres, tags and studios. */
     @Transaction

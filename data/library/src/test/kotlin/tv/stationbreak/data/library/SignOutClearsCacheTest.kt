@@ -116,8 +116,8 @@ class SignOutClearsCacheTest {
             assertEquals("Bob keeps his series", 2, repository.currentSeries(BOB).size)
             assertEquals("and their history", 1, repository.seriesVersions(BOB).size)
 
-            assertEquals(emptyList<MediaItem>(), repository.snapshot(ALICE, setOf(MOVIES), EPOCH))
-            assertEquals(1, repository.snapshot(BOB, setOf(MOVIES), EPOCH).size)
+            assertEquals(emptyList<MediaItem>(), repository.liveItems(ALICE, setOf(MOVIES), EPOCH))
+            assertEquals(1, repository.liveItems(BOB, setOf(MOVIES), EPOCH).size)
         }
 
     @Test
@@ -152,7 +152,7 @@ class SignOutClearsCacheTest {
             // A session that expired and was signed in again is the same account: its saved library is still good.
             sessions.save(session(ALICE))
 
-            assertEquals(1, repository.snapshot(ALICE, setOf(MOVIES), EPOCH).size)
+            assertEquals(1, repository.liveItems(ALICE, setOf(MOVIES), EPOCH).size)
         }
 
     @Test

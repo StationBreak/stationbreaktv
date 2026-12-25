@@ -149,7 +149,8 @@ class Migration7To8Test {
 
             val reopened = migrated(file)
 
-            assertEquals(listOf(hexId(1), hexId(2)), reopened.snapshot(ALICE, setOf(MOVIES), EPOCH).map { it.id.value })
+            val items = reopened.liveItems(ALICE, setOf(MOVIES), EPOCH)
+            assertEquals(listOf(hexId(1), hexId(2)), items.map { it.id.value })
             assertEquals(LibraryStatus(SyncState.Idle, lastSuccess), reopened.status(ALICE).first())
             val rules = reopened.ruleSnapshot(ALICE, setOf(MOVIES), clock.instant)
             assertEquals(listOf(hexId(1), hexId(2)), rules.items.map { it.item.id.value })

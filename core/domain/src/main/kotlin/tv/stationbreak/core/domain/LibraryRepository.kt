@@ -6,7 +6,6 @@ import tv.stationbreak.core.domain.lineup.ProgramInfo
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.CollectionNames
 import tv.stationbreak.core.model.ItemId
-import tv.stationbreak.core.model.MediaItem
 import tv.stationbreak.core.model.RuleSnapshot
 import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.UserId
@@ -151,24 +150,6 @@ interface LibraryRepository : AccountCache {
     fun activeAccount(): Flow<LibraryAccount?>
 
     /**
-     * The usable items of the [libraries] created before [createdBefore], ordered by item ID. An item that is deleted
-     * (a tombstone), has no creation date, or has a missing, zero or negative running time is left out (S0.6.3): the
-     * scheduler only ever sees items it can trust. F1.1 passes `epochStart - grace`.
-     *
-     * Not for the scheduler (spec 09, Vimes H4): it reads the current rows and hides tombstones, so an edit or a
-     * deletion made after a day's cut-off would reshuffle that day. The scheduler reads [scheduleItems].
-     */
-    @Deprecated(
-        "The scheduler must read scheduleItems, which holds the library as this TV saw it before the cut-off. " +
-            "Kept only for its current tests; to be removed (spec 09, Granny M2).",
-    )
-    suspend fun snapshot(
-        account: LibraryAccount,
-        libraries: Set<ItemId>,
-        createdBefore: Instant,
-    ): List<MediaItem>
-
-    /**
      * The library as this TV held it before [cutoff], in the form the scheduler takes (spec 09, Unit 2). The scheduler
      * passes `cutoff = S - G` for the day it builds, and every TV on the account then builds the same day, because an
      * edit seen at or after the cut-off is not in it (docs/rules-format, "Edits").
@@ -193,8 +174,6 @@ interface LibraryRepository : AccountCache {
      * always inside the range. It is a documented contract and not a `require`: the cut-off comes from the day being
      * built, and a read of a day long past should degrade to the newest copy, not throw on a device whose clock is off.
      * `PurgeSafetyPropertyTest` pins both sides of the range.
-     *
-     * **The scheduler must use this and never [snapshot]**, which hides deleted items and uses the current fields.
      */
     suspend fun scheduleItems(
         account: LibraryAccount,
@@ -205,7 +184,7 @@ interface LibraryRepository : AccountCache {
     /**
      * The rule engine's input as this TV held it before [cutoff] (spec 10, Unit 3): the items, the series they belong
      * to and the collections, in one [RuleSnapshot]. This is the format's *library snapshot* (rules-format rule 5) as
-     * held before `cutoff`. It is unrelated to the deprecated `snapshot`, which goes in #265.
+     * held before `cutoff`.
      *
      * Everything is taken as held before the cut-off, with the rules of [scheduleItems]: the newest version this TV
      * first saw before it, or, when it has none that old, the oldest it holds. **The items are exactly what
@@ -393,18 +372,6 @@ interface LibraryRepository : AccountCache {
      * its first choice, and a finalised one, to take a newer catalog.
      */
     suspend fun failedCollectionPasses(account: LibraryAccount): Int
-
-    /**
-     * How many live items of the [libraries] a snapshot leaves out for a missing, zero or negative running time (the
-     * diagnostics number). The rows stay stored.
-     */
-    @Deprecated(
-        "Counts what snapshot leaves out. scheduleItems has its own drop counts, held internally for now (spec 09).",
-    )
-    suspend fun excludedCount(
-        account: LibraryAccount,
-        libraries: Set<ItemId>,
-    ): Int
 
     /**
      * The one writer of the cached library set (spec 26; it replaces `select`). Keeps [keep]'s libraries (the chosen

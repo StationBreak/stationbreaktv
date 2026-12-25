@@ -259,20 +259,6 @@ class RoomLibraryRepository internal constructor(
         return dao.generation(server, user) ?: 0L
     }
 
-    /** Not for the scheduler: it reads the current rows and hides tombstones. The scheduler reads [scheduleItems]. */
-    @Suppress("OVERRIDE_DEPRECATION")
-    override suspend fun snapshot(
-        account: LibraryAccount,
-        libraries: Set<ItemId>,
-        createdBefore: Instant,
-    ): List<MediaItem> {
-        if (libraries.isEmpty()) return emptyList()
-        val (server, user) = account.keys()
-        return dao
-            .snapshotRows(server, user, libraries.map { it.value }, createdBefore.ceilingMillis())
-            .map { it.toItem() }
-    }
-
     override suspend fun scheduleItems(
         account: LibraryAccount,
         libraries: Set<ItemId>,
@@ -409,16 +395,6 @@ class RoomLibraryRepository internal constructor(
         noteIfOutsideSafeRange(cutoff.ceilingMillis())
         val read = ScheduleInputs.read(heldRows(server, user, cutoff.ceilingMillis(), libraries))
         return ScheduleRead(read.accepted.map { it.item }, read.dropped)
-    }
-
-    @Suppress("OVERRIDE_DEPRECATION")
-    override suspend fun excludedCount(
-        account: LibraryAccount,
-        libraries: Set<ItemId>,
-    ): Int {
-        if (libraries.isEmpty()) return 0
-        val (server, user) = account.keys()
-        return dao.excludedCount(server, user, libraries.map { it.value })
     }
 
     override suspend fun applySelection(

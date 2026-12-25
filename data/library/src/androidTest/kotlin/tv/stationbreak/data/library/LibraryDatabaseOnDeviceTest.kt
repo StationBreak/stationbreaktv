@@ -84,7 +84,7 @@ class LibraryDatabaseOnDeviceTest {
                 run = 1,
             )
 
-            assertEquals(listOf(item("a"), item("b")), repository.snapshot(account, setOf(library), later))
+            assertEquals(listOf(item("a"), item("b")), repository.stored(account).map { it.item })
             val file = context.getDatabasePath(RoomLibraryRepository.DATABASE_NAME)
             assertTrue(file.isFile)
             assertEquals("databases", file.parentFile?.name)
@@ -159,7 +159,7 @@ class LibraryDatabaseOnDeviceTest {
 
             repository.writePage(account, library, stamp = null, rewalk = false, many, many.size, many.size, run = 1)
 
-            assertEquals(1200, repository.snapshot(account, setOf(library), later).size)
+            assertEquals(1200, repository.stored(account).map { it.item }.size)
         }
 
     private fun canonical(n: Int) = n.toString(16).padStart(32, '0')

@@ -39,8 +39,7 @@ class AccountIsolationTest {
         runBlocking {
             save(ALICE, "a1", "a2")
 
-            assertEquals(emptyList<MediaItem>(), repository.snapshot(BOB, setOf(MOVIES), EPOCH))
-            assertEquals(0, repository.excludedCount(BOB, setOf(MOVIES)))
+            assertEquals(emptyList<MediaItem>(), repository.liveItems(BOB, setOf(MOVIES), EPOCH))
             assertEquals(emptySet<ItemId>(), repository.pendingLibraries(BOB))
         }
 
@@ -49,7 +48,7 @@ class AccountIsolationTest {
         runBlocking {
             save(ALICE, "a1")
 
-            assertEquals(emptyList<MediaItem>(), repository.snapshot(ALICE_ON_ANOTHER_SERVER, setOf(MOVIES), EPOCH))
+            assertEquals(emptyList<MediaItem>(), repository.liveItems(ALICE_ON_ANOTHER_SERVER, setOf(MOVIES), EPOCH))
         }
 
     @Test
@@ -68,8 +67,8 @@ class AccountIsolationTest {
                 run = 2,
             )
 
-            assertEquals("Name of shared", repository.snapshot(ALICE, setOf(MOVIES), EPOCH).single().name)
-            assertEquals("Bob's copy", repository.snapshot(BOB, setOf(MOVIES), EPOCH).single().name)
+            assertEquals("Name of shared", repository.liveItems(ALICE, setOf(MOVIES), EPOCH).single().name)
+            assertEquals("Bob's copy", repository.liveItems(BOB, setOf(MOVIES), EPOCH).single().name)
         }
 
     @Test
@@ -81,7 +80,7 @@ class AccountIsolationTest {
             repository.useAccount(BOB)
 
             assertEquals(RowCounts.NONE, repository.rowCounts())
-            assertEquals(emptyList<MediaItem>(), repository.snapshot(ALICE, setOf(MOVIES), EPOCH))
+            assertEquals(emptyList<MediaItem>(), repository.liveItems(ALICE, setOf(MOVIES), EPOCH))
         }
 
     @Test
@@ -101,7 +100,7 @@ class AccountIsolationTest {
 
             repository.useAccount(ALICE)
 
-            assertEquals(2, repository.snapshot(ALICE, setOf(MOVIES), EPOCH).size)
+            assertEquals(2, repository.liveItems(ALICE, setOf(MOVIES), EPOCH).size)
         }
 
     @Test
@@ -112,8 +111,8 @@ class AccountIsolationTest {
 
             repository.forget(ALICE)
 
-            assertEquals(emptyList<MediaItem>(), repository.snapshot(ALICE, setOf(MOVIES), EPOCH))
-            assertEquals(listOf("b1"), repository.snapshot(BOB, setOf(MOVIES), EPOCH).map { it.id.value })
+            assertEquals(emptyList<MediaItem>(), repository.liveItems(ALICE, setOf(MOVIES), EPOCH))
+            assertEquals(listOf("b1"), repository.liveItems(BOB, setOf(MOVIES), EPOCH).map { it.id.value })
         }
 
     @Test

@@ -70,7 +70,7 @@ class ReconciliationTest {
             assertEquals(SyncOutcome.Completed, outcome)
             assertEquals(setOf(gone.id.value), tombstones())
             assertEquals(clock.now(), stored().getValue(gone.id.value).deletedAt)
-            assertEquals(299, repository.snapshot(ALICE, setOf(MOVIES), EPOCH).size)
+            assertEquals(299, repository.liveItems(ALICE, setOf(MOVIES), EPOCH).size)
             assertEquals(ReconcileSummary(tombstoned = 1, revived = 0, fetched = 0), summary)
             assertTrue("only IDs were read", server.calls.all { it.idsOnly })
         }
@@ -88,7 +88,7 @@ class ReconciliationTest {
             reconcile(engine)
 
             assertTrue(tombstones().isEmpty())
-            assertEquals(300, repository.snapshot(ALICE, setOf(MOVIES), EPOCH).size)
+            assertEquals(300, repository.liveItems(ALICE, setOf(MOVIES), EPOCH).size)
             assertEquals(ReconcileSummary(tombstoned = 0, revived = 1, fetched = 0), summary)
         }
 
@@ -146,7 +146,7 @@ class ReconciliationTest {
 
             assertEquals(SyncOutcome.Failed(SyncFailure.Suspect), outcome)
             assertTrue(tombstones().isEmpty())
-            assertEquals(300, repository.snapshot(ALICE, setOf(MOVIES), EPOCH).size)
+            assertEquals(300, repository.liveItems(ALICE, setOf(MOVIES), EPOCH).size)
             val status = repository.activeStatus().first()!!
             assertEquals(SyncState.LastSyncFailed(SyncFailure.Suspect), status.state)
             assertEquals(EPOCH, status.lastSuccess)
@@ -234,7 +234,7 @@ class ReconciliationTest {
             assertNull(neighbour.deletedAt)
             assertEquals(ItemId("m-00100"), neighbour.item.id)
             assertEquals(ReconcileSummary(tombstoned = 1, revived = 0, fetched = 1), summary)
-            assertEquals(299, repository.snapshot(ALICE, setOf(MOVIES), EPOCH).size)
+            assertEquals(299, repository.liveItems(ALICE, setOf(MOVIES), EPOCH).size)
         }
 
     @Test

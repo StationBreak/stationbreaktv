@@ -87,7 +87,7 @@ class RemovedLibraryReconcileTest {
             assertEquals(0, tombstonedIn(MOVIES))
             assertEquals(5, tombstonedSeries())
             assertEquals(ReconcileSummary(tombstoned = 30, seriesTombstoned = 5), summary)
-            assertEquals(40, repository.snapshot(ALICE, chosen, EPOCH).size)
+            assertEquals(40, repository.liveItems(ALICE, chosen, EPOCH).size)
         }
 
     @Test
