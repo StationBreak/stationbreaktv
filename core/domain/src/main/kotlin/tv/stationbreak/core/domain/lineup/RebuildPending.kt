@@ -31,6 +31,7 @@ import kotlin.time.Clock
  * A change that only adds to a channel and was made before a restart shows nothing: the signal is not stored, and a
  * change is seen only while this is alive, so the app builds it at start and not when a screen first asks (#1817).
  */
+@Suppress("LongParameterList") // The household, the account, the lineup, the day ends, a scope, a clock and a log.
 class RebuildPending(
     store: HouseholdOverrideStore,
     accounts: Flow<LibraryAccount?>,
