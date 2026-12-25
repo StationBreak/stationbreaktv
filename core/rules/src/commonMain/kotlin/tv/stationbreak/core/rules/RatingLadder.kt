@@ -27,6 +27,9 @@ object RatingLadder {
     private val byUpperCase: Map<String, String> = names.associateBy { upperAscii(it) }
     private val rankByName: Map<String, Int> = tiers.flatMapIndexed { rank, tier -> tier.map { it to rank } }.toMap()
 
+    /** The tier of PG and TV-PG: the top kid-safe tier. */
+    val PG_RANK: Int = rankByName.getValue("PG")
+
     /**
      * The one descriptor group Jellyfin lists after these tiers: a run of the letters in this order, each at most once.
      * The server table has them for TV-PG and TV-14 (D, L, S, V) and for TV-MA (L, S, V). TV-Y7-FV is a ladder name.

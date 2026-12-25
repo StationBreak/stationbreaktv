@@ -76,4 +76,10 @@ class RatingVectorsTest {
         }
         assertEquals(setOf("known", "unknown", "none"), states)
     }
+
+    @Test
+    fun thePgRankIsTheTierOfPgAndTvPg() {
+        assertEquals(RatingLadder.rankOf("PG"), RatingLadder.PG_RANK)
+        assertEquals(RatingLadder.rankOf("TV-PG"), RatingLadder.PG_RANK)
+    }
 }

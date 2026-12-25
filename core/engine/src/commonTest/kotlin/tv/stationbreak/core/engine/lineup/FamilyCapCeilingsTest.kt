@@ -45,7 +45,7 @@ class FamilyCapCeilingsTest {
     private val caps =
         listOf(
             Cap("Tots", 12, 1, listOf("G", "TV-Y7", "PG")),
-            Cap("Kids", 40, 2, ladderNames.take(checkNotNull(RatingLadder.rankOf("PG")) + 1)),
+            Cap("Kids", 40, 2, ladderNames.take(RatingLadder.PG_RANK + 1)),
             Cap("Teens", 80, 4, ladderNames.take(checkNotNull(RatingLadder.rankOf("TV-14")) + 1)),
         )
 

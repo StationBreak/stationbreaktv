@@ -506,7 +506,7 @@ internal object CeilingOracle {
  * safe way to differ, and the agreement test pins the ladder ceilings.
  */
 internal object FloorOracle {
-    private val PG_RANK = checkNotNull(RatingLadder.rankOf("PG"))
+    private val PG_RANK = RatingLadder.PG_RANK
     private val TV14_RANK = checkNotNull(RatingLadder.rankOf("TV-14"))
 
     fun of(channel: GateChannel): Int {
