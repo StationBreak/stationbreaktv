@@ -21,15 +21,10 @@ class SeriesRowsIgnoredByScheduleItemsTest {
     @After
     fun close() = repository.close()
 
-    private suspend fun readEverything() =
-        Triple(
-            repository.scheduleInputs(ALICE, setOf(SHOWS), EPOCH + 1.hours),
-            repository.snapshot(ALICE, setOf(SHOWS), EPOCH + 1.hours),
-            repository.excludedCount(ALICE, setOf(SHOWS)),
-        )
+    private suspend fun readEverything() = repository.scheduleInputs(ALICE, setOf(SHOWS), EPOCH + 1.hours)
 
     @Test
-    fun scheduleItemsSnapshotAndDropCountsAreTheSameWithSeriesRows() =
+    fun scheduleItemsAndDropCountsAreTheSameWithSeriesRows() =
         runBlocking {
             repository.applySelection(ALICE, setOf(SHOWS), nowMs = 0)
             val episodes = (1..5).map { sitem(it, library = SHOWS).copy(kind = ItemKind.Episode) }
@@ -48,9 +43,7 @@ class SeriesRowsIgnoredByScheduleItemsTest {
             repository.upsertSeries(ALICE, SHOWS, stamp = null, rewalk = false, listOf(series(hexId(101), "TV-MA")))
             repository.tombstoneSeries(ALICE, listOf(ItemId(hexId(102))))
 
-            assertEquals(without.first.items, readEverything().first.items)
-            assertEquals(without.first.dropped, readEverything().first.dropped)
-            assertEquals(without.second, readEverything().second)
-            assertEquals(without.third, readEverything().third)
+            assertEquals(without.items, readEverything().items)
+            assertEquals(without.dropped, readEverything().dropped)
         }
 }

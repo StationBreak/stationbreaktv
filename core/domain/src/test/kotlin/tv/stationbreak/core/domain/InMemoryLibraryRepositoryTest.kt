@@ -104,39 +104,6 @@ class InMemoryLibraryRepositoryTest {
         }
 
     @Test
-    fun aSnapshotHoldsLiveUsableItemsCreatedBeforeTheInstantOfTheChosenLibraries() =
-        runBlocking {
-            val repository = InMemoryLibraryRepository()
-            repository.seed(alice, movies, item("b"), item("a"), item("late", created = epoch + 1.minutes))
-            repository.seed(alice, movies, item("gone"), tombstoned = true)
-            repository.seed(alice, movies, item("empty", runtime = null), item("zero", runtime = 0.minutes))
-            repository.seed(alice, shows, item("other-library"))
-
-            val snapshot = repository.snapshot(alice, setOf(movies), epoch)
-
-            assertEquals(listOf("a", "b"), snapshot.map { it.id.value })
-            assertEquals(2, repository.excludedCount(alice, setOf(movies)))
-        }
-
-    @Test
-    fun anItemWithNoCreationDateIsNeverInASnapshot() =
-        runBlocking {
-            val repository = InMemoryLibraryRepository()
-            repository.seed(alice, movies, item("undated", created = null))
-
-            assertEquals(emptyList(), repository.snapshot(alice, setOf(movies), epoch))
-        }
-
-    @Test
-    fun anotherAccountSeesNothingOfThisOne() =
-        runBlocking {
-            val repository = InMemoryLibraryRepository()
-            repository.seed(alice, movies, item("a"))
-
-            assertEquals(emptyList(), repository.snapshot(bob, setOf(movies), epoch))
-        }
-
-    @Test
     fun usingAnAccountDropsEveryOtherAccountsLibrary() =
         runBlocking {
             val repository = InMemoryLibraryRepository()
@@ -145,8 +112,8 @@ class InMemoryLibraryRepositoryTest {
 
             repository.useAccount(bob)
 
-            assertEquals(emptyList(), repository.snapshot(alice, setOf(movies), epoch))
-            assertEquals(listOf("b"), repository.snapshot(bob, setOf(movies), epoch).map { it.id.value })
+            assertEquals(emptyList(), repository.liveItems(alice, setOf(movies)))
+            assertEquals(listOf("b"), repository.liveItems(bob, setOf(movies)).map { it.id.value })
         }
 
     @Test
@@ -158,8 +125,8 @@ class InMemoryLibraryRepositoryTest {
 
             repository.forget(alice)
 
-            assertEquals(emptyList(), repository.snapshot(alice, setOf(movies), epoch))
-            assertEquals(1, repository.snapshot(bob, setOf(movies), epoch).size)
+            assertEquals(emptyList(), repository.liveItems(alice, setOf(movies)))
+            assertEquals(1, repository.liveItems(bob, setOf(movies)).size)
         }
 
     @Test
@@ -171,7 +138,7 @@ class InMemoryLibraryRepositoryTest {
 
             repository.applySelection(alice, setOf(shows, ItemId("lib-new")), nowMs = 0)
 
-            assertEquals(emptyList(), repository.snapshot(alice, setOf(movies), epoch))
+            assertEquals(emptyList(), repository.liveItems(alice, setOf(movies)))
             assertEquals(setOf(ItemId("lib-new")), repository.pendingLibraries(alice))
         }
 

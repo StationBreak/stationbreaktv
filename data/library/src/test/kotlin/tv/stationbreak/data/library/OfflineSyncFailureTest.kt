@@ -30,7 +30,7 @@ class OfflineSyncFailureTest {
     private val both = SyncPlan(incremental = true, reconcile = true)
     private val account = ALICE
 
-    private suspend fun snapshot() = rig.repository.snapshot(account, setOf(MOVIES), EPOCH)
+    private suspend fun snapshot() = rig.repository.liveItems(account, setOf(MOVIES), EPOCH)
 
     private suspend fun assertStillUsable(
         recorded: kotlin.time.Instant?,

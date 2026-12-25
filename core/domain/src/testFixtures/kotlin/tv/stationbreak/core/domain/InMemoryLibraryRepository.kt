@@ -19,7 +19,6 @@ import tv.stationbreak.core.model.distinctByFold
 import tv.stationbreak.core.model.foldNameAscii
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.ScheduleItemKind
-import kotlin.time.Duration
 import kotlin.time.Instant
 
 /**
@@ -268,16 +267,11 @@ class InMemoryLibraryRepository : LibraryRepository {
             account?.let { all[it] ?: LibraryStatus(SyncState.NeverSynced, null) }
         }
 
-    @Suppress("OVERRIDE_DEPRECATION")
-    override suspend fun snapshot(
+    /** The items of [account]'s [libraries] that are not tombstoned, in no particular order. */
+    fun liveItems(
         account: LibraryAccount,
         libraries: Set<ItemId>,
-        createdBefore: Instant,
-    ): List<MediaItem> =
-        live(account, libraries)
-            .map { it.item }
-            .filter { (it.dateCreated ?: return@filter false) < createdBefore && it.runtime.usable() }
-            .sortedBy { it.id.value }
+    ): List<MediaItem> = live(account, libraries).map { it.item }
 
     /**
      * Reads what [seedSchedule] saved, and the live rows saved with [seed], turned into schedule items when they are
@@ -545,12 +539,6 @@ class InMemoryLibraryRepository : LibraryRepository {
 
     override suspend fun failedCollectionPasses(account: LibraryAccount): Int = failedPasses[account] ?: 0
 
-    @Suppress("OVERRIDE_DEPRECATION")
-    override suspend fun excludedCount(
-        account: LibraryAccount,
-        libraries: Set<ItemId>,
-    ): Int = live(account, libraries).count { !it.item.runtime.usable() }
-
     // The contract of applySelection, in memory: a library is stored when it has rows, is pending, or has a hold or a
     // stamp recorded here. The generation moves only when a library goes that had no stamp, or that held rows.
     override suspend fun applySelection(
@@ -745,6 +733,4 @@ class InMemoryLibraryRepository : LibraryRepository {
         account: LibraryAccount,
         libraries: Set<ItemId>,
     ) = rows.filter { it.account == account && it.library in libraries && !it.tombstoned }
-
-    private fun Duration?.usable() = this != null && this > Duration.ZERO
 }

@@ -54,7 +54,7 @@ class ItemRoundTripTest {
                 run = 1,
             )
 
-            val read = repository.snapshot(ALICE, setOf(MOVIES), EPOCH)
+            val read = repository.liveItems(ALICE, setOf(MOVIES), EPOCH)
 
             assertEquals(listOf(everyField), read)
         }

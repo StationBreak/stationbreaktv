@@ -35,6 +35,21 @@ internal val TEST_QUERY_CONTEXT: kotlin.coroutines.CoroutineContext = Dispatcher
 /** A moment well after the test items were created. */
 internal val EPOCH: Instant = Instant.fromEpochMilliseconds(1_700_000_000_000)
 
+/** The stored items of [libraries] that are live, usable and created before [createdBefore], in ID order. */
+internal suspend fun RoomLibraryRepository.liveItems(
+    account: LibraryAccount,
+    libraries: Set<ItemId>,
+    createdBefore: Instant,
+): List<MediaItem> =
+    stored(account)
+        .filter { it.library in libraries && it.deletedAt == null }
+        .map { it.item }
+        .filter { item ->
+            val created = item.dateCreated
+            val runtime = item.runtime
+            created != null && created < createdBefore && runtime != null && runtime.isPositive()
+        }.sortedBy { it.id.value }
+
 /** A clock a test moves by hand (the item stamps, the tombstone times and the last-success time read it). */
 internal class FakeClock(
     var instant: Instant = EPOCH,
