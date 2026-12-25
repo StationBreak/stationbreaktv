@@ -501,6 +501,9 @@ on the Lineup changes screen. No edit does it by itself, so a run of edits never
   the repair it showed before, together with that repair's fixes of lost blocks. The record holds those fixes beside
   the change until the change is saved.
 - A second change on a repaired day may repeat a programme that aired before the first change's kept window.
+- Which channels a guide window shows is decided at the window's start. A repaired day hidden from its pin's end is
+  shown, all of it, in a window that starts before that end, so such a window can hold the hidden tail's slate cells; a
+  window that starts at or after it leaves the channel out (`BuiltInScheduleSource.schedule`, `ChannelDay.hiddenAt`).
 
 ## Addendum (2026-11-23): product names ([#1101](https://github.com/StationBreak/stationbreaktv/issues/1101))
 
