@@ -334,7 +334,7 @@ internal fun rememberTitleWidths(): TitleWidths {
 
 /**
  * A run's one label: its title, cut if it must, then how many programmes of the run the guide holds ([count], " · 12"),
- * both in the cells' 16 sp Medium title face, the count in the second line's colour. The count is never cut: where
+ * both in the cells' 13 sp Medium title face, the count in the second line's colour. The count is never cut: where
  * there is no room for it and some of the title, there is no label ([RunPlace.labelShown]). Drawing only: a screen
  * reader hears each cell's own description and not this ([clearAndSetSemantics] with nothing set). The focus and the
  * viewport are read while laying it out, so a move or a page recomposes nothing.

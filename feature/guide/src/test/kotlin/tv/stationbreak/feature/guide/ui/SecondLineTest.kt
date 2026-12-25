@@ -14,7 +14,7 @@ import tv.stationbreak.core.model.schedule.ScheduleItemKind
 
 /** The second line of an episode cell ("S1 E19"): when there is one, and where it is dropped rather than clipped. */
 class SecondLineTest {
-    private val row = 40.8f
+    private val row = 35f
 
     private fun episode(
         season: Int?,
@@ -53,16 +53,16 @@ class SecondLineTest {
         assertEquals("S1 E19", secondLineOf(show, 200f, 1f, row))
         assertNull(secondLineOf(show, 200f, 1.5f, row))
         // The same scale has room in a taller row: it is the row height that decides.
-        assertEquals("S1 E19", secondLineOf(show, 200f, 1.5f, 60f))
+        assertEquals("S1 E19", secondLineOf(show, 200f, 1.5f, 45f))
     }
 
     @Test
     fun twoLinesFitWhileTheirHeightsAndTheInsetsFitTheRow() {
-        // Two 16 sp lines at 1.2 line height, plus 0.5 dp of inset each side: 38.4 + 1 = 39.4 at scale 1.
-        assertTrue(twoLinesFit(1f, 39.41f))
-        assertFalse(twoLinesFit(1f, 39.3f))
-        // The guide's own row takes them at scale 1; scale 1.15 needs 44.16 + 1 = 45.16.
-        assertTrue(twoLinesFit(1f, row))
-        assertFalse(twoLinesFit(1.15f, row))
+        // 13 sp and 11 sp at 1.2 line height, plus 0.5 dp of inset each side: 28.8 + 1 = 29.8 at scale 1.
+        assertTrue(twoLinesFit(1f, 29.81f))
+        assertFalse(twoLinesFit(1f, 29.7f))
+        // Scale 1.15 needs 33.12 + 1 = 34.12, so a 35 dp row still takes it and scale 1.2 (35.56) does not.
+        assertTrue(twoLinesFit(1.15f, row))
+        assertFalse(twoLinesFit(1.2f, row))
     }
 }

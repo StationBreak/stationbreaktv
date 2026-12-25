@@ -11,10 +11,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.domain.lineup.bandOf
 import tv.stationbreak.core.ui.LocalGuideColors
-import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.guideFigures
 import tv.stationbreak.feature.guide.CellDetails
 
@@ -35,7 +35,7 @@ internal fun ChannelLineRow(
         Text(
             text = channelLine(details.channelNumber, details.channelName, playingWord),
             modifier = Modifier.weight(1f, fill = false).testTag(GuideTags.PANEL_CHANNEL),
-            style = guideFigures(TypeScale.Min, FontWeight.Normal),
+            style = guideFigures(11.sp, FontWeight.Normal),
             color = colors.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

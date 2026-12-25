@@ -52,21 +52,21 @@ typography:
     fontWeight: 400
   title:
     fontFamily: "Roboto"
-    fontSize: "16sp"
+    fontSize: "13sp"
     fontWeight: 500
     lineHeight: 1.2
   body:
     fontFamily: "Roboto"
-    fontSize: "16sp"
+    fontSize: "11sp"
     fontWeight: 400
     lineHeight: 1.2
   label:
     fontFamily: "Space Mono"
-    fontSize: "16sp"
-    fontWeight: 400
+    fontSize: "11sp"
+    fontWeight: 500
   flag:
     fontFamily: "Space Mono"
-    fontSize: "16sp"
+    fontSize: "10sp"
     fontWeight: 700
     letterSpacing: "0.13em"
 rounded:
@@ -132,7 +132,7 @@ A station break is the moment the programme stops and the station speaks for its
 
 The look is unified: one ground, one palette, one pair of voice faces, one focus colour across setup, the guide, the channel screens, the banner and the station screens. What changes between surfaces is density, not identity. The guide is the station's listings: a dense, disciplined broadcast EPG on the same ink, where Stan stays out of the way and orange marks only "this one" and "now". The station screens (tuning, off the air, no signal, technical difficulties, first launch) are where Stan and the voice faces lead.
 
-Nothing glares and nothing shouts. Surfaces are flat, depth is a tonal step plus a hairline, and motion is short and stops when the TV's animation scale is off. Density is set from the couch on the floor device: five guide rows at 960×540dp, nothing under 16sp.
+Nothing glares and nothing shouts. Surfaces are flat, depth is a tonal step plus a hairline, and motion is short and stops when the TV's animation scale is off. Density is set from the couch on the floor device: five guide rows at 960×540dp, nothing under 10sp.
 
 **Key Characteristics:**
 - One warm-ink world everywhere; screens get a soft warm lift toward the middle, so they never read as flat black or as white.
@@ -203,20 +203,19 @@ Cream on orange and orange on cream (2.9:1) are for shapes only, never text; on 
 - **Headline** (Archivo Black, 24sp, -0.015em): the guide panel's programme title, the info overlay title.
 - **Screen body** (reading face, 20sp): setup messages, buttons and fields.
 - **Sheet body / caption** (reading face, Medium 16sp / Regular 16sp): the properties sheet and channel rows.
-- **Title** (Roboto, Medium 16sp, 1.2 line height): programme names in the grid.
-- **Body** (Roboto, 16sp): grid metadata.
-- **Label** (Space Mono, 16sp): times and channel numbers.
-- **Flag** (Space Mono Bold, 16sp, capitals, +13%): NOW, UP NEXT, section headers ("ON THE AIR · 48"), tags.
+- **Title** (reading face, Medium 13sp, 1.2 line height): programme names in the grid.
+- **Body / label** (Roboto 11sp; times and channel numbers in Space Mono): grid metadata.
+- **Flag** (Space Mono Bold, 10sp, capitals, +13%): NOW, UP NEXT, section headers ("ON THE AIR · 48"), tags.
 
 ### Named Rules
-**The Ten-Foot Floor Rule.** Nothing renders under 16sp (`TypeScale.Min`). Settings and Channels still hold smaller sizes (#567). (The brand sheet's smallest station-screen text, 28px at 1080p, still needs checking from the couch: PROVISIONAL.)
+**The Ten-Foot Floor Rule.** The type scale's floor is 16sp (`TypeScale.Min`, #567). The guide, Channels and Settings still hold smaller sizes, never under 10sp. (The brand sheet's smallest station-screen text, 28px at 1080p, still needs checking from the couch: PROVISIONAL.)
 
 **The Few Words Rule.** Ranchers is for the name and Stan's lines only, never more than a few words, and never for information the viewer needs to act on.
 
 **The One Term Rule.** Each idea has one word everywhere. Getting changes from the server is **updating the library** ("Update library", "Updating…", "Updated at 9:41 PM"); first setup keeps "Getting your library ready". A channel is **switched on** or **switched off**, and a switched-on channel is **on the air**. One with nothing today is **not in today's guide** ("hidden" is not used). A gap with nothing scheduled is **off the air** ("Off the air" on a plate, in the panel and in speech), never a switched-off channel. A channel that plays what no other does is **Everything else**. What follows is **Up next**. The picture arriving is **tuning in**. Something in a slot is a **programme** (a series is a "show"). Picking from a list is **choose**, and the centre key is **OK**. The rest stay as they are: sign in and sign out, server, libraries and your library, lineup.
 Known exceptions, still to settle: "Press Select to go on." on the signed-out screen (awaits the owner).
 
-**The One-Size Grid Rule.** The guide grid is 16sp throughout. Hierarchy comes from weight, face and from cream, grey and muted, not from size.
+**The Three-Size Grid Rule.** The guide grid uses three sizes and two weights (13sp Medium titles, 11sp Regular metadata, 11sp Medium tabular figures). Hierarchy comes from that step and from cream, grey and muted, not from more sizes.
 
 ## Layout
 
@@ -260,7 +259,7 @@ The launcher icon is the main orange icon (`icon-main.svg`: cream Stan on an ora
 Stan in a mood, a Ranchers line, a teletype status, then the next step. "PLEASE STAND BY · TUNING CHANNEL 212", "GONE TO BED · OFF THE AIR · RETURNS AT 6:00 AM", "ANYBODY OUT THERE? · NO SIGNAL · CAN'T REACH YOUR SERVER · OK TO RETRY". It has replaced the test-card slates on live TV.
 
 ### Programme Cell (listings)
-Near-flat panel cells in one grid, 2dp corners, 1dp gaps. Title in 16sp Medium cream, metadata in 16sp muted. Focus is an orange fill with ink text: no growth, no shadow, a 160ms colour change, and none with reduced motion. The current programme gets a 1.5dp orange progress line along its bottom edge. A cell too narrow for a title (under 48dp) is its fill alone, with no "…", focused or not. Back-to-back programmes of one title, each too narrow to write it and with no episode line to lose, are named once across the run: the title, then a count of the run's programmes in the loaded guide in muted, both 16sp Medium ("Big Buck Bunny · 12"). The label is pinned to the part of the run in view, keeps clear of the chevrons the edge cells draw, steps aside to the wider side of the focused cell, and is not drawn at all where it would not hold the whole count and some of the title. Each programme stays its own cell with its own focus, panel and spoken description; the label is never read. Episode cells wide enough for their "S3 E4" line (110dp and up) keep their own title and line. The playing channel's tile carries a marker and "Playing" for screen readers. A tile also carries its number band: a 3dp stripe in the band's accent at its left edge (none for Adults), and, where the band changes between two visible rows, a 2dp rule in the gap above the tile, across the tile only. Both are decoration; the details panel's teletype flag names the band once ("TOTS · 1-33", with a dot in the accent).
+Near-flat panel cells in one grid, 2dp corners, 1dp gaps. Title in 13sp Medium cream, metadata in 11sp muted. Focus is an orange fill with ink text: no growth, no shadow, a 160ms colour change, and none with reduced motion. The current programme gets a 1.5dp orange progress line along its bottom edge. A cell too narrow for a title (under 48dp) is its fill alone, with no "…", focused or not. Back-to-back programmes of one title, each too narrow to write it and with no episode line to lose, are named once across the run: the title, then a count of the run's programmes in the loaded guide in muted, both 13sp Medium ("Big Buck Bunny · 12"). The label is pinned to the part of the run in view, keeps clear of the chevrons the edge cells draw, steps aside to the wider side of the focused cell, and is not drawn at all where it would not hold the whole count and some of the title. Each programme stays its own cell with its own focus, panel and spoken description; the label is never read. Episode cells wide enough for their "S3 E4" line (110dp and up) keep their own title and line. The playing channel's tile carries a marker and "Playing" for screen readers. A tile also carries its number band: a 3dp stripe in the band's accent at its left edge (none for Adults), and, where the band changes between two visible rows, a 2dp rule in the gap above the tile, across the tile only. Both are decoration; the details panel's teletype flag names the band once ("TOTS · 1-33", with a dot in the accent).
 
 ### Now/Next Banner
 A 58dp ink bar over the picture with a 1dp line, 2dp corners and a 2dp orange progress line along its top. It holds the mark and number, a 20sp title in cream, and a single 16sp line led by a teletype flag (NOW, TUNING IN, UP NEXT). The Select banner's buttons focus with an orange fill and no scale.
@@ -276,7 +275,7 @@ Sheets are panel-coloured, with a 1dp line on the edge facing the screen. The gr
 The hint row is pinned at the bottom with key caps and follows the row: "◂ ▸ Change · OK Next · Back Close" on a choice, "OK Open" on a link, and the action's own verb on an action ("OK Update", "OK Sign out"). A screen reader hears the arrows as words ("Left or right"). Back closes the sheet. The sign-out question's hint is "OK Choose · Back Stay signed in", and offers nothing while the sign-out runs. Section flags are in `grey` (dark grey on paper).
 
 ### Key Hints
-A key cap (1dp grey stroke, 3dp corners, 16dp tall; OK is a circle) followed by a 16sp muted label. Every hint row uses key caps, including the menu sheet's. `KeyCap`, `KeyHint` and `KeyHintRow` in `core:ui` are the one drawing of them.
+A key cap (1dp grey stroke, 3dp corners, 16dp tall; OK is a circle) followed by a 10sp muted label. Every hint row uses key caps, including the menu sheet's. `KeyCap`, `KeyHint` and `KeyHintRow` in `core:ui` are the one drawing of them.
 
 ### Setup (onboarding)
 Setup is a station screen too: the reading face at 20sp for fields and buttons, and focus in orange. A screen's main action is a 2 dp cream outline at rest; orange only for focus. Stan hosts each step from the bottom-right corner, reacting to what happens (pleased, shrug, busy, cheer, dozing).
@@ -289,7 +288,7 @@ Setup is a station screen too: the reading face at 20sp for fields and buttons, 
 - **Do** give Stan one line, then let the teletype status say plainly what is happening and what to do.
 - **Do** use only the readable pairs: cream or grey on ink for text, and orange with ink for labels and flags.
 - **Do** keep text, Stan and focus inside the safe area (48dp × 27dp at 960×540).
-- **Do** keep every line at 16sp or larger.
+- **Do** keep every line at 10sp or larger.
 - **Do** honour reduced motion: no scale, no spinner turn, and a still frame where something would move.
 
 ### Don't:

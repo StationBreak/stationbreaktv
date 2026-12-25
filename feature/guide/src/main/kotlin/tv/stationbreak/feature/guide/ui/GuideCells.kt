@@ -407,14 +407,14 @@ private fun numbersOf(info: ProgramInfo): String? {
     }
 }
 
-private const val TITLE_SP = 16f
-private const val SECOND_LINE_SP = 16f
+private const val TITLE_SP = 13f
+private const val SECOND_LINE_SP = 11f
 
-/** The second line of an episode cell: Regular. */
+/** The second line of an episode cell: 11 sp Regular. */
 private val SecondLineStyle = guideText(SECOND_LINE_SP.sp, FontWeight.Normal)
 
 /**
- * Whether a title line and a second line, each [PROSE_LINE_HEIGHT] tall at [fontScale], and the cell's
+ * Whether a title line (13 sp) and a second line (11 sp), each [PROSE_LINE_HEIGHT] tall at [fontScale], and the cell's
  * 1 dp inset on both sides fit in a row [rowHeightDp] high. When they do not, the second line is dropped, not clipped.
  */
 internal fun twoLinesFit(

@@ -28,7 +28,7 @@ import tv.stationbreak.feature.guide.PanelTag
 import tv.stationbreak.feature.guide.PanelTagCopy
 import tv.stationbreak.feature.guide.R
 
-// A tag: 16 sp SemiBold text in a 1 dp outline with 2 dp corners and 4 dp either side, at least 14 dp tall (it grows
+// A tag: 10 sp SemiBold text in a 1 dp outline with 2 dp corners and 4 dp either side, at least 14 dp tall (it grows
 // with the font size), 5 dp apart.
 private val TagMinHeight = 14.dp
 private val TagVerticalPadding = 2.dp
@@ -120,4 +120,4 @@ private fun Tag(
     }
 }
 
-private const val TAG_SP = 16
+private const val TAG_SP = 10
