@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
+package tv.stationbreak.core.domain.filler
+
+import tv.stationbreak.core.model.schedule.ScheduleBlock
+import tv.stationbreak.core.model.schedule.ScheduleContent
+
+/**
+ * Filler laid onto a built day (ADR-0037, accepted; #91). Pure: the day's blocks go in and the blocks with filler come
+ * out, from the channel's `seed`, number and the eligible [FillerItem] pool (the caller has already worked out each
+ * tier). A filler block is a program block whose item is a filler item, so no new block kind exists. Wired to nothing
+ * yet: no lineup reads it.
+ */
+internal object FillerDay {
+    /**
+     * The longest one `betweenEveryN` slot may be: a slot is a short bumper, not a second feature. A default, kept in
+     * one place so it can change.
+     */
+    const val SLOT_MAX_MS: Long = 15 * 60_000L
+
+    /**
+     * `padToGrid`: every slate of [blocks] is packed with filler ([FillerPacker.packGap]) and what is left stays a
+     * slate. No program moves, so no later program shifts and the day still ends where it did.
+     */
+    fun padToGrid(
+        blocks: List<ScheduleBlock>,
+        seed: ULong,
+        channelNumber: Int,
+        pool: List<FillerItem>,
+    ): List<ScheduleBlock> =
+        blocks.flatMap { block ->
+            if (block.content != ScheduleContent.Slate) return@flatMap listOf(block)
+            val packed = FillerPacker.packGap(seed, channelNumber, pool, block.startMs, block.endMs)
+            packed.pieces.map { ScheduleBlock(it.startMs, it.endMs, ScheduleContent.Program(it.id)) } +
+                listOfNotNull(packed.slate?.let { ScheduleBlock(it.first, it.last + 1, ScheduleContent.Slate) })
+        }
+
+    /**
+     * `betweenEveryN`: after every [every]th program of the day (filler and slates are not counted) one filler item is
+     * aired, the first of the walk order that fits the room: the time left to [dayEndMs], at most [SLOT_MAX_MS]. The
+     * slot is part of the run: every later block moves later by its length, and a program that no longer ends by
+     * [dayEndMs] is dropped with all after it, the day closing on a slate. When nothing fits, no slot is made. An
+     * existing slate keeps its length and moves with the programs.
+     */
+    @Suppress("LongParameterList") // The day, the rule's N and the packer's own inputs, one for one.
+    fun betweenEveryN(
+        blocks: List<ScheduleBlock>,
+        dayEndMs: Long,
+        every: Int,
+        seed: ULong,
+        channelNumber: Int,
+        pool: List<FillerItem>,
+    ): List<ScheduleBlock> {
+        require(every >= 1) { "Every is a whole number of 1 or more" }
+        val out = ArrayList<ScheduleBlock>()
+        var cursor = blocks.firstOrNull()?.startMs ?: return blocks
+        var programs = 0
+        for (block in blocks) {
+            val end = cursor + block.lengthMs
+            if (end > dayEndMs) break
+            out += ScheduleBlock(cursor, end, block.content)
+            cursor = end
+            if (block.content is ScheduleContent.Program && ++programs % every == 0) {
+                val room = minOf(dayEndMs - cursor, SLOT_MAX_MS)
+                val pick = FillerPacker.pickOne(seed, channelNumber, pool, cursor, room)
+                if (pick != null) {
+                    out += ScheduleBlock(cursor, cursor + pick.runtimeMs, ScheduleContent.Program(pick.id))
+                    cursor += pick.runtimeMs
+                }
+            }
+        }
+        if (cursor < dayEndMs) out += ScheduleBlock(cursor, dayEndMs, ScheduleContent.Slate)
+        return out
+    }
+}
