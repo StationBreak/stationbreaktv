@@ -108,13 +108,13 @@ private sealed interface SourceLine {
 private fun linesOf(ui: BuilderUi): List<SourceLine> {
     val rows = (ui.entries as? PickerView.Entries)?.rows.orEmpty().associateBy { it.key }
     val stops =
-        sourceFocusOrder(ui.tab, ui.narrow != null, rows.keys.toList()).mapNotNull { focus ->
+        sourceFocusOrder(ui.tab, ui.narrow != null, rows.keys.toList()).map { focus ->
             when (focus) {
                 BuilderFocus.Narrow -> SourceLine.Narrow
                 is BuilderFocus.NarrowRow -> SourceLine.NarrowValue(focus.row)
                 BuilderFocus.Search -> SourceLine.Search
-                is BuilderFocus.Entry -> rows[focus.key]?.let { SourceLine.Entry(it) }
-                else -> null
+                is BuilderFocus.Entry -> SourceLine.Entry(rows.getValue(focus.key))
+                else -> error("Not a line of the Sources list: $focus")
             }
         }
     val note = ui.entries.takeIf { it !is PickerView.Entries }?.let { SourceLine.Note(it) }
