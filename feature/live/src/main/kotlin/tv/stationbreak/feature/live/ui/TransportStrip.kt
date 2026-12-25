@@ -36,13 +36,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
 import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.LocalMotionReduced
 import tv.stationbreak.core.ui.LocalScreenFit
 import tv.stationbreak.core.ui.ScreenLayout
+import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.feature.live.R
 import tv.stationbreak.feature.live.TransportView
@@ -52,7 +52,7 @@ private const val TICK_MS = 1_000L
 private const val SPIN_MS = 900
 private const val FULL_TURN = 360f
 private const val ARC_SWEEP = 270f
-private val StripTextSize = 12.sp
+private val StripTextSize = TypeScale.Min
 private val SpinnerSize = 22.dp
 
 /**

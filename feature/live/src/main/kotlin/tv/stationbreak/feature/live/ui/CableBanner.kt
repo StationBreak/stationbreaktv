@@ -44,13 +44,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.LocalScreenFit
 import tv.stationbreak.core.ui.ProgramCopy
 import tv.stationbreak.core.ui.ProgramText
 import tv.stationbreak.core.ui.ScreenLayout
+import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.guideFigures
 import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.core.ui.teletype
@@ -71,17 +71,17 @@ private val SelectHeight = 102.dp
 private val ProgressHeight = 2.dp
 private val RowHeight = 54.dp
 private val SidePadding = 16.dp
-private val LabelSize = 10.sp
-private val NumberSize = 13.sp
-private val TitleSize = 18.sp
-private val MetaSize = 11.sp
-private val FlipNumberSize = 20.sp
-private val FlipNameSize = 15.sp
+private val LabelSize = TypeScale.Min
+private val NumberSize = TypeScale.Body
+private val TitleSize = TypeScale.Large
+private val MetaSize = TypeScale.Min
+private val FlipNumberSize = TypeScale.Title
+private val FlipNameSize = TypeScale.Large
 private val NextMaxWidth = 280.dp
 private val NameMaxWidth = 140.dp
 
 /**
- * The tune banner, in the guide's design (Dark tokens, Manrope): a 2 dp progress line along the top, then one row with
+ * The tune banner, in the guide's design (Dark tokens): a 2 dp progress line along the top, then one row with
  * the channel's mark and number, the title and one line (the label, the episode line, the slot, the minutes left), and
  * on the right the "Next" line. The banner the viewer asked for ([Banner.actions]) adds a rule and a row with an Info
  * and a Last button, which call [onInfo] and [onLast], and a Live button (while [behind]: the viewer is paused or
@@ -375,7 +375,7 @@ private fun BannerRow(
 }
 
 /**
- * The one 11 sp line under the title: the label (NOW, TUNING IN, UP NEXT or PROGRAMME CHANGE), the episode line when
+ * The one line under the title: the label (NOW, TUNING IN, UP NEXT or PROGRAMME CHANGE), the episode line when
  * there is one (a film's production year stands in), the slot, how far in the viewer joined (the tune banner only) and
  * the minutes left (not on a card for what comes next, which has not begun). The episode line gives way first when the
  * line is long.

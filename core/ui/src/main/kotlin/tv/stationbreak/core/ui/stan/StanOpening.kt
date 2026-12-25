@@ -34,13 +34,13 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import tv.stationbreak.core.ui.BrandColors
 import tv.stationbreak.core.ui.BroadcastType
 import tv.stationbreak.core.ui.LocalMotionReduced
 import tv.stationbreak.core.ui.R
+import tv.stationbreak.core.ui.TypeScale
 import kotlin.math.roundToInt
 
 private const val MILLIS_PER_SECOND = 1_000.0
@@ -58,7 +58,7 @@ private const val STATION = "station"
 private const val BREAK = "break"
 
 /** The smallest text the app draws, whatever the screen's size. */
-private val MinTextSize = 10.sp
+private val MinTextSize = TypeScale.Min
 
 /**
  * The opening screen: Stan dozing, waking, standing and waving as the name comes in ([StanScene.Opening]), drawn on

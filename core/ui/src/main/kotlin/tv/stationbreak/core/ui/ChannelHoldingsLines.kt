@@ -15,8 +15,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 
-private const val SMALL_SP = 11
-private const val NAMES_SP = 13
+private const val SMALL_SP = 16
+private const val NAMES_SP = 16
 private const val NAMES_LINES = 2
 private val LineGap = 2.dp
 
@@ -30,8 +30,8 @@ internal fun namesLine(
  * What a channel holds, as words (#757), from plain numbers so core:ui keeps off the domain: [hours] it airs (all of
  * them), the [days] they make from two up (else null), the [titles] it airs, whether the list is "Home to:"
  * ([homeTo]) or "Mostly:", the [names] listed (at most six, chosen by the caller) and the [more] not listed. The
- * guide's channel box and the properties sheet both draw it, so they cannot word it two ways: the hours line (11 sp),
- * the list's label (11 sp) and the list (13 sp, two lines at most), in [secondary] and [primary]. With no names (homes
+ * guide's channel box and the properties sheet both draw it, so they cannot word it two ways: the hours line (16 sp),
+ * the list's label (16 sp) and the list (16 sp, two lines at most), in [secondary] and [primary]. With no names (homes
  * unknown, or a lookup that gave none) the label and the list are left out.
  */
 @Suppress("LongParameterList") // The numbers of one value, as the domain gives them.
@@ -55,7 +55,7 @@ fun ChannelHoldingsLines(
 }
 
 /**
- * The hours line of [ChannelHoldingsLines] alone (11 sp, one line), for a screen that lays the lines out itself and may
+ * The hours line of [ChannelHoldingsLines] alone (16 sp, one line), for a screen that lays the lines out itself and may
  * leave the list out while keeping it (the guide's channel box, #777).
  */
 @Suppress("LongParameterList") // The numbers of one value, as the domain gives them.
@@ -88,7 +88,7 @@ fun ChannelHoldingsHours(
 }
 
 /**
- * The list of [ChannelHoldingsLines] alone: its label ("Home to:" or "Mostly:", 11 sp) and the names (13 sp, two lines
+ * The list of [ChannelHoldingsLines] alone: its label ("Home to:" or "Mostly:", 11 sp) and the names (16 sp, two lines
  * at most). Nothing at all with no [names].
  */
 @Suppress("LongParameterList") // The numbers of one value, as the domain gives them.

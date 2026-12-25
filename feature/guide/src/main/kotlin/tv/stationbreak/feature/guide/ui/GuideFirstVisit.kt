@@ -16,11 +16,11 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.LocalCovered
 import tv.stationbreak.core.ui.LocalGuideColors
-import tv.stationbreak.core.ui.guideText
+import tv.stationbreak.core.ui.TypeScale
+import tv.stationbreak.core.ui.guideProse
 import tv.stationbreak.feature.guide.R
 
 /**
@@ -44,7 +44,7 @@ internal fun FirstVisitNote(modifier: Modifier) {
             Text(
                 text = stringResource(R.string.first_visit_body),
                 modifier = Modifier.testTag(GuideTags.FIRST_VISIT_BODY),
-                style = guideText(14.sp, FontWeight.Normal).copy(lineHeight = 19.sp),
+                style = guideProse(TypeScale.Min, FontWeight.Normal),
                 color = colors.textPrimary,
             )
         }

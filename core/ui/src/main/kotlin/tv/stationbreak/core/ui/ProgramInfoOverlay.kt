@@ -51,7 +51,7 @@ private const val OVERVIEW_STEP_LINES = 3
 private const val FADE_FRACTION = 0.25f
 
 // In sp, as the text is: the cap and the step then follow the font scale with it.
-private val OverviewLineHeight = 18.sp
+private val OverviewLineHeight = 20.sp
 private const val DETAIL_GENRES = 2
 private const val DETAIL_SEPARATOR = " · "
 private const val PANEL_FRACTION = 0.65f
@@ -66,7 +66,7 @@ private val PanelMaxWidth = 600.dp
  * The program info panel, stateless: the channel, title, episode line and slot always; overview, year, genres and
  * runtime only when present; three still placeholder bars where the overview goes while [loading]. With no details and
  * not loading it simply shows the always-present lines, with nothing error-like. Sits bottom-left inside the 5% safe
- * area, over the guide's tokens (`page` at 96%, 11 sp channel line, 24 sp title, 13 sp body), as wide as 65% of that
+ * area, over the guide's tokens (`page` at 96%, 16 sp channel line, 24 sp title, 16 sp body), as wide as 65% of that
  * area but never under 480 dp or over 600 dp. It holds no focus, so its last line
  * says how to close it. An overview longer than [OVERVIEW_MAX_LINES] lines scrolls in place, fading at the clipped
  * edge, by [overviewScroll], which the caller holds so the remote's Down and Up (the screen's, not the panel's) can
@@ -113,7 +113,7 @@ fun ProgramInfoOverlay(
         ) {
             Text(
                 text = channel,
-                style = guideText(11.sp, FontWeight.Medium),
+                style = guideText(TypeScale.Min, FontWeight.Medium),
                 color = colors.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -121,12 +121,12 @@ fun ProgramInfoOverlay(
             Text(
                 text = title,
                 modifier = Modifier.fillMaxWidth().testTag(ProgramInfoTags.TITLE),
-                style = guideText(24.sp, FontWeight.SemiBold).copy(lineHeight = 28.sp),
+                style = guideHeadline(TypeScale.Title),
                 color = colors.textPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            episodeLine?.let { Line(it, ProgramInfoTags.EPISODE, 13.sp, FontWeight.Medium, colors.textPrimary) }
+            episodeLine?.let { Line(it, ProgramInfoTags.EPISODE, TypeScale.Min, FontWeight.Medium, colors.textPrimary) }
             Line(slot, ProgramInfoTags.SLOT)
             detailLine(year, genres, runtimeMinutes)?.let { Line(it, ProgramInfoTags.DETAILS) }
             // 10 dp before the paragraph: the 6 dp between lines plus 4.
@@ -157,7 +157,7 @@ private fun Overview(
         Text(
             text = text,
             modifier = Modifier.fillMaxWidth().testTag(ProgramInfoTags.OVERVIEW),
-            style = guideText(13.sp, FontWeight.Normal).copy(lineHeight = OverviewLineHeight),
+            style = guideText(TypeScale.Min, FontWeight.Normal).copy(lineHeight = OverviewLineHeight),
             color = LocalGuideColors.current.textPrimary,
         )
     }
@@ -192,7 +192,7 @@ internal fun detailLineOf(
 private fun Line(
     text: String,
     tag: String,
-    size: TextUnit = 11.sp,
+    size: TextUnit = TypeScale.Min,
     weight: FontWeight = FontWeight.Normal,
     color: Color = LocalGuideColors.current.textSecondary,
 ) {

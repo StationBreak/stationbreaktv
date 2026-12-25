@@ -13,27 +13,30 @@ file anywhere in the repo is missing from the manifest. Fonts are found by exten
 
 | Bundled file | Upstream path |
 |---|---|
+| `src/main/res/font/space_mono_regular.ttf` | `ofl/spacemono/SpaceMono-Regular.ttf` |
 | `src/main/res/font/space_mono_bold.ttf` | `ofl/spacemono/SpaceMono-Bold.ttf` |
 | `src/main/assets/licenses/OFL-SpaceMono.txt` | `ofl/spacemono/OFL.txt` |
 
-## Manrope
+## Roboto
 
-Manrope is the guide face. Upstream repository: `github.com/googlefonts/manrope`, pinned commit
-`6f81ebecdf65e4463b798cc07b16a4f8d5216917`. That is the source google/fonts records for Manrope in
-`ofl/manrope/METADATA.pb` at the pinned google/fonts commit above. The bundled files are the upstream static TTFs,
-fetched from `raw.githubusercontent.com` at that commit only. Copyright 2018 The Manrope Project Authors. Nothing is
-fetched at runtime. Live TV keeps Space Mono.
+Roboto is the body face. Upstream repository: `github.com/googlefonts/roboto-2`, tag `v2.138`, static hinted TTFs,
+unmodified, fetched from `raw.githubusercontent.com` at that tag only. Apache License 2.0.
 
-| Bundled file | Upstream path (googlefonts/manrope at the pinned commit) |
+| Bundled file | Upstream path (googlefonts/roboto-2 at v2.138) |
 |---|---|
-| `src/main/res/font/manrope_regular.ttf` | `fonts/ttf/manrope-regular.ttf` |
-| `src/main/res/font/manrope_medium.ttf` | `fonts/ttf/manrope-medium.ttf` |
-| `src/main/res/font/manrope_semibold.ttf` | `fonts/ttf/manrope-semibold.ttf` |
-| `src/main/res/font/manrope_bold.ttf` | `fonts/ttf/manrope-bold.ttf` |
-| `src/main/assets/licenses/OFL-Manrope.txt` | `ofl/manrope/OFL.txt` (google/fonts at the pinned commit above) |
+| `src/main/res/font/roboto_regular.ttf` | `src/hinted/Roboto-Regular.ttf` |
+| `src/main/res/font/roboto_medium.ttf` | `src/hinted/Roboto-Medium.ttf` |
+| `src/main/res/font/roboto_bold.ttf` | `src/hinted/Roboto-Bold.ttf` |
+| `src/main/assets/licenses/Apache-Roboto.txt` | `LICENSE` |
 
-Tabular figures (times, ranges, the clock, channel numbers) come from the OpenType `tnum` feature in these same files,
-set with `fontFeatureSettings = "tnum"`. There is no separate tabular cut and no variable font.
+## Archivo Black
+
+Archivo Black is the headline face, from google/fonts at the Space Mono commit above, unmodified. SIL OFL 1.1.
+
+| Bundled file | Upstream path |
+|---|---|
+| `src/main/res/font/archivo_black_regular.ttf` | `ofl/archivoblack/ArchivoBlack-Regular.ttf` |
+| `src/main/assets/licenses/OFL-ArchivoBlack.txt` | `ofl/archivoblack/OFL.txt` (stored with LF line endings) |
 
 ## Ranchers
 
@@ -60,12 +63,7 @@ Fonts load only from the APK. Never from the server, the network or user content
 
 1. Pick a new `google/fonts` commit and fetch the Space Mono files above from
    `raw.githubusercontent.com` at that commit only.
-2. For Manrope, read `ofl/manrope/METADATA.pb` at that google/fonts commit; its `source` block names the
-   googlefonts/manrope repository and commit. Fetch the four `fonts/ttf/manrope-*.ttf` files from
-   `raw.githubusercontent.com` at that source commit only. Check the `tnum` feature is still
-   present in each file: `ttx -t GSUB -o - <file> | grep tnum` must print a `FeatureTag` line, or
-   `python3 -c "import sys;from fontTools.ttLib import TTFont;print('tnum' in {r.FeatureTag for r in TTFont(sys.argv[1])['GSUB'].table.FeatureList.FeatureRecord})" <file>`
-   must print `True`.
+2. Fetch the Archivo Black files from the same commit. Roboto is pinned by its own tag (see its section).
 3. Compare the hashes with the old ones and review what changed; replace the OFL texts too.
 4. Update `fonts.sha256` and the commits above in this file, and record the commits and hashes in the commit message.
 5. Ranchers is pinned to its own `google/fonts` commit (see its section above) and does not move with the pin used

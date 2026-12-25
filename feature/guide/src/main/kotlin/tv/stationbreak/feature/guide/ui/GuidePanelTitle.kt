@@ -28,25 +28,23 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.GuideColors
 import tv.stationbreak.core.ui.LocalMotionReduced
-import tv.stationbreak.core.ui.guideText
+import tv.stationbreak.core.ui.TypeScale
+import tv.stationbreak.core.ui.guideHeadline
 import kotlin.math.min
 
 // The title block is 46 dp tall, and the logo that stands for the title is at most that tall and 70% of the panel
 // wide, left-aligned, scaled to fit. In the Light theme it sits on a dark plate (#0E0F11 at 92%, 2 dp corners, 6 dp
 // padding), the box including the plate, since logos are usually light and would be lost on the grey page.
 private val LogoMaxHeight = 46.dp
-private val TitleSize = 24.sp
+private val TitleSize = TypeScale.Title
 
-// The title font (Manrope) draws a line 1.37 times as tall as its size; a little over, for rounding to pixels. The
-// style's `lineHeight = size` does not lower it: on a single line Compose trims back to the font's own height.
+// A title line is taken as 1.4 times its size: over what the headline face draws, so the block never cuts it.
 private const val TITLE_LINE = 1.4f
 private const val LOGO_MAX_WIDTH_FRACTION = 0.7f
 
@@ -89,7 +87,7 @@ internal fun PanelTitle(
             Text(
                 text = title,
                 modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = 1f - reveal.value }.then(named),
-                style = guideText(size, FontWeight.SemiBold).copy(letterSpacing = TITLE_TRACKING.em),
+                style = guideHeadline(size).copy(letterSpacing = TITLE_TRACKING.em),
                 color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

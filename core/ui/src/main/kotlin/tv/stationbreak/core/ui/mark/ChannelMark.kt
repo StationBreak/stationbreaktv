@@ -22,8 +22,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import tv.stationbreak.core.ui.LocalGuideColors
+import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.guideText
 import kotlin.math.roundToInt
 
@@ -59,7 +59,7 @@ fun ChannelMark(
     val measurer = LocalMarkTextMeasurer.current ?: rememberTextMeasurer()
     val label =
         remember(initials, measurer) {
-            measurer.measure(initials, guideText(12.sp, FontWeight.Bold), softWrap = false, maxLines = 1)
+            measurer.measure(initials, guideText(TypeScale.Min, FontWeight.Bold), softWrap = false, maxLines = 1)
         }
     Canvas(
         modifier.size(MarkBoxWidth, MarkBoxHeight).clearAndSetSemantics {

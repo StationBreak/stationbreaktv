@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.BroadcastType
 import tv.stationbreak.core.ui.LocalGuideColors
+import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.feature.guide.R
 import tv.stationbreak.core.ui.R as UiR
@@ -25,8 +26,8 @@ import tv.stationbreak.core.ui.R as UiR
 private val BugIcon = 16.dp
 private val BugIconGap = 6.dp
 private val BugGap = 10.dp
-private val BugTextSize = 13.sp
-private val BugLineHeight = 16.sp
+private val BugTextSize = TypeScale.Min
+private val BugLineHeight = 19.sp
 
 /**
  * The station bug that leads the panel's top line: Stan's head and "Station Break" in Ranchers (DESIGN.md, Marks), a

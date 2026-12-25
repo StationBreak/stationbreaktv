@@ -71,4 +71,4 @@ internal fun PanelBandFlag(
     style = teletype(BAND_FLAG_SP.sp),
 )
 
-private const val BAND_FLAG_SP = 10
+private const val BAND_FLAG_SP = 16

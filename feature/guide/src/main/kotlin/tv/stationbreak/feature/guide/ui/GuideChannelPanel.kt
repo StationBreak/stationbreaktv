@@ -57,9 +57,9 @@ private val SlotGap = 6.dp
 private val HoldingsGap = 2.dp
 private val BandGap = 10.dp
 
-private const val TAG_LINE_SP = 13
+private const val TAG_LINE_SP = 16
 private const val TAG_LINE_LINES = 2
-private const val SMALL_SP = 11
+private const val SMALL_SP = 16
 
 /** No channel has an identity: for a guide with no lineup to read them from. */
 internal val NoIdentities: StateFlow<Map<ChannelId, ChannelIdentity>> =
@@ -236,7 +236,7 @@ private fun HoldingsSlots(held: ChannelHoldings) {
 }
 
 /**
- * The tag line under the name, 13 sp: a personality in `textPrimary` on up to two lines; words about what a channel
+ * The tag line under the name, 16 sp: a personality in `textPrimary` on up to two lines; words about what a channel
  * with no personality plays in `textSecondary` on one.
  */
 @Composable

@@ -47,6 +47,7 @@ import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.ProgramCopy
 import tv.stationbreak.core.ui.ProgramText
+import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.chip.ChipMark
 import tv.stationbreak.core.ui.guideFigures
 import tv.stationbreak.core.ui.guideText
@@ -65,7 +66,7 @@ private val MetaGap = 8.dp
 
 // The description takes every whole line the height left over holds (four to six on the reference panel): a text that
 // ends in an ellipsis reads better than one clipped mid-line.
-private val OVERVIEW_LINE_HEIGHT = 15.sp
+private val OVERVIEW_LINE_HEIGHT = 20.sp
 
 private const val DESCRIBE_AFTER_MS = 150L
 
@@ -219,7 +220,7 @@ private fun PanelLines(
             Text(
                 text = it,
                 modifier = Modifier.testTag(GuideTags.PANEL_EPISODE),
-                style = guideText(11.sp, FontWeight.Normal),
+                style = guideText(TypeScale.Min, FontWeight.Normal),
                 color = colors.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -253,7 +254,7 @@ private fun Overview(text: String) {
             Text(
                 text = text,
                 modifier = Modifier.testTag(GuideTags.PANEL_OVERVIEW),
-                style = guideText(11.sp, FontWeight.Normal).copy(lineHeight = OVERVIEW_LINE_HEIGHT),
+                style = guideText(TypeScale.Min, FontWeight.Normal).copy(lineHeight = OVERVIEW_LINE_HEIGHT),
                 color = LocalGuideColors.current.textSecondary,
                 maxLines = lines,
                 overflow = TextOverflow.Ellipsis,
@@ -276,7 +277,7 @@ private fun MetaRow(
         if (onNow) {
             Text(
                 text = stringResource(R.string.guide_now).uppercase(LocalConfiguration.current.locales[0]),
-                style = teletype(10.sp),
+                style = teletype(TypeScale.Min),
                 color = colors.accent,
                 maxLines = 1,
             )
@@ -285,7 +286,7 @@ private fun MetaRow(
             Text(
                 text = it,
                 modifier = Modifier.testTag(GuideTags.PANEL_META),
-                style = guideText(11.sp, FontWeight.Normal),
+                style = guideText(TypeScale.Min, FontWeight.Normal),
                 color = colors.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -326,7 +327,7 @@ private fun NowTimes(
     val zone = remember { ZoneId.systemDefault() }
     val is24h = is24Hour()
     val colors = LocalGuideColors.current
-    val time = guideFigures(11.sp, FontWeight.Normal)
+    val time = guideFigures(TypeScale.Min, FontWeight.Normal)
     Row(
         Modifier
             .fillMaxWidth()
@@ -357,7 +358,7 @@ private fun LaterTimes(
     copy: ProgramCopy,
 ) {
     val colors = LocalGuideColors.current
-    val time = guideFigures(11.sp, FontWeight.Normal)
+    val time = guideFigures(TypeScale.Min, FontWeight.Normal)
     Row(
         Modifier.testTag(GuideTags.PANEL_TIME),
         verticalAlignment = Alignment.CenterVertically,

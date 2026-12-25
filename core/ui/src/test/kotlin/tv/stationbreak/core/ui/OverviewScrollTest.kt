@@ -12,7 +12,7 @@ import kotlin.math.roundToInt
 /** The program info panel's overview scrolls a few lines to a press of Down or Up (#703). */
 class OverviewScrollTest {
     private val density = Density(2f)
-    private val step = 2 * 3 * 18 // three 18 dp lines at density 2
+    private val step = 2 * 3 * 20 // three 20 dp lines at density 2
 
     @Test
     fun downScrollsThreeLinesAndUpScrollsBack() =
@@ -38,8 +38,8 @@ class OverviewScrollTest {
     fun theCapAndTheStepFollowTheFontScale() =
         runBlocking {
             val big = Density(density = 2f, fontScale = 1.3f)
-            // Whatever the platform's font scaling makes of an 18 sp line (non-linear on newer Android).
-            val linePx = with(big) { 18.sp.toPx() }
+            // Whatever the platform's font scaling makes of a 20 sp line (non-linear on newer Android).
+            val linePx = with(big) { 20.sp.toPx() }
             // Six lines fit whole under the cap, and a press is three of them.
             assertEquals(6 * linePx, with(big) { big.overviewMaxHeight().toPx() }, 0.5f)
             val scroll = ScrollState(0)

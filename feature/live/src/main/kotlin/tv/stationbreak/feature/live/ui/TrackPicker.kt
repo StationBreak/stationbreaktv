@@ -42,13 +42,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Text
 import tv.stationbreak.core.playback.StreamFacts
 import tv.stationbreak.core.ui.FocusStyle
 import tv.stationbreak.core.ui.LocalGuideColors
+import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.guideProse
 import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.feature.live.PickerKind
@@ -59,8 +59,8 @@ import tv.stationbreak.feature.live.pickerRows
 internal val PickerWidth = 340.dp
 private val RowHeight = 32.dp
 private val PickerMaxHeight = (RowHeight + 2.dp) * 8
-private val RowTextSize = 12.sp
-private val HintSize = 11.sp
+private val RowTextSize = TypeScale.Min
+private val HintSize = TypeScale.Min
 private val DotSize = 5.dp
 
 /**

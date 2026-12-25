@@ -34,17 +34,16 @@ license *before* they contribute avoids that.
 
 ## Update 2026-10-23: bundled third-party assets keep their own licence
 
-The app now bundles three font families, unmodified: Archivo Black and Space Mono Bold from github.com/google/fonts, and
-the four static Manrope weights from github.com/googlefonts/manrope at a pinned commit
-(`6f81ebecdf65e4463b798cc07b16a4f8d5216917`; see `core/ui/FONTS.md`). All are under the SIL Open Font License 1.1
-(OFL-1.1). They are aggregated with the app, not part of the GPL-3.0 work.
+The app bundles these fonts, unmodified: Archivo Black, Space Mono and Ranchers from github.com/google/fonts under the
+SIL Open Font License 1.1 (OFL-1.1), and static Roboto cuts from github.com/googlefonts/roboto-2 under the Apache
+License 2.0 (see `core/ui/FONTS.md`). They are aggregated with the app, not part of the GPL-3.0 work.
 
 - **Decision (decided by the owner, 2026-10-23): third-party assets bundled in the app keep their own licence.** This
   covers these fonts and any later fonts, images or similar files. They are not covered by the project's GPL-3.0 licence
   or by the app-store additional permission. The OFL requires this: the fonts must stay under the OFL only, and each
   copy ships with its copyright notice and licence text.
 - **Where things are.** The licence texts ship in the APK under `core/ui/src/main/assets/licenses/`
-  (`OFL-ArchivoBlack.txt`, `OFL-SpaceMono.txt`, `OFL-Manrope.txt`). `core/ui/FONTS.md` records the source, the file hashes, the
+  (`OFL-ArchivoBlack.txt`, `OFL-SpaceMono.txt`, `OFL-Ranchers.txt`, `Apache-Roboto.txt`). `core/ui/FONTS.md` records the source, the file hashes, the
   update steps, and the rule that fonts load only from the APK.
 - **Consequence: a new bundled asset needs a hand check.** Licensee checks Maven dependencies only and does not see
   vendored assets. So a new bundled asset has its licence checked by hand at review (security review), and is recorded

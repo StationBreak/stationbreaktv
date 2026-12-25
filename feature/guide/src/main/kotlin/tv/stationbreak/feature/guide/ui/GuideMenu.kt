@@ -46,12 +46,12 @@ import tv.stationbreak.core.ui.R as UiR
 
 /**
  * The menu sheet's measures (#756): a [LeftSheet] 172 dp wide from the safe edge (220 dp of the screen at Safe), full
- * height, with rows 40 dp tall (#569) in the guide's 13 sp, and 8 dp from the text to its line.
+ * height, with rows 40 dp tall (#569) in the guide's 16 sp, and 8 dp from the text to its line.
  */
 private val MenuSheetWidth = 172.dp
 private val SheetEndPadding = 8.dp
 private val MenuRowHeight = 40.dp
-private const val MENU_ROW_SP = 13
+private const val MENU_ROW_SP = 16
 
 // A row Kids Mode has switched off is drawn dimmer, as in the Settings sheet.
 private const val INERT_ALPHA = 0.55f

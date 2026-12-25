@@ -43,7 +43,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Text
@@ -54,12 +53,13 @@ import tv.stationbreak.core.ui.FocusStyle
 import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.ProgramCopy
 import tv.stationbreak.core.ui.ProgramText
+import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.feature.live.PickerKind
 import tv.stationbreak.feature.live.R
 import tv.stationbreak.feature.live.canPick
 
-private val ActionTextSize = 12.sp
+private val ActionTextSize = TypeScale.Min
 private val ProgressHeight = 2.dp
 
 /** What the buttons and chips of the actions banner do. */
@@ -227,7 +227,7 @@ private fun FocusOnAppear(
     }
 }
 
-/** "Converting for this TV" at the right end of the chips row: 11 sp, `textSecondary`, never focused. */
+/** "Converting for this TV" at the right end of the chips row: 16 sp, `textSecondary`, never focused. */
 @Composable
 private fun TranscodingLabel(modifier: Modifier) {
     Text(
@@ -240,7 +240,7 @@ private fun TranscodingLabel(modifier: Modifier) {
     )
 }
 
-private val TranscodingSize = 11.sp
+private val TranscodingSize = TypeScale.Min
 
 /**
  * The Audio, Subtitles and Version chips (design doc B1, B2.8), after a 1 dp divider: each `Label  Value`, the value

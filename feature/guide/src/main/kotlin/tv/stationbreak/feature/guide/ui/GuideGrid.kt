@@ -45,13 +45,13 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.domain.lineup.NumberBand
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.ui.GuideColors
 import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.ProgramText
+import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.guideFigures
 import tv.stationbreak.core.ui.mark.ChannelMark
 import tv.stationbreak.core.ui.mark.LocalMarkCache
@@ -262,7 +262,7 @@ private fun ChannelCell(
         BasicText(
             text = row.number.toString(),
             modifier = Modifier.width(NumberWidth),
-            style = guideFigures(11.sp, FontWeight.Medium).copy(textAlign = TextAlign.End),
+            style = guideFigures(TypeScale.Min, FontWeight.Medium).copy(textAlign = TextAlign.End),
             color = { lookNow().number },
             maxLines = 1,
             softWrap = false,
@@ -385,8 +385,8 @@ private fun ClockStrip(
     val zone = remember { ZoneId.systemDefault() }
     val is24h = is24Hour()
     val colors = LocalGuideColors.current
-    val clock = guideFigures(11.sp, FontWeight.Medium)
-    val time = guideFigures(11.sp, FontWeight.Normal)
+    val clock = guideFigures(TypeScale.Min, FontWeight.Medium)
+    val time = guideFigures(TypeScale.Min, FontWeight.Normal)
     Row(
         Modifier
             .height(ClockHeight)

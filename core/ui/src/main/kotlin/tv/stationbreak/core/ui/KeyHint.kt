@@ -28,7 +28,7 @@ private val KeyRadius = 3.dp
 private val KeyPadding = 6.dp
 private val KeyRoundPadding = 4.dp
 private val HintActionGap = 6.dp
-private const val HINT_SP = 10
+private const val HINT_SP = 16
 
 /** The gap between two pairs of a hint row (DESIGN.md `hint-pair`). */
 val HintPairGap = 20.dp
@@ -41,7 +41,7 @@ const val HINT_SPACE = "   "
 
 /**
  * A key cap (DESIGN.md "Key Hints"): the key's name in a 1 dp outline ([PanelColors.keyCapStroke]) with 3 dp corners,
- * 16 dp tall at least, in 10 sp SemiBold. OK is the one [round] cap, a circle. Colours from [LocalPanelColors], which
+ * 16 dp tall at least, in 16 sp SemiBold. OK is the one [round] cap, a circle. Colours from [LocalPanelColors], which
  * the guide family provides.
  */
 @Composable
@@ -67,7 +67,7 @@ fun KeyCap(
 }
 
 /**
- * One pair of a hint row (DESIGN.md "Key Hints"): the [key]'s cap, then what it does in 10 sp, in the quieter text
+ * One pair of a hint row (DESIGN.md "Key Hints"): the [key]'s cap, then what it does in 16 sp, in the quieter text
  * colour. A hint row keeps or drops a pair whole.
  */
 @Composable
