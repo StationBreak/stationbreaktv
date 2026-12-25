@@ -532,7 +532,7 @@ class GuideMenuUiTest {
     }
 
     @Test
-    fun theSheetIs220DpWideFullHeightOnTheLeftEdgeWithRowsThirtySixDpTall() {
+    fun theSheetIs220DpWideFullHeightOnTheLeftEdgeWithRowsFortyDpTall() {
         showReady()
         press(Key.Menu)
         awaitOnChannels()
@@ -544,7 +544,7 @@ class GuideMenuUiTest {
         assertEquals("the scrim covers the screen", HEIGHT_DP.toFloat(), scrim.height.value, 0.5f)
         for (tag in listOf(GuideTags.CHANNELS_BUTTON, GuideTags.SETTINGS_BUTTON, GuideTags.EXIT_BUTTON)) {
             val row = compose.onNodeWithTag(tag).getBoundsInRoot()
-            assertEquals("$tag height", 36f, row.height.value, 0.5f)
+            assertEquals("$tag height", 40f, row.height.value, 0.5f)
             assertTrue("$tag is inside the sheet", row.right <= sheet.right && row.left >= sheet.left)
         }
         // Its hint row has a key cap (DESIGN.md "Key Hints"), read out as one line.
