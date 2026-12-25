@@ -7,8 +7,8 @@ import tv.stationbreak.core.model.schedule.ScheduleContent
 /**
  * Filler laid onto a built day (ADR-0037, accepted; #91). Pure: the day's blocks go in and the blocks with filler come
  * out, from the channel's `seed`, number and the eligible [FillerItem] pool (the caller has already worked out each
- * tier). A filler block is a program block whose item is a filler item, so no new block kind exists. Wired to nothing
- * yet: no lineup reads it.
+ * tier). A filler block is a program block whose item is a filler item, so no new block kind exists. `LineupDays` lays
+ * it on a built day (a repaired day's tail has none yet).
  */
 internal object FillerDay {
     /**
