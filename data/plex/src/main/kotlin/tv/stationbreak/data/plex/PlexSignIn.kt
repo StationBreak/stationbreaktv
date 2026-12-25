@@ -11,7 +11,6 @@ import tv.stationbreak.core.domain.QuickConnectState
 import tv.stationbreak.core.domain.SecretStoreResult
 import tv.stationbreak.core.domain.ServerChoice
 import tv.stationbreak.core.domain.ServerResult
-import tv.stationbreak.core.domain.logName
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.ServerInfo
@@ -20,6 +19,7 @@ import tv.stationbreak.core.model.ServerVersion
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.StoredSession
 import tv.stationbreak.core.model.UserId
+import tv.stationbreak.core.model.logName
 import tv.stationbreak.data.net.AdapterLog
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.Duration

@@ -5,7 +5,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
-import tv.stationbreak.core.domain.logName
+import tv.stationbreak.core.model.logName
 
 /**
  * Runs the reporter's server calls: each under [ReportingConfig.callTimeout], none throwing but for cancellation, every

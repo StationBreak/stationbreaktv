@@ -14,8 +14,8 @@ import kotlinx.coroutines.launch
 import tv.stationbreak.core.domain.lineup.ChannelAiring
 import tv.stationbreak.core.domain.lineup.ChannelOnAir
 import tv.stationbreak.core.domain.lineup.ScheduleSource
-import tv.stationbreak.core.domain.logName
 import tv.stationbreak.core.model.ChannelId
+import tv.stationbreak.core.model.logName
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds

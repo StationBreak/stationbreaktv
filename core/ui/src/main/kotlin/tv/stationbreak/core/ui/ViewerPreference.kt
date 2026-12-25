@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import tv.stationbreak.core.model.logName
 import java.io.IOException
 import kotlin.properties.ReadOnlyProperty
 
@@ -57,7 +58,7 @@ class ViewerPreference<S, T>(
                     data.edit { it[key] = encode(chosen) }
                 } catch (e: IOException) {
                     // The choice stays in force for this run; the next choice tries the file again.
-                    warn("preference write failed key=${key.name}: ${className(e)}")
+                    warn("preference write failed key=${key.name}: ${e.javaClass.logName()}")
                 }
             }
         }
@@ -72,16 +73,10 @@ class ViewerPreference<S, T>(
         try {
             data.data.first()[key]
         } catch (e: IOException) {
-            warn("preference read failed key=${key.name}: ${className(e)}")
+            warn("preference read failed key=${key.name}: ${e.javaClass.logName()}")
             null
         }
 }
-
-// As core:domain's logName(), which this module cannot reach: the class's own name, without its outer classes.
-private fun className(e: Throwable) =
-    e.javaClass.name
-        .substringAfterLast('.')
-        .substringAfterLast('$')
 
 private const val TAG = "SBPREFS"
 
@@ -100,7 +95,7 @@ fun viewerPreferencesFile(name: String): ReadOnlyProperty<Context, DataStore<Pre
         name = name,
         corruptionHandler =
             ReplaceFileCorruptionHandler { e ->
-                Log.w(TAG, "preference file corrupt, reset name=$name: ${className(e)}")
+                Log.w(TAG, "preference file corrupt, reset name=$name: ${e.javaClass.logName()}")
                 emptyPreferences()
             },
         produceMigrations = { context -> listOf(SharedPreferencesMigration(context, name)) },

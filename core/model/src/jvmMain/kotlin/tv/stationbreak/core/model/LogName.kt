@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
-package tv.stationbreak.core.domain
+package tv.stationbreak.core.model
 
 /**
  * The class's own name for a log line: "Watching" for `LiveState.Watching`, and "" for an anonymous class. Call it on

@@ -29534,8 +29534,8 @@ HSPLtv/stationbreak/core/domain/LibraryStatus;-><init>(Ltv/stationbreak/core/dom
 HSPLtv/stationbreak/core/domain/LibraryStatus;->getLastSuccess()Lkotlin/time/Instant;
 HSPLtv/stationbreak/core/domain/LibraryStatus;->getState()Ltv/stationbreak/core/domain/SyncState;
 Ltv/stationbreak/core/domain/lineup/LineupStore;
-Ltv/stationbreak/core/domain/LogNameKt;
-HSPLtv/stationbreak/core/domain/LogNameKt;->logName(Ljava/lang/Class;)Ljava/lang/String;
+Ltv/stationbreak/core/model/LogNameKt;
+HSPLtv/stationbreak/core/model/LogNameKt;->logName(Ljava/lang/Class;)Ljava/lang/String;
 Ltv/stationbreak/core/domain/MediaServer;
 Ltv/stationbreak/core/domain/MediaServerError;
 Ltv/stationbreak/core/domain/Missing;

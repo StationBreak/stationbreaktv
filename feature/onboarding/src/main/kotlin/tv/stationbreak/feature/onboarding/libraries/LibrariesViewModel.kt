@@ -25,12 +25,12 @@ import tv.stationbreak.core.domain.SessionRepository
 import tv.stationbreak.core.domain.lineup.CollectionsAtSetup
 import tv.stationbreak.core.domain.lineup.HouseholdSetting
 import tv.stationbreak.core.domain.lineup.SetupOutcome
-import tv.stationbreak.core.domain.logName
 import tv.stationbreak.core.domain.selection.LibrarySetup
 import tv.stationbreak.core.domain.selection.SetupResult
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.Library
 import tv.stationbreak.core.model.Session
+import tv.stationbreak.core.model.logName
 import tv.stationbreak.feature.onboarding.server.ErrorCopy
 import tv.stationbreak.feature.onboarding.server.ErrorCopyTable
 import tv.stationbreak.feature.onboarding.signin.SignedInHandOff

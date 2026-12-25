@@ -3,7 +3,7 @@ package tv.stationbreak.feature.onboarding.server
 
 import androidx.annotation.StringRes
 import tv.stationbreak.core.domain.MediaServerError
-import tv.stationbreak.core.domain.logName
+import tv.stationbreak.core.model.logName
 import tv.stationbreak.feature.onboarding.R
 
 /**

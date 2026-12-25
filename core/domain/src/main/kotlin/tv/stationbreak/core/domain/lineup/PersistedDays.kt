@@ -4,7 +4,6 @@ package tv.stationbreak.core.domain.lineup
 import kotlinx.coroutines.CancellationException
 import tv.stationbreak.core.domain.DayStore
 import tv.stationbreak.core.domain.LibraryAccount
-import tv.stationbreak.core.domain.logName
 import tv.stationbreak.core.engine.ExtrasFilter
 import tv.stationbreak.core.engine.GrownUpHold
 import tv.stationbreak.core.engine.KidHold
@@ -12,6 +11,7 @@ import tv.stationbreak.core.engine.lineup.curation.Curation
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.ItemId
+import tv.stationbreak.core.model.logName
 import tv.stationbreak.core.model.schedule.FilmCollections
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.SchedulerSettings

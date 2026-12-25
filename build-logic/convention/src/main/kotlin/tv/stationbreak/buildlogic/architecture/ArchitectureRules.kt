@@ -191,7 +191,7 @@ object ArchitectureRules {
             ":core:scheduler" to ModuleSpec(Platform.PURE, setOf(":core:model")),
             ":core:testing" to ModuleSpec(Platform.PURE, setOf(":core:model", ":core:rules")),
             ":core:domain" to ModuleSpec(Platform.PURE, setOf(":core:engine", ":core:scheduler", ":core:model")),
-            ":core:ui" to ModuleSpec(Platform.ANDROID, emptySet()),
+            ":core:ui" to ModuleSpec(Platform.ANDROID, setOf(":core:model")),
             ":core:playback" to ModuleSpec(Platform.ANDROID, setOf(":core:model", ":core:domain")),
             ":data:net" to ModuleSpec(Platform.PURE, setOf(":core:domain", ":core:model")),
             ":data:jellyfin" to ModuleSpec(Platform.PURE, setOf(":core:domain", ":core:model", ":data:net")),

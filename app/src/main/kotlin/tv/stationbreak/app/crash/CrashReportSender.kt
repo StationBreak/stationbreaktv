@@ -13,7 +13,7 @@ import org.acra.data.CrashReportData
 import org.acra.sender.ReportSender
 import org.acra.sender.ReportSenderException
 import org.acra.sender.ReportSenderFactory
-import tv.stationbreak.core.domain.logName
+import tv.stationbreak.core.model.logName
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
