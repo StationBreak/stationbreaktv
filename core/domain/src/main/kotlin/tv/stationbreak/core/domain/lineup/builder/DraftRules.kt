@@ -146,17 +146,17 @@ internal object DraftRules {
         }
     }
 
-    // Padding to the grid needs the channel on the grid (ADR-0037); another setting leaves the timing as it is.
+    // Padding to the grid needs the channel on the grid; between shows needs it off (ADR-0037); Off leaves it as it is.
     private fun fillerTiming(
         draft: ChannelDraft,
         timing: Timing,
     ): Timing {
         val chosen = draft.filler ?: return timing
         val grid = chosen.gridMinutes.takeIf { it != DraftFiller.DEFAULT_GRID_MINUTES }
-        return if (chosen.mode == DraftFillerMode.PadToGrid) {
-            timing.copy(alignToGrid = true, gridMinutes = grid)
-        } else {
-            timing
+        return when (chosen.mode) {
+            DraftFillerMode.PadToGrid -> timing.copy(alignToGrid = true, gridMinutes = grid)
+            DraftFillerMode.BetweenShows -> timing.copy(alignToGrid = false)
+            DraftFillerMode.Off -> timing
         }
     }
 

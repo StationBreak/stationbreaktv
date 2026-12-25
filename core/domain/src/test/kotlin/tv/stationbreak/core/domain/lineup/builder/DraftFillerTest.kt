@@ -101,6 +101,15 @@ class DraftFillerTest {
     }
 
     @Test
+    fun betweenShowsTakesAGridAlignedCopyOffTheGrid() {
+        val before = stored(8, align = true)
+
+        val after = toRules(draft(DraftFiller(DraftFillerMode.BetweenShows)).copy(origin = null), before)
+
+        assertFalse(after.timing.alignToGrid == true, "betweenEveryN keeps alignToGrid false (ADR-0037)")
+    }
+
+    @Test
     fun theFillerOfABuilderChannelReadsBackAndRoundTrips() {
         for (
         filler in
