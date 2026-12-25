@@ -113,10 +113,11 @@ Look (signed off by the owner, 2026-12-24 6:57 PM ET):
 4. **Time for `betweenEveryN`:** the planner counts a filler slot in its run, with golden vectors.
 5. **Station-ID asset:** the animated bumper of section 7, and optional custom directories through `filler.source`.
 
-## Still to settle when it is built
+## Decided when it was built
 
-- How a viewer's own directory reaches `filler.source` (the existing `library`, `collection` and `tag` sources, or a
-  new source kind, which would be one more format change).
+- A viewer's own directory reaches `filler.source` through the existing `library`, `collection` and `tag` sources. There is
+  no new source kind. This is a default and is reversible: a new kind can be added later, as one more format change. From
+  version 8 `filler.source` may be left out, and the bumper fills.
 
 ## Consequences
 
