@@ -67,8 +67,6 @@ class LibraryDatabaseOnDeviceTest {
             tags = listOf("tag"),
         )
 
-    private val later = Instant.fromEpochMilliseconds(1_700_000_000_000)
-
     @Test
     fun aPageRoundTripsAndTheFileIsInTheDatabasesDirectory() =
         runBlocking {
