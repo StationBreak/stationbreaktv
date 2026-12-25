@@ -72,6 +72,10 @@ class BuiltInScheduleSourceSnapshotTest {
     private val builds = Collections.synchronizedList(mutableListOf<DayBuild>())
     private val service = LineupService(store, library, clock, { 0 }, {}, TestCatalog)
     private var chosen: Set<ItemId> = LIBRARIES
+
+    // A service of its own over the same store: a service takes one schedule source.
+    private fun anotherService() = LineupService(store, library, clock, { 0 }, {}, TestCatalog)
+
     private val source = BuiltInScheduleSource(service, library, built = { builds += it }) { selectionOf(chosen) }
 
     init {
@@ -296,7 +300,9 @@ class BuiltInScheduleSourceSnapshotTest {
                 allocatedBytes = { allocated.also { allocated += 3L * 1024 } },
             )
         val timed =
-            BuiltInScheduleSource(service, library, built = { told += it }, probes = probes) { selectionOf(chosen) }
+            BuiltInScheduleSource(anotherService(), library, built = { told += it }, probes = probes) {
+                selectionOf(chosen)
+            }
         runBlocking { timed.channelDays(ACCOUNT, chosen, NOON) }
         val build = told.single()
 
@@ -325,7 +331,9 @@ class BuiltInScheduleSourceSnapshotTest {
         val told = mutableListOf<DayBuild>()
         val probes = BuildProbes({ -1L })
         val blind =
-            BuiltInScheduleSource(service, library, built = { told += it }, probes = probes) { selectionOf(chosen) }
+            BuiltInScheduleSource(anotherService(), library, built = { told += it }, probes = probes) {
+                selectionOf(chosen)
+            }
         runBlocking { blind.channelDays(ACCOUNT, chosen, NOON) }
         val b = told.single()
         assertEquals(

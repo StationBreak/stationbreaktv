@@ -87,7 +87,11 @@ class ExtrasWiringTest {
     private fun save(meta: RefreshMeta) = runBlocking { store.inner.save(ACCOUNT, LineupCodec.encode(held(), meta)) }
 
     private fun source(disk: PersistedDays? = null): BuiltInScheduleSource =
-        BuiltInScheduleSource(service, library, persisted = disk) { selectionOf(LIBRARIES) }
+        BuiltInScheduleSource(
+            LineupService(store, library, clock, { 0 }, { events += it }, TestCatalog),
+            library,
+            persisted = disk,
+        ) { selectionOf(LIBRARIES) }
 
     private fun daysAt(
         source: BuiltInScheduleSource,

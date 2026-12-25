@@ -301,14 +301,8 @@ class BuiltInScheduleSource(
         cuts: List<Cut>,
     ): Pair<Map<Long, RuleSnapshot>, Map<Long, RuleSnapshot>> {
         val generation = library.contentGeneration(account)
-        val plain = HashMap<Long, RuleSnapshot>()
-        val filtered = HashMap<Long, RuleSnapshot>()
-        for (cut in cuts.distinctBy { it.cutoffMs to it.extras }) {
-            val cacheKey = SnapshotCache.Key(account, libraries, cut.cutoffMs, generation, cut.extras)
-            val got = snapshots.read(library, cacheKey)
-            (if (cut.extras) filtered else plain)[cut.cutoffMs] = got.snapshot
-        }
-        return plain to filtered
+        val read = snapshotsFor(account, libraries, generation, cuts.distinctBy { it.cutoffMs to it.extras })
+        return read.plain to read.filtered
     }
 
     /**
@@ -984,7 +978,7 @@ class BuiltInScheduleSource(
             val snapshotsBegan = TimeSource.Monotonic.markNow()
             val outcomes = ArrayList<SnapshotCache.Found>()
             val (cuts, unbuilt) = cutsAndUnbuilt(scheduled, reused.keys, records)
-            val read = snapshotsFor(account, key, generation, checkpoint, outcomes, cuts)
+            val read = snapshotsFor(account, key.libraries, generation, cuts, checkpoint, outcomes)
             val afterSnapshots = Probed(probes)
             val snapshotsMs = snapshotsBegan.elapsedNow().inWholeMilliseconds
             checkpoint()
@@ -1314,21 +1308,21 @@ class BuiltInScheduleSource(
         val filtered: Map<Long, RuleSnapshot>,
     )
 
-    /** One snapshot per cut of [key], from [snapshots] when the library has not changed since it was read. */
+    /** One snapshot per cut of [libraries], from [snapshots] when the library has not changed since it was read. */
     @Suppress("LongParameterList") // The build's state, passed down.
     private suspend fun snapshotsFor(
         account: LibraryAccount,
-        key: Key,
+        libraries: Set<ItemId>,
         generation: Long,
-        checkpoint: () -> Unit,
-        outcomes: MutableList<SnapshotCache.Found>,
-        cuts: List<Cut> = key.cuts,
+        cuts: List<Cut>,
+        checkpoint: () -> Unit = {},
+        outcomes: MutableList<SnapshotCache.Found> = ArrayList(),
     ): Read {
         val plain = HashMap<Long, RuleSnapshot>()
         val filtered = HashMap<Long, RuleSnapshot>()
         for (cut in cuts) {
             checkpoint()
-            val cacheKey = SnapshotCache.Key(account, key.libraries, cut.cutoffMs, generation, cut.extras)
+            val cacheKey = SnapshotCache.Key(account, libraries, cut.cutoffMs, generation, cut.extras)
             val got = snapshots.read(library, cacheKey)
             outcomes += got.found
             (if (cut.extras) filtered else plain)[cut.cutoffMs] = got.snapshot

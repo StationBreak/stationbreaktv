@@ -214,7 +214,11 @@ class DayReuseTest {
         for ((id, pool) in pools(after)) {
             if (id == custom.id) assertNotSame(was.getValue(id), pool) else assertSame(was.getValue(id), pool, "$id")
         }
-        val fresh = BuiltInScheduleSource(tv.service, library) { selectionOf(LIBRARIES) }
+        val fresh =
+            BuiltInScheduleSource(
+                LineupService(store, library, clock, { 0 }, {}, LineupSeams(TestCatalog, derived = disk)),
+                library,
+            ) { selectionOf(LIBRARIES) }
         val expected = runBlocking { fresh.channelDays(ACCOUNT, LIBRARIES, NOON) }
         assertEquals(expected.map { it.channel.id }, after.map { it.channel.id })
         for (day in expected) {

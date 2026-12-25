@@ -206,7 +206,8 @@ class LineupRebuildPendingTest {
 
     private fun poolSizes(): Map<String, Int> =
         runBlocking {
-            val source = BuiltInScheduleSource(service, library) { selectionOf(LIBRARIES) }
+            val alone = LineupService(store, library, clock, { 0 }, {}, catalog)
+            val source = BuiltInScheduleSource(alone, library) { selectionOf(LIBRARIES) }
             source.channelDays(ACCOUNT, LIBRARIES, now).associate { it.channel.id.value to it.pool.size }
         }
 }
