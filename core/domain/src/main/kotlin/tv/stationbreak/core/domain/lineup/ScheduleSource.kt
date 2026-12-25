@@ -93,7 +93,7 @@ data class ChannelAiring(
 ) {
     companion object {
         /** The [ceilingRank] of PG and TV-PG: the top kid-safe tier. */
-        val PG_TIER: Int = checkNotNull(RatingLadder.rankOf("PG"))
+        val PG_TIER: Int = RatingLadder.PG_RANK
     }
 }
 

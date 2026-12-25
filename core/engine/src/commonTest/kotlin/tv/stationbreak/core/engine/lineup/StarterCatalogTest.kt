@@ -132,7 +132,7 @@ class StarterCatalogTest {
 
     @Test
     fun kidRecipesCarryACeilingNoHigherThanPg() {
-        val pg = checkNotNull(RatingLadder.rankOf("PG"))
+        val pg = RatingLadder.PG_RANK
         val kids = recipes.filter { it.kidSafe }
         assertTrue(kids.isNotEmpty())
         assertTrue(kids.all { it.band == Band.Kids }, "a kids-only recipe is in the Kids band")
