@@ -81,10 +81,20 @@ internal abstract class LibraryDatabase : RoomDatabase() {
 /**
  * Overwrites freed pages with zeros, so a deleted library's titles are not left in the database file (Angua review).
  * `secure_delete` needs SQLite 3.6.18, and API 25 has 3.9.
+ *
+ * After a destructive rebuild the old pages are still in the database file until the write-ahead log is checkpointed,
+ * so it is checkpointed and truncated at once. That has to wait for `onOpen`: the rebuild runs in a transaction.
  */
-private object SecureDeleteCallback : RoomDatabase.Callback() {
+private class SecureDeleteCallback : RoomDatabase.Callback() {
+    private var rebuilt = false
+
+    override fun onDestructiveMigration(connection: SQLiteConnection) {
+        rebuilt = true
+    }
+
     override fun onOpen(connection: SQLiteConnection) {
         connection.execSQL("PRAGMA secure_delete = ON")
+        if (rebuilt) connection.prepare("PRAGMA wal_checkpoint(TRUNCATE)").use { it.step() }
     }
 }
 
@@ -108,7 +118,7 @@ internal object LibraryDatabases {
             }
         // The migrations first: the fallbacks apply only where no migration path exists.
         return base
-            .addCallback(SecureDeleteCallback)
+            .addCallback(SecureDeleteCallback())
             .addMigrations(
                 Migration7To8(LibraryDao.seedFrom(clock)),
                 Migration8To9(LibraryDao.seedFrom(clock)),
