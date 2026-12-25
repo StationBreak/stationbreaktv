@@ -584,9 +584,13 @@ class LiveChannel(
         looking =
             scope.launch {
                 try {
-                    neighbours.keepAround(playing, { screen.flow.value is LiveState.Watching }, lineup) {
-                        screen.flow.value !is LiveState.Choosing
-                    }
+                    neighbours.keepAround(
+                        playing,
+                        { screen.flow.value is LiveState.Watching },
+                        lineup,
+                        { screen.flow.value !is LiveState.Choosing },
+                        { current?.behind?.isPaused == true },
+                    )
                 } catch (e: CancellationException) {
                     throw e
                 } catch (

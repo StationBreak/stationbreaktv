@@ -336,15 +336,31 @@ internal class BehindPlay(
                     known(TransportMath.liveMs(block, host.vnowMs()))
                     read()
                 }
-                var ended = begin(first)
-                if (ended == null && dead && from != null) ended = heldBroken(from.mediaMs)
+                // The first op runs inside the first round's note watching, so a stall right after it is not left
+                // waiting for a collector (#522). A dead kept place has no play to watch and no op to run.
+                val deadPlace = dead && from != null
+                var starting = !deadPlace
+                var ended: BehindEnd? = if (deadPlace) begin(first) ?: heldBroken(checkNotNull(from).mediaMs) else null
                 while (ended == null) {
                     playEnded = false
-                    val round = host.watchNotes(play.notes, visiting != null, { _: Round -> playEnded }) { loop(this) }
+                    val watched = play
+                    val round =
+                        host.watchNotes(play.notes, visiting != null, { _: Round -> playEnded }) {
+                            val ran = starting
+                            starting = false
+                            val over = if (ran) begin(first) else null
+                            // An op that replaced the play (a switch) leaves its notes to the next round's watch.
+                            when {
+                                over != null -> Round.Over(over)
+                                play !== watched -> Round.Rewatch
+                                else -> loop(this)
+                            }
+                        }
                     ended =
                         when (round) {
                             is Round.Over -> round.end
                             is Round.Failed -> retry(round.end)
+                            Round.Rewatch -> null
                         }
                 }
                 ended
@@ -361,6 +377,9 @@ internal class BehindPlay(
                 coroutineContext.cancelChildren()
             }
         }
+
+    /** Whether the viewer is paused behind live now (the neighbours' upkeep waits for Play, #516). */
+    val isPaused: Boolean get() = paused
 
     /** The paused place now, for the screen stop: a program's block or a stand-in piece; null unless paused. */
     fun pausedPlace(): Place? = if (paused) Place(host.channel, block, knownMs) else null
@@ -1042,6 +1061,9 @@ private sealed interface Round {
     data class Failed(
         val end: PlaybackEnd.Failed,
     ) : Round
+
+    /** The play was replaced before the loop began: round again with the new play's notes watched. */
+    data object Rewatch : Round
 }
 
 /** What woke the behind loop. */

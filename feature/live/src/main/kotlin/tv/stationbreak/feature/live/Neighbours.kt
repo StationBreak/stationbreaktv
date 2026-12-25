@@ -106,21 +106,26 @@ internal class Neighbours(
     /**
      * [prepareAround], and again whenever a held handle's block ends, until cancelled (the picture it was started for
      * goes, or the sitting is replaced). Nothing is resolved while [idle] is false (the viewer is moving the number).
-     * [picture] is read each time a warm would be asked for, never remembered: a card or a moving number then is
-     * no warm.
+     * While [paused] (behind live) the first look is still made, so a flip from a restored place is fast, but no
+     * handle is made again as a block ends: that waits for Play, within [BUSY_RETRY_MS] of it (#516). [picture] is
+     * read each time a warm would be asked for, never remembered: a card or a moving number then is no warm.
      */
     suspend fun keepAround(
         current: ChannelAiring,
         picture: () -> Boolean,
         lineup: suspend () -> FlipOrder,
         idle: () -> Boolean,
+        paused: () -> Boolean = { false },
     ) {
         // A new look-ahead is a new picture (or card): whatever standby the last one asked for may be gone.
         warmed = null
+        var first = true
         while (true) {
-            if (idle()) prepareAround(current, lineup(), picture)
+            val upkeep = idle() && (first || !paused())
+            first = false
+            if (upkeep) prepareAround(current, lineup(), picture)
             val endMs = held.values.minOfOrNull { it.blockEndMs }
-            val wait = if (idle()) endMs?.minus(clock.now().toEpochMilliseconds()) else BUSY_RETRY_MS
+            val wait = if (upkeep) endMs?.minus(clock.now().toEpochMilliseconds()) else BUSY_RETRY_MS
             if (wait == null) return
             delay(maxOf(wait, MIN_WAIT_MS))
         }
