@@ -7,6 +7,7 @@ import tv.stationbreak.core.model.schedule.ScheduleContent.Program
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.TitleKeeps
 import tv.stationbreak.core.model.schedule.TitleWeights
+import tv.stationbreak.core.testing.SeededGen
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

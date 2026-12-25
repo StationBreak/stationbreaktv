@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
-package tv.stationbreak.core.engine
+package tv.stationbreak.core.testing
 
 import tv.stationbreak.core.model.ordering.splitmix64
-
-// Copied from core/scheduler/src/commonTest/kotlin/tv/stationbreak/core/scheduler/SeededGen.kt (spec 11, task 2.0),
-// with only the package changed. Both copies are due to be promoted to core:testing; keep them identical until then.
 
 private const val GAMMA = 0x9E3779B97F4A7C15uL
 private const val HEX_RADIX = 16
@@ -14,7 +11,7 @@ private const val HEX_DIGITS_64 = 16
  * A deterministic generator for property tests, built on `splitmix64` so it needs no library and gives the same cases
  * on every platform. Rerun a failing case with `SeededGen(<seed from the failure message>)`.
  */
-internal class SeededGen(
+class SeededGen(
     val seed: ULong,
 ) {
     private var state = seed
@@ -53,7 +50,7 @@ internal class SeededGen(
  * Runs [check] on [cases] generated cases. Each case gets its own [SeededGen], whose seed comes from [baseSeed] and the
  * case number. A failure prints the case and the seed, so the case can be rerun alone.
  */
-internal fun forAllCases(
+fun forAllCases(
     name: String,
     baseSeed: ULong,
     cases: Int = 1000,

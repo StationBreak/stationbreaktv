@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.scheduler.benchmark
 
-import tv.stationbreak.core.scheduler.SeededGen
 import tv.stationbreak.core.scheduler.V2Fixture
 import tv.stationbreak.core.scheduler.V2Order
 import tv.stationbreak.core.scheduler.buildDay
 import tv.stationbreak.core.scheduler.noKeeps
 import tv.stationbreak.core.scheduler.noWeights
 import tv.stationbreak.core.scheduler.v2Fixture
+import tv.stationbreak.core.testing.SeededGen
 import kotlin.math.roundToLong
 import kotlin.test.Test
 import kotlin.test.assertTrue

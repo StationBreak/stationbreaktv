@@ -3,6 +3,8 @@ package tv.stationbreak.core.scheduler
 
 import tv.stationbreak.core.model.OrderingMode
 import tv.stationbreak.core.model.schedule.ScheduleItem
+import tv.stationbreak.core.testing.SeededGen
+import tv.stationbreak.core.testing.forAllCases
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

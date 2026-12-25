@@ -6,6 +6,8 @@ import tv.stationbreak.core.model.Seed
 import tv.stationbreak.core.model.ordering.splitmix64
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.ScheduleItemKind
+import tv.stationbreak.core.testing.SeededGen
+import tv.stationbreak.core.testing.forAllCases
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

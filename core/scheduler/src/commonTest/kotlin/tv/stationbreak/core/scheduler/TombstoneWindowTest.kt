@@ -2,6 +2,7 @@
 package tv.stationbreak.core.scheduler
 
 import tv.stationbreak.core.model.schedule.ScheduleItem
+import tv.stationbreak.core.testing.forAllCases
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
