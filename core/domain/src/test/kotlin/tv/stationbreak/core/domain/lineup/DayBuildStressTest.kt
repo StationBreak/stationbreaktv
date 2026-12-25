@@ -53,6 +53,9 @@ class DayBuildStressTest {
 
     private fun minutes(n: Int) = 60_000L * n
 
+    // Nothing a recipe matches on but a rating and a runtime.
+    private fun bare(n: Int) = movie(n, rating = ratings[n % ratings.size], runtimeMs = minutes(30 + n % 120))
+
     private fun broad(n: Int) =
         movie(
             n,
@@ -67,7 +70,7 @@ class DayBuildStressTest {
         mapOf(
             "broad" to (1..SIZE).map(::broad),
             "one-genre" to (1..SIZE).map { movie(it, "Comedy", rating = ratings[it % ratings.size]) },
-            "no-facts" to (1..SIZE).map { movie(it, rating = ratings[it % ratings.size], runtimeMs = minutes(30 + it % 120)) },
+            "no-facts" to (1..SIZE).map(::bare),
             "near-identical" to (1..SIZE).map { movie(it, "Drama", rating = "PG-13", runtimeMs = 6_000_000L) },
             "extreme-runtimes" to
                 (1..SIZE).map { movie(it, genres[it % genres.size], runtimeMs = minutes(if (it % 2 == 0) 1 else 900)) },
