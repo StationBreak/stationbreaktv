@@ -8,6 +8,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.domain.LibraryRepository
+import tv.stationbreak.core.domain.filler.FillerPlan
+import tv.stationbreak.core.domain.filler.FillerPool
 import tv.stationbreak.core.domain.lineup.repair.ChannelRepair
 import tv.stationbreak.core.domain.lineup.repair.Composed
 import tv.stationbreak.core.engine.GroupCollections
@@ -57,6 +59,7 @@ import tv.stationbreak.core.model.schedule.SchedulerSettings
 import tv.stationbreak.core.model.schedule.TitleKeeps
 import tv.stationbreak.core.model.schedule.TitleWeights
 import tv.stationbreak.core.rules.ChannelRules
+import tv.stationbreak.core.rules.FillerMode
 import tv.stationbreak.core.rules.Filters
 import tv.stationbreak.core.rules.RatingLadder
 import tv.stationbreak.core.rules.Source
@@ -141,6 +144,7 @@ internal class ChannelDay private constructor(
             weights: TitleWeights = TitleWeights.NONE,
             laidOut: (n: Long, ms: Long) -> Unit = { _, _ -> },
             windowed: Boolean = false,
+            filler: FillerPlan? = null,
         ): ChannelDay {
             val dayPool = if (windowed) pool else EpochPool.dayPool(pool, n, keeps)
             // The weights of the titles the windowed day holds only: what the days file is checked against on read.
@@ -148,7 +152,7 @@ internal class ChannelDay private constructor(
             // And the home set of the titles the day holds only, null staying null: a file never names a title the day
             // does not air.
             val dayHomed = homed?.let { homedIn(it, dayPool) }
-            val layout = layoutOf(settings, dayPool, n, films, dayWeights, keeps, laidOut)
+            val layout = layoutOf(settings, dayPool, n, films, dayWeights, keeps, laidOut, filler)
             return ChannelDay(
                 channel,
                 name,
@@ -290,14 +294,18 @@ private fun layoutOf(
     weights: TitleWeights,
     keeps: TitleKeeps,
     laidOut: (n: Long, ms: Long) -> Unit,
+    filler: FillerPlan?,
 ): Lazy<Day> =
     lazy {
         val began = TimeSource.Monotonic.markNow()
         // The pool is already the day's pool (windowed when the day was made), so the layout does not window it again;
         // the keeps are for the period of a version 6 curated day only.
-        buildWindowedDay(settings, pool, n, films, weights, keeps).also {
-            laidOut(n, began.elapsedNow().inWholeMilliseconds)
-        }
+        val built =
+            buildWindowedDay(settings, pool, n, films, weights, keeps).also {
+                laidOut(n, began.elapsedNow().inWholeMilliseconds)
+            }
+        // Filler (ADR-0037) goes on the built blocks, so the guide and the player, which both read this day, agree.
+        filler?.let { composedDay(n, built.startMs, built.endMs, it.applyTo(built.blocks, built.endMs), pool) } ?: built
     }
 
 /** No film is in a collection: a leftovers channel's side map, and a channel whose ordering does not read one. */
@@ -1100,6 +1108,7 @@ internal class LineupDays(
         weights: TitleWeights,
         homed: Set<CanonicalId>?,
         windowed: Boolean = false,
+        filler: FillerPlan? = null,
     ): ChannelDay {
         val ceilingRank = RatingLadder.rankOf(ceilings.of(s.channel))
         val name = s.channel.displayName(catalog)
@@ -1117,6 +1126,7 @@ internal class LineupDays(
             weights,
             laidOut,
             windowed,
+            filler,
         )
     }
 
@@ -1274,6 +1284,34 @@ internal class LineupDays(
             val chosen = chosen ?: return false
             val named = rules.sources.filterIsInstance<Source.Library>()
             return named.isNotEmpty() && named.none { it.id in chosen }
+        }
+
+        // The day of [s] from [pool] (the outer [dayOf]), with the filler its rules ask for laid on first use.
+        @Suppress("LongParameterList") // The day's facts, one for one.
+        private fun dayOf(
+            s: Scheduled,
+            pool: List<ScheduleItem>,
+            films: FilmCollections,
+            hidden: HiddenReason?,
+            keeps: TitleKeeps,
+            weights: TitleWeights,
+            homed: Set<CanonicalId>?,
+        ): ChannelDay =
+            this@LineupDays.dayOf(s, pool, films, hidden, keeps, weights, homed, filler = fillerPlanOf(s))
+
+        // The filler of [s]'s day: its rules' mode and source as in force that day, null when it airs none. The pool is
+        // read from the day's snapshot on first use.
+        private fun fillerPlanOf(s: Scheduled): FillerPlan? {
+            val rules = s.filledRules()
+            val number = s.channel.number
+            if (rules == null || number == null) return null
+            return FillerPlan(
+                rules.fillerMode,
+                rules.filler?.every,
+                rules.seed.value,
+                number,
+                lazy { FillerPool.of(rules, snapshotOf(s.cut)) },
+            )
         }
 
         // The pool of each scheduled channel's epoch, before the trim window: what a channel claims.
@@ -2033,4 +2071,15 @@ internal fun collectionNamesOf(snapshot: RuleSnapshot): CollectionNames {
     val names = HashMap<CanonicalId, String>()
     for ((id, collection) in snapshot.collections) collection.name?.let { names[id] = it }
     return CollectionNames(names)
+}
+
+/** The rules of [Scheduled]'s day when they ask for filler (a mode other than `none`), else null. */
+internal fun Scheduled.filledRules(): ChannelRules? {
+    val rules =
+        when (val source = channel.source) {
+            is ChannelSource.Starter -> dayRulesAt(moveMarkerMs, source, dayStartMs)
+            is ChannelSource.Custom -> dayRulesAt(moveMarkerMs, source, dayStartMs)
+            is ChannelSource.Leftovers, is ChannelSource.Unusable -> null
+        }
+    return rules?.takeIf { it.fillerMode != FillerMode.None }
 }
