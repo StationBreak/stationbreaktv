@@ -287,7 +287,7 @@ internal class BehindPlay(
     private var playEnded = false
 
     /** The steps' target and when it settles into one seek (the flip's rule). */
-    private val steps = StepSettle(timings, ::nowMs)
+    private val steps = StepSettle(timings, nowMs = ::nowMs)
 
     /** Which SeekDone is the latest seek's, and whether the visit's watched time is stopped for one; one per play. */
     private var seeks = newSeeks()

@@ -13,6 +13,8 @@ package tv.stationbreak.feature.live
  */
 internal class StepSettle(
     timings: LiveTimings,
+    // The held key's pace; the flip's has a faster stage after a while (owner decision on #530 for the steps' own).
+    private val pace: HeldFlip = HeldFlip(timings.flipRepeatDelay, timings.flipRepeatEvery),
     private val nowMs: () -> Long,
 ) {
     /** A settled-to place: [toMs] in media time, [live] when an Ahead step's clamp hit the live position. */
@@ -24,13 +26,17 @@ internal class StepSettle(
     private val settleMs = timings.flipSettle.inWholeMilliseconds
     private val fallbackMs = timings.flipReleaseFallback.inWholeMilliseconds
 
-    // The held-step pace (owner decision on #530): a held Back or Ahead, from Rewind or Fast-forward or from Left or
+    // The steps' held pace (owner decision on #530): a held Back or Ahead, from Rewind or Fast-forward or from Left or
     // Right, steps at the flip's pace, constant however long the key is held, with no acceleration. At 4 steps a
     // second, held Back takes about 45 s to go back 30 minutes.
-    private val pace = HeldFlip(timings.flipRepeatDelay, timings.flipRepeatEvery)
 
-    private var keyDown = false
-    private var lastKeyAtMs = 0L
+    /** True from a press to its release. */
+    var keyDown = false
+        private set
+
+    /** The clock time (epoch ms) of the last press or repeat. */
+    var lastKeyAtMs = 0L
+        private set
 
     /** Where the steps so far add up to; null when none is pending. */
     var target: Target? = null
