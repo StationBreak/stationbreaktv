@@ -223,11 +223,16 @@ class CacheRebuildTest {
                     LibraryDatabases
                         .builder(context, "upgrade.db", clock)
                         .setDriver(BundledSQLiteDriver())
+                        .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
                         .setQueryCoroutineContext(TEST_QUERY_CONTEXT),
                     clock,
                 )
 
             assertEquals(RowCounts.NONE, repository.rowCounts())
+            // The rebuild was checkpointed, so the dropped rows' old pages are not left behind it.
+            val wal = File(folder.root, "upgrade.db-wal")
+            assertTrue("not in write-ahead mode", wal.exists())
+            assertEquals(0L, wal.length())
             repository.useAccount(ALICE)
             repository.applySelection(ALICE, setOf(MOVIES), nowMs = 0)
             assertEquals(setOf(MOVIES), repository.pendingLibraries(ALICE))
