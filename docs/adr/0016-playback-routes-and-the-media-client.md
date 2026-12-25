@@ -145,12 +145,7 @@ Found in the whole-branch review of spec 13.
   other, and fetched through the media client's auth rule. Image subtitles are unchanged (burned in). On direct play the
   subtitle stays in the file. The contract case `anEmbeddedSrtOfAFileWithUndecodableAudioServesAsVtt` proves the
   endpoint serves cues for an embedded SRT.
-- **HEVC copy is deferred.** HEVC copy (design goal 4 for HEVC sources) is deferred to #351. Until then, HEVC with
-  audio the device can't play is a full transcode. The route oracle still says DIRECT_STREAM for it (the goal).
-  Until #351 the server re-encodes HEVC to H.264 on our URL. If the server reports `SupportsDirectStream`, the
-  resolver and the oracle both label the matrix's `hevc-dts` row DIRECT_STREAM while the video is re-encoded: the row
-  is mislabelled, not failed. The contract case `recordsWhatTheServerDoesForHevcWithUndecodableAudio` records which
-  happens (the server's flags and the playlist's `CODECS`) and asserts nothing about it.
+- **HEVC copy was deferred** to #351. See the update of 2026-12-25 (HEVC).
 - **Also corrected:** a `BURNED_IN` subtitle now always resolves to a TRANSCODE (decision 8), not a direct stream.
   DVB and XSUB subtitles are picture subtitles, so they burn in too.
 - **The oracle models the device, not the server's account or track rules (R35).** A real-section row with an audio
@@ -439,3 +434,18 @@ Playback as "Default version", and is free like them.
   applies to the next tune, not mid-play. `DefaultVersionStore` (`core:ui`, a Jetpack DataStore file `default-version`,
   per TV like the screen fit and volume levelling) keeps the choice; `PlaybackModule` in `app` maps one to the other
   because `core:playback` may not depend on `core:ui`. A missing or unknown stored value reads as Best.
+
+## Update 2026-12-25: HEVC copied on a direct stream (#351)
+
+HEVC with audio the device can't play is now an audio-only transcode where the server calls it a direct stream.
+
+- **When.** The source is HEVC the device's HEVC decoder takes, the server reports `SupportsDirectStream`, and the play
+  is neither a forced transcode nor a burn-in. The HLS URL then asks for `h264,hevc` in fragmented MP4 with the HEVC
+  limits, and audio limited to AAC, AC-3 and E-AC-3. The server copies the video (HDR included).
+- **Everywhere else** the URL asks for H.264 in MPEG-TS, as before. That includes the fallback after a failure, which
+  is a forced transcode, and a transcode the server decides on. Jellyfin 12.2 and 12.4 report no direct stream for an
+  account with its own audio language preference, so for such an account HEVC is still re-encoded.
+- **The `PlaybackInfo` profile is unchanged.** The server's route and subtitle answers were the same with and without
+  an fMP4 profile, and the client never uses its `TranscodingUrl`.
+- **Pinned by** the contract case `hevcWithUndecodableAudioCopiesTheVideoIntoFragmentedMp4`.
+- **Not measured on a TV.** The Insignia run with the `hevc-dts` clip is open in #351.

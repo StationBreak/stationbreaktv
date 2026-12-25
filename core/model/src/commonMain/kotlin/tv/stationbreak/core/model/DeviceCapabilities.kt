@@ -22,6 +22,25 @@ data class VideoCodecSupport(
             Codecs.HEVC -> Codecs.requireKnown("hevc profile", profiles, Codecs.HEVC_PROFILES)
         }
     }
+
+    /**
+     * Whether this decoder takes [video], a stream of its own codec: its profile, level, size and bit depth. A fact
+     * the server did not report (null) is not held against the file.
+     */
+    fun takes(video: MediaStreamInfo): Boolean {
+        val profile = Codecs.normalize(video.videoProfile)
+        val profileFits = profile == null || profiles.isEmpty() || profile in profiles
+        return profileFits &&
+            within(video.videoLevel, maxLevel) &&
+            within(video.width, maxWidth) &&
+            within(video.height, maxHeight) &&
+            within(video.bitDepth, maxBitDepth)
+    }
+
+    private fun within(
+        value: Int?,
+        limit: Int?,
+    ): Boolean = value == null || limit == null || value <= limit
 }
 
 /**

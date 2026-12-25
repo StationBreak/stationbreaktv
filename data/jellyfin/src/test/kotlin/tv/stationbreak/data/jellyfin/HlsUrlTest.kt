@@ -12,6 +12,7 @@ import tv.stationbreak.core.model.MediaStreamInfo
 import tv.stationbreak.core.model.StreamKind
 import tv.stationbreak.core.model.StreamUrls
 import tv.stationbreak.core.model.SubtitleDelivery
+import tv.stationbreak.core.model.VideoCodecSupport
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -113,6 +114,78 @@ class HlsUrlTest {
         assertEquals("2", hls(source = resolved).queryParameter("AudioStreamIndex"))
         assertEquals("3", hls(audioIndex = 3, source = resolved).queryParameter("AudioStreamIndex"))
         assertNull(hls().queryParameter("AudioStreamIndex"))
+    }
+
+    private val hevcSupport = VideoCodecSupport("hevc", setOf("main", "main 10"), 153, 3840, 2160, 10, emptySet())
+
+    private fun hevcLimits(passthrough: Set<String> = emptySet()): DeviceCapabilities {
+        val caps = insigniaCapabilities(passthrough, 6)
+        return caps.copy(videoCodecs = caps.videoCodecs + hevcSupport)
+    }
+
+    private fun video(
+        codec: String = "hevc",
+        width: Int = 3840,
+    ) = MediaStreamInfo(
+        index = 0,
+        kind = StreamKind.VIDEO,
+        codec = codec,
+        language = null,
+        channels = null,
+        width = width,
+        height = 1600,
+        isExternal = false,
+        isDefault = true,
+        isForced = false,
+        delivery = null,
+        videoProfile = "Main 10",
+        videoLevel = 150,
+        bitDepth = 10,
+    )
+
+    private fun directStream(
+        video: MediaStreamInfo = video(),
+        supported: Boolean = true,
+    ) = MediaSource(MediaSourceId("src1"), null, "mkv", null, false, supported, streams = listOf(video))
+
+    @Test
+    fun aDirectStreamOfHevcAsksForTheVideoInFragmentedMp4() {
+        val url = hls(hevcLimits(setOf("ac3", "dts", "eac3", "truehd")), source = directStream())
+
+        val expected =
+            mapOf(
+                "VideoCodec" to "h264,hevc",
+                "SegmentContainer" to "mp4",
+                "AudioCodec" to "aac,ac3,eac3",
+                "MaxWidth" to "3840",
+                "MaxHeight" to "2160",
+                "hevc-level" to "153",
+                "hevc-profile" to "main,main10",
+                "hevc-videobitdepth" to "10",
+                // A server that encodes after all still has the H.264 limits.
+                "h264-level" to "41",
+                "h264-videobitdepth" to "8",
+            )
+        assertEquals(expected, expected.keys.associateWith { url.queryParameter(it) })
+    }
+
+    @Test
+    fun everythingButADirectStreamOfHevcTheDeviceTakesIsH264InTs() {
+        val cases =
+            mapOf(
+                "forced transcode" to hls(hevcLimits(), source = directStream(), forceTranscode = true),
+                "burn-in" to hls(hevcLimits(), source = directStream(), burnIn = 3),
+                "server transcode" to hls(hevcLimits(), source = directStream(supported = false)),
+                "H.264 source" to hls(hevcLimits(), source = directStream(video("h264"))),
+                "HEVC too wide" to hls(hevcLimits(), source = directStream(video(width = 4096))),
+                "no HEVC decoder" to hls(source = directStream()),
+            )
+        for ((label, url) in cases) {
+            assertEquals("h264", url.queryParameter("VideoCodec"), label)
+            assertEquals("ts", url.queryParameter("SegmentContainer"), label)
+            assertEquals("1920", url.queryParameter("MaxWidth"), label)
+            assertNull(url.queryParameter("hevc-level"), label)
+        }
     }
 
     @Test

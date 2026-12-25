@@ -25,6 +25,8 @@ import tv.stationbreak.core.model.VideoCodecSupport
 internal object DeviceProfiles {
     private val json = Json
 
+    private val FMP4_PASSTHROUGH = setOf(Codecs.AC3, Codecs.EAC3)
+
     fun body(
         request: PlaybackRequest,
         userId: UserId,
@@ -90,10 +92,16 @@ internal object DeviceProfiles {
             put("BreakOnNonKeyFrames", true)
         }
 
-    /** What the server may put in the transcoded audio: AAC, or a codec the sink takes as it is. */
-    fun transcodeAudio(caps: DeviceCapabilities): String {
-        val codecs = listOf(Codecs.AAC) + caps.audioPassthrough.sorted()
-        return codecs.joinToString(",")
+    /**
+     * What the server may put in the transcoded audio: AAC, or a codec the sink takes as it is. In fragmented MP4
+     * ([fmp4]) only AC-3 and E-AC-3 go beside AAC.
+     */
+    fun transcodeAudio(
+        caps: DeviceCapabilities,
+        fmp4: Boolean = false,
+    ): String {
+        val passed = caps.audioPassthrough.filter { !fmp4 || it in FMP4_PASSTHROUGH }.sorted()
+        return (listOf(Codecs.AAC) + passed).joinToString(",")
     }
 
     private fun codecProfiles(caps: DeviceCapabilities): JsonArray =

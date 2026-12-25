@@ -3,17 +3,14 @@ package tv.stationbreak.data.jellyfin.contract
 
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
 import okhttp3.Call
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -506,31 +503,50 @@ abstract class PlaybackContractSuite {
     }
 
     /**
-     * Record only (ADR-0016, #351): what the server says about HEVC video with DTS audio, and which video codec the
-     * HLS URL we build gets back. Nothing here asserts a route or a codec, so the profile and URL stay as they are. If
-     * the server reports a direct stream while the playlist says avc1, the resolver labels the route DIRECT_STREAM
-     * while the video is re-encoded.
+     * #351: the admin's HEVC/DTS clip is offered as a direct stream, so the built URL asks for the HEVC video in
+     * fragmented MP4 and the server copies it, converting only the audio. H.264 is listed first, so HEVC in the served
+     * segments can only be a copy. A forced transcode, and the account the server offers no direct stream, stay H.264
+     * in MPEG-TS.
      */
     @Test
-    fun recordsWhatTheServerDoesForHevcWithUndecodableAudio() {
+    fun hevcWithUndecodableAudioCopiesTheVideoIntoFragmentedMp4() {
         runBlocking {
-            val played = play("hevc-dts", account = server.admin)
+            val request = requestFor(start = START_S.seconds, capabilities = hevcCapabilities())
+            val played = play("hevc-dts", request, server.admin)
 
-            val master = assertPlaylistsServe(played)
-            val streamInf = master.lines().firstOrNull { it.startsWith("#EXT-X-STREAM-INF") }.orEmpty()
-            val codecs = CODECS.find(streamInf)?.groupValues?.get(1) ?: "none"
-            finding("hevc-dts ${route(played.source)} playlistCodecs=$codecs")
+            assertTrue(played.source.supportsDirectStream, "the server should offer a direct stream")
+            val built = played.hls().toHttpUrl()
+            assertEquals("h264,hevc", built.queryParameter("VideoCodec"))
+            assertEquals("mp4", built.queryParameter("SegmentContainer"))
+            assertSegmentsServeAt(played, START_S.toDouble(), listOf("hevc", "aac"))
+
+            val forced = play("hevc-dts", requestFor(capabilities = hevcCapabilities(), forceTranscode = true))
+            val viewer = play("hevc-dts", requestFor(capabilities = hevcCapabilities()))
+            assertTrue(!viewer.source.supportsDirectStream, "the viewer should be offered a transcode")
+            for (other in listOf(forced, viewer)) {
+                assertEquals("h264", other.hls().toHttpUrl().queryParameter("VideoCodec"))
+                assertEquals("ts", other.hls().toHttpUrl().queryParameter("SegmentContainer"))
+            }
+            assertSegmentsServeAt(forced, 0.0, listOf("h264", "aac"))
         }
+    }
+
+    /** [INSIGNIA_LIKE] that also decodes HEVC. */
+    private fun hevcCapabilities(): DeviceCapabilities {
+        val hevc = VideoCodecSupport("hevc", setOf("main", "main 10"), 153, 3840, 2160, 10, emptySet())
+        return INSIGNIA_LIKE.copy(videoCodecs = INSIGNIA_LIKE.videoCodecs + hevc)
     }
 
     /**
      * Fetches the master, the variant, the segment covering [second] and segment 0 of [played]'s HLS URL, none with a
-     * StartTimeTicks. Each is HTTP 200 and the segments are non-empty MPEG-TS. The covering segment starts where the
-     * playlist says (within 2 s, from segment 0's own first timestamp), which is what guards HLS placement (ADR-0016).
+     * StartTimeTicks. Each is HTTP 200 and the segments are MPEG-TS, or fragmented MP4 behind the variant's init
+     * segment (`#EXT-X-MAP`). The covering segment starts where the playlist says (within 2 s, from segment 0's own
+     * first timestamp), which is what guards HLS placement (ADR-0016). With [codecs], segment 0 holds those streams.
      */
     private fun assertSegmentsServeAt(
         played: Played,
         second: Double,
+        codecs: List<String>? = null,
     ) {
         assertNull(played.hls().toHttpUrl().queryParameter("StartTimeTicks"))
         val master = fetch(played.factory, played.hls())
@@ -538,16 +554,32 @@ abstract class PlaybackContractSuite {
         val variant = fetch(played.factory, entries(master.url, master.body).first())
         assertEquals(HTTP_OK, variant.code, "the variant playlist")
         assertTrue(variant.body.startsWith("#EXTM3U"), "the variant isn't a playlist")
+        val init =
+            INIT_SEGMENT.find(variant.body)?.let { map ->
+                val answer = fetchBytes(played.factory, assertNotNull(variant.url.resolve(map.groupValues[1])))
+                assertEquals(HTTP_OK, answer.first, "the init segment")
+                answer.second
+            }
+        assertEquals(
+            played.hls().toHttpUrl().queryParameter("SegmentContainer") == "mp4",
+            init != null,
+            "an init segment goes with fragmented MP4 only",
+        )
         val segments = entries(variant.url, variant.body)
         val covering = segmentIndexAt(variant.body, second)
-        assertTrue(covering > 0 && covering < segments.size, "no segment covers $second s of ${segments.size}")
+        assertTrue(covering >= 0 && covering < segments.size, "no segment covers $second s of ${segments.size}")
+        assertTrue(second == 0.0 || covering > 0, "segment 0 covers $second s")
         val firstPts = mutableMapOf<Int, Double>()
         for (index in listOf(0, covering)) {
             val segment = fetchBytes(played.factory, segments[index])
             assertEquals(HTTP_OK, segment.first, "segment $index")
             assertTrue(segment.second.isNotEmpty(), "segment $index is empty")
-            assertEquals(TS_SYNC, segment.second[0], "segment $index isn't MPEG-TS")
-            firstPts[index] = firstTimestamp(segment.second)
+            if (init == null) assertEquals(TS_SYNC, segment.second[0], "segment $index isn't MPEG-TS")
+            val media = (init ?: ByteArray(0)) + segment.second
+            firstPts[index] = probe(media, "format=start_time").single().toDouble()
+            if (index == 0 && codecs != null) {
+                assertEquals(codecs, probe(media, "stream=codec_name"), "the streams of segment 0")
+            }
         }
         val expected = firstPts.getValue(0) + playlistStart(variant.body, covering)
         val actual = firstPts.getValue(covering)
@@ -574,24 +606,32 @@ abstract class PlaybackContractSuite {
                     .toDouble()
             }
 
-    /** The first timestamp of an MPEG-TS [segment], in seconds, by the server's own ffprobe. */
-    private fun firstTimestamp(segment: ByteArray): Double {
-        val path = "/tmp/segment-${UUID.randomUUID()}.ts"
-        server.jellyfin.copyFileToContainer(Transferable.of(segment), path)
+    /** The [entries] the server's own ffprobe reads from [media], one value per line. */
+    private fun probe(
+        media: ByteArray,
+        entries: String,
+    ): List<String> {
+        val path = "/tmp/segment-${UUID.randomUUID()}"
+        server.jellyfin.copyFileToContainer(Transferable.of(media), path)
         val probed =
             server.jellyfin.execInContainer(
                 "/usr/lib/jellyfin-ffmpeg/ffprobe",
                 "-v",
                 "error",
                 "-show_entries",
-                "format=start_time",
+                entries,
                 "-of",
                 "csv=p=0",
                 path,
             )
         server.jellyfin.execInContainer("rm", "-f", path)
         assertEquals(0, probed.exitCode, "ffprobe on the segment")
-        return assertNotNull(probed.stdout.trim().toDoubleOrNull(), "ffprobe found no start time")
+        // ffprobe lists a TS stream under its program and again on its own.
+        return probed.stdout
+            .lines()
+            .map { it.trim().trimEnd(',') }
+            .filter { it.isNotEmpty() }
+            .distinct()
     }
 
     /** The index of the segment of [playlist] that covers [second], by its `#EXTINF` durations. */
@@ -916,120 +956,6 @@ abstract class PlaybackContractSuite {
         }
     }
 
-    /**
-     * #351, a probe and not a check (it asserts nothing about the server): how the server answers for HEVC with audio
-     * the device cannot decode, and for sources that are not HEVC, under the transcoding profile the client sends today
-     * (TS, H.264) and under one that also offers fragmented MP4 with `h264,hevc` first. It prints one `FINDING` per
-     * clip and profile: the route, and the codec and container names the server chose (never a URL, ID or token).
-     */
-    @Test
-    fun probeHowTheServerChoosesAmongTranscodingProfiles() {
-        runBlocking {
-            val capabilities = hevcCapabilities()
-            val fmp4 = fmp4Profile(capabilities)
-            for (clip in listOf("hevc-dts", "hevc-aac", "h264-dts", "h264-aac", "h264-dts-srt-embedded")) {
-                if (clip !in server.seeded.formats) continue
-                val played = play(clip, requestFor(capabilities = capabilities))
-                for ((label, first) in listOf("ts-h264-only" to false, "fmp4-first" to true)) {
-                    val source = rawSourceWith(played, if (first) fmp4 else null)
-                    val url = source["TranscodingUrl"]?.jsonPrimitive?.content?.let(::relativeUrl)
-                    val chosen =
-                        listOf("VideoCodec", "AudioCodec", "Container", "SegmentContainer", "TranscodeReasons")
-                            .joinToString(" ") { "$it=${url?.queryParameter(it)}" }
-                    val streams =
-                        source["MediaStreams"]
-                            ?.jsonArray
-                            ?.mapNotNull { it.jsonObject["DeliveryMethod"]?.jsonPrimitive?.content }
-                            .orEmpty()
-                    finding(
-                        "351 $clip profile=$label directPlay=${source["SupportsDirectPlay"]} " +
-                            "directStream=${source["SupportsDirectStream"]} " +
-                            "transcoding=${source["SupportsTranscoding"]} " +
-                            "$chosen delivery=$streams",
-                    )
-                }
-            }
-        }
-    }
-
-    /** [INSIGNIA_LIKE] that also decodes HEVC, for the #351 probes. */
-    private fun hevcCapabilities(): DeviceCapabilities {
-        val hevc = VideoCodecSupport("hevc", setOf("main", "main 10"), 153, 3840, 2160, 10, emptySet())
-        return INSIGNIA_LIKE.copy(videoCodecs = INSIGNIA_LIKE.videoCodecs + hevc)
-    }
-
-    /** A fragmented-MP4 HLS transcoding profile that offers `h264,hevc`, for the #351 probes. */
-    private fun fmp4Profile(capabilities: DeviceCapabilities): JsonObject =
-        buildJsonObject {
-            put("Container", "mp4")
-            put("Type", "Video")
-            put("Protocol", "hls")
-            put("VideoCodec", "h264,hevc")
-            put("AudioCodec", DeviceProfiles.transcodeAudio(capabilities))
-            put("Context", "Streaming")
-            put("MaxAudioChannels", capabilities.maxAudioChannels.toString())
-            put("BreakOnNonKeyFrames", true)
-        }
-
-    /**
-     * #351, a probe and not a check: what the server serves when it copies the HEVC video of `hevc-dts` into fragmented
-     * MP4. It prints whether the playlists and the first segment are served, whether the variant has an init segment
-     * (`#EXT-X-MAP`), and which MP4 box names and HEVC sample entries the init and the first segment hold (names only).
-     */
-    @Test
-    fun probeTheFmp4SegmentsOfHevcWithDts() {
-        runBlocking {
-            assumeTrue("hevc-dts" in server.seeded.formats, "no hevc-dts clip")
-            val played = play("hevc-dts", requestFor(capabilities = hevcCapabilities()))
-            val relative = rawSourceWith(played, fmp4Profile(hevcCapabilities()))["TranscodingUrl"]
-            val base = played.hls().toHttpUrl()
-            val built = base.resolve(relative?.jsonPrimitive?.content.orEmpty())
-            assertNotNull(built, "the server's transcoding URL")
-            val master = fetch(played.factory, built)
-            val variant = fetch(played.factory, entries(master.url, master.body).first())
-            val init = Regex("""#EXT-X-MAP:URI="([^"]+)"""").find(variant.body)?.groupValues?.get(1)
-            val segment = fetch(played.factory, entries(variant.url, variant.body).first())
-            val ok = "master=${master.code} variant=${variant.code} segment=${segment.code}"
-            finding("351 fmp4 playlists $ok map=${init != null}")
-            val initUrl = init?.let { variant.url.resolve(it) }
-            val initBody = initUrl?.let { fetch(played.factory, it).body }.orEmpty()
-            val names = listOf("ftyp", "moov", "moof", "mdat", "mdhd", "tfdt", "hvc1", "hev1", "avc1", "mp4a")
-            val inInit = names.filter { it in initBody }
-            val inSegment = names.filter { it in segment.body }
-            finding("351 fmp4 initBoxes=$inInit segmentBoxes=$inSegment")
-        }
-    }
-
-    /** The server's raw first source for [played] with [first] offered as the first transcoding profile, if given. */
-    private fun rawSourceWith(
-        played: Played,
-        first: JsonObject?,
-    ): JsonObject {
-        val token = server.http.signIn(played.account.name, played.account.rawPassword())
-        val body = String(DeviceProfiles.body(played.request, played.session.userId), Charsets.UTF_8)
-        val sent = Json.parseToJsonElement(body).jsonObject
-        val profile = sent.getValue("DeviceProfile").jsonObject
-        val offered = profile.getValue("TranscodingProfiles").jsonArray
-        val changed =
-            if (first == null) {
-                sent
-            } else {
-                val withFirst = JsonObject(profile + ("TranscodingProfiles" to JsonArray(listOf(first) + offered)))
-                JsonObject(sent + ("DeviceProfile" to withFirst))
-            }
-        val reply =
-            server.http.expectOk(
-                "raw playback info",
-                server.http.post("Items/${played.item.value}/PlaybackInfo", changed.toString(), token),
-            )
-        return reply
-            .obj()
-            .getValue("MediaSources")
-            .jsonArray
-            .first()
-            .jsonObject
-    }
-
     /** The server's raw answer for [played]'s first source (test code only: it holds the server's URLs). */
     private fun rawSource(played: Played): JsonObject {
         val token = server.http.signIn(played.account.name, played.account.rawPassword())
@@ -1107,6 +1033,7 @@ abstract class PlaybackContractSuite {
 
         /** The first byte of every MPEG-TS packet. */
         const val TS_SYNC: Byte = 0x47
+        val INIT_SEGMENT = Regex("""#EXT-X-MAP:URI="([^"]+)"""")
         const val HEX = 16
         const val LIMIT_WIDTH = 1920
         const val LIMIT_HEIGHT = 1080

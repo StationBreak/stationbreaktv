@@ -48,13 +48,6 @@ tasks.named<Test>("contractTest") {
         events(TestLogEvent.FAILED)
         exceptionFormat = TestExceptionFormat.FULL
     }
-    // The #351 probe's answers (format, codec and container names only) are the one thing printed besides failures.
-    addTestOutputListener { _, event ->
-        event.message
-            .lineSequence()
-            .filter { it.startsWith("FINDING: 351 ") }
-            .forEach { logger.lifecycle(it) }
-    }
 }
 
 // The lineup audit exporter's fixtures (tools/audit-export/fixtures): the answers its stage-one test decodes.
