@@ -7,6 +7,7 @@ import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.feature.live.report.AiringKey
 import tv.stationbreak.feature.live.report.PlaybackReporter
 import tv.stationbreak.feature.live.report.ReportTarget
+import tv.stationbreak.feature.live.report.VisitKey
 
 /**
  * The reporter's view of one block's play loop (spec 16, R3): the visit spans every try at the block, so a failed play
@@ -15,19 +16,18 @@ import tv.stationbreak.feature.live.report.ReportTarget
 internal class Visiting(
     private val reporter: PlaybackReporter?,
 ) {
-    private var open = false
+    private var open: VisitKey? = null
     private var failed = false
 
     /** The visit begins, or (after a failed play) goes on: the time between the failure and now was not watched. */
     fun playing(
         fromMs: Long,
-        visit: (PlaybackReporter) -> Unit,
+        visit: (PlaybackReporter) -> VisitKey,
     ) {
         val r = reporter ?: return
         if (failed) r.resumed(fromMs)
         failed = false
-        visit(r)
-        open = true
+        open = visit(r)
     }
 
     /**
@@ -35,32 +35,32 @@ internal class Visiting(
      * player says it failed (negative when it could not say); a known one closes the interval exactly there.
      */
     fun failedPlay(positionMs: Long = -1) {
-        if (open && !failed) reporter?.stall(positionMs.takeIf { it >= 0 })
-        if (open) failed = true
+        if (open != null && !failed) reporter?.stall(positionMs.takeIf { it >= 0 })
+        if (open != null) failed = true
     }
 
     /** The viewer paused at [positionMs] when known (forwarded while a visit is open). */
     fun paused(positionMs: Long?) {
-        if (open) reporter?.paused(positionMs)
+        if (open != null) reporter?.paused(positionMs)
     }
 
     fun unpaused() {
-        if (open) reporter?.unpaused()
+        if (open != null) reporter?.unpaused()
     }
 
     /** A seek begins from [positionMs], the player's exact position when known. */
     fun seeking(positionMs: Long?) {
-        if (open) reporter?.seeking(positionMs)
+        if (open != null) reporter?.seeking(positionMs)
     }
 
     fun seeked(toMs: Long) {
-        if (open) reporter?.seeked(toMs)
+        if (open != null) reporter?.seeked(toMs)
     }
 
     /** The block is left for good (also safe to call twice). */
     fun leave() {
-        if (open) reporter?.leave()
-        open = false
+        open?.let { reporter?.leave(it) }
+        open = null
         failed = false
     }
 }

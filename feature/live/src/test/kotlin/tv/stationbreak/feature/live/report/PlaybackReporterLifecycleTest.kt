@@ -194,4 +194,52 @@ class PlaybackReporterLifecycleTest {
         repeat(WatchLedger.MAX_ENTRIES + 50) { ledger.enter(AiringKey(ChannelId("c$it"), 0, ItemId("a")), t0, 0) }
         assertEquals(WatchLedger.MAX_ENTRIES, ledger.size)
     }
+
+    @Test
+    fun `a late leave of an earlier visit does not end the visit that took its place`() =
+        runTest {
+            val rig = Rig(this)
+            rig.reporter.sittingStarted(1)
+            val first = rig.visit(1, "a")
+            rig.at(31_000)
+            rig.reporter.sittingStarted(2)
+            rig.visit(2, "b")
+            rig.at(32_000)
+            // The first visit's own leave, arriving after the second began: nothing of the second ends.
+            rig.reporter.leave(first)
+            rig.at(33_000)
+            assertEquals(1, rig.calls.count { it.kind == "stopped" && it.item == "a" })
+            assertEquals(0, rig.calls.count { it.kind == "stopped" && it.item == "b" })
+        }
+
+    @Test
+    fun `a leave with its own visit ends it`() =
+        runTest {
+            val rig = Rig(this)
+            rig.reporter.sittingStarted(1)
+            val visit = rig.visit(1, "a")
+            rig.at(31_000)
+            rig.reporter.leave(visit)
+            rig.at(32_000)
+            assertEquals(1, rig.calls.count { it.kind == "stopped" && it.item == "a" })
+        }
+
+    @Test
+    fun `a run that comes straight back reports Stopped of the old run before Playing of the new one`() =
+        runTest {
+            val oldScope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
+            val rig = Rig(this, scope = oldScope)
+            rig.server.stopHangs = true
+            rig.reporter.sittingStarted(1)
+            rig.visit(1, "a")
+            rig.at(31_000)
+            // Leave live TV with a hung server, and come straight back with a new run on the same server.
+            finishReporting(rig.reporter, oldScope)
+            val next = PlaybackReporter(backgroundScope, rig.server, SESSION, rig.clock) {}
+            next.sittingStarted(1)
+            next.visit(1, key("b"), target("b"), 0)
+            rig.at(31_000 + 15_000 + 30_000)
+            val kinds = rig.calls.filter { it.kind == "stopped" || it.kind == "start" }.map { it.kind + it.item }
+            assertEquals(listOf("starta", "stoppeda", "startb"), kinds)
+        }
 }

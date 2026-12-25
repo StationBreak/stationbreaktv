@@ -57,8 +57,10 @@ internal sealed interface ReportEvent {
         val toMs: Long,
     ) : ReportEvent
 
+    /** The visit [visit] was left (null: whichever is open); a leave of a visit that is not the open one is ignored. */
     data class Leave(
         val at: Instant,
+        val visit: VisitKey?,
     ) : ReportEvent
 
     /** Watched time from before a screen stop, for the ledger (a kept place, spec 20). */
@@ -108,6 +110,9 @@ internal class ReportWorker(
         var userRead = false
         var resume: Duration = Duration.ZERO
         var userPlayed = false
+
+        /** True when a leave of [leaving] (null: any) is of this visit. */
+        fun isLeftBy(leaving: VisitKey?) = leaving == null || (sittingId == leaving.sittingId && key == leaving.airing)
 
         /** True once a Playing was ever sent in this visit, so a leave sends Stopped. */
         var started = false
@@ -190,7 +195,8 @@ internal class ReportWorker(
             }
 
             is ReportEvent.Leave -> {
-                endVisit(event.at)
+                // A late leave of an earlier visit must not end the one that has taken its place (#413).
+                if (visit?.isLeftBy(event.visit) != false) endVisit(event.at)
             }
 
             is ReportEvent.Seed -> {
