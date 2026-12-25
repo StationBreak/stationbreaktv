@@ -3,7 +3,9 @@
 - **Status:** Accepted, 2026-12-24
 - **Date:** 2026-12-24
 - **Decided by:** the owner (Phil, 2026-12-24: Pro at 7:39 AM ET; format 8, alignment, time accounting, the station-ID
-  bumper and custom directories at 6:11 PM ET; the bumper's look at 6:57 PM ET; logged on #91)
+  bumper and custom directories at 6:11 PM ET; the bumper's look at 6:57 PM ET), as logged on #91 in
+  [comment 8049168774](https://github.com/StationBreak/stationbreaktv/issues/91#issuecomment-8049168774) and
+  [comment 8050127936](https://github.com/StationBreak/stationbreaktv/issues/91#issuecomment-8050127936)
 - **Issue:** [#91](https://github.com/StationBreak/stationbreaktv/issues/91) (S3.1.1, F3.1)
 - **Builds on:** [ADR-0002](0002-determinism-scope.md), [ADR-0022](0022-rules-format-v2.md) (formats grow by version),
   [ADR-0025](0025-repairing-today.md) (the recorded tail and the gap fill), [ADR-0028](0028-rating-tiers.md) (tiers)
@@ -15,10 +17,12 @@
 schedules nothing, and a reader that does not schedule a mode treats the file as unsupported ("update required"). The
 slate is "a station-ID card until filler exists". This ADR says how the three modes are scheduled. It adds no field.
 
-Nothing is built yet. Filler is a **Pro** feature (the owner's call). The packing logic (a pure function, PR 2 of #91) comes first and is wired to nothing, so every
+Nothing is built yet. The packing logic (a pure function, PR 2 of #91) comes first and is wired to nothing, so every
 lineup stays byte-identical until a later, separate change turns it on.
 
 ## Decision
+
+Filler is a **Pro** feature (the owner's call).
 
 ### 1. Source and pool
 
@@ -37,8 +41,8 @@ A filler item has a `RatingTier` (ADR-0028, computed as for any title). The chan
 | 67 to 99 | Kids, Family, Teen |
 | 100 and up | Kids, Family, Teen, Adult |
 
-So no Adult below 100, no Teen below 67, no Family below 34. An `Explicit` item is never filler (default; Explicit airs on
-After Hours alone and a bumper there is not worth a second rule). Household hides and age gates (#991) apply to filler
+So no Adult below 100, no Teen below 67, no Family below 34. An `Explicit` item is never filler (a default the owner has not
+confirmed; Explicit airs on After Hours alone and a bumper there is not worth a second rule). Household hides and age gates (#991) apply to filler
 too. The caller supplies the tier; the packer only applies the table.
 
 ### 3. Modes
