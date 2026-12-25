@@ -32,7 +32,7 @@ import kotlin.time.TimeSource
  * takes the server's direct stream (or a transcode) instead. The app passes the device's budget
  * ([Mp4HeaderCost.budgetFor]); the default, [Mp4HeaderCost.NO_GUARD], refuses nothing, so the route never depends on
  * the heap of the JVM a test runs in. [versionPreference] is read at each resolve, so a change in Settings applies to
- * the next tune: it ranks an item's playable versions (issue #578, [chooseVersion]).
+ * the next tune: it ranks an item's versions (issues #578 and #1824, [chooseVersion]).
  *
  * [capabilities] is called on the caller's thread by [resolve], and so by `TuneController.tune`. The app's supplier
  * (`DeviceCapabilitiesCache.get`) runs the slow device probe on its first call, which `StationBreakApp` makes off the
@@ -43,7 +43,7 @@ import kotlin.time.TimeSource
 class PlaybackResolver(
     private val server: MediaServer,
     private val headerBudgetBytes: Long = Mp4HeaderCost.NO_GUARD,
-    private val versionPreference: () -> VersionPreference = { VersionPreference.PreferHighest },
+    private val versionPreference: () -> VersionPreference = { VersionPreference() },
     private val capabilities: () -> DeviceCapabilities,
 ) {
     /**

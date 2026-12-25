@@ -25,7 +25,11 @@ class PlaybackResolverVersionPreferenceTest {
     private val server = FakeMediaServer()
     private val item = ItemId("item1")
     private var caps: DeviceCapabilities = insigniaLike()
-    private var preference = VersionPreference.PreferHighest
+    private var preference = VersionPreference()
+
+    private val fastest = VersionPreference()
+    private val highest = VersionPreference(VersionMode.HIGHEST)
+    private val lowest = VersionPreference(VersionMode.LOWEST)
 
     // The resolver as the app builds it: the preference is a supplier, read at each resolve.
     private val resolver = PlaybackResolver(server, versionPreference = { preference }) { caps }
@@ -70,7 +74,7 @@ class PlaybackResolverVersionPreferenceTest {
     private val uhd = version("4k", width = 3840, height = 2160, codec = Codecs.HEVC)
 
     @Test
-    fun theDefaultIsPreferHighestSoTodaysBehaviourStands() =
+    fun theDefaultIsFastestWithNoCap() =
         runTest {
             answer(sd, hd)
             val result = PlaybackResolver(server) { caps }.resolve(PlaybackTestData.session, item, Duration.ZERO, null)
@@ -84,23 +88,23 @@ class PlaybackResolverVersionPreferenceTest {
     @Test
     fun preferHighestPicksTheBiggestOfSeveralDirectPlayVersions() =
         runTest {
-            assertEquals("1080", idWith(VersionPreference.PreferHighest, sd, hd))
-            assertEquals("1080", idWith(VersionPreference.PreferHighest, hd, sd))
+            assertEquals("1080", idWith(fastest, sd, hd))
+            assertEquals("1080", idWith(fastest, hd, sd))
         }
 
     @Test
     fun preferLowestPicksTheSmallestOfSeveralDirectPlayVersionsWhateverTheOrder() =
         runTest {
-            assertEquals("720", idWith(VersionPreference.PreferLowest, hd, sd))
-            assertEquals("720", idWith(VersionPreference.PreferLowest, sd, hd))
+            assertEquals("720", idWith(lowest, hd, sd))
+            assertEquals("720", idWith(lowest, sd, hd))
         }
 
     @Test
     fun with720And1080And4kBothPreferencesAreHonouredOnADeviceThatDecodesThemAll() =
         runTest {
             caps = insigniaLike(videoCodecs = listOf(PlaybackTestData.h264, PlaybackTestData.hevc))
-            assertEquals("4k", idWith(VersionPreference.PreferHighest, hd, uhd, sd))
-            assertEquals("720", idWith(VersionPreference.PreferLowest, hd, uhd, sd))
+            assertEquals("4k", idWith(fastest, hd, uhd, sd))
+            assertEquals("720", idWith(lowest, hd, uhd, sd))
         }
 
     @Test
@@ -108,8 +112,8 @@ class PlaybackResolverVersionPreferenceTest {
         runTest {
             // A 4K H.264 file is past the 1080p limit of this device's H.264 decoder.
             val tooBig = version("4k264", width = 3840, height = 2160)
-            assertEquals("1080", idWith(VersionPreference.PreferHighest, tooBig, hd))
-            assertEquals("1080", idWith(VersionPreference.PreferLowest, tooBig, hd))
+            assertEquals("1080", idWith(fastest, tooBig, hd))
+            assertEquals("1080", idWith(lowest, tooBig, hd))
         }
 
     @Test
@@ -117,19 +121,19 @@ class PlaybackResolverVersionPreferenceTest {
         runTest {
             // The 720 copy has audio this device cannot decode, so it is not a direct-play version.
             val undecodable = withAudio(sd, Codecs.DTS)
-            assertEquals("1080", idWith(VersionPreference.PreferLowest, undecodable, hd))
+            assertEquals("1080", idWith(lowest, undecodable, hd))
             val notDirect = version("720", directPlay = false, width = 1280, height = 720)
-            assertEquals("1080", idWith(VersionPreference.PreferLowest, notDirect, hd))
+            assertEquals("1080", idWith(lowest, notDirect, hd))
             assertEquals(Route.DIRECT_PLAY, chosen().route)
         }
 
     @Test
-    fun withNoDirectPlayVersionEitherPreferenceKeepsJellyfinsOrder() =
+    fun withNoDirectPlayVersionFastestTakesTheBiggestAndLowestTheSmallest() =
         runTest {
             val a = version("a", directPlay = false)
             val b = version("b", directPlay = false, width = 1280, height = 720)
-            assertEquals("a", idWith(VersionPreference.PreferLowest, a, b))
-            assertEquals("a", idWith(VersionPreference.PreferHighest, a, b))
+            assertEquals("b", idWith(lowest, a, b))
+            assertEquals("a", idWith(fastest, b, a))
         }
 
     @Test
@@ -137,18 +141,18 @@ class PlaybackResolverVersionPreferenceTest {
         runTest {
             val first = version("first")
             val second = version("second")
-            assertEquals("first", idWith(VersionPreference.PreferLowest, first, second))
-            assertEquals("first", idWith(VersionPreference.PreferHighest, first, second))
+            assertEquals("first", idWith(lowest, first, second))
+            assertEquals("first", idWith(fastest, first, second))
         }
 
     @Test
-    fun aVersionWithNoKnownSizeIsNotTheLowestForPreferLowest() =
+    fun aVersionWithNoKnownSizeIsNotTheLowestForLowest() =
         runTest {
             val unknown = version("unknown", width = null, height = null)
             val halfKnown = version("half", width = 1280, height = null)
-            assertEquals("1080", idWith(VersionPreference.PreferLowest, unknown, hd))
-            assertEquals("1080", idWith(VersionPreference.PreferLowest, halfKnown, hd))
-            assertEquals("1080", idWith(VersionPreference.PreferHighest, unknown, hd))
+            assertEquals("1080", idWith(lowest, unknown, hd))
+            assertEquals("1080", idWith(lowest, halfKnown, hd))
+            assertEquals("1080", idWith(fastest, unknown, hd))
         }
 
     @Test
@@ -156,21 +160,21 @@ class PlaybackResolverVersionPreferenceTest {
         runTest {
             val one = version("one", width = null, height = null)
             val two = version("two", width = null, height = null)
-            assertEquals("one", idWith(VersionPreference.PreferLowest, one, two))
-            assertEquals("one", idWith(VersionPreference.PreferHighest, one, two))
+            assertEquals("one", idWith(lowest, one, two))
+            assertEquals("one", idWith(fastest, one, two))
         }
 
     @Test
     fun aSingleVersionIsChosenWhateverThePreference() =
         runTest {
-            assertEquals("1080", idWith(VersionPreference.PreferLowest, hd))
-            assertEquals("1080", idWith(VersionPreference.PreferHighest, hd))
+            assertEquals("1080", idWith(lowest, hd))
+            assertEquals("1080", idWith(fastest, hd))
         }
 
     @Test
     fun aVersionTheViewerNamedBeatsThePreference() =
         runTest {
-            preference = VersionPreference.PreferLowest
+            preference = lowest
             answer(sd, hd)
             val named = TrackChoice(MediaSourceId("1080"))
             val result = resolver.resolve(PlaybackTestData.session, item, Duration.ZERO, named)
@@ -185,21 +189,91 @@ class PlaybackResolverVersionPreferenceTest {
     fun aChangeInSettingsAppliesToTheNextResolveWithoutANewResolver() =
         runTest {
             answer(sd, hd)
-            preference = VersionPreference.PreferHighest
+            preference = fastest
             assertEquals("1080", chosen().media.id.value)
-            preference = VersionPreference.PreferLowest
+            preference = lowest
             assertEquals("720", chosen().media.id.value)
-            preference = VersionPreference.PreferHighest
+            preference = fastest
             assertEquals("1080", chosen().media.id.value)
         }
 
     @Test
     fun theChosenVersionIsTheOneInTheUrlAndEveryVersionStaysListed() =
         runTest {
-            preference = VersionPreference.PreferLowest
+            preference = lowest
             answer(hd, sd)
             val played = chosen()
             assertEquals("https://media.example.com/original/720", played.source.url)
             assertEquals(listOf("1080", "720"), played.sources.map { it.id.value })
+        }
+
+    private fun needsTranscode(
+        id: String,
+        width: Int,
+        height: Int,
+        canTranscode: Boolean = true,
+    ) = withAudio(version(id, directPlay = false, width = width, height = height), Codecs.DTS)
+        .copy(supportsDirectStream = false, supportsTranscoding = canTranscode)
+
+    @Test
+    fun highestTakesABiggerPictureThatMustBeTranscodedAndFastestDoesNot() =
+        runTest {
+            val big = needsTranscode("big", 1920, 1080)
+            assertEquals("720", idWith(fastest, big, sd))
+            assertEquals("big", idWith(highest, sd, big))
+            assertEquals(Route.TRANSCODE, chosen().route)
+        }
+
+    @Test
+    fun highestPrefersDirectPlayAmongEqualPictures() =
+        runTest {
+            assertEquals("1080", idWith(highest, needsTranscode("t", 1920, 1080), hd))
+        }
+
+    @Test
+    fun highestLeavesOutATranscodeTheServerCannotMake() =
+        runTest {
+            assertEquals("720", idWith(highest, needsTranscode("big", 1920, 1080, canTranscode = false), sd))
+        }
+
+    @Test
+    fun whenEveryVersionTranscodesEachModeRanksBySize() =
+        runTest {
+            val small = needsTranscode("small", 1280, 720)
+            val big = needsTranscode("big", 1920, 1080)
+            assertEquals("big", idWith(fastest, small, big))
+            assertEquals("big", idWith(highest, small, big))
+            assertEquals("small", idWith(lowest, big, small))
+        }
+
+    @Test
+    fun aCapDropsBiggerVersionsInEveryMode() =
+        runTest {
+            val cap = ResolutionCap.UP_TO_720P
+            assertEquals("720", idWith(fastest.copy(cap = cap), hd, sd))
+            assertEquals("720", idWith(highest.copy(cap = cap), hd, sd))
+            assertEquals("720", idWith(lowest.copy(cap = cap), hd, sd))
+        }
+
+    @Test
+    fun aCapStandsEvenWhenOnlyTheBiggerVersionDirectPlays() =
+        runTest {
+            val capped = fastest.copy(cap = ResolutionCap.UP_TO_720P)
+            assertEquals("t", idWith(capped, hd, needsTranscode("t", 1280, 720)))
+        }
+
+    @Test
+    fun withEveryVersionOverTheCapTheSmallestPlays() =
+        runTest {
+            val uhd = version("4k", width = 3840, height = 2160, codec = Codecs.HEVC)
+            val capped = highest.copy(cap = ResolutionCap.UP_TO_720P)
+            assertEquals("1080", idWith(capped, uhd, hd))
+        }
+
+    @Test
+    fun aVersionOfUnknownSizeIsNotOverTheCap() =
+        runTest {
+            val unknown = version("unknown", width = null, height = null)
+            assertEquals("unknown", idWith(fastest.copy(cap = ResolutionCap.UP_TO_720P), hd, unknown))
         }
 }

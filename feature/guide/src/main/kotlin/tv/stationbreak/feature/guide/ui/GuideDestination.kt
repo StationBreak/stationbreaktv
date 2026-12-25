@@ -48,6 +48,7 @@ import tv.stationbreak.core.ui.LocalScreenFit
 import tv.stationbreak.core.ui.ProvideGuideColors
 import tv.stationbreak.core.ui.RemoteKey
 import tv.stationbreak.core.ui.ScreenFit
+import tv.stationbreak.core.ui.VersionCap
 import tv.stationbreak.core.ui.chip.ChipSubject
 import tv.stationbreak.core.ui.chip.LineupChangesSheet
 import tv.stationbreak.core.ui.chip.TitleChipSheet
@@ -124,6 +125,7 @@ fun GuideDestination(
     // Which version plays by default when a title has several (#578): read by the resolver; the guide only sets it.
     val versions = rememberDefaultVersionStore()
     val defaultVersion by versions.version.collectAsStateWithLifecycle()
+    val versionCap by versions.cap.collectAsStateWithLifecycle()
     // Whether a crash may be reported (#96): the viewer's consent; the guide only sets it, and only when the build
     // has an endpoint to send to.
     val crashConsent = rememberCrashReportConsentStore()
@@ -158,6 +160,8 @@ fun GuideDestination(
                 onChannelChange = { style, from -> changes.choose(style, from) },
                 defaultVersion = defaultVersion,
                 onDefaultVersion = { version, from -> versions.choose(version, from) },
+                versionCap = versionCap,
+                onVersionCap = { cap, from -> versions.chooseCap(cap, from) },
                 crashReports = crashReports,
                 crashReportsAvailable = crashConsent.available,
                 onCrashReports = { enabled, from -> crashConsent.choose(enabled, from) },
@@ -170,6 +174,7 @@ fun GuideDestination(
                         changes.style.value,
                         levellings.enabled.value,
                         versions.version.value,
+                        versions.cap.value,
                         crashConsent.enabled.value,
                         crashConsent.available,
                         fourByThree = fourByThrees.enabled.value,
@@ -264,8 +269,10 @@ internal fun GuideRoot(
     onLevelling: (Boolean, String) -> Unit = { _, _ -> },
     channelChange: ChannelChangeStyle = ChannelChangeStyle.Stan,
     onChannelChange: (ChannelChangeStyle, String) -> Unit = { _, _ -> },
-    defaultVersion: DefaultVersion = DefaultVersion.Best,
+    defaultVersion: DefaultVersion = DefaultVersion.Fastest,
     onDefaultVersion: (DefaultVersion, String) -> Unit = { _, _ -> },
+    versionCap: VersionCap = VersionCap.None,
+    onVersionCap: (VersionCap, String) -> Unit = { _, _ -> },
     crashReports: Boolean = false,
     crashReportsAvailable: Boolean = false,
     onCrashReports: (Boolean, String) -> Unit = { _, _ -> },
@@ -364,6 +371,7 @@ internal fun GuideRoot(
     val chooseLevelling = rememberUpdatedState(onLevelling)
     val chooseChannelChange = rememberUpdatedState(onChannelChange)
     val chooseDefaultVersion = rememberUpdatedState(onDefaultVersion)
+    val chooseVersionCap = rememberUpdatedState(onVersionCap)
     val chooseCrashReports = rememberUpdatedState(onCrashReports)
     // What the Settings sheet's choice rows show; a key there steps on from the stores' values as they stand
     // ([valuesNow]), or from these where there are no stores (a test's host).
@@ -378,6 +386,7 @@ internal fun GuideRoot(
             channelChange,
             levelling,
             defaultVersion,
+            versionCap,
             crashReports,
             crashReportsAvailable,
             fourByThree = fourByThree,
@@ -519,6 +528,9 @@ internal fun GuideRoot(
                                 }
                                 step.defaultVersion?.let { next ->
                                     chooseDefaultVersion.value(next, step.defaultVersionFrom.orEmpty())
+                                }
+                                step.versionCap?.let { next ->
+                                    chooseVersionCap.value(next, step.versionCapFrom.orEmpty())
                                 }
                                 step.crashReports?.let { next ->
                                     chooseCrashReports.value(next, step.crashReportsFrom.orEmpty())

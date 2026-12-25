@@ -8,6 +8,7 @@ import tv.stationbreak.core.domain.kids.KidsCap
 import tv.stationbreak.core.ui.ChannelChangeStyle
 import tv.stationbreak.core.ui.DefaultVersion
 import tv.stationbreak.core.ui.ScreenFit
+import tv.stationbreak.core.ui.VersionCap
 import tv.stationbreak.feature.guide.R
 
 // The Settings sheet's choice rows: the values each steps through, and the words each value shows. A step through
@@ -28,6 +29,7 @@ internal val LEVELLINGS = listOf(false, true)
 internal val FOUR_BY_THREES = listOf(false, true)
 internal val CRTS = listOf(false, true)
 internal val VERSIONS = DefaultVersion.entries
+internal val VERSION_CAPS = VersionCap.entries
 internal val CRASH_REPORTS = listOf(false, true)
 
 /** What [row] shows on its right for [values], or null for a row that is not a choice. */
@@ -43,7 +45,9 @@ internal fun choiceShown(
         SettingsRow.Crt -> shown(CRTS, values.crt, ::crtWords)
         SettingsRow.ChannelChange -> shown(CHANGES, values.channelChange, ::channelChangeWords)
         SettingsRow.VolumeLevelling -> shown(LEVELLINGS, values.levelling, ::levellingWords)
-        SettingsRow.DefaultVersion -> shown(VERSIONS, values.defaultVersion, ::defaultVersionWords)
+        SettingsRow.VersionMode -> shown(VERSIONS, values.defaultVersion, ::defaultVersionWords)
+        SettingsRow.VersionLimit -> shown(VERSION_CAPS, values.versionCap, ::versionCapWords)
+        SettingsRow.DefaultVersion -> null
         SettingsRow.CrashReports -> shown(CRASH_REPORTS, values.crashReports, ::crashReportsWords)
         SettingsRow.KidsMode -> if (values.kidsKnown) shown(CRASH_REPORTS, values.kidsOn, ::kidsModeWords) else null
         SettingsRow.KidsCap, SettingsRow.ChangePin, SettingsRow.Hours, SettingsRow.Pro -> null
@@ -92,8 +96,46 @@ private fun levellingWords(on: Boolean): Int = if (on) R.string.guide_levelling_
 @StringRes
 private fun defaultVersionWords(version: DefaultVersion): Int =
     when (version) {
-        DefaultVersion.Best -> R.string.guide_default_version_best
+        DefaultVersion.Fastest -> R.string.guide_default_version_fastest
+        DefaultVersion.Highest -> R.string.guide_default_version_highest
         DefaultVersion.Lowest -> R.string.guide_default_version_lowest
+    }
+
+@StringRes
+private fun versionCapWords(cap: VersionCap): Int =
+    when (cap) {
+        VersionCap.None -> R.string.guide_version_limit_none
+        VersionCap.UpTo1080p -> R.string.guide_version_limit_1080p
+        VersionCap.UpTo720p -> R.string.guide_version_limit_720p
+    }
+
+/** The Default version row's one-line summary of the submenu's choices. */
+@StringRes
+internal fun versionSummary(values: SettingsValues): Int =
+    when (values.defaultVersion) {
+        DefaultVersion.Fastest -> {
+            when (values.versionCap) {
+                VersionCap.None -> R.string.guide_version_summary_fastest
+                VersionCap.UpTo1080p -> R.string.guide_version_summary_fastest_1080p
+                VersionCap.UpTo720p -> R.string.guide_version_summary_fastest_720p
+            }
+        }
+
+        DefaultVersion.Highest -> {
+            when (values.versionCap) {
+                VersionCap.None -> R.string.guide_version_summary_highest
+                VersionCap.UpTo1080p -> R.string.guide_version_summary_highest_1080p
+                VersionCap.UpTo720p -> R.string.guide_version_summary_highest_720p
+            }
+        }
+
+        DefaultVersion.Lowest -> {
+            when (values.versionCap) {
+                VersionCap.None -> R.string.guide_version_summary_lowest
+                VersionCap.UpTo1080p -> R.string.guide_version_summary_lowest_1080p
+                VersionCap.UpTo720p -> R.string.guide_version_summary_lowest_720p
+            }
+        }
     }
 
 @StringRes

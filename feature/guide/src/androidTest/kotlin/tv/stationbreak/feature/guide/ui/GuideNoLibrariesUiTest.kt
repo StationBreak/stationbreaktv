@@ -109,8 +109,8 @@ class GuideNoLibrariesUiTest {
     // The Even out volume setting the host holds (on by default, as the store is).
     private val levelling = mutableStateOf(true)
 
-    // The Default version setting the host holds (Best by default, as the store is).
-    private val defaultVersion = mutableStateOf(DefaultVersion.Best)
+    // The Default version setting the host holds (Fastest by default, as the store is).
+    private val defaultVersion = mutableStateOf(DefaultVersion.Fastest)
     private lateinit var vm: GuideViewModel
 
     // The ways out the slots were given, and the keys that got past the guide to its host.
@@ -322,25 +322,26 @@ class GuideNoLibrariesUiTest {
         awaitSelected(GuideTags.SETTINGS_BUTTON)
     }
 
-    // The Default version row (#578), the one after Even out volume: Best by default, Left and Right and OK change it
-    // in place, and the setting the host holds follows. It stops at Lowest on Right; OK goes round.
+    // The Default version row (#1824), the one after Even out volume: OK opens its submenu, where Left, Right and OK
+    // change the priority in place and the host holds the choice; Back returns to the row, which says what is chosen.
     @Test
-    fun defaultVersionRow_changesInPlace_andTheHostHoldsTheChoice() {
+    fun defaultVersionRow_opensTheSubmenu_andShowsTheChoice() {
         showGone()
         openSettings()
         repeat(ROWS_TO_DEFAULT_VERSION) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
         awaitSelected(GuideTags.SETTINGS_DEFAULT_VERSION)
-        awaitValue(GuideTags.SETTINGS_DEFAULT_VERSION, "Best")
-        assertEquals(DefaultVersion.Best, defaultVersion.value)
+        awaitValue(GuideTags.SETTINGS_DEFAULT_VERSION, "Fastest")
 
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
-        awaitValue(GuideTags.SETTINGS_DEFAULT_VERSION, "Lowest")
-        assertEquals(DefaultVersion.Lowest, defaultVersion.value)
         press(KeyEvent.KEYCODE_DPAD_CENTER)
-        awaitValue(GuideTags.SETTINGS_DEFAULT_VERSION, "Best")
-        assertEquals(DefaultVersion.Best, defaultVersion.value)
-        assertTrue("OK closed the sheet", sheetOpen())
+        awaitSelected(GuideTags.SETTINGS_VERSION_MODE)
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        awaitValue(GuideTags.SETTINGS_VERSION_MODE, "Highest resolution")
+        assertEquals(DefaultVersion.Highest, defaultVersion.value)
+
+        press(KeyEvent.KEYCODE_BACK)
         awaitSelected(GuideTags.SETTINGS_DEFAULT_VERSION)
+        awaitValue(GuideTags.SETTINGS_DEFAULT_VERSION, "Highest")
+        assertTrue("Back closed the sheet", sheetOpen())
     }
 
     // What a screen reader is told (#336): one node a row; a choice says its value as its state and has no button role,
@@ -357,7 +358,6 @@ class GuideNoLibrariesUiTest {
                 GuideTags.SETTINGS_SCREEN_FIT to ("Screen fit" to "Safe"),
                 GuideTags.SETTINGS_CHANNEL_CHANGE to ("When changing channel" to "Stand-by card"),
                 GuideTags.SETTINGS_LEVELLING to ("Even out volume" to "On"),
-                GuideTags.SETTINGS_DEFAULT_VERSION to ("Default version" to "Best"),
             )
         for ((tag, labelAndValue) in choices) {
             compose
@@ -379,6 +379,13 @@ class GuideNoLibrariesUiTest {
                 .assert(button)
                 .assertIsNotSelected()
         }
+        // A link that also says what is chosen behind it.
+        compose
+            .onNodeWithTag(GuideTags.SETTINGS_DEFAULT_VERSION)
+            .assertContentDescriptionEquals("Default version")
+            .assert(button)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Fastest"))
+            .assertIsNotSelected()
         compose.onNodeWithTag(GuideTags.SETTINGS_APPEARANCE).assertIsSelected()
         for (tag in (choices.keys - GuideTags.SETTINGS_APPEARANCE)) compose.onNodeWithTag(tag).assertIsNotSelected()
         val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)

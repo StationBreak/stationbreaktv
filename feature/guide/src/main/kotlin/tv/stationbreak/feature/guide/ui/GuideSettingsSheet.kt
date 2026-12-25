@@ -117,7 +117,10 @@ internal fun GuideSettingsSheet(
             },
     ) {
         Text(
-            text = stringResource(R.string.guide_settings_button),
+            text =
+                stringResource(
+                    if (row.inVersions) R.string.guide_settings_default_version else R.string.guide_settings_button,
+                ),
             modifier =
                 Modifier
                     .padding(horizontal = SheetMeasures.RowTextPadding)
@@ -137,7 +140,7 @@ internal fun GuideSettingsSheet(
             verticalArrangement = Arrangement.spacedBy(RowGap),
         ) {
             for (group in SettingsGroup.entries) {
-                val rows = group.rows.filter { it.isShown(values) }
+                val rows = group.rows.filter { it.isShown(values) && it.inVersions == row.inVersions }
                 if (rows.isEmpty()) continue
                 SectionFlag(group)
                 for (each in rows) {
@@ -269,8 +272,8 @@ private fun SettingsLine(
         )
         when {
             choice != null && value != null -> ChoiceValue(value, choice, row)
+            row.kind == RowKind.Link -> Chevron(row, value)
             value != null -> KidsValue(value)
-            row.kind == RowKind.Link -> Chevron()
             else -> KeyCap(stringResource(UiR.string.hint_key_ok), round = true)
         }
     }
@@ -307,15 +310,30 @@ private fun ChoiceValue(
     }
 }
 
-// A link's chevron: this row opens another screen.
+// A link's chevron: this row opens another screen. Before it, what is chosen there ([value]), where the row says so.
 @Composable
-private fun Chevron() {
-    Text(
-        text = stringResource(R.string.guide_settings_chevron),
-        style = guideText(CHEVRON_SP.sp, FontWeight.Medium),
-        color = LocalPanelColors.current.secondary,
-        maxLines = 1,
-    )
+private fun Chevron(
+    row: SettingsRow,
+    value: String?,
+) {
+    val colors = LocalPanelColors.current
+    Row(horizontalArrangement = Arrangement.spacedBy(ValueGap), verticalAlignment = Alignment.CenterVertically) {
+        if (value != null) {
+            Text(
+                text = value,
+                modifier = Modifier.testTag(GuideTags.settingsValue(row)),
+                style = guideText(SheetMeasures.BodySize, FontWeight.Medium),
+                color = colors.secondary,
+                maxLines = 1,
+            )
+        }
+        Text(
+            text = stringResource(R.string.guide_settings_chevron),
+            style = guideText(CHEVRON_SP.sp, FontWeight.Medium),
+            color = colors.secondary,
+            maxLines = 1,
+        )
+    }
 }
 
 // The line under Update library. Not a live region of its own: the sheet's root says it (see GuideSettingsSheet).
@@ -364,7 +382,8 @@ internal fun settingsHintOf(
     val ok = SettingsHintPair(UiR.string.hint_key_ok, okDoes, round = true)
     val arrows = UiR.string.hint_key_left_right
     val change = SettingsHintPair(arrows, R.string.guide_hint_change, spokenKey = UiR.string.hint_key_left_right_spoken)
-    val back = SettingsHintPair(UiR.string.hint_key_back, UiR.string.hint_close)
+    val backDoes = if (row.inVersions) R.string.guide_hint_versions_back else UiR.string.hint_close
+    val back = SettingsHintPair(UiR.string.hint_key_back, backDoes)
     return when {
         row.isInert(values) -> listOf(back)
         row.kind == RowKind.Choice || (row == SettingsRow.KidsMode && values.kidsKnown) -> listOf(change, ok, back)

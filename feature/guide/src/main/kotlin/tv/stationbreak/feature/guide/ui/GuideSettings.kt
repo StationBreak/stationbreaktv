@@ -13,6 +13,7 @@ import tv.stationbreak.core.ui.ChannelChangeStyle
 import tv.stationbreak.core.ui.DefaultVersion
 import tv.stationbreak.core.ui.RemoteKey
 import tv.stationbreak.core.ui.ScreenFit
+import tv.stationbreak.core.ui.VersionCap
 import tv.stationbreak.core.ui.remoteKeyOf
 import tv.stationbreak.core.ui.remoteKeyToAct
 import tv.stationbreak.feature.guide.PinSubmit
@@ -59,8 +60,8 @@ internal enum class SettingsRow(
     /** Off or On (volume levelling, #498). */
     VolumeLevelling(RowKind.Choice, R.string.guide_settings_levelling),
 
-    /** Best or Lowest: which version plays by default when a title has several (#578). */
-    DefaultVersion(RowKind.Choice, R.string.guide_settings_default_version),
+    /** Opens the Default version submenu (#1824): which version plays when a title has several. */
+    DefaultVersion(RowKind.Link, R.string.guide_settings_default_version),
 
     /**
      * Family Mode (#789): on shows PIN entry to turn it off; off asks for a first PIN, or with one set turns it on at
@@ -140,7 +141,16 @@ internal enum class SettingsRow(
      * The last row, in the Help section.
      */
     TuneTimings(RowKind.Link, R.string.guide_settings_tune_timings),
+
+    /** In the Default version submenu: Fastest (Direct Play), Highest resolution or Lowest. */
+    VersionMode(RowKind.Choice, R.string.guide_settings_version_mode),
+
+    /** In the Default version submenu: the biggest version to pick. */
+    VersionLimit(RowKind.Choice, R.string.guide_settings_version_limit),
     ;
+
+    /** A row of the Default version submenu, which shows these in the place of the sheet's own rows. */
+    val inVersions: Boolean get() = this == VersionMode || this == VersionLimit
 
     /**
      * Whether the sheet shows this row for [values]: all but crash reports, which need a build with an endpoint,
@@ -215,6 +225,9 @@ internal enum class SettingsGroup(
     Account(R.string.guide_settings_group_account, listOf(SettingsRow.Pro, SettingsRow.SignOut)),
     Privacy(R.string.guide_settings_group_privacy, listOf(SettingsRow.CrashReports)),
     Help(R.string.guide_settings_group_help, listOf(SettingsRow.UserGuide, SettingsRow.TuneTimings)),
+
+    /** The Default version submenu's rows. */
+    Versions(R.string.guide_settings_group_playback, listOf(SettingsRow.VersionMode, SettingsRow.VersionLimit)),
 }
 
 /** The values the choice rows show: the viewer's own, as their stores hold them. */
@@ -223,7 +236,8 @@ internal data class SettingsValues(
     val fit: ScreenFit = ScreenFit.Safe,
     val channelChange: ChannelChangeStyle = ChannelChangeStyle.Stan,
     val levelling: Boolean = true,
-    val defaultVersion: DefaultVersion = DefaultVersion.Best,
+    val defaultVersion: DefaultVersion = DefaultVersion.Fastest,
+    val versionCap: VersionCap = VersionCap.None,
     val crashReports: Boolean = false,
     val crashReportsAvailable: Boolean = false,
     val fourByThree: Boolean = false,
@@ -324,6 +338,8 @@ internal data class SettingsStep(
     val levellingFrom: String? = null,
     val defaultVersion: DefaultVersion? = null,
     val defaultVersionFrom: String? = null,
+    val versionCap: VersionCap? = null,
+    val versionCapFrom: String? = null,
     val channelChange: ChannelChangeStyle? = null,
     val channelChangeFrom: String? = null,
     val crashReports: Boolean? = null,
@@ -438,16 +454,29 @@ internal fun settingsStep(
 
         else -> {
             when (remoteKeyToAct(key, type, repeatCount)) {
-                RemoteKey.Back -> SettingsStep(null)
+                // Back leaves the submenu before it closes the sheet.
+                RemoteKey.Back -> panel.backed()
+
                 RemoteKey.Up -> SettingsStep(panel.moved(-1, values))
+
                 RemoteKey.Down -> SettingsStep(panel.moved(1, values))
+
                 RemoteKey.Left -> panel.changed(values, Change.Previous)
+
                 RemoteKey.Right -> panel.changed(values, Change.Next)
+
                 RemoteKey.Select -> panel.selected(values)
+
                 null -> same
             }
         }
     }
+}
+
+// Back leaves the submenu for its row before it closes the sheet.
+private fun SettingsPanel.backed(): SettingsStep {
+    val left = if (row.inVersions) copy(row = SettingsRow.DefaultVersion) else null
+    return SettingsStep(left)
 }
 
 // OK on the sheet's row, once per press.
@@ -474,6 +503,8 @@ private fun SettingsPanel.selected(values: SettingsValues): SettingsStep =
 
         row == SettingsRow.TuneTimings -> SettingsStep(copy(tuneTimingsShown = true))
 
+        row == SettingsRow.DefaultVersion -> SettingsStep(copy(row = SettingsRow.VersionMode))
+
         else -> selectedRow(values)
     }
 
@@ -499,7 +530,7 @@ private fun SettingsPanel.moved(
     by: Int,
     values: SettingsValues,
 ): SettingsPanel {
-    val rows = SettingsRow.entries.filter { it.isShown(values) }
+    val rows = SettingsRow.entries.filter { it.isShown(values) && it.inVersions == row.inVersions }
     val at = rows.indexOf(row).takeIf { it >= 0 } ?: rows.indexOfLast { it.ordinal < row.ordinal }
     return copy(row = rows[(at + by).coerceIn(0, rows.lastIndex)])
 }

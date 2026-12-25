@@ -609,13 +609,12 @@ class GuideScreenshotTest {
     fun theSettingsSheetOnALinkAndAnAction() {
         shootSettings(GuideTheme.Dark, suffix = "")
         // Libraries is the Nth row the sheet shows (Change PIN is on it only with a PIN set).
-        repeat(SettingsRow.entries.filter { it.isShown(SettingsValues()) }.indexOf(SettingsRow.Libraries)) {
-            press(Key.DirectionDown)
-        }
+        val sheetRows = SettingsRow.entries.filter { it.isShown(SettingsValues()) && !it.inVersions }
+        repeat(sheetRows.indexOf(SettingsRow.Libraries)) { press(Key.DirectionDown) }
         compose.onNodeWithTag(GuideTags.SETTINGS_LIBRARIES).assertIsSelected()
         shoot("$SETTINGS_FRAME-link.png")
-        val shown = SettingsRow.entries.filter { it.isShown(SettingsValues()) }
-        repeat(shown.indexOf(SettingsRow.SignOut) - shown.indexOf(SettingsRow.Libraries)) { press(Key.DirectionDown) }
+        val toSignOut = sheetRows.indexOf(SettingsRow.SignOut) - sheetRows.indexOf(SettingsRow.Libraries)
+        repeat(toSignOut) { press(Key.DirectionDown) }
         compose.onNodeWithTag(GuideTags.SETTINGS_SIGN_OUT).assertIsSelected()
         shoot("$SETTINGS_FRAME-action.png")
     }
@@ -654,7 +653,7 @@ class GuideScreenshotTest {
         // The help well takes two lines and the hint row sits under it, so on a 540 dp screen at the Safe fit the rows
         // scroll at every font size: each row is walked to, and must show whole between the title and the help well.
         // The crash reports row is on the sheet only in a build with an endpoint, and this one has none.
-        val rows = SettingsRow.entries.filter { it.isShown(SettingsValues()) }
+        val rows = SettingsRow.entries.filter { it.isShown(SettingsValues()) && !it.inVersions }
         for (row in rows) {
             assertBetween(GuideTags.settingsRow(row), titleBottom, wellTop)
             press(Key.DirectionDown)

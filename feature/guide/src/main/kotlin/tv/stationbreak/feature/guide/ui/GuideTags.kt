@@ -103,6 +103,8 @@ object GuideTags {
     const val SETTINGS_CHANNEL_CHANGE = "guide:settings:channelChange"
     const val SETTINGS_LEVELLING = "guide:settings:levelling"
     const val SETTINGS_DEFAULT_VERSION = "guide:settings:defaultVersion"
+    const val SETTINGS_VERSION_MODE = "guide:settings:versionMode"
+    const val SETTINGS_VERSION_LIMIT = "guide:settings:versionLimit"
 
     /** The Kids Mode row (#789) and the Change PIN row of the Settings sheet. */
     const val SETTINGS_KIDS_MODE = "guide:settings:kidsMode"
@@ -192,7 +194,9 @@ object GuideTags {
 
             SettingsRow.Crt -> SETTINGS_CRT
 
-            SettingsRow.ChannelChange, SettingsRow.VolumeLevelling, SettingsRow.DefaultVersion -> playbackRowTag(row)
+            SettingsRow.ChannelChange, SettingsRow.VolumeLevelling, SettingsRow.DefaultVersion,
+            SettingsRow.VersionMode, SettingsRow.VersionLimit,
+            -> playbackRowTag(row)
 
             SettingsRow.KidsMode, SettingsRow.KidsCap, SettingsRow.ChangePin, SettingsRow.RemovePin,
             SettingsRow.TurnOffFamily,
@@ -281,5 +285,7 @@ private fun playbackRowTag(row: SettingsRow): String =
     when (row) {
         SettingsRow.ChannelChange -> GuideTags.SETTINGS_CHANNEL_CHANGE
         SettingsRow.VolumeLevelling -> GuideTags.SETTINGS_LEVELLING
+        SettingsRow.VersionMode -> GuideTags.SETTINGS_VERSION_MODE
+        SettingsRow.VersionLimit -> GuideTags.SETTINGS_VERSION_LIMIT
         else -> GuideTags.SETTINGS_DEFAULT_VERSION
     }

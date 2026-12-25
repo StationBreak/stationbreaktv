@@ -13,38 +13,80 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Which version plays by default when an item has several (#578): the best one (the biggest picture this TV can play,
- * the default and what the app always did), or the lowest (the smallest known picture, for a slow network or a small
- * device). It ranks only the versions that play; the player's own checks come first.
+ * Which version plays by default when an item has several (#578, #1824): the biggest that plays without the server
+ * converting it (the default), the biggest even if it must be converted, or the smallest.
  */
 enum class DefaultVersion {
-    Best,
+    Fastest,
+    Highest,
     Lowest,
     ;
 
     companion object {
         // The stored words are literals of their own: renaming a constant must not change what is on a TV's disk.
-        private const val STORED_BEST = "best"
+        private const val STORED_FASTEST = "fastest"
+        private const val STORED_HIGHEST = "highest"
         private const val STORED_LOWEST = "lowest"
 
-        /** Best unless the stored value is Lowest: a missing or unknown value is the default. */
-        fun decode(stored: String?): DefaultVersion = if (stored == STORED_LOWEST) Lowest else Best
+        /** Fastest unless stored otherwise: that takes in the old "best", a missing value and an unknown one. */
+        fun decode(stored: String?): DefaultVersion =
+            when (stored) {
+                STORED_HIGHEST -> Highest
+                STORED_LOWEST -> Lowest
+                else -> Fastest
+            }
 
         fun encode(version: DefaultVersion): String =
             when (version) {
-                Best -> STORED_BEST
+                Fastest -> STORED_FASTEST
+                Highest -> STORED_HIGHEST
                 Lowest -> STORED_LOWEST
             }
     }
 }
 
-/** The viewer's saved [DefaultVersion], on this TV only: it is not a rules field and never changes the schedule. */
+/** The biggest version the viewer wants picked (#1824). */
+enum class VersionCap {
+    None,
+    UpTo1080p,
+    UpTo720p,
+    ;
+
+    companion object {
+        private const val STORED_NONE = "none"
+        private const val STORED_1080P = "1080p"
+        private const val STORED_720P = "720p"
+
+        /** None unless stored otherwise. */
+        fun decode(stored: String?): VersionCap =
+            when (stored) {
+                STORED_1080P -> UpTo1080p
+                STORED_720P -> UpTo720p
+                else -> None
+            }
+
+        fun encode(cap: VersionCap): String =
+            when (cap) {
+                None -> STORED_NONE
+                UpTo1080p -> STORED_1080P
+                UpTo720p -> STORED_720P
+            }
+    }
+}
+
+/** The viewer's saved [DefaultVersion] and [VersionCap], on this TV only: they never change the schedule. */
 interface DefaultVersionStore {
     val version: StateFlow<DefaultVersion>
+    val cap: StateFlow<VersionCap>
 
     /** Saves the choice; [from] names the path that made it (a short word such as `settingsLeft`), for the log. */
     fun choose(
         version: DefaultVersion,
+        from: String,
+    )
+
+    fun chooseCap(
+        cap: VersionCap,
         from: String,
     )
 }
@@ -57,9 +99,22 @@ internal class DataStoreDefaultVersionStore(
 ) : DefaultVersionStore {
     private val preference =
         ViewerPreference(data, KEY, DefaultVersion::decode, DefaultVersion::encode, scope)
+    private val capPreference =
+        ViewerPreference(data, CAP_KEY, VersionCap::decode, VersionCap::encode, scope)
 
     init {
         log("default version store read version=${preference.value.value} stored=${preference.stored ?: "absent"}")
+        log("default version store read cap=${capPreference.value.value} stored=${capPreference.stored ?: "absent"}")
+    }
+
+    override val cap: StateFlow<VersionCap> = capPreference.value
+
+    override fun chooseCap(
+        cap: VersionCap,
+        from: String,
+    ) {
+        log("default version choose cap=$cap was=${capPreference.value.value} from=$from")
+        capPreference.choose(cap)
     }
 
     override val version: StateFlow<DefaultVersion> = preference.value
@@ -76,6 +131,7 @@ internal class DataStoreDefaultVersionStore(
     private companion object {
         const val TAG = "SBLIVE"
         val KEY = stringPreferencesKey("version")
+        val CAP_KEY = stringPreferencesKey("cap")
     }
 }
 

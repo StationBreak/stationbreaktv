@@ -16,12 +16,15 @@ import dagger.hilt.components.SingletonComponent
 import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.playback.Mp4HeaderCost
 import tv.stationbreak.core.playback.PlaybackResolver
+import tv.stationbreak.core.playback.ResolutionCap
+import tv.stationbreak.core.playback.VersionMode
 import tv.stationbreak.core.playback.VersionPreference
 import tv.stationbreak.core.playback.probe.AndroidCodecInventory
 import tv.stationbreak.core.playback.probe.CapabilityProbe
 import tv.stationbreak.core.playback.probe.DeviceCapabilitiesCache
 import tv.stationbreak.core.ui.DefaultVersion
 import tv.stationbreak.core.ui.DefaultVersions
+import tv.stationbreak.core.ui.VersionCap
 import javax.inject.Singleton
 
 /**
@@ -71,19 +74,27 @@ internal object PlaybackModule {
         capabilities: DeviceCapabilitiesCache,
         @ApplicationContext context: Context,
     ): PlaybackResolver {
-        val defaultVersion = DefaultVersions.get(context).version
+        val versions = DefaultVersions.get(context)
         return PlaybackResolver(
             server,
             // #735: the direct-play MP4 header budget, a share of this process's heap limit.
             headerBudgetBytes = Mp4HeaderCost.budgetFor(Runtime.getRuntime().maxMemory()),
-            versionPreference = { defaultVersion.value.toPreference() },
+            versionPreference = { VersionPreference(versions.version.value.toMode(), versions.cap.value.toCap()) },
             capabilities = capabilities::get,
         )
     }
 
-    private fun DefaultVersion.toPreference(): VersionPreference =
+    private fun DefaultVersion.toMode(): VersionMode =
         when (this) {
-            DefaultVersion.Best -> VersionPreference.PreferHighest
-            DefaultVersion.Lowest -> VersionPreference.PreferLowest
+            DefaultVersion.Fastest -> VersionMode.FASTEST
+            DefaultVersion.Highest -> VersionMode.HIGHEST
+            DefaultVersion.Lowest -> VersionMode.LOWEST
+        }
+
+    private fun VersionCap.toCap(): ResolutionCap =
+        when (this) {
+            VersionCap.None -> ResolutionCap.NONE
+            VersionCap.UpTo1080p -> ResolutionCap.UP_TO_1080P
+            VersionCap.UpTo720p -> ResolutionCap.UP_TO_720P
         }
 }
