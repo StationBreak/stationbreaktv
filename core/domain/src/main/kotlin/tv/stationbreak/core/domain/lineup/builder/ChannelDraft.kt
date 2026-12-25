@@ -167,6 +167,15 @@ enum class DraftProblem {
 
     /** A grown-up channel with a picked number inside the Kids or Teens band (34 to 99). */
     GrownUpNumberInYoungBand,
+
+    /** Filler between shows after fewer than 1 or more than 1000 programs. */
+    FillerEveryOutOfRange,
+
+    /** Filler padded to a grid the builder does not offer (15 or 30 minutes). */
+    FillerGridOutOfRange,
+
+    /** A filler source that is not a library, a collection or a tag. */
+    FillerSourceNotAllowed,
 }
 
 /**
@@ -208,14 +217,28 @@ data class ChannelDraft(
     val adult: Boolean = false,
     /** True for an edit of a channel that is kid by key: the Family channel switch stays on (#1052). */
     val tierLocked: Boolean = false,
+    /**
+     * The viewer's filler setting. Null leaves filler as it is: none for a new channel, or the kept filler of a copy
+     * ([KeptItem.Filler]). A value, even Off, is the viewer's choice and takes the kept filler's place.
+     */
+    val filler: DraftFiller? = null,
 ) {
     /** The first thing wrong with the draft, or null when it can be saved. */
     fun problem(): DraftProblem? {
         val name = nameProblem()
         return when {
-            name != null -> name
-            !hasPool() -> DraftProblem.NoSources
-            else -> listsProblem() ?: capsProblem() ?: yearsProblem() ?: minutesProblem() ?: numberProblem()
+            name != null -> {
+                name
+            }
+
+            !hasPool() -> {
+                DraftProblem.NoSources
+            }
+
+            else -> {
+                listsProblem() ?: capsProblem() ?: yearsProblem() ?: minutesProblem() ?: filler?.problem()
+                    ?: numberProblem()
+            }
         }
     }
 
@@ -231,6 +254,7 @@ data class ChannelDraft(
             yearsProblem(),
             minutesProblem(),
             capsProblem(),
+            filler?.problem(),
             nameProblem(),
             numberProblem(),
         )
@@ -288,6 +312,7 @@ data class ChannelDraft(
             is KeptItem.Order -> order == null
             KeptItem.NoCaps -> keepsUncapped()
             is KeptItem.EpochHours -> !writesCaps()
+            KeptItem.Filler -> filler == null
             else -> true
         }
 
