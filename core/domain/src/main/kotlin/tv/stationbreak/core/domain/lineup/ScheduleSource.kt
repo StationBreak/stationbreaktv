@@ -107,7 +107,9 @@ interface ScheduleSource {
      * What is on [channel] at [at], with the [next] blocks that follow it ([next] of them: when the broadcast day
      * runs out they continue into the following days, each built from its own library snapshot). Null while nobody is
      * signed in or no libraries are chosen, and when the channel is not switched on or is hidden at [at] (see
-     * [ChannelAiring.hidden]).
+     * [ChannelAiring.hidden]). That one null stands for all four cases; a caller that must tell them apart needs a
+     * richer answer than this port gives. Hidden is judged at [at] only: the following days in [next] and the
+     * stand-ins are taken as they come, whatever a later day's visibility.
      */
     suspend fun onAir(
         channel: ChannelId,

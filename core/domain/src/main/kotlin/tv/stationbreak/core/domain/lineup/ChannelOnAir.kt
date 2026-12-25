@@ -44,7 +44,11 @@ sealed interface Airing {
     data object Break : Airing
 }
 
-/** One block of a channel's schedule, half-open: it covers `[startMs, endMs)`, in milliseconds since 1970. */
+/**
+ * One block of a channel's schedule, half-open: it covers `[startMs, endMs)`, in milliseconds since 1970. An item that
+ * goes on across a block boundary shows as two blocks with the same `itemId` where the second's `mediaStartMs` is
+ * the first's end in the media (ADR-0002): a consumer that sees that does not tune again.
+ */
 data class AiringBlock(
     val startMs: Long,
     val endMs: Long,
@@ -54,6 +58,9 @@ data class AiringBlock(
      * The position in the media at [atMs] (programs and stand-ins): `mediaStartMs + (atMs - startMs)`, where a
      * stand-in's `mediaStartMs` is 0. Null for a slate or a break. Every
      * tune that joins the clock starts here; one that joins from the start of a block starts at `mediaStartMs`.
+     *
+     * [atMs] is not checked against `[startMs, endMs)`: the arithmetic runs on past either end, and a caller that
+     * needs the block's own position keeps it inside. The input is epoch milliseconds and the result a [Duration].
      */
     fun positionAt(atMs: Long): Duration? =
         when (airing) {
