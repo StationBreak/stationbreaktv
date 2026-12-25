@@ -71,7 +71,7 @@ import tv.stationbreak.feature.guide.GuideViewModel
  * The program guide (spec 17), drawn by live TV over its picture while the guide is open: live owns whether it shows,
  * this owns what it shows. Each time it appears a guide session opens with the focus on [current]'s program on air
  * now, and it closes when the guide goes. [onTune] is called when the viewer picks the program on air on a channel;
- * live TV closes the guide then.
+ * live TV closes the guide then. [onWatch] is the same for Watch on the channels screen, so the tune log can tell.
  *
  * [pictureHole] is where live TV laid its picture while the guide is open, in screen dp: the guide leaves that
  * rectangle clear and lays its panel and grid out around it. [openedAtNanos] is when the key that opened the guide
@@ -105,6 +105,7 @@ fun GuideDestination(
     signOut: SignOutSlot,
     pro: ProSlot,
     modifier: Modifier = Modifier,
+    onWatch: (ChannelId) -> Unit = onTune,
 ) {
     val viewModel: GuideViewModel = hiltViewModel()
     val themes = rememberGuideThemeStore()
@@ -175,6 +176,7 @@ fun GuideDestination(
                         crt = crts.enabled.value,
                     )
                 },
+                onWatch = onWatch,
             )
         }
     }
@@ -268,6 +270,7 @@ internal fun GuideRoot(
     crashReportsAvailable: Boolean = false,
     onCrashReports: (Boolean, String) -> Unit = { _, _ -> },
     valuesNow: (() -> SettingsValues)? = null,
+    onWatch: (ChannelId) -> Unit = onTune,
 ) {
     val current = opening.current
     val openedAtNanos = opening.openedAtNanos
@@ -310,6 +313,7 @@ internal fun GuideRoot(
     // A Tune is acted on as it is received, never right after Select: the guide may refuse a Select (focus gone), and
     // a session that ends drops its queued events.
     val tune by rememberUpdatedState(onTune)
+    val watch by rememberUpdatedState(onWatch)
     // When the viewer opened channel management (a fresh value per opening, for the slot), or 0 while it is not
     // showing. It starts over with each showing of the guide.
     var managingSince by remember(viewModel, openedAtNanos) { mutableLongStateOf(NOT_MANAGING) }
@@ -553,7 +557,7 @@ internal fun GuideRoot(
                 // after onDone.
                 runCatching { keys.requestFocus() }
                 managingSince = NOT_MANAGING
-                viewModel.overlayDone(tuneTo, viewModel::channelsClosed, tune)
+                viewModel.overlayDone(tuneTo, viewModel::channelsClosed, watch)
             }
         }
         propertiesOf?.let { channel ->

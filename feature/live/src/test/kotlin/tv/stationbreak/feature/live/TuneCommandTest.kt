@@ -441,6 +441,21 @@ class TuneCommandTest {
         }
 
     @Test
+    fun theTuneLineSaysWatchOnTheChannelsScreenTunedIt() =
+        runTest {
+            val f = flipping()
+            f.send(LiveCommand.Tune(CH9, fromChannels = true))
+            advanceTimeBy(1.seconds)
+            runCurrent()
+            val line =
+                f.r
+                    .flipReports()
+                    .single()
+                    .line()
+            assertTrue(line, line.endsWith(" via=channels"))
+        }
+
+    @Test
     fun theTuneLineSaysTheGuideTunedIt() =
         runTest {
             val f = flipping()

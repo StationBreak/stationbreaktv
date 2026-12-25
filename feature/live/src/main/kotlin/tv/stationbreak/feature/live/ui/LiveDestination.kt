@@ -56,13 +56,14 @@ import tv.stationbreak.feature.live.TransportView
  * The program guide as live TV draws it: the opening (the channel playing, the item it is playing so the guide's now
  * cell agrees with the picture after an edit, and when it opened), the hole live laid its picture in (screen
  * dp: the guide's top-right corner, `ScreenLayout.pictureRect`) and what to call to tune a channel, which live tunes
- * and closes the guide for. A new opening time is a new opening, even when the guide never left the screen between the
- * two (closed and opened again before a frame).
+ * and closes the guide for (`onWatch` for Watch on the channels screen, `onTune` for the rest). A new opening time is
+ * a new opening, even when the guide never left the screen between the two (closed and opened again before a frame).
  */
 typealias GuideSlot = @Composable (
     opening: GuideOpening,
     pictureHole: DpRect,
     onTune: (ChannelId) -> Unit,
+    onWatch: (ChannelId) -> Unit,
 ) -> Unit
 
 /**
@@ -107,7 +108,7 @@ internal fun LiveRoot(
     viewModel: LiveViewModel,
     onSignedOut: () -> Unit,
     onCommand: (LiveCommand) -> Unit = viewModel::send,
-    guide: GuideSlot = { _, _, _ -> },
+    guide: GuideSlot = { _, _, _, _ -> },
     onStandByOver: () -> Unit = {},
     tuners: TunerFactory? = null,
     pro: ProSlot = { onDone -> LaunchedEffect(Unit) { onDone() } },
@@ -161,8 +162,8 @@ internal fun LiveRoot(
         transport = transport,
         upNow = viewModel::overlayUpNow,
         onGuide = { open -> if (open) viewModel.openGuide(System.nanoTime()) else viewModel.closeGuide() },
-        guide = { pictureHole, onTune ->
-            guide(viewModel.guideOpening(guideOpenedAt), pictureHole, onTune)
+        guide = { pictureHole, onTune, onWatch ->
+            guide(viewModel.guideOpening(guideOpenedAt), pictureHole, onTune, onWatch)
         },
         // The machine's own clock, which the transport view's times are in.
         nowMs = viewModel::nowMs,
@@ -185,7 +186,8 @@ internal fun LiveRoot(
  * be a frame behind, and a Back in that frame must not open the guide twice or miss that it is open. [onGuide] opens
  * (true) or closes (false) the guide; while [guideOpen], [guide] is drawn over the picture, which is in the rectangle
  * it is given, and takes the D-pad and Select, and live's own keys are off. The channel the guide picks (Select on a
- * program on now) is tuned as a flip's commit is ([LiveCommand.Tune]), and the guide closes.
+ * program on now, or `onWatch` for Watch on the channels screen) is tuned as a flip's commit is ([LiveCommand.Tune]),
+ * and the guide closes.
  */
 @Suppress("LongParameterList") // The screen's state, its two key outlets and the guide's slot.
 @Composable
@@ -197,7 +199,11 @@ internal fun LiveKeysRoot(
     transport: TransportView? = null,
     upNow: (() -> OverlayUp)? = null,
     onGuide: (open: Boolean) -> Unit = {},
-    guide: @Composable (pictureHole: DpRect, onTune: (ChannelId) -> Unit) -> Unit = { _, _ -> },
+    guide: @Composable (
+        pictureHole: DpRect,
+        onTune: (ChannelId) -> Unit,
+        onWatch: (ChannelId) -> Unit,
+    ) -> Unit = { _, _, _ -> },
     nowMs: () -> Long = System::currentTimeMillis,
     heldStaleAfterMs: Long = LiveTimings().flipReleaseFallback.inWholeMilliseconds,
     pictureLabel: PictureLabel? = null,
@@ -209,14 +215,8 @@ internal fun LiveKeysRoot(
 ) {
     val command by rememberUpdatedState(onCommand)
     val guiding by rememberUpdatedState(onGuide)
-    // Closed first, so the tune's banner comes up over the full picture.
-    val tune =
-        remember {
-            { channel: ChannelId ->
-                guiding(false)
-                command(LiveCommand.Tune(channel))
-            }
-        }
+    val tune = rememberTune(guiding, command, fromChannels = false)
+    val watch = rememberTune(guiding, command, fromChannels = true)
     val owner = LocalLifecycleOwner.current
     // The root holds focus so the remote's keys reach it; its preview handler sees them before anything below does.
     val focus = remember { FocusRequester() }
@@ -267,7 +267,7 @@ internal fun LiveKeysRoot(
                 }
             }.focusable(),
     ) {
-        val shown: (@Composable (DpRect) -> Unit)? = if (guideOpen) ({ hole -> guide(hole, tune) }) else null
+        val shown: (@Composable (DpRect) -> Unit)? = if (guideOpen) ({ hole -> guide(hole, tune, watch) }) else null
         val chipOn = chip.takeUnless { lineupLocked }
         LiveScreen(state, info, onCommand, shown, transport, nowMs, pictureLabel, overview, changeStyle, chipOn, video)
         chipHost.Layer(chip, lineupLocked, pro)

@@ -103,6 +103,9 @@ class GuideMenuUiTest {
     @Volatile
     private var done: ((ChannelId?) -> Unit)? = null
     private val tuned = CopyOnWriteArrayList<ChannelId>()
+
+    // Watch on the channels screen: apart from a tune from the guide, so the tune log can tell them.
+    private val watched = CopyOnWriteArrayList<ChannelId>()
     private var exits = 0
 
     // Whether the slot, as the real screen does, finishes on the release of its own Back.
@@ -131,6 +134,7 @@ class GuideMenuUiTest {
                         GuideOpening(CH5, null, guideOpenedAt),
                         pictureHole = HOLE,
                         onTune = { tuned += it },
+                        onWatch = { watched += it },
                         channels = { _, openedAt, _, onDone -> Slot(openedAt, onDone) },
                     )
                 }
@@ -556,7 +560,8 @@ class GuideMenuUiTest {
         compose.runOnUiThread { done?.invoke(CH7) }
         compose.waitForIdle()
         compose.onNodeWithTag(SLOT).assertDoesNotExist()
-        assertEquals(listOf(CH7), tuned.toList())
+        assertEquals(listOf(CH7), watched.toList())
+        assertEquals(emptyList<ChannelId>(), tuned.toList())
     }
 
     private companion object {
