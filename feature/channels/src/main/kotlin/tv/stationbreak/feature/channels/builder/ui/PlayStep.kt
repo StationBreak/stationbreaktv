@@ -117,6 +117,10 @@ private fun PlayRow(
             CapLine(draft, focused, tag)
         }
 
+        PlayRowKind.Filler -> {
+            TextLine(labelled(stringResource(R.string.builder_filler), fillerValue(draft)), focused, tag)
+        }
+
         PlayRowKind.Kept -> {
             TextLine(stringResource(R.string.builder_use_builder_settings), focused, tag)
         }

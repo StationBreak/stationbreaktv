@@ -18,34 +18,15 @@ data class DraftFiller(
     /** True when the setting puts filler on the air. */
     val on: Boolean get() = mode != DraftFillerMode.Off
 
-    /** The first thing wrong with the setting, or null. Only a setting that is on can be wrong. */
-    internal fun problem(): DraftProblem? =
-        when {
-            !on -> {
-                null
-            }
-
-            mode == DraftFillerMode.BetweenShows && every !in 1..MAX_EVERY -> {
-                DraftProblem.FillerEveryOutOfRange
-            }
-
-            mode == DraftFillerMode.PadToGrid && gridMinutes !in GRID_CHOICES -> {
-                DraftProblem.FillerGridOutOfRange
-            }
-
-            source != null &&
-                !(
-                    source is DraftSource.Library || source is DraftSource.Collection ||
-                        source is DraftSource.Tag
-                )
-            -> {
-                DraftProblem.FillerSourceNotAllowed
-            }
-
-            else -> {
-                null
-            }
-        }
+    /** [DraftProblem.FillerInvalid] when the setting is on and not one the builder offers, else null. */
+    internal fun problem(): DraftProblem? {
+        val everyOk = mode != DraftFillerMode.BetweenShows || every in 1..MAX_EVERY
+        val gridOk = mode != DraftFillerMode.PadToGrid || gridMinutes in GRID_CHOICES
+        val sourceOk =
+            source == null || source is DraftSource.Library || source is DraftSource.Collection ||
+                source is DraftSource.Tag
+        return DraftProblem.FillerInvalid.takeIf { on && !(everyOk && gridOk && sourceOk) }
+    }
 
     companion object {
         /** The most programs between two fillers the rules format holds. */

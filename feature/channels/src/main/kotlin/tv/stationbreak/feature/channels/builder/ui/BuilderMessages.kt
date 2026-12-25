@@ -145,6 +145,10 @@ internal fun problemText(
             )
         }
 
+        DraftProblem.FillerInvalid -> {
+            stringResource(R.string.builder_problem_filler)
+        }
+
         DraftProblem.YearsIncomplete -> {
             stringResource(R.string.builder_problem_years_incomplete)
         }

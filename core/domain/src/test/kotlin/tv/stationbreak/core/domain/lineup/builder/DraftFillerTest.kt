@@ -170,19 +170,19 @@ class DraftFillerTest {
     fun theSettingsProblemsAreNamed() {
         assertNull(draft(DraftFiller()).problem())
         assertEquals(
-            DraftProblem.FillerEveryOutOfRange,
+            DraftProblem.FillerInvalid,
             draft(DraftFiller(DraftFillerMode.BetweenShows, every = 0)).problem(),
         )
         assertEquals(
-            DraftProblem.FillerEveryOutOfRange,
+            DraftProblem.FillerInvalid,
             draft(DraftFiller(DraftFillerMode.BetweenShows, every = 1001)).problem(),
         )
         assertEquals(
-            DraftProblem.FillerGridOutOfRange,
+            DraftProblem.FillerInvalid,
             draft(DraftFiller(DraftFillerMode.PadToGrid, gridMinutes = 20)).problem(),
         )
         assertEquals(
-            DraftProblem.FillerSourceNotAllowed,
+            DraftProblem.FillerInvalid,
             draft(DraftFiller(DraftFillerMode.PadToGrid, source = comedy)).problem(),
         )
         assertNull(draft(DraftFiller(DraftFillerMode.Off, every = 0)).problem(), "an off setting is never wrong")

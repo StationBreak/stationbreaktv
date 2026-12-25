@@ -180,7 +180,7 @@ class BuilderFinalFixesTest {
     @Test
     fun theNumberPageOfAnEditNeverReachesSaveAndWatch() =
         builderTest { rig ->
-            rig.openPage(downs = 7)
+            rig.openPage(downs = 8)
             assertEquals(BuilderStep.Name, rig.ui.step)
             assertEquals(BuilderFocus.NameRow(NameRowKind.Number), rig.ui.focus)
 
@@ -200,7 +200,7 @@ class BuilderFinalFixesTest {
     @Test
     fun theSheetsSaveIsStillTheOnlyWriteInEditMode() =
         builderTest { rig ->
-            rig.openPage(downs = 7)
+            rig.openPage(downs = 8)
             rig.press(Down)
             rig.select()
             // Back on the sheet; Save writes, and only that.

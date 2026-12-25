@@ -195,6 +195,10 @@ private fun sheetText(
             )
         }
 
+        SheetRow.Filler -> {
+            labelled(stringResource(R.string.builder_filler), fillerValue(draft))
+        }
+
         SheetRow.Number -> {
             labelled(stringResource(R.string.builder_row_number), draft.number?.toString().orEmpty())
         }

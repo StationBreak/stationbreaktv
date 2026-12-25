@@ -168,14 +168,8 @@ enum class DraftProblem {
     /** A grown-up channel with a picked number inside the Kids or Teens band (34 to 99). */
     GrownUpNumberInYoungBand,
 
-    /** Filler between shows after fewer than 1 or more than 1000 programs. */
-    FillerEveryOutOfRange,
-
-    /** Filler padded to a grid the builder does not offer (15 or 30 minutes). */
-    FillerGridOutOfRange,
-
-    /** A filler source that is not a library, a collection or a tag. */
-    FillerSourceNotAllowed,
+    /** A filler setting the builder does not offer: a count outside 1 to 1000, a grid but 15 or 30, another source. */
+    FillerInvalid,
 }
 
 /**

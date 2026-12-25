@@ -8,7 +8,7 @@ import tv.stationbreak.core.domain.lineup.builder.DraftFilters
 import tv.stationbreak.core.domain.lineup.builder.PlayOrder
 
 /** The value a Left or Right on [focus] turns, or null where those keys only move. */
-internal enum class Knob { Order, SeriesCap, FilmCap, Cap, Number, Years, Runtime, Only, Rating }
+internal enum class Knob { Order, SeriesCap, FilmCap, Cap, Filler, Number, Years, Runtime, Only, Rating }
 
 internal fun knobOf(focus: BuilderFocus?): Knob? =
     when (focus) {
@@ -16,6 +16,7 @@ internal fun knobOf(focus: BuilderFocus?): Knob? =
         BuilderFocus.PlayRow(PlayRowKind.SeriesCap), BuilderFocus.Sheet(SheetRow.SeriesCap) -> Knob.SeriesCap
         BuilderFocus.PlayRow(PlayRowKind.FilmCap), BuilderFocus.Sheet(SheetRow.FilmCap) -> Knob.FilmCap
         BuilderFocus.PlayRow(PlayRowKind.Cap), BuilderFocus.Sheet(SheetRow.Cap) -> Knob.Cap
+        BuilderFocus.PlayRow(PlayRowKind.Filler), BuilderFocus.Sheet(SheetRow.Filler) -> Knob.Filler
         BuilderFocus.NameRow(NameRowKind.Number), BuilderFocus.Sheet(SheetRow.Number) -> Knob.Number
         BuilderFocus.NarrowRow(NarrowRowKind.Years) -> Knob.Years
         BuilderFocus.NarrowRow(NarrowRowKind.Runtime) -> Knob.Runtime
@@ -35,6 +36,8 @@ internal fun ChannelDraft.turned(
         Knob.Order -> copy(order = (order ?: PlayOrder.Shuffle).turnedTo(by, wrap))
 
         Knob.SeriesCap, Knob.FilmCap -> capsTurned(knob, by)
+
+        Knob.Filler -> withFiller(by, wrap)
 
         Knob.Number -> copy(number = numbered(by, free), numberChosen = true)
 

@@ -44,6 +44,7 @@ internal fun sheetRowsOf(
         add(SheetRow.Family)
         // The Cap row is on the sheet while the channel has a tier; with none the sheet draws it dimmed, off the focus.
         if (draft.tier != null) add(SheetRow.Cap)
+        add(SheetRow.Filler)
         add(SheetRow.Number)
         if (draft.keepsReplaceable()) add(SheetRow.Kept)
         add(SheetRow.Preview)
@@ -74,6 +75,7 @@ internal fun playRowsOf(draft: ChannelDraft): List<PlayRowKind> =
         }
         add(PlayRowKind.Family)
         if (draft.tier != null) add(PlayRowKind.Cap)
+        add(PlayRowKind.Filler)
         if (draft.keepsReplaceable()) add(PlayRowKind.Kept)
     }
 
@@ -128,7 +130,7 @@ internal fun DraftFilters.withOnly(
 }
 
 // Index -1 is "any". Stepping left of the first is "any"; past the last either stops, or (a select) wraps to "any".
-private fun steppedIndex(
+internal fun steppedIndex(
     at: Int,
     by: Int,
     size: Int,

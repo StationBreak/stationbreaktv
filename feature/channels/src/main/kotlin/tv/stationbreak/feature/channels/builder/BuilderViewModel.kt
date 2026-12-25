@@ -434,6 +434,7 @@ internal class BuilderViewModel
                 PlayRowKind.Order -> turnSelected()
                 PlayRowKind.Family -> toggleFamily()
                 PlayRowKind.Cap -> turnSelected()
+                PlayRowKind.Filler -> turnSelected()
                 PlayRowKind.Kept -> useBuildersSettings()
                 else -> Unit
             }
@@ -446,6 +447,7 @@ internal class BuilderViewModel
                 SheetRow.PlayOrder -> turnSelected()
                 SheetRow.Family -> toggleFamily()
                 SheetRow.Cap -> turnSelected()
+                SheetRow.Filler -> turnSelected()
                 SheetRow.Kept -> useBuildersSettings()
                 SheetRow.Number -> openPage(row, BuilderStep.Name, BuilderFocus.NameRow(NameRowKind.Number), false)
                 SheetRow.Save -> save(andWatch = false)

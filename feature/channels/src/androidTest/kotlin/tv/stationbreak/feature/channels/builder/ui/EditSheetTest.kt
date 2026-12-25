@@ -252,6 +252,8 @@ class EditSheetTest {
         assertEquals(BuilderFocus.Sheet(SheetRow.Cap), vm.ui.value.focus)
         compose.onNodeWithTag(BuilderTags.sheetRow(SheetRow.Cap)).assertIsEnabled()
         press(Pad.Down)
+        assertEquals(BuilderFocus.Sheet(SheetRow.Filler), vm.ui.value.focus)
+        press(Pad.Down)
         assertEquals(BuilderFocus.Sheet(SheetRow.Number), vm.ui.value.focus)
     }
 

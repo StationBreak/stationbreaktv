@@ -3,6 +3,9 @@ package tv.stationbreak.feature.channels.builder.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import tv.stationbreak.core.domain.lineup.builder.ChannelDraft
+import tv.stationbreak.core.domain.lineup.builder.DraftFiller
+import tv.stationbreak.core.domain.lineup.builder.DraftFillerMode
 import tv.stationbreak.core.domain.lineup.builder.KeptItem
 import tv.stationbreak.core.domain.lineup.builder.KeptOrder
 import tv.stationbreak.core.domain.lineup.builder.PlayOrder
@@ -56,6 +59,37 @@ internal fun orderHint(order: PlayOrder): String =
             PlayOrder.InOrder -> R.string.builder_order_in_order_hint
         },
     )
+
+/** What the Filler row says: a setting the viewer chose, or the filler a copy came with while none is chosen. */
+@Composable
+internal fun fillerValue(draft: ChannelDraft): String {
+    val filler = draft.filler
+    return when {
+        filler == null && KeptItem.Filler in draft.keptInForce -> {
+            stringResource(R.string.builder_filler_kept)
+        }
+
+        filler == null || !filler.on -> {
+            stringResource(R.string.builder_filler_off)
+        }
+
+        filler.mode == DraftFillerMode.PadToGrid && filler.gridMinutes == DraftFiller.DEFAULT_GRID_MINUTES -> {
+            stringResource(R.string.builder_filler_half_hour)
+        }
+
+        filler.mode == DraftFillerMode.PadToGrid -> {
+            stringResource(R.string.builder_filler_quarter_hour)
+        }
+
+        filler.every == 1 -> {
+            stringResource(R.string.builder_filler_every_show)
+        }
+
+        else -> {
+            stringResource(R.string.builder_filler_every_n, filler.every)
+        }
+    }
+}
 
 @Composable
 internal fun onOff(on: Boolean): String = stringResource(if (on) R.string.builder_on else R.string.builder_off)
