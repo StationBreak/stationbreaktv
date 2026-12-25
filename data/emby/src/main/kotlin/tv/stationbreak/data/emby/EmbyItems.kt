@@ -4,13 +4,18 @@ package tv.stationbreak.data.emby
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import tv.stationbreak.core.model.GENRES_MAX
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.ItemKind
 import tv.stationbreak.core.model.Library
 import tv.stationbreak.core.model.LibraryKind
 import tv.stationbreak.core.model.MediaItem
+import tv.stationbreak.core.model.NAME_MAX_LENGTH
+import tv.stationbreak.core.model.STUDIOS_MAX
 import tv.stationbreak.core.model.SeriesInfo
 import tv.stationbreak.core.model.Session
+import tv.stationbreak.core.model.TAGS_MAX
+import tv.stationbreak.core.model.boundedNames
 import tv.stationbreak.core.model.cleanStudioName
 import tv.stationbreak.data.net.NumericIds
 import tv.stationbreak.data.net.ProviderIds
@@ -108,8 +113,8 @@ internal fun embyMediaItem(dto: EmbyItemDto): MediaItem =
         premiereDate = embyPremiereDate(dto.premiereDate),
         productionYear = dto.productionYear,
         officialRating = dto.officialRating,
-        genres = dto.genres.orEmpty(),
-        tags = dto.tags.orEmpty(),
+        genres = boundedNames(dto.genres, GENRES_MAX),
+        tags = boundedNames(dto.tags, TAGS_MAX),
         studios = embyStudios(dto.studios),
         providerIds = ProviderIds.of(dto.providerIds),
         seriesId = dto.seriesId?.let(NumericIds::fromWire),
@@ -127,8 +132,8 @@ internal fun embySeries(dto: EmbyItemDto): SeriesInfo =
         id = NumericIds.fromWire(dto.id),
         name = dto.name,
         officialRating = dto.officialRating,
-        genres = dto.genres.orEmpty(),
-        tags = dto.tags.orEmpty(),
+        genres = boundedNames(dto.genres, GENRES_MAX),
+        tags = boundedNames(dto.tags, TAGS_MAX),
         studios = embyStudios(dto.studios),
         providerIds = ProviderIds.of(dto.providerIds),
     )
@@ -147,9 +152,6 @@ private val ITEM_KINDS =
         "Folder" to ItemKind.Folder,
     )
 
-private const val STUDIOS_MAX = 16
-private const val STUDIO_NAME_MAX = 256
-
 /** Studio names in the server's order. A blank name, or one over 256 characters, is dropped rather than cut. */
 internal fun embyStudios(raw: List<EmbyNameDto?>?): List<String> {
     if (raw.isNullOrEmpty()) return emptyList()
@@ -158,7 +160,7 @@ internal fun embyStudios(raw: List<EmbyNameDto?>?): List<String> {
         val name =
             studio
                 ?.name
-                ?.takeIf { it.length <= STUDIO_NAME_MAX }
+                ?.takeIf { it.length <= NAME_MAX_LENGTH }
                 ?.let(::cleanStudioName)
                 ?.takeIf { it.isNotEmpty() }
         if (name != null) {
