@@ -25,6 +25,7 @@ import tv.stationbreak.core.domain.kids.KidsCap
 import tv.stationbreak.core.domain.kids.KidsLockRecord
 import tv.stationbreak.core.domain.kids.KidsLockStore
 import tv.stationbreak.core.domain.kids.PinHash
+import tv.stationbreak.core.domain.logName
 import tv.stationbreak.data.settings.syncDirectoryWithOs
 import tv.stationbreak.data.settings.writeStaged
 import java.io.File
@@ -53,7 +54,7 @@ class DataStoreKidsLockStore internal constructor(
     override val record: Flow<KidsLockRecord> =
         data.data.map(::read).catch { e ->
             if (e !is IOException) throw e
-            warn("kids lock read failed: ${e.javaClass.simpleName}")
+            warn("kids lock read failed: ${e.javaClass.logName()}")
             emit(KidsLockRecord.UNREADABLE)
         }
 
