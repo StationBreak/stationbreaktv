@@ -12,6 +12,7 @@ import tv.stationbreak.core.model.CollectionMember
 import tv.stationbreak.core.model.CollectionMemberKind
 import tv.stationbreak.core.model.CollectionMemberPage
 import tv.stationbreak.core.model.CollectionPage
+import tv.stationbreak.core.model.GENRES_MAX
 import tv.stationbreak.core.model.ItemDetails
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.ItemIdPage
@@ -22,15 +23,19 @@ import tv.stationbreak.core.model.Library
 import tv.stationbreak.core.model.LibraryItemsPage
 import tv.stationbreak.core.model.LibraryKind
 import tv.stationbreak.core.model.MediaItem
+import tv.stationbreak.core.model.NAME_MAX_LENGTH
 import tv.stationbreak.core.model.PlaySessionId
 import tv.stationbreak.core.model.PlaybackInfo
 import tv.stationbreak.core.model.PlaybackReport
 import tv.stationbreak.core.model.PlaybackRequest
+import tv.stationbreak.core.model.STUDIOS_MAX
 import tv.stationbreak.core.model.SeriesInfo
 import tv.stationbreak.core.model.SeriesPage
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.Session
+import tv.stationbreak.core.model.TAGS_MAX
 import tv.stationbreak.core.model.UserItemState
+import tv.stationbreak.core.model.boundedNames
 import tv.stationbreak.core.model.canonicalItemId
 import tv.stationbreak.core.model.cleanStudioName
 import tv.stationbreak.data.net.ItemDetailsDto
@@ -557,8 +562,8 @@ internal fun toMediaItem(dto: ItemDto): MediaItem =
         premiereDate = premiereDateOf(dto.premiereDate),
         productionYear = dto.productionYear,
         officialRating = dto.officialRating,
-        genres = dto.genres.orEmpty(),
-        tags = dto.tags.orEmpty(),
+        genres = boundedNames(dto.genres, GENRES_MAX),
+        tags = boundedNames(dto.tags, TAGS_MAX),
         studios = studiosOf(dto.studios),
         providerIds = ProviderIds.of(dto.providerIds),
         seriesId = dto.seriesId?.let(::canonicalItemId),
@@ -581,17 +586,11 @@ internal fun toSeriesInfo(dto: SeriesDto): SeriesInfo =
         id = canonicalItemId(dto.id),
         name = dto.name,
         officialRating = dto.officialRating,
-        genres = dto.genres.orEmpty(),
-        tags = dto.tags.orEmpty(),
+        genres = boundedNames(dto.genres, GENRES_MAX),
+        tags = boundedNames(dto.tags, TAGS_MAX),
         studios = studiosOf(dto.studios),
         providerIds = ProviderIds.of(dto.providerIds),
     )
-
-/** The most studios kept for one item or series; a real title has a handful, so more is a malformed answer. */
-internal const val STUDIOS_MAX = 16
-
-/** The longest studio name kept, in characters. */
-private const val STUDIO_NAME_MAX = 256
 
 /**
  * The studio names of [raw], in the server's order and spelling (no case fold). A null entry, or one with a null or
@@ -605,7 +604,7 @@ internal fun studiosOf(raw: List<StudioDto?>?): List<String> {
     val names = ArrayList<String>(minOf(raw.size, STUDIOS_MAX))
     for (studio in raw) {
         val text = studio?.name
-        val name = text?.takeIf { it.length <= STUDIO_NAME_MAX }?.let(::cleanStudioName)?.takeIf { it.isNotEmpty() }
+        val name = text?.takeIf { it.length <= NAME_MAX_LENGTH }?.let(::cleanStudioName)?.takeIf { it.isNotEmpty() }
         if (name != null) {
             names.add(name)
             if (names.size == STUDIOS_MAX) break
