@@ -717,7 +717,7 @@ abstract class PlaybackContractSuite {
             val serverUrl = serverTranscodingUrl(played)
             assertEquals("Encode", serverUrl.queryParameter("SubtitleMethod"), "the server's own burn-in method")
             assertEquals(burned.index.toString(), serverUrl.queryParameter("SubtitleStreamIndex"))
-            assertNoDrift("burn-in", played, burnIn = burned.index, sourceFacts = COPIED_VIDEO_FACTS)
+            assertNoDrift("burn-in", played, burnIn = burned.index)
         }
     }
 
@@ -742,7 +742,7 @@ abstract class PlaybackContractSuite {
             assertNoDrift(
                 "ac3 passthrough",
                 played,
-                sourceFacts = COPIED_VIDEO_FACTS + setOf("audiobitrate", "videobitrate"),
+                sourceFacts = setOf("audiobitrate", "videobitrate"),
                 permitted = setOf("audiocodec"),
             )
         }
@@ -768,7 +768,7 @@ abstract class PlaybackContractSuite {
                 serverTranscodingUrl(played).queryParameter("AudioStreamIndex"),
                 "the server's own URL",
             )
-            assertNoDrift("preferred audio", played, sourceFacts = COPIED_VIDEO_FACTS)
+            assertNoDrift("preferred audio", played)
             // The preferred track is the loud one; the file's first is quiet.
             val loudness = segmentLoudness(played, played.hls())
             assertTrue(loudness > LOUD_ABOVE_DB, "the transcode should carry the loud preferred track: $loudness dB")
@@ -1044,13 +1044,6 @@ abstract class PlaybackContractSuite {
 
         const val LOUD_ABOVE_DB = -30.0
         val MEAN_VOLUME = Regex("""mean_volume: (-?[0-9.]+) dB""")
-
-        /**
-         * What the server states about a video it copies: the clip's own level and profile (these clips are within the
-         * limits, so the server names what the file has), where for a re-encoded video it states the limit (that case
-         * is the limits case, which compares both).
-         */
-        val COPIED_VIDEO_FACTS = setOf("h264-level", "h264-profile")
 
         fun requestFor(
             capabilities: DeviceCapabilities = INSIGNIA_LIKE,
