@@ -180,6 +180,8 @@ class HiddenSeriesSyncTest {
     @Test
     fun aSeriesNoLiveEpisodeNamesAndTheListLacksIsStillTombstoned() =
         runBlocking {
+            // Enough other episodes that the show is under half of the library (a bigger removal is held back).
+            for (n in 4..43) episodes.items += episode(0x1000 + n, listed)
             firstSync()
             episodes.items.removeAll { it.seriesId == hidden }
 

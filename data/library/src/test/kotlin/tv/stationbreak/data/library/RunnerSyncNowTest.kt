@@ -165,6 +165,21 @@ class RunnerSyncNowTest {
         }
 
     @Test
+    fun aMassRemovalABackgroundRunHoldsBackIsAppliedByThePress() =
+        runBlocking {
+            rig.firstSyncDone()
+            rig.clock.instant += 7.hours
+            repeat(200) { rig.library.items.removeAt(0) }
+
+            assertEquals(SyncVerdict.Failure, rig.runner.run(both))
+            assertEquals(300, rig.repository.liveItems(ALICE, setOf(MOVIES), EPOCH).size)
+
+            assertTrue(syncNow.start())
+            assertTrue(ended() is SyncNowState.Done)
+            assertEquals(100, rig.repository.liveItems(ALICE, setOf(MOVIES), EPOCH).size)
+        }
+
+    @Test
     fun listsOnce_perPress() =
         runBlocking {
             rig.firstSyncDone()
