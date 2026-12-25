@@ -11,6 +11,7 @@ import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.model.ClientIdentity
+import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.SignInRequest
 import tv.stationbreak.data.jellyfin.JellyfinMediaServer
 import tv.stationbreak.data.net.AdapterLog
@@ -43,6 +44,12 @@ class AdapterSmokeOnApi25Test {
                 val signedIn = adapter.signIn(request)
                 assertTrue("sign-in: $signedIn", signedIn is ServerResult.Success)
                 assertEquals("smoke-user", (signedIn as ServerResult.Success).value.userId.value)
+
+                val session = signedIn.value
+                val series = adapter.seriesById(session, ItemId(LoopbackJellyfin.SERIES_ID))
+                assertEquals("Smoke Show", (series as ServerResult.Success).value?.name)
+                val gone = adapter.seriesById(session, ItemId("no-such-series"))
+                assertTrue("unknown id: $gone", gone is ServerResult.Success && gone.value == null)
 
                 // Nothing listens on the closed port: the mapper (and the SDK exception types it reads) must load.
                 server.close()

@@ -13,8 +13,9 @@ import kotlin.coroutines.startCoroutine
 
 /**
  * A raw loopback socket that plays a Jellyfin server for the instrumented smoke tests: it answers
- * `GET /System/Info/Public` with a public-info body and every other request with a sign-in answer. Nothing here is a
- * real credential or address. [close] stops it, and every connection it holds.
+ * `GET /System/Info/Public` with a public-info body, `GET /Items/{id}` with one series ([SERIES_ID]) or a 404 for any
+ * other id (as the real server does), and every other request with a sign-in answer. Nothing here is a real
+ * credential or address. [close] stops it, and every connection it holds.
  */
 internal class LoopbackJellyfin : AutoCloseable {
     private val sockets = mutableListOf<AutoCloseable>()
@@ -46,12 +47,18 @@ internal class LoopbackJellyfin : AutoCloseable {
                     ?.get(1)
                     ?.toInt() ?: 0
             repeat(length) { input.read() }
-            val body = if (head.startsWith("GET /System/Info/Public")) PUBLIC_INFO else AUTH_RESULT
+            val (status, body) =
+                when {
+                    head.startsWith("GET /System/Info/Public") -> "200 OK" to PUBLIC_INFO
+                    head.startsWith("GET /Items/$SERIES_ID") -> "200 OK" to SERIES
+                    head.startsWith("GET /Items/") -> "404 Not Found" to ""
+                    else -> "200 OK" to AUTH_RESULT
+                }
             val bytes = body.toByteArray()
             client.getOutputStream().apply {
                 write(
                     (
-                        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: ${bytes.size}\r\n" +
+                        "HTTP/1.1 $status\r\nContent-Type: application/json\r\nContent-Length: ${bytes.size}\r\n" +
                             "Connection: close\r\n\r\n"
                     ).toByteArray() + bytes,
                 )
@@ -70,6 +77,14 @@ internal class LoopbackJellyfin : AutoCloseable {
         const val AUTH_RESULT =
             "{\"User\":{\"Id\":\"smoke-user\",\"Policy\":{\"IsAdministrator\":false}}," +
                 "\"AccessToken\":\"smoke-token\",\"ServerId\":\"smoke-server\"}"
+
+        const val SERIES_ID = "smoke-series"
+
+        /** The shape of the real server's `GET /Items/{id}` answer for a series, with the fields the adapter reads. */
+        const val SERIES =
+            "{\"Id\":\"$SERIES_ID\",\"Name\":\"Smoke Show\",\"Type\":\"Series\",\"OfficialRating\":\"TV-G\"," +
+                "\"Genres\":[\"Comedy\"],\"Tags\":[\"smoke\"],\"Studios\":[{\"Name\":\"Smoke Studio\",\"Id\":\"s1\"}]," +
+                "\"ProviderIds\":{\"Imdb\":\"tt0000001\"}}"
 
         /**
          * Runs a suspending call to completion and returns its result. There is no kotlinx-coroutines on the tests'
