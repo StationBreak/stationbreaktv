@@ -664,7 +664,8 @@ Also allowed (not drawn above):
 - `core:playback` → `core:model` and `core:domain`: it speaks the playback vocabulary (`PlaybackInfo`, `DeviceCapabilities`)
   and the `MediaServer` port. It never reaches `data:jellyfin`; the app gives it the media client routed by server kind, wrapped as
   a Media3 `DataSource.Factory`, inside the `VideoPlayerFactory` it binds; a host gets the player from that factory and
-  needs no Media3 dependency (ADR-0016).
+  needs no Media3 dependency (ADR-0016). `checkArchitecture` fails a `feature:*` module that declares the player engine
+  (`media3-exoplayer*`, `media3-datasource*`); `media3-common` and `media3-ui`, for what a screen draws, are allowed (#352).
 - `data:*` → `core:model`. `data:settings` → `core:rules` too, because it stores channels as rules JSON.
 - `data:jellyfin` → `data:net`, the shared client plumbing (TLS pinning, address and redirect rules, error wording, logging) (`data:net` → `core:model` and `core:domain` only, and OkHttp; from `core:domain` it may use only `MediaServerError`, `ResolvedServer`, `ServerResult` and `logName`, checked by `CoreDomainUseTest`; `ResolvedServer` is the shared server probe's answer). No `core:*` or `feature:*` module
   depends on `data:net`; `app` binds it. The Jellyfin SDK stays in `data:jellyfin`, and `data:net` never names it.

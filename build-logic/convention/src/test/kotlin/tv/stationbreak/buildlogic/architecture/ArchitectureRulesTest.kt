@@ -543,6 +543,22 @@ class ArchitectureRulesTest {
     }
 
     @Test
+    fun aFeatureMayNotDeclareMedia3sPlayerEngineButMayDrawItsTypes() {
+        for (name in listOf("media3-exoplayer", "media3-exoplayer-hls", "media3-datasource-okhttp")) {
+            assertEquals(
+                listOf(Rule.NO_PLAYER_ENGINE_IN_FEATURES),
+                rulesBroken(":feature:live", artifact("implementation", "androidx.media3:$name")),
+                name,
+            )
+        }
+        for (name in listOf("media3-ui", "media3-common")) {
+            assertEquals(emptyList(), rulesBroken(":feature:live", artifact("implementation", "androidx.media3:$name")), name)
+        }
+        // core:playback owns the engine.
+        assertEquals(emptyList(), rulesBroken(":core:playback", artifact("implementation", "androidx.media3:media3-exoplayer")))
+    }
+
+    @Test
     fun theAmazonSdkIsDeclaredOnlyByAppInAnAmazonConfiguration() {
         val sdk = "com.amazon.device:amazon-appstore-sdk"
         for (configuration in listOf("amazonImplementation", "amazonReleaseImplementation", "testAmazonDebugImplementation")) {
