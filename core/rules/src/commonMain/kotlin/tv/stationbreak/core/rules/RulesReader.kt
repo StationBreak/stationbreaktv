@@ -90,7 +90,7 @@ object RulesReader {
                     RulesResult.Unsupported(unsupported)
                 }
 
-                rules.fillerMode != FillerMode.None -> {
+                rules.fillerMode != FillerMode.None && rules.formatVersion < FillerScheduling.FORMAT_VERSION -> {
                     RulesResult.Unsupported("filler mode '${rules.fillerMode.wireName}' is not scheduled here", rules)
                 }
 

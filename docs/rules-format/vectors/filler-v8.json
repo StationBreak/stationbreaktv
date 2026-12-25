@@ -1,0 +1,271 @@
+{
+  "description": "Filler at format version 8 (ADR-0037): what a reader returns, and the version a reader writes back.",
+  "cases": [
+    {
+      "name": "pad-to-grid at 8 with a source",
+      "file": {
+        "formatVersion": 8,
+        "name": "Station Breaks",
+        "seed": "9",
+        "sources": [
+          {
+            "type": "library",
+            "id": "11111111111111111111111111111111"
+          }
+        ],
+        "timing": {
+          "broadcastDay": {
+            "utcOffsetMinutes": 0
+          }
+        },
+        "filler": {
+          "mode": "padToGrid",
+          "source": {
+            "type": "collection",
+            "id": "66666666666666666666666666666666"
+          }
+        }
+      },
+      "result": "ok",
+      "writeVersion": 8
+    },
+    {
+      "name": "pad-to-grid at 8 with no source (the bumper fills)",
+      "file": {
+        "formatVersion": 8,
+        "name": "Station Breaks",
+        "seed": "9",
+        "sources": [
+          {
+            "type": "library",
+            "id": "11111111111111111111111111111111"
+          }
+        ],
+        "timing": {
+          "broadcastDay": {
+            "utcOffsetMinutes": 0
+          }
+        },
+        "filler": {
+          "mode": "padToGrid"
+        }
+      },
+      "result": "ok",
+      "writeVersion": 8
+    },
+    {
+      "name": "between-every-n at 8 with no source",
+      "file": {
+        "formatVersion": 8,
+        "name": "Station Breaks",
+        "seed": "9",
+        "sources": [
+          {
+            "type": "library",
+            "id": "11111111111111111111111111111111"
+          }
+        ],
+        "timing": {
+          "broadcastDay": {
+            "utcOffsetMinutes": 0
+          }
+        },
+        "filler": {
+          "mode": "betweenEveryN",
+          "every": 3
+        }
+      },
+      "result": "ok",
+      "writeVersion": 8
+    },
+    {
+      "name": "between-every-n at 8 with a source",
+      "file": {
+        "formatVersion": 8,
+        "name": "Station Breaks",
+        "seed": "9",
+        "sources": [
+          {
+            "type": "library",
+            "id": "11111111111111111111111111111111"
+          }
+        ],
+        "timing": {
+          "broadcastDay": {
+            "utcOffsetMinutes": 0
+          }
+        },
+        "filler": {
+          "mode": "betweenEveryN",
+          "every": 3,
+          "source": {
+            "type": "collection",
+            "id": "66666666666666666666666666666666"
+          }
+        }
+      },
+      "result": "ok",
+      "writeVersion": 8
+    },
+    {
+      "name": "none at 8 keeps 8",
+      "file": {
+        "formatVersion": 8,
+        "name": "Station Breaks",
+        "seed": "9",
+        "sources": [
+          {
+            "type": "library",
+            "id": "11111111111111111111111111111111"
+          }
+        ],
+        "timing": {
+          "broadcastDay": {
+            "utcOffsetMinutes": 0
+          }
+        },
+        "filler": {
+          "mode": "none",
+          "source": {
+            "type": "collection",
+            "id": "66666666666666666666666666666666"
+          }
+        }
+      },
+      "result": "ok",
+      "writeVersion": 8
+    },
+    {
+      "name": "pad-to-grid at 7 is not scheduled",
+      "file": {
+        "formatVersion": 7,
+        "name": "Station Breaks",
+        "seed": "9",
+        "sources": [
+          {
+            "type": "library",
+            "id": "11111111111111111111111111111111"
+          }
+        ],
+        "timing": {
+          "broadcastDay": {
+            "utcOffsetMinutes": 0
+          }
+        },
+        "filler": {
+          "mode": "padToGrid",
+          "source": {
+            "type": "collection",
+            "id": "66666666666666666666666666666666"
+          }
+        }
+      },
+      "result": "unsupported"
+    },
+    {
+      "name": "between-every-n at 1 is not scheduled",
+      "file": {
+        "formatVersion": 1,
+        "name": "Station Breaks",
+        "seed": "9",
+        "sources": [
+          {
+            "type": "library",
+            "id": "11111111111111111111111111111111"
+          }
+        ],
+        "timing": {
+          "broadcastDay": {
+            "utcOffsetMinutes": 0
+          }
+        },
+        "filler": {
+          "mode": "betweenEveryN",
+          "every": 3,
+          "source": {
+            "type": "collection",
+            "id": "66666666666666666666666666666666"
+          }
+        }
+      },
+      "result": "unsupported"
+    },
+    {
+      "name": "pad-to-grid at 7 with no source is invalid",
+      "file": {
+        "formatVersion": 7,
+        "name": "Station Breaks",
+        "seed": "9",
+        "sources": [
+          {
+            "type": "library",
+            "id": "11111111111111111111111111111111"
+          }
+        ],
+        "timing": {
+          "broadcastDay": {
+            "utcOffsetMinutes": 0
+          }
+        },
+        "filler": {
+          "mode": "padToGrid"
+        }
+      },
+      "result": "invalid"
+    },
+    {
+      "name": "between-every-n at 8 with no every is invalid",
+      "file": {
+        "formatVersion": 8,
+        "name": "Station Breaks",
+        "seed": "9",
+        "sources": [
+          {
+            "type": "library",
+            "id": "11111111111111111111111111111111"
+          }
+        ],
+        "timing": {
+          "broadcastDay": {
+            "utcOffsetMinutes": 0
+          }
+        },
+        "filler": {
+          "mode": "betweenEveryN",
+          "source": {
+            "type": "collection",
+            "id": "66666666666666666666666666666666"
+          }
+        }
+      },
+      "result": "invalid"
+    },
+    {
+      "name": "a file that says 9 needs an update",
+      "file": {
+        "formatVersion": 9,
+        "name": "Station Breaks",
+        "seed": "9",
+        "sources": [
+          {
+            "type": "library",
+            "id": "11111111111111111111111111111111"
+          }
+        ],
+        "timing": {
+          "broadcastDay": {
+            "utcOffsetMinutes": 0
+          }
+        },
+        "filler": {
+          "mode": "padToGrid",
+          "source": {
+            "type": "collection",
+            "id": "66666666666666666666666666666666"
+          }
+        }
+      },
+      "result": "updateRequired"
+    }
+  ]
+}

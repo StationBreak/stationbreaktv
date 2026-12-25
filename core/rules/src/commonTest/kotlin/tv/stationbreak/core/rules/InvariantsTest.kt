@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.OrderingMode
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 // The types cannot hold what the writer must not emit: every rule the reader checks is also checked on construction.
@@ -21,11 +22,21 @@ class InvariantsTest {
 
     @Test
     fun rulesNeedTheSupportedVersionAndAtLeastOneSource() {
-        rejects { base.copy(formatVersion = 8) }
+        rejects { base.copy(formatVersion = 9) }
         rejects { base.copy(formatVersion = 0) }
         rejects { base.copy(sources = emptyList()) }
         rejects { base.copy(sources = List(257) { Source.Library(id) }) }
         rejects { base.copy(exclusions = List(257) { Source.Library(id) }) }
+    }
+
+    @Test
+    fun aFillerWithNoSourceNeedsVersionEight() {
+        val bumper = Filler(FillerMode.BetweenEveryN, 3, null)
+        rejects { base.copy(formatVersion = 7, filler = bumper) }
+        assertEquals(8, base.copy(formatVersion = 8, filler = bumper).writeVersion)
+        val padded = base.copy(filler = Filler(FillerMode.PadToGrid, null, Source.Library(id)))
+        assertEquals(8, padded.writeVersion(previousVersion = null))
+        assertEquals(1, padded.writeVersion(previousVersion = 1), "a file that says 1 keeps its version")
     }
 
     @Test
@@ -84,8 +95,6 @@ class InvariantsTest {
     @Test
     fun fillerIsChecked() {
         rejects { Filler(FillerMode.BetweenEveryN, null, Source.Library(id)) }
-        rejects { Filler(FillerMode.BetweenEveryN, 3, null) }
-        rejects { Filler(FillerMode.PadToGrid, null, null) }
         rejects { Filler(FillerMode.None, 0, null) }
         rejects { Filler(FillerMode.None, 1001, null) }
         rejects { Filler(FillerMode.None, null, Source.Genre("x")) }

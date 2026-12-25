@@ -6,7 +6,7 @@ import tv.stationbreak.core.model.OrderingMode
 import tv.stationbreak.core.model.Seed
 
 /**
- * The channel rules of format versions 1 to 7 (docs/rules-format.md). A reader builds this from a file and a writer
+ * The channel rules of format versions 1 to 8 (docs/rules-format.md). A reader builds this from a file and a writer
  * turns it back into the same file. A file holds only what its [formatVersion] allows: [requiredVersion] is the lowest
  * version that has every feature the rules use, and the version must not be below it. Version 4 has the fields of
  * version 3; it matches studios under studio fold 2 ([matchesStudiosByFold2], ADR-0026). Version 5 has the fields of
@@ -31,9 +31,13 @@ data class ChannelRules(
 ) {
     init {
         require(formatVersion in 1..RulesLimits.SUPPORTED_FORMAT_VERSION.toInt()) {
-            "Only format versions 1 to 7 can be held"
+            "Only format versions 1 to 8 can be held"
         }
         require(formatVersion >= requiredVersion) { "The file version is below the lowest that has these features" }
+        val bumperOnly = filler?.source == null && fillerMode != FillerMode.None
+        require(!bumperOnly || formatVersion >= FillerScheduling.FORMAT_VERSION) {
+            "A filler mode other than none needs a source before version 8"
+        }
         name?.let { RulesVocabulary.requireText(it, RulesLimits.MAX_NAME_CODE_POINTS, "The name") }
         require(sources.size in 1..RulesLimits.MAX_LIST_ENTRIES) { "There are 1 to 256 sources" }
         require(effectiveExclusions.size <= RulesLimits.MAX_LIST_ENTRIES) { "There are at most 256 exclusions" }
@@ -82,6 +86,9 @@ data class ChannelRules(
      */
     val writeVersion: Int get() = writeVersion(previousVersion = formatVersion)
 
+    private fun schedulesFiller(previousVersion: Int?): Boolean =
+        fillerMode != FillerMode.None && (previousVersion == null || previousVersion >= FillerScheduling.FORMAT_VERSION)
+
     /**
      * [writeVersion] for rules made from a file that said [previousVersion] (null for new rules), with the gate as
      * [gatePassed]. `requiredVersion` is not changed by the gate: a studio file that says 3 stays valid. A file that
@@ -97,10 +104,25 @@ data class ChannelRules(
         gatePassed: Boolean = StudioFold2Gate.WRITES_FORMAT_4,
     ): Int =
         when {
-            previousVersion != null && previousVersion >= SpreadDayEnd.FORMAT_VERSION -> previousVersion
-            !usesStudios -> requiredVersion
-            gatePassed -> StudioFold2Gate.FORMAT_VERSION
-            else -> maxOf(requiredVersion, previousVersion ?: requiredVersion)
+            schedulesFiller(previousVersion) -> {
+                FillerScheduling.FORMAT_VERSION
+            }
+
+            previousVersion != null && previousVersion >= SpreadDayEnd.FORMAT_VERSION -> {
+                previousVersion
+            }
+
+            !usesStudios -> {
+                requiredVersion
+            }
+
+            gatePassed -> {
+                StudioFold2Gate.FORMAT_VERSION
+            }
+
+            else -> {
+                maxOf(requiredVersion, previousVersion ?: requiredVersion)
+            }
         }
 
     /**
@@ -390,7 +412,7 @@ data class BroadcastDay(
     val effectiveStart: String get() = start ?: "06:00"
 }
 
-/** The filler modes of version 1, with the file's exact names. Only [None] is scheduled by a version 1 reader. */
+/** The filler modes of version 1, with the file's exact names. Only [None] is scheduled below version 8. */
 enum class FillerMode(
     val wireName: String,
 ) {
@@ -399,7 +421,10 @@ enum class FillerMode(
     BetweenEveryN("betweenEveryN"),
 }
 
-/** The `filler` object. [source] is a library, collection or tag source. */
+/**
+ * The `filler` object. [source] is a library, collection or tag source; from version 8 it may be left out, and the
+ * channel's own station-ID bumper fills (the rules check that, not this).
+ */
 data class Filler(
     val mode: FillerMode,
     val every: Int?,
@@ -409,7 +434,6 @@ data class Filler(
     init {
         require(every == null || every in 1..RulesVocabulary.MAX_EVERY) { "Every is 1 to 1000" }
         require(mode != FillerMode.BetweenEveryN || every != null) { "betweenEveryN needs every" }
-        require(mode == FillerMode.None || source != null) { "A filler mode other than none needs a source" }
         require(source == null || source is Source.Library || source is Source.Collection || source is Source.Tag) {
             "Filler comes from a library, a collection or a tag"
         }

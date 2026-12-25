@@ -1,6 +1,6 @@
 # Channel rules format
 
-> Version 1 — final (2026-10-16), amended once on 2026-10-19 (see Changes to version 1). Version 2 — final (2026-11-02): it adds features to version 1 and leaves version 1 unchanged (see Format version). Version 3 (2026-11-03): it adds features to version 2 and leaves versions 1 and 2 unchanged. Version 4 (2026-11-13): it adds no field and changes only how a studio name matches (studio fold 2, see Studio names). Version 5 (2026-11-13): it adds no field, keeps studio fold 2, and spreads the end of the day as breaks (see The spread end of the day). Version 6 (2026-12-04, ADR-0034): it adds no field, keeps everything version 5 does, and changes how a `curated` channel with a pool of more than 1.5 epochs plays (see Curated passes, version 6). Version 7 (2026-12-06, ADR-0035): it adds no field, keeps everything version 6 does, and changes only the walk that orders a curated pass (see The fair walk, version 7). Any later change that alters a lineup needs `formatVersion` 8.
+> Version 1 — final (2026-10-16), amended once on 2026-10-19 (see Changes to version 1). Version 2 — final (2026-11-02): it adds features to version 1 and leaves version 1 unchanged (see Format version). Version 3 (2026-11-03): it adds features to version 2 and leaves versions 1 and 2 unchanged. Version 4 (2026-11-13): it adds no field and changes only how a studio name matches (studio fold 2, see Studio names). Version 5 (2026-11-13): it adds no field, keeps studio fold 2, and spreads the end of the day as breaks (see The spread end of the day). Version 6 (2026-12-04, ADR-0034): it adds no field, keeps everything version 5 does, and changes how a `curated` channel with a pool of more than 1.5 epochs plays (see Curated passes, version 6). Version 7 (2026-12-06, ADR-0035): it adds no field, keeps everything version 6 does, and changes only the walk that orders a curated pass (see The fair walk, version 7). Version 8 (2026-12-25, ADR-0037): it adds no field, keeps everything version 7 does, and schedules the filler modes (see Filler). Any later change that alters a lineup needs `formatVersion` 9.
 
 This document defines the file that describes one StationBreak channel. It is written for a developer who has never seen
 this repository and who wants to build another client (Roku, Apple TV, a web tool) that shows the same lineup as the
@@ -106,7 +106,7 @@ holds a secret and never causes a client to fetch a URL.
 
 ## Format version
 
-`formatVersion` is a whole number of 1 or more. This document defines versions `1`, `2`, `3`, `4`, `5`, `6` and `7`.
+`formatVersion` is a whole number of 1 or more. This document defines versions `1`, `2`, `3`, `4`, `5`, `6`, `7` and `8`.
 
 **Version 2 is final** (2026-11-02), with its independently computed vectors. The owner accepted the one known cost of its
 layout, that the planned end of a day may be played again at the start of the next (issue #546), rather than change the layout
@@ -173,7 +173,17 @@ to this version. Which build writes 7, and
 when, is the release rule of ADR-0035: the Fire app writes 7 for every new channel, every starter and, once, every channel
 that passes the move test (a file at 1 to 6 too), in the release that reads it.
 
-A later change that alters a lineup needs `formatVersion` 8.
+**Version 8** (2026-12-25, `docs/adr/0037-filler-between-programs.md`) has exactly the fields of version 7 and adds none.
+It is the version that **schedules the filler modes** (see Filler). A file that says 8 keeps everything a file that says 7 does,
+and `filler.source` may be left out (the channel's own station-ID bumper then fills). A file that says 1 to 7 is read as before:
+a filler mode other than `none` in it is unsupported. A writer writes 8 for any filler mode other than `none` in new rules, and never lowers
+a file that already says 8. A file that says 1 to 7 keeps its version when it is written back. A file with no filler mode is written at the lowest version its other features need, as before.
+
+**Status of version 8.** This document defines version 8, and it is frozen from the first build that reads it. A build that
+reads up to version 7 rejects a file that says 8 as "update required" (see Verify your client, item 9). The vector file
+`filler-v8.json` and the schema file `channel-rules.v8.schema.json` belong to this version.
+
+A later change that alters a lineup needs `formatVersion` 9.
 
 **A writer that creates or edits rules writes the lowest version whose features the rules use.** A file that uses nothing
 from version 2 or 3 says `1`. A file that is read and written back unchanged keeps the version it had. The presence of `filters`
@@ -2053,7 +2063,7 @@ format defines it and a reader must read it and keep it, but nothing schedules f
 | --- | --- |
 | `mode` | One of `none`, `padToGrid` or `betweenEveryN`. Default `none`. |
 | `every` | A whole number from 1 to 1000. Required when `mode` is `betweenEveryN`: one filler item after every N programs. A reader ignores `every` when the mode is not `betweenEveryN`, and keeps it. |
-| `source` | Where filler comes from: a `library`, a `collection` or a `tag` source, in the same form as in Sources. Required for `padToGrid` and `betweenEveryN`. |
+| `source` | Where filler comes from: a `library`, a `collection` or a `tag` source, in the same form as in Sources. Required for `padToGrid` and `betweenEveryN` in a file that says 1 to 7. From version 8 it may be left out: the channel's own bumper is the filler. |
 
 **A reader that does not schedule a filler mode treats the file as unsupported.** In version 1 no reader schedules filler,
 so a version 1 reader treats every file whose filler `mode` is anything other than `none` as **unsupported** (and reports
@@ -2061,8 +2071,9 @@ so a version 1 reader treats every file whose filler `mode` is anything other th
 play the channel without the filler. A writer should not write a filler mode other than `none` until a version of the
 apps schedules it. The examples below are valid files, and a version 1 reader keeps them, but it does not schedule them.
 
-How a filler mode other than `none` is scheduled is defined by a later `formatVersion`, and a file that uses one is written
-with that version.
+A file that says 8 (ADR-0037) is scheduled with filler. `padToGrid` is written with `alignToGrid` true: a gap before the next
+grid mark is filled, so there is no dead air and no later program moves. `betweenEveryN` keeps `alignToGrid` false. The
+planner counts a filler slot in the run. The vectors are in `docs/rules-format/vectors/filler-v8.json`.
 
 - `none`: no filler. `docs/rules-format/examples/filler-none.json`.
 - `padToGrid`: fill the time before the next grid mark. Note: padToGrid only has gaps to fill when `alignToGrid` is
@@ -2477,7 +2488,8 @@ version 2 mode or source in a file that says `formatVersion` 1. The version 4 sc
 `formatVersion` 4 allowed, and the version 3 parts allowed in it. The version 5 schema is the version 4 schema with
 `formatVersion` 5 allowed, and the version 3 parts allowed in it. The version 6 schema is the version 5 schema with
 `formatVersion` 6 allowed (`channel-rules.v6.schema.json`). The version 7 schema is the version 6 schema with
-`formatVersion` 7 allowed (`channel-rules.v7.schema.json`). Readers rely on the rules above, not on
+`formatVersion` 7 allowed (`channel-rules.v7.schema.json`). The version 8 schema is the version 7 schema with
+`formatVersion` 8 allowed, and `filler.source` optional in a file that says 8 (`channel-rules.v8.schema.json`). Readers rely on the rules above, not on
 the schemas.
 
 ## Limits
@@ -2520,8 +2532,8 @@ same kinds, each written in decimal, in hex and as 32-bit halves.
    allowed.
 8. **Names.** A `name` of 100 emoji is accepted, and one of 101 is rejected (`name-100-code-points.json` and
    `invalid/name-101-code-points.json`).
-9. **Version gate.** A file with `formatVersion` 8 is not scheduled, even when the rest of it is unreadable. (A client that
-   reads up to version 6 applies this item to `formatVersion` 7.)
+9. **Version gate.** A file with `formatVersion` 9 is not scheduled, even when the rest of it is unreadable. (A client that
+   reads up to version 7 applies this item to `formatVersion` 8.)
 10. **JSON profile.** A repeated member name (also in an unknown field), a byte-order mark, `01`, `1.0` or `1e2` where a whole
     number is expected, and `NaN` are all rejected.
 11. **Automatic seed.** For server ID `11111111111111111111111111111111` and the library
@@ -2645,6 +2657,9 @@ and review the diff. Run the same command without the property to check it.
 Everything below is in this repository, under `docs/`:
 
 - `docs/rules-format.md`: this document.
+- `docs/rules-format/channel-rules.v8.schema.json`: a JSON Schema (draft 2020-12) for version 8: the version 7 schema
+  with `formatVersion` 8 allowed and `filler.source` optional in a file that says 8. Version 8 schedules the filler, which a
+  schema does not check.
 - `docs/rules-format/channel-rules.v7.schema.json`: a JSON Schema (draft 2020-12) for version 7: the version 6 schema
   with `formatVersion` 7 allowed and the version 3 parts allowed in a file that says 7. Version 7 changes only the walk of
   a curated pass, which a schema does not check.
@@ -2746,6 +2761,8 @@ Everything below is in this repository, under `docs/`:
   `compare` vectors of the 128-bit rule); and `repair-tail-v7.json` (the tails of `repair-tail-v6.json` as a file that says
   7), so a port can check a composed version 7 day and tail end to end. The version 6 vectors stay for a file that says 6
   and are unchanged.
+- `docs/rules-format/vectors/` (version 8): `filler-v8.json` (what a reader returns for a filler file at 7 and at 8, with and
+  without `filler.source`, and the version a writer writes).
 - `docs/rules-format/vectors/` (kid hold): `kid-hold-5.json` (the series-rating rule of `kid-hold-5` /
   `grown-up-hold-4`: an episode of a known series follows the series rating when it is present, with the cases for the
   kid ceiling, the animated-family signal, the grown-up drop and the shapes that do not change). Exception to the

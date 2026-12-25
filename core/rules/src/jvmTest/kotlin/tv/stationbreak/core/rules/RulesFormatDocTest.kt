@@ -115,15 +115,17 @@ class RulesFormatDocTest {
                 "`curated` channel with a pool of more than 1.5 epochs plays (see Curated passes, version 6). " +
                 "Version 7 (2026-12-06, ADR-0035): it adds no field, keeps everything version 6 does, and changes " +
                 "only the walk that orders a curated pass (see The fair walk, version 7). " +
-                "Any later change that alters a lineup needs `formatVersion` 8."
+                "Version 8 (2026-12-25, ADR-0037): it adds no field, keeps everything version 7 does, and " +
+                "schedules the filler modes (see Filler). " +
+                "Any later change that alters a lineup needs `formatVersion` 9."
         assertTrue(banner in doc.lines(), "the final banner is missing")
         assertTrue("### Changes to version 1 (2026-10-19)" in doc.lines(), "the amendment section is missing")
         assertTrue(doc.lines().none { it.startsWith("> Draft") }, "a Draft banner remains")
         assertTrue("**Version 2 is final**" in doc, "the Format version text does not say version 2 is final")
         assertTrue("**Version 2 is a Draft**" !in doc, "the Format version text still calls version 2 a Draft")
         assertTrue(
-            "A later change that alters a lineup needs `formatVersion` 8." in doc,
-            "the version 8 rule must apply now that version 7 is defined",
+            "A later change that alters a lineup needs `formatVersion` 9." in doc,
+            "the version 9 rule must apply now that version 8 is defined",
         )
         assertTrue(
             "A later change that alters a lineup needs `formatVersion` 5." !in doc,
@@ -241,8 +243,8 @@ class RulesFormatDocTest {
                 .drop(start + 1)
                 .takeWhile { !it.startsWith("## ") }
                 .joinToString("\n")
-        assertTrue("`formatVersion` 8 is not scheduled" in section, "item 9 must reject version 8")
-        assertTrue("`formatVersion` 7 is not scheduled" !in section, "item 9 still rejects version 7")
+        assertTrue("`formatVersion` 9 is not scheduled" in section, "item 9 must reject version 9")
+        assertTrue("`formatVersion` 8 is not scheduled" !in section, "item 9 still rejects version 8")
         assertTrue("`formatVersion` 5 is not scheduled" !in section, "item 9 still rejects version 5")
     }
 
@@ -250,7 +252,7 @@ class RulesFormatDocTest {
     fun theDocNamesFormatVersionThree() {
         val needles =
             listOf(
-                "This document defines versions `1`, `2`, `3`, `4`, `5`, `6` and `7`",
+                "This document defines versions `1`, `2`, `3`, `4`, `5`, `6`, `7` and `8`",
                 "\"type\": \"studio\"",
                 "`curated`",
                 "`repeatGapMinutes`",
@@ -348,6 +350,21 @@ class RulesFormatDocTest {
             "above `u = 2^20` a port must compare the products in 128 bits",
             "frozen from the first build that reads it",
             "the group that aired **longest ago**",
+        )) {
+            assertTrue(needle in flat, "missing: $needle")
+        }
+    }
+
+    @Test
+    fun theDocDescribesFormatVersionEight() {
+        val flat = doc.replace(Regex("\\s+"), " ")
+        for (needle in listOf(
+            "**Version 8**",
+            "schedules the filler modes",
+            "channel-rules.v8.schema.json",
+            "filler-v8.json",
+            "`filler.source` may be left out",
+            "frozen from the first build that reads it",
         )) {
             assertTrue(needle in flat, "missing: $needle")
         }
