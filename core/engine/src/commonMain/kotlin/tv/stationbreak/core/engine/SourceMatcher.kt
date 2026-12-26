@@ -176,6 +176,17 @@ internal class SourceMatcher(
         return scan(item, series, hits)
     }
 
+    // An episode whose series is missing fails closed for the kinds the rules ask for: each source of the kind matches.
+    private fun markMissingSeries(hits: IntArray?): Boolean {
+        var any = false
+        if (missingSeriesMatchesNames) {
+            any = mark(allGenreSources, hits)
+            any = mark(allTagSources, hits) || any
+        }
+        if (missingSeriesMatchesStudios) any = mark(allStudioSources, hits) || any
+        return any
+    }
+
     // Every Source kind that init indexes must be looked up here, or sources of that kind silently match nothing.
     // With hits == null the first match is enough and the scan stops. Otherwise it goes on, so every source is counted.
     @Suppress("CyclomaticComplexMethod", "ReturnCount") // One flat sequence of lookups, one per rule 2 line.
@@ -233,17 +244,7 @@ internal class SourceMatcher(
             any = true
         }
         val seriesIsMissing = isEpisode && seriesId != null && series == null
-        if (missingSeriesMatchesNames && seriesIsMissing) {
-            if (mark(allGenreSources, hits)) {
-                if (hits == null) return true
-                any = true
-            }
-            if (mark(allTagSources, hits)) {
-                if (hits == null) return true
-                any = true
-            }
-        }
-        if (missingSeriesMatchesStudios && seriesIsMissing && mark(allStudioSources, hits)) {
+        if (seriesIsMissing && markMissingSeries(hits)) {
             if (hits == null) return true
             any = true
         }

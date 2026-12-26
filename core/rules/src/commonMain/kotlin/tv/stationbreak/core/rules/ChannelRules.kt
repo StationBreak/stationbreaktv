@@ -92,7 +92,7 @@ data class ChannelRules(
      */
     val writeVersion: Int get() = writeVersion(previousVersion = formatVersion)
 
-    /** Whether these rules use the version 9 feature: a studio exclusion that fails closed ([previousVersion] as for [writeVersion]). */
+    /** Whether these rules use the version 9 feature: a studio exclusion ([previousVersion] as for [writeVersion]). */
     private fun failsClosed(previousVersion: Int?): Boolean =
         effectiveExclusions.any { it is Source.Studio } &&
             (previousVersion == null || previousVersion >= StudioExclusionFailsClosed.FORMAT_VERSION)
