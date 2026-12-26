@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import tv.stationbreak.core.domain.filler.FillerChoice
+import tv.stationbreak.core.domain.filler.FillerContent
 import tv.stationbreak.core.domain.kids.KidsCap
 import tv.stationbreak.core.ui.ChannelChangeStyle
 import tv.stationbreak.core.ui.DefaultVersion
@@ -38,7 +39,6 @@ internal val CHANGES = ChannelChangeStyle.entries
 internal val LEVELLINGS = listOf(false, true)
 internal val FOUR_BY_THREES = listOf(false, true)
 internal val CRTS = listOf(false, true)
-internal val FILLERS = listOf(FillerChoice.Off) + (1..FillerChoice.MAX_EVERY).map { FillerChoice.AfterEvery(it) }
 internal val VERSIONS = DefaultVersion.entries
 internal val VERSION_CAPS = VersionCap.entries
 internal val CRASH_REPORTS = listOf(false, true)
@@ -54,7 +54,7 @@ internal fun choiceShown(
         SettingsRow.ScreenFit -> shown(FITS, values.fit, ::fitWords)
         SettingsRow.FourByThree -> shown(FOUR_BY_THREES, values.fourByThree, ::fourByThreeWords)
         SettingsRow.Crt -> shown(CRTS, values.crt, ::crtWords)
-        SettingsRow.Filler -> shown(FILLERS, values.filler, ::fillerWords)
+        SettingsRow.Filler -> shown(fillerOptions(values.filler), values.filler, ::fillerWords)
         SettingsRow.FillerLibrary -> libraryShown(values.fillerLibrary)
         SettingsRow.ChannelChange -> shown(CHANGES, values.channelChange, ::channelChangeWords)
         SettingsRow.VolumeLevelling -> shown(LEVELLINGS, values.levelling, ::levellingWords)
@@ -111,10 +111,10 @@ private fun fillerWords(choice: FillerChoice): Int =
         }
 
         is FillerChoice.AfterEvery -> {
-            when (choice.every) {
-                1 -> R.string.guide_filler_every_1
-                2 -> R.string.guide_filler_every_2
-                else -> R.string.guide_filler_every_3
+            when (choice.content) {
+                FillerContent.StationIds -> R.string.guide_filler_station_ids
+                FillerContent.Videos -> R.string.guide_filler_videos
+                FillerContent.Both -> R.string.guide_filler_both
             }
         }
     }

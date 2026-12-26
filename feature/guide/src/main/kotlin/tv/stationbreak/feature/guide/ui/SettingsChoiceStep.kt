@@ -66,7 +66,9 @@ private fun SettingsPanel.pictureChanged(
 
         SettingsRow.Filler -> {
             // A filler choice starts the next day: leaving Settings asks about a refresh (#1852).
-            stepped(FILLERS, values.filler, change)?.let { SettingsStep(copy(scheduleDirty = true), filler = it) }
+            stepped(fillerOptions(values.filler), values.filler, change)?.let {
+                SettingsStep(copy(scheduleDirty = true), filler = it)
+            }
         }
 
         SettingsRow.FillerLibrary -> {
