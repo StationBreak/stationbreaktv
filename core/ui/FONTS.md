@@ -22,6 +22,9 @@ file anywhere in the repo is missing from the manifest. Fonts are found by exten
 Roboto is the body face. Upstream repository: `github.com/googlefonts/roboto-2`, tag `v2.138`, static hinted TTFs,
 unmodified, fetched from `raw.githubusercontent.com` at that tag only. Apache License 2.0.
 
+Each file's name table reads "Copyright 2015 Google Inc. All Rights Reserved." and "Roboto is a trademark of Google."
+The licence text beside them is upstream's stock `LICENSE`. No SemiBold cut ships, so a SemiBold request draws Bold.
+
 | Bundled file | Upstream path (googlefonts/roboto-2 at v2.138) |
 |---|---|
 | `src/main/res/font/roboto_regular.ttf` | `src/hinted/Roboto-Regular.ttf` |

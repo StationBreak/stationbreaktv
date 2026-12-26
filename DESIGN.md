@@ -194,7 +194,7 @@ Cream on orange and orange on cream (2.9:1) are for shapes only, never text; on 
 **Teletype Font:** Space Mono (status, times, channel numbers, codes, flags)
 **Reading Font:** Roboto (body text). **Headline Font:** Archivo Black. Decided 2026-11-04 (#567).
 
-**Character:** Ranchers is a relaxed, rounded display face with a grin: the station sounding like itself. Space Mono Bold is the teletype: capitals, spaced out, orange for the status and grey for the detail. The reading face stays quiet so these two can carry the brand. None of the three is used by a channel mark, so the station never looks like one of its own channels.
+**Character:** Ranchers is a relaxed, rounded display face with a grin: the station sounding like itself. Space Mono Bold is the teletype: capitals, spaced out, orange for the status and grey for the detail. Archivo Black heads a screen and Roboto carries the rest without calling attention to itself. None of these faces is used by a channel mark, so the station never looks like one of its own channels.
 
 ### Hierarchy
 - **Name** (Ranchers, "Station Break", capital S and capital B): the wordmark and the station screens' sign-off.
@@ -208,7 +208,7 @@ Cream on orange and orange on cream (2.9:1) are for shapes only, never text; on 
 - **Flag** (Space Mono Bold, 10sp, capitals, +13%): NOW, UP NEXT, section headers ("ON THE AIR · 48"), tags.
 
 ### Named Rules
-**The Ten-Foot Floor Rule.** Nothing renders under 10sp, at any font scale. New text takes the type scale, whose smallest size is 16sp (`TypeScale.Min`, #567); the guide, the banner's chips, Channels and Settings have not moved to it yet. (The brand sheet's smallest station-screen text, 28px at 1080p, still needs checking from the couch: PROVISIONAL.)
+**The Ten-Foot Floor Rule.** New text is at least 16sp (`TypeScale.Min`, #567). The guide, the banner's chips, Channels and Settings have not moved to the type scale yet: their sizes below 16sp stand until they do, and nothing renders under 10sp, at any font scale. (The brand sheet's smallest station-screen text, 28px at 1080p, still needs checking from the couch: PROVISIONAL.)
 
 **The Few Words Rule.** Ranchers is for the name and Stan's lines only, never more than a few words, and never for information the viewer needs to act on.
 

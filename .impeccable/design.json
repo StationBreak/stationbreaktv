@@ -180,7 +180,7 @@
       "refersTo": "programme-cell",
       "description": "A listing in the guide grid: panel on ink, 2dp corners; focus is an orange fill with ink text.",
       "html": "<div class=\"ds-grid\"><div class=\"ds-cell\"><b>Test Series</b><span>S1 E19</span><i style=\"width:12%\"></i></div><div class=\"ds-cell ds-cell-focus\" tabindex=\"0\"><b>Test Movie 104</b><span>1954 · NR · Musical</span></div></div>",
-      "css": ".ds-grid{display:flex;gap:1px;background:#1C1B19;padding:8px} .ds-cell{position:relative;font-family: Manrope, Figtree, system-ui, sans-serif;flex:1;height:40px;padding:4px 12px;border-radius:2px;background:#262320;color:#F3EEE3;display:flex;flex-direction:column;justify-content:center;transition:background .16s,color .16s} .ds-cell b{font-weight:500;font-size:13px} .ds-cell span{font-size:11px;color:#B3AB9D} .ds-cell i{position:absolute;left:0;bottom:0;height:1.5px;background:#E8642C} .ds-cell-focus,.ds-cell:focus-visible{background:#E8642C;color:#1C1B19;outline:none} .ds-cell-focus span,.ds-cell:focus-visible span{color:#1C1B19}"
+      "css": ".ds-grid{display:flex;gap:1px;background:#1C1B19;padding:8px} .ds-cell{position:relative;font-family: Roboto, system-ui, sans-serif;flex:1;height:40px;padding:4px 12px;border-radius:2px;background:#262320;color:#F3EEE3;display:flex;flex-direction:column;justify-content:center;transition:background .16s,color .16s} .ds-cell b{font-weight:500;font-size:13px} .ds-cell span{font-size:11px;color:#B3AB9D} .ds-cell i{position:absolute;left:0;bottom:0;height:1.5px;background:#E8642C} .ds-cell-focus,.ds-cell:focus-visible{background:#E8642C;color:#1C1B19;outline:none} .ds-cell-focus span,.ds-cell:focus-visible span{color:#1C1B19}"
     },
     {
       "name": "Now/Next Banner",
@@ -188,7 +188,7 @@
       "refersTo": "banner",
       "description": "The 58dp ink bar over the picture with an orange progress line on top and a teletype flag.",
       "html": "<div class=\"ds-banner\"><i style=\"width:30%\"></i><span class=\"ds-num\">7</span><div><b>Test Series</b><span><em>NOW</em> S1 E19 · 8:00–9:00 PM · 55 min left</span></div></div>",
-      "css": ".ds-banner{position:relative;font-family: Manrope, Figtree, system-ui, sans-serif;display:flex;align-items:center;gap:12px;height:58px;padding:0 16px;background:#1C1B19;border:1px solid #3D3832;border-radius:2px;color:#F3EEE3} .ds-banner i{position:absolute;top:0;left:0;height:2px;background:#E8642C} .ds-num{font-size:13px;font-weight:500;color:#CFCBC2} .ds-banner b{display:block;font-size:18px;font-weight:700} .ds-banner span{font-size:11px;color:#B3AB9D} .ds-banner em{font-style:normal;font-family: 'Space Mono', ui-monospace, monospace; font-weight:700; letter-spacing:.13em; text-transform:uppercase;font-size:10px;color:#E8642C;margin-right:6px}"
+      "css": ".ds-banner{position:relative;font-family: Roboto, system-ui, sans-serif;display:flex;align-items:center;gap:12px;height:58px;padding:0 16px;background:#1C1B19;border:1px solid #3D3832;border-radius:2px;color:#F3EEE3} .ds-banner i{position:absolute;top:0;left:0;height:2px;background:#E8642C} .ds-num{font-size:13px;font-weight:500;color:#CFCBC2} .ds-banner b{display:block;font-size:18px;font-weight:700} .ds-banner span{font-size:11px;color:#B3AB9D} .ds-banner em{font-style:normal;font-family: 'Space Mono', ui-monospace, monospace; font-weight:700; letter-spacing:.13em; text-transform:uppercase;font-size:10px;color:#E8642C;margin-right:6px}"
     },
     {
       "name": "Sheet Row and Section Flag",
@@ -196,7 +196,7 @@
       "refersTo": "section-flag",
       "description": "Channel rows on a panel sheet: grey teletype section flags with counts; focus is the orange drawn ring.",
       "html": "<div class=\"ds-sheet\"><div class=\"ds-flag\">ON · 48</div><div class=\"ds-row ds-row-focus\">101 Neon Rain</div><div class=\"ds-row\">102 Velvet Rain</div><div class=\"ds-flag\">MORE CHANNELS · 112</div><div class=\"ds-row\">9 Charlie<small>Fits, but it isn't in your lineup right now</small></div></div>",
-      "css": ".ds-sheet{background:#262320;border-left:1px solid #3D3832;padding:16px;width:320px;font-family: Manrope, Figtree, system-ui, sans-serif;} .ds-flag{font-family: 'Space Mono', ui-monospace, monospace; font-weight:700; letter-spacing:.13em; text-transform:uppercase;font-size:10px;color:#CFCBC2;border-top:1px solid #3D3832;padding:12px 0 6px} .ds-row{font-size:16px;color:#F3EEE3;padding:8px 10px;border:3px solid transparent;border-radius:4px} .ds-row small{display:block;font-size:14px;color:#B3AB9D} .ds-row-focus,.ds-row:focus-visible{border-color:#E8642C;outline:none}"
+      "css": ".ds-sheet{background:#262320;border-left:1px solid #3D3832;padding:16px;width:320px;font-family: Roboto, system-ui, sans-serif;} .ds-flag{font-family: 'Space Mono', ui-monospace, monospace; font-weight:700; letter-spacing:.13em; text-transform:uppercase;font-size:10px;color:#CFCBC2;border-top:1px solid #3D3832;padding:12px 0 6px} .ds-row{font-size:16px;color:#F3EEE3;padding:8px 10px;border:3px solid transparent;border-radius:4px} .ds-row small{display:block;font-size:14px;color:#B3AB9D} .ds-row-focus,.ds-row:focus-visible{border-color:#E8642C;outline:none}"
     },
     {
       "name": "Key Hint",
@@ -204,7 +204,7 @@
       "refersTo": "key-cap",
       "description": "Remote key caps with plain labels.",
       "html": "<div class=\"ds-hints\"><span class=\"ds-cap ds-ok\">OK</span>Watch<span class=\"ds-cap\">Back</span>Leave the guide<span class=\"ds-cap\">Menu</span>Options</div>",
-      "css": ".ds-hints{font-family: Manrope, Figtree, system-ui, sans-serif;display:flex;align-items:center;gap:8px;font-size:10px;color:#B3AB9D;background:#1C1B19;padding:8px} .ds-cap{display:inline-flex;align-items:center;height:16px;padding:0 5px;border:1px solid #CFCBC2;border-radius:3px;font-weight:600;color:#F3EEE3;margin-left:12px} .ds-ok{border-radius:50%;width:16px;justify-content:center;padding:0;font-size:8px}"
+      "css": ".ds-hints{font-family: Roboto, system-ui, sans-serif;display:flex;align-items:center;gap:8px;font-size:10px;color:#B3AB9D;background:#1C1B19;padding:8px} .ds-cap{display:inline-flex;align-items:center;height:16px;padding:0 5px;border:1px solid #CFCBC2;border-radius:3px;font-weight:600;color:#F3EEE3;margin-left:12px} .ds-ok{border-radius:50%;width:16px;justify-content:center;padding:0;font-size:8px}"
     },
     {
       "name": "Wordmark",
@@ -243,7 +243,7 @@
       },
       {
         "name": "The Ten-Foot Floor Rule",
-        "body": "Nothing renders under 10sp, at any font scale. (The brand sheet's smallest station-screen text, 28px at 1080p, still needs checking from the couch: PROVISIONAL.)",
+        "body": "New text is at least 16sp (TypeScale.Min); older text not yet on the type scale stays at 10sp or larger, at any font scale. (The brand sheet's smallest station-screen text, 28px at 1080p, still needs checking from the couch: PROVISIONAL.)",
         "section": "typography"
       },
       {

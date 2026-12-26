@@ -1,5 +1,7 @@
 # Guide: fuller info panel, a label on the picture, and a two-hour grid
 
+> Type: since #567 the faces are Roboto, Archivo Black and Space Mono, with no SemiBold cut. Faces, weights and sizes below are as first written; [DESIGN.md](../../DESIGN.md) is current.
+
 **Area:** `feature:guide`, `feature:live` (picture corner), `core:model`, `core:domain`, `data:jellyfin`, `core:ui`.
 **Target mock:** `docs/design/guide-panel-target.png` (source `guide-panel-target.html`; 1 dp = 2 px).
 
