@@ -40,6 +40,9 @@ internal class FillerRow(
         }
     }
 
+    /** Returns once every step taken so far has been stored, or has failed to be. */
+    suspend fun settled() = writes.withLock {}
+
     /** Shows [choice] at once and stores it after the steps taken before it. */
     fun choose(choice: FillerChoice) {
         showing.value = choice

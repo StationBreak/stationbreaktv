@@ -327,6 +327,8 @@ internal data class SettingsPanel(
     val changesShown: Boolean = false,
     /** The Channel change times screen shows over the sheet (#553); core:ui draws it and its keys are its own. */
     val tuneTimingsShown: Boolean = false,
+    /** A setting that waits for the next schedule was changed in this visit (#1852): leaving asks about a refresh. */
+    val scheduleDirty: Boolean = false,
 ) {
     /** The hours screen or the user guide's QR screen, which the guide draws itself, has the keys. */
     val ownsKeys: Boolean get() = hours != null || guideShown || question != null
@@ -374,6 +376,8 @@ internal data class SettingsStep(
     val crt: Boolean? = null,
     val crtFrom: String? = null,
     val filler: FillerChoice? = null,
+    /** The viewer chose Refresh now on leaving Settings (#1852): rebuild the rest of today. */
+    val refreshToday: Boolean = false,
     val levelling: Boolean? = null,
     val levellingFrom: String? = null,
     val defaultVersion: DefaultVersion? = null,

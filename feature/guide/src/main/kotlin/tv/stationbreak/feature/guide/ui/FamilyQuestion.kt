@@ -12,7 +12,7 @@ import tv.stationbreak.feature.guide.PinSubmit
 // GuideFamilyQuestion.kt. The answer comes before the PIN pad, so no PIN is held while the question shows.
 
 /** An answer of the question: [Stay] is the safe one (Keep PIN, Cancel), the focus's first and what Back does. */
-internal enum class FamilyChoice { Stay, Remove, TurnOff, TurnOffClear }
+internal enum class FamilyChoice { Stay, Remove, TurnOff, TurnOffClear, RefreshNow, Wait }
 
 /** The test tag of an answer of the question. */
 internal fun FamilyChoice.tag(): String = "guide:familyQuestion:choice:${name.lowercase()}"
@@ -23,6 +23,9 @@ internal enum class FamilyAsk(
 ) {
     RemovePin(listOf(FamilyChoice.Stay, FamilyChoice.Remove)),
     TurnOff(listOf(FamilyChoice.Stay, FamilyChoice.TurnOff, FamilyChoice.TurnOffClear)),
+
+    /** Asked on leaving Settings after a change that waits for the next schedule (#1852): not about Family Mode. */
+    RefreshToday(listOf(FamilyChoice.RefreshNow, FamilyChoice.Wait)),
 }
 
 /** The question [ask] with the choice at [focus] under the D-pad, which starts on the safe answer. */
@@ -49,11 +52,30 @@ internal fun SettingsPanel.questionKey(
 ): SettingsStep? {
     if (remoteKeyOf(key) == null) return null
     return when (remoteKeyToAct(key, type, repeatCount)) {
-        RemoteKey.Back -> SettingsStep(copy(question = null))
-        RemoteKey.Up -> SettingsStep(copy(question = question.moved(-1)))
-        RemoteKey.Down -> SettingsStep(copy(question = question.moved(1)))
-        RemoteKey.Select -> answered(question.choice, values)
-        else -> SettingsStep(this)
+        RemoteKey.Back -> {
+            SettingsStep(if (question.ask == FamilyAsk.RefreshToday) null else copy(question = null))
+        }
+
+        RemoteKey.Up -> {
+            SettingsStep(copy(question = question.moved(-1)))
+        }
+
+        RemoteKey.Down -> {
+            SettingsStep(copy(question = question.moved(1)))
+        }
+
+        RemoteKey.Select -> {
+            // Refresh now closes the sheet and asks for the rebuild; Wait until 6 AM only closes it (#1852).
+            if (question.ask == FamilyAsk.RefreshToday) {
+                SettingsStep(null, refreshToday = question.choice == FamilyChoice.RefreshNow)
+            } else {
+                answered(question.choice, values)
+            }
+        }
+
+        else -> {
+            SettingsStep(this)
+        }
     }
 }
 
@@ -69,6 +91,7 @@ private fun SettingsPanel.answered(
             FamilyChoice.Remove -> PinPurpose.RemovePin
             FamilyChoice.TurnOff -> PinPurpose.ExitKeep
             FamilyChoice.TurnOffClear -> PinPurpose.ExitClear
+            FamilyChoice.RefreshNow, FamilyChoice.Wait -> null
         }
     return when {
         purpose == null || (choice == FamilyChoice.Remove && !values.kidsPinSet) -> SettingsStep(closed)

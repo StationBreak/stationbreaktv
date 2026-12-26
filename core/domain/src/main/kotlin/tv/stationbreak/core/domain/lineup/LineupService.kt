@@ -1693,6 +1693,61 @@ class LineupService internal constructor(
         }.map { held -> held?.fillers ?: FillerChoices.NONE }.distinctUntilChanged()
     }
 
+    private val filledChanges =
+        MutableSharedFlow<LibraryAccount>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    override val changes: Flow<LibraryAccount> get() = filledChanges
+
+    // The choices start at the day on air for [rebuild] of its tails, and where they were when it does not end Done.
+    override suspend fun fromToday(
+        account: LibraryAccount,
+        rebuild: suspend () -> RebuildOutcome,
+    ): RebuildOutcome {
+        val owner = ownerOf(account) ?: return rebuild()
+        val lineup = loaded(account)?.lineup
+        val entry = entryOf(owner)
+        val before = entry.mutex.withLock { startedToday(owner, entry, lineup) }
+        val outcome = rebuild()
+        if (before != null && outcome != RebuildOutcome.Done) {
+            entry.mutex.withLock { restoredStart(owner, entry, before) }
+        }
+        return outcome
+    }
+
+    // The choices before they were moved to start at the day on air, or null when they have none or already do.
+    private suspend fun startedToday(
+        owner: Owner,
+        entry: Entry,
+        lineup: Lineup?,
+    ): FillerChoices? {
+        val now = entry.fillers
+        val start = dayStart(lineup, nowMs())
+        if (now.isEmpty || now.fromMs <= start) return null
+        return now.takeIf { saved(owner, entry, it.startingAt(start)) }
+    }
+
+    // Puts the start back, unless the choices changed since: a later change owns them.
+    private suspend fun restoredStart(
+        owner: Owner,
+        entry: Entry,
+        before: FillerChoices,
+    ) {
+        val moved = before.startingAt(entry.fillers.fromMs)
+        if (entry.fillers == moved) saved(owner, entry, before)
+    }
+
+    // Stores [next] as the account's choices and publishes a new revision, so the days are keyed on them.
+    private suspend fun saved(
+        owner: Owner,
+        entry: Entry,
+        next: FillerChoices,
+    ): Boolean {
+        if (!store.saveFillerChoices(owner.key, next)) return false
+        entry.fillers = next
+        entry.state.value?.let { current -> publish(entry, current.lineup, current.meta, current.repairs) }
+        return true
+    }
+
     override suspend fun setFillerDefault(
         account: LibraryAccount,
         choice: FillerChoice,
@@ -1721,13 +1776,12 @@ class LineupService internal constructor(
                     true
                 }
 
-                !store.saveFillerChoices(owner.key, next) -> {
+                !saved(owner, entry, next) -> {
                     false
                 }
 
                 else -> {
-                    entry.fillers = next
-                    entry.state.value?.let { current -> publish(entry, current.lineup, current.meta, current.repairs) }
+                    filledChanges.tryEmit(account)
                     true
                 }
             }

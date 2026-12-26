@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import tv.stationbreak.app.BuildConfig
 import tv.stationbreak.app.appBuildOf
@@ -575,15 +576,26 @@ internal object LineupModule {
      */
     @Provides
     @Singleton
+    @Suppress("LongParameterList") // The household, the accounts, the lineup, the repairer, the filler and the scope.
     fun rebuildPending(
         overrides: HouseholdOverrideStore,
         library: LibraryRepository,
         service: LineupService,
         repairer: TodayRepairer,
+        fillers: FillerSetting,
         @AppScope scope: CoroutineScope,
     ): RebuildPending {
         val accounts = library.activeAccount()
-        return RebuildPending(overrides, accounts, service, repairer, scope, Clock.System) { Log.i(TAG, it) }
+        return RebuildPending(
+            overrides,
+            accounts,
+            service,
+            repairer,
+            scope,
+            Clock.System,
+            { Log.i(TAG, it) },
+            fillers.changes,
+        )
     }
 
     /** The "Rebuild rest of today" action: the selection's own rebuild, under the selection's lock. */
@@ -592,8 +604,13 @@ internal object LineupModule {
     fun restOfToday(
         @AppStart selection: LibrarySelection,
         pending: RebuildPending,
+        library: LibraryRepository,
+        fillers: FillerSetting,
         @AppScope scope: CoroutineScope,
-    ): RestOfToday = RestOfTodayService(selection, pending, scope)
+    ): RestOfToday =
+        RestOfTodayService(selection, pending, scope) { rebuild ->
+            library.activeAccount().first()?.let { fillers.fromToday(it, rebuild) } ?: rebuild()
+        }
 
     @Provides
     fun libraryChoices(

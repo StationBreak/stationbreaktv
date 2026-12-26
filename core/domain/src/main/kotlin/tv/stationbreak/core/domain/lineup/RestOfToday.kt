@@ -63,6 +63,12 @@ fun interface TodayRebuild {
     suspend fun rebuildRestOfToday(): RebuildOutcome
 }
 
+/** Lets a rebuild of the rest of today lay the viewer's filler choices in the tails it makes (#1852). */
+fun interface TodayFiller {
+    /** Runs [rebuild] with the active account's filler choices starting today; its outcome is [rebuild]'s. */
+    suspend fun around(rebuild: suspend () -> RebuildOutcome): RebuildOutcome
+}
+
 /**
  * [RestOfToday] over the selection's rebuild ([rebuilder]) and [pending]. The overlap guard is a state, not a lock: a
  * second call while one runs is refused (the selection's own lock already makes every change take its turn).
@@ -71,6 +77,7 @@ class RestOfTodayService(
     private val rebuilder: TodayRebuild,
     private val pending: RebuildPending,
     scope: CoroutineScope,
+    private val filler: TodayFiller = TodayFiller { it() },
 ) : RestOfToday {
     private val running = MutableStateFlow(false)
 
@@ -91,6 +98,8 @@ class RestOfTodayService(
     // The rebuild itself: what it saw of the household's changes is in today's tail once it is done.
     private suspend fun rebuilt(): RebuildOutcome {
         val mark = pending.mark()
-        return rebuilder.rebuildRestOfToday().also { if (it == RebuildOutcome.Done) pending.rebuilt(mark) }
+        val outcome = filler.around { rebuilder.rebuildRestOfToday() }
+        if (outcome == RebuildOutcome.Done) pending.rebuilt(mark)
+        return outcome
     }
 }

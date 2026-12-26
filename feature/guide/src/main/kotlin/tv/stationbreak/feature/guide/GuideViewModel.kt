@@ -57,6 +57,7 @@ import tv.stationbreak.core.domain.lineup.FillerSetting
 import tv.stationbreak.core.domain.lineup.MovedChannel
 import tv.stationbreak.core.domain.lineup.PlayKey
 import tv.stationbreak.core.domain.lineup.PlayingAiring
+import tv.stationbreak.core.domain.lineup.RestOfToday
 import tv.stationbreak.core.domain.lineup.ScheduleBuild
 import tv.stationbreak.core.domain.lineup.ScheduleSource
 import tv.stationbreak.core.domain.lineup.ScheduleWindow
@@ -148,6 +149,8 @@ internal class GuideViewModel
         val tuneTimings: TuneTimingsPort = TuneTimingsPort.None,
         /** The filler for every channel (#1821): what the Settings row Filler between shows reads and sets. */
         filler: GuideFiller = GuideFiller.None,
+        /** Rebuilds the rest of today (#1852): what Refresh now asks for on leaving Settings. */
+        private val restOfToday: RestOfToday? = null,
         /** The saved library's state: while its first sync runs, an empty guide says it is loading. */
         private val libraryStatus: Flow<LibraryStatus?> = emptyFlow(),
         /** Where all of the guide's state is read and written: the thread the keys arrive on. */
@@ -176,6 +179,7 @@ internal class GuideViewModel
             chip: TitleChipPort,
             tuneTimings: TuneTimingsPort,
             fillers: FillerSetting,
+            restOfToday: RestOfToday,
         ) : this(
             schedule,
             details,
@@ -208,6 +212,7 @@ internal class GuideViewModel
             chip,
             tuneTimings,
             GuideFiller.of(fillers, library),
+            restOfToday,
             library.activeStatus(),
         )
 
@@ -273,6 +278,16 @@ internal class GuideViewModel
 
         /** A step on the Settings row Filler between shows: shown at once, and stored in order with the others. */
         fun chooseFiller(choice: FillerChoice) = fillerRow.choose(choice)
+
+        /** Refresh now, on leaving Settings after a change that waits for the next schedule (#1852). */
+        fun refreshToday() {
+            val rest = restOfToday ?: return
+            // After the steps taken in Settings are stored, so the rebuild lays the choice that was made.
+            CoroutineScope(main + SupervisorJob(root)).launch {
+                fillerRow.settled()
+                rest.rebuild()
+            }
+        }
 
         /** Whether Pro is unlocked, as it is now (#789). */
         val proState: StateFlow<Boolean> get() = pro

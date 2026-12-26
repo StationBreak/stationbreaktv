@@ -2,6 +2,7 @@
 package tv.stationbreak.core.domain.lineup
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.domain.filler.FillerChoice
 import tv.stationbreak.core.domain.filler.FillerChoices
@@ -20,6 +21,19 @@ interface FillerSetting {
         account: LibraryAccount,
         choice: FillerChoice,
     ): Boolean
+
+    /** The account whose choices changed, once for each change that was stored (#1852). */
+    val changes: Flow<LibraryAccount> get() = emptyFlow()
+
+    /**
+     * Runs [rebuild] of the rest of today with the choices starting at the day on air, so the tails it lays out carry
+     * the filler (#1852); what already aired is not touched. Unless it ends [RebuildOutcome.Done] the choices start
+     * where they did. With no choices there is nothing to move: [rebuild] runs as it is.
+     */
+    suspend fun fromToday(
+        account: LibraryAccount,
+        rebuild: suspend () -> RebuildOutcome,
+    ): RebuildOutcome = rebuild()
 
     /** Sets [choice] on [channel], Off included; null takes the channel's own choice away. True when it is stored. */
     suspend fun setChannelFiller(

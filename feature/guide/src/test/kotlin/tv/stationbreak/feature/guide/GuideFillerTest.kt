@@ -7,6 +7,9 @@ import kotlinx.coroutines.test.runCurrent
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import tv.stationbreak.core.domain.filler.FillerChoice
+import tv.stationbreak.core.domain.lineup.RebuildOutcome
+import tv.stationbreak.core.domain.lineup.RestOfToday
+import tv.stationbreak.core.domain.lineup.RestOfTodayStatus
 
 /** The Settings row Filler between shows (#1821): shows what is stored and a step at once, and undoes a refusal. */
 class GuideFillerTest : GuideRig() {
@@ -84,4 +87,47 @@ class GuideFillerTest : GuideRig() {
             assertEquals(FillerChoice.AfterEvery(3), vm.fillerState.value)
         }
     }
+
+    // #1852: Refresh now rebuilds the rest of today once the choices taken in Settings are stored, not before.
+    @Test
+    fun refreshNow_rebuildsOnlyAfterTheChoiceIsStored() {
+        val gate = CompletableDeferred<Unit>()
+        filler =
+            GuideFiller(stored) {
+                saved += it
+                gate.await()
+                true
+            }
+        val rebuilt = mutableListOf<List<FillerChoice>>()
+        restOfToday = rest { rebuilt += saved.toList() }
+        guideTest { vm ->
+            runCurrent()
+            vm.chooseFiller(FillerChoice.AfterEvery(1))
+            vm.refreshToday()
+            runCurrent()
+            assertEquals(emptyList<List<FillerChoice>>(), rebuilt)
+            gate.complete(Unit)
+            runCurrent()
+            assertEquals(listOf<List<FillerChoice>>(listOf(FillerChoice.AfterEvery(1))), rebuilt)
+        }
+    }
+
+    @Test
+    fun refreshNow_withNoRebuildBehindTheGuide_doesNothing() {
+        guideTest { vm ->
+            runCurrent()
+            vm.refreshToday()
+            runCurrent()
+        }
+    }
+
+    private fun rest(onRebuild: () -> Unit): RestOfToday =
+        object : RestOfToday {
+            override val status = MutableStateFlow<RestOfTodayStatus>(RestOfTodayStatus.Idle(true))
+
+            override suspend fun rebuild(): RebuildOutcome {
+                onRebuild()
+                return RebuildOutcome.Done
+            }
+        }
 }

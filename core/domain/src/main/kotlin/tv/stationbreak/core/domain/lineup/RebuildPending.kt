@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -26,6 +27,8 @@ import kotlin.time.Clock
  *   account holds that end: a later change replaces it, and a rebuild cancels it. When a change is seen before
  *   today's days are built (no end is known) it waits with no timer, so the action stays on offer: the next change
  *   sets the end, and a rebuild clears it;
+ * - (#1852) the same for a change of the filler choices ([fillers]): they start at the next day, and a rebuild of
+ *   the rest of today lays them in today's tail;
  * - the record holds a household fix (#1611) with a block still ahead, which a restart does not lose: a rebuild
  *   would still change that block.
  * A change that only adds to a channel and was made before a restart shows nothing: the signal is not stored, and a
@@ -40,6 +43,7 @@ class RebuildPending(
     private val scope: CoroutineScope,
     private val clock: Clock,
     private val report: (String) -> Unit = {},
+    fillers: Flow<LibraryAccount> = emptyFlow(),
 ) {
     // Per account, the end of the day a change of its list was seen on; the count of changes seen, for [rebuilt].
     private val seen = MutableStateFlow<Map<LibraryAccount, Long>>(emptyMap())
@@ -64,6 +68,7 @@ class RebuildPending(
 
     init {
         scope.launch(start = CoroutineStart.UNDISPATCHED) { store.changes.collect(::noted) }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { fillers.collect(::noted) }
     }
 
     /** The count of changes seen now: a rebuild that starts here ends with [rebuilt] of it. */

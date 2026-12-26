@@ -524,6 +524,7 @@ internal fun GuideRoot(
                                 }
                                 step.crt?.let { next -> chooseCrt.value(next, step.crtFrom.orEmpty()) }
                                 step.filler?.let { next -> viewModel.chooseFiller(next) }
+                                if (step.refreshToday) viewModel.refreshToday()
                                 step.levelling?.let { next ->
                                     chooseLevelling.value(next, step.levellingFrom.orEmpty())
                                 }

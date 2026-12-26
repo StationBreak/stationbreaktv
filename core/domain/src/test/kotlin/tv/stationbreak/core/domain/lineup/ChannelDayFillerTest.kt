@@ -111,4 +111,15 @@ class ChannelDayFillerTest {
         assertNull(under(every2.with(channel.id, FillerChoice.Off, start)).filler(), "its own Off turns it off")
         assertNull(under(every2.withDefault(FillerChoice.AfterEvery(2), start + 1)).filler(), "from the next day")
     }
+
+    // #1852: a choice made today starts the next day; started at today's day start, today's day takes it.
+    @Test
+    fun aChoiceStartedAtTheDayOnAirIsTakenByThatDay() {
+        fun under(f: FillerChoices) = Scheduled(channel, settings, 20_800L, moveMarkerMs = null, fillers = f)
+        val start = under(FillerChoices.NONE).dayStartMs
+        val tomorrow = FillerChoices.NONE.withDefault(FillerChoice.AfterEvery(2), start + 1)
+
+        assertNull(under(tomorrow).filler())
+        assertEquals(Filler(FillerMode.BetweenEveryN, 2, null), under(tomorrow.startingAt(start)).filler())
+    }
 }
