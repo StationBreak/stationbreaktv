@@ -51,7 +51,7 @@ class FillerV8VectorsTest {
                 }
 
                 "updateRequired" -> {
-                    assertEquals(RulesResult.UpdateRequired(9), result, name)
+                    assertEquals(RulesResult.UpdateRequired(10), result, name)
                 }
 
                 else -> {
@@ -82,7 +82,7 @@ class FillerV8VectorsTest {
             val valid = schemaV8.validate(file.toString(), InputFormat.JSON).isEmpty()
             val name = case.getValue("name").jsonPrimitive.content
             when {
-                version == 9 -> assertTrue(!valid, name)
+                version == 10 -> assertTrue(!valid, name)
                 case.getValue("result").jsonPrimitive.content == "invalid" -> assertTrue(!valid, name)
                 else -> assertTrue(valid, name)
             }

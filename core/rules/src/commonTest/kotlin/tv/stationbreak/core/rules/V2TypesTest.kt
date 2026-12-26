@@ -64,9 +64,9 @@ class V2TypesTest {
     }
 
     @Test
-    fun aFormatVersionOutsideOneToEightCannotBeHeld() {
+    fun aFormatVersionOutsideOneToNineCannotBeHeld() {
         assertFailsWith<IllegalArgumentException> { rules(version = 0) }
-        assertFailsWith<IllegalArgumentException> { rules(version = 9) }
+        assertFailsWith<IllegalArgumentException> { rules(version = 10) }
     }
 
     @Test

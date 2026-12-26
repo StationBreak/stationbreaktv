@@ -14,6 +14,7 @@ import tv.stationbreak.core.model.RuleItem
 import tv.stationbreak.core.model.schedule.LeftoverPolicy
 import tv.stationbreak.core.rules.AutoSeed
 import tv.stationbreak.core.rules.AutoSeedKind
+import tv.stationbreak.core.rules.ChannelRules
 import tv.stationbreak.core.rules.Source
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -61,7 +62,8 @@ class RecipeResolverTest {
         // With no names in the library no anchor or theme studio adds a source.
         for (r in StarterCatalog.recipes) {
             val rules = RecipeResolver.resolve(r, server, 0, noCollections, NO_LIBRARY)
-            assertEquals(7, rules.formatVersion, r.key)
+            // A studio exclusion fails closed, which format 9 does (#781).
+            assertEquals(expectedFormat(rules), rules.formatVersion, r.key)
             assertEquals(OrderingMode.Curated, rules.orderingMode, r.key)
             assertEquals(r.sources, rules.sources, r.key)
         }
@@ -184,7 +186,8 @@ class RecipeResolverTest {
         var studios = 0
         for (r in StarterCatalog.recipes) {
             val rules = RecipeResolver.resolve(r, server, 0, noCollections, names)
-            assertEquals(7, rules.formatVersion, r.key)
+            // A studio exclusion fails closed, which format 9 does (#781).
+            assertEquals(expectedFormat(rules), rules.formatVersion, r.key)
             assertTrue(rules.spreadsDayEnd, r.key)
             if (rules.usesStudios) studios++
         }
@@ -199,5 +202,10 @@ class RecipeResolverTest {
         val tooLong = ok.copy(id = idOf(3), runtimeMs = settings.epochMs + 1)
         val edge = ok.copy(id = idOf(4), runtimeMs = settings.epochMs)
         assertEquals(1_000_000L + settings.epochMs, airableRuntimeMs(listOf(ok, tooShort, tooLong, edge), settings))
+    }
+
+    private fun expectedFormat(rules: ChannelRules): Int {
+        val studioExclusion = rules.exclusions.orEmpty().any { it is Source.Studio }
+        return if (studioExclusion) 9 else 7
     }
 }

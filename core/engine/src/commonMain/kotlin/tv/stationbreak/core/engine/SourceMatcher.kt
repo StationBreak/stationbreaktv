@@ -21,6 +21,10 @@ import tv.stationbreak.core.rules.Source
  * `tag` entry also matches an episode whose series ID is set but whose series is not in the snapshot, whatever its own
  * names are. Sources leave it off and use the episode's own names alone.
  *
+ * With [missingSeriesMatchesStudios] (exclusions of a file that says `formatVersion` 9, rule 3, #781), a `studio` entry
+ * matches such an episode too, whatever its own studios are. Without it, an episode whose series is missing is matched
+ * by its own studios alone, as in versions 1 to 8.
+ *
  * With [studioFold2] (a file that says `formatVersion` 4: docs/adr/0026-studio-fold-2.md), a `studio` entry matches by
  * studio fold 2 keys ([studioKey2], `RuleItem.foldedStudios2`); without it, by studio fold 1, as in versions 1 to 3.
  * Under fold 2 an entry whose key is empty matches nothing, unless [emptyStudioKeyMatches] (used for exclusions, the
@@ -35,6 +39,7 @@ internal class SourceMatcher(
     private val missingSeriesMatchesNames: Boolean = false,
     private val studioFold2: Boolean = false,
     emptyStudioKeyMatches: Boolean = false,
+    private val missingSeriesMatchesStudios: Boolean = false,
 ) {
     private val byLibrary: Map<String, IntArray>
     private val byItem: Map<String, IntArray>
@@ -52,6 +57,7 @@ internal class SourceMatcher(
     private val allGenreSources: IntArray?
     private val allTagSources: IntArray?
     private val emptyStudioKeySources: IntArray?
+    private val allStudioSources: IntArray?
 
     private val stamped = IntArray(sources.size)
 
@@ -144,6 +150,8 @@ internal class SourceMatcher(
         allGenreSources = if (genreSources.isEmpty()) null else genreSources.toIntArray()
         allTagSources = if (tagSources.isEmpty()) null else tagSources.toIntArray()
         emptyStudioKeySources = if (emptyStudioKeys.isEmpty()) null else emptyStudioKeys.toIntArray()
+        val everyStudio = studioSources + emptyStudioKeys
+        allStudioSources = if (everyStudio.isEmpty()) null else everyStudio.toIntArray()
         yearFrom = from.toIntArray()
         yearTo = to.toIntArray()
         yearSource = years.toIntArray()
@@ -166,6 +174,17 @@ internal class SourceMatcher(
     ): Boolean {
         stamp++
         return scan(item, series, hits)
+    }
+
+    // An episode whose series is missing fails closed for the kinds the rules ask for: each source of the kind matches.
+    private fun markMissingSeries(hits: IntArray?): Boolean {
+        var any = false
+        if (missingSeriesMatchesNames) {
+            any = mark(allGenreSources, hits)
+            any = mark(allTagSources, hits) || any
+        }
+        if (missingSeriesMatchesStudios) any = mark(allStudioSources, hits) || any
+        return any
     }
 
     // Every Source kind that init indexes must be looked up here, or sources of that kind silently match nothing.
@@ -225,15 +244,9 @@ internal class SourceMatcher(
             any = true
         }
         val seriesIsMissing = isEpisode && seriesId != null && series == null
-        if (missingSeriesMatchesNames && seriesIsMissing) {
-            if (mark(allGenreSources, hits)) {
-                if (hits == null) return true
-                any = true
-            }
-            if (mark(allTagSources, hits)) {
-                if (hits == null) return true
-                any = true
-            }
+        if (seriesIsMissing && markMissingSeries(hits)) {
+            if (hits == null) return true
+            any = true
         }
         return markYear(schedule.productionYear, hits) || any
     }

@@ -36,6 +36,7 @@ internal object RulesFormatFiles {
 
     val schemaV7File: File = File(dir, "channel-rules.v7.schema.json")
     val schemaV8File: File = File(dir, "channel-rules.v8.schema.json")
+    val schemaV9File: File = File(dir, "channel-rules.v9.schema.json")
 
     val valid: Map<String, String> get() = jsonFiles("examples")
     val invalid: Map<String, String> get() = jsonFiles("examples/invalid")

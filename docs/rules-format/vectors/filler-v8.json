@@ -241,9 +241,9 @@
       "result": "invalid"
     },
     {
-      "name": "a file that says 9 needs an update",
+      "name": "a file that says 10 needs an update",
       "file": {
-        "formatVersion": 9,
+        "formatVersion": 10,
         "name": "Station Breaks",
         "seed": "9",
         "sources": [
