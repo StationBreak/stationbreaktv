@@ -9,6 +9,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.stationbreak.core.domain.filler.FillerChoice
+import tv.stationbreak.core.domain.filler.FillerContent
+import tv.stationbreak.core.domain.lineup.builder.PickerEntry
+import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.ui.ChannelChangeStyle
 import tv.stationbreak.core.ui.DefaultVersion
 import tv.stationbreak.core.ui.ScreenFit
@@ -73,6 +76,30 @@ class GuideSettingsKeysTest {
         assertEquals(FillerChoice.Off, row.press(Key.DirectionLeft, at(one)).filler)
         assertEquals(one, row.press(Key.DirectionCenter, pro).filler)
         assertEquals(FillerChoice.Off, row.press(Key.DirectionCenter, at(three)).filler)
+    }
+
+    @Test
+    fun theFillerLibraryRowIsProAndOnlyWhileFillerAirsVideos_andStepsThroughTheServersLibraries() {
+        val row = on(SettingsRow.FillerLibrary)
+        val movies = CanonicalId.parse("a".repeat(32))
+        val shows = CanonicalId.parse("b".repeat(32))
+        val libraries = listOf(PickerEntry(movies.value, "Movies"), PickerEntry(shows.value, "Shows"))
+        val pro = defaults.copy(pro = true)
+        val videos = pro.copy(filler = FillerChoice.AfterEvery(1, FillerContent.Videos))
+        assertEquals(false, SettingsRow.FillerLibrary.isShown(defaults.copy(filler = videos.filler)))
+        assertEquals(false, SettingsRow.FillerLibrary.isShown(pro))
+        val ids = pro.copy(filler = FillerChoice.AfterEvery(1, FillerContent.StationIds))
+        assertEquals(false, SettingsRow.FillerLibrary.isShown(ids))
+        assertEquals(true, SettingsRow.FillerLibrary.isShown(videos))
+
+        fun at(chosen: CanonicalId?) = videos.copy(fillerLibrary = FillerLibraries(chosen, libraries))
+        assertEquals(LibraryPick(movies), row.press(Key.DirectionRight, at(null)).fillerLibrary)
+        assertEquals(LibraryPick(shows), row.press(Key.DirectionRight, at(movies)).fillerLibrary)
+        assertEquals(null, row.press(Key.DirectionRight, at(shows)).fillerLibrary)
+        assertEquals(LibraryPick(null), row.press(Key.DirectionLeft, at(movies)).fillerLibrary)
+        assertEquals(LibraryPick(null), row.press(Key.DirectionCenter, at(shows)).fillerLibrary)
+        assertEquals(true, row.press(Key.DirectionRight, at(null)).panel?.scheduleDirty)
+        assertEquals(null, row.press(Key.DirectionRight, videos).fillerLibrary)
     }
 
     @Test
