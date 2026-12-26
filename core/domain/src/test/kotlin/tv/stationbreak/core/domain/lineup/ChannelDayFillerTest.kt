@@ -3,6 +3,7 @@ package tv.stationbreak.core.domain.lineup
 
 import tv.stationbreak.core.domain.filler.FillerChoice
 import tv.stationbreak.core.domain.filler.FillerChoices
+import tv.stationbreak.core.domain.filler.FillerDay
 import tv.stationbreak.core.domain.filler.FillerItem
 import tv.stationbreak.core.domain.filler.FillerPlan
 import tv.stationbreak.core.domain.lineup.repair.repairOf
@@ -98,6 +99,76 @@ class ChannelDayFillerTest {
                 .filter { it.startMs < repair.pinEndMs },
             "the aired part is the record's",
         )
+    }
+
+    // #1862 (device test): after Refresh now no station-ID gap aired at either boundary. A repaired day with no build
+    // had no filler at all, and the tail never began with a slot after the show on air.
+    @Test
+    fun aRepairedDayWithNoBuildLaysStationIdGapsAtBothBoundaries() {
+        val minute = 60_000L
+        val plan = FillerPlan(FillerMode.BetweenEveryN, 1, 7uL, 110, lazy { emptyList() }, true)
+        val built = dayOf(plan)
+        val repair =
+            repairOf(
+                channel = channel.id.value,
+                n = 20_800L,
+                atMs = built.epochStartMs + 10 * minute,
+                dayEndMs = built.epochEndMs,
+            )
+        val record = DayRecord(repair, emptyList(), "d", 1L)
+
+        val blocks =
+            built
+                .unbuilt()
+                .withRecord(record)
+                .day.blocks
+        val gaps = blocks.filter { it.content == ScheduleContent.Slate && it.lengthMs == FillerDay.STATION_ID_MS }
+
+        assertEquals(repair.pinEndMs, gaps.first().startMs, "boundary 1: a gap right after the show on air")
+        val firstShowEnd = blocks.first { it.startMs >= gaps.first().endMs }.endMs
+        assertTrue(gaps.any { it.startMs == firstShowEnd }, "boundary 2: a gap after the first rebuilt show")
+    }
+
+    @Test
+    fun aRepairedDayWithNoBuildAndVideosOnlyLaysNoGap() {
+        val minute = 60_000L
+        val plan = FillerPlan(FillerMode.BetweenEveryN, 1, 7uL, 110, lazy { emptyList() }, false)
+        val built = dayOf(plan)
+        val repair =
+            repairOf(
+                channel = channel.id.value,
+                n = 20_800L,
+                atMs = built.epochStartMs + 10 * minute,
+                dayEndMs = built.epochEndMs,
+            )
+        val record = DayRecord(repair, emptyList(), "d", 1L)
+
+        val blocks =
+            built
+                .unbuilt()
+                .withRecord(record)
+                .day.blocks
+
+        assertTrue(blocks.none { it.lengthMs == FillerDay.STATION_ID_MS }, "its videos are not read without a build")
+    }
+
+    @Test
+    fun aBuiltRepairedDayPutsAFillerItemRightAfterTheShowOnAir() {
+        val minute = 60_000L
+        val items = (1..3).map { FillerItem(id(900 + it), (it + 1) * minute, RatingTier.Kids) }
+        val plan = FillerPlan(FillerMode.BetweenEveryN, 1, 7uL, 110, lazy { items }, true)
+        val built = dayOf(plan)
+        val repair =
+            repairOf(
+                channel = channel.id.value,
+                n = 20_800L,
+                atMs = built.epochStartMs + 10 * minute,
+                dayEndMs = built.epochEndMs,
+            )
+        val blocks = built.withRecord(DayRecord(repair, emptyList(), "d", 1L)).day.blocks
+
+        val first = blocks.first { it.startMs == repair.pinEndMs }
+        assertTrue((first.content as? ScheduleContent.Program)?.itemId in items.map { it.id }, "boundary 1")
     }
 
     @Test
