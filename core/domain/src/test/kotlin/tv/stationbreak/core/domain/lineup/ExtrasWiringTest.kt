@@ -284,7 +284,7 @@ class ExtrasWiringTest {
 
     @Test
     fun theBoundaryIsAnInputOfTheDays() {
-        val days = LineupDays(TestCatalog)
+        val days = LineupDays(TestCatalog, fillersOn = { true })
         val none = days.inputsOf(held(), null)
         val some = days.inputsOf(held(), 1_000L)
 
@@ -300,7 +300,7 @@ class ExtrasWiringTest {
         val a = channel("a", 600, ChannelState.On, ChannelSource.Custom(rules("A", comedy)))
         val b = channel("b", 610, ChannelState.On, ChannelSource.Custom(rules("A", comedy)))
         val lineup = lineupOf(a, b)
-        val days = LineupDays(TestCatalog)
+        val days = LineupDays(TestCatalog, fillersOn = { true })
         val atMs = FOURTEEN.toEpochMilliseconds()
         val plain = days.scheduled(lineup, atMs, null)
         // One day filtered and one not, as a boundary between their starts would make them.

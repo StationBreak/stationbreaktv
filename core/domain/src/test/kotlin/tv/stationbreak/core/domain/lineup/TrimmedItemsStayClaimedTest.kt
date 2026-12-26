@@ -47,7 +47,7 @@ class TrimmedItemsStayClaimedTest {
 
     private val plain = laughsWith(rules("Laughs", Source.Genre("Comedy")))
     private val lineup = laughsWith(programmed("Laughs", Source.Genre("Comedy")))
-    private val days = LineupDays(TestCatalog)
+    private val days = LineupDays(TestCatalog, fillersOn = { true })
 
     private fun snapshots(scheduled: List<Scheduled>) =
         scheduled.map { it.cutoffMs }.distinct().associateWith {

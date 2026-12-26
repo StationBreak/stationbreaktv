@@ -31,7 +31,7 @@ import kotlin.test.assertTrue
  * ```
  */
 class DayBuildEquivalenceTest {
-    private val days = LineupDays(TestCatalog)
+    private val days = LineupDays(TestCatalog, fillersOn = { true })
     private val golden = File(requireNotNull(System.getProperty("dayBuildGolden")) { "dayBuildGolden is not set" })
 
     private val genres = listOf("Comedy", "Crime", "Western", "Horror", "Science Fiction", "Animation", "Kids", "Drama")
@@ -212,8 +212,8 @@ class DayBuildEquivalenceTest {
         for (hours in listOf(0L, 5L, 24L)) {
             val atMs = NOON.toEpochMilliseconds() + hours * 3_600_000L
             val (scheduled, snapshots) = snapshotsFor(lineup, atMs, items)
-            val first = describe(LineupDays(TestCatalog).days(lineup, scheduled, snapshots))
-            val second = describe(LineupDays(TestCatalog).days(lineup, scheduled, snapshots))
+            val first = describe(LineupDays(TestCatalog, fillersOn = { true }).days(lineup, scheduled, snapshots))
+            val second = describe(LineupDays(TestCatalog, fillersOn = { true }).days(lineup, scheduled, snapshots))
             assertEquals(first, second, "the days at +${hours}h")
             assertTrue(first.lines().any { it.startsWith("pool ") && !it.startsWith("pool 0 ") })
         }

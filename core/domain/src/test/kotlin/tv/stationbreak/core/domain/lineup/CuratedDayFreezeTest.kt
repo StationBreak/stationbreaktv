@@ -61,7 +61,7 @@ class CuratedDayFreezeTest {
             programmedCatalog(2, change = {
                 if (it.key == "laughs") it.copy(sources = listOf(Source.Genre("Comedy"), Source.Genre("Crime"))) else it
             })
-        val days = LineupDays(v1)
+        val days = LineupDays(v1, fillersOn = { true })
         // 09:00, a sync: every starter is resolved again from catalog 2; today keeps the old rules.
         val morning = plan(CuratedLibrary.lineup(), noon - 3 * hour, v2)
         val laughs = morning.channel(CuratedLibrary.laughsId.value).source as ChannelSource.Starter
@@ -101,7 +101,7 @@ class CuratedDayFreezeTest {
             programmedCatalog(2, change = {
                 if (it.key == "laughs") it.copy(sources = listOf(Source.Genre("Comedy"), Source.Genre("Crime"))) else it
             })
-        val days = LineupDays(v1)
+        val days = LineupDays(v1, fillersOn = { true })
         // The kids' leftovers is in the lineup already, so the newer catalog adds no channel that moves a policy. A
         // plan of the same catalog first sets the stored starters back to back (the old-file fix, at once).
         val kidsLeftovers = leftovers("kids-odds-and-ends", 99, "PG")
@@ -154,7 +154,7 @@ class CuratedDayFreezeTest {
                     }.toTypedArray(),
                 leftovers("odds-and-ends", 199, null),
             )
-        val days = LineupDays(v1)
+        val days = LineupDays(v1, fillersOn = { true })
 
         fun built(of: Lineup): List<ChannelDay> {
             val scheduled = days.scheduled(of, noon, null)
@@ -183,7 +183,7 @@ class CuratedDayFreezeTest {
 
     @Test
     fun aCuratedStartersPlayKeyMovesWhenAnotherMembersRulesForTodayChange() {
-        val days = LineupDays(TestCatalog)
+        val days = LineupDays(TestCatalog, fillersOn = { true })
         val lineup = CuratedLibrary.lineup()
         val wider = programmed("Whodunit", Source.Genre("Crime"), Source.Genre("Western"))
         val changed =
@@ -241,7 +241,7 @@ class CuratedDayFreezeTest {
         val laughs = planned.channel(CuratedLibrary.laughsId.value)
         assertEquals(ChannelState.On, laughs.state)
         assertNull(laughs.leavesAtMs, "the planner homes the comedy on it, by its recipe number")
-        val days = LineupDays(catalog)
+        val days = LineupDays(catalog, fillersOn = { true })
         val scheduled = days.scheduled(planned, noon, null)
         val built =
             days.days(
@@ -280,7 +280,7 @@ class CuratedDayFreezeTest {
         val westerns = planned.channels.first { it.id == westernsId }
         assertEquals(ChannelState.On, westerns.state)
         assertEquals(boundaryMs, westerns.onSinceMs)
-        val days = LineupDays(catalog)
+        val days = LineupDays(catalog, fillersOn = { true })
 
         fun built(of: Lineup): List<ChannelDay> {
             val scheduled = days.scheduled(of, at, null)
@@ -318,7 +318,7 @@ class CuratedDayFreezeTest {
             rolled.copy(
                 channels = rolled.channels.map { if (it.id == westernsId) it.copy(onSinceMs = ADDED_MS) else it },
             )
-        val days = LineupDays(catalog)
+        val days = LineupDays(catalog, fillersOn = { true })
 
         fun built(of: Lineup): List<ChannelDay> {
             val scheduled = days.scheduled(of, tomorrow, null)

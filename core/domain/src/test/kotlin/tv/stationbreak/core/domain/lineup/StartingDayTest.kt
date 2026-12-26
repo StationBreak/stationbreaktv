@@ -54,7 +54,7 @@ class StartingDayTest {
     @Test
     fun aDayAskedForBeforeAMidDaySwitchOnIsTheDayAskedForAfterIt() {
         val lineup = switchedOn()
-        val days = LineupDays(TestCatalog)
+        val days = LineupDays(TestCatalog, fillersOn = { true })
 
         val atOrigin = days.curatedDays(lineup, origin)
         val atNow = days.curatedDays(lineup, now)
@@ -69,7 +69,7 @@ class StartingDayTest {
     @Test
     fun theDaysFileOfALookupAtTheOriginIsTheDayAtNow() {
         val lineup = switchedOn()
-        val days = LineupDays(TestCatalog)
+        val days = LineupDays(TestCatalog, fillersOn = { true })
         val store = MemoryDayStore()
         val persisted = PersistedDays(store, "app-1", {}, PersistedDays.HOLDS)
         val atOrigin = days.scheduled(lineup, origin, null)
@@ -116,7 +116,7 @@ class StartingDayTest {
     // timing, so they share the cut and the curation (the build reports, and does not fail, when they do not).
     @Test
     fun theShippedTimingsGiveTheLeftoversTheStartersDay() {
-        val days = LineupDays(StarterCatalog)
+        val days = LineupDays(StarterCatalog, fillersOn = { true })
         val lineup =
             tv.stationbreak.core.engine.lineup.LineupPlanner.plan(
                 null,
@@ -155,7 +155,7 @@ class StartingDayTest {
     @Test
     fun aLeftoversDayThatIsNotTheStartersIsReportedNotThrown() {
         var reports = 0
-        val days = LineupDays(TestCatalog, claimsMismatch = { reports++ })
+        val days = LineupDays(TestCatalog, fillersOn = { true }, claimsMismatch = { reports++ })
         val lineup = lib.lineup()
         val scheduled = days.scheduled(lineup, noon, null)
         val wrong =
@@ -182,7 +182,7 @@ class StartingDayTest {
     @Test
     fun aListWithTwoMoveMarkersIsReportedNotThrown() {
         var reports = 0
-        val days = LineupDays(TestCatalog, markersMismatch = { reports++ })
+        val days = LineupDays(TestCatalog, fillersOn = { true }, markersMismatch = { reports++ })
         val lineup = lib.lineup()
         val scheduled = days.scheduled(lineup, noon, null)
         val mixed =

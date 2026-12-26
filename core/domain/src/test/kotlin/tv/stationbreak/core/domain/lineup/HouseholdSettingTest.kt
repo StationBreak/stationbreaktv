@@ -38,7 +38,7 @@ class HouseholdSettingTest {
             override fun now(): Instant = Instant.fromEpochMilliseconds(nowMs)
         }
     private var service = LineupService(store, library, clock, { 0 }, {}, TestCatalog)
-    private val days = LineupDays(TestCatalog)
+    private val days = LineupDays(TestCatalog, fillersOn = { true })
 
     // A household list and a server's box set, each of three films of a genre no recipe asks for.
     private val household = id(900)

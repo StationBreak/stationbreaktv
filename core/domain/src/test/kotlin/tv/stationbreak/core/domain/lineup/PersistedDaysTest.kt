@@ -35,7 +35,7 @@ import kotlin.test.assertTrue
  * a miss, and the caller builds as if there were no file.
  */
 class PersistedDaysTest {
-    private val lineupDays = LineupDays(TestCatalog)
+    private val lineupDays = LineupDays(TestCatalog, fillersOn = { true })
     private val store = MemoryDayStore()
     private val events = mutableListOf<DaySnapshotEvent>()
 
@@ -160,7 +160,7 @@ class PersistedDaysTest {
     @Test
     fun savingDaysLaysOutNoneOfThem() {
         var layouts = 0
-        val counting = LineupDays(TestCatalog, laidOut = { _, _ -> layouts++ })
+        val counting = LineupDays(TestCatalog, fillersOn = { true }, laidOut = { _, _ -> layouts++ })
         val days = built(scheduledAt(NOON_MS), counting)
         val kept = persisted()
 

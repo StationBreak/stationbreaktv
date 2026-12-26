@@ -84,7 +84,7 @@ class LineupServiceFillerTest {
         runBlocking<Unit> {
             service.refresh(ACCOUNT, LIBRARIES)
             val lineup = held().lineup
-            val days = LineupDays(TestCatalog)
+            val days = LineupDays(TestCatalog, fillersOn = { true })
             val none = days.inputsOf(lineup, null, null)
             val chosen = FillerChoices.NONE.withDefault(FillerChoice.AfterEvery(2), 1L)
 

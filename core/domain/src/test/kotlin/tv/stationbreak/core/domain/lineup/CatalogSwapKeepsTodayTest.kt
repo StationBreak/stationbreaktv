@@ -77,10 +77,10 @@ class CatalogSwapKeepsTodayTest {
         // The starting lineup is a v3 file with viewerChoicesKnown = true (the inference path for pre-v3 files is out
         // of scope here).
         val first = plan(CuratedLibrary.lineup(), now - hour, v2)
-        val served = LineupDays(v3).curatedDays(first, now)
+        val served = LineupDays(v3, fillersOn = { true }).curatedDays(first, now)
 
         val swapped = plan(first, now, v3)
-        val rebuilt = LineupDays(v3).curatedDays(swapped, now)
+        val rebuilt = LineupDays(v3, fillersOn = { true }).curatedDays(swapped, now)
 
         // Preconditions: the swap really changed the plan, so the comparison below cannot pass vacuously.
         assertNotEquals(first, swapped)
@@ -94,8 +94,8 @@ class CatalogSwapKeepsTodayTest {
         }
         // Tomorrow takes the new catalog: the rolled lineup's days differ for at least one channel.
         val tomorrow = boundaryMs + hour
-        val after = LineupDays(v3).curatedDays(swapped.rolled(tomorrow), tomorrow)
-        val before = LineupDays(v3).curatedDays(first.rolled(tomorrow), tomorrow)
+        val after = LineupDays(v3, fillersOn = { true }).curatedDays(swapped.rolled(tomorrow), tomorrow)
+        val before = LineupDays(v3, fillersOn = { true }).curatedDays(first.rolled(tomorrow), tomorrow)
         assertTrue(
             before.any { day -> day.aired() != after.dayOf(day.channel.id.value).aired() },
             "tomorrow follows catalog 3",

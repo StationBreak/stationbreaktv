@@ -31,7 +31,7 @@ class StartingLeftoversTest {
     private fun daysOf(
         lineup: Lineup,
         atMs: Long,
-    ): List<ChannelDay> = LineupDays(TestCatalog).curatedDays(lineup, atMs)
+    ): List<ChannelDay> = LineupDays(TestCatalog, fillersOn = { true }).curatedDays(lineup, atMs)
 
     @Test
     fun aStartingLeftoversChannelIsEmptyTodayAndTheRestOfTheChainIsUntouched() {
@@ -71,12 +71,12 @@ class StartingLeftoversTest {
         lineup: Lineup,
         atMs: Long,
     ): List<ChannelDay> {
-        val scheduled = LineupDays(TestCatalog).scheduled(lineup, atMs, null)
+        val scheduled = LineupDays(TestCatalog, fillersOn = { true }).scheduled(lineup, atMs, null)
         val snapshots =
             scheduled.map { it.cutoffMs }.distinct().associateWith {
                 lib.snapshotAt(it).let { s -> s.copy(items = s.items + kidsItem) }
             }
-        return LineupDays(TestCatalog).days(lineup, scheduled, snapshots)
+        return LineupDays(TestCatalog, fillersOn = { true }).days(lineup, scheduled, snapshots)
     }
 
     private fun kidsAndOdds(kidsStartsMs: Long): Lineup {
@@ -113,7 +113,7 @@ class StartingLeftoversTest {
 
     @Test
     fun theDayAwarePolicyIsWhatTheLeftoversPlayKeyReads() {
-        val days = LineupDays(TestCatalog)
+        val days = LineupDays(TestCatalog, fillersOn = { true })
         val oddsId = ChannelId(LineupIds.leftovers("odds-and-ends").value)
         val starting = days.playKeysOf(kidsAndOdds(boundaryMs), today).getValue(oddsId)
         val started = days.playKeysOf(kidsAndOdds(today - CuratedLibrary.DAY_MS), today).getValue(oddsId)

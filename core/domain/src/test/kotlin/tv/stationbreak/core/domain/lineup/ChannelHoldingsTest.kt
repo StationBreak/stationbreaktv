@@ -317,7 +317,7 @@ class ChannelHoldingsTest {
     @Test
     fun aDaySavedAndRestoredHoldsTheSameAsBeforeTheSave() {
         // The restart: the days a process built, written to disk, and read by the next one.
-        val days = LineupDays(TestCatalog)
+        val days = LineupDays(TestCatalog, fillersOn = { true })
         val noon = NOON.toEpochMilliseconds()
         val lineup = CuratedLibrary.lineup()
         val scheduled = days.scheduled(lineup, noon, null)
@@ -341,7 +341,7 @@ class ChannelHoldingsTest {
     @Test
     fun aLateOnDaySavedAndRestoredKeepsItsGuestsAndItsOwnHomes() {
         // A channel the viewer switched on mid-day: its own titles are its homes, the basis's homes air as guests.
-        val days = LineupDays(TestCatalog)
+        val days = LineupDays(TestCatalog, fillersOn = { true })
         val noon = NOON.toEpochMilliseconds()
         val shelved = CuratedLibrary.lineup(westernsState = ChannelState.Shelf)
         val outcome =
@@ -372,7 +372,7 @@ class ChannelHoldingsTest {
 
     @Test
     fun aDayFromAFileThatKeptNoHomesHasNoHomesAndSaysNothingOfThem() {
-        val days = LineupDays(TestCatalog)
+        val days = LineupDays(TestCatalog, fillersOn = { true })
         val noon = NOON.toEpochMilliseconds()
         val lineup = CuratedLibrary.lineup()
         val scheduled = days.scheduled(lineup, noon, null)

@@ -43,7 +43,7 @@ import kotlin.test.assertTrue
  * equals the day built, and a file whose map names something the channel's pool does not hold is never scheduled.
  */
 class DayCollectionsTest {
-    private val days = LineupDays(TestCatalog)
+    private val days = LineupDays(TestCatalog, fillersOn = { true })
     private val store = MemoryDayStore()
     private val events = mutableListOf<DaySnapshotEvent>()
     private val atMs = NOON.toEpochMilliseconds()

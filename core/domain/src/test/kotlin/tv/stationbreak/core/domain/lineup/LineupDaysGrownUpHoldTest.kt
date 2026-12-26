@@ -258,10 +258,11 @@ class LineupDaysGrownUpHoldTest {
         val odds = leftovers("odds-and-ends", 199, null)
         val kidsOn = leftovers("kids-odds-and-ends", 99, "PG")
         val kidsOff = leftovers("kids-odds-and-ends", 99, "PG", ChannelState.Shelf)
-        val on = LineupDays(TestCatalog).playKeyOf(odds, lineupOf(kidsOn, odds), NOON.toEpochMilliseconds())
-        val off = LineupDays(TestCatalog).playKeyOf(odds, lineupOf(kidsOff, odds), NOON.toEpochMilliseconds())
+        val days = LineupDays(TestCatalog, fillersOn = { true })
+        val on = days.playKeyOf(odds, lineupOf(kidsOn, odds), NOON.toEpochMilliseconds())
+        val off = days.playKeyOf(odds, lineupOf(kidsOff, odds), NOON.toEpochMilliseconds())
         assertNotEquals(on, off)
-        assertEquals(on, LineupDays(TestCatalog).playKeyOf(odds, lineupOf(kidsOn, odds), NOON.toEpochMilliseconds()))
+        assertEquals(on, days.playKeyOf(odds, lineupOf(kidsOn, odds), NOON.toEpochMilliseconds()))
     }
 
     @Test

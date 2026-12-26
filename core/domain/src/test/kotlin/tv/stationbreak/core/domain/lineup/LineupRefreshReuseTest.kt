@@ -100,7 +100,7 @@ class LineupRefreshReuseTest {
         library: (Long) -> RuleSnapshot = CuratedLibrary::snapshotAt,
         atMs: Long = now,
     ): Pair<Outcome, Map<ChannelId, Pair<LineupDays.DayInput, ChannelDay>>> {
-        val days = LineupDays(catalog)
+        val days = LineupDays(catalog, fillersOn = { true })
         val scheduled = days.scheduled(lineup, atMs, null)
         val inputs = days.dayInputsOf(lineup, scheduled, atMs)
         val reused = HashMap<ChannelId, ChannelDay>()

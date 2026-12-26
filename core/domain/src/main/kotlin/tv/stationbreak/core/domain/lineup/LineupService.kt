@@ -165,11 +165,11 @@ class LineupService internal constructor(
         standardOffsetMinutes: () -> Int,
         report: (LineupEvent) -> Unit,
         timed: (Long) -> Unit,
+        fillersOn: () -> Boolean,
         derived: DayStore? = null,
         unknownSeries: (Int) -> Unit = {},
         trimmed: (fixes: Int, coveringFixes: Int, selection: Int) -> Unit = { _, _, _ -> },
         rulesFormats: (RulesFormats) -> Unit = {},
-        fillersOn: () -> Boolean = { true },
     ) : this(
         store,
         library,
@@ -190,7 +190,7 @@ class LineupService internal constructor(
 
     /** Whether the viewer's filler choices apply (#1836): Pro is on. */
     internal val fillersOn: () -> Boolean get() = seams.fillersOn
-    private val days = LineupDays(seams.catalog, fillersOn = seams.fillersOn)
+    internal val days = LineupDays(seams.catalog, fillersOn = seams.fillersOn)
 
     // Background rolls (see [rollSoon]): their own scope, so a roll outlives the read that asked for it.
     private val rolls = BackgroundRolls(seams.rollDispatcher)

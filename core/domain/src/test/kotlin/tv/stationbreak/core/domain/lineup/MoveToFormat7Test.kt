@@ -97,7 +97,8 @@ class MoveToFormat7Test {
     private fun keyOf(
         held: Revisioned,
         atMs: Long,
-    ) = LineupDays(TestCatalog).playKeyOf(held.lineup.channel(laughs), held.lineup, atMs, held.moveMarkerMs)
+    ) = LineupDays(TestCatalog, fillersOn = { true })
+        .playKeyOf(held.lineup.channel(laughs), held.lineup, atMs, held.moveMarkerMs)
 
     @Test
     fun theFirstStartRecordsTheMarkerAndEveryLaterStartKeepsIt() =
@@ -205,7 +206,7 @@ class MoveToFormat7Test {
             assertEquals(6, lineup.rolled(firstStart, marker).customVersion(), "first start mid-day")
             assertSame(lineup, lineup.rolled(boundary - 1, marker), "until the boundary")
             assertEquals(7, lineup.rolled(boundary, marker).customVersion(), "at the boundary")
-            val days = LineupDays(TestCatalog)
+            val days = LineupDays(TestCatalog, fillersOn = { true })
             val today = days.playKeyOf(lineup.channel(laughs), lineup, firstStart, marker)
             val tomorrow = days.playKeyOf(lineup.channel(laughs), lineup, boundary, marker)
             assertNotEquals(today, tomorrow, "the next day airs as 7")
@@ -411,7 +412,7 @@ class MoveToFormat7Test {
     @Test
     fun aCustomChannelsDayKeyChangesAtTheBoundaryAndNotBefore() {
         val lineup = storeCustomAt(5)
-        val days = LineupDays(TestCatalog)
+        val days = LineupDays(TestCatalog, fillersOn = { true })
         val channel = lineup.channel(laughs)
         val boundary = newService().nextBoundary(lineup, firstStart)
         val today = days.playKeyOf(channel, lineup, firstStart, firstStart)

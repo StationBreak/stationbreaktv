@@ -22,7 +22,7 @@ import tv.stationbreak.core.engine.lineup.ShelfReason as EngineReason
 
 /** The day of a starter takes its rules, its sources and the household flag from the day, not from now (spec 23). */
 class BoundaryDaysTest {
-    private val days = LineupDays(TestCatalog)
+    private val days = LineupDays(TestCatalog, fillersOn = { true })
     private val noon = NOON.toEpochMilliseconds()
     private val dayMs = 86_400_000L
 

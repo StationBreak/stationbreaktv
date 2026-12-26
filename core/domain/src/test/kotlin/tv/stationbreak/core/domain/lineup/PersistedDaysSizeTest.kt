@@ -22,7 +22,7 @@ import kotlin.time.TimeSource
  * device's cold build also reads the library snapshot, which allocates far more and is not counted here).
  */
 class PersistedDaysSizeTest {
-    private val lineupDays = LineupDays(TestCatalog)
+    private val lineupDays = LineupDays(TestCatalog, fillersOn = { true })
     private val genres = listOf("Comedy", "Crime", "Western", "Horror", "Science Fiction", "Animation", "Kids", "Drama")
     private val ratings = listOf("G", "PG", "PG-13", "R", "TV-MA", null, "")
 

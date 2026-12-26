@@ -278,7 +278,8 @@ internal class RepairWorld(
         val seq = held.repairs.nextSeq(current.seq)
         val change = SelectionChange(current.libraries, after, seq, atMs)
         val shared: SharedRead = { libraries, cuts -> source.sharedSnapshotsOf(ACCOUNT, libraries, cuts) }
-        val planned = planner(PlanInputs(LineupDays(service.catalog), library, ACCOUNT, held, change, shared, today))
+        val days = LineupDays(service.catalog, fillersOn = { true })
+        val planned = planner(PlanInputs(days, library, ACCOUNT, held, change, shared, today))
         val recorded =
             service.recordRepairsOutcome(ACCOUNT) { now -> planned.into(now.repairs, current.seq, current.resetSeq) }
         check(recorded == LineupService.Recorded.Saved) { "the record was written: $recorded" }

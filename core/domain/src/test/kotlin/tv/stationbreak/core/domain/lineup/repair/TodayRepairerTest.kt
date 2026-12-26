@@ -234,7 +234,7 @@ internal class TodayRepairerTest : RepairTestBase() {
         rig.change(before = setOf(libA), after = setOf(libA, libB))
 
         // Tomorrow's build over the new selection: what the leftovers' day takes of the added library.
-        val lineupDays = LineupDays(TestCatalog)
+        val lineupDays = LineupDays(TestCatalog, fillersOn = { true })
         val scheduled = lineupDays.scheduled(lineup, atMs, null, null)
         val snapshots =
             scheduled.map { it.cutoffMs }.distinct().associateWith {

@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
  * Only a file of the current format is read; any other, format 7 and 8 included, is a miss.
  */
 class DaySnapshotCodecTest {
-    private val days = LineupDays(TestCatalog)
+    private val days = LineupDays(TestCatalog, fillersOn = { true })
     private val noon = NOON.toEpochMilliseconds()
     private val store = MemoryDayStore()
     private val events = mutableListOf<DaySnapshotEvent>()
