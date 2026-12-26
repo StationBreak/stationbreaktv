@@ -258,6 +258,10 @@ internal enum class SettingsGroup(
     }
 }
 
+/** Where Back goes from this row: the hub ("Settings"), or from the Default version submenu its category. */
+internal val SettingsRow.backTitle: Int
+    get() = if (inVersions) SettingsGroup.Playback.title else R.string.guide_settings_button
+
 /** The category (or submenu) that holds this row. */
 internal val SettingsRow.group: SettingsGroup get() = SettingsGroup.entries.first { this in it.rows }
 

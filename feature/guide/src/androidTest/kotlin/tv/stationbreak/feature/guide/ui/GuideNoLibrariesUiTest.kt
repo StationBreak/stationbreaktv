@@ -394,7 +394,9 @@ class GuideNoLibrariesUiTest {
         compose.onNodeWithTag(GuideTags.SETTINGS_APPEARANCE).assertIsSelected()
         compose.onNodeWithTag(GuideTags.SETTINGS_SCREEN_FIT).assertIsNotSelected()
         compose.onNodeWithTag(GuideTags.SETTINGS_TITLE).assert(heading)
-        compose.onNodeWithTag(GuideTags.SETTINGS_HINT).assertTextEquals("Left or right Change   OK Next   Back Back")
+        compose
+            .onNodeWithTag(GuideTags.SETTINGS_HINT)
+            .assertTextEquals("Left or right Change   OK Next   Back Settings")
 
         switchCategory(SettingsGroup.Picture, SettingsGroup.Playback)
         assertRow(GuideTags.SETTINGS_CHANNEL_CHANGE, "When changing channel", "Stand-by card", noRole)
@@ -410,7 +412,7 @@ class GuideNoLibrariesUiTest {
         )) {
             compose.onNodeWithTag(tag).assertContentDescriptionEquals(label).assert(button)
         }
-        compose.onNodeWithTag(GuideTags.SETTINGS_HINT).assertTextEquals("OK Open   Back Back")
+        compose.onNodeWithTag(GuideTags.SETTINGS_HINT).assertTextEquals("OK Open   Back Settings")
     }
 
     private fun assertRow(
@@ -476,7 +478,7 @@ class GuideNoLibrariesUiTest {
         // Account has no Pro row in this guide, so it opens on Sign out.
         openCategory(SettingsGroup.Account)
         awaitSelected(GuideTags.SETTINGS_SIGN_OUT)
-        compose.onNodeWithTag(GuideTags.SETTINGS_HINT).assertTextEquals("OK Sign out   Back Back")
+        compose.onNodeWithTag(GuideTags.SETTINGS_HINT).assertTextEquals("OK Sign out   Back Settings")
 
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(TIMEOUT_MS) { stayed != null }
