@@ -229,7 +229,7 @@ class BuilderStepsTest {
 
     @Test
     fun onlyIncludeSaysWhetherAGenreIsPicked_andShowsWhatIsSet() {
-        picker.genres = Listed.Ok(listOf(PickerEntry("g1", "Action")))
+        picker.genres = Listed.Ok(listOf(PickerEntry("Action", "Action")))
         show()
         press(Pad.Right, Pad.Up, Pad.Select)
         until {
