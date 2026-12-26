@@ -58,6 +58,7 @@ import tv.stationbreak.core.domain.lineup.MovedChannel
 import tv.stationbreak.core.domain.lineup.PlayKey
 import tv.stationbreak.core.domain.lineup.PlayingAiring
 import tv.stationbreak.core.domain.lineup.RestOfToday
+import tv.stationbreak.core.domain.lineup.RestOfTodayStatus
 import tv.stationbreak.core.domain.lineup.ScheduleBuild
 import tv.stationbreak.core.domain.lineup.ScheduleSource
 import tv.stationbreak.core.domain.lineup.ScheduleWindow
@@ -221,6 +222,7 @@ internal class GuideViewModel
 
         private val shownSnapshot = MutableStateFlow(GuideSnapshot.Closed)
         private val shownKids = MutableStateFlow<KidsLockState?>(null)
+        private var waitingAtOpen = false
         private val shownHours = MutableStateFlow(HoursSchedule.EMPTY)
         private val shownPanel = MutableStateFlow<CellDetails?>(null)
         private val shownHoldings = MutableStateFlow<ShownHoldings?>(null)
@@ -912,11 +914,20 @@ internal class GuideViewModel
          * of the lineup waits until [channelsClosed] (the screen shows what it is changing).
          */
         fun channelsOpened() {
+            waitingAtOpen = changesWaiting()
             if (session == null) return
             managing = true
             tickJob?.cancel()
             tickJob = null
         }
+
+        /**
+         * Whether leaving channel management left changes waiting for today that were not waiting when it opened
+         * (#1853: a channel's own filler), so the guide offers Refresh now as Settings does.
+         */
+        fun refreshNowWanted(): Boolean = !waitingAtOpen && changesWaiting()
+
+        private fun changesWaiting(): Boolean = (restOfToday?.status?.value as? RestOfTodayStatus.Idle)?.pending == true
 
         /** The Libraries screen opens over the guide: as for channel management, the clock and reloads wait. */
         fun librariesOpened() = channelsOpened()
