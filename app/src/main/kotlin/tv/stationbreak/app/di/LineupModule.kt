@@ -50,6 +50,7 @@ import tv.stationbreak.core.domain.lineup.ChannelReadiness
 import tv.stationbreak.core.domain.lineup.ChannelRepository
 import tv.stationbreak.core.domain.lineup.ChannelSwitchOns
 import tv.stationbreak.core.domain.lineup.CollectionsAtSetup
+import tv.stationbreak.core.domain.lineup.FillerSetting
 import tv.stationbreak.core.domain.lineup.HouseholdOverrideStore
 import tv.stationbreak.core.domain.lineup.HouseholdSetting
 import tv.stationbreak.core.domain.lineup.InMemoryDays
@@ -227,6 +228,9 @@ internal object LineupModule {
     /** The "Use my collections" flag, read by the Channels screen. */
     @Provides
     fun householdSetting(service: LineupService): HouseholdSetting = service
+
+    @Provides
+    fun fillerSetting(service: LineupService): FillerSetting = service
 
     /** The "Use my collections" switch at library selection (onboarding). */
     @Provides

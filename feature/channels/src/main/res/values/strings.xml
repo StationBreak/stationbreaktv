@@ -25,6 +25,11 @@
     <string name="channels_action_switch_off">Switch off</string>
     <string name="channels_action_four_by_three_on">Show in 4:3</string>
     <string name="channels_action_four_by_three_off">Show full screen</string>
+    <string name="channels_action_filler_follows">Filler: as set for all channels</string>
+    <string name="channels_action_filler_off">Filler: off</string>
+    <string name="channels_action_filler_every_1">Filler: after every show</string>
+    <string name="channels_action_filler_every_2">Filler: after every 2 shows</string>
+    <string name="channels_action_filler_every_3">Filler: after every 3 shows</string>
     <string name="channels_action_change_number">Change number</string>
     <string name="channels_action_default_number">Default number</string>
     <string name="channels_action_cancel">Cancel</string>

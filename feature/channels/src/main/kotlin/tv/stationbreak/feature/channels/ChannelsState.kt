@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.channels
 
+import tv.stationbreak.core.domain.filler.FillerChoice
 import tv.stationbreak.core.domain.lineup.BandNeeded
 import tv.stationbreak.core.domain.lineup.ChannelKind
 import tv.stationbreak.core.domain.lineup.ChannelProperties
@@ -40,6 +41,8 @@ internal data class ChannelRow(
     val viewerMade: Boolean = kind == ChannelKind.Custom,
     /** The viewer chose to show this channel in a 4:3 window on this TV (#92). */
     val fourByThree: Boolean = false,
+    /** The viewer's own filler choice for this channel (#1821); null: it follows the default. */
+    val filler: FillerChoice? = null,
 )
 
 /**
@@ -61,6 +64,9 @@ internal enum class ProNeed {
 
     /** Showing a channel in a 4:3 window (#92): a Pro look. */
     FourByThree,
+
+    /** Filler between a channel's shows (#1821): part of Pro. */
+    Filler,
 }
 
 /** The small dialog open over the list, about one channel (a [ChannelsPanel.NeedsPro] one may be about none). */

@@ -34,6 +34,7 @@ class FreeTierCopyTest {
             "channels_pro_needs_reset",
             "channels_pro_needs_adult_copy",
             "channels_pro_needs_four_by_three",
+            "channels_pro_needs_filler",
             "builder_pro_needs",
             "channels_action_see_pro",
         )

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.channels
 
+import tv.stationbreak.core.domain.filler.FillerChoice
 import tv.stationbreak.core.domain.lineup.ChannelKind
 import tv.stationbreak.core.domain.lineup.ChannelNumbers
 import tv.stationbreak.core.domain.lineup.LineupAccess
@@ -19,6 +20,16 @@ internal enum class Choice {
 
     /** Takes the channel out of the 4:3 window again. */
     FourByThreeOff,
+
+    /**
+     * The channel's own filler choice (#1821), one entry for each setting it can be on: the row says which it is
+     * on now, and Select goes on to the next. A Pro look, held to a note for a free viewer.
+     */
+    FillerFollows,
+    FillerOff,
+    FillerEvery1,
+    FillerEvery2,
+    FillerEvery3,
     ChangeNumber,
     DefaultNumber,
 
@@ -51,8 +62,32 @@ internal fun actionsOf(
         addChanges(row, on, access)
         // A look on this TV only, not an edit of the lineup, so it is offered whatever the lineup's access is.
         if (on && watchable) add(if (row.fourByThree) Choice.FourByThreeOff else Choice.FourByThreeOn)
+        if (on) add(fillerChoiceOf(row.filler))
         add(Choice.About)
     }
+
+/** The filler entry that says [filler] is what a channel is on now (null: it follows the default). */
+internal fun fillerChoiceOf(filler: FillerChoice?): Choice =
+    when (filler) {
+        null -> {
+            Choice.FillerFollows
+        }
+
+        FillerChoice.Off -> {
+            Choice.FillerOff
+        }
+
+        is FillerChoice.AfterEvery -> {
+            when (filler.every) {
+                1 -> Choice.FillerEvery1
+                2 -> Choice.FillerEvery2
+                else -> Choice.FillerEvery3
+            }
+        }
+    }
+
+internal val FILLER_CHOICES =
+    setOf(Choice.FillerFollows, Choice.FillerOff, Choice.FillerEvery1, Choice.FillerEvery2, Choice.FillerEvery3)
 
 private fun MutableList<Choice>.addChanges(
     row: ChannelRow,
@@ -84,6 +119,7 @@ internal fun proNeedOf(
     when {
         choice in RESHAPING && !isPro && row?.viewerMade != true -> ProNeed.Reshape
         choice == Choice.FourByThreeOn && !isPro -> ProNeed.FourByThree
+        choice in FILLER_CHOICES && !isPro -> ProNeed.Filler
         choice == Choice.CopyToCustomise && !canAddCustom -> ProNeed.CustomLimit
         choice == Choice.CopyToCustomise && !isPro && row?.optIn == true -> ProNeed.AdultCopy
         else -> null
