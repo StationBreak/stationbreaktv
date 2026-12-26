@@ -15,7 +15,13 @@ internal data class FillerLibraries(
 ) {
     /** The values the row steps through: none first, then each library. */
     val options: List<LibraryPick>
-        get() = listOf(LibraryPick(null)) + all.mapNotNull { CanonicalId.parseOrNull(it.key) }.map(::LibraryPick)
+        get() {
+            val listed = all.mapNotNull { CanonicalId.parseOrNull(it.key) }.map(::LibraryPick)
+            // A chosen library the server does not list (or while it can't be reached) stays a value, so a key steps
+            // from where it is and never clears it by accident.
+            val kept = chosen?.let(::LibraryPick)?.takeIf { it !in listed }
+            return listOf(LibraryPick(null)) + listOfNotNull(kept) + listed
+        }
 
     /** The server's name for the chosen library, or null when none is chosen or the server no longer lists it. */
     val chosenName: String? get() = all.firstOrNull { CanonicalId.parseOrNull(it.key) == chosen }?.label

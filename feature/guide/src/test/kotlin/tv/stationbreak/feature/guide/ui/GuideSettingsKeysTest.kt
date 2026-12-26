@@ -103,6 +103,20 @@ class GuideSettingsKeysTest {
     }
 
     @Test
+    fun aChosenLibraryTheServerDoesNotListIsStillAValue_soAKeyNeverClearsItByAccident() {
+        val row = on(SettingsRow.FillerLibrary)
+        val gone = CanonicalId.parse("d".repeat(32))
+        val movies = CanonicalId.parse("a".repeat(32))
+        val videos = defaults.copy(pro = true, filler = FillerChoice.AfterEvery(1, FillerContent.Videos))
+        val unreached = videos.copy(fillerLibrary = FillerLibraries(gone, emptyList()))
+        val listed = videos.copy(fillerLibrary = FillerLibraries(gone, listOf(PickerEntry(movies.value, "Movies"))))
+
+        assertEquals(null, row.press(Key.DirectionRight, unreached).fillerLibrary)
+        assertEquals(LibraryPick(null), row.press(Key.DirectionLeft, unreached).fillerLibrary)
+        assertEquals(LibraryPick(movies), row.press(Key.DirectionRight, listed).fillerLibrary)
+    }
+
+    @Test
     fun upAndDownWalkACategorysRows_andStopAtItsEnds() {
         // No endpoint in this build (the default): the crash reports row is not on the sheet, so no walk lands on it.
         for (group in SettingsGroup.HUB) {
