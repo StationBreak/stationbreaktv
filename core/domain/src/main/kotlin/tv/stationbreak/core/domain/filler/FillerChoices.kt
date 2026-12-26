@@ -1,19 +1,35 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.domain.filler
 
+import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.rules.ChannelRules
 import tv.stationbreak.core.rules.Filler
 import tv.stationbreak.core.rules.FillerMode
+import tv.stationbreak.core.rules.Source
 
-/** What a viewer chose for filler on a channel, or on every channel: none, or after every [every] shows (#1821). */
+/** What airs in a filler slot (#1854): the station-ID card, videos from a library on the server, or both. */
+enum class FillerContent(
+    val stationIds: Boolean,
+    val videos: Boolean,
+) {
+    StationIds(stationIds = true, videos = false),
+    Videos(stationIds = false, videos = true),
+    Both(stationIds = true, videos = true),
+}
+
+/**
+ * What a viewer chose for filler on a channel, or on every channel: none, or [content] after every [every] shows
+ * (#1821, #1854).
+ */
 sealed interface FillerChoice {
     /** No filler. */
     data object Off : FillerChoice
 
-    /** The station-ID bumper (or the channel's own filler source) after every [every] shows. */
+    /** [content] after every [every] shows. [Both] is what a choice meant before the content could be picked. */
     data class AfterEvery(
         val every: Int,
+        val content: FillerContent = FillerContent.Both,
     ) : FillerChoice {
         init {
             require(every in 1..MAX_EVERY) { "Every is 1 to $MAX_EVERY" }
@@ -41,40 +57,50 @@ class FillerChoices private constructor(
     val default: FillerChoice,
     val channels: Map<ChannelId, FillerChoice>,
     val fromMs: Long,
+    val library: CanonicalId? = null,
 ) {
-    val isEmpty: Boolean get() = default == FillerChoice.Off && channels.isEmpty()
+    val isEmpty: Boolean get() = default == FillerChoice.Off && channels.isEmpty() && library == null
 
     /** This with the same choices, from the day start [fromMs]. */
-    fun startingAt(fromMs: Long): FillerChoices = FillerChoices(default, channels, fromMs)
+    fun startingAt(fromMs: Long): FillerChoices = FillerChoices(default, channels, fromMs, library)
+
+    /** This with [id] as the server library the filler videos come from (null: none), from the day start [fromMs]. */
+    fun withLibrary(
+        id: CanonicalId?,
+        fromMs: Long,
+    ): FillerChoices = FillerChoices(default, channels, fromMs, id)
 
     /** This with [choice] for every channel, from the day start [fromMs]. */
     fun withDefault(
         choice: FillerChoice,
         fromMs: Long,
-    ): FillerChoices = FillerChoices(choice, channels, fromMs)
+    ): FillerChoices = FillerChoices(choice, channels, fromMs, library)
 
     /** This with [choice] on [id], from the day start [fromMs]; null takes the channel's own choice away. */
     fun with(
         id: ChannelId,
         choice: FillerChoice?,
         fromMs: Long,
-    ): FillerChoices = FillerChoices(default, if (choice == null) channels - id else channels + (id to choice), fromMs)
+    ): FillerChoices {
+        val next = if (choice == null) channels - id else channels + (id to choice)
+        return FillerChoices(default, next, fromMs, library)
+    }
 
     /**
      * The filler of [id], whose rules are [rules], on the day that starts at [dayStartMs]; null when it airs none.
-     * Pure. A choice keeps the source of the rules' own filler (custom commercials or videos), and takes none from
-     * the default.
+     * Pure. A choice keeps the source of the rules' own filler (custom commercials or videos), else takes the
+     * [library] when it airs videos; the rules' own filler airs both, as its source was always joined by the card.
      */
-    fun filledFor(
+    fun aired(
         id: ChannelId,
         rules: ChannelRules,
         dayStartMs: Long,
-    ): Filler? {
+    ): AiredFiller? {
         val held = rules.filler?.takeIf { it.mode != FillerMode.None }
         val own = channels[id].takeIf { dayStartMs >= fromMs }
         return when {
             own != null -> of(own, held)
-            held != null -> held
+            held != null -> AiredFiller(held, FillerContent.Both)
             dayStartMs >= fromMs -> of(default, null)
             else -> null
         }
@@ -90,14 +116,20 @@ class FillerChoices private constructor(
         } else {
             (
                 listOf("$fromMs", "*=${text(default)}") +
-                    channels.entries.sortedBy { it.key.value }.map { "${it.key.value}=${text(it.value)}" }
+                    channels.entries.sortedBy { it.key.value }.map { "${it.key.value}=${text(it.value)}" } +
+                    listOfNotNull(library?.let { "$LIBRARY_KEY=${it.value}" })
             ).joinToString("\n")
         }
 
     override fun equals(other: Any?): Boolean =
-        other is FillerChoices && other.default == default && other.channels == channels && other.fromMs == fromMs
+        other is FillerChoices &&
+            other.default == default &&
+            other.channels == channels &&
+            other.fromMs == fromMs &&
+            other.library == library
 
-    override fun hashCode(): Int = 31 * (31 * default.hashCode() + channels.hashCode()) + fromMs.hashCode()
+    override fun hashCode(): Int =
+        31 * (31 * (31 * default.hashCode() + channels.hashCode()) + fromMs.hashCode()) + (library?.hashCode() ?: 0)
 
     // Ids only: it never shows which channel the viewer gave what.
     override fun toString(): String = "FillerChoices(size=${channels.size})"
@@ -105,16 +137,29 @@ class FillerChoices private constructor(
     private fun of(
         choice: FillerChoice,
         held: Filler?,
-    ): Filler? =
+    ): AiredFiller? =
         when (choice) {
-            FillerChoice.Off -> null
-            is FillerChoice.AfterEvery -> Filler(FillerMode.BetweenEveryN, choice.every, held?.source)
+            FillerChoice.Off -> {
+                null
+            }
+
+            is FillerChoice.AfterEvery -> {
+                val source = if (choice.content.videos) held?.source ?: library?.let { Source.Library(it) } else null
+                AiredFiller(Filler(FillerMode.BetweenEveryN, choice.every, source), choice.content)
+            }
         }
 
     private fun text(choice: FillerChoice): String =
         when (choice) {
-            FillerChoice.Off -> OFF
-            is FillerChoice.AfterEvery -> "$EVERY${choice.every}"
+            FillerChoice.Off -> {
+                OFF
+            }
+
+            is FillerChoice.AfterEvery -> {
+                // Both is what a choice always meant before the content could be picked: its text is unchanged.
+                val content = choice.content.takeIf { it != FillerContent.Both }
+                "$EVERY${choice.every}${content?.let { "$CONTENT_MARK${it.name}" }.orEmpty()}"
+            }
         }
 
     companion object {
@@ -128,17 +173,20 @@ class FillerChoices private constructor(
             val lines = text.lines().filter { it.isNotBlank() }
             val from = lines.firstOrNull()?.trim()?.toLongOrNull() ?: return NONE
             var default: FillerChoice = FillerChoice.Off
+            var library: CanonicalId? = null
             val channels = LinkedHashMap<ChannelId, FillerChoice>()
             for (line in lines.drop(1)) {
                 val key = line.substringBefore('=', "").trim()
-                val choice = choiceOf(line.substringAfter('=', "").trim()) ?: continue
-                if (key == DEFAULT_KEY) {
-                    default = choice
-                } else if (key.isNotEmpty()) {
-                    channels[ChannelId(key)] = choice
+                val value = line.substringAfter('=', "").trim()
+                val choice = choiceOf(value)
+                when {
+                    key == LIBRARY_KEY -> library = runCatching { CanonicalId.parse(value) }.getOrNull()
+                    choice == null -> Unit
+                    key == DEFAULT_KEY -> default = choice
+                    key.isNotEmpty() -> channels[ChannelId(key)] = choice
                 }
             }
-            return FillerChoices(default, channels, from)
+            return FillerChoices(default, channels, from, library)
         }
 
         private fun choiceOf(text: String): FillerChoice? =
@@ -148,8 +196,11 @@ class FillerChoices private constructor(
                 }
 
                 text.startsWith(EVERY) -> {
-                    text.removePrefix(EVERY).toIntOrNull()?.let {
-                        FillerChoice.AfterEvery(it.coerceIn(1, FillerChoice.MAX_EVERY))
+                    val every = text.removePrefix(EVERY).substringBefore(CONTENT_MARK).toIntOrNull()
+                    val content =
+                        FillerContent.entries.firstOrNull { it.name == text.substringAfter(CONTENT_MARK, "") }
+                    every?.let {
+                        FillerChoice.AfterEvery(it.coerceIn(1, FillerChoice.MAX_EVERY), content ?: FillerContent.Both)
                     }
                 }
 
@@ -161,5 +212,13 @@ class FillerChoices private constructor(
         private const val DEFAULT_KEY = "*"
         private const val OFF = "off"
         private const val EVERY = "every"
+        private const val CONTENT_MARK = ":"
+        private const val LIBRARY_KEY = "@library"
     }
 }
+
+/** The filler a channel's day airs ([filler], for the pool and the cadence) and what may fill a slot ([content]). */
+class AiredFiller(
+    val filler: Filler,
+    val content: FillerContent,
+)

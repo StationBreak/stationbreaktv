@@ -1330,15 +1330,17 @@ internal class LineupDays(
         // read from the day's snapshot on first use.
         private fun fillerPlanOf(s: Scheduled): FillerPlan? {
             val rules = s.dayRules()
-            val filler = s.filler()
+            val aired = s.filler()
             val number = s.channel.number
-            if (rules == null || filler == null || number == null) return null
+            if (rules == null || aired == null || number == null) return null
+            val filler = aired.filler
             return FillerPlan(
                 filler.mode,
                 filler.every,
                 rules.seed.value,
                 number,
                 lazy { FillerPool.of(rules, filler, snapshotOf(s.cut)) },
+                aired.content.stationIds,
             )
         }
 

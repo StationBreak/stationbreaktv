@@ -2,6 +2,7 @@
 package tv.stationbreak.core.domain.filler
 
 import tv.stationbreak.core.domain.lineup.rules
+import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.rules.ChannelRules
 import tv.stationbreak.core.rules.Filler
@@ -27,7 +28,7 @@ class FillerChoicesTest {
         id: ChannelId = a,
         rules: ChannelRules = plain,
         dayStartMs: Long = DAY,
-    ) = choices.filledFor(id, rules, dayStartMs)
+    ) = choices.aired(id, rules, dayStartMs)?.filler
 
     @Test
     fun noChoicesAirNothingExceptWhatTheRulesHold() {
@@ -99,6 +100,39 @@ class FillerChoicesTest {
         assertEquals(FillerChoice.AfterEvery(FillerChoice.MAX_EVERY), read.default)
         assertEquals(mapOf(b to FillerChoice.Off), read.channels)
         assertEquals(FillerChoices.NONE, FillerChoices.parse("not a number\n*=off"))
+    }
+
+    @Test
+    fun theContentDecidesWhetherTheLibraryJoinsAndWhetherTheCardAirs() {
+        val lib = CanonicalId.parse("1".repeat(32))
+        val base = FillerChoices.NONE.withLibrary(lib, FROM)
+        val source = Source.Library(lib)
+
+        fun of(content: FillerContent): AiredFiller {
+            val chosen = base.withDefault(FillerChoice.AfterEvery(1, content), FROM)
+            return checkNotNull(chosen.aired(a, plain, DAY))
+        }
+
+        assertEquals(null, of(FillerContent.StationIds).filler.source)
+        assertEquals(source, of(FillerContent.Videos).filler.source)
+        assertEquals(source, of(FillerContent.Both).filler.source)
+        assertEquals(listOf(true, false, true), FillerContent.entries.map { of(it).content.stationIds })
+        assertEquals(null, base.aired(a, plain, DAY), "a library alone airs nothing")
+    }
+
+    @Test
+    fun theContentAndTheLibraryReadBack_andAChoiceWrittenBeforeThemMeansBoth() {
+        val lib = CanonicalId.parse("2".repeat(32))
+        val choices =
+            FillerChoices.NONE
+                .withDefault(FillerChoice.AfterEvery(2, FillerContent.Videos), FROM)
+                .with(b, FillerChoice.AfterEvery(1, FillerContent.StationIds), FROM)
+                .withLibrary(lib, FROM)
+
+        assertEquals(choices, FillerChoices.parse(choices.text()))
+        assertEquals(lib, FillerChoices.parse(choices.text()).library)
+        assertEquals(FillerChoice.AfterEvery(2), FillerChoices.parse("$FROM\n*=every2").default)
+        assertEquals(null, FillerChoices.parse("$FROM\n*=off\n@library=nope").library)
     }
 
     @Test

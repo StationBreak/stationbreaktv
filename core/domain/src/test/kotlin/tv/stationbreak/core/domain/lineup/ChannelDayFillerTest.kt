@@ -49,7 +49,7 @@ class ChannelDayFillerTest {
 
     @Test
     fun aDayBuiltWithAFillerPlanSaysSoAndKeepsItUnbuilt() {
-        val plan = FillerPlan(FillerMode.BetweenEveryN, 2, 7uL, 110, lazy { emptyList() })
+        val plan = FillerPlan(FillerMode.BetweenEveryN, 2, 7uL, 110, lazy { emptyList() }, true)
 
         val day = dayOf(plan)
 
@@ -66,7 +66,7 @@ class ChannelDayFillerTest {
     fun aRepairedDayGetsFillerOnItsTailAndNoneOnTheAiredPart() {
         val minute = 60_000L
         val items = (1..3).map { FillerItem(id(900 + it), (it + 1) * minute, RatingTier.Kids) }
-        val plan = FillerPlan(FillerMode.BetweenEveryN, 1, 7uL, 110, lazy { items })
+        val plan = FillerPlan(FillerMode.BetweenEveryN, 1, 7uL, 110, lazy { items }, true)
         val built = dayOf(plan)
         val repair =
             repairOf(
@@ -107,7 +107,7 @@ class ChannelDayFillerTest {
         val every2 = FillerChoices.NONE.withDefault(FillerChoice.AfterEvery(2), start)
 
         assertNull(under(FillerChoices.NONE).filler())
-        assertEquals(Filler(FillerMode.BetweenEveryN, 2, null), under(every2).filler())
+        assertEquals(Filler(FillerMode.BetweenEveryN, 2, null), under(every2).filler()?.filler)
         assertNull(under(every2.with(channel.id, FillerChoice.Off, start)).filler(), "its own Off turns it off")
         assertNull(under(every2.withDefault(FillerChoice.AfterEvery(2), start + 1)).filler(), "from the next day")
     }
@@ -120,6 +120,6 @@ class ChannelDayFillerTest {
         val tomorrow = FillerChoices.NONE.withDefault(FillerChoice.AfterEvery(2), start + 1)
 
         assertNull(under(tomorrow).filler())
-        assertEquals(Filler(FillerMode.BetweenEveryN, 2, null), under(tomorrow.startingAt(start)).filler())
+        assertEquals(Filler(FillerMode.BetweenEveryN, 2, null), under(tomorrow.startingAt(start)).filler()?.filler)
     }
 }

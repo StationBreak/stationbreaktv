@@ -75,7 +75,7 @@ class FillerDayTest {
         val day = listOf(program(1, 0, 20), program(2, 20, 20), program(3, 40, 20), program(4, 60, 20))
         val end = start + 120 * minute
 
-        val out = FillerDay.betweenEveryN(day, end, 2, seed, number, pool)
+        val out = FillerDay.betweenEveryN(day, end, 2, seed, number, pool, true)
 
         val slot = pickAt(40, 15)
         assertEquals(day[0], out[0])
@@ -91,7 +91,7 @@ class FillerDayTest {
         val day = listOf(program(1, 0, 20), slate(20, 25), program(2, 25, 20), program(3, 45, 20))
         val end = start + 120 * minute
 
-        val out = FillerDay.betweenEveryN(day, end, 2, seed, number, pool)
+        val out = FillerDay.betweenEveryN(day, end, 2, seed, number, pool, true)
 
         val slot = pickAt(45, 15)
         assertEquals(ScheduleContent.Program(slot.id), out[3].content, "after the second program, not the second block")
@@ -103,7 +103,7 @@ class FillerDayTest {
         val day = listOf(program(1, 0, 30), program(2, 30, 30))
         val end = start + 61 * minute
 
-        val out = FillerDay.betweenEveryN(day, end, 1, seed, number, pool)
+        val out = FillerDay.betweenEveryN(day, end, 1, seed, number, pool, true)
 
         assertTrue(out.none { it.endMs > end })
         assertEquals(end, out.last().endMs)
@@ -116,7 +116,7 @@ class FillerDayTest {
         val day = listOf(program(1, 0, 20), program(2, 20, 20), program(3, 40, 20))
         val end = start + 120 * minute
 
-        val out = FillerDay.betweenEveryN(day, end, 1, seed, number, emptyList())
+        val out = FillerDay.betweenEveryN(day, end, 1, seed, number, emptyList(), true)
 
         val gap = FillerDay.STATION_ID_MS
         assertEquals(day[0], out[0])
@@ -127,12 +127,32 @@ class FillerDayTest {
     }
 
     @Test
+    fun theStationIdGapNeedsExactlyItsLengthOfRoom() {
+        val day = listOf(program(1, 0, 20), program(2, 20, 20))
+        val gap = FillerDay.STATION_ID_MS
+
+        val exact = FillerDay.betweenEveryN(day, start + 40 * minute + gap, 2, seed, number, emptyList(), true)
+        val short = FillerDay.betweenEveryN(day, start + 40 * minute + gap - 1, 2, seed, number, emptyList(), true)
+
+        assertEquals(ScheduleBlock(day[1].endMs, day[1].endMs + gap, ScheduleContent.Slate), exact.last())
+        assertTrue(short.none { it.lengthMs == gap })
+    }
+
+    @Test
+    fun withTheStationIdOffNoItemMeansNoSlot() {
+        val day = listOf(program(1, 0, 20), program(2, 20, 20))
+        val end = start + 120 * minute
+
+        assertEquals(day + slate(40, 120), FillerDay.betweenEveryN(day, end, 1, seed, number, emptyList(), false))
+    }
+
+    @Test
     fun whenNoItemFitsTheStationIdGapStillAirsIfTheDayHasRoomForIt() {
         val short = listOf(FillerItem(id(950), 20 * minute, RatingTier.Kids))
         val day = listOf(program(1, 0, 20), program(2, 20, 20))
 
-        val roomy = FillerDay.betweenEveryN(day, start + 41 * minute, 2, seed, number, short)
-        val tight = FillerDay.betweenEveryN(day, start + 40 * minute + 10_000L, 2, seed, number, short)
+        val roomy = FillerDay.betweenEveryN(day, start + 41 * minute, 2, seed, number, short, true)
+        val tight = FillerDay.betweenEveryN(day, start + 40 * minute + 10_000L, 2, seed, number, short, true)
 
         assertEquals(ScheduleContent.Slate, roomy[2].content)
         assertEquals(FillerDay.STATION_ID_MS, roomy[2].lengthMs)
@@ -144,7 +164,7 @@ class FillerDayTest {
         val day = listOf(program(1, 0, 20), program(2, 20, 20))
         val end = start + 40 * minute
 
-        assertEquals(day, FillerDay.betweenEveryN(day, end, 2, seed, number, pool))
+        assertEquals(day, FillerDay.betweenEveryN(day, end, 2, seed, number, pool, true))
     }
 
     @Test
@@ -153,8 +173,8 @@ class FillerDayTest {
         val end = start + 100 * minute
 
         assertEquals(
-            FillerDay.betweenEveryN(day, end, 1, seed, number, pool),
-            FillerDay.betweenEveryN(day, end, 1, seed, number, pool.reversed()),
+            FillerDay.betweenEveryN(day, end, 1, seed, number, pool, true),
+            FillerDay.betweenEveryN(day, end, 1, seed, number, pool.reversed(), true),
         )
     }
 }
