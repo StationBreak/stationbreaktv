@@ -112,6 +112,34 @@ class FillerDayTest {
     }
 
     @Test
+    fun withNoFillerItemsEveryNthProgramIsFollowedByAStationIdGap() {
+        val day = listOf(program(1, 0, 20), program(2, 20, 20), program(3, 40, 20))
+        val end = start + 120 * minute
+
+        val out = FillerDay.betweenEveryN(day, end, 1, seed, number, emptyList())
+
+        val gap = FillerDay.STATION_ID_MS
+        assertEquals(day[0], out[0])
+        assertEquals(ScheduleBlock(day[0].endMs, day[0].endMs + gap, ScheduleContent.Slate), out[1])
+        assertEquals(day[1].startMs + gap, out[2].startMs, "the second program moved by the gap")
+        assertEquals(3, out.count { it.content is ScheduleContent.Slate && it.lengthMs == gap })
+        assertEquals(end, out.last().endMs)
+    }
+
+    @Test
+    fun whenNoItemFitsTheStationIdGapStillAirsIfTheDayHasRoomForIt() {
+        val short = listOf(FillerItem(id(950), 20 * minute, RatingTier.Kids))
+        val day = listOf(program(1, 0, 20), program(2, 20, 20))
+
+        val roomy = FillerDay.betweenEveryN(day, start + 41 * minute, 2, seed, number, short)
+        val tight = FillerDay.betweenEveryN(day, start + 40 * minute + 10_000L, 2, seed, number, short)
+
+        assertEquals(ScheduleContent.Slate, roomy[2].content)
+        assertEquals(FillerDay.STATION_ID_MS, roomy[2].lengthMs)
+        assertTrue(tight.none { it.lengthMs == FillerDay.STATION_ID_MS }, "10 s of room is not enough")
+    }
+
+    @Test
     fun noSlotWhenNothingFitsTheRoom() {
         val day = listOf(program(1, 0, 20), program(2, 20, 20))
         val end = start + 40 * minute
