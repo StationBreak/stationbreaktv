@@ -181,7 +181,9 @@ internal fun StationIdCard(
     modifier: Modifier = Modifier,
 ) {
     val gapMs = untilMs - fromMs
-    val elapsed = { nowMs() - fromMs }
+    // The card draws on this clock every frame; the schedule clock alone would leave it on its first frame (#1866).
+    val clock = rememberFrameClock(nowMs)
+    val elapsed = { clock() - fromMs }
     if (StationIdSequence.hasSlate(gapMs)) {
         val reduced = LocalMotionReduced.current
         val timeline =
@@ -198,7 +200,7 @@ internal fun StationIdCard(
                 id,
                 fromMs,
                 untilMs,
-                nowMs,
+                clock,
                 Modifier
                     .graphicsLayer {
                         val layers = StationIdSequence.layersAt(elapsed(), gapMs)

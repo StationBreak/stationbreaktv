@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -115,6 +116,32 @@ class StationIdTest {
         rule.onNodeWithTag(STATION_ID_TAG).assertIsDisplayed()
         rule.onNodeWithText("Front Lines").assertIsDisplayed()
     }
+
+    // #1866: the card read the schedule clock only while drawing, and that clock is not state, so on a device it stayed
+    // on its first frame (a single bar). A frame must make it read the clock again, for each of the looks.
+    private fun drawsAgainWithEachFrame(variant: StationIdVariant) {
+        var reads = 0
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            StationIdCard(idFor(variant), 0L, 15_000L, nowMs = { reads++ * 100L }, fourByThree = false)
+        }
+        rule.mainClock.advanceTimeByFrame()
+        val first = reads
+        rule.mainClock.advanceTimeBy(500L)
+        assertTrue("$variant: $first reads, then ${reads - first} more over 500 ms of frames", reads > first + 3)
+    }
+
+    @Test
+    fun theClassicCardDoesNotFreezeOnItsFirstFrame() = drawsAgainWithEachFrame(StationIdVariant.Classic)
+
+    @Test
+    fun theSplitCardDoesNotFreezeOnItsFirstFrame() = drawsAgainWithEachFrame(StationIdVariant.SplitCard)
+
+    @Test
+    fun theTeaserDoesNotFreezeOnItsFirstFrame() = drawsAgainWithEachFrame(StationIdVariant.Teaser)
+
+    @Test
+    fun theRuleFrameDoesNotFreezeOnItsFirstFrame() = drawsAgainWithEachFrame(StationIdVariant.RuleFrame)
 
     @Test
     fun theSplitCardShowsTheNumberTheNameAndWhatIsNext() {
