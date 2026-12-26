@@ -121,13 +121,65 @@ class GuideFillerTest : GuideRig() {
         }
     }
 
-    private fun rest(onRebuild: () -> Unit): RestOfToday =
+    // #1853: a rebuild that could not be saved says so for a few seconds; one that was saved says nothing.
+    @Test
+    fun refreshNow_thatFails_saysSoForAWhile() {
+        restOfToday = rest(RebuildOutcome.Failed) {}
+        guideTest { vm ->
+            runCurrent()
+            vm.refreshToday()
+            runCurrent()
+            assertEquals(true, vm.refreshFailed.value)
+            after(7_000)
+            runCurrent()
+            assertEquals(true, vm.refreshFailed.value)
+            after(2_000)
+            runCurrent()
+            assertEquals(false, vm.refreshFailed.value)
+        }
+    }
+
+    @Test
+    fun aSecondFailureInsideTheSeconds_startsTheLineAgain() {
+        restOfToday = rest(RebuildOutcome.NoLineup) {}
+        guideTest { vm ->
+            runCurrent()
+            vm.refreshToday()
+            runCurrent()
+            after(6_000)
+            runCurrent()
+            vm.refreshToday()
+            runCurrent()
+            after(3_000)
+            runCurrent()
+            assertEquals(true, vm.refreshFailed.value)
+            after(6_000)
+            runCurrent()
+            assertEquals(false, vm.refreshFailed.value)
+        }
+    }
+
+    @Test
+    fun refreshNow_thatWorks_saysNothing() {
+        restOfToday = rest {}
+        guideTest { vm ->
+            runCurrent()
+            vm.refreshToday()
+            runCurrent()
+            assertEquals(false, vm.refreshFailed.value)
+        }
+    }
+
+    private fun rest(
+        outcome: RebuildOutcome = RebuildOutcome.Done,
+        onRebuild: () -> Unit,
+    ): RestOfToday =
         object : RestOfToday {
             override val status = MutableStateFlow<RestOfTodayStatus>(RestOfTodayStatus.Idle(true))
 
             override suspend fun rebuild(): RebuildOutcome {
                 onRebuild()
-                return RebuildOutcome.Done
+                return outcome
             }
         }
 }

@@ -340,6 +340,7 @@ internal fun GuideRoot(
     // while it shows, over the guide.
     val moved by viewModel.movedNote.collectAsStateWithLifecycle()
     val movedShown = moved.isNotEmpty()
+    val refreshFailed by viewModel.refreshFailed.collectAsStateWithLifecycle()
     // The chip (#991) of the program the menu sheet's Title entry opened, and the Pro screen its Pro rows lead to.
     var chipOf by remember(viewModel, openedAtNanos) { mutableStateOf<ChipSubject?>(null) }
     var chipPro by remember(viewModel, openedAtNanos) { mutableStateOf(false) }
@@ -658,6 +659,7 @@ internal fun GuideRoot(
                 viewModel.movedDismissed()
             })
         }
+        if (refreshFailed) GuideRefreshFailed()
     }
 }
 

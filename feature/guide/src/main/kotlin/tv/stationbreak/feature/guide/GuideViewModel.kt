@@ -57,6 +57,7 @@ import tv.stationbreak.core.domain.lineup.FillerSetting
 import tv.stationbreak.core.domain.lineup.MovedChannel
 import tv.stationbreak.core.domain.lineup.PlayKey
 import tv.stationbreak.core.domain.lineup.PlayingAiring
+import tv.stationbreak.core.domain.lineup.RebuildOutcome
 import tv.stationbreak.core.domain.lineup.RestOfToday
 import tv.stationbreak.core.domain.lineup.RestOfTodayStatus
 import tv.stationbreak.core.domain.lineup.ScheduleBuild
@@ -223,6 +224,8 @@ internal class GuideViewModel
         private val shownSnapshot = MutableStateFlow(GuideSnapshot.Closed)
         private val shownKids = MutableStateFlow<KidsLockState?>(null)
         private var waitingAtOpen = false
+        private val shownRefreshFailed = MutableStateFlow(false)
+        private var refreshFailedTimer: Job? = null
         private val shownHours = MutableStateFlow(HoursSchedule.EMPTY)
         private val shownPanel = MutableStateFlow<CellDetails?>(null)
         private val shownHoldings = MutableStateFlow<ShownHoldings?>(null)
@@ -299,6 +302,9 @@ internal class GuideViewModel
             listLibraries().takeIf { it.isNotEmpty() }?.let { shownLibraries.value = it }
         }
 
+        /** True for a few seconds after a Refresh now that could not be saved (#1853): the guide says so, once. */
+        val refreshFailed: StateFlow<Boolean> get() = shownRefreshFailed
+
         /** Refresh now, on leaving Settings after a change that waits for the next schedule (#1852). */
         fun refreshToday() {
             val rest = restOfToday ?: return
@@ -306,8 +312,19 @@ internal class GuideViewModel
             CoroutineScope(main + SupervisorJob(root)).launch {
                 fillerRow.settled()
                 libraryRow.settled()
-                rest.rebuild()
+                if (rest.rebuild() in REFRESH_FAILED) showRefreshFailed()
             }
+        }
+
+        // One timer for the line: a second failure inside the seconds starts them again, not the first one's end.
+        private fun CoroutineScope.showRefreshFailed() {
+            refreshFailedTimer?.cancel()
+            shownRefreshFailed.value = true
+            refreshFailedTimer =
+                launch {
+                    delay(REFRESH_FAILED_MS.milliseconds)
+                    shownRefreshFailed.value = false
+                }
         }
 
         /** Whether Pro is unlocked, as it is now (#789). */
@@ -1528,6 +1545,12 @@ internal class GuideViewModel
             /** How long the focus rests on a cell before its details and logo are asked for. */
             const val DWELL_MS = 200L
             const val LOADING_AFTER_MS = 400L
+
+            /** How long the line that a Refresh now failed stays up. */
+            const val REFRESH_FAILED_MS = 8_000L
+
+            /** The outcomes of a rebuild that did not happen and may work when asked again. */
+            val REFRESH_FAILED = setOf(RebuildOutcome.Failed, RebuildOutcome.Unavailable, RebuildOutcome.NoLineup)
             const val NEVER = Long.MIN_VALUE
             const val NO_MEASURE = -1L
             const val NANOS_PER_MS = 1_000_000L
