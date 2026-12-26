@@ -1,0 +1,133 @@
+{
+  "description": "Studio exclusions at format version 9 (#781): what a reader returns, and the version a reader writes back.",
+  "cases": [
+    {
+      "name": "a studio exclusion at 9 reads and is written at 9",
+      "file": {
+        "formatVersion": 9,
+        "name": "Station Breaks",
+        "seed": "9",
+        "sources": [
+          {
+            "type": "library",
+            "id": "11111111111111111111111111111111"
+          }
+        ],
+        "timing": {
+          "broadcastDay": {
+            "utcOffsetMinutes": 0
+          }
+        },
+        "exclusions": [
+          {
+            "type": "studio",
+            "name": "Adult Swim"
+          }
+        ]
+      },
+      "result": "ok",
+      "writeVersion": 9
+    },
+    {
+      "name": "a studio exclusion at 8 keeps 8 (the old behaviour)",
+      "file": {
+        "formatVersion": 8,
+        "name": "Station Breaks",
+        "seed": "9",
+        "sources": [
+          {
+            "type": "library",
+            "id": "11111111111111111111111111111111"
+          }
+        ],
+        "timing": {
+          "broadcastDay": {
+            "utcOffsetMinutes": 0
+          }
+        },
+        "exclusions": [
+          {
+            "type": "studio",
+            "name": "Adult Swim"
+          }
+        ]
+      },
+      "result": "ok",
+      "writeVersion": 8
+    },
+    {
+      "name": "a studio exclusion at 4 keeps 4",
+      "file": {
+        "formatVersion": 4,
+        "name": "Station Breaks",
+        "seed": "9",
+        "sources": [
+          {
+            "type": "library",
+            "id": "11111111111111111111111111111111"
+          }
+        ],
+        "timing": {
+          "broadcastDay": {
+            "utcOffsetMinutes": 0
+          }
+        },
+        "exclusions": [
+          {
+            "type": "studio",
+            "name": "Adult Swim"
+          }
+        ]
+      },
+      "result": "ok",
+      "writeVersion": 4
+    },
+    {
+      "name": "no studio exclusion at 9 keeps 9",
+      "file": {
+        "formatVersion": 9,
+        "name": "Station Breaks",
+        "seed": "9",
+        "sources": [
+          {
+            "type": "library",
+            "id": "11111111111111111111111111111111"
+          }
+        ],
+        "timing": {
+          "broadcastDay": {
+            "utcOffsetMinutes": 0
+          }
+        }
+      },
+      "result": "ok",
+      "writeVersion": 9
+    },
+    {
+      "name": "a file that says 10 needs an update",
+      "file": {
+        "formatVersion": 10,
+        "name": "Station Breaks",
+        "seed": "9",
+        "sources": [
+          {
+            "type": "library",
+            "id": "11111111111111111111111111111111"
+          }
+        ],
+        "timing": {
+          "broadcastDay": {
+            "utcOffsetMinutes": 0
+          }
+        },
+        "exclusions": [
+          {
+            "type": "studio",
+            "name": "Adult Swim"
+          }
+        ]
+      },
+      "result": "updateRequired"
+    }
+  ]
+}

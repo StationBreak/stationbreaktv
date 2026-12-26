@@ -110,9 +110,9 @@ class SchemaExamplesTest {
             val v8 = JsonObject(v7 + ("formatVersion" to JsonPrimitive(8)))
             assertTrue(schemaV7.validate(v8.toString(), InputFormat.JSON).isNotEmpty(), "$name at 8")
             assertEquals(
-                RulesResult.UpdateRequired(9),
-                RulesReader.read(JsonObject(v7 + ("formatVersion" to JsonPrimitive(9))).toString()),
-                "$name at 9",
+                RulesResult.UpdateRequired(10),
+                RulesReader.read(JsonObject(v7 + ("formatVersion" to JsonPrimitive(10))).toString()),
+                "$name at 10",
             )
         }
         val text = RulesFormatFiles.invalid.getValue("v3-feature-in-v2.json")

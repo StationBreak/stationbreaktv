@@ -106,6 +106,7 @@ object PoolEvaluator {
                 missingSeriesMatchesNames = true,
                 studioFold2 = fold2,
                 emptyStudioKeyMatches = true,
+                missingSeriesMatchesStudios = rules.studioExclusionFailsClosed,
             )
 
         // Exclusions fail closed: one that cannot be checked removes everything (rule 3 as amended).

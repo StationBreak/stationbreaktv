@@ -6,7 +6,7 @@ import tv.stationbreak.core.model.OrderingMode
 import tv.stationbreak.core.model.Seed
 
 /**
- * The channel rules of format versions 1 to 8 (docs/rules-format.md). A reader builds this from a file and a writer
+ * The channel rules of format versions 1 to 9 (docs/rules-format.md). A reader builds this from a file and a writer
  * turns it back into the same file. A file holds only what its [formatVersion] allows: [requiredVersion] is the lowest
  * version that has every feature the rules use, and the version must not be below it. Version 4 has the fields of
  * version 3; it matches studios under studio fold 2 ([matchesStudiosByFold2], ADR-0026). Version 5 has the fields of
@@ -31,7 +31,7 @@ data class ChannelRules(
 ) {
     init {
         require(formatVersion in 1..RulesLimits.SUPPORTED_FORMAT_VERSION.toInt()) {
-            "Only format versions 1 to 8 can be held"
+            "Only format versions 1 to 9 can be held"
         }
         require(formatVersion >= requiredVersion) { "The file version is below the lowest that has these features" }
         val bumperOnly = filler?.source == null && fillerMode != FillerMode.None
@@ -67,6 +67,12 @@ data class ChannelRules(
     val matchesStudiosByFold2: Boolean get() = formatVersion >= StudioFold2Gate.FORMAT_VERSION
 
     /**
+     * True when a studio exclusion also matches an episode whose series is missing from the snapshot (a file that says
+     * 9 or more, [StudioExclusionFailsClosed]), false when it uses the episode's own studios only (1 to 8).
+     */
+    val studioExclusionFailsClosed: Boolean get() = formatVersion >= StudioExclusionFailsClosed.FORMAT_VERSION
+
+    /**
      * True when the time left at the end of a broadcast day is spread through the day as station breaks (a file that
      * says 5 or more, [SpreadDayEnd]), false when it is gathered at the end (1 to 4).
      */
@@ -86,6 +92,11 @@ data class ChannelRules(
      */
     val writeVersion: Int get() = writeVersion(previousVersion = formatVersion)
 
+    /** Whether these rules use the version 9 feature: a studio exclusion that fails closed ([previousVersion] as for [writeVersion]). */
+    private fun failsClosed(previousVersion: Int?): Boolean =
+        effectiveExclusions.any { it is Source.Studio } &&
+            (previousVersion == null || previousVersion >= StudioExclusionFailsClosed.FORMAT_VERSION)
+
     private fun schedulesFiller(previousVersion: Int?): Boolean =
         fillerMode != FillerMode.None && (previousVersion == null || previousVersion >= FillerScheduling.FORMAT_VERSION)
 
@@ -104,6 +115,10 @@ data class ChannelRules(
         gatePassed: Boolean = StudioFold2Gate.WRITES_FORMAT_4,
     ): Int =
         when {
+            failsClosed(previousVersion) -> {
+                StudioExclusionFailsClosed.FORMAT_VERSION
+            }
+
             schedulesFiller(previousVersion) -> {
                 FillerScheduling.FORMAT_VERSION
             }

@@ -1,6 +1,6 @@
 # Channel rules format
 
-> Version 1 — final (2026-10-16), amended once on 2026-10-19 (see Changes to version 1). Version 2 — final (2026-11-02): it adds features to version 1 and leaves version 1 unchanged (see Format version). Version 3 (2026-11-03): it adds features to version 2 and leaves versions 1 and 2 unchanged. Version 4 (2026-11-13): it adds no field and changes only how a studio name matches (studio fold 2, see Studio names). Version 5 (2026-11-13): it adds no field, keeps studio fold 2, and spreads the end of the day as breaks (see The spread end of the day). Version 6 (2026-12-04, ADR-0034): it adds no field, keeps everything version 5 does, and changes how a `curated` channel with a pool of more than 1.5 epochs plays (see Curated passes, version 6). Version 7 (2026-12-06, ADR-0035): it adds no field, keeps everything version 6 does, and changes only the walk that orders a curated pass (see The fair walk, version 7). Version 8 (2026-12-25, ADR-0037): it adds no field, keeps everything version 7 does, and schedules the filler modes (see Filler). Any later change that alters a lineup needs `formatVersion` 9.
+> Version 1 — final (2026-10-16), amended once on 2026-10-19 (see Changes to version 1). Version 2 — final (2026-11-02): it adds features to version 1 and leaves version 1 unchanged (see Format version). Version 3 (2026-11-03): it adds features to version 2 and leaves versions 1 and 2 unchanged. Version 4 (2026-11-13): it adds no field and changes only how a studio name matches (studio fold 2, see Studio names). Version 5 (2026-11-13): it adds no field, keeps studio fold 2, and spreads the end of the day as breaks (see The spread end of the day). Version 6 (2026-12-04, ADR-0034): it adds no field, keeps everything version 5 does, and changes how a `curated` channel with a pool of more than 1.5 epochs plays (see Curated passes, version 6). Version 7 (2026-12-06, ADR-0035): it adds no field, keeps everything version 6 does, and changes only the walk that orders a curated pass (see The fair walk, version 7). Version 8 (2026-12-25, ADR-0037): it adds no field, keeps everything version 7 does, and schedules the filler modes (see Filler). Version 9 (2026-12-26, #781): it adds no field, keeps everything version 8 does, and makes a studio exclusion fail closed (see Items and the pool, rule 3). Any later change that alters a lineup needs `formatVersion` 10.
 
 This document defines the file that describes one StationBreak channel. It is written for a developer who has never seen
 this repository and who wants to build another client (Roku, Apple TV, a web tool) that shows the same lineup as the
@@ -106,7 +106,7 @@ holds a secret and never causes a client to fetch a URL.
 
 ## Format version
 
-`formatVersion` is a whole number of 1 or more. This document defines versions `1`, `2`, `3`, `4`, `5`, `6`, `7` and `8`.
+`formatVersion` is a whole number of 1 or more. This document defines versions `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` and `9`.
 
 **Version 2 is final** (2026-11-02), with its independently computed vectors. The owner accepted the one known cost of its
 layout, that the planned end of a day may be played again at the start of the next (issue #546), rather than change the layout
@@ -183,7 +183,18 @@ a file that already says 8. A file that says 1 to 7 keeps its version when it is
 reads up to version 7 rejects a file that says 8 as "update required" (see Verify your client, item 9). The vector file
 `filler-v8.json` and the schema file `channel-rules.v8.schema.json` belong to this version.
 
-A later change that alters a lineup needs `formatVersion` 9.
+**Version 9** (2026-12-26, #781) has exactly the fields of version 8 and adds none. It is the version in which a **`studio`
+exclusion fails closed**: it also removes an episode whose series ID is present and whose series is not in the library
+snapshot, whatever the episode's own studios are (see Items and the pool, rule 3). A file that says 1 to 8 is read as before.
+A writer writes 9 for new rules that have a `studio` exclusion, and never lowers a file that already says 9. A file that says
+1 to 8 keeps its version when it is written back. A file with no `studio` exclusion is written at the lowest version its
+other features need, as before.
+
+**Status of version 9.** This document defines version 9, and it is frozen from the first build that reads it. A build that
+reads up to version 8 rejects a file that says 9 as "update required" (see Verify your client, item 9). The vector file
+`studio-exclusion-v9.json` and the schema file `channel-rules.v9.schema.json` belong to this version.
+
+A later change that alters a lineup needs `formatVersion` 10.
 
 **A writer that creates or edits rules writes the lowest version whose features the rules use.** A file that uses nothing
 from version 2 or 3 says `1`. A file that is read and written back unchanged keeps the version it had. The presence of `filters`
@@ -349,8 +360,10 @@ Sources, exclusions and the rating ceiling decide the **pool**. These rules deci
      checked on their own genres and tags alone;
    - `library`, `series` and `item` exclusions are decided by the IDs alone and are not changed. A `genre` or `tag` **source**
      is not changed either: for an episode whose series is missing it uses the episode's own names only. A `studio`
-     source or exclusion (version 3) is not changed either: for an episode whose series is missing it uses the episode's
-     own studios only, and does not fail closed.
+     source (version 3) is not changed either. A `studio` **exclusion** in a file that says 9 also removes an episode whose
+     series ID is present and no series with that ID is in the library snapshot, whatever the episode's own studios are; in
+     a file that says 1 to 8 it uses the episode's own studios only, and does not fail closed. An episode with no series ID,
+     and a movie, are checked on their own studios alone.
    After the exclusions, the `filters` of a version 2 or 3 file narrow the pool further (see Filters).
 4. **Rating ceiling.** If `maxRating` is present, an item stays only if it passes the rating rule (see Maximum rating
    and the rating ladder). A **movie** passes only if its own rating passes. An **episode** passes only if **both** of
@@ -2489,7 +2502,8 @@ version 2 mode or source in a file that says `formatVersion` 1. The version 4 sc
 `formatVersion` 5 allowed, and the version 3 parts allowed in it. The version 6 schema is the version 5 schema with
 `formatVersion` 6 allowed (`channel-rules.v6.schema.json`). The version 7 schema is the version 6 schema with
 `formatVersion` 7 allowed (`channel-rules.v7.schema.json`). The version 8 schema is the version 7 schema with
-`formatVersion` 8 allowed, and `filler.source` optional in a file that says 8 (`channel-rules.v8.schema.json`). Readers rely on the rules above, not on
+`formatVersion` 8 allowed, and `filler.source` optional in a file that says 8 (`channel-rules.v8.schema.json`). The version 9 schema is the version 8 schema with
+`formatVersion` 9 allowed (`channel-rules.v9.schema.json`). Readers rely on the rules above, not on
 the schemas.
 
 ## Limits
@@ -2532,8 +2546,8 @@ same kinds, each written in decimal, in hex and as 32-bit halves.
    allowed.
 8. **Names.** A `name` of 100 emoji is accepted, and one of 101 is rejected (`name-100-code-points.json` and
    `invalid/name-101-code-points.json`).
-9. **Version gate.** A file with `formatVersion` 9 is not scheduled, even when the rest of it is unreadable. (A client that
-   reads up to version 7 applies this item to `formatVersion` 8.)
+9. **Version gate.** A file with `formatVersion` 10 is not scheduled, even when the rest of it is unreadable. (A client that
+   reads up to version 8 applies this item to `formatVersion` 9.)
 10. **JSON profile.** A repeated member name (also in an unknown field), a byte-order mark, `01`, `1.0` or `1e2` where a whole
     number is expected, and `NaN` are all rejected.
 11. **Automatic seed.** For server ID `11111111111111111111111111111111` and the library
@@ -2657,6 +2671,8 @@ and review the diff. Run the same command without the property to check it.
 Everything below is in this repository, under `docs/`:
 
 - `docs/rules-format.md`: this document.
+- `docs/rules-format/channel-rules.v9.schema.json`: a JSON Schema (draft 2020-12) for version 9: the version 8 schema
+  with `formatVersion` 9 allowed. Version 9 changes only how a studio exclusion decides, which a schema does not check.
 - `docs/rules-format/channel-rules.v8.schema.json`: a JSON Schema (draft 2020-12) for version 8: the version 7 schema
   with `formatVersion` 8 allowed and `filler.source` optional in a file that says 8. Version 8 schedules the filler, which a
   schema does not check.
@@ -2761,6 +2777,8 @@ Everything below is in this repository, under `docs/`:
   `compare` vectors of the 128-bit rule); and `repair-tail-v7.json` (the tails of `repair-tail-v6.json` as a file that says
   7), so a port can check a composed version 7 day and tail end to end. The version 6 vectors stay for a file that says 6
   and are unchanged.
+- `docs/rules-format/vectors/` (version 9): `studio-exclusion-v9.json` (what a reader returns for a file with a studio
+  exclusion at 4, 8 and 9, and the version a writer writes).
 - `docs/rules-format/vectors/` (version 8): `filler-v8.json` (what a reader returns for a filler file at 7 and at 8, with and
   without `filler.source`, and the version a writer writes).
 - `docs/rules-format/vectors/` (kid hold): `kid-hold-5.json` (the series-rating rule of `kid-hold-5` /
