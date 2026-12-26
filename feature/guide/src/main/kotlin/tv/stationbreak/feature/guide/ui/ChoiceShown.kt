@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import tv.stationbreak.core.domain.filler.FillerChoice
 import tv.stationbreak.core.domain.kids.KidsCap
 import tv.stationbreak.core.ui.ChannelChangeStyle
 import tv.stationbreak.core.ui.DefaultVersion
@@ -35,6 +36,7 @@ internal val CHANGES = ChannelChangeStyle.entries
 internal val LEVELLINGS = listOf(false, true)
 internal val FOUR_BY_THREES = listOf(false, true)
 internal val CRTS = listOf(false, true)
+internal val FILLERS = listOf(FillerChoice.Off) + (1..FillerChoice.MAX_EVERY).map { FillerChoice.AfterEvery(it) }
 internal val VERSIONS = DefaultVersion.entries
 internal val VERSION_CAPS = VersionCap.entries
 internal val CRASH_REPORTS = listOf(false, true)
@@ -50,6 +52,7 @@ internal fun choiceShown(
         SettingsRow.ScreenFit -> shown(FITS, values.fit, ::fitWords)
         SettingsRow.FourByThree -> shown(FOUR_BY_THREES, values.fourByThree, ::fourByThreeWords)
         SettingsRow.Crt -> shown(CRTS, values.crt, ::crtWords)
+        SettingsRow.Filler -> shown(FILLERS, values.filler, ::fillerWords)
         SettingsRow.ChannelChange -> shown(CHANGES, values.channelChange, ::channelChangeWords)
         SettingsRow.VolumeLevelling -> shown(LEVELLINGS, values.levelling, ::levellingWords)
         SettingsRow.VersionMode -> shown(VERSIONS, values.defaultVersion, ::defaultVersionWords)
@@ -96,6 +99,22 @@ private fun fourByThreeWords(on: Boolean): Int = if (on) R.string.guide_4x3_on e
 
 @StringRes
 private fun crtWords(on: Boolean): Int = if (on) R.string.guide_crt_on else R.string.guide_crt_off
+
+@StringRes
+private fun fillerWords(choice: FillerChoice): Int =
+    when (choice) {
+        FillerChoice.Off -> {
+            R.string.guide_filler_off
+        }
+
+        is FillerChoice.AfterEvery -> {
+            when (choice.every) {
+                1 -> R.string.guide_filler_every_1
+                2 -> R.string.guide_filler_every_2
+                else -> R.string.guide_filler_every_3
+            }
+        }
+    }
 
 @StringRes
 private fun levellingWords(on: Boolean): Int = if (on) R.string.guide_levelling_on else R.string.guide_levelling_off

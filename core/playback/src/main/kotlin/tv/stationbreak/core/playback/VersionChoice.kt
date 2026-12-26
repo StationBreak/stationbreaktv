@@ -20,7 +20,8 @@ import tv.stationbreak.core.model.StreamKind
  * - [VersionMode.LOWEST]: the smallest that direct-plays, else the smallest by any route. A size of unknown is not the
  *   lowest, it just does not rank.
  *
- * A tie goes to the first in the server's order, as does a list with nothing to rank. The URL and the report both
+ * Where no picture fits the decoder, every mode takes a direct-play version before a conversion. A tie goes to the
+ * first in the server's order, as does a list with nothing to rank. The URL and the report both
  * carry the chosen version's id, because they are built from the one [ResolvedPlayback.media].
  */
 internal fun chooseVersion(
@@ -53,7 +54,7 @@ internal fun chooseVersion(
                     ?: fitting.smallest()
             }
         }
-    return ranked ?: pool.firstOrNull()
+    return ranked ?: direct.firstOrNull() ?: pool.firstOrNull()
 }
 
 // Route's order is cheapest first.

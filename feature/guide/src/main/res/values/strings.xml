@@ -78,6 +78,12 @@
     <string name="guide_settings_crt">CRT look</string>
     <string name="guide_crt_off">Off</string>
     <string name="guide_crt_on">On</string>
+    <!-- The Settings sheet's filler row (#1821): what airs between a channel's shows, for every channel. -->
+    <string name="guide_settings_filler">Filler between shows</string>
+    <string name="guide_filler_off">Off</string>
+    <string name="guide_filler_every_1">After every show</string>
+    <string name="guide_filler_every_2">After every 2 shows</string>
+    <string name="guide_filler_every_3">After every 3 shows</string>
     <string name="guide_fit_safe">Safe</string>
     <string name="guide_fit_edge">Edge</string>
     <!-- What live TV shows while the channel changes, named by what the viewer sees: Stan's stand-by card (the
@@ -241,6 +247,7 @@
     <string name="guide_help_appearance">Dark for a dim room, Light for a bright one.</string>
     <string name="guide_help_four_by_three">Shows the picture in a 4:3 window, like an older TV, with black on each side of a wide picture.</string>
     <string name="guide_help_crt">Adds faint lines across the picture and darker corners, like an old tube TV.</string>
+    <string name="guide_help_filler">Airs a short station break between shows on every channel. A channel can set its own from the Channels screen.</string>
     <string name="guide_help_screen_fit">Safe keeps text away from the edge on TVs that crop. Edge uses the whole screen.</string>
     <string name="guide_help_remove_pin">Forget the PIN. Family Mode turns off, and your hours stay saved.</string>
     <string name="guide_help_turn_off_family">Turn Family Mode off for good. It stays off until you turn it on again.</string>

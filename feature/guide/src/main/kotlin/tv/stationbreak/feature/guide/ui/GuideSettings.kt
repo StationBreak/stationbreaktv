@@ -6,6 +6,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import tv.stationbreak.core.domain.SyncFailure
 import tv.stationbreak.core.domain.SyncNowState
+import tv.stationbreak.core.domain.filler.FillerChoice
 import tv.stationbreak.core.domain.hours.HoursSchedule
 import tv.stationbreak.core.domain.kids.KidsCap
 import tv.stationbreak.core.domain.store.ProOffer
@@ -62,6 +63,12 @@ internal enum class SettingsRow(
 
     /** Opens the Default version submenu (#1824): which version plays when a title has several. */
     DefaultVersion(RowKind.Link, R.string.guide_settings_default_version),
+
+    /**
+     * Off, or after every 1, 2 or 3 shows: the filler a channel airs between its shows, for every channel that has no
+     * choice of its own (#1821). Pro: shown only with Pro ([isShown]).
+     */
+    Filler(RowKind.Choice, R.string.guide_settings_filler),
 
     /**
      * Family Mode (#789): on shows PIN entry to turn it off; off asks for a first PIN, or with one set turns it on at
@@ -166,7 +173,7 @@ internal enum class SettingsRow(
             ChangePin -> values.kidsPinSet && !values.kidsOn
             RemovePin -> values.kidsPinSet
             TurnOffFamily -> values.kidsKnown && !values.kidsExited && values.familySetUp
-            Hours, FourByThree, Crt -> values.pro
+            Hours, FourByThree, Crt, Filler -> values.pro
             Pro -> values.offer is ProOffer.Support || values.storeAvailable || values.pro
             else -> true
         }
@@ -204,11 +211,21 @@ internal enum class SettingsGroup(
 ) {
     Picture(
         R.string.guide_settings_group_picture,
-        listOf(SettingsRow.Appearance, SettingsRow.ScreenFit, SettingsRow.FourByThree, SettingsRow.Crt),
+        listOf(
+            SettingsRow.Appearance,
+            SettingsRow.ScreenFit,
+            SettingsRow.FourByThree,
+            SettingsRow.Crt,
+        ),
     ),
     Playback(
         R.string.guide_settings_group_playback,
-        listOf(SettingsRow.ChannelChange, SettingsRow.VolumeLevelling, SettingsRow.DefaultVersion),
+        listOf(
+            SettingsRow.ChannelChange,
+            SettingsRow.VolumeLevelling,
+            SettingsRow.DefaultVersion,
+            SettingsRow.Filler,
+        ),
     ),
     Kids(
         R.string.guide_settings_group_kids,
@@ -256,6 +273,8 @@ internal data class SettingsValues(
     val crashReportsAvailable: Boolean = false,
     val fourByThree: Boolean = false,
     val crt: Boolean = false,
+    /** The filler for every channel (#1821), as stored. */
+    val filler: FillerChoice = FillerChoice.Off,
     /** Kids Mode is on (#789). */
     val kidsOn: Boolean = false,
     /** A Kids Mode PIN is set. */
@@ -350,6 +369,7 @@ internal data class SettingsStep(
     val fourByThreeFrom: String? = null,
     val crt: Boolean? = null,
     val crtFrom: String? = null,
+    val filler: FillerChoice? = null,
     val levelling: Boolean? = null,
     val levellingFrom: String? = null,
     val defaultVersion: DefaultVersion? = null,
