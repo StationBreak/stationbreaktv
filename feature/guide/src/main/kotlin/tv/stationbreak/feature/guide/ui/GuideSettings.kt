@@ -65,8 +65,8 @@ internal enum class SettingsRow(
     DefaultVersion(RowKind.Link, R.string.guide_settings_default_version),
 
     /**
-     * Off, or after every 1, 2 or 3 shows: the filler a channel airs between its shows, for every channel that has no
-     * choice of its own (#1821). Pro: shown only with Pro ([isShown]).
+     * Off, station IDs, videos from a library, or both: the filler a channel airs between its shows, for every channel
+     * that has no choice of its own (#1821, #1854). Pro: shown only with Pro ([isShown]).
      */
     Filler(RowKind.Choice, R.string.guide_settings_filler),
 

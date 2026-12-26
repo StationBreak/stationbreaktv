@@ -61,21 +61,32 @@ class GuideSettingsKeysTest {
     }
 
     @Test
-    fun theFillerRowIsProAndStepsOffThenAfterEveryOneTwoThree() {
+    fun theFillerRowIsProAndStepsOffThenStationIdsVideosAndBoth() {
         val row = on(SettingsRow.Filler)
         val pro = defaults.copy(pro = true)
         assertEquals(false, SettingsRow.Filler.isShown(defaults))
         assertEquals(true, SettingsRow.Filler.isShown(pro))
 
-        fun at(filler: FillerChoice) = pro.copy(filler = filler)
-        val one = FillerChoice.AfterEvery(1)
-        val three = FillerChoice.AfterEvery(3)
-        assertEquals(one, row.press(Key.DirectionRight, pro).filler)
-        assertEquals(three, row.press(Key.DirectionRight, at(FillerChoice.AfterEvery(2))).filler)
-        assertEquals(null, row.press(Key.DirectionRight, at(three)).filler)
-        assertEquals(FillerChoice.Off, row.press(Key.DirectionLeft, at(one)).filler)
-        assertEquals(one, row.press(Key.DirectionCenter, pro).filler)
-        assertEquals(FillerChoice.Off, row.press(Key.DirectionCenter, at(three)).filler)
+        fun press(
+            key: Key,
+            from: FillerChoice,
+        ) = row.press(key, pro.copy(filler = from)).filler
+
+        val ids = FillerChoice.AfterEvery(1, FillerContent.StationIds)
+        val videos = FillerChoice.AfterEvery(1, FillerContent.Videos)
+        val both = FillerChoice.AfterEvery(1, FillerContent.Both)
+        assertEquals(ids, press(Key.DirectionRight, FillerChoice.Off))
+        assertEquals(videos, press(Key.DirectionRight, ids))
+        assertEquals(both, press(Key.DirectionRight, videos))
+        assertEquals(null, press(Key.DirectionRight, both))
+        assertEquals(FillerChoice.Off, press(Key.DirectionLeft, ids))
+        assertEquals(ids, press(Key.DirectionCenter, FillerChoice.Off))
+        assertEquals(FillerChoice.Off, press(Key.DirectionCenter, both))
+        // A choice made before the content could be picked keeps its count.
+        assertEquals(
+            FillerChoice.AfterEvery(3, FillerContent.StationIds),
+            press(Key.DirectionLeft, FillerChoice.AfterEvery(3, FillerContent.Videos)),
+        )
     }
 
     @Test

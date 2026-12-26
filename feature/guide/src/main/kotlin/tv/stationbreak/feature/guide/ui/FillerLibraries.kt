@@ -2,6 +2,7 @@
 package tv.stationbreak.feature.guide.ui
 
 import tv.stationbreak.core.domain.filler.FillerChoice
+import tv.stationbreak.core.domain.filler.FillerContent
 import tv.stationbreak.core.domain.lineup.builder.PickerEntry
 import tv.stationbreak.core.model.CanonicalId
 
@@ -34,3 +35,13 @@ internal data class LibraryPick(
 
 /** Whether this choice puts videos from a library on the air. */
 internal val FillerChoice.airsVideos: Boolean get() = this is FillerChoice.AfterEvery && content.videos
+
+/**
+ * The values the Settings row Filler between shows steps through (#1854): off, then station IDs, videos and both, each
+ * after as many shows as [current] holds (one when it is off). The choice made before the content could be picked
+ * (after every 2 or 3 shows) keeps its count.
+ */
+internal fun fillerOptions(current: FillerChoice): List<FillerChoice> {
+    val every = (current as? FillerChoice.AfterEvery)?.every ?: 1
+    return listOf(FillerChoice.Off) + FillerContent.entries.map { FillerChoice.AfterEvery(every, it) }
+}
