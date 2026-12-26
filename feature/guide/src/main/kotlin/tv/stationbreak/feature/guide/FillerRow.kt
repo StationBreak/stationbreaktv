@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import tv.stationbreak.core.domain.filler.FillerChoice
 
 /**
@@ -20,7 +21,7 @@ import tv.stationbreak.core.domain.filler.FillerChoice
 internal class FillerRow(
     private val filler: GuideFiller,
     private val scope: CoroutineScope,
-    work: CoroutineDispatcher,
+    private val work: CoroutineDispatcher,
 ) {
     private val showing = MutableStateFlow<FillerChoice>(FillerChoice.Off)
     private val writes = Mutex()
@@ -45,9 +46,14 @@ internal class FillerRow(
         waiting++
         scope.launch {
             writes.withLock {
-                if (filler.set(choice)) kept = choice
-                waiting--
-                if (waiting == 0) showing.value = kept
+                var stored = false
+                try {
+                    stored = withContext(work) { filler.set(choice) }
+                } finally {
+                    if (stored) kept = choice
+                    waiting--
+                    if (waiting == 0) showing.value = kept
+                }
             }
         }
     }
