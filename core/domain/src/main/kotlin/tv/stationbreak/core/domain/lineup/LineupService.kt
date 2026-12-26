@@ -1707,9 +1707,14 @@ class LineupService internal constructor(
         val lineup = loaded(account)?.lineup
         val entry = entryOf(owner)
         val before = entry.mutex.withLock { startedToday(owner, entry, lineup) }
-        val outcome = rebuild()
-        if (before != null && outcome != RebuildOutcome.Done) {
-            entry.mutex.withLock { restoredStart(owner, entry, before) }
+        var outcome = RebuildOutcome.Failed
+        try {
+            outcome = rebuild()
+        } finally {
+            // Also when the rebuild throws or is cancelled: the start never stays moved by a rebuild that was not done.
+            if (before != null && outcome != RebuildOutcome.Done) {
+                withContext(NonCancellable) { entry.mutex.withLock { restoredStart(owner, entry, before) } }
+            }
         }
         return outcome
     }

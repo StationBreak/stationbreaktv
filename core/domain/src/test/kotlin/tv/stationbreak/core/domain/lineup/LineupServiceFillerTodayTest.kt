@@ -63,6 +63,18 @@ class LineupServiceFillerTodayTest {
         }
 
     @Test
+    fun aRebuildThatThrows_putsTheStartBack() =
+        runBlocking<Unit> {
+            val next = chosen()
+
+            val failure = runCatching { service.fromToday(ACCOUNT) { error("gone") } }.exceptionOrNull()
+
+            assertEquals("gone", failure?.message)
+            assertEquals(next, held().fillers.fromMs)
+            assertEquals(next, store.fillerChoices(ACCOUNT).fromMs)
+        }
+
+    @Test
     fun aChoiceMadeDuringTheRebuild_isNotUndone() =
         runBlocking<Unit> {
             chosen()
