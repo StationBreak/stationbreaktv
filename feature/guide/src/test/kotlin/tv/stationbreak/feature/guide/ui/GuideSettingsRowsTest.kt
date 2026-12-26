@@ -208,13 +208,13 @@ class GuideSettingsRowsTest {
                 "${text(it.spokenKey ?: it.key)} ${text(it.action)}"
             }
 
-        assertEquals("◂ ▸ Change   OK Next   Back Back", shown(SettingsRow.Appearance))
+        assertEquals("◂ ▸ Change   OK Next   Back Settings", shown(SettingsRow.Appearance))
         // Read out, the arrows are words.
-        assertEquals("Left or right Change   OK Next   Back Back", said(SettingsRow.Appearance))
-        assertEquals("OK Open   Back Back", said(SettingsRow.Libraries))
+        assertEquals("Left or right Change   OK Next   Back Settings", said(SettingsRow.Appearance))
+        assertEquals("OK Open   Back Settings", said(SettingsRow.Libraries))
         // An action's OK says the row's own verb.
-        assertEquals("OK Update   Back Back", said(SettingsRow.SyncNow))
-        assertEquals("OK Sign out   Back Back", said(SettingsRow.SignOut))
+        assertEquals("OK Update   Back Settings", said(SettingsRow.SyncNow))
+        assertEquals("OK Sign out   Back Settings", said(SettingsRow.SignOut))
         // OK is the one round cap.
         for (row in SettingsRow.entries) {
             assertEquals(listOf(UiR.string.hint_key_ok), settingsHintOf(row).filter { it.round }.map { it.key })
@@ -226,11 +226,11 @@ class GuideSettingsRowsTest {
         fun said(values: SettingsValues) =
             settingsHintOf(SettingsRow.KidsMode, values).joinToString("   ") { "${text(it.key)} ${text(it.action)}" }
 
-        assertEquals("◂ ▸ Change   OK Set a PIN   Back Back", said(SettingsValues()))
-        assertEquals("◂ ▸ Change   OK Turn on   Back Back", said(SettingsValues(kidsPinSet = true)))
-        assertEquals("◂ ▸ Change   OK Turn off   Back Back", said(SettingsValues(kidsOn = true, kidsPinSet = true)))
+        assertEquals("◂ ▸ Change   OK Set a PIN   Back Settings", said(SettingsValues()))
+        assertEquals("◂ ▸ Change   OK Turn on   Back Settings", said(SettingsValues(kidsPinSet = true)))
+        assertEquals("◂ ▸ Change   OK Turn off   Back Settings", said(SettingsValues(kidsOn = true, kidsPinSet = true)))
         // Until the lock has been read, Left and Right do nothing, so the hint does not offer them.
-        assertEquals("OK Turn off   Back Back", said(SettingsValues(kidsOn = true, kidsKnown = false)))
+        assertEquals("OK Turn off   Back Settings", said(SettingsValues(kidsOn = true, kidsKnown = false)))
     }
 
     // Family Mode's value: On or Off and nothing else (#1151), or null until the stored lock has been read.
@@ -267,7 +267,7 @@ class GuideSettingsRowsTest {
         val kids = SettingsGroup.Kids.rows
         assertEquals(SettingsRow.KidsCap, kids[kids.indexOf(SettingsRow.KidsMode) + 1])
         assertEquals(
-            "\u25c2 \u25b8 Change   OK Next   Back Back",
+            "\u25c2 \u25b8 Change   OK Next   Back Settings",
             settingsHintOf(SettingsRow.KidsCap).joinToString("   ") { "${text(it.key)} ${text(it.action)}" },
         )
     }
@@ -345,7 +345,7 @@ class GuideSettingsRowsTest {
         val pinOnly = SettingsValues(kidsPinSet = true)
         assertEquals(emptyList<SettingsRow>(), SettingsRow.entries.filter { it.isInert(pinOnly) })
         for (row in inert) {
-            assertEquals(listOf("Back Back"), settingsHintOf(row, on).map { "${text(it.key)} ${text(it.action)}" })
+            assertEquals(listOf("Back Settings"), settingsHintOf(row, on).map { "${text(it.key)} ${text(it.action)}" })
         }
         assertEquals("Turn off Family Mode first", text(R.string.guide_kids_locked))
     }
@@ -365,7 +365,7 @@ class GuideSettingsRowsTest {
         assertEquals(said, helpWords(SettingsRow.UserGuide, SettingsValues()))
         // OK opens it, Back closes the sheet.
         val hint = settingsHintOf(SettingsRow.UserGuide).map { "${text(it.key)} ${text(it.action)}" }
-        assertEquals(listOf("OK Open", "Back Back"), hint)
+        assertEquals(listOf("OK Open", "Back Settings"), hint)
     }
 
     @Test
@@ -384,7 +384,7 @@ class GuideSettingsRowsTest {
         val said = "How long your recent channel changes took. It stays on this TV."
         assertEquals(said, helpWords(SettingsRow.TuneTimings, SettingsValues()))
         val hint = settingsHintOf(SettingsRow.TuneTimings).map { "${text(it.key)} ${text(it.action)}" }
-        assertEquals(listOf("OK Open", "Back Back"), hint)
+        assertEquals(listOf("OK Open", "Back Settings"), hint)
     }
 
     @Test

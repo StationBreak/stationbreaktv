@@ -115,6 +115,7 @@ import tv.stationbreak.core.model.ServerInfo
 import tv.stationbreak.core.model.ServerVersion
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.UserId
+import tv.stationbreak.core.ui.GuideColors
 import tv.stationbreak.core.ui.LocalScreenFit
 import tv.stationbreak.core.ui.ProvideGuideColors
 import tv.stationbreak.core.ui.ScreenFit
@@ -601,6 +602,47 @@ class GuideScreenshotTest {
     @Test
     fun theSettingsPanelFitsAtEdgeAndFontScale115() = shootSettings(GuideTheme.Dark, "-edge-115", ScreenFit.Edge, 1.15f)
 
+    @Test
+    fun theSettingsPanelFitsAtSafeAndFontScale13() = shootSettings(GuideTheme.Dark, "-safe-13", ScreenFit.Safe, 1.3f)
+
+    @Test
+    fun theSettingsPanelFitsAtEdgeAndFontScale13() = shootSettings(GuideTheme.Dark, "-edge-13", ScreenFit.Edge, 1.3f)
+
+    // Pro has the most and the longest rows: each category is shot with it at the large font, each row whole in turn.
+    @Test
+    fun theProSettingsRowsFitAtFontScale13() {
+        val pro = SettingsValues(pro = true, storeAvailable = true, crashReportsAvailable = true, kidsPinSet = true)
+        val hub = mutableStateOf<SettingsGroup?>(SettingsGroup.Picture)
+        val focused = mutableStateOf(SettingsRow.Appearance)
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalDensity provides Density(LocalDensity.current.density, LARGE_FONT),
+            ) {
+                ProvideGuideColors(GuideColors.Dark) {
+                    GuideSettingsSheet(pro, focused.value, SyncNowState.Idle, hub = hub.value)
+                }
+            }
+        }
+        shoot("$SETTINGS_FRAME-pro-13.png")
+        for (group in SettingsGroup.HUB) {
+            hub.value = null
+            val rows = group.rows.filter { it.isShown(pro) }
+            for (row in rows) {
+                focused.value = row
+                compose.waitForIdle()
+                assertBetween(
+                    GuideTags.settingsRow(row),
+                    bounds(GuideTags.SETTINGS_TITLE).bottom,
+                    compose
+                        .onNodeWithTag(GuideTags.SETTINGS_HINT, useUnmergedTree = true)
+                        .fetchSemanticsNode()
+                        .boundsInRoot.top,
+                )
+            }
+            shoot("$SETTINGS_FRAME-pro-${group.name.lowercase()}-13.png")
+        }
+    }
+
     // The focus on a link (Libraries, with its chevron) and on an action (Sign out, with its OK key cap), as the hint
     // row changes with it.
     @Test
@@ -1075,6 +1117,7 @@ class GuideScreenshotTest {
         const val SHORTS_SLATE_MIN = 120L
         const val SHORTS_SLATE_LENGTH_MIN = 5L
         const val SETTINGS_FRAME = "guide-settings"
+        const val LARGE_FONT = 1.3f
         const val TITLE_SLACK_PX = 2f
         const val EDGE_PROBE_PX = 3
         const val BELOW_GRID_PX = 12f

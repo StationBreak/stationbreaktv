@@ -114,7 +114,6 @@
     <string name="guide_version_summary_lowest">Lowest</string>
     <string name="guide_version_summary_lowest_1080p">Lowest, 1080p max</string>
     <string name="guide_version_summary_lowest_720p">Lowest, 720p max</string>
-    <string name="guide_hint_back">Back</string>
     <string name="guide_summary_separator">" · "</string>
     <string name="guide_summary_4x3_on">4:3 on</string>
     <string name="guide_summary_4x3_off">4:3 off</string>

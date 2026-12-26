@@ -324,7 +324,7 @@ internal val HUB_HINT =
 /**
  * What the keys do on [row]: on a choice Left and Right change it and OK moves it on, on a link OK opens it, on an
  * action OK does what the row says (Update, Sign out, and on Kids Mode what it does now: Set a PIN, Turn on or Turn
- * off, with Left and Right changing its cap once the lock has been read); Back goes back, everywhere, last. A
+ * off, with Left and Right changing its cap once the lock has been read); Back says where it goes, everywhere, last. A
  * row Kids Mode has switched off ([SettingsRow.isInert] for [values]) has no OK: only Back.
  */
 internal fun settingsHintOf(
@@ -340,7 +340,9 @@ internal fun settingsHintOf(
     val ok = SettingsHintPair(UiR.string.hint_key_ok, okDoes, round = true)
     val arrows = UiR.string.hint_key_left_right
     val change = SettingsHintPair(arrows, R.string.guide_hint_change, spokenKey = UiR.string.hint_key_left_right_spoken)
-    val back = SettingsHintPair(UiR.string.hint_key_back, R.string.guide_hint_back)
+    // Back says where it goes: the hub, or from the Default version submenu its category.
+    val goesTo = if (row.inVersions) R.string.guide_settings_group_playback else R.string.guide_settings_button
+    val back = SettingsHintPair(UiR.string.hint_key_back, goesTo)
     return when {
         row.isInert(values) -> listOf(back)
         row.kind == RowKind.Choice || (row == SettingsRow.KidsMode && values.kidsKnown) -> listOf(change, ok, back)
