@@ -167,6 +167,7 @@ class BuiltInScheduleSource(
             laidOut = { n, ms -> laidOut(n, ms) },
             claimsMismatch = { service.reportEvent(LineupEvent.LeftoversClaimedFromAnotherDay) },
             markersMismatch = { service.reportEvent(LineupEvent.MoveMarkersDiffered) },
+            fillersOn = service.fillersOn,
         )
     private val lock = Any()
 
@@ -265,7 +266,7 @@ class BuiltInScheduleSource(
         moveMarkerMs: Long?,
         fillers: FillerChoices,
     ): Inputs {
-        val asked = Triple(extrasFromMs, moveMarkerMs, fillers)
+        val asked = Triple(extrasFromMs, moveMarkerMs, days.fillersApplied(fillers))
         synchronized(lock) {
             lastInputs?.takeIf { it.first === lineup && it.second == asked }?.let { return it.third }
         }

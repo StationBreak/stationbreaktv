@@ -158,13 +158,14 @@ internal object LineupModule {
     // debug builds only (null in release); it needs the schedule source, which needs this service, hence the Provider.
     @Provides
     @Singleton
-    @Suppress("InjectDispatcher") // The probe's own scope: a root, with nothing to inject a dispatcher into.
+    @Suppress("InjectDispatcher", "LongParameterList") // The probe's own scope: a root; and the service's ports.
     fun lineupService(
         store: LineupStore,
         library: LibraryRepository,
         days: DayStore,
         schedule: Provider<ScheduleSource>,
         builtIn: Provider<BuiltInScheduleSource>,
+        pro: ProEntitlement,
     ): LineupService {
         val failed = CoroutineExceptionHandler { _, _ -> Log.w(TAG, "ProbeFailed") }
         val probeScope = CoroutineScope(SupervisorJob() + Dispatchers.Default + failed)
@@ -194,6 +195,8 @@ internal object LineupModule {
             // The rules formats of the stored lineup, once, at its first read, and how many the read upgraded: counts
             // only (ADR-0026, the gate check, until the diagnostics screen shows them).
             rulesFormats = { Log.i(TAG, it.line()) },
+            // The viewer's filler choices stay stored while Pro is off and apply again with it (#1836).
+            fillersOn = { pro.pro.value },
         )
     }
 

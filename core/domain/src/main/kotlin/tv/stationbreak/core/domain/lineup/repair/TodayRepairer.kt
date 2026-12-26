@@ -154,7 +154,7 @@ class TodayRepairer internal constructor(
     /** How long a library stays held after its last pinned programme ends ([Pin]), so a paused one can be resumed. */
     val pauseHold: Duration get() = config.pauseHold
 
-    private val days = LineupDays(service.catalog)
+    private val days = LineupDays(service.catalog, fillersOn = service.fillersOn)
     private val turns = Mutex()
 
     // One turn: refused from inside a turn, then on [dispatcher], under [turns], with the marker set.
