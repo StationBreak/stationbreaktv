@@ -147,7 +147,7 @@ internal class GuideViewModel
         /** The recent channel changes (#553): what the Settings row Channel change times lists. */
         val tuneTimings: TuneTimingsPort = TuneTimingsPort.None,
         /** The filler for every channel (#1821): what the Settings row Filler between shows reads and sets. */
-        private val filler: GuideFiller = GuideFiller.None,
+        filler: GuideFiller = GuideFiller.None,
         /** The saved library's state: while its first sync runs, an empty guide says it is loading. */
         private val libraryStatus: Flow<LibraryStatus?> = emptyFlow(),
         /** Where all of the guide's state is read and written: the thread the keys arrive on. */
@@ -214,7 +214,6 @@ internal class GuideViewModel
         private val shownSnapshot = MutableStateFlow(GuideSnapshot.Closed)
         private val shownKids = MutableStateFlow<KidsLockState?>(null)
         private val shownHours = MutableStateFlow(HoursSchedule.EMPTY)
-        private val shownFiller = MutableStateFlow<FillerChoice>(FillerChoice.Off)
         private val shownPanel = MutableStateFlow<CellDetails?>(null)
         private val shownHoldings = MutableStateFlow<ShownHoldings?>(null)
         private val shownIdentities = MutableStateFlow<Map<ChannelId, ChannelIdentity>>(emptyMap())
@@ -269,17 +268,11 @@ internal class GuideViewModel
         /** The stored hours schedule as it is now (#789): none until it has been read. */
         val hoursState: StateFlow<HoursSchedule> = shownHours.asStateFlow()
 
-        /** The filler for every channel (#1821): what the Settings row shows, as stored. */
-        val fillerState: StateFlow<FillerChoice> = shownFiller.asStateFlow()
+        /** The filler for every channel (#1821): what the Settings row shows. */
+        val fillerState: StateFlow<FillerChoice> get() = fillerRow.shown
 
-        /** A step on the Settings row Filler between shows: shown at once, and put back if it cannot be stored. */
-        fun chooseFiller(choice: FillerChoice) {
-            val before = shownFiller.value
-            shownFiller.value = choice
-            CoroutineScope(dispatcher + SupervisorJob(root)).launch {
-                if (!filler.set(choice)) shownFiller.value = before
-            }
-        }
+        /** A step on the Settings row Filler between shows: shown at once, and stored in order with the others. */
+        fun chooseFiller(choice: FillerChoice) = fillerRow.choose(choice)
 
         /** Whether Pro is unlocked, as it is now (#789). */
         val proState: StateFlow<Boolean> get() = pro
@@ -364,10 +357,9 @@ internal class GuideViewModel
             CoroutineScope(main + SupervisorJob(root)).launch {
                 storedHours.flowOn(dispatcher).collect { shownHours.value = it }
             }
-            CoroutineScope(main + SupervisorJob(root)).launch {
-                filler.stored.flowOn(dispatcher).collect { shownFiller.value = it }
-            }
         }
+
+        private val fillerRow = FillerRow(filler, CoroutineScope(main + SupervisorJob(root)), dispatcher)
 
         // Everything below is read and written on [main] only.
         private var session: CoroutineScope? = null
