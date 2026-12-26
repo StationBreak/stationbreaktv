@@ -106,7 +106,7 @@ class PassesKeepsTest {
     // with. The control: restored with no keeps, the same day is not the built one.
     @Test
     fun aDayThatPlaysPassesRestoresFromDiskWithItsKeeps() {
-        val lineupDays = LineupDays(TestCatalog)
+        val lineupDays = LineupDays(TestCatalog, fillersOn = { true })
         val n = 20_800L
         val events = mutableListOf<DaySnapshotEvent>()
         val days = PersistedDays(MemoryDayStore(), "app", { events += it }, PersistedDays.HOLDS)
@@ -136,7 +136,7 @@ class PassesKeepsTest {
 
     @Test
     fun theRepairTailOfARestoredDayEqualsTheBuiltDaysTail() {
-        val lineupDays = LineupDays(TestCatalog)
+        val lineupDays = LineupDays(TestCatalog, fillersOn = { true })
         var differs = 0
         for (n in 20_800L..20_839L) {
             val built = dayOf(n, keeps)

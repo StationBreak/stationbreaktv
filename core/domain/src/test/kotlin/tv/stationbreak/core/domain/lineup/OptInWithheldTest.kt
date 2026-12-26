@@ -53,7 +53,7 @@ class OptInWithheldTest {
     fun aSwitchedOffThemedRecipeWithholdsItsCollectionAnchorMembers() {
         val odds = leftovers("odds-and-ends", 199, null)
         val lineup = lineupOf(odds)
-        val days = LineupDays(catalog)
+        val days = LineupDays(catalog, fillersOn = { true })
         val scheduled = days.scheduled(lineup, NOON.toEpochMilliseconds(), null)
         val snapshots =
             scheduled.map { it.cutoffMs }.distinct().associateWith {

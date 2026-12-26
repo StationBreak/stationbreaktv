@@ -144,7 +144,7 @@ class DayReuseTest {
     // same lineup with a custom channel at 600 and at 50, where the Kids band holds it to made-for-kids content.
     @Test
     fun aMoveIntoTheKidsBandRebuilds() {
-        val days = LineupDays(TestCatalog)
+        val days = LineupDays(TestCatalog, fillersOn = { true })
         val custom = ChannelSource.Custom(rules("Mine", Source.Genre("Animation")))
         val at600 = held().let { it.copy(channels = it.channels + channel("custom-1", 600, ChannelState.On, custom)) }
         val at50 = renumbered(at600, 20)
@@ -237,7 +237,7 @@ class DayReuseTest {
 
     @Test
     fun aNameInTheRulesIsNotPartOfTheKey() {
-        val days = LineupDays(TestCatalog)
+        val days = LineupDays(TestCatalog, fillersOn = { true })
         val renamed =
             held().let { lineup ->
                 lineup.copy(

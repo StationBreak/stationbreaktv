@@ -22,7 +22,7 @@ import kotlin.time.measureTimedValue
  * (one series of thousands of episodes, big collections, 25,000 titles); the Fire TV timings are a device run.
  */
 class DayBuildStressTest {
-    private val days = LineupDays(TestCatalog)
+    private val days = LineupDays(TestCatalog, fillersOn = { true })
     private val persisted = PersistedDays(MemoryDayStore(), "app-1", {}, PersistedDays.HOLDS)
     private val atMs = NOON.toEpochMilliseconds()
     private val genres = listOf("Comedy", "Crime", "Drama", "Animation", "Horror", "Science Fiction")

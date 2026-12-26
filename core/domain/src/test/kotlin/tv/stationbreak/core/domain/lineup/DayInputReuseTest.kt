@@ -125,7 +125,7 @@ class DayInputReuseTest {
         side: Side,
         earlier: Built? = null,
     ): Built {
-        val days = LineupDays(side.catalog)
+        val days = LineupDays(side.catalog, fillersOn = { true })
         val scheduled = days.scheduled(side.lineup, side.atMs, if (side.extras) 0L else null)
         val inputs = days.dayInputsOf(side.lineup, scheduled, side.atMs)
         val reused = HashMap<ChannelId, ChannelDay>()

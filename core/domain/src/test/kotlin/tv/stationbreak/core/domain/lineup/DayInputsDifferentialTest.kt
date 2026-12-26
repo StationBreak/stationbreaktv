@@ -36,7 +36,7 @@ import kotlin.test.assertTrue
  * by hand; this is what catches a lineup read the build gained and the key did not.
  */
 class DayInputsDifferentialTest {
-    private val days = LineupDays(TestCatalog)
+    private val days = LineupDays(TestCatalog, fillersOn = { true })
 
     // Beside the filling library, items the holds and ceilings tell apart: animation not made for kids, a kids'
     // title on a children's rating, and grown-up ratings the kids' ceiling blocks.
@@ -342,7 +342,7 @@ class DayInputsDifferentialTest {
             object : StarterCatalogView by TestCatalog {
                 override val version: Int = TestCatalog.version + 1
             }
-        assertNotEquals(digest(lineup), LineupDays(newer).inputsOf(lineup, null))
+        assertNotEquals(digest(lineup), LineupDays(newer, fillersOn = { true }).inputsOf(lineup, null))
         assertTrue(describe(lineup).values.any { "weights=[(" in it }, "a curated day has weights to compare")
     }
 

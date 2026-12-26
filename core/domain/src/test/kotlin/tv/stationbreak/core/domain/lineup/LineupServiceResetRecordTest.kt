@@ -294,7 +294,17 @@ class LineupServiceResetRecordTest {
             store.inner.save(ACCOUNT, bytes)
             val trims = mutableListOf<Triple<Int, Int, Int>>()
             val note = { a: Int, b: Int, c: Int -> trims += Triple(a, b, c) }
-            val service = LineupService(store, library, clock, { 0 }, {}, timed = {}, trimmed = note)
+            val service =
+                LineupService(
+                    store,
+                    library,
+                    clock,
+                    { 0 },
+                    {},
+                    timed = {},
+                    fillersOn = { true },
+                    trimmed = note,
+                )
 
             service.refresh(ACCOUNT, LIBRARIES)
 

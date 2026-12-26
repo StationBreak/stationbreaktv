@@ -245,7 +245,7 @@ class BuiltInChannelPreviews(
         at: Instant,
         moveMarkerMs: Long?,
     ): Set<Long> {
-        val days = LineupDays(service.catalog)
+        val days = LineupDays(service.catalog, service.fillersOn)
         val atMs = at.toEpochMilliseconds()
         val cuts =
             days.scheduled(lineup, atMs, null, moveMarkerMs) +

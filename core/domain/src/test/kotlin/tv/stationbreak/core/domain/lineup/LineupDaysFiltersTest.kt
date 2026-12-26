@@ -18,7 +18,7 @@ import kotlin.test.assertEquals
  * A pool depends on the rules' filters, and the day pool on the runtime filter too. The rules are version 2.
  */
 class LineupDaysFiltersTest {
-    private val days = LineupDays(TestCatalog)
+    private val days = LineupDays(TestCatalog, fillersOn = { true })
     private val atMs = NOON.toEpochMilliseconds()
 
     private fun year(

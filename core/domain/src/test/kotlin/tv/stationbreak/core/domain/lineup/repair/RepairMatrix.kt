@@ -171,7 +171,7 @@ internal object RepairMatrix {
         runBlocking {
             val world = RepairWorld(small, LineupShape.Hand(null), firstSeenFilter = true)
             val held = checkNotNull(world.service.loaded(ACCOUNT))
-            val days = LineupDays(world.service.catalog)
+            val days = LineupDays(world.service.catalog, world.service.fillersOn)
             val scheduled = days.scheduled(held.lineup, world.atMs, held.meta.extrasFromMs, held.moveMarkerMs)
             scheduled.map { it.cutoffMs }.distinct().associateWith { cutoffMs ->
                 val cutoff = Instant.fromEpochMilliseconds(cutoffMs)
@@ -191,7 +191,7 @@ internal object RepairMatrix {
         runBlocking {
             val world = RepairWorld(small, LineupShape.Hand(null), firstSeenFilter = true)
             val held = checkNotNull(world.service.loaded(ACCOUNT))
-            val days = LineupDays(world.service.catalog)
+            val days = LineupDays(world.service.catalog, world.service.fillersOn)
             val scheduled = days.scheduled(held.lineup, world.atMs, held.meta.extrasFromMs, held.moveMarkerMs)
             scheduled.map { it.cutoffMs }.distinct().map { cutoffMs ->
                 val plain = world.library.ruleSnapshot(ACCOUNT, world.allIds, Instant.fromEpochMilliseconds(cutoffMs))

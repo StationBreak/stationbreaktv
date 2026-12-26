@@ -358,7 +358,7 @@ class HouseholdReplanTest {
         assertEquals(ChannelState.On, planned.state(houseId))
         assertTrue(planned.curationBasis.let { it != null && houseId !in it.on }, "today's on-set is kept")
 
-        val days = LineupDays(programmed)
+        val days = LineupDays(programmed, fillersOn = { true })
 
         fun leftovers(
             lineup: Lineup,

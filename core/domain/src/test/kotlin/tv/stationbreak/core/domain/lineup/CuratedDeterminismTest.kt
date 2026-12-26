@@ -37,8 +37,8 @@ class CuratedDeterminismTest {
             )
 
         for (atMs in listOf(noon, noon + lib.DAY_MS)) {
-            val first = LineupDays(TestCatalog).curatedDays(lineup, atMs)
-            val second = LineupDays(TestCatalog).curatedDays(reordered, atMs)
+            val first = LineupDays(TestCatalog, fillersOn = { true }).curatedDays(lineup, atMs)
+            val second = LineupDays(TestCatalog, fillersOn = { true }).curatedDays(reordered, atMs)
             assertEquals(first.map { it.channel.id }, second.map { it.channel.id })
             assertEquals(first.map { it.aired() }, second.map { it.aired() })
         }
@@ -46,7 +46,7 @@ class CuratedDeterminismTest {
 
     @Test
     fun persistedCuratedDaysRestoreIdentically() {
-        val days = LineupDays(TestCatalog)
+        val days = LineupDays(TestCatalog, fillersOn = { true })
         val store = MemoryDayStore()
         val persisted = PersistedDays(store, "app-1", {}, PersistedDays.HOLDS)
         val scheduled = days.scheduled(lineup, noon, null)
@@ -66,7 +66,7 @@ class CuratedDeterminismTest {
 
     @Test
     fun aLeavingStarterIsScheduledOnlyUntilItsBoundary() {
-        val days = LineupDays(TestCatalog)
+        val days = LineupDays(TestCatalog, fillersOn = { true })
         val today = days.scheduled(lineup, noon, null).map { it.channel.id }
         val next = days.scheduled(lineup, noon + lib.DAY_MS, null).map { it.channel.id }
         assertTrue(lib.whodunitId in today)

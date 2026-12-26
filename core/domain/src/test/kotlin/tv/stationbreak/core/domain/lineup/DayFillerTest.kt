@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
 
 /** A channel whose rules ask for filler airs it in its built day, and a channel with no filler is untouched (#91). */
 class DayFillerTest {
-    private val days = LineupDays(TestCatalog)
+    private val days = LineupDays(TestCatalog, fillersOn = { true })
     private val features = (1..40).map { movie(it, "Drama", runtimeMs = 22 * 60_000L) }
     private val clips =
         (200..205).map { movie(it, "Comedy", tags = listOf("filler"), rating = "G", runtimeMs = 45_000L) }

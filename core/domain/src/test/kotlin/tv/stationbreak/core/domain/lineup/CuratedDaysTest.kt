@@ -44,7 +44,7 @@ import kotlin.test.assertTrue
 class CuratedDaysTest {
     private val lib = CuratedLibrary
 
-    private val days = LineupDays(TestCatalog)
+    private val days = LineupDays(TestCatalog, fillersOn = { true })
     private val noon = NOON.toEpochMilliseconds()
     private val tomorrow = noon + lib.DAY_MS
     private val laughs = lib.laughsId.value
@@ -380,8 +380,8 @@ class CuratedDaysTest {
                 leftovers("kids-odds-and-ends", 99, "PG"),
                 leftovers("odds-and-ends", 199, null),
             ).copy(catalogVersion = 2, viewerChoicesKnown = false)
-        val oldDays = LineupDays(old)
-        val newDays = LineupDays(new)
+        val oldDays = LineupDays(old, fillersOn = { true })
+        val newDays = LineupDays(new, fillersOn = { true })
         val today = oldDays.curatedDays(before, noon)
         assertTrue(ids(lib.horror + lib.documentary).none { it in today.dayOf(odds).ids() }, "both are withheld today")
         assertTrue(ids(lib.western).all { it in today.dayOf(odds).ids() }, "the westerns are the leftovers' today")
@@ -450,7 +450,7 @@ class CuratedDaysTest {
     fun moreThanTheCapOnUntilTheBoundaryStillCurates() {
         val genres = (0 until MANY).map { "Genre $it" }
         val catalog = ManyCatalog(genres)
-        val many = LineupDays(catalog)
+        val many = LineupDays(catalog, fillersOn = { true })
         val films =
             genres.flatMapIndexed { g, genre -> (0 until 6).map { movie(3000 + g * 10 + it, genre, rating = "R") } }
         val shared = (0 until 4).map { movie(2900 + it, genres[0], genres[1], rating = "R") }

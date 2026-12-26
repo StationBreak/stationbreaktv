@@ -31,7 +31,7 @@ import kotlin.test.assertTrue
 class SharedDayRuleTest {
     private val lib = CuratedLibrary
     private val noon = NOON.toEpochMilliseconds()
-    private val days = LineupDays(TestCatalog)
+    private val days = LineupDays(TestCatalog, fillersOn = { true })
     private val recipeKeys = TestCatalog.recipes.mapTo(HashSet()) { it.key }
     private val tomorrowNoon = noon + CuratedLibrary.DAY_MS
 

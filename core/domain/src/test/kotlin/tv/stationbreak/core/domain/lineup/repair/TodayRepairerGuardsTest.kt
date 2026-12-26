@@ -144,7 +144,7 @@ internal class TodayRepairerGuardsTest : RepairTestBase() {
             )
         val crime = film(1100, "Crime")
         val items = comedies.take(2) + crime
-        val lineupDays = LineupDays(TestCatalog)
+        val lineupDays = LineupDays(TestCatalog, fillersOn = { true })
         val s = lineupDays.scheduled(lineup, atMs, null, null).single { it.channel.id == whodunit.id }
         val snapshot =
             runBlocking {
@@ -305,7 +305,7 @@ internal class TodayRepairerGuardsTest : RepairTestBase() {
         lineup: Lineup,
         libraries: Set<ItemId>,
     ): ChannelDay {
-        val lineupDays = LineupDays(TestCatalog)
+        val lineupDays = LineupDays(TestCatalog, fillersOn = { true })
         val scheduled = lineupDays.scheduled(lineup, atMs, null, null)
         val cutoff = scheduled.single().cutoffMs
         val snapshot =
@@ -344,7 +344,8 @@ internal class TodayRepairerGuardsTest : RepairTestBase() {
         }
 
         fun snapshotOf(libraries: Set<ItemId>): RuleSnapshot {
-            val cutoff = LineupDays(TestCatalog).scheduled(lineup, atMs, null, null).single().cutoffMs
+            val days = LineupDays(TestCatalog, fillersOn = { true })
+            val cutoff = days.scheduled(lineup, atMs, null, null).single().cutoffMs
             return runBlocking {
                 rig.library.delegate.ruleSnapshot(ACCOUNT, libraries, Instant.fromEpochMilliseconds(cutoff))
             }

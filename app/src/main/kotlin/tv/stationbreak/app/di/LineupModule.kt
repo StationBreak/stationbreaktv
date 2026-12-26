@@ -154,6 +154,9 @@ internal object LineupModule {
         return PersistedDays(store, app) { Log.i(TAG, daySnapshotLine(it)) }
     }
 
+    /** Whether the viewer's filler choices apply: read at each day build, so a flip of Pro reaches the next one. */
+    internal fun fillersOnWith(pro: ProEntitlement): () -> Boolean = { pro.pro.value }
+
     // Events carry no ID, name or content, so their names are safe to log. The timings are numbers only. The probe is
     // debug builds only (null in release); it needs the schedule source, which needs this service, hence the Provider.
     @Provides
@@ -196,7 +199,7 @@ internal object LineupModule {
             // only (ADR-0026, the gate check, until the diagnostics screen shows them).
             rulesFormats = { Log.i(TAG, it.line()) },
             // The viewer's filler choices stay stored while Pro is off and apply again with it (#1836).
-            fillersOn = { pro.pro.value },
+            fillersOn = fillersOnWith(pro),
         )
     }
 

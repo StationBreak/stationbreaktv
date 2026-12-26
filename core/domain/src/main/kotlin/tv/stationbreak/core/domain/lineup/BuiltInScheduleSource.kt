@@ -161,7 +161,7 @@ class BuiltInScheduleSource(
         val cutoffs: List<Long> get() = cuts.map { it.cutoffMs }.distinct()
     }
 
-    private val days =
+    internal val days =
         LineupDays(
             service.catalog,
             laidOut = { n, ms -> laidOut(n, ms) },

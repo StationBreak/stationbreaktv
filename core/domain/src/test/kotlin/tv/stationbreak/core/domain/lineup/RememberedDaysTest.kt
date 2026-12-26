@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 class RememberedDaysTest {
     private val hour = 3_600_000L
     private val noon = NOON.toEpochMilliseconds()
-    private val days = LineupDays(TestCatalog)
+    private val days = LineupDays(TestCatalog, fillersOn = { true })
     private val lineup =
         lineupOf(
             starter("laughs", 110, ChannelState.On, rules("Laughs", Source.Genre("Comedy"))),

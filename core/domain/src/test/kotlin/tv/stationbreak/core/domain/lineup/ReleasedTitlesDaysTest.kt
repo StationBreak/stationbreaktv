@@ -46,7 +46,7 @@ class ReleasedTitlesDaysTest {
                     LeftoversRecipe("odds-and-ends", "Odds", "The rest.", 199, null),
                 )
         }
-    private val days = LineupDays(catalog)
+    private val days = LineupDays(catalog, fillersOn = { true })
     private val family = id(1)
     private val plain = id(2)
     private val familyOdds = LineupIds.leftovers("family-odds-and-ends").value

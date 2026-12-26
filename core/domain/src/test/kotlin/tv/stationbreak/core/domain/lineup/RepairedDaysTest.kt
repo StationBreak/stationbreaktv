@@ -478,7 +478,7 @@ class RepairedDaysTest {
 
     @Test
     fun aLeftoversDayBuiltBesideADayWithNoBuild_isRefused() {
-        val days = LineupDays(TestCatalog)
+        val days = LineupDays(TestCatalog, fillersOn = { true })
         val lineup = lineupOf(laughs, leftovers("odds-and-ends", 199, null))
         val scheduled = days.scheduled(lineup, noonMs, null)
         val snapshots =
@@ -770,7 +770,7 @@ class RepairedDaysTest {
 
     @Test
     fun libraryNotChosen_comesBeforeNoMatches_inABuiltDay() {
-        val days = LineupDays(TestCatalog)
+        val days = LineupDays(TestCatalog, fillersOn = { true })
         val lineup = lineupOf(own)
         val scheduled = days.scheduled(lineup, noonMs, null)
         val cutoff = Instant.fromEpochMilliseconds(scheduled.single().cutoffMs)

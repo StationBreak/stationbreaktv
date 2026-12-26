@@ -425,13 +425,14 @@ internal class Scheduled(
 @Suppress("TooManyFunctions") // A lineup's days: worked out, restored, keyed and rebound together.
 internal class LineupDays(
     private val catalog: StarterCatalogView,
+    // Whether the viewer's filler choices apply (#1836): Pro is on. Off, a day is built as if none were stored. Not
+    // defaulted: a caller that forgot it would apply the choices without Pro.
+    private val fillersOn: () -> Boolean,
     private val laidOut: (n: Long, ms: Long) -> Unit = { _, _ -> },
     // Told when a leftovers channel's day is not its curated starters' day (never with the shipped timings).
     private val claimsMismatch: () -> Unit = {},
     // Told when one scheduled list holds two move markers (never from one `scheduled` call).
     private val markersMismatch: () -> Unit = {},
-    // Whether the viewer's filler choices apply (#1836): Pro is on. Off, a day is built as if none were stored.
-    private val fillersOn: () -> Boolean = { true },
 ) {
     private val ceilings = Ceilings(catalog)
     private val recipes: Map<String, Recipe> by lazy { catalog.recipes.associateBy { it.key } }
