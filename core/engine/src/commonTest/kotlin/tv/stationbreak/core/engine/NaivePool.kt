@@ -36,6 +36,9 @@ internal object NaivePool {
     ): NaiveResult {
         val kept = mutableListOf<ScheduleItem>()
         val matchedBySource = MutableList(rules.sources.size) { 0 }
+        // Rule 3, version 9: in a file that says 9 or more, a studio exclusion also removes an episode whose series
+        // is missing.
+        val studiosFailClosed = rules.formatVersion >= 9
         var excluded = 0
         var blocked = 0
         var unknown = 0
@@ -43,7 +46,7 @@ internal object NaivePool {
         for (entry in snapshot.items) {
             var matchesAny = false
             for ((index, source) in rules.sources.withIndex()) {
-                if (matches(source, entry, snapshot, asExclusion = false)) {
+                if (matches(source, entry, snapshot, asExclusion = false, studiosFailClosed)) {
                     matchedBySource[index] = matchedBySource[index] + 1
                     matchesAny = true
                 }
@@ -53,7 +56,7 @@ internal object NaivePool {
             // nothing airs, so every item that matched a source is excluded.
             var excludedHere = unresolvedExclusions.isNotEmpty()
             for (exclusion in rules.effectiveExclusions) {
-                if (matches(exclusion, entry, snapshot, asExclusion = true)) excludedHere = true
+                if (matches(exclusion, entry, snapshot, asExclusion = true, studiosFailClosed)) excludedHere = true
             }
             if (excludedHere) {
                 excluded++
@@ -143,6 +146,7 @@ internal object NaivePool {
         entry: RuleItem,
         snapshot: RuleSnapshot,
         asExclusion: Boolean,
+        studiosFailClosed: Boolean,
     ): Boolean {
         val item = entry.item
         val isEpisode = item.kind == ScheduleItemKind.Episode
@@ -166,7 +170,12 @@ internal object NaivePool {
             }
 
             is Source.Studio -> {
-                error("format 3 is matched from Task 6")
+                // The studio names this reference is given are plain ASCII, where studio folds 1 and 2 both reduce
+                // to the case fold below; the folds' other rules (blanks, invisible code points, the empty key) are
+                // pinned by their own vectors. An episode takes its series' studios too.
+                (asExclusion && studiosFailClosed && seriesMissing) ||
+                    hasName(entry.studios, source.name) ||
+                    (series != null && hasName(series.studios, source.name))
             }
 
             is Source.Collection -> {

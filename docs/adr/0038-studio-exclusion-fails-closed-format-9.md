@@ -38,5 +38,6 @@ bumped: an existing lineup is unchanged until a starter is resolved again.
 - A build that reads up to 8 rejects a file that says 9 as "update required" (Verify your client, item 9). The vector
   `studio-exclusion-v9.json` and `channel-rules.v9.schema.json` belong to this version.
 - The Vega and Roku ports need the vector and the reader change in their own repositories.
-- The naive reference of the pool property test does not match `studio` sources yet, so the property test does not
-  cover this rule; the rule is pinned by `StudioExclusionTest` and the vector.
+- The naive reference of the pool property test matches `studio` sources and exclusions, with the version 9 rule, for
+  plain ASCII names (where studio folds 1 and 2 agree); the property test also checks that version 9 changes the pool in
+  some cases. The folds' other rules are pinned by their own vectors, and the rule itself by `StudioExclusionTest`.
