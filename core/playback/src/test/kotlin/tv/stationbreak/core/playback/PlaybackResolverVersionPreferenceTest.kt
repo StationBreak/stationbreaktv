@@ -285,4 +285,36 @@ class PlaybackResolverVersionPreferenceTest {
             assertEquals("4k264", idWith(fastest, small, tooBig))
             assertEquals("4k264", idWith(lowest, small, tooBig))
         }
+
+    @Test
+    fun highestAlsoTakesAnUnfittingDirectPlayVersionOverATranscodeThatDoesNotFit() =
+        runTest {
+            val direct = version("direct", width = 3840, height = 2160)
+            val converted = needsTranscode("converted", 4096, 2160)
+            assertEquals("direct", idWith(highest, converted, direct))
+        }
+
+    @Test
+    fun theCapsIncludeTheirOwnSizeAndExcludeOneStepMore() =
+        runTest {
+            val hevc = Codecs.HEVC
+            caps = insigniaLike(videoCodecs = listOf(PlaybackTestData.h264, PlaybackTestData.hevc))
+
+            suspend fun underCap(
+                cap: ResolutionCap,
+                width: Int,
+                height: Int,
+            ): String {
+                val smaller = version("smaller", width = 640, height = 360)
+                val big = version("big", width = width, height = height, codec = hevc)
+                return idWith(fastest.copy(cap = cap), smaller, big)
+            }
+            assertEquals("big", underCap(ResolutionCap.UP_TO_1080P, 1920, 1080))
+            assertEquals("big", underCap(ResolutionCap.UP_TO_1080P, 2048, 1088))
+            assertEquals("smaller", underCap(ResolutionCap.UP_TO_1080P, 2049, 1080))
+            assertEquals("smaller", underCap(ResolutionCap.UP_TO_1080P, 1920, 1089))
+            assertEquals("big", underCap(ResolutionCap.UP_TO_720P, 1280, 720))
+            assertEquals("smaller", underCap(ResolutionCap.UP_TO_720P, 1281, 720))
+            assertEquals("smaller", underCap(ResolutionCap.UP_TO_720P, 1280, 721))
+        }
 }
