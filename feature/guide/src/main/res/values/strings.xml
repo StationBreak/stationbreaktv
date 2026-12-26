@@ -92,8 +92,24 @@
     <string name="guide_levelling_on">On</string>
     <!-- The Settings sheet's default version row (#578): which copy of a title with several plays first. -->
     <string name="guide_settings_default_version">Default version</string>
-    <string name="guide_default_version_best">Best</string>
+    <string name="guide_default_version_fastest">Fastest (Direct Play)</string>
+    <string name="guide_default_version_highest">Highest resolution</string>
     <string name="guide_default_version_lowest">Lowest</string>
+    <string name="guide_settings_version_mode">Priority</string>
+    <string name="guide_settings_version_limit">Maximum resolution</string>
+    <string name="guide_version_limit_none">No limit</string>
+    <string name="guide_version_limit_1080p">Up to 1080p</string>
+    <string name="guide_version_limit_720p">Up to 720p</string>
+    <string name="guide_version_summary_fastest">Fastest</string>
+    <string name="guide_version_summary_fastest_1080p">Fastest, 1080p max</string>
+    <string name="guide_version_summary_fastest_720p">Fastest, 720p max</string>
+    <string name="guide_version_summary_highest">Highest</string>
+    <string name="guide_version_summary_highest_1080p">Highest, 1080p max</string>
+    <string name="guide_version_summary_highest_720p">Highest, 720p max</string>
+    <string name="guide_version_summary_lowest">Lowest</string>
+    <string name="guide_version_summary_lowest_1080p">Lowest, 1080p max</string>
+    <string name="guide_version_summary_lowest_720p">Lowest, 720p max</string>
+    <string name="guide_hint_versions_back">Back</string>
     <!-- The Settings sheet's crash reports row (#96): a switch for sending a report to the app's owner when the app
          crashes. Shown only in a build that has somewhere to send it. -->
     <!-- The Help section's first row (#1105): opens the QR screen for the public user guide. -->
@@ -208,7 +224,11 @@
     <string name="guide_help_sync_now">Looks for new and changed titles. %1$s also does this on its own.</string>
     <string name="guide_help_channel_change">What you see between channels: Stan\'s stand-by card, or static like an old set.</string>
     <string name="guide_help_levelling">Keeps loud and quiet programmes closer in volume. Turn it off for the original sound.</string>
-    <string name="guide_help_default_version">Best plays the biggest picture this TV can play. Lowest plays the smallest, to save data.</string>
+    <string name="guide_help_default_version">Which copy plays when a title has more than one.</string>
+    <string name="guide_help_version_fastest">The biggest copy that plays without server conversion, for quick channel changes.</string>
+    <string name="guide_help_version_highest">The biggest copy, even if the server has to convert it. Channels can start slower.</string>
+    <string name="guide_help_version_lowest">The smallest copy, to save data.</string>
+    <string name="guide_help_version_limit">Skips copies bigger than this. If every copy is bigger, the smallest one plays.</string>
     <string name="guide_help_appearance">Dark for a dim room, Light for a bright one.</string>
     <string name="guide_help_four_by_three">Shows the picture in a 4:3 window, like an older TV, with black on each side of a wide picture.</string>
     <string name="guide_help_crt">Adds faint lines across the picture and darker corners, like an old tube TV.</string>

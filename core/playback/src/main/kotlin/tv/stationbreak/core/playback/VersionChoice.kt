@@ -8,33 +8,74 @@ import tv.stationbreak.core.model.MediaStreamInfo
 import tv.stationbreak.core.model.StreamKind
 
 /**
- * Chooses one of an item's versions (issues #496, #578); each of [candidates] is resolved on its own, so the choice
- * sees the route the client would really take. In order: a version this device can direct-play whose picture fits its
- * decoder, ranked by [preference] on the size of the picture, else a direct-play version that does not fit, else
- * Jellyfin's order (the first). The preference only ranks what is playable, so it never picks a version the device
- * cannot play over one it can. A tie, and a version with no known size, go to the first in Jellyfin's order: for
- * [VersionPreference.PreferLowest] a size of unknown is not the lowest, it just does not rank. The URL and the report
- * both carry the chosen version's id, because they are built from the one [ResolvedPlayback.media].
+ * Chooses one of an item's versions (issues #496, #578, #1824); each of [candidates] is resolved on its own, so the
+ * choice sees the route the client would really take.
+ *
+ * First the [VersionPreference.cap]: versions over it are dropped, one of unknown size staying; where every version is
+ * over it, the smallest ones stay. Among those, only a picture the device's decoder can hold is ranked:
+ * - [VersionMode.FASTEST]: the biggest that direct-plays (else a direct-play one that does not fit). With no direct
+ *   play, a direct stream before a transcode, then the biggest.
+ * - [VersionMode.HIGHEST]: the biggest by any route; of equal pictures the cheapest route. A transcode the server says
+ *   it cannot make is left out.
+ * - [VersionMode.LOWEST]: the smallest that direct-plays, else the smallest by any route. A size of unknown is not the
+ *   lowest, it just does not rank.
+ *
+ * A tie goes to the first in the server's order, as does a list with nothing to rank. The URL and the report both
+ * carry the chosen version's id, because they are built from the one [ResolvedPlayback.media].
  */
 internal fun chooseVersion(
     candidates: List<ResolvedPlayback>,
     limits: DeviceCapabilities,
     preference: VersionPreference,
 ): ResolvedPlayback? {
-    val direct = candidates.filter { it.route == Route.DIRECT_PLAY }
-    val fitting = direct.filter { it.media.fits(limits) }
-    // maxByOrNull and minByOrNull keep the first of equal pictures, so a tie is Jellyfin's order.
+    val pool = candidates.within(preference.cap)
+    val direct = pool.filter { it.route == Route.DIRECT_PLAY }
+    val fittingDirect = direct.filter { it.media.fits(limits) }
+    val fitting = pool.filter { it.media.fits(limits) && it.canPlay() }
+    // maxWithOrNull, maxByOrNull and minByOrNull keep the first of equals, so a tie is the server's order.
     val ranked =
-        when (preference) {
-            VersionPreference.PreferHighest -> {
-                fitting.maxByOrNull { it.media.pixels() }
+        when (preference.mode) {
+            VersionMode.FASTEST -> {
+                fittingDirect.maxByOrNull { it.media.pixels() }
+                    ?: direct.firstOrNull()
+                    ?: fitting.maxWithOrNull(CHEAPEST_THEN_BIGGEST)
             }
 
-            VersionPreference.PreferLowest -> {
-                fitting.filter { it.media.pixels() > 0 }.minByOrNull { it.media.pixels() } ?: fitting.firstOrNull()
+            VersionMode.HIGHEST -> {
+                fitting.maxWithOrNull(BIGGEST_THEN_CHEAPEST)
+            }
+
+            VersionMode.LOWEST -> {
+                // As Fastest: a direct-play version that does not fit still beats a conversion.
+                fittingDirect.smallest()
+                    ?: fittingDirect.firstOrNull()
+                    ?: direct.firstOrNull()
+                    ?: fitting.smallest()
             }
         }
-    return ranked ?: direct.firstOrNull() ?: candidates.firstOrNull()
+    return ranked ?: pool.firstOrNull()
+}
+
+// Route's order is cheapest first.
+private val CHEAPEST_THEN_BIGGEST = compareBy<ResolvedPlayback> { -it.route.ordinal }.thenBy { it.media.pixels() }
+private val BIGGEST_THEN_CHEAPEST = compareBy<ResolvedPlayback> { it.media.pixels() }.thenBy { -it.route.ordinal }
+
+private fun List<ResolvedPlayback>.within(cap: ResolutionCap): List<ResolvedPlayback> =
+    filter { it.media.isWithin(cap) }.ifEmpty {
+        val smallest = minOfOrNull { it.media.pixels() }
+        filter { it.media.pixels() == smallest }
+    }
+
+private fun List<ResolvedPlayback>.smallest(): ResolvedPlayback? {
+    val known = filter { it.media.pixels() > 0 }
+    return known.minByOrNull { it.media.pixels() }
+}
+
+private fun ResolvedPlayback.canPlay(): Boolean = route != Route.TRANSCODE || media.supportsTranscoding
+
+private fun MediaSource.isWithin(cap: ResolutionCap): Boolean {
+    val video = video()
+    return (video?.width ?: 0) <= cap.maxWidth && (video?.height ?: 0) <= cap.maxHeight
 }
 
 private fun MediaSource.video(): MediaStreamInfo? = streams.firstOrNull { it.kind == StreamKind.VIDEO }

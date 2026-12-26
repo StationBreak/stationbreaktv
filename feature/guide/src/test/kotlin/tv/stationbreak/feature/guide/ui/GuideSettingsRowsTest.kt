@@ -13,6 +13,7 @@ import tv.stationbreak.core.domain.store.ProOffer
 import tv.stationbreak.core.ui.ChannelChangeStyle
 import tv.stationbreak.core.ui.DefaultVersion
 import tv.stationbreak.core.ui.ScreenFit
+import tv.stationbreak.core.ui.VersionCap
 import tv.stationbreak.feature.guide.R
 import tv.stationbreak.core.ui.R as UiR
 
@@ -39,7 +40,7 @@ class GuideSettingsRowsTest {
     fun theSectionsHoldEveryRowOnce_inTheSheetsOrder() {
         assertEquals(SettingsRow.entries, SettingsGroup.entries.flatMap { it.rows })
         assertEquals(
-            listOf("Picture", "Playback", "Family Mode", "Library", "Account", "Privacy", "Help"),
+            listOf("Picture", "Playback", "Family Mode", "Library", "Account", "Privacy", "Help", "Playback"),
             SettingsGroup.entries.map { text(it.flag) },
         )
         assertEquals(
@@ -68,13 +69,7 @@ class GuideSettingsRowsTest {
         assertEquals(listOf(SettingsRow.Pro, SettingsRow.SignOut), SettingsGroup.Account.rows)
         assertEquals(listOf(SettingsRow.CrashReports), SettingsGroup.Privacy.rows)
         assertEquals(listOf(SettingsRow.UserGuide, SettingsRow.TuneTimings), SettingsGroup.Help.rows)
-        assertEquals(
-            SettingsRow.TuneTimings,
-            SettingsGroup.entries
-                .last()
-                .rows
-                .last(),
-        )
+        assertEquals(listOf(SettingsRow.VersionMode, SettingsRow.VersionLimit), SettingsGroup.Versions.rows)
     }
 
     @Test
@@ -118,7 +113,7 @@ class GuideSettingsRowsTest {
                 SettingsRow.Crt to (RowKind.Choice to "CRT look"),
                 SettingsRow.ChannelChange to (RowKind.Choice to "When changing channel"),
                 SettingsRow.VolumeLevelling to (RowKind.Choice to "Even out volume"),
-                SettingsRow.DefaultVersion to (RowKind.Choice to "Default version"),
+                SettingsRow.DefaultVersion to (RowKind.Link to "Default version"),
                 SettingsRow.KidsMode to (RowKind.Action to "Family Mode"),
                 SettingsRow.KidsCap to (RowKind.Choice to "Channels up to"),
                 SettingsRow.ChangePin to (RowKind.Action to "Change PIN"),
@@ -133,6 +128,8 @@ class GuideSettingsRowsTest {
                 SettingsRow.CrashReports to (RowKind.Choice to "Send crash reports"),
                 SettingsRow.UserGuide to (RowKind.Link to "User guide"),
                 SettingsRow.TuneTimings to (RowKind.Link to "Channel change times"),
+                SettingsRow.VersionMode to (RowKind.Choice to "Priority"),
+                SettingsRow.VersionLimit to (RowKind.Choice to "Maximum resolution"),
             )
         assertEquals(SettingsRow.entries.toSet(), expected.keys)
         for ((row, kindAndLabel) in expected) {
@@ -164,11 +161,17 @@ class GuideSettingsRowsTest {
         )
         assertEquals(Triple("On", 1, 2), shown(SettingsRow.VolumeLevelling, v))
         assertEquals(Triple("Off", 0, 2), shown(SettingsRow.VolumeLevelling, v.copy(levelling = false)))
-        // Best until the viewer chooses the lowest; free, so it is shown with or without Pro.
-        assertEquals(Triple("Best", 0, 2), shown(SettingsRow.DefaultVersion, v))
+        // Fastest until the viewer chooses; free, so it is shown with or without Pro.
+        assertEquals(Triple("Fastest (Direct Play)", 0, 3), shown(SettingsRow.VersionMode, v))
         assertEquals(
-            Triple("Lowest", 1, 2),
-            shown(SettingsRow.DefaultVersion, v.copy(defaultVersion = DefaultVersion.Lowest)),
+            Triple("Lowest", 2, 3),
+            shown(SettingsRow.VersionMode, v.copy(defaultVersion = DefaultVersion.Lowest)),
+        )
+        assertEquals(Triple("No limit", 0, 3), shown(SettingsRow.VersionLimit, v))
+        assertEquals("Fastest", text(versionSummary(v)))
+        assertEquals(
+            "Highest, 720p max",
+            text(versionSummary(v.copy(defaultVersion = DefaultVersion.Highest, versionCap = VersionCap.UpTo720p))),
         )
         assertEquals(true, SettingsRow.DefaultVersion.isShown(v))
         assertEquals(true, SettingsRow.DefaultVersion.isShown(v.copy(pro = true)))
@@ -180,7 +183,7 @@ class GuideSettingsRowsTest {
     @Test
     fun theDefaultsAreTheViewersDefaults() {
         assertEquals(SettingsValues(GuideTheme.Dark, ScreenFit.Safe, ChannelChangeStyle.Stan, true), SettingsValues())
-        assertEquals(DefaultVersion.Best, SettingsValues().defaultVersion)
+        assertEquals(DefaultVersion.Fastest, SettingsValues().defaultVersion)
     }
 
     @Test
@@ -354,7 +357,7 @@ class GuideSettingsRowsTest {
 
     @Test
     fun theChannelChangeTimesRowIsLastAndAlwaysShown_andFamilyModeDoesNotShutIt() {
-        assertEquals(SettingsRow.TuneTimings, SettingsRow.entries.last())
+        assertEquals(SettingsRow.TuneTimings, SettingsRow.entries.last { !it.inVersions })
         assertEquals(true, SettingsRow.TuneTimings.isShown(SettingsValues()))
         assertEquals(true, SettingsRow.TuneTimings.isShown(SettingsValues(pro = true)))
         val on = SettingsValues(kidsOn = true, kidsPinSet = true)
@@ -409,7 +412,7 @@ class GuideSettingsRowsTest {
     fun noExplainerNamesAWayRoundFamilyModeOrAPriceATrialOrWhenItArrives() {
         val banned = listOf("forgot", "grown-up", "switch", "price", "trial", "free", "soon", "later", "coming")
         val all = strings.filterKeys { it.startsWith("guide_help_") }.values
-        assertEquals(27, all.size)
+        assertEquals(31, all.size)
         for (words in all) {
             for (word in banned) assertTrue("$words has $word", !words.lowercase().contains(word))
         }

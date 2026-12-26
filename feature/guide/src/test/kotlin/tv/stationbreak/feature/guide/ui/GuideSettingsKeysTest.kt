@@ -11,6 +11,7 @@ import org.junit.Test
 import tv.stationbreak.core.ui.ChannelChangeStyle
 import tv.stationbreak.core.ui.DefaultVersion
 import tv.stationbreak.core.ui.ScreenFit
+import tv.stationbreak.core.ui.VersionCap
 
 /** The Settings sheet's keys: Up and Down move, Left, Right and OK change a choice in place, Back closes. */
 class GuideSettingsKeysTest {
@@ -67,7 +68,7 @@ class GuideSettingsKeysTest {
         var panel = opened
         val walked = mutableListOf(panel.row)
         // No endpoint in this build (the default): the crash reports row is not on the sheet, so no walk lands on it.
-        val shown = SettingsRow.entries.filter { it.isShown(defaults) }
+        val shown = SettingsRow.entries.filter { it.isShown(defaults) && !it.inVersions }
         repeat(shown.size) {
             panel = checkNotNull(panel.press(Key.DirectionDown).panel)
             walked += panel.row
@@ -234,19 +235,38 @@ class GuideSettingsKeysTest {
         )
         assertEquals(SettingsStep(levelling), levelling.press(Key.DirectionRight))
 
-        // Default version starts at Best: Right chooses Lowest, Left chooses Best again, and the ends stay put.
-        val version = on(SettingsRow.DefaultVersion)
+        // The submenu's priority starts at Fastest: Right steps on, and the ends stay put.
+        val version = on(SettingsRow.VersionMode)
         assertEquals(
-            SettingsStep(version, defaultVersion = DefaultVersion.Lowest, defaultVersionFrom = "settingsRight"),
+            SettingsStep(version, defaultVersion = DefaultVersion.Highest, defaultVersionFrom = "settingsRight"),
             version.press(Key.DirectionRight),
         )
         assertEquals(SettingsStep(version), version.press(Key.DirectionLeft))
         val lowest = defaults.copy(defaultVersion = DefaultVersion.Lowest)
-        assertEquals(
-            SettingsStep(version, defaultVersion = DefaultVersion.Best, defaultVersionFrom = "settingsLeft"),
-            version.press(Key.DirectionLeft, lowest),
-        )
         assertEquals(SettingsStep(version), version.press(Key.DirectionRight, lowest))
+        val limit = on(SettingsRow.VersionLimit)
+        assertEquals(
+            SettingsStep(limit, versionCap = VersionCap.UpTo1080p, versionCapFrom = "settingsRight"),
+            limit.press(Key.DirectionRight),
+        )
+    }
+
+    @Test
+    fun theDefaultVersionRowOpensItsSubmenu_andBackLeavesItBeforeTheSheet() {
+        val row = on(SettingsRow.DefaultVersion)
+        val inside = row.press(Key.DirectionCenter)
+        assertEquals(SettingsStep(on(SettingsRow.VersionMode)), inside)
+        // Up and Down stay among the submenu's two rows.
+        val mode = on(SettingsRow.VersionMode)
+        val limit = on(SettingsRow.VersionLimit)
+        assertEquals(SettingsStep(mode), mode.press(Key.DirectionUp))
+        assertEquals(SettingsStep(limit), mode.press(Key.DirectionDown))
+        assertEquals(SettingsStep(limit), limit.press(Key.DirectionDown))
+        assertEquals(SettingsStep(row), limit.release(Key.Back))
+        assertEquals(SettingsStep(null), row.release(Key.Back))
+        // And the sheet's own rows never walk into it.
+        val last = on(SettingsRow.TuneTimings)
+        assertEquals(SettingsStep(last), last.press(Key.DirectionDown))
     }
 
     @Test
@@ -269,13 +289,13 @@ class GuideSettingsKeysTest {
             SettingsStep(levelling, levelling = false, levellingFrom = "settingsOk"),
             levelling.press(Key.NumPadEnter),
         )
-        val version = on(SettingsRow.DefaultVersion)
+        val version = on(SettingsRow.VersionMode)
         assertEquals(
-            SettingsStep(version, defaultVersion = DefaultVersion.Lowest, defaultVersionFrom = "settingsOk"),
+            SettingsStep(version, defaultVersion = DefaultVersion.Highest, defaultVersionFrom = "settingsOk"),
             version.press(Key.DirectionCenter),
         )
         assertEquals(
-            SettingsStep(version, defaultVersion = DefaultVersion.Best, defaultVersionFrom = "settingsOk"),
+            SettingsStep(version, defaultVersion = DefaultVersion.Fastest, defaultVersionFrom = "settingsOk"),
             version.press(Key.DirectionCenter, defaults.copy(defaultVersion = DefaultVersion.Lowest)),
         )
         for (row in SettingsRow.entries.filter { it.kind == RowKind.Choice }) {
@@ -324,7 +344,7 @@ class GuideSettingsKeysTest {
 
     @Test
     fun backClosesTheSheetAtItsRelease_fromAnyRow() {
-        for (row in SettingsRow.entries) {
+        for (row in SettingsRow.entries.filter { !it.inVersions }) {
             assertEquals(SettingsStep(on(row)), on(row).press(Key.Back))
             assertEquals(SettingsStep(null), on(row).release(Key.Back))
         }

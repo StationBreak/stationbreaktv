@@ -449,3 +449,11 @@ HEVC with audio the device can't play is now an audio-only transcode where the s
   an fMP4 profile, and the client never uses its `TranscodingUrl`.
 - **Pinned by** the contract case `hevcWithUndecodableAudioCopiesTheVideoIntoFragmentedMp4`.
 - **Not measured on a TV.** The Insignia run with the `hevc-dts` clip is open in #351.
+
+## Update 2026-12-25: the default version is a priority and a cap (#1824)
+
+Replaces the two choices of the 2026-12-23 update. The priority is Fastest (the default, and the old "Best"), Highest
+resolution or Lowest, and the cap is none, 1080p or 720p (`chooseVersion` documents the ranking). Highest may pick a
+version the server has to transcode, which Fastest does only when nothing direct-plays. The cap chooses among versions
+and does not scale a transcode. With no direct play, the pick now ranks by route and size instead of taking the
+server's first. Plex offers direct play for its first version only.

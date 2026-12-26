@@ -23,27 +23,30 @@ class DefaultVersionStoreTest {
     private fun store(data: DataStore<Preferences>) = DataStoreDefaultVersionStore(data, files.writes) { lines += it }
 
     @Test
-    fun aMissingValueIsBestSoTodaysBehaviourStands() {
-        assertEquals(DefaultVersion.Best, store(files.data).version.value)
-        assertEquals(listOf("default version store read version=Best stored=absent"), lines)
+    fun aMissingValueIsFastest() {
+        assertEquals(DefaultVersion.Fastest, store(files.data).version.value)
+        assertEquals(listOf("default version store read version=Fastest stored=absent"), lines.take(1))
     }
 
     @Test
-    fun anUnknownStoredValueIsBest() {
+    fun anUnknownStoredValueAndTheOldBestAreFastest() {
         runBlocking { files.data.edit { it[key] = "smallest" } }
-        assertEquals(DefaultVersion.Best, store(files.reopen()).version.value)
+        assertEquals(DefaultVersion.Fastest, store(files.reopen()).version.value)
+        runBlocking { files.data.edit { it[key] = "best" } }
+        assertEquals(DefaultVersion.Fastest, store(files.reopen()).version.value)
     }
 
     @Test
     fun aStoredLowestIsRead() {
         runBlocking { files.data.edit { it[key] = "lowest" } }
         assertEquals(DefaultVersion.Lowest, store(files.reopen()).version.value)
-        assertEquals(listOf("default version store read version=Lowest stored=lowest"), lines)
+        assertEquals(listOf("default version store read version=Lowest stored=lowest"), lines.take(1))
     }
 
     @Test
     fun theStoredWordsAreFixedLiteralsNotConstantNames() {
-        assertEquals("best", DefaultVersion.encode(DefaultVersion.Best))
+        assertEquals("fastest", DefaultVersion.encode(DefaultVersion.Fastest))
+        assertEquals("highest", DefaultVersion.encode(DefaultVersion.Highest))
         assertEquals("lowest", DefaultVersion.encode(DefaultVersion.Lowest))
     }
 
@@ -54,15 +57,32 @@ class DefaultVersionStoreTest {
         assertEquals(DefaultVersion.Lowest, first.version.value)
         files.awaitStored(key, "lowest")
         assertEquals(DefaultVersion.Lowest, store(files.reopen()).version.value)
-        assertEquals("default version choose version=Lowest was=Best from=settingsRight", lines[1])
+        assertEquals("default version choose version=Lowest was=Fastest from=settingsRight", lines[2])
     }
 
     @Test
-    fun choosingBestAgainAfterLowestIsKept() {
+    fun choosingFastestAgainAfterLowestIsKept() {
         val first = store(files.data)
         first.choose(DefaultVersion.Lowest, "settingsRight")
-        first.choose(DefaultVersion.Best, "settingsLeft")
-        files.awaitStored(key, "best")
-        assertEquals(DefaultVersion.Best, store(files.reopen()).version.value)
+        first.choose(DefaultVersion.Fastest, "settingsLeft")
+        files.awaitStored(key, "fastest")
+        assertEquals(DefaultVersion.Fastest, store(files.reopen()).version.value)
+    }
+
+    @Test
+    fun theCapStartsAtNoneAndSurvivesARelaunch() {
+        val first = store(files.data)
+        assertEquals(VersionCap.None, first.cap.value)
+        first.chooseCap(VersionCap.UpTo720p, "settingsRight")
+        files.awaitStored(stringPreferencesKey("cap"), "720p")
+        assertEquals(VersionCap.UpTo720p, store(files.reopen()).cap.value)
+    }
+
+    @Test
+    fun theCapsStoredWordsAreFixedAndAnythingElseIsNone() {
+        assertEquals(listOf("none", "1080p", "720p"), VersionCap.entries.map(VersionCap::encode))
+        assertEquals(VersionCap.entries, VersionCap.entries.map { VersionCap.decode(VersionCap.encode(it)) })
+        assertEquals(VersionCap.None, VersionCap.decode(null))
+        assertEquals(VersionCap.None, VersionCap.decode("480p"))
     }
 }

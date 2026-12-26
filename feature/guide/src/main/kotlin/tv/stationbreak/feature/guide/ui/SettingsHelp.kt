@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.tv.material3.Text
 import tv.stationbreak.core.domain.kids.KidsCap
 import tv.stationbreak.core.domain.store.ProOffer
+import tv.stationbreak.core.ui.DefaultVersion
 import tv.stationbreak.core.ui.LocalPanelColors
 import tv.stationbreak.core.ui.SheetMeasures
 import tv.stationbreak.core.ui.guideProse
@@ -57,12 +58,21 @@ internal fun settingsHelpOf(
         row.isInert(values) -> SettingsHelp(R.string.guide_kids_locked, locked = true)
         row == SettingsRow.KidsMode -> familyHelp(values)
         row == SettingsRow.KidsCap -> capHelp(values)
+        row == SettingsRow.VersionMode -> SettingsHelp(VERSION_MODE_HELP.getValue(values.defaultVersion))
         row == SettingsRow.Pro && values.offer is ProOffer.Support -> SUPPORT_HELP
         else -> SettingsHelp(explainerOf(row), named = row in NAMED_EXPLAINERS)
     }
 
 // The Support build's Pro row: a link to a page, not a purchase.
 private val SUPPORT_HELP = SettingsHelp(R.string.guide_help_support, named = true)
+
+// What the priority now chosen does, in the Default version submenu.
+private val VERSION_MODE_HELP =
+    mapOf(
+        DefaultVersion.Fastest to R.string.guide_help_version_fastest,
+        DefaultVersion.Highest to R.string.guide_help_version_highest,
+        DefaultVersion.Lowest to R.string.guide_help_version_lowest,
+    )
 
 // The explainers that take the product's name.
 private val NAMED_EXPLAINERS = setOf(SettingsRow.Pro, SettingsRow.SyncNow, SettingsRow.CrashReports)
@@ -94,6 +104,7 @@ private fun explainerOf(row: SettingsRow): Int =
         SettingsRow.ChannelChange -> R.string.guide_help_channel_change
         SettingsRow.VolumeLevelling -> R.string.guide_help_levelling
         SettingsRow.DefaultVersion -> R.string.guide_help_default_version
+        SettingsRow.VersionMode, SettingsRow.VersionLimit -> R.string.guide_help_version_limit
         SettingsRow.KidsMode, SettingsRow.KidsCap -> R.string.guide_help_family_off
         SettingsRow.ChangePin, SettingsRow.RemovePin, SettingsRow.TurnOffFamily -> pinExplainerOf(row)
         SettingsRow.Hours -> R.string.guide_help_hours

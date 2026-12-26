@@ -84,9 +84,14 @@ private fun SettingsPanel.playbackChanged(
                 ?.let { SettingsStep(this, levelling = it, levellingFrom = change.from) }
         }
 
-        SettingsRow.DefaultVersion -> {
+        SettingsRow.VersionMode -> {
             stepped(VERSIONS, values.defaultVersion, change)
                 ?.let { SettingsStep(this, defaultVersion = it, defaultVersionFrom = change.from) }
+        }
+
+        SettingsRow.VersionLimit -> {
+            stepped(VERSION_CAPS, values.versionCap, change)
+                ?.let { SettingsStep(this, versionCap = it, versionCapFrom = change.from) }
         }
 
         else -> {
