@@ -51,7 +51,7 @@ class RepairedDayTest {
     fun theFillerIsLaidOnTheTailOnly() {
         val repair = repairOf(dayEndMs = dayEnd)
         val seen = ArrayList<List<ScheduleBlock>>()
-        val filler = { tail: List<ScheduleBlock> ->
+        val filler = { tail: List<ScheduleBlock>, _: Boolean ->
             seen += tail
             tail.map { it.copy(content = ScheduleContent.Slate) }
         }
@@ -66,9 +66,24 @@ class RepairedDayTest {
     }
 
     @Test
+    fun theTailIsToldItFollowsAShowThatAired_soItsFillerLeadsWithASlot() {
+        val repair = repairOf(dayEndMs = dayEnd)
+        var leading: Boolean? = null
+        val filler = { tail: List<ScheduleBlock>, lead: Boolean ->
+            leading = lead
+            tail
+        }
+
+        RepairedDay.compose(dayStart, dayEnd, emptyList(), repair, emptyList(), filler)
+
+        assertEquals(true, leading)
+    }
+
+    @Test
     fun aTailHiddenAtTheChangeGetsNoFiller() {
         val repair = repairOf(dayEndMs = dayEnd, hidden = HiddenReason.EmptyToday)
-        val filled = RepairedDay.compose(dayStart, dayEnd, emptyList(), repair, emptyList()) { error("no filler") }
+        val none = { _: List<ScheduleBlock>, _: Boolean -> error("no filler") }
+        val filled = RepairedDay.compose(dayStart, dayEnd, emptyList(), repair, emptyList(), none)
 
         assertEquals(RepairedDay.compose(dayStart, dayEnd, emptyList(), repair, emptyList()).blocks, filled.blocks)
     }

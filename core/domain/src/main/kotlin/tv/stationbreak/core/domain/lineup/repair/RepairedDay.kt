@@ -13,8 +13,11 @@ internal class Composed(
     val fixRemainders: Set<Long>,
 )
 
-/** Lays filler on the blocks it is given (a repaired day's tail) and returns them with it. */
-internal typealias TailFiller = (List<ScheduleBlock>) -> List<ScheduleBlock>
+/**
+ * Lays filler on the blocks it is given (a repaired day's tail) and returns them with it. The flag: the tail follows a
+ * programme that aired, so a slot comes first (#1862).
+ */
+internal typealias TailFiller = (List<ScheduleBlock>, Boolean) -> List<ScheduleBlock>
 
 /** Builds one channel's day from its repair record (spec 26). Pure: it reads only its arguments. */
 internal object RepairedDay {
@@ -69,7 +72,9 @@ internal object RepairedDay {
     ): List<ScheduleBlock>? {
         if (blocks == null || filler == null || repair.tailHidden != null) return blocks
         val (aired, tail) = blocks.partition { it.startMs < repair.pinEndMs }
-        return aired + filler(tail)
+        // A slot right after the show on air when the day was rebuilt, as after every show of the tail.
+        val afterAProgram = aired.lastOrNull()?.content is ScheduleContent.Program
+        return aired + filler(tail, afterAProgram)
     }
 
     // The slate over the past, then the record's blocks; null when the record does not run contiguously to the end.

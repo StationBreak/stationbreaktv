@@ -18,10 +18,24 @@ internal class FillerPlan(
     private val pool: Lazy<List<FillerItem>>,
     private val stationIds: Boolean,
 ) {
-    /** [blocks] of a day ending at [dayEndMs], with filler laid on as the mode says. */
+    /**
+     * This plan for a day with no build, whose snapshot is not read (#1862): it has no filler items, so what it lays is
+     * the station-ID gap alone, and only when the choice asks for station IDs.
+     */
+    fun withoutPool(): FillerPlan = FillerPlan(mode, every, seed, channelNumber, lazy { emptyList() }, stationIds)
+
+    /** This plan as the filler of a repaired day's tail, the day ending at [dayEndMs]. */
+    fun forTail(dayEndMs: Long): (List<ScheduleBlock>, Boolean) -> List<ScheduleBlock> =
+        { tail, leading -> applyTo(tail, dayEndMs, leading) }
+
+    /**
+     * [blocks] of a day ending at [dayEndMs], with filler laid on as the mode says. [leading]: a `betweenEveryN` slot
+     * comes before the first block too (the tail of a repaired day, which follows the show on air).
+     */
     fun applyTo(
         blocks: List<ScheduleBlock>,
         dayEndMs: Long,
+        leading: Boolean = false,
     ): List<ScheduleBlock> =
         when (mode) {
             FillerMode.None -> {
@@ -34,7 +48,7 @@ internal class FillerPlan(
 
             FillerMode.BetweenEveryN -> {
                 val n = checkNotNull(every)
-                FillerDay.betweenEveryN(blocks, dayEndMs, n, seed, channelNumber, pool.value, stationIds)
+                FillerDay.betweenEveryN(blocks, dayEndMs, n, seed, channelNumber, pool.value, stationIds, leading)
             }
         }
 }

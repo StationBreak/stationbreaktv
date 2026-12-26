@@ -8,7 +8,7 @@ import tv.stationbreak.core.model.schedule.ScheduleContent
  * Filler laid onto a built day (ADR-0037, accepted; #91). Pure: the day's blocks go in and the blocks with filler come
  * out, from the channel's `seed`, number and the eligible [FillerItem] pool (the caller has already worked out each
  * tier). A filler block is a program block whose item is a filler item, so no new block kind exists. `LineupDays` lays
- * it on a built day (a repaired day's tail has none yet).
+ * it on a built day and on a repaired day's tail.
  */
 internal object FillerDay {
     /**
@@ -47,7 +47,8 @@ internal object FillerDay {
      * none fits (or the pool is empty) and [stationIds] is on, the slot is a [STATION_ID_MS] slate, the station-ID
      * card's gap, if the day has that much room. The slot is part of the run: every later block moves later by its
      * length, and a program that no longer ends by [dayEndMs] is dropped with all after it, the day closing on a
-     * slate. An existing slate keeps its length and moves with the programs.
+     * slate. An existing slate keeps its length and moves with the programs. With [leading] the first slot comes before
+     * the first block, for a repaired day's tail that follows the show on air when it was rebuilt (#1862).
      */
     @Suppress("LongParameterList") // The day, the rule's N and the packer's own inputs, one for one.
     fun betweenEveryN(
@@ -58,40 +59,50 @@ internal object FillerDay {
         channelNumber: Int,
         pool: List<FillerItem>,
         stationIds: Boolean,
+        leading: Boolean = false,
     ): List<ScheduleBlock> {
         require(every >= 1) { "Every is a whole number of 1 or more" }
         val out = ArrayList<ScheduleBlock>()
         var cursor = blocks.firstOrNull()?.startMs ?: return blocks
+
+        val slots = Slots(dayEndMs, seed, channelNumber, pool, stationIds)
+        if (leading) cursor = slots.laid(out, cursor)
         var programs = 0
         for (block in blocks) {
             val end = cursor + block.lengthMs
             if (end > dayEndMs) break
             out += ScheduleBlock(cursor, end, block.content)
             cursor = end
-            if (block.content is ScheduleContent.Program && ++programs % every == 0) {
-                val room = minOf(dayEndMs - cursor, SLOT_MAX_MS)
-                val pick = FillerPacker.pickOne(seed, channelNumber, pool, cursor, room)
-                val slot =
-                    when {
-                        pick != null -> {
-                            ScheduleBlock(cursor, cursor + pick.runtimeMs, ScheduleContent.Program(pick.id))
-                        }
-
-                        stationIds && room >= STATION_ID_MS -> {
-                            ScheduleBlock(cursor, cursor + STATION_ID_MS, ScheduleContent.Slate)
-                        }
-
-                        else -> {
-                            null
-                        }
-                    }
-                if (slot != null) {
-                    out += slot
-                    cursor = slot.endMs
-                }
-            }
+            if (block.content is ScheduleContent.Program && ++programs % every == 0) cursor = slots.laid(out, cursor)
         }
         if (cursor < dayEndMs) out += ScheduleBlock(cursor, dayEndMs, ScheduleContent.Slate)
         return out
+    }
+
+    // What a `betweenEveryN` slot is made of: the day's end, the packer's inputs and whether the station-ID gap is on.
+    private class Slots(
+        private val dayEndMs: Long,
+        private val seed: ULong,
+        private val channelNumber: Int,
+        private val pool: List<FillerItem>,
+        private val stationIds: Boolean,
+    ) {
+        // Adds the slot at [at] to [out] and returns where the run goes on: a filler item that fits, else the
+        // station-ID gap, else nothing.
+        fun laid(
+            out: MutableList<ScheduleBlock>,
+            at: Long,
+        ): Long {
+            val room = minOf(dayEndMs - at, SLOT_MAX_MS)
+            val pick = FillerPacker.pickOne(seed, channelNumber, pool, at, room)
+            val slot =
+                when {
+                    pick != null -> ScheduleBlock(at, at + pick.runtimeMs, ScheduleContent.Program(pick.id))
+                    stationIds && room >= STATION_ID_MS -> ScheduleBlock(at, at + STATION_ID_MS, ScheduleContent.Slate)
+                    else -> null
+                }
+            slot?.let { out += it }
+            return slot?.endMs ?: at
+        }
     }
 }
