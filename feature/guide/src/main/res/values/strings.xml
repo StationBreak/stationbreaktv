@@ -7,6 +7,7 @@
 -->
 <resources>
     <!-- While the schedule is being built, and when there is nothing to show. -->
+    <string name="guide_refresh_failed">Couldn\'t refresh today\'s schedule. Try again in Settings.</string>
     <string name="guide_loading">Getting the listings…</string>
     <string name="guide_empty">Nothing on the guide yet</string>
     <!-- placeholder: design partner. Every library this TV chose is gone from the server (spec 26). -->
