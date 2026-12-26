@@ -633,12 +633,13 @@ class LaunchNavigationTest {
         press(KeyEvent.KEYCODE_DPAD_DOWN)
         compose.onNodeWithTag(GuideTags.SETTINGS_BUTTON).assertIsSelected()
         press(KeyEvent.KEYCODE_DPAD_CENTER)
-        awaitExists(GuideTags.SETTINGS_LIBRARIES)
+        awaitExists(GuideTags.SETTINGS_CATEGORY_LIBRARY)
 
-        // Past Screen fit, 4:3 picture frame, CRT look, When changing channel, Even out volume, Default version,
-        // Family Mode, its Cap row and Hours of operation (a debug build has Pro) is the Libraries row; Select shows
-        // the Libraries screen over the guide.
-        repeat(ROWS_TO_LIBRARIES) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        // The sheet opens on its hub (#1816); Library is its fourth category, and opens on the Libraries row. Select
+        // there shows the Libraries screen over the guide.
+        repeat(HUB_ROWS_TO_LIBRARY) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        compose.onNodeWithTag(GuideTags.SETTINGS_CATEGORY_LIBRARY).assertIsSelected()
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.onNodeWithTag(GuideTags.SETTINGS_LIBRARIES).assertIsSelected()
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitExists(SettingsTags.row(shows.id))
@@ -666,17 +667,14 @@ class LaunchNavigationTest {
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.onNodeWithTag(GuideTags.SETTINGS_SYNC_NOW).assertIsSelected()
 
-        // Down reaches Sign out (#336), past Lineup changes (#991) and the Pro row where the build has one (the GitHub
-        // build's Support row; the Amazon stand-in has no store, so no row). Select asks first, over the sheet, with
-        // the focus on Stay signed in, and Back stays.
-        repeat(MAX_ROWS_TO_SIGN_OUT) {
-            val there =
-                compose
-                    .onAllNodes(hasTestTag(GuideTags.SETTINGS_SIGN_OUT) and isSelected())
-                    .fetchSemanticsNodes()
-                    .isNotEmpty()
-            if (!there) press(KeyEvent.KEYCODE_DPAD_DOWN)
-        }
+        // Back returns to the hub; Account is the next category, and Sign out (#336) is its last row, after the Pro row
+        // where the build has one (the GitHub build's Support row; the Amazon stand-in has no store, so no row). Select
+        // asks first, over the sheet, with the focus on Stay signed in, and Back stays.
+        press(KeyEvent.KEYCODE_BACK)
+        awaitSelected(GuideTags.SETTINGS_CATEGORY_LIBRARY)
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
         compose.onNodeWithTag(GuideTags.SETTINGS_SIGN_OUT).assertIsSelected()
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitSelected(SettingsTags.SIGN_OUT_STAY)
@@ -685,9 +683,12 @@ class LaunchNavigationTest {
         compose.waitUntil(TIMEOUT_MS) { count(SettingsTags.SIGN_OUT) == 0 }
         compose.onNodeWithTag(GuideTags.SETTINGS_SIGN_OUT).assertIsSelected()
 
-        // Back from the sheet closes it: the guide again, the menu sheet on its Settings row, and the app stays.
+        // Back returns to the hub, and Back again closes the sheet: the guide again, the menu sheet on its Settings
+        // row, and the app stays.
         press(KeyEvent.KEYCODE_BACK)
-        compose.waitUntil(TIMEOUT_MS) { count(GuideTags.SETTINGS_LIBRARIES) == 0 }
+        awaitSelected(GuideTags.SETTINGS_CATEGORY_ACCOUNT)
+        press(KeyEvent.KEYCODE_BACK)
+        compose.waitUntil(TIMEOUT_MS) { count(GuideTags.SETTINGS_SHEET) == 0 }
         compose.onNodeWithTag(GuideTags.SETTINGS_BUTTON).assertIsSelected()
         assertFalse("the Backs that closed Libraries and Settings did not leave", compose.activity.isFinishing)
     }
@@ -913,13 +914,8 @@ class LaunchNavigationTest {
     private companion object {
         const val TIMEOUT_MS = 10_000L
 
-        // Down presses from Appearance to Libraries: Screen fit, 4:3 picture frame, CRT look, When changing channel,
-        // Even out volume, Default version, Family Mode, its Cap row, Hours of operation (there with Pro, which a
-        // debug build has), then it.
-        const val ROWS_TO_LIBRARIES = 10
-
-        // Update library to Sign out: Lineup changes, and at most the one Pro row.
-        const val MAX_ROWS_TO_SIGN_OUT = 3
+        // Down presses on the Settings hub from Picture: Playback, Family Mode, Library.
+        const val HUB_ROWS_TO_LIBRARY = 3
 
         // Short of the Channels screen's ten-second wait for the lineup, so a note it shows is seen before it gives up.
         const val SHORT_WAIT_MS = 3_000L

@@ -227,6 +227,10 @@ object GuideTags {
     /** The hub's row for the Settings sheet's [group]. */
     internal fun settingsCategory(group: SettingsGroup): String = "guide:settings:category:${group.name.lowercase()}"
 
+    /** The hub's Library and Account rows, as the app's navigation test names them. */
+    const val SETTINGS_CATEGORY_LIBRARY = "guide:settings:category:library"
+    const val SETTINGS_CATEGORY_ACCOUNT = "guide:settings:category:account"
+
     /** The breadcrumb over a category's title. */
     const val SETTINGS_BREADCRUMB = "guide:settings:breadcrumb"
 
