@@ -117,7 +117,7 @@ private fun yearsText(
 ): String? = if (from == null || to == null) null else stringResource(R.string.channel_props_narrow_years, from, to)
 
 @Composable
-private fun windowText(window: MinuteWindow): String {
+internal fun windowText(window: MinuteWindow): String {
     val min = window.min
     val max = window.max
     return when {
