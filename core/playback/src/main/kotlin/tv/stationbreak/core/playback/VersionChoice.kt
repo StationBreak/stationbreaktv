@@ -30,12 +30,13 @@ internal fun chooseVersion(
 ): ResolvedPlayback? {
     val pool = candidates.within(preference.cap)
     val direct = pool.filter { it.route == Route.DIRECT_PLAY }
+    val fittingDirect = direct.filter { it.media.fits(limits) }
     val fitting = pool.filter { it.media.fits(limits) && it.canPlay() }
     // maxWithOrNull, maxByOrNull and minByOrNull keep the first of equals, so a tie is the server's order.
     val ranked =
         when (preference.mode) {
             VersionMode.FASTEST -> {
-                direct.filter { it.media.fits(limits) }.maxByOrNull { it.media.pixels() }
+                fittingDirect.maxByOrNull { it.media.pixels() }
                     ?: direct.firstOrNull()
                     ?: fitting.maxWithOrNull(CHEAPEST_THEN_BIGGEST)
             }
@@ -45,7 +46,9 @@ internal fun chooseVersion(
             }
 
             VersionMode.LOWEST -> {
-                direct.filter { it.media.fits(limits) }.let { it.smallest() ?: it.firstOrNull() }
+                // As Fastest: a direct-play version that does not fit still beats a conversion.
+                fittingDirect.smallest()
+                    ?: fittingDirect.firstOrNull()
                     ?: direct.firstOrNull()
                     ?: fitting.smallest()
             }

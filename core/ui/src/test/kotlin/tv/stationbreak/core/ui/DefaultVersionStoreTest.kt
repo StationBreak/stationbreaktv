@@ -77,4 +77,12 @@ class DefaultVersionStoreTest {
         files.awaitStored(stringPreferencesKey("cap"), "720p")
         assertEquals(VersionCap.UpTo720p, store(files.reopen()).cap.value)
     }
+
+    @Test
+    fun theCapsStoredWordsAreFixedAndAnythingElseIsNone() {
+        assertEquals(listOf("none", "1080p", "720p"), VersionCap.entries.map(VersionCap::encode))
+        assertEquals(VersionCap.entries, VersionCap.entries.map { VersionCap.decode(VersionCap.encode(it)) })
+        assertEquals(VersionCap.None, VersionCap.decode(null))
+        assertEquals(VersionCap.None, VersionCap.decode("480p"))
+    }
 }

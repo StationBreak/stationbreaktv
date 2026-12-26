@@ -276,4 +276,13 @@ class PlaybackResolverVersionPreferenceTest {
             val unknown = version("unknown", width = null, height = null)
             assertEquals("unknown", idWith(fastest.copy(cap = ResolutionCap.UP_TO_720P), hd, unknown))
         }
+
+    @Test
+    fun aDirectPlayVersionThatDoesNotFitStillBeatsATranscodeForFastestAndLowest() =
+        runTest {
+            val tooBig = version("4k264", width = 3840, height = 2160)
+            val small = needsTranscode("small", 1280, 720)
+            assertEquals("4k264", idWith(fastest, small, tooBig))
+            assertEquals("4k264", idWith(lowest, small, tooBig))
+        }
 }
