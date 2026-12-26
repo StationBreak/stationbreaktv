@@ -14,7 +14,7 @@ Turn your Jellyfin, Emby or Plex library into always-on, flip-through broadcast 
 
 | Doc | What's in it |
 | --- | --- |
-| [User guide](docs/guide/index.md) | For viewers: install, server setup, certificates, channels, FAQ, privacy. Published as the docs site |
+| [User guide](https://stationbreak.tv/guide/) | For viewers: install, server setup, certificates, channels, FAQ, privacy. Published at stationbreak.tv |
 | [Spec](docs/SPEC.md) | Vision, goals, architecture, MVP scope (source of truth) |
 | [Epics](docs/EPICS.md) | One epic per roadmap phase, with its gate as acceptance criteria |
 | [Backlog](docs/BACKLOG.md) | Features and user stories with testable acceptance criteria |
