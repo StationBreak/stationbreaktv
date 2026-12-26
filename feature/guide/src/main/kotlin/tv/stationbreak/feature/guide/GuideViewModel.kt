@@ -37,6 +37,7 @@ import tv.stationbreak.core.domain.SyncNowState
 import tv.stationbreak.core.domain.SyncState
 import tv.stationbreak.core.domain.details.LogoCache
 import tv.stationbreak.core.domain.details.ProgramDetailsCache
+import tv.stationbreak.core.domain.filler.FillerChoice
 import tv.stationbreak.core.domain.hours.HoursEdit
 import tv.stationbreak.core.domain.hours.HoursOfOperation
 import tv.stationbreak.core.domain.hours.HoursSchedule
@@ -52,6 +53,7 @@ import tv.stationbreak.core.domain.lineup.ChannelHoldingsReader
 import tv.stationbreak.core.domain.lineup.ChannelIdentity
 import tv.stationbreak.core.domain.lineup.ChannelIdentityReader
 import tv.stationbreak.core.domain.lineup.ChannelRepository
+import tv.stationbreak.core.domain.lineup.FillerSetting
 import tv.stationbreak.core.domain.lineup.MovedChannel
 import tv.stationbreak.core.domain.lineup.PlayKey
 import tv.stationbreak.core.domain.lineup.PlayingAiring
@@ -144,6 +146,8 @@ internal class GuideViewModel
         val chip: TitleChipPort = TitleChipPort.None,
         /** The recent channel changes (#553): what the Settings row Channel change times lists. */
         val tuneTimings: TuneTimingsPort = TuneTimingsPort.None,
+        /** The filler for every channel (#1821): what the Settings row Filler between shows reads and sets. */
+        private val filler: GuideFiller = GuideFiller.None,
         /** The saved library's state: while its first sync runs, an empty guide says it is loading. */
         private val libraryStatus: Flow<LibraryStatus?> = emptyFlow(),
         /** Where all of the guide's state is read and written: the thread the keys arrive on. */
@@ -171,6 +175,7 @@ internal class GuideViewModel
             editor: ChannelEditor,
             chip: TitleChipPort,
             tuneTimings: TuneTimingsPort,
+            fillers: FillerSetting,
         ) : this(
             schedule,
             details,
@@ -202,12 +207,14 @@ internal class GuideViewModel
             hours::clear,
             chip,
             tuneTimings,
+            GuideFiller.of(fillers, library),
             library.activeStatus(),
         )
 
         private val shownSnapshot = MutableStateFlow(GuideSnapshot.Closed)
         private val shownKids = MutableStateFlow<KidsLockState?>(null)
         private val shownHours = MutableStateFlow(HoursSchedule.EMPTY)
+        private val shownFiller = MutableStateFlow<FillerChoice>(FillerChoice.Off)
         private val shownPanel = MutableStateFlow<CellDetails?>(null)
         private val shownHoldings = MutableStateFlow<ShownHoldings?>(null)
         private val shownIdentities = MutableStateFlow<Map<ChannelId, ChannelIdentity>>(emptyMap())
@@ -261,6 +268,18 @@ internal class GuideViewModel
 
         /** The stored hours schedule as it is now (#789): none until it has been read. */
         val hoursState: StateFlow<HoursSchedule> = shownHours.asStateFlow()
+
+        /** The filler for every channel (#1821): what the Settings row shows, as stored. */
+        val fillerState: StateFlow<FillerChoice> = shownFiller.asStateFlow()
+
+        /** A step on the Settings row Filler between shows: shown at once, and put back if it cannot be stored. */
+        fun chooseFiller(choice: FillerChoice) {
+            val before = shownFiller.value
+            shownFiller.value = choice
+            CoroutineScope(dispatcher + SupervisorJob(root)).launch {
+                if (!filler.set(choice)) shownFiller.value = before
+            }
+        }
 
         /** Whether Pro is unlocked, as it is now (#789). */
         val proState: StateFlow<Boolean> get() = pro
@@ -344,6 +363,9 @@ internal class GuideViewModel
             CoroutineScope(main + SupervisorJob(root)).launch { kids.state.collect { shownKids.value = it } }
             CoroutineScope(main + SupervisorJob(root)).launch {
                 storedHours.flowOn(dispatcher).collect { shownHours.value = it }
+            }
+            CoroutineScope(main + SupervisorJob(root)).launch {
+                filler.stored.flowOn(dispatcher).collect { shownFiller.value = it }
             }
         }
 

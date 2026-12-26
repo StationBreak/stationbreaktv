@@ -8,6 +8,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import tv.stationbreak.core.domain.filler.FillerChoice
 import tv.stationbreak.core.ui.ChannelChangeStyle
 import tv.stationbreak.core.ui.DefaultVersion
 import tv.stationbreak.core.ui.ScreenFit
@@ -52,11 +53,29 @@ class GuideSettingsKeysTest {
         assertEquals(false, row.press(Key.DirectionLeft, pro.copy(crt = true)).crt)
         assertEquals(true, row.press(Key.DirectionCenter, pro).crt)
         // Up from the next row lands on it with Pro, and goes past it without.
-        assertEquals(SettingsStep(row), on(SettingsRow.ChannelChange).press(Key.DirectionUp, pro))
+        assertEquals(SettingsStep(on(SettingsRow.Filler)), on(SettingsRow.ChannelChange).press(Key.DirectionUp, pro))
         assertEquals(
             SettingsStep(on(SettingsRow.ScreenFit)),
             on(SettingsRow.ChannelChange).press(Key.DirectionUp),
         )
+    }
+
+    @Test
+    fun theFillerRowIsProAndStepsOffThenAfterEveryOneTwoThree() {
+        val row = on(SettingsRow.Filler)
+        val pro = defaults.copy(pro = true)
+        assertEquals(false, SettingsRow.Filler.isShown(defaults))
+        assertEquals(true, SettingsRow.Filler.isShown(pro))
+
+        fun at(filler: FillerChoice) = pro.copy(filler = filler)
+        val one = FillerChoice.AfterEvery(1)
+        val three = FillerChoice.AfterEvery(3)
+        assertEquals(one, row.press(Key.DirectionRight, pro).filler)
+        assertEquals(three, row.press(Key.DirectionRight, at(FillerChoice.AfterEvery(2))).filler)
+        assertEquals(null, row.press(Key.DirectionRight, at(three)).filler)
+        assertEquals(FillerChoice.Off, row.press(Key.DirectionLeft, at(one)).filler)
+        assertEquals(one, row.press(Key.DirectionCenter, pro).filler)
+        assertEquals(FillerChoice.Off, row.press(Key.DirectionCenter, at(three)).filler)
     }
 
     @Test

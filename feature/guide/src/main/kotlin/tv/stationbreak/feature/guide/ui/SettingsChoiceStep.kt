@@ -52,6 +52,7 @@ private fun SettingsPanel.pictureChanged(
         SettingsRow.ScreenFit -> stepped(FITS, values.fit, change)?.let { SettingsStep(this, fit = it) }
         SettingsRow.FourByThree -> fourByThreeChanged(values, change)
         SettingsRow.Crt -> crtChanged(values, change)
+        SettingsRow.Filler -> stepped(FILLERS, values.filler, change)?.let { SettingsStep(this, filler = it) }
         else -> null
     }
 
