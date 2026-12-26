@@ -88,7 +88,7 @@ internal fun PictureLabelBar(
             Spacer(Modifier.width(SidePadding))
             Text(
                 text = String.format(Locale.ROOT, "%02d", label.number),
-                style = guideFigures(LabelSize, FontWeight.SemiBold),
+                style = guideFigures(LabelSize, FontWeight.Bold),
                 color = colors.textPrimary,
                 maxLines = 1,
             )
@@ -102,11 +102,11 @@ internal fun PictureLabelBar(
                                 append(lead)
                                 append(' ')
                             }
-                            withStyle(SpanStyle(color = colors.textPrimary, fontWeight = FontWeight.SemiBold)) {
+                            withStyle(SpanStyle(color = colors.textPrimary, fontWeight = FontWeight.Bold)) {
                                 append(label.title)
                             }
                         } else {
-                            withStyle(SpanStyle(color = colors.textPrimary, fontWeight = FontWeight.SemiBold)) {
+                            withStyle(SpanStyle(color = colors.textPrimary, fontWeight = FontWeight.Bold)) {
                                 append(label.channelName)
                             }
                         }

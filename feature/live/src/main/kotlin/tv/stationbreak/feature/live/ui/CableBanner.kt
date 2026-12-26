@@ -186,7 +186,7 @@ internal fun ChannelBanner(
                 Spacer(Modifier.width(12.dp))
                 Text(
                     text = channelNumber(channel.number),
-                    style = guideFigures(FlipNumberSize, FontWeight.SemiBold),
+                    style = guideFigures(FlipNumberSize, FontWeight.Bold),
                     color = colors.textPrimary,
                     maxLines = 1,
                 )
@@ -194,7 +194,7 @@ internal fun ChannelBanner(
                 Text(
                     text = channel.name,
                     modifier = Modifier.weight(1f).testTag(LiveTags.BANNER_CHANNEL),
-                    style = guideText(FlipNameSize, FontWeight.SemiBold),
+                    style = guideText(FlipNameSize, FontWeight.Bold),
                     color = colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

@@ -165,7 +165,7 @@ private fun ColumnScope.Heading(
     Text(
         text = title,
         modifier = Modifier.testTag(GuideTags.MOVED_TITLE).semantics { heading() },
-        style = guideText(SheetMeasures.TitleSize, FontWeight.SemiBold),
+        style = guideText(SheetMeasures.TitleSize, FontWeight.Bold),
         color = colors.text,
         maxLines = 2,
     )
@@ -258,7 +258,7 @@ private fun OkButton(onClick: () -> Unit) {
                 .panelFocus(true)
                 .padding(horizontal = SheetMeasures.RowTextPadding)
                 .wrapContentHeight(Alignment.CenterVertically),
-        style = guideText(SheetMeasures.BodySize, FontWeight.SemiBold),
+        style = guideText(SheetMeasures.BodySize, FontWeight.Bold),
         color = colors.text,
         textAlign = TextAlign.Center,
         maxLines = 1,

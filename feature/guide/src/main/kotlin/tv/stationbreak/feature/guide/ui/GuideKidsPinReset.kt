@@ -68,7 +68,7 @@ internal fun GuideKidsPinReset(
                     .padding(horizontal = SheetMeasures.RowTextPadding)
                     .testTag(GuideTags.KIDS_RESET_TITLE)
                     .semantics { heading() },
-            style = guideText(SheetMeasures.TitleSize, FontWeight.SemiBold),
+            style = guideText(SheetMeasures.TitleSize, FontWeight.Bold),
             color = colors.text,
             maxLines = 1,
         )

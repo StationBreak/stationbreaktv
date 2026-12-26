@@ -72,7 +72,7 @@ internal fun SheetHeading(
                 .padding(horizontal = SheetMeasures.RowTextPadding)
                 .testTag(GuideTags.SETTINGS_TITLE)
                 .semantics { heading() },
-        style = guideText(SheetMeasures.TitleSize, FontWeight.SemiBold),
+        style = guideText(SheetMeasures.TitleSize, FontWeight.Bold),
         color = colors.text,
         maxLines = 1,
     )

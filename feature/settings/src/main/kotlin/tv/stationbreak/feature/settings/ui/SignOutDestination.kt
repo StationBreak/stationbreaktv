@@ -181,7 +181,7 @@ internal fun SignOutScreen(
                 .padding(horizontal = SheetMeasures.RowTextPadding)
                 .testTag(SettingsTags.SIGN_OUT_TITLE)
                 .semantics { heading() },
-            style = guideText(SheetMeasures.TitleSize, FontWeight.SemiBold),
+            style = guideText(SheetMeasures.TitleSize, FontWeight.Bold),
             color = panel.text,
             maxLines = 1,
         )

@@ -41,7 +41,7 @@ const val HINT_SPACE = "   "
 
 /**
  * A key cap (DESIGN.md "Key Hints"): the key's name in a 1 dp outline ([PanelColors.keyCapStroke]) with 3 dp corners,
- * 16 dp tall at least, in 10 sp SemiBold. OK is the one [round] cap, a circle. Colours from [LocalPanelColors], which
+ * 16 dp tall at least, in 10 sp Bold. OK is the one [round] cap, a circle. Colours from [LocalPanelColors], which
  * the guide family provides.
  */
 @Composable
@@ -60,7 +60,7 @@ fun KeyCap(
                 .border(KeyStroke, colors.keyCapStroke, shape)
                 .padding(horizontal = if (round) KeyRoundPadding else KeyPadding)
                 .wrapContentHeight(Alignment.CenterVertically),
-        style = guideText(HINT_SP.sp, FontWeight.SemiBold),
+        style = guideText(HINT_SP.sp, FontWeight.Bold),
         color = colors.text,
         maxLines = 1,
     )

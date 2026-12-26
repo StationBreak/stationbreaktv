@@ -28,7 +28,7 @@ import tv.stationbreak.feature.guide.PanelTag
 import tv.stationbreak.feature.guide.PanelTagCopy
 import tv.stationbreak.feature.guide.R
 
-// A tag: 10 sp SemiBold text in a 1 dp outline with 2 dp corners and 4 dp either side, at least 14 dp tall (it grows
+// A tag: 10 sp Bold text in a 1 dp outline with 2 dp corners and 4 dp either side, at least 14 dp tall (it grows
 // with the font size), 5 dp apart.
 private val TagMinHeight = 14.dp
 private val TagVerticalPadding = 2.dp
@@ -113,7 +113,7 @@ private fun Tag(
         Text(
             text = label,
             modifier = Modifier.testTag(testTag),
-            style = guideFigures(TAG_SP.sp, FontWeight.SemiBold),
+            style = guideFigures(TAG_SP.sp, FontWeight.Bold),
             color = colors.textPrimary,
             maxLines = 1,
         )

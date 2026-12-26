@@ -142,7 +142,7 @@ private fun ColumnScope.SheetBody(
                 .padding(horizontal = SheetMeasures.RowTextPadding)
                 .testTag(ChipTags.TITLE)
                 .semantics { heading() },
-        style = guideText(SheetMeasures.TitleSize, FontWeight.SemiBold),
+        style = guideText(SheetMeasures.TitleSize, FontWeight.Bold),
         color = colors.text,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,

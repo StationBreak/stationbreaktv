@@ -176,7 +176,7 @@ private fun TeaserBumper(
                 Spacer(Modifier.width(12.dp))
                 Text(
                     slot.title,
-                    style = guideText(TITLE_SP.sp, FontWeight.SemiBold).copy(color = BroadcastColors.Cream),
+                    style = guideText(TITLE_SP.sp, FontWeight.Bold).copy(color = BroadcastColors.Cream),
                     maxLines = 1,
                     modifier = Modifier.weight(1f),
                 )

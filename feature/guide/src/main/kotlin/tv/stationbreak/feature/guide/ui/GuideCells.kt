@@ -68,7 +68,7 @@ internal val CompactBelow = 48.dp
 internal val CellTitleStyle = guideText(TITLE_SP.sp, FontWeight.Medium)
 
 /** A slate's "OFF THE AIR" and a break's "STATION BREAK" plate. */
-private val SlateStyle = guideText(TITLE_SP.sp, FontWeight.SemiBold)
+private val SlateStyle = guideText(TITLE_SP.sp, FontWeight.Bold)
 
 private val EpisodeFrom = 110.dp
 private val TextStart = 12.dp

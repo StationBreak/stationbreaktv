@@ -63,7 +63,7 @@ internal fun SourceTabs(
                     // The open tab is told by more than its colour: a heavier weight and an underline.
                     style =
                         MaterialTheme.typography.bodyLarge.copy(
-                            fontWeight = if (open) FontWeight.SemiBold else FontWeight.Normal,
+                            fontWeight = if (open) FontWeight.Bold else FontWeight.Normal,
                             textDecoration = if (open) TextDecoration.Underline else TextDecoration.None,
                         ),
                     color = if (open) ChannelsPalette.text else ChannelsPalette.secondary,

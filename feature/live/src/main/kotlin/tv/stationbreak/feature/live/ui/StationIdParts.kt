@@ -86,7 +86,7 @@ internal fun NextUp(id: StationId) {
 internal fun Title(text: String) {
     Text(
         text,
-        style = guideText(TITLE_SP.sp, FontWeight.SemiBold).copy(color = BroadcastColors.Cream),
+        style = guideText(TITLE_SP.sp, FontWeight.Bold).copy(color = BroadcastColors.Cream),
         textAlign = TextAlign.Center,
         maxLines = 2,
     )
