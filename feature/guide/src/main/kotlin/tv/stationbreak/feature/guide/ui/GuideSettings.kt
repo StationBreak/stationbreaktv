@@ -6,6 +6,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import tv.stationbreak.core.domain.SyncFailure
 import tv.stationbreak.core.domain.SyncNowState
+import tv.stationbreak.core.domain.filler.FillerChoice
 import tv.stationbreak.core.domain.hours.HoursSchedule
 import tv.stationbreak.core.domain.kids.KidsCap
 import tv.stationbreak.core.domain.store.ProOffer
@@ -53,6 +54,12 @@ internal enum class SettingsRow(
      * shown only with Pro ([isShown]), and live TV draws it only with Pro.
      */
     Crt(RowKind.Choice, R.string.guide_settings_crt),
+
+    /**
+     * Off, or after every 1, 2 or 3 shows: the filler a channel airs between its shows, for every channel that has no
+     * choice of its own (#1821). Pro: shown only with Pro ([isShown]).
+     */
+    Filler(RowKind.Choice, R.string.guide_settings_filler),
 
     /** What live TV shows while the channel changes: Stan's stand-by card (the default) or static. */
     ChannelChange(RowKind.Choice, R.string.guide_settings_channel_change),
@@ -166,7 +173,7 @@ internal enum class SettingsRow(
             ChangePin -> values.kidsPinSet && !values.kidsOn
             RemovePin -> values.kidsPinSet
             TurnOffFamily -> values.kidsKnown && !values.kidsExited && values.familySetUp
-            Hours, FourByThree, Crt -> values.pro
+            Hours, FourByThree, Crt, Filler -> values.pro
             Pro -> values.offer is ProOffer.Support || values.storeAvailable || values.pro
             else -> true
         }
@@ -201,7 +208,13 @@ internal enum class SettingsGroup(
 ) {
     Picture(
         R.string.guide_settings_group_picture,
-        listOf(SettingsRow.Appearance, SettingsRow.ScreenFit, SettingsRow.FourByThree, SettingsRow.Crt),
+        listOf(
+            SettingsRow.Appearance,
+            SettingsRow.ScreenFit,
+            SettingsRow.FourByThree,
+            SettingsRow.Crt,
+            SettingsRow.Filler,
+        ),
     ),
     Playback(
         R.string.guide_settings_group_playback,
@@ -242,6 +255,8 @@ internal data class SettingsValues(
     val crashReportsAvailable: Boolean = false,
     val fourByThree: Boolean = false,
     val crt: Boolean = false,
+    /** The filler for every channel (#1821), as stored. */
+    val filler: FillerChoice = FillerChoice.Off,
     /** Kids Mode is on (#789). */
     val kidsOn: Boolean = false,
     /** A Kids Mode PIN is set. */
@@ -334,6 +349,7 @@ internal data class SettingsStep(
     val fourByThreeFrom: String? = null,
     val crt: Boolean? = null,
     val crtFrom: String? = null,
+    val filler: FillerChoice? = null,
     val levelling: Boolean? = null,
     val levellingFrom: String? = null,
     val defaultVersion: DefaultVersion? = null,

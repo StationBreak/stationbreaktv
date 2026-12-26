@@ -118,6 +118,7 @@ open class GuideRig {
 
     /** The saved library's state the guide reads; none until a test sets it. */
     internal val libraryStatus = MutableStateFlow<LibraryStatus?>(null)
+    internal var filler: GuideFiller = GuideFiller.None
 
     /** The stored library selection the guide reads (spec 26); none stored by default. */
     internal val choices = FakeLibraryChoices(null)
@@ -225,6 +226,7 @@ open class GuideRig {
             peekMoved = { movedEditor.peekMovedNotices(movedAccount) },
             acknowledgeMoved = { movedEditor.acknowledgeMoved(movedAccount) },
             clearHours = { !hoursClearFails.also { hoursCleared++ } },
+            filler = filler,
             libraryStatus = libraryStatus,
             main = dispatcher,
         )

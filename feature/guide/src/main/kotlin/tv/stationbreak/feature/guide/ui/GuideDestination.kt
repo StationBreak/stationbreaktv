@@ -379,6 +379,7 @@ internal fun GuideRoot(
     val hours by viewModel.hoursState.collectAsStateWithLifecycle()
     val isPro by viewModel.proState.collectAsStateWithLifecycle()
     val storeAvailable by viewModel.storeAvailable.collectAsStateWithLifecycle()
+    val filler by viewModel.fillerState.collectAsStateWithLifecycle()
     val settingsValues =
         SettingsValues(
             themeChoice,
@@ -391,6 +392,7 @@ internal fun GuideRoot(
             crashReportsAvailable,
             fourByThree = fourByThree,
             crt = crt,
+            filler = filler,
             // Fails closed: a lock not yet read counts as on for every guard; only the row's words show it unknown.
             kidsOn = kids?.enabled ?: true,
             kidsPinSet = kids?.pinSet == true,
@@ -414,6 +416,7 @@ internal fun GuideRoot(
             kidsExited = lock?.exited == true,
             kidsCap = lock?.cap ?: KidsCap.DEFAULT,
             pro = viewModel.proState.value,
+            filler = viewModel.fillerState.value,
             hours = viewModel.hoursState.value,
             offer = viewModel.offer,
             storeAvailable = viewModel.storeAvailable.value,
@@ -520,6 +523,7 @@ internal fun GuideRoot(
                                     chooseFourByThree.value(next, step.fourByThreeFrom.orEmpty())
                                 }
                                 step.crt?.let { next -> chooseCrt.value(next, step.crtFrom.orEmpty()) }
+                                step.filler?.let { next -> viewModel.chooseFiller(next) }
                                 step.levelling?.let { next ->
                                     chooseLevelling.value(next, step.levellingFrom.orEmpty())
                                 }
