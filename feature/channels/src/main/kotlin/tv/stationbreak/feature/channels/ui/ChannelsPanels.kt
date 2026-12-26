@@ -207,6 +207,10 @@ internal fun labelOf(
                 R.string.channels_action_four_by_three_off
             }
 
+            Choice.FillerFollows, Choice.FillerOff, Choice.FillerEvery1, Choice.FillerEvery2, Choice.FillerEvery3 -> {
+                fillerWords(choice)
+            }
+
             Choice.ChangeNumber -> {
                 R.string.channels_action_change_number
             }
@@ -239,21 +243,74 @@ internal fun labelOf(
         },
     )
 
+@Suppress("CyclomaticComplexMethod") // One branch for each choice.
 internal fun tagOf(choice: Choice): String =
     when (choice) {
-        Choice.Watch -> ChannelsTags.ACTION_WATCH
-        Choice.SwitchOn -> ChannelsTags.ACTION_SWITCH_ON
-        Choice.SwitchOff -> ChannelsTags.ACTION_SWITCH_OFF
-        Choice.CopyToCustomise -> ChannelsTags.ACTION_COPY
-        Choice.Edit -> ChannelsTags.ACTION_EDIT
-        Choice.FourByThreeOn -> ChannelsTags.ACTION_FOUR_BY_THREE_ON
-        Choice.FourByThreeOff -> ChannelsTags.ACTION_FOUR_BY_THREE_OFF
-        Choice.ChangeNumber -> ChannelsTags.ACTION_CHANGE_NUMBER
-        Choice.DefaultNumber -> ChannelsTags.ACTION_DEFAULT_NUMBER
-        Choice.About -> ChannelsTags.ACTION_ABOUT
-        Choice.Confirm -> ChannelsTags.ACTION_CONFIRM
-        Choice.Cancel -> ChannelsTags.ACTION_CANCEL
-        Choice.SeePro -> ChannelsTags.ACTION_SEE_PRO
+        Choice.Watch -> {
+            ChannelsTags.ACTION_WATCH
+        }
+
+        Choice.SwitchOn -> {
+            ChannelsTags.ACTION_SWITCH_ON
+        }
+
+        Choice.SwitchOff -> {
+            ChannelsTags.ACTION_SWITCH_OFF
+        }
+
+        Choice.CopyToCustomise -> {
+            ChannelsTags.ACTION_COPY
+        }
+
+        Choice.Edit -> {
+            ChannelsTags.ACTION_EDIT
+        }
+
+        Choice.FourByThreeOn -> {
+            ChannelsTags.ACTION_FOUR_BY_THREE_ON
+        }
+
+        Choice.FourByThreeOff -> {
+            ChannelsTags.ACTION_FOUR_BY_THREE_OFF
+        }
+
+        Choice.FillerFollows, Choice.FillerOff, Choice.FillerEvery1, Choice.FillerEvery2, Choice.FillerEvery3 -> {
+            ChannelsTags.ACTION_FILLER
+        }
+
+        Choice.ChangeNumber -> {
+            ChannelsTags.ACTION_CHANGE_NUMBER
+        }
+
+        Choice.DefaultNumber -> {
+            ChannelsTags.ACTION_DEFAULT_NUMBER
+        }
+
+        Choice.About -> {
+            ChannelsTags.ACTION_ABOUT
+        }
+
+        Choice.Confirm -> {
+            ChannelsTags.ACTION_CONFIRM
+        }
+
+        Choice.Cancel -> {
+            ChannelsTags.ACTION_CANCEL
+        }
+
+        Choice.SeePro -> {
+            ChannelsTags.ACTION_SEE_PRO
+        }
+    }
+
+/** The words of the filler entry [choice]: the setting the channel is on. */
+private fun fillerWords(choice: Choice): Int =
+    when (choice) {
+        Choice.FillerOff -> R.string.channels_action_filler_off
+        Choice.FillerEvery1 -> R.string.channels_action_filler_every_1
+        Choice.FillerEvery2 -> R.string.channels_action_filler_every_2
+        Choice.FillerEvery3 -> R.string.channels_action_filler_every_3
+        else -> R.string.channels_action_filler_follows
     }
 
 /** What the note says about [need], for the panel and for a screen reader. */
@@ -265,6 +322,7 @@ internal fun proNeedText(need: ProNeed): String =
         ProNeed.CustomLimit -> customLimitText()
         ProNeed.AdultCopy -> stringResource(R.string.channels_pro_needs_adult_copy)
         ProNeed.FourByThree -> stringResource(R.string.channels_pro_needs_four_by_three)
+        ProNeed.Filler -> stringResource(R.string.channels_pro_needs_filler)
     }
 
 /** The free allowance, read from the one constant that enforces it. */

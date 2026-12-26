@@ -2,6 +2,7 @@
 package tv.stationbreak.feature.channels
 
 import tv.stationbreak.core.domain.LibraryAccount
+import tv.stationbreak.core.domain.filler.FillerChoice
 import tv.stationbreak.core.domain.lineup.ChannelProperties
 import tv.stationbreak.core.domain.lineup.ChannelSummary
 import tv.stationbreak.core.domain.lineup.HiddenReason
@@ -22,6 +23,8 @@ internal data class ChannelsModel(
     val reasonsRead: Boolean = false,
     /** The channels the viewer shows in a 4:3 window, as the store holds them (#92). */
     val fourByThree: Set<String> = emptySet(),
+    /** The channels' own filler choices (#1821); a channel not in it follows the default. */
+    val fillers: Map<ChannelId, FillerChoice> = emptyMap(),
     /** [channels] and [reasons] as rows, made only when one of them changes. */
     val rows: List<ChannelRow> = emptyList(),
     val access: LineupAccess = LineupAccess.Loading,

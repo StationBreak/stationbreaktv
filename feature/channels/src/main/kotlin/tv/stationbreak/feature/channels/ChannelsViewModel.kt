@@ -31,6 +31,7 @@ import tv.stationbreak.core.domain.lineup.ChannelProperties
 import tv.stationbreak.core.domain.lineup.ChannelPropertiesReader
 import tv.stationbreak.core.domain.lineup.ChannelReadiness
 import tv.stationbreak.core.domain.lineup.ChannelRepository
+import tv.stationbreak.core.domain.lineup.FillerSetting
 import tv.stationbreak.core.domain.lineup.HouseholdSetting
 import tv.stationbreak.core.domain.lineup.LineupAccess
 import tv.stationbreak.core.domain.lineup.ScheduleSource
@@ -86,6 +87,8 @@ internal class ChannelsViewModel
         private val frames: ChannelFrames,
         /** Whether the store is available (#99): off, Pro is never mentioned and its choices stay hidden. */
         private val storeAvailable: StateFlow<Boolean> = MutableStateFlow(false),
+        /** The filler the viewer gave each channel (#1821). */
+        private val fillers: ChannelFillers = NoFillers,
     ) : ViewModel() {
         @Inject
         constructor(
@@ -100,6 +103,7 @@ internal class ChannelsViewModel
             readiness: ChannelReadiness,
             clock: Clock,
             store: StoreEntitlement,
+            fillers: FillerSetting,
             @ApplicationContext context: Context,
         ) : this(
             library,
@@ -115,6 +119,7 @@ internal class ChannelsViewModel
             Dispatchers.Default,
             StoredFrames(FourByThreeChannels.get(context)),
             store.available,
+            LineupFillers(fillers),
         )
 
         private val scope = CoroutineScope(SupervisorJob() + dispatcher)
@@ -190,6 +195,8 @@ internal class ChannelsViewModel
                 val entitled = launch { pro.pro.collect { p -> change(generation) { proChanged(it, p) } } }
                 val framed =
                     launch { frames.marked.collect { set -> change(generation) { it.copy(fourByThree = set) } } }
+                val given =
+                    launch { fillers.choices(account).collect { map -> change(generation) { it.copy(fillers = map) } } }
                 val offered = launch { storeAvailable.collect { o -> change(generation) { it.copy(proOffered = o) } } }
                 val capped =
                     launch {
@@ -233,6 +240,7 @@ internal class ChannelsViewModel
                     capped.cancel()
                     flag.cancel()
                     framed.cancel()
+                    given.cancel()
                 }
             }
 
@@ -282,7 +290,8 @@ internal class ChannelsViewModel
                 next.channels !== old.channels ||
                     next.reasons !== old.reasons ||
                     next.gettingReady !== old.gettingReady ||
-                    next.fourByThree !== old.fourByThree
+                    next.fourByThree !== old.fourByThree ||
+                    next.fillers !== old.fillers
             if (rowsChanged) next = next.copy(rows = rowsOf(next))
             // A new panel (or the reset question) starts with its own choice and digits, in the same assignment.
             if (next.panel != old.panel || next.confirmingReset != old.confirmingReset || next.about != old.about) {
@@ -466,6 +475,10 @@ internal class ChannelsViewModel
                 dismiss()
             }
 
+            Choice.FillerFollows, Choice.FillerOff, Choice.FillerEvery1, Choice.FillerEvery2, Choice.FillerEvery3 -> {
+                nextFiller(id)
+            }
+
             Choice.ChangeNumber -> {
                 startNumber(id)
             }
@@ -494,7 +507,14 @@ internal class ChannelsViewModel
         }
 
         private fun rowsOf(m: ChannelsModel): List<ChannelRow> =
-            channelRows(m.channels, m.reasons, m.gettingReady, clock.now().toEpochMilliseconds(), m.fourByThree)
+            channelRows(
+                m.channels,
+                m.reasons,
+                m.gettingReady,
+                clock.now().toEpochMilliseconds(),
+                m.fourByThree,
+                m.fillers,
+            )
 
         /** Focus to the row above or below; the "Use my collections" switch is the first stop and Forget the last. */
         fun move(up: Boolean) {
@@ -701,6 +721,20 @@ internal class ChannelsViewModel
         ) = submit(ChannelChange.SetNumber(id, number))
 
         fun defaultNumber(id: ChannelId) = submit(ChannelChange.ClearNumber(id))
+
+        // Gives [id] the next filler setting (#1821); the panel stays open, and its row now says the new one.
+        private fun nextFiller(id: ChannelId) {
+            val (generation, account, own) =
+                synchronized(lock) {
+                    val account = model.account ?: return
+                    Triple(model.generation, account, model.fillers[id])
+                }
+            scope.launch {
+                if (!fillers.set(account, id, own.nextFiller())) {
+                    change(generation) { it.copy(message = ChannelsMessage.SaveFailed) }
+                }
+            }
+        }
 
         /** Takes the number from the holder the Swap panel names, who gets this channel's number. */
         fun swap() {

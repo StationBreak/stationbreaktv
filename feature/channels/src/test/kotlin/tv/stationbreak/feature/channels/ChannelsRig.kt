@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.runTest
 import tv.stationbreak.core.domain.FakeProEntitlement
 import tv.stationbreak.core.domain.InMemoryLibraryRepository
 import tv.stationbreak.core.domain.LibraryAccount
+import tv.stationbreak.core.domain.filler.FillerChoice
 import tv.stationbreak.core.domain.kids.NO_FLOOR
 import tv.stationbreak.core.domain.lineup.ChangeResult
 import tv.stationbreak.core.domain.lineup.ChannelChange
@@ -142,6 +143,24 @@ internal class FakeFrames : ChannelFrames {
     }
 }
 
+/** [ChannelFillers] in memory: a choice shows at once, and a write can be made to fail. */
+internal class FakeFillers : ChannelFillers {
+    val chosen = MutableStateFlow(emptyMap<ChannelId, FillerChoice>())
+    var failing = false
+
+    override fun choices(account: LibraryAccount) = chosen
+
+    override suspend fun set(
+        account: LibraryAccount,
+        id: ChannelId,
+        choice: FillerChoice?,
+    ): Boolean {
+        if (failing) return false
+        chosen.value = if (choice == null) chosen.value - id else chosen.value + (id to choice)
+        return true
+    }
+}
+
 /** What the ViewModel tests share: fakes for every port and a ViewModel on them. */
 internal class ChannelsRig(
     scope: TestScope,
@@ -166,6 +185,7 @@ internal class ChannelsRig(
     /** Whether the store is available (#99): off by default, as in the Amazon release before its adapter. */
     val offered = MutableStateFlow(false)
     val frames = FakeFrames()
+    val fillers = FakeFillers()
     val vm =
         ChannelsViewModel(
             library,
@@ -181,6 +201,7 @@ internal class ChannelsRig(
             StandardTestDispatcher(scope.testScheduler),
             frames,
             offered,
+            fillers,
         )
     val ui get() = vm.ui.value
 

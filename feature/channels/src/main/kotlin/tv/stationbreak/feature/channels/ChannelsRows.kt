@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.channels
 
+import tv.stationbreak.core.domain.filler.FillerChoice
 import tv.stationbreak.core.domain.lineup.ChannelChange
 import tv.stationbreak.core.domain.lineup.ChannelStatus
 import tv.stationbreak.core.domain.lineup.ChannelSummary
@@ -10,12 +11,14 @@ import tv.stationbreak.core.model.ChannelId
 // What the channel screen derives from the lineup's channels, apart from the ViewModel's own state.
 
 /** [channels] as rows: On, then Shelf, then Off, in number order inside each (numberless last). */
+@Suppress("LongParameterList") // What a row shows, one input each.
 internal fun channelRows(
     channels: List<ChannelSummary>,
     reasons: Map<ChannelId, HiddenReason?>,
     gettingReady: Set<ChannelId> = emptySet(),
     nowMs: Long = 0L,
     fourByThree: Set<String> = emptySet(),
+    fillers: Map<ChannelId, FillerChoice> = emptyMap(),
 ): List<ChannelRow> =
     channels
         .sortedWith(compareBy<ChannelSummary>({ groupOf(it) }, { it.number ?: Int.MAX_VALUE }))
@@ -46,6 +49,7 @@ internal fun channelRows(
                 markKey = c.recipeKey,
                 viewerMade = c.viewerMade,
                 fourByThree = c.id.value in fourByThree,
+                filler = fillers[c.id],
             )
         }
 
