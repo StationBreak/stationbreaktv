@@ -10,9 +10,12 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.stationbreak.core.domain.LibraryAccount
+import tv.stationbreak.core.domain.filler.FillerChoice
+import tv.stationbreak.core.domain.filler.FillerChoices
 import tv.stationbreak.core.domain.lineup.CopyTag
 import tv.stationbreak.core.domain.lineup.MoveMarkerClock
 import tv.stationbreak.core.domain.lineup.StoredBytes
+import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.UserId
 import java.io.IOException
@@ -134,6 +137,36 @@ class FileLineupStoreTest {
             assertEquals(StoredBytes.Absent, store.load(one))
             assertArrayEquals(byteArrayOf(9), store.load(two).bytesOrNull())
             assertArrayEquals(byteArrayOf(7), store.load(otherServer).bytesOrNull())
+        }
+
+    @Test
+    fun fillerChoicesAreKeptPerAccountAndForgottenWithIt() =
+        runBlocking {
+            val choices =
+                FillerChoices.NONE
+                    .withDefault(FillerChoice.AfterEvery(2), 5L)
+                    .with(ChannelId("starter:a"), FillerChoice.Off, 5L)
+
+            assertEquals(FillerChoices.NONE, store.fillerChoices(one))
+            assertTrue(store.saveFillerChoices(one, choices))
+
+            assertEquals(choices, store.fillerChoices(one))
+            assertEquals(FillerChoices.NONE, store.fillerChoices(two))
+            store.forget(one)
+            assertEquals(FillerChoices.NONE, store.fillerChoices(one))
+        }
+
+    @Test
+    fun fillerChoicesThatCannotBeWrittenOrReadAreNone() =
+        runBlocking {
+            val choices = FillerChoices.NONE.withDefault(FillerChoice.AfterEvery(1), 5L)
+            files.failWrites = true
+            assertFalse(store.saveFillerChoices(one, choices))
+            files.failWrites = false
+            store.saveFillerChoices(one, choices)
+            files.failReads = true
+
+            assertEquals(FillerChoices.NONE, store.fillerChoices(one))
         }
 
     private val day = 86_400_000L

@@ -5,6 +5,7 @@ import tv.stationbreak.core.engine.PoolEvaluator
 import tv.stationbreak.core.engine.RatingTier
 import tv.stationbreak.core.model.RuleSnapshot
 import tv.stationbreak.core.rules.ChannelRules
+import tv.stationbreak.core.rules.Filler
 import tv.stationbreak.core.rules.FillerMode
 import tv.stationbreak.core.rules.Source
 
@@ -16,15 +17,16 @@ import tv.stationbreak.core.rules.Source
  */
 internal object FillerPool {
     /**
-     * The candidates of [rules], in the snapshot's order; empty when the rules have no filler, no mode, or no source
-     * (the channel's own bumper fills then).
+     * The candidates of [filler] on a channel whose rules are [rules], in the snapshot's order; empty when it has no
+     * mode or no source (the channel's own bumper fills then).
      */
     fun of(
         rules: ChannelRules,
+        filler: Filler,
         snapshot: RuleSnapshot,
     ): List<FillerItem> {
-        val source = rules.filler?.source
-        val scheduled = source != null && rules.fillerMode != FillerMode.None
+        val source = filler.source
+        val scheduled = source != null && filler.mode != FillerMode.None
         return if (scheduled) resolve(rules, checkNotNull(source), snapshot) else emptyList()
     }
 

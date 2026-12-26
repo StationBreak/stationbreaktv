@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.domain
 
+import tv.stationbreak.core.domain.filler.FillerChoices
 import tv.stationbreak.core.domain.lineup.CopyTag
 import tv.stationbreak.core.domain.lineup.LineupStore
 import tv.stationbreak.core.domain.lineup.MoveMarkerClock
@@ -49,6 +50,19 @@ class InMemoryLineupStore : LineupStore {
             failWrites || !MoveMarkerClock.canRecord(nowMs) -> null
             else -> nowMs.also { markers[account] = it }
         }
+    }
+
+    private val fillers = mutableMapOf<LibraryAccount, FillerChoices>()
+
+    override suspend fun fillerChoices(account: LibraryAccount): FillerChoices = fillers[account] ?: FillerChoices.NONE
+
+    override suspend fun saveFillerChoices(
+        account: LibraryAccount,
+        choices: FillerChoices,
+    ): Boolean {
+        if (failWrites) return false
+        fillers[account] = choices
+        return true
     }
 
     /** Makes a load of an existing lineup come back [StoredBytes.Failed]. */

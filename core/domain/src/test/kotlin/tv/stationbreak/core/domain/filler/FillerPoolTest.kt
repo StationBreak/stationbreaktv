@@ -73,7 +73,7 @@ class FillerPoolTest {
         val snap =
             snapshot(clip(1, listOf("filler"), "R"), clip(2, listOf("filler"), "G"), clip(3, listOf("other"), "G"))
 
-        val pool = FillerPool.of(rules(padded), snap)
+        val pool = FillerPool.of(rules(padded), padded, snap)
 
         assertEquals(listOf(id(1), id(2)), pool.map { it.id })
         assertEquals(RatingTier.of(snap.items[0], null), pool[0].tier)
@@ -85,7 +85,7 @@ class FillerPoolTest {
     fun theChannelsCeilingDoesNotHoldFillerBack() {
         val snap = snapshot(clip(1, listOf("filler"), "R"))
 
-        assertEquals(1, FillerPool.of(rules(padded), snap).size)
+        assertEquals(1, FillerPool.of(rules(padded), padded, snap).size)
     }
 
     @Test
@@ -97,15 +97,23 @@ class FillerPoolTest {
                 clip(3, listOf("filler")),
             )
 
-        assertEquals(listOf(id(2), id(3)), FillerPool.of(rules(padded), snap).map { it.id })
+        assertEquals(listOf(id(2), id(3)), FillerPool.of(rules(padded), padded, snap).map { it.id })
     }
 
     @Test
     fun noFillerNoModeOrNoSourceGivesNothing() {
         val snap = snapshot(clip(1, listOf("filler")))
 
-        assertTrue(FillerPool.of(rules(null), snap).isEmpty())
-        assertTrue(FillerPool.of(rules(Filler(FillerMode.None, null, Source.Tag("filler"))), snap).isEmpty())
-        assertTrue(FillerPool.of(rules(Filler(FillerMode.PadToGrid, null, null)), snap).isEmpty())
+        assertTrue(FillerPool.of(rules(null), Filler(FillerMode.None, null, null), snap).isEmpty())
+        assertTrue(
+            FillerPool
+                .of(
+                    rules(Filler(FillerMode.None, null, Source.Tag("filler"))),
+                    Filler(FillerMode.None, null, Source.Tag("filler")),
+                    snap,
+                ).isEmpty(),
+        )
+        val bumperOnly = Filler(FillerMode.PadToGrid, null, null)
+        assertTrue(FillerPool.of(rules(bumperOnly), bumperOnly, snap).isEmpty())
     }
 }

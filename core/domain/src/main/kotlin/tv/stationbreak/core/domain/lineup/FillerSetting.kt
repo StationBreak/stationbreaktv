@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
+package tv.stationbreak.core.domain.lineup
+
+import kotlinx.coroutines.flow.Flow
+import tv.stationbreak.core.domain.LibraryAccount
+import tv.stationbreak.core.domain.filler.FillerChoice
+import tv.stationbreak.core.domain.filler.FillerChoices
+import tv.stationbreak.core.model.ChannelId
+
+/**
+ * The viewer's filler choices for an account (#1821): one for every channel and one a channel may set for itself. A
+ * change applies from the next broadcast-day start ([FillerChoices.fromMs]); the day on air is not built again.
+ */
+interface FillerSetting {
+    /** The account's choices now, and again whenever they change. */
+    fun fillerChoices(account: LibraryAccount): Flow<FillerChoices>
+
+    /** Sets [choice] for every channel. True when it is stored. */
+    suspend fun setFillerDefault(
+        account: LibraryAccount,
+        choice: FillerChoice,
+    ): Boolean
+
+    /** Sets [choice] on [channel], Off included; null takes the channel's own choice away. True when it is stored. */
+    suspend fun setChannelFiller(
+        account: LibraryAccount,
+        channel: ChannelId,
+        choice: FillerChoice?,
+    ): Boolean
+}

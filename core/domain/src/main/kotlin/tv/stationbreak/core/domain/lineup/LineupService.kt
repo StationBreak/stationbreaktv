@@ -31,6 +31,8 @@ import kotlinx.coroutines.withContext
 import tv.stationbreak.core.domain.DayStore
 import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.domain.LibraryRepository
+import tv.stationbreak.core.domain.filler.FillerChoice
+import tv.stationbreak.core.domain.filler.FillerChoices
 import tv.stationbreak.core.domain.lineup.repair.RepairConfig
 import tv.stationbreak.core.domain.lineup.repair.TodayRepairs
 import tv.stationbreak.core.domain.lineup.repair.Trimmed
@@ -87,6 +89,8 @@ internal data class Revisioned(
     val writable: Boolean = false,
     /** The account's move marker the lineup was published under (ADR-0034): from the entry, null when none is known. */
     val moveMarkerMs: Long? = null,
+    /** The account's filler choices the lineup was published under (#1821). */
+    val fillers: FillerChoices = FillerChoices.NONE,
 ) {
     val firstChoiceMade: Boolean get() = firstChoiceMade(lineup, meta)
 }
@@ -121,6 +125,7 @@ class LineupService internal constructor(
     private val seams: LineupSeams,
 ) : ChannelRepository,
     HouseholdSetting,
+    FillerSetting,
     CollectionsAtSetup,
     FirstLineup {
     /** For tests: a small catalog in place of the real one. */
@@ -214,6 +219,9 @@ class LineupService internal constructor(
          * ([Revisioned.moveMarkerMs]).
          */
         @Volatile var moveMarkerMs: Long? = null
+
+        /** The account's filler choices (#1821), read with [moveMarkerMs] and published with every revision. */
+        @Volatile var fillers: FillerChoices = FillerChoices.NONE
 
         /** The marker of the build before format 7 ([LineupStore.legacyMoveMarker]), asked with [moveMarkerMs]. */
         @Volatile var legacyMarkerMs: Long? = null
@@ -880,7 +888,14 @@ class LineupService internal constructor(
         at: Instant,
     ): Int {
         val held = loaded(account) ?: return 0
-        val scheduled = days.scheduled(held.lineup, at.toEpochMilliseconds(), held.meta.extrasFromMs, held.moveMarkerMs)
+        val scheduled =
+            days.scheduled(
+                held.lineup,
+                at.toEpochMilliseconds(),
+                held.meta.extrasFromMs,
+                held.moveMarkerMs,
+                held.fillers,
+            )
         val read = snapshotsOf(library, account, libraries, scheduled.map { it.cut }.distinct().sorted())
         return days.airingNowhere(held.lineup, scheduled, read.first, read.second)
     }
@@ -897,7 +912,14 @@ class LineupService internal constructor(
         at: Instant,
     ): Int {
         val held = loaded(account) ?: return 0
-        val scheduled = days.scheduled(held.lineup, at.toEpochMilliseconds(), held.meta.extrasFromMs, held.moveMarkerMs)
+        val scheduled =
+            days.scheduled(
+                held.lineup,
+                at.toEpochMilliseconds(),
+                held.meta.extrasFromMs,
+                held.moveMarkerMs,
+                held.fillers,
+            )
         val read = snapshotsOf(library, account, libraries, scheduled.map { it.cut }.distinct().sorted())
         return days.turnedAwayByBothHolds(held.lineup, scheduled, read.first, read.second)
     }
@@ -1658,6 +1680,55 @@ class LineupService internal constructor(
         }.map { held -> held?.lineup?.useMyCollections ?: true }.distinctUntilChanged()
     }
 
+    override fun fillerChoices(account: LibraryAccount): Flow<FillerChoices> {
+        val owner = ownerOf(account) ?: return flowOf(FillerChoices.NONE)
+        return flow {
+            loaded(account)
+            emitAll(entryOf(owner).state)
+        }.map { held -> held?.fillers ?: FillerChoices.NONE }.distinctUntilChanged()
+    }
+
+    override suspend fun setFillerDefault(
+        account: LibraryAccount,
+        choice: FillerChoice,
+    ): Boolean = changedFillers(account) { choices, fromMs -> choices.withDefault(choice, fromMs) }
+
+    override suspend fun setChannelFiller(
+        account: LibraryAccount,
+        channel: ChannelId,
+        choice: FillerChoice?,
+    ): Boolean = changedFillers(account) { choices, fromMs -> choices.with(channel, choice, fromMs) }
+
+    // Stores the choices [change] makes of the account's, from the next broadcast-day start (the day on air is not
+    // built again, ADR-0023), and publishes a new revision, so the day build is keyed on them and built again.
+    private suspend fun changedFillers(
+        account: LibraryAccount,
+        change: (FillerChoices, Long) -> FillerChoices,
+    ): Boolean {
+        val owner = ownerOf(account) ?: return false
+        val held = loaded(account)
+        val entry = entryOf(owner)
+        return entry.mutex.withLock {
+            val now = entry.fillers
+            val next = change(now, nextBoundary(held?.lineup, nowMs()))
+            when {
+                next == now -> {
+                    true
+                }
+
+                !store.saveFillerChoices(owner.key, next) -> {
+                    false
+                }
+
+                else -> {
+                    entry.fillers = next
+                    entry.state.value?.let { current -> publish(entry, current.lineup, current.meta, current.repairs) }
+                    true
+                }
+            }
+        }
+    }
+
     override fun changesStartAt(account: LibraryAccount): Flow<Long> {
         val owner = ownerOf(account) ?: return flow { emit(nextBoundary(null, nowMs())) }
         return flow {
@@ -1778,6 +1849,7 @@ class LineupService internal constructor(
         val now = nowMs()
         val marker = store.moveMarker(owner.key, now)
         entry.moveMarkerMs = marker
+        entry.fillers = store.fillerChoices(owner.key)
         entry.legacyMarkerMs = store.legacyMoveMarker(owner.key)
         entry.markerAsked = true
         if (marker != null && marker - now > MS_PER_DAY) report(LineupEvent.MoveMarkerInFuture)
@@ -2004,7 +2076,7 @@ class LineupService internal constructor(
         repairs: TodayRepairs,
     ) {
         val revision = synchronized(lock) { ++revisions }
-        entry.set(Revisioned(revision, lineup, meta, repairs, entry.writable, entry.moveMarkerMs))
+        entry.set(Revisioned(revision, lineup, meta, repairs, entry.writable, entry.moveMarkerMs, entry.fillers))
     }
 
     private fun entryOf(owner: Owner): Entry = synchronized(lock) { entries.getOrPut(owner.key) { Entry() } }

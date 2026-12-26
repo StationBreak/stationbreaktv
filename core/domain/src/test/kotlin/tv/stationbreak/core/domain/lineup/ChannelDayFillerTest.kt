@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.domain.lineup
 
+import tv.stationbreak.core.domain.filler.FillerChoice
+import tv.stationbreak.core.domain.filler.FillerChoices
 import tv.stationbreak.core.domain.filler.FillerItem
 import tv.stationbreak.core.domain.filler.FillerPlan
 import tv.stationbreak.core.domain.lineup.repair.repairOf
@@ -11,11 +13,13 @@ import tv.stationbreak.core.model.schedule.ScheduleContent
 import tv.stationbreak.core.model.schedule.ScheduleItem
 import tv.stationbreak.core.model.schedule.ScheduleItemKind
 import tv.stationbreak.core.model.schedule.TitleKeeps
+import tv.stationbreak.core.rules.Filler
 import tv.stationbreak.core.rules.FillerMode
 import tv.stationbreak.core.rules.Source
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** A day knows whether the rules it was built from asked for filler, and keeps that when it is made unbuilt (#1808). */
@@ -94,5 +98,17 @@ class ChannelDayFillerTest {
                 .filter { it.startMs < repair.pinEndMs },
             "the aired part is the record's",
         )
+    }
+
+    @Test
+    fun aScheduledDayTakesItsFillerFromTheViewersChoices() {
+        fun under(f: FillerChoices) = Scheduled(channel, settings, 20_800L, moveMarkerMs = null, fillers = f)
+        val start = under(FillerChoices.NONE).dayStartMs
+        val every2 = FillerChoices.NONE.withDefault(FillerChoice.AfterEvery(2), start)
+
+        assertNull(under(FillerChoices.NONE).filler())
+        assertEquals(Filler(FillerMode.BetweenEveryN, 2, null), under(every2).filler())
+        assertNull(under(every2.with(channel.id, FillerChoice.Off, start)).filler(), "its own Off turns it off")
+        assertNull(under(every2.withDefault(FillerChoice.AfterEvery(2), start + 1)).filler(), "from the next day")
     }
 }
