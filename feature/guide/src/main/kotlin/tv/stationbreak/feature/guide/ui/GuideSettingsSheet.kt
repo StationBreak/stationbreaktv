@@ -340,9 +340,7 @@ internal fun settingsHintOf(
     val ok = SettingsHintPair(UiR.string.hint_key_ok, okDoes, round = true)
     val arrows = UiR.string.hint_key_left_right
     val change = SettingsHintPair(arrows, R.string.guide_hint_change, spokenKey = UiR.string.hint_key_left_right_spoken)
-    // Back says where it goes: the hub, or from the Default version submenu its category.
-    val goesTo = if (row.inVersions) R.string.guide_settings_group_playback else R.string.guide_settings_button
-    val back = SettingsHintPair(UiR.string.hint_key_back, goesTo)
+    val back = SettingsHintPair(UiR.string.hint_key_back, row.backTitle)
     return when {
         row.isInert(values) -> listOf(back)
         row.kind == RowKind.Choice || (row == SettingsRow.KidsMode && values.kidsKnown) -> listOf(change, ok, back)

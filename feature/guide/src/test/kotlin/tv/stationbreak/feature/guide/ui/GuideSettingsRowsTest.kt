@@ -524,4 +524,10 @@ class GuideSettingsRowsTest {
         // The Pro row has no store to open: the category's first shown row, not another category's.
         assertEquals(SettingsRow.SignOut, SettingsRow.Pro.orNearest(values))
     }
+
+    @Test
+    fun theDefaultVersionSubmenusBackHintSaysPlayback() {
+        val back = settingsHintOf(SettingsRow.VersionMode).last()
+        assertEquals("Back Playback", "${text(back.key)} ${text(back.action)}")
+    }
 }

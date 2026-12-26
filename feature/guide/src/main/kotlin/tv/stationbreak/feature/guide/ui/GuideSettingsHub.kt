@@ -51,7 +51,7 @@ internal fun SheetHeading(
 ) {
     val colors = LocalPanelColors.current
     if (!onHub) {
-        val name = stringResource(if (row.inVersions) SettingsGroup.Playback.title else R.string.guide_settings_button)
+        val name = stringResource(row.backTitle)
         val locale = LocalConfiguration.current.locales[0]
         Text(
             text = name.uppercase(locale),
