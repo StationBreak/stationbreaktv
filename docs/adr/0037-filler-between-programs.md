@@ -55,7 +55,8 @@ too. The caller supplies the tier; the packer only applies the table.
 - **`betweenEveryN`**: after every Nth program of a channel's day, one short bumper or clip is aired, if one fits the
   room the planner gives it. It keeps `alignToGrid=false`. N counts programs aired on the channel's day in order, filler
   and slates not counted. The planner counts a filler slot as part of its run, so the planned end of the day absorbs it;
-  this changes where programs land and needs golden vectors in the format.
+  this changes where programs land and needs golden vectors in the format. When no filler item fits (or there is no
+  source), the slot is a short slate, the station-ID card's gap (15 seconds), if the day has room (#1854).
 
 ### 4. Deterministic packing
 

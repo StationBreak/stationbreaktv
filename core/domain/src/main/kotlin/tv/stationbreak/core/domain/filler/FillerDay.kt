@@ -18,6 +18,12 @@ internal object FillerDay {
     const val SLOT_MAX_MS: Long = 15 * 60_000L
 
     /**
+     * The gap a `betweenEveryN` slot leaves for the station-ID card when no filler item fits it (#1854): short enough
+     * to stay the ident alone (under the long-gap slate). The card works with no filler source (ADR-0037, section 7).
+     */
+    const val STATION_ID_MS: Long = 15_000L
+
+    /**
      * `padToGrid`: every slate of [blocks] is packed with filler ([FillerPacker.packGap]) and what is left stays a
      * slate. No program moves, so no later program shifts and the day still ends where it did.
      */
@@ -36,10 +42,11 @@ internal object FillerDay {
 
     /**
      * `betweenEveryN`: after every [every]th program of the day (filler and slates are not counted) one filler item is
-     * aired, the first of the walk order that fits the room: the time left to [dayEndMs], at most [SLOT_MAX_MS]. The
-     * slot is part of the run: every later block moves later by its length, and a program that no longer ends by
-     * [dayEndMs] is dropped with all after it, the day closing on a slate. When nothing fits, no slot is made. An
-     * existing slate keeps its length and moves with the programs.
+     * aired, the first of the walk order that fits the room: the time left to [dayEndMs], at most [SLOT_MAX_MS]. When
+     * none fits (or the pool is empty) the slot is a [STATION_ID_MS] slate, the station-ID card's gap, if the day has
+     * that much room. The slot is part of the run: every later block moves later by its length, and a program that no
+     * longer ends by [dayEndMs] is dropped with all after it, the day closing on a slate. An existing slate keeps its
+     * length and moves with the programs.
      */
     @Suppress("LongParameterList") // The day, the rule's N and the packer's own inputs, one for one.
     fun betweenEveryN(
@@ -62,9 +69,15 @@ internal object FillerDay {
             if (block.content is ScheduleContent.Program && ++programs % every == 0) {
                 val room = minOf(dayEndMs - cursor, SLOT_MAX_MS)
                 val pick = FillerPacker.pickOne(seed, channelNumber, pool, cursor, room)
-                if (pick != null) {
-                    out += ScheduleBlock(cursor, cursor + pick.runtimeMs, ScheduleContent.Program(pick.id))
-                    cursor += pick.runtimeMs
+                val slot =
+                    when {
+                        pick != null -> ScheduleBlock(cursor, cursor + pick.runtimeMs, ScheduleContent.Program(pick.id))
+                        room >= STATION_ID_MS -> ScheduleBlock(cursor, cursor + STATION_ID_MS, ScheduleContent.Slate)
+                        else -> null
+                    }
+                if (slot != null) {
+                    out += slot
+                    cursor = slot.endMs
                 }
             }
         }
