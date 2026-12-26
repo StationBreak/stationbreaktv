@@ -156,7 +156,7 @@ private fun ColumnScope.ChangesBody(sheet: ChangesSheet) {
                 .padding(horizontal = SheetMeasures.RowTextPadding)
                 .testTag(ChangesTags.TITLE)
                 .semantics { heading() },
-        style = guideText(SheetMeasures.TitleSize, FontWeight.SemiBold),
+        style = guideText(SheetMeasures.TitleSize, FontWeight.Bold),
         color = colors.text,
         maxLines = 1,
     )

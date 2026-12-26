@@ -189,7 +189,7 @@ private fun PickerRowButton(
             Text(
                 text = text,
                 modifier = Modifier.weight(1f),
-                style = guideProse(RowTextSize, if (row.playing) FontWeight.SemiBold else FontWeight.Medium),
+                style = guideProse(RowTextSize, if (row.playing) FontWeight.Bold else FontWeight.Medium),
                 // Two lines, so the suffix that tells twin rows apart is never the part that is cut off.
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

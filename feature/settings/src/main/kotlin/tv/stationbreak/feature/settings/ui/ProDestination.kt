@@ -105,7 +105,7 @@ internal fun ProScreen(
                 .padding(horizontal = SheetMeasures.RowTextPadding)
                 .testTag(SettingsTags.PRO_TITLE)
                 .semantics { heading() },
-            style = guideText(SheetMeasures.TitleSize, FontWeight.SemiBold),
+            style = guideText(SheetMeasures.TitleSize, FontWeight.Bold),
             color = panel.text,
             maxLines = 1,
         )

@@ -38,7 +38,7 @@ private const val NAME_SP = 20
 private fun nameStyle(): TextStyle =
     MaterialTheme.typography.titleMedium.copy(
         fontSize = NAME_SP.sp,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Bold,
     )
 
 /** The date of a status line, in the viewer's own format. */
@@ -91,7 +91,7 @@ private fun MarkTile(name: String) {
     ) {
         Text(
             initialsOf(name),
-            style = small().copy(fontWeight = FontWeight.SemiBold),
+            style = small().copy(fontWeight = FontWeight.Bold),
             color = ChannelsPalette.text,
             maxLines = 1,
             softWrap = false,

@@ -57,7 +57,7 @@ internal fun HouseholdLine(
             Text(
                 state,
                 Modifier.testTag(ChannelsTags.HOUSEHOLD_STATE),
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
                 color = ChannelsPalette.text,
                 textAlign = TextAlign.End,
             )

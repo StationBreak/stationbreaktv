@@ -92,7 +92,7 @@ internal fun GuideHours(
                     .padding(horizontal = SheetMeasures.RowTextPadding)
                     .testTag(HoursTags.TITLE)
                     .semantics { heading() },
-            style = guideText(SheetMeasures.TitleSize, FontWeight.SemiBold),
+            style = guideText(SheetMeasures.TitleSize, FontWeight.Bold),
             color = colors.text,
             maxLines = 1,
         )

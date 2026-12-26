@@ -156,7 +156,7 @@ private fun IdentityBlock(
             Text(
                 text = shown.name,
                 modifier = Modifier.testTag(GuideTags.CHANNEL_PANEL_NAME),
-                style = guideText(20.sp, FontWeight.SemiBold),
+                style = guideText(20.sp, FontWeight.Bold),
                 color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
