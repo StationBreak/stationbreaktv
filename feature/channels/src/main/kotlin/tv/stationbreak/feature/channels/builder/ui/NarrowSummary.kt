@@ -5,8 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import tv.stationbreak.core.domain.lineup.builder.DraftFilters
 import tv.stationbreak.core.domain.lineup.builder.MinuteWindow
-import tv.stationbreak.core.domain.lineup.builder.OnlyKind
 import tv.stationbreak.feature.channels.R
+import tv.stationbreak.feature.channels.ui.onlyText
 import tv.stationbreak.feature.channels.ui.windowText
 import tv.stationbreak.core.ui.R as UiR
 
@@ -14,12 +14,7 @@ import tv.stationbreak.core.ui.R as UiR
 @Composable
 internal fun narrowDownText(filters: DraftFilters): String {
     val label = stringResource(R.string.builder_narrow_down)
-    val only =
-        when (filters.only) {
-            OnlyKind.Films -> stringResource(R.string.channel_props_narrow_films)
-            OnlyKind.Shows -> stringResource(R.string.channel_props_narrow_shows)
-            null -> null
-        }
+    val only = filters.only?.let { onlyText(it) }
     val from = filters.yearFrom
     val to = filters.yearTo
     val years = if (from != null && to != null) stringResource(R.string.builder_years_range, from, to) else null

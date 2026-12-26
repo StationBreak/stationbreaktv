@@ -77,14 +77,8 @@ private fun playsValue(row: PlaysRow): String =
 @Composable
 private fun narrowedItems(narrowing: Narrowing?): List<String> {
     if (narrowing == null) return emptyList()
-    val only =
-        when (narrowing.only) {
-            OnlyKind.Films -> stringResource(R.string.channel_props_narrow_films)
-            OnlyKind.Shows -> stringResource(R.string.channel_props_narrow_shows)
-            null -> null
-        }
     return listOfNotNull(
-        only,
+        narrowing.only?.let { onlyText(it) },
         narrowing.genres
             .takeIf {
                 it.isNotEmpty()
@@ -109,6 +103,15 @@ private fun narrowedItems(narrowing: Narrowing?): List<String> {
         narrowing.movieRuntime?.let { stringResource(R.string.channel_props_narrow_movies, windowText(it)) },
     )
 }
+
+@Composable
+internal fun onlyText(only: OnlyKind): String =
+    stringResource(
+        when (only) {
+            OnlyKind.Films -> R.string.channel_props_narrow_films
+            OnlyKind.Shows -> R.string.channel_props_narrow_shows
+        },
+    )
 
 @Composable
 private fun yearsText(
