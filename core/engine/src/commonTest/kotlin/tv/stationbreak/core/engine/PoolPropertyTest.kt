@@ -19,6 +19,7 @@ import kotlin.test.assertTrue
 /** The evaluator against [NaivePool], the reference written from the doc, on 1,000 seeded random inputs. */
 class PoolPropertyTest {
     private val names = listOf("Comedy", "comedy", "COMEDY", "Drama", "drama", "Sci-Fi", "Sci-Fi ", "İstanbul")
+    private val studioNames = listOf("Acme", "acme", "ACME", "Beta", "beta", "Gamma")
     private val ratings =
         listOf(null, "", " ", "NR", "Unrated", "G", "PG", "pg", "PG-13", "R", "TV-Y7", "TV-MA", "junk", "NC-17")
     private val ceilings = RatingLadder.names.toList().sorted()
@@ -32,10 +33,13 @@ class PoolPropertyTest {
 
     private fun SeededGen.someNames(): List<String> = List(nextInt(0..3)) { pick(names) }
 
+    private fun SeededGen.someStudios(): List<String> = List(nextInt(0..2)) { pick(studioNames) }
+
     @Test
     fun theEvaluatorEqualsTheNaiveReference() {
         var unresolvedExclusionCases = 0
         var failClosedNameCases = 0
+        var studioFailClosedMatters = 0
         forAllCases("pool", 0x504F4F4CL.toULong(), 1000) { gen ->
             val snap = snapshotOf(gen)
             val rules = rulesOf(gen)
@@ -50,11 +54,15 @@ class PoolPropertyTest {
             assertEquals(naive.unresolvedExclusions, pool.counts.unresolvedExclusions, "unresolvedExclusions")
             if (naive.unresolvedExclusions.isNotEmpty()) unresolvedExclusionCases++
             if (failClosedNames(rules, snap)) failClosedNameCases++
+            // Version 9 must change the pool in some cases, or the studio rule is not being compared at all.
+            val atEight = PoolEvaluator.evaluate(rules.copy(formatVersion = 8), snap).items
+            if (rules.formatVersion >= 9 && pool.items != atEight) studioFailClosedMatters++
             assertEquals(snap.collectionsSynced, pool.counts.collectionsSynced, "collectionsSynced")
         }
         // The generators must reach the fail-closed paths, or the comparison above proves nothing about them.
         assertTrue(unresolvedExclusionCases > 50, "cases with an unresolved exclusion: $unresolvedExclusionCases")
         assertTrue(failClosedNameCases > 50, "cases with a missing series under a name exclusion: $failClosedNameCases")
+        assertTrue(studioFailClosedMatters > 15, "cases where format 9 changes the pool: $studioFailClosedMatters")
     }
 
     private fun failClosedNames(
@@ -72,9 +80,12 @@ class PoolPropertyTest {
 
     private fun snapshotOf(gen: SeededGen): RuleSnapshot {
         val seriesIds = List(gen.nextInt(1..4)) { idOf(0x100 + it) }
-        val series = seriesIds.map { RuleSeries(it, gen.pick(ratings), gen.someNames(), gen.someNames()) }
+        val series =
+            seriesIds.map {
+                RuleSeries(it, gen.pick(ratings), gen.someNames(), gen.someNames(), gen.someStudios())
+            }
         // One series is sometimes missing from the map though episodes point to it.
-        val held = if (gen.chance(30)) series.drop(1) else series
+        val held = if (gen.chance(50)) series.drop(1) else series
         val items = List(gen.nextInt(0..40)) { itemOf(gen, idOf(0x1000 + it), seriesIds) }
         val itemIds = items.map { it.item.id }
         val collections = List(gen.nextInt(0..3)) { collectionOf(gen, idOf(0x300 + it), itemIds, seriesIds) }
@@ -99,11 +110,11 @@ class PoolPropertyTest {
         val tags = gen.someNames()
         val year = if (gen.chance(25)) null else gen.nextInt(1985..2005)
         return if (gen.chance(50)) {
-            movie(id, library, rating, genres, tags, year, gen.maybe(20, 1_000L))
+            movie(id, library, rating, genres, tags, year, gen.maybe(20, 1_000L), gen.someStudios())
         } else {
             val series = if (gen.chance(10)) null else gen.pick(seriesIds)
             val season = gen.maybe(60, gen.pick(seasons))
-            episode(id, series, season, library, rating, genres, tags, year, gen.maybe(20, 1_000L))
+            episode(id, series, season, library, rating, genres, tags, year, gen.maybe(20, 1_000L), gen.someStudios())
         }
     }
 
@@ -124,7 +135,7 @@ class PoolPropertyTest {
         val collectionIds = List(4) { idOf(0x300 + it) }
 
         fun source(): Source =
-            when (gen.nextInt(6)) {
+            when (gen.nextInt(7)) {
                 0 -> {
                     Source.Library(gen.pick(libs + idOf(0xC0)))
                 }
@@ -145,14 +156,26 @@ class PoolPropertyTest {
                     Source.Tag(gen.pick(names))
                 }
 
+                5 -> {
+                    Source.Studio(gen.pick(studioNames))
+                }
+
                 else -> {
                     val from = gen.nextInt(1985..2005)
                     Source.YearRange(from, from + gen.nextInt(0..10))
                 }
             }
         val sources = List(gen.nextInt(1..4)) { source() }
-        val exclusions = List(gen.nextInt(0..3)) { source() }
+        // A studio exclusion is added often, so that version 9's fail-closed rule is reached by many cases.
+        val studioExclusion = if (gen.chance(70)) listOf(Source.Studio(gen.pick(studioNames))) else emptyList()
+        val exclusions = List(gen.nextInt(0..3)) { source() } + studioExclusion
         val ceiling = if (gen.chance(60)) gen.pick(ceilings) else null
-        return rules(sources, exclusions.ifEmpty { if (gen.chance(50)) null else exclusions }, ceiling)
+        val version = gen.pick(listOf(3, 4, 8, 9, 9, 9))
+        return rules(
+            sources,
+            exclusions.ifEmpty { if (gen.chance(50)) null else exclusions },
+            ceiling,
+            formatVersion = version,
+        )
     }
 }
