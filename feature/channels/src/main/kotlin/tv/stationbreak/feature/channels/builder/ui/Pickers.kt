@@ -145,7 +145,7 @@ internal fun SourceList(
             SourceLine.Search -> SearchLine(ui.searchText, isFocused, typing)
             is SourceLine.Note -> NoteLine(line.view, ui.tab)
             is SourceLine.Entry -> EntryLine(line.row, isFocused)
-            SourceLine.Narrow -> TextLine(stringResource(R.string.builder_narrow_down), isFocused, BuilderTags.NARROW)
+            SourceLine.Narrow -> TextLine(narrowDownText(ui.draft.filters), isFocused, BuilderTags.NARROW)
             is SourceLine.NarrowValue -> TextLine(narrowText(line.row, ui), isFocused, BuilderTags.narrowRow(line.row))
         }
     }
@@ -323,9 +323,21 @@ private fun genresText(ui: BuilderUi): String {
     val rows = (view as? PickerView.Entries)?.rows.orEmpty()
     val at = rows.getOrNull(ui.narrow?.genreCursor ?: 0)
     return when {
-        at != null -> labelled(label, stringResource(R.string.builder_labelled_on, at.label, onOff(at.ticked)))
-        view == PickerView.Loading -> labelled(label, stringResource(R.string.channel_props_loading))
-        view == PickerView.Unavailable -> labelled(label, stringResource(R.string.builder_list_unavailable))
-        else -> labelled(label, stringResource(R.string.builder_list_empty))
+        at != null -> {
+            val picked = if (at.ticked) R.string.builder_genre_picked else R.string.builder_genre_not_picked
+            labelled(label, stringResource(picked, at.label))
+        }
+
+        view == PickerView.Loading -> {
+            labelled(label, stringResource(R.string.channel_props_loading))
+        }
+
+        view == PickerView.Unavailable -> {
+            labelled(label, stringResource(R.string.builder_list_unavailable))
+        }
+
+        else -> {
+            labelled(label, stringResource(R.string.builder_list_empty))
+        }
     }
 }

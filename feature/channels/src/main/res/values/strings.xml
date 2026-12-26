@@ -228,7 +228,9 @@
     <string name="builder_summary_play">%1$s, %2$s</string>
     <string name="builder_summary">%1$s. %2$s</string>
     <string name="builder_labelled">%1$s: %2$s</string>
-    <string name="builder_labelled_on">%1$s (%2$s)</string>
+    <string name="builder_genre_picked">%1$s, picked</string>
+    <string name="builder_genre_not_picked">%1$s, not picked</string>
+    <string name="builder_summary_rating">rating up to %1$s</string>
     <string name="builder_join">%1$s, %2$s</string>
     <string name="builder_join_dot">%1$s  \u00B7  %2$s</string>
     <string name="builder_skipped_more">%1$s and %2$d more</string>

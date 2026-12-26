@@ -70,6 +70,8 @@ import tv.stationbreak.feature.channels.builder.BuilderFocus
 import tv.stationbreak.feature.channels.builder.BuilderStep
 import tv.stationbreak.feature.channels.builder.BuilderViewModel
 import tv.stationbreak.feature.channels.builder.NameRowKind
+import tv.stationbreak.feature.channels.builder.NarrowRowKind
+import tv.stationbreak.feature.channels.builder.PickerView
 import tv.stationbreak.feature.channels.builder.PlayRowKind
 import tv.stationbreak.feature.channels.builder.PreviewView
 import tv.stationbreak.feature.channels.builder.SourceKindTab
@@ -223,6 +225,23 @@ class BuilderStepsTest {
                 .fetchSemanticsNode()
                 .boundsInRoot.top
         assertTrue("Narrow at $narrow, first entry at $first", narrow < first)
+    }
+
+    @Test
+    fun onlyIncludeSaysWhetherAGenreIsPicked_andShowsWhatIsSet() {
+        picker.genres = Listed.Ok(listOf(PickerEntry("Action", "Action")))
+        show()
+        press(Pad.Right, Pad.Up, Pad.Select)
+        until {
+            vm.ui.value.narrow
+                ?.genres is PickerView.Entries
+        }
+        press(Pad.Down)
+        val genres = compose.onNodeWithTag(BuilderTags.narrowRow(NarrowRowKind.Genres))
+        genres.assertTextContains("Genres: Action, not picked")
+        press(Pad.Select)
+        genres.assertTextContains("Genres: Action, picked")
+        compose.onNodeWithTag(BuilderTags.NARROW).assertTextContains("Only include: Action")
     }
 
     // The builder keeps one focus stop and moves its own focus, so its root says the focused line (polite live region).

@@ -174,7 +174,7 @@ private fun sheetText(
         }
 
         SheetRow.NarrowDown -> {
-            stringResource(R.string.builder_narrow_down)
+            narrowDownText(draft.filters)
         }
 
         SheetRow.PlayOrder -> {
