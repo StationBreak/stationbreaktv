@@ -11,6 +11,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import tv.stationbreak.core.domain.filler.FillerChoice
+import tv.stationbreak.core.domain.filler.FillerContent
 import tv.stationbreak.core.domain.lineup.ChannelStatus
 import tv.stationbreak.core.model.ChannelId
 
@@ -44,10 +45,10 @@ class ChannelsFillerTest {
             val steps =
                 listOf(
                     Choice.FillerFollows to FillerChoice.Off,
-                    Choice.FillerOff to FillerChoice.AfterEvery(1),
-                    Choice.FillerEvery1 to FillerChoice.AfterEvery(2),
-                    Choice.FillerEvery2 to FillerChoice.AfterEvery(3),
-                    Choice.FillerEvery3 to null,
+                    Choice.FillerOff to FillerChoice.AfterEvery(1, FillerContent.StationIds),
+                    Choice.FillerStationIds to FillerChoice.AfterEvery(1, FillerContent.Videos),
+                    Choice.FillerVideos to FillerChoice.AfterEvery(1, FillerContent.Both),
+                    Choice.FillerBoth to null,
                 )
             for ((shown, next) in steps) {
                 assertNotNull("$shown is offered", choicesOf(rig.ui).firstOrNull { it == shown })
@@ -58,6 +59,14 @@ class ChannelsFillerTest {
             }
             assertEquals(emptyMap<ChannelId, FillerChoice>(), rig.fillers.chosen.value)
         }
+
+    @Test
+    fun aChannelsOwnCadenceIsKeptWhileTheContentChanges() {
+        assertEquals(
+            FillerChoice.AfterEvery(3, FillerContent.Videos),
+            FillerChoice.AfterEvery(3, FillerContent.StationIds).nextFiller(),
+        )
+    }
 
     @Test
     fun theRowShowsAChoiceMadeElsewhere() =
