@@ -17,6 +17,46 @@ class FillerDayTest {
     private val minute = 60_000L
     private val start = 1_760_000_000_000L
     private val seed = 7uL
+
+    // #1862: a repaired day's tail follows the show on air, so a slot comes first, then every Nth program as usual.
+    @Test
+    fun aLeadingSlotComesBeforeTheFirstProgram_andTheCadenceStillCountsFromIt() {
+        val day = listOf(program(1, 0, 20), program(2, 20, 20), program(3, 40, 20))
+        val end = start + 120 * minute
+        val gap = FillerDay.STATION_ID_MS
+
+        val out = FillerDay.betweenEveryN(day, end, 2, seed, number, emptyList(), true, leading = true)
+
+        assertEquals(ScheduleBlock(day[0].startMs, day[0].startMs + gap, ScheduleContent.Slate), out[0])
+        assertEquals(day[0].startMs + gap, out[1].startMs, "the first program moved by the gap")
+        val gaps = out.count { it.content == ScheduleContent.Slate && it.lengthMs == gap }
+        assertEquals(2, gaps, "leading, then after 2")
+        assertEquals(end, out.last().endMs)
+    }
+
+    @Test
+    fun aLeadingSlotNeedsRoom_andAnEmptyTailStaysEmpty() {
+        val day = listOf(program(1, 0, 20))
+        val tight = start + 20 * minute + FillerDay.STATION_ID_MS - 1
+
+        val out = FillerDay.betweenEveryN(day, tight, 1, seed, number, emptyList(), true, leading = true)
+
+        assertEquals(ScheduleContent.Slate, out.first().content, "no room for the gap and the program: it is dropped")
+        val none = FillerDay.betweenEveryN(emptyList(), tight, 1, seed, number, pool, true, leading = true)
+        assertEquals(emptyList(), none)
+    }
+
+    @Test
+    fun aLeadingSlotIsAFillerItemWhenOneFits() {
+        val day = listOf(program(1, 0, 20))
+        val end = start + 120 * minute
+
+        val out = FillerDay.betweenEveryN(day, end, 1, seed, number, pool, true, leading = true)
+
+        assertEquals(ScheduleBlock(day[0].startMs, day[0].startMs + pickAt(0, 15).runtimeMs, out[0].content), out[0])
+        assertTrue((out[0].content as ScheduleContent.Program).itemId in pool.map { it.id })
+    }
+
     private val number = 100
 
     private fun id(n: Int) = CanonicalId.parse(n.toString(16).padStart(32, '0'))

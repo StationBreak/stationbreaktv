@@ -64,7 +64,6 @@ internal object FillerDay {
         require(every >= 1) { "Every is a whole number of 1 or more" }
         val out = ArrayList<ScheduleBlock>()
         var cursor = blocks.firstOrNull()?.startMs ?: return blocks
-
         val slots = Slots(dayEndMs, seed, channelNumber, pool, stationIds)
         if (leading) cursor = slots.laid(out, cursor)
         var programs = 0
