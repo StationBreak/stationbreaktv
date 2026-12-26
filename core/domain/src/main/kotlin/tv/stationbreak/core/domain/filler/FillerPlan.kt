@@ -7,7 +7,8 @@ import tv.stationbreak.core.rules.FillerMode
 /**
  * What one channel's day needs to lay filler on its built blocks (ADR-0037): the rules' [mode] and [every], the rules
  * `seed`, the channel's number (its band decides the pool, [FillerPacker.admits]) and the [pool], worked out on first
- * use so a day that is never laid out never resolves it.
+ * use so a day that is never laid out never resolves it. [stationIds]: a `betweenEveryN` slot no item fills is the
+ * station-ID card's gap (#1854).
  */
 internal class FillerPlan(
     private val mode: FillerMode,
@@ -15,6 +16,7 @@ internal class FillerPlan(
     private val seed: ULong,
     private val channelNumber: Int,
     private val pool: Lazy<List<FillerItem>>,
+    private val stationIds: Boolean,
 ) {
     /** [blocks] of a day ending at [dayEndMs], with filler laid on as the mode says. */
     fun applyTo(
@@ -31,7 +33,8 @@ internal class FillerPlan(
             }
 
             FillerMode.BetweenEveryN -> {
-                FillerDay.betweenEveryN(blocks, dayEndMs, checkNotNull(every), seed, channelNumber, pool.value)
+                val n = checkNotNull(every)
+                FillerDay.betweenEveryN(blocks, dayEndMs, n, seed, channelNumber, pool.value, stationIds)
             }
         }
 }
