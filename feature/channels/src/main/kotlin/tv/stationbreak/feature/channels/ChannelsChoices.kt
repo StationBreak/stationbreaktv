@@ -2,6 +2,7 @@
 package tv.stationbreak.feature.channels
 
 import tv.stationbreak.core.domain.filler.FillerChoice
+import tv.stationbreak.core.domain.filler.FillerContent
 import tv.stationbreak.core.domain.lineup.ChannelKind
 import tv.stationbreak.core.domain.lineup.ChannelNumbers
 import tv.stationbreak.core.domain.lineup.LineupAccess
@@ -27,9 +28,9 @@ internal enum class Choice {
      */
     FillerFollows,
     FillerOff,
-    FillerEvery1,
-    FillerEvery2,
-    FillerEvery3,
+    FillerStationIds,
+    FillerVideos,
+    FillerBoth,
     ChangeNumber,
     DefaultNumber,
 
@@ -78,16 +79,16 @@ internal fun fillerChoiceOf(filler: FillerChoice?): Choice =
         }
 
         is FillerChoice.AfterEvery -> {
-            when (filler.every) {
-                1 -> Choice.FillerEvery1
-                2 -> Choice.FillerEvery2
-                else -> Choice.FillerEvery3
+            when (filler.content) {
+                FillerContent.StationIds -> Choice.FillerStationIds
+                FillerContent.Videos -> Choice.FillerVideos
+                FillerContent.Both -> Choice.FillerBoth
             }
         }
     }
 
 internal val FILLER_CHOICES =
-    setOf(Choice.FillerFollows, Choice.FillerOff, Choice.FillerEvery1, Choice.FillerEvery2, Choice.FillerEvery3)
+    setOf(Choice.FillerFollows, Choice.FillerOff, Choice.FillerStationIds, Choice.FillerVideos, Choice.FillerBoth)
 
 private fun MutableList<Choice>.addChanges(
     row: ChannelRow,

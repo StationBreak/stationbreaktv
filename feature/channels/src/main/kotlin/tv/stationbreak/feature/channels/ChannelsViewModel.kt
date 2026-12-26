@@ -475,7 +475,7 @@ internal class ChannelsViewModel
                 dismiss()
             }
 
-            Choice.FillerFollows, Choice.FillerOff, Choice.FillerEvery1, Choice.FillerEvery2, Choice.FillerEvery3 -> {
+            Choice.FillerFollows, Choice.FillerOff, Choice.FillerStationIds, Choice.FillerVideos, Choice.FillerBoth -> {
                 nextFiller(id)
             }
 

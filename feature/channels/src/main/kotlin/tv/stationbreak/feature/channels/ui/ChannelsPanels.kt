@@ -207,7 +207,7 @@ internal fun labelOf(
                 R.string.channels_action_four_by_three_off
             }
 
-            Choice.FillerFollows, Choice.FillerOff, Choice.FillerEvery1, Choice.FillerEvery2, Choice.FillerEvery3 -> {
+            Choice.FillerFollows, Choice.FillerOff, Choice.FillerStationIds, Choice.FillerVideos, Choice.FillerBoth -> {
                 fillerWords(choice)
             }
 
@@ -274,7 +274,7 @@ internal fun tagOf(choice: Choice): String =
             ChannelsTags.ACTION_FOUR_BY_THREE_OFF
         }
 
-        Choice.FillerFollows, Choice.FillerOff, Choice.FillerEvery1, Choice.FillerEvery2, Choice.FillerEvery3 -> {
+        Choice.FillerFollows, Choice.FillerOff, Choice.FillerStationIds, Choice.FillerVideos, Choice.FillerBoth -> {
             ChannelsTags.ACTION_FILLER
         }
 
@@ -307,9 +307,9 @@ internal fun tagOf(choice: Choice): String =
 private fun fillerWords(choice: Choice): Int =
     when (choice) {
         Choice.FillerOff -> R.string.channels_action_filler_off
-        Choice.FillerEvery1 -> R.string.channels_action_filler_every_1
-        Choice.FillerEvery2 -> R.string.channels_action_filler_every_2
-        Choice.FillerEvery3 -> R.string.channels_action_filler_every_3
+        Choice.FillerStationIds -> R.string.channels_action_filler_station_ids
+        Choice.FillerVideos -> R.string.channels_action_filler_videos
+        Choice.FillerBoth -> R.string.channels_action_filler_both
         else -> R.string.channels_action_filler_follows
     }
 

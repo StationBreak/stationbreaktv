@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.domain.filler.FillerChoice
+import tv.stationbreak.core.domain.filler.FillerContent
 import tv.stationbreak.core.domain.lineup.FillerSetting
 import tv.stationbreak.core.model.ChannelId
 
@@ -49,10 +50,24 @@ internal object NoFillers : ChannelFillers {
     ): Boolean = false
 }
 
-/** What Select on a channel's filler row gives next: follow the default, Off, then after every 1, 2 and 3 shows. */
-internal fun FillerChoice?.nextFiller(): FillerChoice? =
-    when (this) {
-        null -> FillerChoice.Off
-        FillerChoice.Off -> FillerChoice.AfterEvery(1)
-        is FillerChoice.AfterEvery -> if (every < FillerChoice.MAX_EVERY) FillerChoice.AfterEvery(every + 1) else null
+/** What Select on a channel's filler row gives next: follow the default, Off, Station IDs, Videos, then both. */
+internal fun FillerChoice?.nextFiller(): FillerChoice? {
+    val every = (this as? FillerChoice.AfterEvery)?.every ?: 1
+    return when (this) {
+        null -> {
+            FillerChoice.Off
+        }
+
+        FillerChoice.Off -> {
+            FillerChoice.AfterEvery(every, FillerContent.StationIds)
+        }
+
+        is FillerChoice.AfterEvery -> {
+            when (content) {
+                FillerContent.StationIds -> FillerChoice.AfterEvery(every, FillerContent.Videos)
+                FillerContent.Videos -> FillerChoice.AfterEvery(every, FillerContent.Both)
+                FillerContent.Both -> null
+            }
+        }
     }
+}
