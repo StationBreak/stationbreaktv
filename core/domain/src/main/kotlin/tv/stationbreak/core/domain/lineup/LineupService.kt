@@ -169,6 +169,7 @@ class LineupService internal constructor(
         unknownSeries: (Int) -> Unit = {},
         trimmed: (fixes: Int, coveringFixes: Int, selection: Int) -> Unit = { _, _, _ -> },
         rulesFormats: (RulesFormats) -> Unit = {},
+        fillersOn: () -> Boolean = { true },
     ) : this(
         store,
         library,
@@ -181,11 +182,15 @@ class LineupService internal constructor(
             unknownSeries = unknownSeries,
             trimmed = trimmed,
             rulesFormats = rulesFormats,
+            fillersOn = fillersOn,
         ),
     )
 
     internal val catalog: StarterCatalogView get() = seams.catalog
-    private val days = LineupDays(seams.catalog)
+
+    /** Whether the viewer's filler choices apply (#1836): Pro is on. */
+    internal val fillersOn: () -> Boolean get() = seams.fillersOn
+    private val days = LineupDays(seams.catalog, fillersOn = seams.fillersOn)
 
     // Background rolls (see [rollSoon]): their own scope, so a roll outlives the read that asked for it.
     private val rolls = BackgroundRolls(seams.rollDispatcher)
@@ -2237,6 +2242,8 @@ internal class LineupSeams(
     val rolledLineup: (Lineup, Long, Long?) -> Lineup = { lineup, nowMs, marker -> lineup.rolled(nowMs, marker) },
     /** Told the rules formats of a stored lineup once, when it is first read (counts only, ADR-0026). */
     val rulesFormats: (RulesFormats) -> Unit = {},
+    /** Whether the viewer's filler choices apply (#1836): Pro is on. */
+    val fillersOn: () -> Boolean = { true },
 )
 
 /** The episodes of [snapshot] whose series it lacks: what `PoolEvaluator` counts as `episodesWithUnknownSeries`. */

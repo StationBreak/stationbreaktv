@@ -430,6 +430,8 @@ internal class LineupDays(
     private val claimsMismatch: () -> Unit = {},
     // Told when one scheduled list holds two move markers (never from one `scheduled` call).
     private val markersMismatch: () -> Unit = {},
+    // Whether the viewer's filler choices apply (#1836): Pro is on. Off, a day is built as if none were stored.
+    private val fillersOn: () -> Boolean = { true },
 ) {
     private val ceilings = Ceilings(catalog)
     private val recipes: Map<String, Recipe> by lazy { catalog.recipes.associateBy { it.key } }
@@ -472,7 +474,7 @@ internal class LineupDays(
             val curation =
                 if (reads) curations.getOrPut(start) { curationOf(lineup, start, curatedOn[start].orEmpty()) } else null
             val extras = extrasFromMs != null && start >= extrasFromMs
-            Scheduled(channel, settings, n, extras, curation, starting, moveMarkerMs, fillers)
+            Scheduled(channel, settings, n, extras, curation, starting, moveMarkerMs, fillersApplied(fillers))
         }
     }
 
@@ -553,6 +555,9 @@ internal class LineupDays(
         fillers: FillerChoices = FillerChoices.NONE,
     ): String = sha256Hex(inputsJsonOf(lineup, extrasFromMs, moveMarkerMs, fillers).toString().encodeToByteArray())
 
+    /** The filler [choices] a day is built with: none while the viewer's Pro is off (#1836), stored all the same. */
+    fun fillersApplied(choices: FillerChoices): FillerChoices = if (fillersOn()) choices else FillerChoices.NONE
+
     /** What [inputsOf] hashes. */
     fun inputsJsonOf(
         lineup: Lineup,
@@ -580,7 +585,8 @@ internal class LineupDays(
                 "moveMarker" to JsonPrimitive(moveMarkerMs),
             ).also {
                 // The viewer's filler choices (#1821): left out when there are none, so a day keys as before.
-                if (!fillers.isEmpty) it["fillers"] = JsonPrimitive(fillers.text())
+                val applied = fillersApplied(fillers)
+                if (!applied.isEmpty) it["fillers"] = JsonPrimitive(applied.text())
             },
         )
     }

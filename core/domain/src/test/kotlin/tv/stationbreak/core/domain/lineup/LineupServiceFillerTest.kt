@@ -95,4 +95,22 @@ class LineupServiceFillerTest {
                 days.inputsOf(lineup, null, null, chosen.with(ChannelId("starter:one"), FillerChoice.Off, 1L)),
             )
         }
+
+    @Test
+    fun whileProIsOffTheDayIsBuiltWithoutTheChoices_andTheyApplyAgainWithPro() =
+        runBlocking<Unit> {
+            service.refresh(ACCOUNT, LIBRARIES)
+            val lineup = held().lineup
+            var pro = false
+            val days = LineupDays(TestCatalog, fillersOn = { pro })
+            val chosen = FillerChoices.NONE.withDefault(FillerChoice.AfterEvery(2), 1L)
+
+            assertEquals(days.inputsOf(lineup, null, null), days.inputsOf(lineup, null, null, chosen))
+            assertEquals(FillerChoices.NONE, days.scheduled(lineup, 0L, null, null, chosen).first().fillers)
+
+            pro = true
+
+            assertNotEquals(days.inputsOf(lineup, null, null), days.inputsOf(lineup, null, null, chosen))
+            assertEquals(chosen, days.scheduled(lineup, 0L, null, null, chosen).first().fillers)
+        }
 }
