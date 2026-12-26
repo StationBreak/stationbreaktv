@@ -102,6 +102,7 @@ object GuideTags {
     const val SETTINGS_CRT = "guide:settings:crt"
     const val SETTINGS_FILLER = "guide:settings:filler"
     const val SETTINGS_FILLER_LIBRARY = "guide:settings:fillerLibrary"
+    const val REFRESH_FAILED = "guide:refreshFailed"
     const val SETTINGS_CHANNEL_CHANGE = "guide:settings:channelChange"
     const val SETTINGS_LEVELLING = "guide:settings:levelling"
     const val SETTINGS_DEFAULT_VERSION = "guide:settings:defaultVersion"
