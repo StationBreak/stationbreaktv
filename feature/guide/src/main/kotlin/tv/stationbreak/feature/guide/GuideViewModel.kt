@@ -59,6 +59,7 @@ import tv.stationbreak.core.domain.lineup.PlayKey
 import tv.stationbreak.core.domain.lineup.PlayingAiring
 import tv.stationbreak.core.domain.lineup.RebuildOutcome
 import tv.stationbreak.core.domain.lineup.RestOfToday
+import tv.stationbreak.core.domain.lineup.RestOfTodayStatus
 import tv.stationbreak.core.domain.lineup.ScheduleBuild
 import tv.stationbreak.core.domain.lineup.ScheduleSource
 import tv.stationbreak.core.domain.lineup.ScheduleWindow
@@ -222,7 +223,9 @@ internal class GuideViewModel
 
         private val shownSnapshot = MutableStateFlow(GuideSnapshot.Closed)
         private val shownKids = MutableStateFlow<KidsLockState?>(null)
+        private var waitingAtOpen = false
         private val shownRefreshFailed = MutableStateFlow(false)
+        private var refreshFailedTimer: Job? = null
         private val shownHours = MutableStateFlow(HoursSchedule.EMPTY)
         private val shownPanel = MutableStateFlow<CellDetails?>(null)
         private val shownHoldings = MutableStateFlow<ShownHoldings?>(null)
@@ -309,13 +312,19 @@ internal class GuideViewModel
             CoroutineScope(main + SupervisorJob(root)).launch {
                 fillerRow.settled()
                 libraryRow.settled()
-                val outcome = rest.rebuild()
-                if (outcome == RebuildOutcome.Failed || outcome == RebuildOutcome.Unavailable) {
-                    shownRefreshFailed.value = true
+                if (rest.rebuild() in REFRESH_FAILED) showRefreshFailed()
+            }
+        }
+
+        // One timer for the line: a second failure inside the seconds starts them again, not the first one's end.
+        private fun CoroutineScope.showRefreshFailed() {
+            refreshFailedTimer?.cancel()
+            shownRefreshFailed.value = true
+            refreshFailedTimer =
+                launch {
                     delay(REFRESH_FAILED_MS.milliseconds)
                     shownRefreshFailed.value = false
                 }
-            }
         }
 
         /** Whether Pro is unlocked, as it is now (#789). */
@@ -922,11 +931,20 @@ internal class GuideViewModel
          * of the lineup waits until [channelsClosed] (the screen shows what it is changing).
          */
         fun channelsOpened() {
+            waitingAtOpen = changesWaiting()
             if (session == null) return
             managing = true
             tickJob?.cancel()
             tickJob = null
         }
+
+        /**
+         * Whether leaving channel management left changes waiting for today that were not waiting when it opened
+         * (#1853: a channel's own filler), so the guide offers Refresh now as Settings does.
+         */
+        fun refreshNowWanted(): Boolean = !waitingAtOpen && changesWaiting()
+
+        private fun changesWaiting(): Boolean = (restOfToday?.status?.value as? RestOfTodayStatus.Idle)?.pending == true
 
         /** The Libraries screen opens over the guide: as for channel management, the clock and reloads wait. */
         fun librariesOpened() = channelsOpened()
@@ -1530,6 +1548,9 @@ internal class GuideViewModel
 
             /** How long the line that a Refresh now failed stays up. */
             const val REFRESH_FAILED_MS = 8_000L
+
+            /** The outcomes of a rebuild that did not happen and may work when asked again. */
+            val REFRESH_FAILED = setOf(RebuildOutcome.Failed, RebuildOutcome.Unavailable, RebuildOutcome.NoLineup)
             const val NEVER = Long.MIN_VALUE
             const val NO_MEASURE = -1L
             const val NANOS_PER_MS = 1_000_000L

@@ -582,7 +582,13 @@ internal fun GuideRoot(
                 // after onDone.
                 runCatching { keys.requestFocus() }
                 managingSince = NOT_MANAGING
+                val ask = tuneTo == null && viewModel.refreshNowWanted()
                 viewModel.overlayDone(tuneTo, viewModel::channelsClosed, watch)
+                // A channel's own filler waits for the next schedule too (#1853): ask as Settings does on leaving.
+                if (ask) {
+                    val question = FamilyQuestion(FamilyAsk.RefreshToday)
+                    settings = SettingsPanel(hub = SettingsGroup.Picture, question = question)
+                }
             }
         }
         propertiesOf?.let { channel ->

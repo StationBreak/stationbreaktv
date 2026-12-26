@@ -140,6 +140,26 @@ class GuideFillerTest : GuideRig() {
     }
 
     @Test
+    fun aSecondFailureInsideTheSeconds_startsTheLineAgain() {
+        restOfToday = rest(RebuildOutcome.NoLineup) {}
+        guideTest { vm ->
+            runCurrent()
+            vm.refreshToday()
+            runCurrent()
+            after(6_000)
+            runCurrent()
+            vm.refreshToday()
+            runCurrent()
+            after(3_000)
+            runCurrent()
+            assertEquals(true, vm.refreshFailed.value)
+            after(6_000)
+            runCurrent()
+            assertEquals(false, vm.refreshFailed.value)
+        }
+    }
+
+    @Test
     fun refreshNow_thatWorks_saysNothing() {
         restOfToday = rest {}
         guideTest { vm ->
@@ -150,12 +170,37 @@ class GuideFillerTest : GuideRig() {
         }
     }
 
+    // #1853: leaving channel management with changes that were not waiting before (a channel's filler) asks to refresh.
+    @Test
+    fun channelsLeftWithNewChangesWaiting_askForARefresh() {
+        val status = MutableStateFlow<RestOfTodayStatus>(RestOfTodayStatus.Idle(false))
+        restOfToday = rest(status = status) {}
+        guideTest { vm ->
+            runCurrent()
+            vm.channelsOpened()
+            assertEquals(false, vm.refreshNowWanted())
+            status.value = RestOfTodayStatus.Idle(true)
+            assertEquals(true, vm.refreshNowWanted())
+        }
+    }
+
+    @Test
+    fun channelsLeftWithChangesAlreadyWaiting_doNotAsk() {
+        restOfToday = rest {}
+        guideTest { vm ->
+            runCurrent()
+            vm.channelsOpened()
+            assertEquals(false, vm.refreshNowWanted())
+        }
+    }
+
     private fun rest(
         outcome: RebuildOutcome = RebuildOutcome.Done,
+        status: MutableStateFlow<RestOfTodayStatus> = MutableStateFlow(RestOfTodayStatus.Idle(true)),
         onRebuild: () -> Unit,
     ): RestOfToday =
         object : RestOfToday {
-            override val status = MutableStateFlow<RestOfTodayStatus>(RestOfTodayStatus.Idle(true))
+            override val status = status
 
             override suspend fun rebuild(): RebuildOutcome {
                 onRebuild()
