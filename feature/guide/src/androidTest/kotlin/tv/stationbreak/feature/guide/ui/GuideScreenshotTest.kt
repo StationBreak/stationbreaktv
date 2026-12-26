@@ -34,8 +34,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -581,7 +579,7 @@ class GuideScreenshotTest {
         return bitmap.asImageBitmap()
     }
 
-    /** The Settings panel with its six rows: the last (Changing channel) must end above the grid's clock strip. */
+    /** The Settings sheet: the hub and each category (#1816). */
     @Test
     fun theSettingsPanel() = shootSettings(GuideTheme.Dark, suffix = "")
 
@@ -589,8 +587,8 @@ class GuideScreenshotTest {
     @Test
     fun theSettingsPanelLight() = shootSettings(GuideTheme.Light, suffix = "-light")
 
-    // Every row, walked to, shows whole between the sheet's title and its help well, at both screen fits and at the
-    // font scales a TV is set to.
+    // Every row shows whole between the sheet's title and what is under the rows, at both screen fits and at the font
+    // scales a TV is set to.
     @Test
     fun theSettingsPanelFitsAtSafeAndFontScale1() = shootSettings(GuideTheme.Dark, "-safe-1", ScreenFit.Safe, 1f)
 
@@ -608,13 +606,13 @@ class GuideScreenshotTest {
     @Test
     fun theSettingsSheetOnALinkAndAnAction() {
         shootSettings(GuideTheme.Dark, suffix = "")
-        // Libraries is the Nth row the sheet shows (Change PIN is on it only with a PIN set).
-        val sheetRows = SettingsRow.entries.filter { it.isShown(SettingsValues()) && !it.inVersions }
-        repeat(sheetRows.indexOf(SettingsRow.Libraries)) { press(Key.DirectionDown) }
+        repeat(SettingsGroup.Library.ordinal) { press(Key.DirectionDown) }
+        press(Key.DirectionCenter)
         compose.onNodeWithTag(GuideTags.SETTINGS_LIBRARIES).assertIsSelected()
         shoot("$SETTINGS_FRAME-link.png")
-        val toSignOut = sheetRows.indexOf(SettingsRow.SignOut) - sheetRows.indexOf(SettingsRow.Libraries)
-        repeat(toSignOut) { press(Key.DirectionDown) }
+        back()
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
         compose.onNodeWithTag(GuideTags.SETTINGS_SIGN_OUT).assertIsSelected()
         shoot("$SETTINGS_FRAME-action.png")
     }
@@ -637,30 +635,45 @@ class GuideScreenshotTest {
         compose.waitUntil(TIMEOUT_MS) {
             compose.onAllNodesWithTag(GuideTags.SETTINGS_SHEET).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithTag(GuideTags.SETTINGS_APPEARANCE).assertIsSelected()
-        val titleBottom = bounds(GuideTags.SETTINGS_TITLE).bottom
-        // The well is hidden from TalkBack, so it is read through the unmerged tree.
-        val wellTop =
-            compose
-                .onNodeWithTag(GuideTags.SETTINGS_HELP, useUnmergedTree = true)
-                .fetchSemanticsNode()
-                .boundsInRoot.top
-        val picked = if (chosen == ScreenFit.Safe) "Safe" else "Edge"
-        compose
-            .onNodeWithTag(GuideTags.SETTINGS_SCREEN_FIT)
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, picked))
+        val hub = SettingsGroup.HUB.map { GuideTags.settingsCategory(it) }
+        compose.onNodeWithTag(hub.first()).assertIsSelected()
         shoot("$SETTINGS_FRAME$suffix.png")
-        // The help well takes two lines and the hint row sits under it, so on a 540 dp screen at the Safe fit the rows
-        // scroll at every font size: each row is walked to, and must show whole between the title and the help well.
-        // The crash reports row is on the sheet only in a build with an endpoint, and this one has none.
-        val rows = SettingsRow.entries.filter { it.isShown(SettingsValues()) && !it.inVersions }
-        for (row in rows) {
-            assertBetween(GuideTags.settingsRow(row), titleBottom, wellTop)
+        assertRowsFit(hub, GuideTags.SETTINGS_HINT, scale)
+        // Each category in turn: its rows fit between the title and the help well, and Back returns to the hub.
+        for (group in SettingsGroup.HUB) {
+            press(Key.DirectionCenter)
+            // The crash reports row is on the sheet only in a build with an endpoint, and this one has none.
+            val rows = group.rows.filter { it.isShown(SettingsValues()) }
+            shoot("$SETTINGS_FRAME-${group.name.lowercase()}$suffix.png")
+            assertRowsFit(rows.map { GuideTags.settingsRow(it) }, GuideTags.SETTINGS_HELP, scale)
+            back()
+            compose.onNodeWithTag(GuideTags.settingsCategory(group)).assertIsSelected()
             press(Key.DirectionDown)
         }
-        // Back to the first row, where callers expect the sheet to stand.
-        repeat(rows.size) { press(Key.DirectionUp) }
-        compose.onNodeWithTag(GuideTags.SETTINGS_APPEARANCE).assertIsSelected()
+        // Back to the first category, where callers expect the sheet to stand.
+        repeat(hub.size) { press(Key.DirectionUp) }
+        compose.onNodeWithTag(hub.first()).assertIsSelected()
+    }
+
+    // At the TV's own text size every row of [tags] shows at once, unscrolled; at a larger one each is walked to and
+    // must show whole. Either way between the title and the node below the rows.
+    private fun assertRowsFit(
+        tags: List<String>,
+        below: String,
+        scale: Float,
+    ) {
+        val top = bounds(GuideTags.SETTINGS_TITLE).bottom
+        // The well is hidden from TalkBack, so it is read through the unmerged tree.
+        val bottom =
+            compose
+                .onNodeWithTag(below, useUnmergedTree = true)
+                .fetchSemanticsNode()
+                .boundsInRoot.top
+        for (tag in tags) {
+            assertBetween(tag, top, bottom)
+            if (scale > 1f) press(Key.DirectionDown)
+        }
+        if (scale > 1f) repeat(tags.size) { press(Key.DirectionUp) }
     }
 
     private fun assertBetween(

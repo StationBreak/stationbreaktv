@@ -194,9 +194,12 @@ private val KIDS_LOCKED_ROWS =
         SettingsRow.UserGuide,
     )
 
-/** The sheet's sections, top to bottom: each a teletype [flag] over its [rows], which run in [SettingsRow]'s order. */
+/**
+ * The sheet's categories, top to bottom (#1816): the hub lists each [title] with a summary, and opening one shows its
+ * [rows], which run in [SettingsRow]'s order. [Versions] is not on the hub: it is the Default version submenu.
+ */
 internal enum class SettingsGroup(
-    @param:StringRes val flag: Int,
+    @param:StringRes val title: Int,
     val rows: List<SettingsRow>,
 ) {
     Picture(
@@ -223,12 +226,23 @@ internal enum class SettingsGroup(
         listOf(SettingsRow.Libraries, SettingsRow.SyncNow, SettingsRow.Changes),
     ),
     Account(R.string.guide_settings_group_account, listOf(SettingsRow.Pro, SettingsRow.SignOut)),
-    Privacy(R.string.guide_settings_group_privacy, listOf(SettingsRow.CrashReports)),
-    Help(R.string.guide_settings_group_help, listOf(SettingsRow.UserGuide, SettingsRow.TuneTimings)),
+    Help(
+        R.string.guide_settings_group_help,
+        listOf(SettingsRow.CrashReports, SettingsRow.UserGuide, SettingsRow.TuneTimings),
+    ),
 
     /** The Default version submenu's rows. */
-    Versions(R.string.guide_settings_group_playback, listOf(SettingsRow.VersionMode, SettingsRow.VersionLimit)),
+    Versions(R.string.guide_settings_default_version, listOf(SettingsRow.VersionMode, SettingsRow.VersionLimit)),
+    ;
+
+    companion object {
+        /** The categories the hub lists. */
+        val HUB = entries - Versions
+    }
 }
+
+/** The category (or submenu) that holds this row. */
+internal val SettingsRow.group: SettingsGroup get() = SettingsGroup.entries.first { this in it.rows }
 
 /** The values the choice rows show: the viewer's own, as their stores hold them. */
 internal data class SettingsValues(
@@ -266,13 +280,15 @@ internal data class SettingsValues(
 }
 
 /**
- * The Settings sheet while it is open: the [row] under the D-pad, and what it shows over the guide, the sheet staying
+ * The Settings sheet while it is open: on the hub, the category under the D-pad ([hub], #1816); inside a category (a
+ * null [hub]), the [row] under it; and what it shows over the guide, the sheet staying
  * open under it on its row: Settings, Libraries ([librariesShown]), the sign-out question ([signOutShown]) or the Kids
  * Mode PIN pad ([pin]), the PIN's reset ([reset]) or the hours screen ([hours]), all drawn by the guide itself, which
  * keeps their keys.
  */
 internal data class SettingsPanel(
     val row: SettingsRow = SettingsRow.Appearance,
+    val hub: SettingsGroup? = null,
     val librariesShown: Boolean = false,
     val signOutShown: Boolean = false,
     val pin: PinEntry? = null,
@@ -417,7 +433,8 @@ internal enum class Change(
  * on and Left to turn it off, as OK does (a key toward the state it is in does nothing); on the Cap row Left and Right
  * move the cap, Tots, Kids, Teens (no wrap) and OK goes round, at once while the lock is off and through the PIN pad
  * while it is on, and all do nothing until the lock has been read; with Kids Mode on, OK on Libraries,
- * Update library and Sign out does nothing. Back closes the sheet, as the guide's own Back does. While a screen shows
+ * Update library and Sign out does nothing. Back inside a category returns to the hub ([hubStep] has the hub's
+ * keys), and on the hub closes the sheet. While a screen shows
  * over it, every key is kept and does nothing: that screen has the keys; so do the PIN pad ([pinKey]) and the PIN's
  * reset ([resetKey]) and the hours screen ([hoursKey]).
  * A step that leaves a value as it was does not choose it again.
@@ -453,31 +470,26 @@ internal fun settingsStep(
         }
 
         else -> {
-            when (remoteKeyToAct(key, type, repeatCount)) {
-                // Back leaves the submenu before it closes the sheet.
-                RemoteKey.Back -> panel.backed()
-
-                RemoteKey.Up -> SettingsStep(panel.moved(-1, values))
-
-                RemoteKey.Down -> SettingsStep(panel.moved(1, values))
-
-                RemoteKey.Left -> panel.changed(values, Change.Previous)
-
-                RemoteKey.Right -> panel.changed(values, Change.Next)
-
-                RemoteKey.Select -> panel.selected(values)
-
-                null -> same
-            }
+            val act = remoteKeyToAct(key, type, repeatCount)
+            panel.hub?.let { panel.hubStep(it, values, act) } ?: panel.rowStep(values, act)
         }
     }
 }
 
-// Back leaves the submenu for its row before it closes the sheet.
-private fun SettingsPanel.backed(): SettingsStep {
-    val left = if (row.inVersions) copy(row = SettingsRow.DefaultVersion) else null
-    return SettingsStep(left)
-}
+// A key inside a category or the submenu; [action] is null for a press that acts on nothing.
+private fun SettingsPanel.rowStep(
+    values: SettingsValues,
+    action: RemoteKey?,
+): SettingsStep =
+    when (action) {
+        RemoteKey.Back -> backed()
+        RemoteKey.Up -> SettingsStep(moved(-1, values))
+        RemoteKey.Down -> SettingsStep(moved(1, values))
+        RemoteKey.Left -> changed(values, Change.Previous)
+        RemoteKey.Right -> changed(values, Change.Next)
+        RemoteKey.Select -> selected(values)
+        null -> SettingsStep(this)
+    }
 
 // OK on the sheet's row, once per press.
 private fun SettingsPanel.selected(values: SettingsValues): SettingsStep =
@@ -525,16 +537,9 @@ internal fun SettingsPanel.kidsModeStep(values: SettingsValues): SettingsStep =
 
 private val SettingsPanel.syncStep: SettingsStep get() = SettingsStep(this, syncNow = true)
 
-// Up and Down move between the rows the sheet shows and stop at the ends.
-private fun SettingsPanel.moved(
-    by: Int,
-    values: SettingsValues,
-): SettingsPanel {
-    val rows = SettingsRow.entries.filter { it.isShown(values) && it.inVersions == row.inVersions }
-    val at = rows.indexOf(row).takeIf { it >= 0 } ?: rows.indexOfLast { it.ordinal < row.ordinal }
-    return copy(row = rows[(at + by).coerceIn(0, rows.lastIndex)])
+/** The row the sheet draws the D-pad on: [this], or the nearest of its category when it has gone (Remove PIN). */
+internal fun SettingsRow.orNearest(values: SettingsValues): SettingsRow {
+    if (isShown(values)) return this
+    val shown = group.rows.filter { it.isShown(values) }
+    return shown.lastOrNull { it.ordinal < ordinal } ?: shown.first()
 }
-
-/** The row the sheet draws the D-pad on: [row], or the one before it when it has gone (Remove PIN, once done). */
-internal fun SettingsRow.orNearest(values: SettingsValues): SettingsRow =
-    if (isShown(values)) this else SettingsRow.entries.last { it.ordinal < ordinal && it.isShown(values) }

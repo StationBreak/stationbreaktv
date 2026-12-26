@@ -22,22 +22,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -55,7 +52,6 @@ import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.core.ui.panelFocus
 import tv.stationbreak.core.ui.scrollEdgeFade
 import tv.stationbreak.core.ui.scrollIntoViewWhen
-import tv.stationbreak.core.ui.teletype
 import tv.stationbreak.feature.guide.R
 import java.util.Date
 import tv.stationbreak.core.ui.R as UiR
@@ -66,34 +62,28 @@ private val PipGap = 4.dp
 private val PipSize = 8.dp
 private val PipStroke = 1.5.dp
 
-// Tighter than the shared row measures (RowGap 4, RowMinHeight 36, a 6 dp flag gap): with the Kids section the sheet
-// has five flags and eight rows, and at the TV's own text size on the Safe fit they all show at once, unscrolled.
+// A category holds six rows at most, so at 48 dp each they show at once, unscrolled, at the TV's own text size.
 private val RowGap = 2.dp
-private val RowMinHeight = 34.dp
-private val FlagGap = 4.dp
+internal val SettingsRowHeight = 48.dp
 private val TitleGap = 4.dp
 private val SheetHintGap = 4.dp
 private const val CHEVRON_SP = 20
-private const val FLAG_SP = 10
-
-// A row Kids Mode has switched off is drawn dimmer, with its reason under it.
-private const val INERT_ALPHA = 0.55f
 
 /**
  * The guide's Settings sheet (DESIGN.md "Sheet and Rows"): a [LeftSheet] over the dimmed guide, in the place of the
- * menu sheet that opened it. Its title, then its rows under teletype section flags (PICTURE, PLAYBACK, LIBRARY,
- * ACCOUNT), then the help well for the [row] under the D-pad (its explainer, or its locked note) and the hint row for
- * it, pinned at the bottom while the rows scroll (and fade at an edge with more beyond it) when a large font needs more
- * room than there is.
+ * menu sheet that opened it. On the [hub] (#1816) it lists the categories, each with a line saying how it is set;
+ * inside one (a null [hub]) a breadcrumb, the category's title and the rows of the category that holds [row]. Then
+ * the help well for the row (its explainer, or its locked note) and the hint row, pinned at the bottom while the rows
+ * scroll (and fade at an edge with more beyond it) when a large font needs more room than there is.
  *
  * Every row is a label on the left and what it holds on the right: a choice row its value (from [values]) and a dot
  * for each of its values, the chosen one filled; a link a chevron; an action an OK key cap. The row under the D-pad
  * has the guide family's drawn ring ([panelFocus]); nothing scales. Under Update library a quiet line says how [sync]
  * stands.
  *
- * A screen reader is told one thing at a time, by one live region, the sheet's root: the focused row, its value and its
- * explainer, and on Update library the line under it too. Nothing else in the sheet is a live region, so a change is
- * said once.
+ * A screen reader is told one thing at a time, by one live region, the sheet's root: the focused category and its
+ * summary, or the focused row, its value and its explainer, and on Update library the line under it too. Nothing else
+ * in the sheet is a live region, so a change is said once.
  */
 @Composable
 internal fun GuideSettingsSheet(
@@ -101,11 +91,16 @@ internal fun GuideSettingsSheet(
     row: SettingsRow,
     sync: SyncNowState,
     modifier: Modifier = Modifier,
+    hub: SettingsGroup? = null,
 ) {
-    val colors = LocalPanelColors.current
     val status = syncStatusText(sync)
-    val help = settingsHelpOf(row, values)
-    val spoken = spokenOf(row, values, status, help)
+    val help = if (hub == null) settingsHelpOf(row, values) else null
+    val spoken =
+        if (hub == null) {
+            spokenOf(row, values, status, help)
+        } else {
+            stringResource(R.string.guide_settings_spoken, stringResource(hub.title), categorySummary(hub, values))
+        }
     val scroll = rememberScrollState()
     LeftSheet(
         SheetMeasures.Width,
@@ -116,35 +111,23 @@ internal fun GuideSettingsSheet(
                 liveRegion = LiveRegionMode.Polite
             },
     ) {
-        Text(
-            text =
-                stringResource(
-                    if (row.inVersions) R.string.guide_settings_default_version else R.string.guide_settings_button,
-                ),
-            modifier =
-                Modifier
-                    .padding(horizontal = SheetMeasures.RowTextPadding)
-                    .testTag(GuideTags.SETTINGS_TITLE)
-                    .semantics { heading() },
-            style = guideText(SheetMeasures.TitleSize, FontWeight.SemiBold),
-            color = colors.text,
-            maxLines = 1,
-        )
+        SheetHeading(row, onHub = hub != null)
         Spacer(Modifier.height(TitleGap))
+        val count = if (hub == null) row.group.rows.count { it.isShown(values) } else hubCategories(values).size
         Column(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .scrollEdgeFade(scroll)
-                .verticalScroll(scroll),
+                .verticalScroll(scroll)
+                .semantics { collectionInfo = CollectionInfo(count, 1) },
             verticalArrangement = Arrangement.spacedBy(RowGap),
         ) {
-            for (group in SettingsGroup.entries) {
-                val rows = group.rows.filter { it.isShown(values) && it.inVersions == row.inVersions }
-                if (rows.isEmpty()) continue
-                SectionFlag(group)
-                for (each in rows) {
-                    SettingsLine(each, values, focused = each == row)
+            if (hub != null) {
+                CategoryLines(values, hub)
+            } else {
+                row.group.rows.filter { it.isShown(values) }.forEachIndexed { i, each ->
+                    SettingsLine(each, values, focused = each == row, index = i)
                     when {
                         each.isInert(values) -> LockedNote(each)
                         each == SettingsRow.SyncNow && status != null -> SyncStatus(status)
@@ -155,7 +138,7 @@ internal fun GuideSettingsSheet(
         Spacer(Modifier.height(SheetHintGap))
         HelpWell(help)
         Spacer(Modifier.height(SheetHintGap))
-        SettingsHint(row, values)
+        SettingsHint(row, values, onHub = hub != null)
     }
 }
 
@@ -188,27 +171,6 @@ private fun syncStatusText(state: SyncNowState): String? {
     return line.time?.let { stringResource(line.text, it) } ?: stringResource(line.text)
 }
 
-// A section's flag (DESIGN.md "Flag"): its name in the teletype's capitals, in grey. A heading, not a row.
-@Composable
-private fun SectionFlag(group: SettingsGroup) {
-    val name = stringResource(group.flag)
-    val locale = LocalConfiguration.current.locales[0]
-    Text(
-        text = name.uppercase(locale),
-        modifier =
-            Modifier
-                .padding(start = SheetMeasures.RowTextPadding, end = SheetMeasures.RowTextPadding, top = FlagGap)
-                .testTag(GuideTags.settingsFlag(group))
-                .clearAndSetSemantics {
-                    heading()
-                    contentDescription = name
-                },
-        style = teletype(FLAG_SP.sp),
-        color = LocalPanelColors.current.flag,
-        maxLines = 1,
-    )
-}
-
 /**
  * One row: its label, and on the right a choice's value and dots, a link's chevron or an action's OK key cap. One node
  * for a screen reader: a choice says its value as its state; a link and an action are buttons. [focused] is what
@@ -219,9 +181,12 @@ private fun SettingsLine(
     row: SettingsRow,
     values: SettingsValues,
     focused: Boolean,
+    index: Int,
 ) {
+    val place = CollectionItemInfo(index, 1, 0, 1)
     if (row == SettingsRow.KidsCap) {
-        KidsCapLine(values, focused, Modifier.heightIn(min = RowMinHeight).scrollIntoViewWhen(focused))
+        val measures = Modifier.heightIn(min = SettingsRowHeight).scrollIntoViewWhen(focused)
+        KidsCapLine(values, focused, measures.semantics { collectionItemInfo = place })
         return
     }
     val colors = LocalPanelColors.current
@@ -233,31 +198,16 @@ private fun SettingsLine(
     Row(
         Modifier
             .fillMaxWidth()
-            .alpha(if (inert) INERT_ALPHA else 1f)
-            .heightIn(min = RowMinHeight)
+            .heightIn(min = SettingsRowHeight)
             .scrollIntoViewWhen(focused)
             .panelFocus(focused)
             .padding(horizontal = SheetMeasures.RowTextPadding, vertical = SheetMeasures.RowVerticalPadding)
             .testTag(GuideTags.settingsRow(row))
             .clearAndSetSemantics {
                 contentDescription = label
-                when {
-                    inert -> {
-                        role = Role.Button
-                        stateDescription = lockedText
-                        disabled()
-                    }
-
-                    choice != null && value != null -> {
-                        stateDescription = value
-                    }
-
-                    else -> {
-                        role = Role.Button
-                        value?.let { stateDescription = it }
-                    }
-                }
+                rowSaid(row, values, value, lockedText.takeIf { inert })
                 selected = focused
+                collectionItemInfo = place
             },
         horizontalArrangement = Arrangement.spacedBy(ValueGap),
         verticalAlignment = Alignment.CenterVertically,
@@ -266,7 +216,8 @@ private fun SettingsLine(
             text = label,
             modifier = Modifier.weight(1f),
             style = guideProse(SheetMeasures.BodySize, FontWeight.Medium),
-            color = colors.text,
+            // Dimmed by colour, not alpha: the secondary colour keeps its contrast on the light theme (#1816).
+            color = if (inert) colors.secondary else colors.text,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -363,10 +314,17 @@ internal data class SettingsHintPair(
     @param:StringRes val spokenKey: Int? = null,
 )
 
+/** What the keys do on the hub: OK opens a category, Back closes the sheet. */
+internal val HUB_HINT =
+    listOf(
+        SettingsHintPair(UiR.string.hint_key_ok, R.string.guide_hint_open, round = true),
+        SettingsHintPair(UiR.string.hint_key_back, UiR.string.hint_close),
+    )
+
 /**
  * What the keys do on [row]: on a choice Left and Right change it and OK moves it on, on a link OK opens it, on an
  * action OK does what the row says (Update, Sign out, and on Kids Mode what it does now: Set a PIN, Turn on or Turn
- * off, with Left and Right changing its cap once the lock has been read); Back closes the sheet everywhere, last. A
+ * off, with Left and Right changing its cap once the lock has been read); Back goes back, everywhere, last. A
  * row Kids Mode has switched off ([SettingsRow.isInert] for [values]) has no OK: only Back.
  */
 internal fun settingsHintOf(
@@ -382,8 +340,7 @@ internal fun settingsHintOf(
     val ok = SettingsHintPair(UiR.string.hint_key_ok, okDoes, round = true)
     val arrows = UiR.string.hint_key_left_right
     val change = SettingsHintPair(arrows, R.string.guide_hint_change, spokenKey = UiR.string.hint_key_left_right_spoken)
-    val backDoes = if (row.inVersions) R.string.guide_hint_versions_back else UiR.string.hint_close
-    val back = SettingsHintPair(UiR.string.hint_key_back, backDoes)
+    val back = SettingsHintPair(UiR.string.hint_key_back, R.string.guide_hint_back)
     return when {
         row.isInert(values) -> listOf(back)
         row.kind == RowKind.Choice || (row == SettingsRow.KidsMode && values.kidsKnown) -> listOf(change, ok, back)
@@ -413,9 +370,10 @@ private fun actionVerb(
 private fun SettingsHint(
     row: SettingsRow,
     values: SettingsValues,
+    onHub: Boolean,
 ) {
     val pairs =
-        settingsHintOf(row, values).map {
+        (if (onHub) HUB_HINT else settingsHintOf(row, values)).map {
             val key = stringResource(it.key)
             KeyHintPair(key, stringResource(it.action), it.round, it.spokenKey?.let { id -> stringResource(id) } ?: key)
         }

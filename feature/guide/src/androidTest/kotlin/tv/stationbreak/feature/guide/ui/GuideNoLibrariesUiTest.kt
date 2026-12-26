@@ -215,12 +215,36 @@ class GuideNoLibrariesUiTest {
         compose.waitUntil(TIMEOUT_MS) { runCatching { compose.onNodeWithTag(tag).assert(says) }.isSuccess }
     }
 
-    private fun openSettings() {
+    // Select on the menu row's Settings opens the sheet on its hub, on Picture.
+    private fun openHub() {
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(TIMEOUT_MS) {
             compose.onAllNodesWithTag(GuideTags.SETTINGS_SHEET).fetchSemanticsNodes().isNotEmpty()
         }
-        awaitSelected(GuideTags.SETTINGS_APPEARANCE)
+        awaitSelected(GuideTags.settingsCategory(SettingsGroup.Picture))
+    }
+
+    // Down the hub to [group] and into it. Every category shows in this guide, so the hub's order is the enum's.
+    private fun openCategory(group: SettingsGroup) {
+        openHub()
+        repeat(group.ordinal) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        enter()
+    }
+
+    private fun enter() {
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.waitForIdle()
+    }
+
+    // Back to the hub, on [from], and on to [to]'s rows.
+    private fun switchCategory(
+        from: SettingsGroup,
+        to: SettingsGroup,
+    ) {
+        press(KeyEvent.KEYCODE_BACK)
+        awaitSelected(GuideTags.settingsCategory(from))
+        repeat(to.ordinal - from.ordinal) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        enter()
     }
 
     private fun sheetOpen() = compose.onAllNodesWithTag(GuideTags.SETTINGS_SHEET).fetchSemanticsNodes().isNotEmpty()
@@ -234,13 +258,12 @@ class GuideNoLibrariesUiTest {
         compose.onNodeWithTag(GuideTags.GRID).assertDoesNotExist()
         awaitSelected(GuideTags.SETTINGS_BUTTON)
 
-        // Select opens the sheet on Appearance; Down is its Screen fit row (Safe, the default), and Libraries is past
-        // When changing channel, Even out volume and Default version.
-        openSettings()
+        // Picture opens on Appearance; Down is its Screen fit row (Safe, the default). Libraries is in Library.
+        openCategory(SettingsGroup.Picture)
         press(KeyEvent.KEYCODE_DPAD_DOWN)
         awaitSelected(GuideTags.SETTINGS_SCREEN_FIT)
         awaitValue(GuideTags.SETTINGS_SCREEN_FIT, "Safe")
-        repeat(ROWS_TO_LIBRARIES - 1) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        switchCategory(SettingsGroup.Picture, SettingsGroup.Library)
         awaitSelected(GuideTags.SETTINGS_LIBRARIES)
 
         // Select draws the slot over the guide, which leaves the semantics tree.
@@ -291,8 +314,8 @@ class GuideNoLibrariesUiTest {
     @Test
     fun evenOutVolumeRow_changesInPlace_okMovesItOn_andOnlyBackCloses() {
         showGone()
-        openSettings()
-        repeat(ROWS_TO_LEVELLING) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        openCategory(SettingsGroup.Playback)
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
         awaitSelected(GuideTags.SETTINGS_LEVELLING)
         // On is the default.
         awaitValue(GuideTags.SETTINGS_LEVELLING, "On")
@@ -315,7 +338,9 @@ class GuideNoLibrariesUiTest {
         assertTrue("OK closed the sheet", sheetOpen())
         awaitSelected(GuideTags.SETTINGS_LEVELLING)
 
-        // Back closes it, keeping the value, and the menu sheet is back on Settings.
+        // Back returns to the hub, and Back again closes it, keeping the value; the menu sheet is back on Settings.
+        press(KeyEvent.KEYCODE_BACK)
+        awaitSelected(GuideTags.settingsCategory(SettingsGroup.Playback))
         press(KeyEvent.KEYCODE_BACK)
         compose.waitUntil(TIMEOUT_MS) { !sheetOpen() }
         assertEquals(true, levelling.value)
@@ -327,7 +352,7 @@ class GuideNoLibrariesUiTest {
     @Test
     fun defaultVersionRow_opensTheSubmenu_andShowsTheChoice() {
         showGone()
-        openSettings()
+        openCategory(SettingsGroup.Playback)
         repeat(ROWS_TO_DEFAULT_VERSION) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
         awaitSelected(GuideTags.SETTINGS_DEFAULT_VERSION)
         awaitValue(GuideTags.SETTINGS_DEFAULT_VERSION, "Fastest")
@@ -344,59 +369,61 @@ class GuideNoLibrariesUiTest {
         assertTrue("Back closed the sheet", sheetOpen())
     }
 
-    // What a screen reader is told (#336): one node a row; a choice says its value as its state and has no button role,
-    // a link and an action are buttons, and only the row under the D-pad is selected. The flags are headings.
+    // What a screen reader is told (#336, #1816): one node a row; a category is a button saying its summary, a choice
+    // says its value as its state (an On/Off one is a switch), a link and an action are buttons, and only the row under
+    // the D-pad is selected. The title is a heading.
     @Test
     fun theSheetsRowsSayWhatTheyAre() {
         showGone()
-        openSettings()
+        openHub()
         val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
         val noRole = SemanticsMatcher.keyNotDefined(SemanticsProperties.Role)
-        val choices =
-            mapOf(
-                GuideTags.SETTINGS_APPEARANCE to ("Appearance" to "Dark"),
-                GuideTags.SETTINGS_SCREEN_FIT to ("Screen fit" to "Safe"),
-                GuideTags.SETTINGS_CHANNEL_CHANGE to ("When changing channel" to "Stand-by card"),
-                GuideTags.SETTINGS_LEVELLING to ("Even out volume" to "On"),
-            )
-        for ((tag, labelAndValue) in choices) {
-            compose
-                .onNodeWithTag(tag)
-                .assertContentDescriptionEquals(labelAndValue.first)
-                .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, labelAndValue.second))
-                .assert(noRole)
-        }
-        val actions =
-            mapOf(
-                GuideTags.SETTINGS_LIBRARIES to "Libraries",
-                GuideTags.SETTINGS_SYNC_NOW to "Update library",
-                GuideTags.SETTINGS_SIGN_OUT to "Sign out",
-            )
-        for ((tag, label) in actions) {
-            compose
-                .onNodeWithTag(tag)
-                .assertContentDescriptionEquals(label)
-                .assert(button)
-                .assertIsNotSelected()
-        }
-        // A link that also says what is chosen behind it.
-        compose
-            .onNodeWithTag(GuideTags.SETTINGS_DEFAULT_VERSION)
-            .assertContentDescriptionEquals("Default version")
-            .assert(button)
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Fastest"))
-            .assertIsNotSelected()
-        compose.onNodeWithTag(GuideTags.SETTINGS_APPEARANCE).assertIsSelected()
-        for (tag in (choices.keys - GuideTags.SETTINGS_APPEARANCE)) compose.onNodeWithTag(tag).assertIsNotSelected()
         val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
         compose.onNodeWithTag(GuideTags.SETTINGS_TITLE).assert(heading)
-
-        // The hint row says what the keys do on the row: a choice, then a link.
-        compose.onNodeWithTag(GuideTags.SETTINGS_HINT).assertTextEquals("Left or right Change   OK Next   Back Close")
-        repeat(ROWS_TO_LIBRARIES) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
-        awaitSelected(GuideTags.SETTINGS_LIBRARIES)
+        compose
+            .onNodeWithTag(GuideTags.settingsCategory(SettingsGroup.Picture))
+            .assertContentDescriptionEquals("Picture")
+            .assert(button)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Dark · Safe"))
+        compose.onNodeWithTag(GuideTags.settingsCategory(SettingsGroup.Playback)).assertIsNotSelected()
         compose.onNodeWithTag(GuideTags.SETTINGS_HINT).assertTextEquals("OK Open   Back Close")
-        compose.onNodeWithTag(GuideTags.SETTINGS_APPEARANCE).assertIsNotSelected()
+
+        enter()
+        assertRow(GuideTags.SETTINGS_APPEARANCE, "Appearance", "Dark", noRole)
+        assertRow(GuideTags.SETTINGS_SCREEN_FIT, "Screen fit", "Safe", noRole)
+        compose.onNodeWithTag(GuideTags.SETTINGS_APPEARANCE).assertIsSelected()
+        compose.onNodeWithTag(GuideTags.SETTINGS_SCREEN_FIT).assertIsNotSelected()
+        compose.onNodeWithTag(GuideTags.SETTINGS_TITLE).assert(heading)
+        compose.onNodeWithTag(GuideTags.SETTINGS_HINT).assertTextEquals("Left or right Change   OK Next   Back Back")
+
+        switchCategory(SettingsGroup.Picture, SettingsGroup.Playback)
+        assertRow(GuideTags.SETTINGS_CHANNEL_CHANGE, "When changing channel", "Stand-by card", noRole)
+        val switch = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch)
+        assertRow(GuideTags.SETTINGS_LEVELLING, "Even out volume", "On", switch)
+        // A link that also says what is chosen behind it.
+        assertRow(GuideTags.SETTINGS_DEFAULT_VERSION, "Default version", "Fastest", button)
+
+        switchCategory(SettingsGroup.Playback, SettingsGroup.Library)
+        for ((tag, label) in listOf(
+            GuideTags.SETTINGS_LIBRARIES to "Libraries",
+            GuideTags.SETTINGS_SYNC_NOW to "Update library",
+        )) {
+            compose.onNodeWithTag(tag).assertContentDescriptionEquals(label).assert(button)
+        }
+        compose.onNodeWithTag(GuideTags.SETTINGS_HINT).assertTextEquals("OK Open   Back Back")
+    }
+
+    private fun assertRow(
+        tag: String,
+        label: String,
+        value: String,
+        role: SemanticsMatcher,
+    ) {
+        compose
+            .onNodeWithTag(tag)
+            .assertContentDescriptionEquals(label)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, value))
+            .assert(role)
     }
 
     // One announcing path (#336): the sheet's root is the one live region in it, and says a value change and the
@@ -404,7 +431,7 @@ class GuideNoLibrariesUiTest {
     @Test
     fun theSheetHasOneLiveRegion_andItSaysValuesAndTheUpdateLine() {
         showGone()
-        openSettings()
+        openCategory(SettingsGroup.Picture)
         val live = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
 
         // Every live-region node in the tree, tagged or not.
@@ -426,7 +453,8 @@ class GuideNoLibrariesUiTest {
             }.isSuccess
         }
 
-        repeat(ROWS_TO_LIBRARIES + 1) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        switchCategory(SettingsGroup.Picture, SettingsGroup.Library)
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
         awaitSelected(GuideTags.SETTINGS_SYNC_NOW)
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(TIMEOUT_MS) {
@@ -445,14 +473,10 @@ class GuideNoLibrariesUiTest {
     @Test
     fun signOutRow_showsTheQuestionOverTheSheet_andStayingReturnsToIt() {
         showGone()
-        openSettings()
-        // Sign out is not the last row (the Help group's User guide follows it): walk to it, one row at a time.
-        val onSignOut = {
-            runCatching { compose.onNodeWithTag(GuideTags.SETTINGS_SIGN_OUT).assertIsSelected() }.isSuccess
-        }
-        repeat(SettingsRow.entries.size) { if (!onSignOut()) press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        // Account has no Pro row in this guide, so it opens on Sign out.
+        openCategory(SettingsGroup.Account)
         awaitSelected(GuideTags.SETTINGS_SIGN_OUT)
-        compose.onNodeWithTag(GuideTags.SETTINGS_HINT).assertTextEquals("OK Sign out   Back Close")
+        compose.onNodeWithTag(GuideTags.SETTINGS_HINT).assertTextEquals("OK Sign out   Back Back")
 
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(TIMEOUT_MS) { stayed != null }
@@ -498,8 +522,7 @@ class GuideNoLibrariesUiTest {
                 override fun activeChannels(): Flow<List<ChannelSummary>> = lineup
             },
         )
-        openSettings()
-        repeat(ROWS_TO_LIBRARIES) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        openCategory(SettingsGroup.Library)
         awaitSelected(GuideTags.SETTINGS_LIBRARIES)
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(TIMEOUT_MS) { done != null }
@@ -532,12 +555,8 @@ class GuideNoLibrariesUiTest {
         const val HEIGHT_DP = 540
         const val TIMEOUT_MS = 5_000L
 
-        // Down presses from Appearance: to Even out volume (Screen fit, When changing channel, it),
-        // to Default version (one more), and to Libraries (past Family Mode and its Cap row; Hours of operation is
-        // on the sheet only with Pro, which this guide does not have).
-        const val ROWS_TO_LEVELLING = 3
-        const val ROWS_TO_DEFAULT_VERSION = 4
-        const val ROWS_TO_LIBRARIES = 7
+        // Down presses in Playback from When changing channel to Default version (past Even out volume).
+        const val ROWS_TO_DEFAULT_VERSION = 2
         val HOLE = ScreenLayout.pictureRect(ScreenLayout.safeArea(DpSize(WIDTH_DP.dp, HEIGHT_DP.dp)))
     }
 }
