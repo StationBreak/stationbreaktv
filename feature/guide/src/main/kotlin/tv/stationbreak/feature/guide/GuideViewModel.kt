@@ -61,6 +61,8 @@ import tv.stationbreak.core.domain.lineup.RestOfToday
 import tv.stationbreak.core.domain.lineup.ScheduleBuild
 import tv.stationbreak.core.domain.lineup.ScheduleSource
 import tv.stationbreak.core.domain.lineup.ScheduleWindow
+import tv.stationbreak.core.domain.lineup.builder.CatalogPicker
+import tv.stationbreak.core.domain.lineup.builder.PickerEntry
 import tv.stationbreak.core.domain.lineup.onGuide
 import tv.stationbreak.core.domain.selection.ChoiceView
 import tv.stationbreak.core.domain.selection.LibrarySelectionView
@@ -179,6 +181,7 @@ internal class GuideViewModel
             chip: TitleChipPort,
             tuneTimings: TuneTimingsPort,
             fillers: FillerSetting,
+            catalog: CatalogPicker,
             restOfToday: RestOfToday,
         ) : this(
             schedule,
@@ -211,7 +214,7 @@ internal class GuideViewModel
             hours::clear,
             chip,
             tuneTimings,
-            GuideFiller.of(fillers, library),
+            GuideFiller.of(fillers, library, catalog),
             restOfToday,
             library.activeStatus(),
         )
@@ -223,6 +226,7 @@ internal class GuideViewModel
         private val shownHoldings = MutableStateFlow<ShownHoldings?>(null)
         private val shownIdentities = MutableStateFlow<Map<ChannelId, ChannelIdentity>>(emptyMap())
         private val shownMoved = MutableStateFlow<List<MovedChannel>>(emptyList())
+        private val shownLibraries = MutableStateFlow<List<PickerEntry>>(emptyList())
         private val eventChannel = Channel<GuideEvent>(Channel.BUFFERED)
 
         /** The grid and its focus, always consistent with each other. */
@@ -279,12 +283,27 @@ internal class GuideViewModel
         /** A step on the Settings row Filler between shows: shown at once, and stored in order with the others. */
         fun chooseFiller(choice: FillerChoice) = fillerRow.choose(choice)
 
+        /** The library the filler videos come from (#1854): what the Settings row Filler videos from shows. */
+        val fillerLibraryState: StateFlow<CanonicalId?> get() = libraryRow.shown
+
+        /** The server's libraries the viewer can pick, as last read ([loadFillerLibraries]); empty until then. */
+        val fillerLibraries: StateFlow<List<PickerEntry>> get() = shownLibraries
+
+        /** A step on the Settings row Filler videos from: shown at once, and stored in order with the others. */
+        fun chooseFillerLibrary(library: CanonicalId?) = libraryRow.choose(library)
+
+        /** Reads the server's libraries for the row; an unreachable server leaves the last read as it was. */
+        suspend fun loadFillerLibraries() {
+            listLibraries().takeIf { it.isNotEmpty() }?.let { shownLibraries.value = it }
+        }
+
         /** Refresh now, on leaving Settings after a change that waits for the next schedule (#1852). */
         fun refreshToday() {
             val rest = restOfToday ?: return
             // After the steps taken in Settings are stored, so the rebuild lays the choice that was made.
             CoroutineScope(main + SupervisorJob(root)).launch {
                 fillerRow.settled()
+                libraryRow.settled()
                 rest.rebuild()
             }
         }
@@ -374,7 +393,11 @@ internal class GuideViewModel
             }
         }
 
-        private val fillerRow = FillerRow(filler, CoroutineScope(main + SupervisorJob(root)), dispatcher)
+        private val listLibraries = filler.libraries
+        private val fillerScope = CoroutineScope(main + SupervisorJob(root))
+        private val fillerRow = FillerRow(FillerChoice.Off, filler.stored, filler.set, fillerScope, dispatcher)
+        private val libraryRow =
+            FillerRow<CanonicalId?>(null, filler.library, filler.setLibrary, fillerScope, dispatcher)
 
         // Everything below is read and written on [main] only.
         private var session: CoroutineScope? = null

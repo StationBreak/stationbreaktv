@@ -6,6 +6,7 @@ import kotlinx.coroutines.runBlocking
 import tv.stationbreak.core.domain.InMemoryLineupStore
 import tv.stationbreak.core.domain.filler.FillerChoice
 import tv.stationbreak.core.domain.filler.FillerChoices
+import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ChannelId
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,6 +42,20 @@ class LineupServiceFillerTest {
             assertTrue(after.fillers.fromMs > NOON.toEpochMilliseconds(), "the day on air is left as it is")
             assertEquals(after.fillers, store.fillerChoices(ACCOUNT))
             assertEquals(after.fillers, service.fillerChoices(ACCOUNT).first())
+        }
+
+    @Test
+    fun theLibraryTheVideosComeFromIsStoredAndTakenAway() =
+        runBlocking<Unit> {
+            service.refresh(ACCOUNT, LIBRARIES)
+            val movies = CanonicalId.parse("c".repeat(32))
+
+            assertTrue(service.setFillerLibrary(ACCOUNT, movies))
+            assertEquals(movies, held().fillers.library)
+            assertEquals(movies, service.fillerChoices(ACCOUNT).first().library)
+            assertTrue(service.setFillerLibrary(ACCOUNT, null))
+
+            assertEquals(null, held().fillers.library)
         }
 
     @Test

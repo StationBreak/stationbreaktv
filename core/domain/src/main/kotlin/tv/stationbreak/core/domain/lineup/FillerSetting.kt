@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.domain.filler.FillerChoice
 import tv.stationbreak.core.domain.filler.FillerChoices
+import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ChannelId
 
 /**
@@ -20,6 +21,12 @@ interface FillerSetting {
     suspend fun setFillerDefault(
         account: LibraryAccount,
         choice: FillerChoice,
+    ): Boolean
+
+    /** Sets the server library the filler videos come from (#1854); null takes it away. True when it is stored. */
+    suspend fun setFillerLibrary(
+        account: LibraryAccount,
+        library: CanonicalId?,
     ): Boolean
 
     /** The account whose choices changed, once for each change that was stored (#1852). */

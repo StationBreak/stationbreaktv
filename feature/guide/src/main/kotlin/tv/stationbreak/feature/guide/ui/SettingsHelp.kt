@@ -102,6 +102,7 @@ private fun explainerOf(row: SettingsRow): Int =
         SettingsRow.FourByThree -> R.string.guide_help_four_by_three
         SettingsRow.Crt -> R.string.guide_help_crt
         SettingsRow.Filler -> R.string.guide_help_filler
+        SettingsRow.FillerLibrary -> R.string.guide_help_filler_library
         SettingsRow.ChannelChange -> R.string.guide_help_channel_change
         SettingsRow.VolumeLevelling -> R.string.guide_help_levelling
         SettingsRow.DefaultVersion -> R.string.guide_help_default_version

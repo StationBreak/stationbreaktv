@@ -31,7 +31,7 @@ internal fun valueText(
         row == SettingsRow.KidsMode && !values.kidsKnown -> stringResource(R.string.guide_kids_unknown)
         row == SettingsRow.DefaultVersion -> stringResource(versionSummary(values))
         row == SettingsRow.KidsCap -> if (values.kidsKnown) stringResource(kidsCapWords(values.kidsCap)) else null
-        else -> choiceShown(row, values)?.let { stringResource(it.value) }
+        else -> choiceShown(row, values)?.let { it.text ?: stringResource(it.value) }
     }
 
 // Family Mode's value as a dash, until the stored lock has been read: a choice's words, with no dots (nothing to step).
