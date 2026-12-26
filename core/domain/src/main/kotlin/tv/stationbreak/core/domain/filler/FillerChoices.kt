@@ -46,7 +46,7 @@ sealed interface FillerChoice {
  * A viewer's filler choices (#1821): one for every channel ([default], [FillerChoice.Off] until chosen) and one a
  * channel may set for itself ([channels]), including Off. Immutable. Nothing in it is a title or a name.
  *
- * Which filler a channel airs, first that applies ([filledFor]): the channel's own choice here; else the filler its
+ * Which filler a channel airs, first that applies ([aired]): the channel's own choice here; else the filler its
  * rules hold (a custom channel's Filler row); else [default]. A channel's own Off turns filler off on that channel
  * while the default is on; this is the reversible default for the open detail of #1821.
  *
