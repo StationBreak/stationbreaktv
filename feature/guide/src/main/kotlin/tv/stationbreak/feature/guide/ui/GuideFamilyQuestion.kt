@@ -142,6 +142,7 @@ private fun titleOf(ask: FamilyAsk): Int =
     when (ask) {
         FamilyAsk.RemovePin -> R.string.guide_question_remove_title
         FamilyAsk.TurnOff -> R.string.guide_question_off_title
+        FamilyAsk.RefreshToday -> R.string.guide_question_refresh_title
     }
 
 @StringRes
@@ -149,6 +150,7 @@ private fun textOf(ask: FamilyAsk): Int =
     when (ask) {
         FamilyAsk.RemovePin -> R.string.guide_question_remove_text
         FamilyAsk.TurnOff -> R.string.guide_question_off_text
+        FamilyAsk.RefreshToday -> R.string.guide_question_refresh_text
     }
 
 @StringRes
@@ -171,5 +173,13 @@ private fun wordsOf(
 
         FamilyChoice.TurnOffClear -> {
             R.string.guide_question_off_clear
+        }
+
+        FamilyChoice.RefreshNow -> {
+            R.string.guide_question_refresh_now
+        }
+
+        FamilyChoice.Wait -> {
+            R.string.guide_question_refresh_wait
         }
     }

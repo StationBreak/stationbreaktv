@@ -21,13 +21,18 @@ internal fun SettingsPanel.hubStep(
 
     fun moved(by: Int) = copy(hub = shown[(at + by).coerceIn(0, shown.lastIndex)])
     return when (key) {
-        RemoteKey.Back -> SettingsStep(null)
+        RemoteKey.Back -> leaving()
         RemoteKey.Up -> SettingsStep(moved(-1))
         RemoteKey.Down -> SettingsStep(moved(1))
         RemoteKey.Select -> SettingsStep(copy(hub = null, row = category.rows.first { it.isShown(values) }))
         else -> SettingsStep(this)
     }
 }
+
+// Back on the hub: closes the sheet, or, after a change that waits for the next schedule, asks whether to refresh
+// today's first (#1852), once for the whole visit.
+private fun SettingsPanel.leaving(): SettingsStep =
+    if (scheduleDirty) SettingsStep(copy(question = FamilyQuestion(FamilyAsk.RefreshToday))) else SettingsStep(null)
 
 // Back inside a category returns to the hub, on that category; inside the submenu, to the Default version row.
 internal fun SettingsPanel.backed(): SettingsStep =

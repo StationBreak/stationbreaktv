@@ -44,6 +44,9 @@ class FillerChoices private constructor(
 ) {
     val isEmpty: Boolean get() = default == FillerChoice.Off && channels.isEmpty()
 
+    /** This with the same choices, from the day start [fromMs]. */
+    fun startingAt(fromMs: Long): FillerChoices = FillerChoices(default, channels, fromMs)
+
     /** This with [choice] for every channel, from the day start [fromMs]. */
     fun withDefault(
         choice: FillerChoice,

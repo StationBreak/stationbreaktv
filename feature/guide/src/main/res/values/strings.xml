@@ -281,6 +281,10 @@
     <string name="guide_question_remove_title">Remove the PIN?</string>
     <string name="guide_question_remove_text">Family Mode turns off and the PIN is forgotten. Your hours stay saved.</string>
     <string name="guide_question_keep_pin">Keep PIN</string>
+    <string name="guide_question_refresh_title">Refresh today\'s schedule?</string>
+    <string name="guide_question_refresh_text">Your changes won\'t appear until 6 AM unless you refresh the rest of today\'s schedule.</string>
+    <string name="guide_question_refresh_now">Refresh now</string>
+    <string name="guide_question_refresh_wait">Wait until 6 AM</string>
     <string name="guide_question_off_title">Turn off Family Mode?</string>
     <string name="guide_question_off_text">The TV stays unlocked, with no cap and no hours, until you turn Family Mode on again. Clearing also removes your hours and your PIN, and puts Channels up to back to Tots.</string>
     <string name="guide_question_off_keep">Turn off, keep my settings</string>

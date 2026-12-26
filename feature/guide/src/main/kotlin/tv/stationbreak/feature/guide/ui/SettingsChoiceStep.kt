@@ -48,12 +48,30 @@ private fun SettingsPanel.pictureChanged(
     change: Change,
 ): SettingsStep? =
     when (row) {
-        SettingsRow.Appearance -> stepped(THEMES, values.theme, change)?.let { SettingsStep(this, theme = it) }
-        SettingsRow.ScreenFit -> stepped(FITS, values.fit, change)?.let { SettingsStep(this, fit = it) }
-        SettingsRow.FourByThree -> fourByThreeChanged(values, change)
-        SettingsRow.Crt -> crtChanged(values, change)
-        SettingsRow.Filler -> stepped(FILLERS, values.filler, change)?.let { SettingsStep(this, filler = it) }
-        else -> null
+        SettingsRow.Appearance -> {
+            stepped(THEMES, values.theme, change)?.let { SettingsStep(this, theme = it) }
+        }
+
+        SettingsRow.ScreenFit -> {
+            stepped(FITS, values.fit, change)?.let { SettingsStep(this, fit = it) }
+        }
+
+        SettingsRow.FourByThree -> {
+            fourByThreeChanged(values, change)
+        }
+
+        SettingsRow.Crt -> {
+            crtChanged(values, change)
+        }
+
+        SettingsRow.Filler -> {
+            // A filler choice starts the next day: leaving Settings asks about a refresh (#1852).
+            stepped(FILLERS, values.filler, change)?.let { SettingsStep(copy(scheduleDirty = true), filler = it) }
+        }
+
+        else -> {
+            null
+        }
     }
 
 private fun SettingsPanel.fourByThreeChanged(
