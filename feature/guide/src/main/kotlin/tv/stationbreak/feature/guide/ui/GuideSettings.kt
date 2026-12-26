@@ -71,6 +71,12 @@ internal enum class SettingsRow(
     Filler(RowKind.Choice, R.string.guide_settings_filler),
 
     /**
+     * None, or one of the server's libraries: where the filler videos come from (#1854). Pro, and shown only while the
+     * filler airs videos ([isShown]).
+     */
+    FillerLibrary(RowKind.Choice, R.string.guide_settings_filler_library),
+
+    /**
      * Family Mode (#789): on shows PIN entry to turn it off; off asks for a first PIN, or with one set turns it on at
      * once. Its value is On or Off and nothing else (#1151); Left and Right step it and OK does what the hint says.
      */
@@ -167,6 +173,7 @@ internal enum class SettingsRow(
      * With Pro the sheet is one row taller than the free one; where that is more than the screen holds, it scrolls, as
      * the sheet already does at a large font.
      */
+    @Suppress("CyclomaticComplexMethod") // One branch for each row that is not always there.
     fun isShown(values: SettingsValues): Boolean =
         when (this) {
             CrashReports -> values.crashReportsAvailable
@@ -174,6 +181,7 @@ internal enum class SettingsRow(
             RemovePin -> values.kidsPinSet
             TurnOffFamily -> values.kidsKnown && !values.kidsExited && values.familySetUp
             Hours, FourByThree, Crt, Filler -> values.pro
+            FillerLibrary -> values.pro && values.filler.airsVideos
             Pro -> values.offer is ProOffer.Support || values.storeAvailable || values.pro
             else -> true
         }
@@ -225,6 +233,7 @@ internal enum class SettingsGroup(
             SettingsRow.VolumeLevelling,
             SettingsRow.DefaultVersion,
             SettingsRow.Filler,
+            SettingsRow.FillerLibrary,
         ),
     ),
     Kids(
@@ -279,6 +288,8 @@ internal data class SettingsValues(
     val crt: Boolean = false,
     /** The filler for every channel (#1821), as stored. */
     val filler: FillerChoice = FillerChoice.Off,
+    /** The server library the filler videos come from, and the libraries to pick from (#1854). */
+    val fillerLibrary: FillerLibraries = FillerLibraries(),
     /** Kids Mode is on (#789). */
     val kidsOn: Boolean = false,
     /** A Kids Mode PIN is set. */
@@ -376,6 +387,7 @@ internal data class SettingsStep(
     val crt: Boolean? = null,
     val crtFrom: String? = null,
     val filler: FillerChoice? = null,
+    val fillerLibrary: LibraryPick? = null,
     /** The viewer chose Refresh now on leaving Settings (#1852): rebuild the rest of today. */
     val refreshToday: Boolean = false,
     val levelling: Boolean? = null,

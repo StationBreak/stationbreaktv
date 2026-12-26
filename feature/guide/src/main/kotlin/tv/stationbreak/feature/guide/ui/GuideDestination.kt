@@ -378,8 +378,12 @@ internal fun GuideRoot(
     val kids by viewModel.kidsState.collectAsStateWithLifecycle()
     val hours by viewModel.hoursState.collectAsStateWithLifecycle()
     val isPro by viewModel.proState.collectAsStateWithLifecycle()
+    // The server's libraries are read when Settings opens for a Pro viewer, for the row Filler videos from (#1854).
+    LaunchedEffect(settings != null, isPro) { if (settings != null && isPro) viewModel.loadFillerLibraries() }
     val storeAvailable by viewModel.storeAvailable.collectAsStateWithLifecycle()
     val filler by viewModel.fillerState.collectAsStateWithLifecycle()
+    val fillerLibrary by viewModel.fillerLibraryState.collectAsStateWithLifecycle()
+    val fillerLibraries by viewModel.fillerLibraries.collectAsStateWithLifecycle()
     val settingsValues =
         SettingsValues(
             themeChoice,
@@ -393,6 +397,7 @@ internal fun GuideRoot(
             fourByThree = fourByThree,
             crt = crt,
             filler = filler,
+            fillerLibrary = FillerLibraries(fillerLibrary, fillerLibraries),
             // Fails closed: a lock not yet read counts as on for every guard; only the row's words show it unknown.
             kidsOn = kids?.enabled ?: true,
             kidsPinSet = kids?.pinSet == true,
@@ -417,6 +422,7 @@ internal fun GuideRoot(
             kidsCap = lock?.cap ?: KidsCap.DEFAULT,
             pro = viewModel.proState.value,
             filler = viewModel.fillerState.value,
+            fillerLibrary = FillerLibraries(viewModel.fillerLibraryState.value, viewModel.fillerLibraries.value),
             hours = viewModel.hoursState.value,
             offer = viewModel.offer,
             storeAvailable = viewModel.storeAvailable.value,
@@ -524,6 +530,7 @@ internal fun GuideRoot(
                                 }
                                 step.crt?.let { next -> chooseCrt.value(next, step.crtFrom.orEmpty()) }
                                 step.filler?.let { next -> viewModel.chooseFiller(next) }
+                                step.fillerLibrary?.let { next -> viewModel.chooseFillerLibrary(next.library) }
                                 if (step.refreshToday) viewModel.refreshToday()
                                 step.levelling?.let { next ->
                                     chooseLevelling.value(next, step.levellingFrom.orEmpty())

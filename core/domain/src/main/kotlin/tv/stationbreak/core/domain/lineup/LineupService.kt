@@ -1758,6 +1758,11 @@ class LineupService internal constructor(
         choice: FillerChoice,
     ): Boolean = changedFillers(account) { choices, fromMs -> choices.withDefault(choice, fromMs) }
 
+    override suspend fun setFillerLibrary(
+        account: LibraryAccount,
+        library: CanonicalId?,
+    ): Boolean = changedFillers(account) { choices, fromMs -> choices.withLibrary(library, fromMs) }
+
     override suspend fun setChannelFiller(
         account: LibraryAccount,
         channel: ChannelId,

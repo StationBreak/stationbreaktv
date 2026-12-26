@@ -27,6 +27,8 @@ internal data class ChoiceShown(
     @param:StringRes val value: Int,
     val index: Int,
     val count: Int,
+    /** Words that are not a string of the app (a library's name), shown in place of [value] when there are some. */
+    val text: String? = null,
 )
 
 // Each choice row's values, in the order Left and Right step through them.
@@ -53,6 +55,7 @@ internal fun choiceShown(
         SettingsRow.FourByThree -> shown(FOUR_BY_THREES, values.fourByThree, ::fourByThreeWords)
         SettingsRow.Crt -> shown(CRTS, values.crt, ::crtWords)
         SettingsRow.Filler -> shown(FILLERS, values.filler, ::fillerWords)
+        SettingsRow.FillerLibrary -> libraryShown(values.fillerLibrary)
         SettingsRow.ChannelChange -> shown(CHANGES, values.channelChange, ::channelChangeWords)
         SettingsRow.VolumeLevelling -> shown(LEVELLINGS, values.levelling, ::levellingWords)
         SettingsRow.VersionMode -> shown(VERSIONS, values.defaultVersion, ::defaultVersionWords)
@@ -115,6 +118,13 @@ private fun fillerWords(choice: FillerChoice): Int =
             }
         }
     }
+
+private fun libraryShown(libraries: FillerLibraries): ChoiceShown {
+    val chosen = libraries.chosen
+    val words = if (chosen == null) R.string.guide_filler_library_none else R.string.guide_filler_library_unlisted
+    val options = libraries.options
+    return ChoiceShown(words, options.indexOf(LibraryPick(chosen)), options.size, libraries.chosenName)
+}
 
 @StringRes
 private fun levellingWords(on: Boolean): Int = if (on) R.string.guide_levelling_on else R.string.guide_levelling_off

@@ -69,6 +69,13 @@ private fun SettingsPanel.pictureChanged(
             stepped(FILLERS, values.filler, change)?.let { SettingsStep(copy(scheduleDirty = true), filler = it) }
         }
 
+        SettingsRow.FillerLibrary -> {
+            val libraries = values.fillerLibrary
+            stepped(libraries.options, LibraryPick(libraries.chosen), change)?.let {
+                SettingsStep(copy(scheduleDirty = true), fillerLibrary = it)
+            }
+        }
+
         else -> {
             null
         }
