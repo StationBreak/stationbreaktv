@@ -52,12 +52,9 @@ class GuideSettingsKeysTest {
         assertEquals(true, row.press(Key.DirectionRight, pro).crt)
         assertEquals(false, row.press(Key.DirectionLeft, pro.copy(crt = true)).crt)
         assertEquals(true, row.press(Key.DirectionCenter, pro).crt)
-        // Up from the next row lands on it with Pro, and goes past it without.
-        assertEquals(SettingsStep(on(SettingsRow.Filler)), on(SettingsRow.ChannelChange).press(Key.DirectionUp, pro))
-        assertEquals(
-            SettingsStep(on(SettingsRow.ScreenFit)),
-            on(SettingsRow.ChannelChange).press(Key.DirectionUp),
-        )
+        // Down from Screen fit lands on it with Pro (past 4:3), and goes nowhere without.
+        assertEquals(SettingsStep(row), on(SettingsRow.FourByThree).press(Key.DirectionDown, pro))
+        assertEquals(SettingsStep(on(SettingsRow.ScreenFit)), on(SettingsRow.ScreenFit).press(Key.DirectionDown))
     }
 
     @Test
@@ -79,25 +76,43 @@ class GuideSettingsKeysTest {
     }
 
     @Test
-    fun upAndDownWalkTheRowsInOrder_andStopAtTheEnds() {
-        val opened = SettingsPanel()
-        assertEquals(SettingsRow.Appearance, opened.row)
-        assertEquals(SettingsStep(opened), opened.press(Key.DirectionUp))
-
-        var panel = opened
-        val walked = mutableListOf(panel.row)
+    fun upAndDownWalkACategorysRows_andStopAtItsEnds() {
         // No endpoint in this build (the default): the crash reports row is not on the sheet, so no walk lands on it.
-        val shown = SettingsRow.entries.filter { it.isShown(defaults) && !it.inVersions }
-        repeat(shown.size) {
-            panel = checkNotNull(panel.press(Key.DirectionDown).panel)
-            walked += panel.row
+        for (group in SettingsGroup.HUB) {
+            val shown = group.rows.filter { it.isShown(defaults) }
+            var panel = on(shown.first())
+            assertEquals(SettingsStep(panel), panel.press(Key.DirectionUp))
+            val walked = mutableListOf(panel.row)
+            repeat(shown.size) {
+                panel = checkNotNull(panel.press(Key.DirectionDown).panel)
+                walked += panel.row
+            }
+            assertEquals(shown + shown.last(), walked)
         }
-        assertEquals(shown + SettingsRow.TuneTimings, walked)
         // Held: every repeat moves (and stops at the end).
         val last = on(SettingsRow.TuneTimings)
         assertEquals(SettingsStep(last), last.press(Key.DirectionDown, repeat = 3))
         // A release moves nothing.
-        assertEquals(SettingsStep(on(SettingsRow.Libraries)), on(SettingsRow.Libraries).release(Key.DirectionUp))
+        assertEquals(SettingsStep(on(SettingsRow.SyncNow)), on(SettingsRow.SyncNow).release(Key.DirectionUp))
+    }
+
+    @Test
+    fun theHubWalksTheCategories_opensOne_andBackReturnsToIt() {
+        var panel = SettingsPanel(hub = SettingsGroup.Picture)
+        assertEquals(SettingsStep(panel), panel.press(Key.DirectionUp))
+        for (group in SettingsGroup.HUB.drop(1)) {
+            panel = checkNotNull(panel.press(Key.DirectionDown).panel)
+            assertEquals(group, panel.hub)
+        }
+        assertEquals(SettingsStep(panel), panel.press(Key.DirectionDown))
+        // Left and Right do nothing on the hub.
+        assertEquals(SettingsStep(panel), panel.press(Key.DirectionRight))
+        val library = SettingsPanel(hub = SettingsGroup.Library)
+        val inside = checkNotNull(library.press(Key.DirectionCenter).panel)
+        assertEquals(SettingsPanel(SettingsRow.Libraries), inside)
+        // Back inside a category returns to the hub on it; Back on the hub closes the sheet.
+        assertEquals(SettingsStep(library.copy(row = SettingsRow.Libraries)), inside.release(Key.Back))
+        assertEquals(SettingsStep(null), library.release(Key.Back))
     }
 
     @Test
@@ -143,15 +158,11 @@ class GuideSettingsKeysTest {
 
     @Test
     fun crashReportsRowIsWalkedToOnlyInABuildWithAnEndpoint() {
-        val signOut = on(SettingsRow.SignOut)
-        assertEquals(SettingsStep(on(SettingsRow.UserGuide)), signOut.press(Key.DirectionDown))
+        val guide = on(SettingsRow.UserGuide)
+        assertEquals(SettingsStep(guide), guide.press(Key.DirectionUp))
         val offered = defaults.copy(crashReportsAvailable = true)
-        assertEquals(SettingsStep(on(SettingsRow.CrashReports)), signOut.press(Key.DirectionDown, offered))
-        assertEquals(SettingsStep(signOut), on(SettingsRow.CrashReports).press(Key.DirectionUp, offered))
-        assertEquals(
-            SettingsStep(on(SettingsRow.UserGuide)),
-            on(SettingsRow.CrashReports).press(Key.DirectionDown, offered),
-        )
+        assertEquals(SettingsStep(on(SettingsRow.CrashReports)), guide.press(Key.DirectionUp, offered))
+        assertEquals(SettingsStep(guide), on(SettingsRow.CrashReports).press(Key.DirectionDown, offered))
     }
 
     @Test
@@ -170,8 +181,8 @@ class GuideSettingsKeysTest {
         }
         assertEquals(SettingsStep(screen), screen.press(Key.Back))
         assertNull(settingsStep(screen, defaults, Key.MediaPlayPause, KeyEventType.KeyDown, 0))
-        // Back from the row then closes the sheet, as before.
-        assertEquals(SettingsStep(null), row.release(Key.Back))
+        // Back from the row then returns to the hub.
+        assertEquals(SettingsStep(row.copy(hub = SettingsGroup.Help)), row.release(Key.Back))
     }
 
     @Test
@@ -282,10 +293,8 @@ class GuideSettingsKeysTest {
         assertEquals(SettingsStep(limit), mode.press(Key.DirectionDown))
         assertEquals(SettingsStep(limit), limit.press(Key.DirectionDown))
         assertEquals(SettingsStep(row), limit.release(Key.Back))
-        assertEquals(SettingsStep(null), row.release(Key.Back))
-        // And the sheet's own rows never walk into it.
-        val last = on(SettingsRow.TuneTimings)
-        assertEquals(SettingsStep(last), last.press(Key.DirectionDown))
+        // And Playback's rows never walk into it.
+        assertEquals(SettingsStep(row), row.press(Key.DirectionDown))
     }
 
     @Test
@@ -344,7 +353,7 @@ class GuideSettingsKeysTest {
         }
         val back = showing!!.librariesDone()
         assertEquals(libraries, back)
-        assertEquals(SettingsStep(null), back.release(Key.Back))
+        assertEquals(SettingsStep(libraries.copy(hub = SettingsGroup.Library)), back.release(Key.Back))
     }
 
     @Test
@@ -362,10 +371,11 @@ class GuideSettingsKeysTest {
     }
 
     @Test
-    fun backClosesTheSheetAtItsRelease_fromAnyRow() {
+    fun backLeavesACategoryAtItsRelease_fromAnyRow() {
         for (row in SettingsRow.entries.filter { !it.inVersions }) {
             assertEquals(SettingsStep(on(row)), on(row).press(Key.Back))
-            assertEquals(SettingsStep(null), on(row).release(Key.Back))
+            val category = SettingsGroup.HUB.first { row in it.rows }
+            assertEquals(SettingsStep(SettingsPanel(row, hub = category)), on(row).release(Key.Back))
         }
     }
 

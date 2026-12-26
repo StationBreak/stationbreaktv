@@ -443,7 +443,7 @@ internal fun GuideRoot(
                     viewModel.channelsOpened()
                     managingSince = System.nanoTime().coerceAtLeast(1L)
                 },
-                openSettings = { settings = SettingsPanel() },
+                openSettings = { settings = SettingsPanel(hub = SettingsGroup.Picture) },
                 openTitleChip = {
                     // Not over another screen, as for the properties sheet; read as the keys left things.
                     if (chipOf == null && !chipPro) chipOf = it

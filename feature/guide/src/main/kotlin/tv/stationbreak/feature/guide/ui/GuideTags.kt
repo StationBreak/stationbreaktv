@@ -227,8 +227,15 @@ object GuideTags {
     /** The value a choice [row] shows on its right. */
     internal fun settingsValue(row: SettingsRow): String = settingsRow(row) + ":value"
 
-    /** The flag over the Settings sheet's [group]. */
-    internal fun settingsFlag(group: SettingsGroup): String = "guide:settings:flag:${group.name.lowercase()}"
+    /** The hub's row for the Settings sheet's [group]. */
+    internal fun settingsCategory(group: SettingsGroup): String = "guide:settings:category:${group.name.lowercase()}"
+
+    /** The hub's Library and Account rows, as the app's navigation test names them. */
+    const val SETTINGS_CATEGORY_LIBRARY = "guide:settings:category:library"
+    const val SETTINGS_CATEGORY_ACCOUNT = "guide:settings:category:account"
+
+    /** The breadcrumb over a category's title. */
+    const val SETTINGS_BREADCRUMB = "guide:settings:breadcrumb"
 
     /** The Exit row of the menu sheet. */
     const val EXIT_BUTTON = "guide:exitButton"

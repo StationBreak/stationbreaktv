@@ -355,11 +355,11 @@ class KidsPinTest {
     fun kidsModeOnWalksPastChangePin() {
         // Family Mode, then its Cap row, then the rest: Down from Family Mode lands on the Cap row.
         assertEquals(SettingsRow.KidsCap, SettingsPanel(SettingsRow.KidsMode).press(Key.DirectionDown, on).panel?.row)
-        // The Cap row is the row above Libraries (Hours is there only with Pro): Change PIN is not
-        // a stop while it is on, but is one when it is off.
+        // Change PIN is not a stop while it is on, but is one when it is off. Turn off Family Mode ends the category
+        // (Hours is there only with Pro).
         assertEquals(SettingsRow.RemovePin, SettingsPanel(SettingsRow.KidsCap).press(Key.DirectionDown, on).panel?.row)
         val past = SettingsPanel(SettingsRow.TurnOffFamily).press(Key.DirectionDown, on)
-        assertEquals(SettingsRow.Libraries, past.panel?.row)
+        assertEquals(SettingsRow.TurnOffFamily, past.panel?.row)
         val toChange = SettingsPanel(SettingsRow.KidsCap).press(Key.DirectionDown, offWithPin)
         assertEquals(SettingsRow.ChangePin, toChange.panel?.row)
     }

@@ -2,6 +2,7 @@
 package tv.stationbreak.feature.guide.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -183,18 +184,25 @@ class GuideKidsPinUiTest {
     fun withKidsModeOnTheRowsThatCouldUndoItAreInert_withTheirReason() {
         val on = SettingsValues(kidsOn = true, kidsPinSet = true)
         show { GuideSettingsSheet(on, SettingsRow.Libraries, tv.stationbreak.core.domain.SyncNowState.Idle) }
-        val kidsValue = GuideTags.settingsValue(SettingsRow.KidsMode)
-        compose.onNodeWithTag(kidsValue, useUnmergedTree = true).assertTextEquals("On")
-        for (row in listOf(SettingsRow.Libraries, SettingsRow.SyncNow, SettingsRow.SignOut)) {
+        for (row in listOf(SettingsRow.Libraries, SettingsRow.SyncNow)) {
             compose
                 .onNodeWithTag(GuideTags.settingsRow(row))
                 .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Disabled))
             compose.onNodeWithTag(GuideTags.settingsLocked(row)).assertTextEquals("Turn off Family Mode first")
         }
-        compose.onNodeWithTag(GuideTags.SETTINGS_CHANGE_PIN).assertDoesNotExist()
+    }
+
+    @Test
+    fun withKidsModeOnFamilyModeHasNoChangePin_andItIsASwitch() {
+        val on = SettingsValues(kidsOn = true, kidsPinSet = true)
+        show { GuideSettingsSheet(on, SettingsRow.KidsMode, tv.stationbreak.core.domain.SyncNowState.Idle) }
+        val kidsValue = GuideTags.settingsValue(SettingsRow.KidsMode)
+        compose.onNodeWithTag(kidsValue, useUnmergedTree = true).assertTextEquals("On")
         compose
-            .onNodeWithTag(GuideTags.SETTINGS_APPEARANCE)
+            .onNodeWithTag(GuideTags.settingsRow(SettingsRow.KidsMode))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
             .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Disabled))
+        compose.onNodeWithTag(GuideTags.SETTINGS_CHANGE_PIN).assertDoesNotExist()
     }
 
     @Test
@@ -204,6 +212,6 @@ class GuideKidsPinUiTest {
         val kidsValue = GuideTags.settingsValue(SettingsRow.KidsMode)
         compose.onNodeWithTag(kidsValue, useUnmergedTree = true).assertTextEquals("Off")
         compose.onNodeWithTag(GuideTags.SETTINGS_CHANGE_PIN).assertIsNotSelected()
-        compose.onNodeWithTag(GuideTags.settingsLocked(SettingsRow.Libraries)).assertDoesNotExist()
+        compose.onNodeWithTag(GuideTags.settingsLocked(SettingsRow.KidsMode)).assertDoesNotExist()
     }
 }

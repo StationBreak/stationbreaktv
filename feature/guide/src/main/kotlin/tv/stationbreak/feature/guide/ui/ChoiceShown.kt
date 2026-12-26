@@ -4,6 +4,13 @@
 package tv.stationbreak.feature.guide.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import tv.stationbreak.core.domain.filler.FillerChoice
 import tv.stationbreak.core.domain.kids.KidsCap
 import tv.stationbreak.core.ui.ChannelChangeStyle
@@ -175,3 +182,38 @@ internal fun kidsCapWords(cap: KidsCap): Int =
         KidsCap.Family -> R.string.guide_kids_cap_family
         KidsCap.Teen -> R.string.guide_kids_cap_teen
     }
+
+/** Whether [row] is an On/Off switch for a screen reader, and which way it stands, or null when it is neither. */
+internal fun toggledState(
+    row: SettingsRow,
+    values: SettingsValues,
+): ToggleableState? =
+    when (row) {
+        SettingsRow.FourByThree -> ToggleableState(values.fourByThree)
+        SettingsRow.Crt -> ToggleableState(values.crt)
+        SettingsRow.VolumeLevelling -> ToggleableState(values.levelling)
+        SettingsRow.CrashReports -> ToggleableState(values.crashReports)
+        SettingsRow.KidsMode -> values.kidsOn.takeIf { values.kidsKnown }?.let { ToggleableState(it) }
+        else -> null
+    }
+
+/**
+ * What a row is to a screen reader besides its label: [value] as its state, or [locked]'s note on a row Kids Mode has
+ * switched off. A choice has no role; an On/Off one is a switch; a link, an action and a locked row are buttons.
+ */
+internal fun SemanticsPropertyReceiver.rowSaid(
+    row: SettingsRow,
+    values: SettingsValues,
+    value: String?,
+    locked: String?,
+) {
+    (locked ?: value)?.let { stateDescription = it }
+    val toggled = toggledState(row, values).takeIf { locked == null }
+    if (locked != null) disabled()
+    if (toggled != null) {
+        role = Role.Switch
+        toggleableState = toggled
+    } else if (locked != null || choiceShown(row, values) == null || value == null) {
+        role = Role.Button
+    }
+}

@@ -37,11 +37,11 @@ class GuideSettingsRowsTest {
     }
 
     @Test
-    fun theSectionsHoldEveryRowOnce_inTheSheetsOrder() {
+    fun theCategoriesHoldEveryRowOnce_inTheSheetsOrder() {
         assertEquals(SettingsRow.entries, SettingsGroup.entries.flatMap { it.rows })
         assertEquals(
-            listOf("Picture", "Playback", "Family Mode", "Library", "Account", "Privacy", "Help", "Playback"),
-            SettingsGroup.entries.map { text(it.flag) },
+            listOf("Picture", "Playback", "Family Mode", "Library", "Account", "Help"),
+            SettingsGroup.HUB.map { text(it.title) },
         )
         assertEquals(
             listOf(
@@ -49,12 +49,16 @@ class GuideSettingsRowsTest {
                 SettingsRow.ScreenFit,
                 SettingsRow.FourByThree,
                 SettingsRow.Crt,
-                SettingsRow.Filler,
             ),
             SettingsGroup.Picture.rows,
         )
         assertEquals(
-            listOf(SettingsRow.ChannelChange, SettingsRow.VolumeLevelling, SettingsRow.DefaultVersion),
+            listOf(
+                SettingsRow.ChannelChange,
+                SettingsRow.VolumeLevelling,
+                SettingsRow.DefaultVersion,
+                SettingsRow.Filler,
+            ),
             SettingsGroup.Playback.rows,
         )
         assertEquals(
@@ -73,8 +77,10 @@ class GuideSettingsRowsTest {
             SettingsGroup.Library.rows,
         )
         assertEquals(listOf(SettingsRow.Pro, SettingsRow.SignOut), SettingsGroup.Account.rows)
-        assertEquals(listOf(SettingsRow.CrashReports), SettingsGroup.Privacy.rows)
-        assertEquals(listOf(SettingsRow.UserGuide, SettingsRow.TuneTimings), SettingsGroup.Help.rows)
+        assertEquals(
+            listOf(SettingsRow.CrashReports, SettingsRow.UserGuide, SettingsRow.TuneTimings),
+            SettingsGroup.Help.rows,
+        )
         assertEquals(listOf(SettingsRow.VersionMode, SettingsRow.VersionLimit), SettingsGroup.Versions.rows)
     }
 
@@ -202,13 +208,13 @@ class GuideSettingsRowsTest {
                 "${text(it.spokenKey ?: it.key)} ${text(it.action)}"
             }
 
-        assertEquals("◂ ▸ Change   OK Next   Back Close", shown(SettingsRow.Appearance))
+        assertEquals("◂ ▸ Change   OK Next   Back Back", shown(SettingsRow.Appearance))
         // Read out, the arrows are words.
-        assertEquals("Left or right Change   OK Next   Back Close", said(SettingsRow.Appearance))
-        assertEquals("OK Open   Back Close", said(SettingsRow.Libraries))
+        assertEquals("Left or right Change   OK Next   Back Back", said(SettingsRow.Appearance))
+        assertEquals("OK Open   Back Back", said(SettingsRow.Libraries))
         // An action's OK says the row's own verb.
-        assertEquals("OK Update   Back Close", said(SettingsRow.SyncNow))
-        assertEquals("OK Sign out   Back Close", said(SettingsRow.SignOut))
+        assertEquals("OK Update   Back Back", said(SettingsRow.SyncNow))
+        assertEquals("OK Sign out   Back Back", said(SettingsRow.SignOut))
         // OK is the one round cap.
         for (row in SettingsRow.entries) {
             assertEquals(listOf(UiR.string.hint_key_ok), settingsHintOf(row).filter { it.round }.map { it.key })
@@ -220,11 +226,11 @@ class GuideSettingsRowsTest {
         fun said(values: SettingsValues) =
             settingsHintOf(SettingsRow.KidsMode, values).joinToString("   ") { "${text(it.key)} ${text(it.action)}" }
 
-        assertEquals("◂ ▸ Change   OK Set a PIN   Back Close", said(SettingsValues()))
-        assertEquals("◂ ▸ Change   OK Turn on   Back Close", said(SettingsValues(kidsPinSet = true)))
-        assertEquals("◂ ▸ Change   OK Turn off   Back Close", said(SettingsValues(kidsOn = true, kidsPinSet = true)))
+        assertEquals("◂ ▸ Change   OK Set a PIN   Back Back", said(SettingsValues()))
+        assertEquals("◂ ▸ Change   OK Turn on   Back Back", said(SettingsValues(kidsPinSet = true)))
+        assertEquals("◂ ▸ Change   OK Turn off   Back Back", said(SettingsValues(kidsOn = true, kidsPinSet = true)))
         // Until the lock has been read, Left and Right do nothing, so the hint does not offer them.
-        assertEquals("OK Turn off   Back Close", said(SettingsValues(kidsOn = true, kidsKnown = false)))
+        assertEquals("OK Turn off   Back Back", said(SettingsValues(kidsOn = true, kidsKnown = false)))
     }
 
     // Family Mode's value: On or Off and nothing else (#1151), or null until the stored lock has been read.
@@ -261,7 +267,7 @@ class GuideSettingsRowsTest {
         val kids = SettingsGroup.Kids.rows
         assertEquals(SettingsRow.KidsCap, kids[kids.indexOf(SettingsRow.KidsMode) + 1])
         assertEquals(
-            "\u25c2 \u25b8 Change   OK Next   Back Close",
+            "\u25c2 \u25b8 Change   OK Next   Back Back",
             settingsHintOf(SettingsRow.KidsCap).joinToString("   ") { "${text(it.key)} ${text(it.action)}" },
         )
     }
@@ -339,7 +345,7 @@ class GuideSettingsRowsTest {
         val pinOnly = SettingsValues(kidsPinSet = true)
         assertEquals(emptyList<SettingsRow>(), SettingsRow.entries.filter { it.isInert(pinOnly) })
         for (row in inert) {
-            assertEquals(listOf("Back Close"), settingsHintOf(row, on).map { "${text(it.key)} ${text(it.action)}" })
+            assertEquals(listOf("Back Back"), settingsHintOf(row, on).map { "${text(it.key)} ${text(it.action)}" })
         }
         assertEquals("Turn off Family Mode first", text(R.string.guide_kids_locked))
     }
@@ -359,7 +365,7 @@ class GuideSettingsRowsTest {
         assertEquals(said, helpWords(SettingsRow.UserGuide, SettingsValues()))
         // OK opens it, Back closes the sheet.
         val hint = settingsHintOf(SettingsRow.UserGuide).map { "${text(it.key)} ${text(it.action)}" }
-        assertEquals(listOf("OK Open", "Back Close"), hint)
+        assertEquals(listOf("OK Open", "Back Back"), hint)
     }
 
     @Test
@@ -378,7 +384,7 @@ class GuideSettingsRowsTest {
         val said = "How long your recent channel changes took. It stays on this TV."
         assertEquals(said, helpWords(SettingsRow.TuneTimings, SettingsValues()))
         val hint = settingsHintOf(SettingsRow.TuneTimings).map { "${text(it.key)} ${text(it.action)}" }
-        assertEquals(listOf("OK Open", "Back Close"), hint)
+        assertEquals(listOf("OK Open", "Back Back"), hint)
     }
 
     @Test
@@ -481,5 +487,41 @@ class GuideSettingsRowsTest {
     @Test
     fun aRowWithAnExplainerIsSpokenAsLabelValueExplainer() {
         assertEquals("%1\$s, %2\$s. %3\$s", text(R.string.guide_settings_spoken_help))
+    }
+
+    private fun summary(
+        group: SettingsGroup,
+        values: SettingsValues,
+    ) = summaryParts(group, values).joinToString(" · ") { text(it) }
+
+    @Test
+    fun eachCategorySaysHowItIsSet() {
+        val values = SettingsValues()
+        assertEquals("Dark · Safe", summary(SettingsGroup.Picture, values))
+        val crt = values.copy(pro = true, crt = true)
+        assertEquals("Dark · Safe · 4:3 off · CRT on", summary(SettingsGroup.Picture, crt))
+        assertEquals("Stand-by card · Even volume · Fastest", summary(SettingsGroup.Playback, values))
+        assertEquals("Off", summary(SettingsGroup.Kids, values))
+        assertEquals("On · Kids", summary(SettingsGroup.Kids, values.copy(kidsOn = true, kidsCap = KidsCap.Family)))
+        assertEquals("Libraries, updates, lineup changes", summary(SettingsGroup.Library, values))
+        assertEquals("Sign out", summary(SettingsGroup.Account, values))
+        assertEquals(
+            "StationBreak Pro · Sign out",
+            summary(SettingsGroup.Account, values.copy(storeAvailable = true)),
+        )
+        assertEquals("User guide, channel change times", summary(SettingsGroup.Help, values))
+        assertEquals(
+            "User guide, timings, crash reports",
+            summary(SettingsGroup.Help, values.copy(crashReportsAvailable = true)),
+        )
+    }
+
+    @Test
+    fun aRowThatGoesLeavesTheFocusInItsCategory() {
+        val values = SettingsValues()
+        // Change PIN and Remove PIN have gone: the row before them in Family Mode.
+        assertEquals(SettingsRow.KidsCap, SettingsRow.RemovePin.orNearest(values))
+        // The Pro row has no store to open: the category's first shown row, not another category's.
+        assertEquals(SettingsRow.SignOut, SettingsRow.Pro.orNearest(values))
     }
 }

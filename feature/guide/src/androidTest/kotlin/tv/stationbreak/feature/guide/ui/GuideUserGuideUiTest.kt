@@ -31,13 +31,10 @@ class GuideUserGuideUiTest {
         compose.waitForIdle()
     }
 
-    private fun flag() = compose.onNodeWithTag(GuideTags.settingsFlag(SettingsGroup.Help), useUnmergedTree = true)
-
     @Test
     fun theHelpGroupHasTheUserGuideRow_andItsExplainerShowsInTheWell() {
         show { GuideSettingsSheet(SettingsValues(), SettingsRow.UserGuide, SyncNowState.Idle) }
-        // The flag is a heading whose words are its description (its text is cleared for a screen reader).
-        flag().assertContentDescriptionEquals("Help")
+        compose.onNodeWithTag(GuideTags.SETTINGS_TITLE).assertTextEquals("Help")
         compose.onNodeWithTag(GuideTags.settingsRow(SettingsRow.UserGuide)).assertContentDescriptionEquals("User guide")
         compose
             .onNodeWithTag(GuideTags.SETTINGS_HELP, useUnmergedTree = true)
