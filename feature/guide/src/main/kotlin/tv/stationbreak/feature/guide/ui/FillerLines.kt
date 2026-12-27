@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.guide.ui
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -47,10 +46,6 @@ private val DotSize = 8.dp
 private val LineGap = 12.dp
 private const val CHEVRON_SP = 20
 private val SectionGap = 8.dp
-private const val VIDEOS_NAMED = R.string.guide_filler_summary_videos
-private const val VIDEOS_UNNAMED = R.string.guide_filler_summary_videos_pick
-private const val BOTH_NAMED = R.string.guide_filler_summary_both
-private const val BOTH_UNNAMED = R.string.guide_filler_summary_both_pick
 
 /**
  * What the Playback row Filler between shows says on its right (#1884): the mode, then the library the videos come
@@ -65,17 +60,22 @@ internal fun fillerSummary(values: SettingsValues): String {
     return when (content) {
         null -> stringResource(R.string.guide_filler_off)
         FillerContent.StationIds -> stringResource(R.string.guide_filler_station_ids)
-        FillerContent.Videos -> summaryWith(VIDEOS_NAMED, VIDEOS_UNNAMED, name)
-        FillerContent.Both -> summaryWith(BOTH_NAMED, BOTH_UNNAMED, name)
+        FillerContent.Videos -> summaryWith(false, name)
+        FillerContent.Both -> summaryWith(true, name)
     }
 }
 
+// The summary of a mode that plays videos: with the library's name, or asking for one. The ids are read here, at
+// run time: an R field held in a const val is 0 in the built app (#1895).
 @Composable
 private fun summaryWith(
-    @StringRes named: Int,
-    @StringRes unnamed: Int,
+    withIds: Boolean,
     name: String?,
-): String = if (name != null) stringResource(named, name) else stringResource(unnamed)
+): String {
+    val named = if (withIds) R.string.guide_filler_summary_both else R.string.guide_filler_summary_videos
+    val unnamed = if (withIds) R.string.guide_filler_summary_both_pick else R.string.guide_filler_summary_videos_pick
+    return if (name != null) stringResource(named, name) else stringResource(unnamed)
+}
 
 @Composable
 internal fun libraryName(
