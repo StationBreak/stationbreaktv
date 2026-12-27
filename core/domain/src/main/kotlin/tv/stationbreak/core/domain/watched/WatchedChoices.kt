@@ -33,6 +33,9 @@ class WatchedChoices private constructor(
 
     val isEmpty: Boolean get() = entries.isEmpty()
 
+    /** The policy the viewer chose for [id], whenever it starts: what a settings row shows. */
+    fun chosen(id: ChannelId): WatchedPolicy = entries[id]?.policy ?: WatchedPolicy.Include
+
     /** The policy of [id] on the day that starts at [dayStartMs]. */
     fun policyOf(
         id: ChannelId,

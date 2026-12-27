@@ -61,6 +61,7 @@ class ChannelsFreeTierTest {
                     Choice.ChangeNumber,
                     Choice.FourByThreeOn,
                     Choice.Filler,
+                    Choice.WatchedInclude,
                     Choice.About,
                 )
             assertEquals(expected, choicesOf(rig.ui))

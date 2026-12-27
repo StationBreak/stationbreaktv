@@ -101,6 +101,7 @@ class AnnouncedTest {
                 Choice.ChangeNumber,
                 Choice.FourByThreeOn,
                 Choice.Filler,
+                Choice.WatchedInclude,
                 Choice.About,
             )
         assertEquals(expected, said)

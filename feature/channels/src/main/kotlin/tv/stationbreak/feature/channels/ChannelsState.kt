@@ -8,6 +8,7 @@ import tv.stationbreak.core.domain.lineup.ChannelProperties
 import tv.stationbreak.core.domain.lineup.HiddenReason
 import tv.stationbreak.core.domain.lineup.LineupAccess
 import tv.stationbreak.core.domain.lineup.ShelfReason
+import tv.stationbreak.core.domain.watched.WatchedPolicy
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.feature.channels.builder.BuilderMode
 
@@ -43,6 +44,8 @@ internal data class ChannelRow(
     val fourByThree: Boolean = false,
     /** The viewer's own filler choice for this channel (#1821); null: it follows the default. */
     val filler: FillerChoice? = null,
+    /** What the viewer chose for titles they have played on this channel (#95). */
+    val watched: WatchedPolicy = WatchedPolicy.Include,
 )
 
 /**

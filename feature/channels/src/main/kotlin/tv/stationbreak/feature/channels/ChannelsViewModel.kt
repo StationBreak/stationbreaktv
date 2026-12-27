@@ -38,6 +38,7 @@ import tv.stationbreak.core.domain.lineup.LineupAccess
 import tv.stationbreak.core.domain.lineup.ScheduleSource
 import tv.stationbreak.core.domain.lineup.builder.ChannelBuilder
 import tv.stationbreak.core.domain.store.StoreEntitlement
+import tv.stationbreak.core.domain.watched.WatchedSetting
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.ui.FourByThreeChannels
 import tv.stationbreak.feature.channels.builder.BuilderMode
@@ -90,6 +91,8 @@ internal class ChannelsViewModel
         private val storeAvailable: StateFlow<Boolean> = MutableStateFlow(false),
         /** The filler the viewer gave each channel (#1821). */
         private val fillers: ChannelFillers = NoFillers,
+        /** What the viewer chose for titles they have played (#95). */
+        private val watched: WatchedSetting = NoWatchedSetting,
     ) : ViewModel() {
         @Inject
         constructor(
@@ -105,6 +108,7 @@ internal class ChannelsViewModel
             clock: Clock,
             store: StoreEntitlement,
             fillers: FillerSetting,
+            watched: WatchedSetting,
             @ApplicationContext context: Context,
         ) : this(
             library,
@@ -121,6 +125,7 @@ internal class ChannelsViewModel
             StoredFrames(FourByThreeChannels.get(context)),
             store.available,
             LineupFillers(fillers),
+            watched,
         )
 
         private val scope = CoroutineScope(SupervisorJob() + dispatcher)
@@ -197,6 +202,7 @@ internal class ChannelsViewModel
                 val framed =
                     launch { frames.marked.collect { set -> change(generation) { it.copy(fourByThree = set) } } }
                 val given = launch { readFillers(generation, account) }
+                val worn = watching(account, generation)
                 val offered = launch { storeAvailable.collect { o -> change(generation) { it.copy(proOffered = o) } } }
                 val capped =
                     launch {
@@ -241,7 +247,17 @@ internal class ChannelsViewModel
                     flag.cancel()
                     framed.cancel()
                     given.cancel()
+                    worn.cancel()
                 }
+            }
+
+        // Keeps the model's watched choices as the account's (#95), until the job is cancelled.
+        private fun CoroutineScope.watching(
+            account: LibraryAccount,
+            generation: Int,
+        ): Job =
+            launch {
+                watched.watchedChoices(account).collect { w -> change(generation) { it.copy(watched = w) } }
             }
 
         private fun CoroutineScope.rereadLater(
@@ -305,7 +321,8 @@ internal class ChannelsViewModel
                     next.reasons !== old.reasons ||
                     next.gettingReady !== old.gettingReady ||
                     next.fourByThree !== old.fourByThree ||
-                    next.fillers !== old.fillers
+                    next.fillers !== old.fillers ||
+                    next.watched != old.watched
             if (rowsChanged) next = next.copy(rows = rowsOf(next))
             // A new panel (or the reset question) starts with its own choice and digits, in the same assignment.
             if (next.panel != old.panel || next.confirmingReset != old.confirmingReset || next.about != old.about) {
@@ -497,6 +514,10 @@ internal class ChannelsViewModel
                 setFiller(id, choice)
             }
 
+            Choice.WatchedInclude, Choice.WatchedSkip, Choice.WatchedPrefer -> {
+                nextWatched(id)
+            }
+
             Choice.ChangeNumber -> {
                 startNumber(id)
             }
@@ -532,6 +553,7 @@ internal class ChannelsViewModel
                 clock.now().toEpochMilliseconds(),
                 m.fourByThree,
                 m.fillers,
+                m.watched,
             )
 
         /** Focus to the row above or below; the "Use my collections" switch is the first stop and Forget the last. */
@@ -758,6 +780,20 @@ internal class ChannelsViewModel
                 }
             scope.launch {
                 if (!fillers.set(account, id, choice.fillerOption(own))) {
+                    change(generation) { it.copy(message = ChannelsMessage.SaveFailed) }
+                }
+            }
+        }
+
+        // Gives [id] the next watched setting (#95); the panel stays open, and its row now says the new one.
+        private fun nextWatched(id: ChannelId) {
+            val (generation, account, own) =
+                synchronized(lock) {
+                    val account = model.account ?: return
+                    Triple(model.generation, account, model.watched.chosen(id))
+                }
+            scope.launch {
+                if (!watched.setWatchedPolicy(account, id, own.nextWatched())) {
                     change(generation) { it.copy(message = ChannelsMessage.SaveFailed) }
                 }
             }
