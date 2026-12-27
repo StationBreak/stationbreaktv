@@ -99,6 +99,8 @@ on each other or on `data:*`. `checkArchitecture` fails the build when an edge b
   - haiku: read-only work (search, grep, file reading, log and CI triage, summaries).
   - sonnet: writing code, tests and docs, normal PR work.
   - opus: only when the issue is labeled `needs-opus`, or after a sonnet attempt failed twice.
+  - `.claude/hooks/require-agent-model.sh` refuses a spawn that breaks this.
+- Long-lived local build and install runners run on Sonnet, and are restarted for each task.
 - Mechanical edits (renames, string or format sweeps, boilerplate) go to aider/qwen when it is available.
 - One issue per session, in its own git worktree (`git worktree add ../<repo>-<issue> -b issue-<n>`). Start a fresh session for the next issue instead of continuing a long one.
 - Standing rules: merge only on green CI and an independent review (see "Review, merge and owner-only actions" in this file), and always work in your own worktree. They live here, so prompts don't need to repeat them.
