@@ -40,6 +40,7 @@ import tv.stationbreak.core.ui.LocalMotionReduced
 import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.core.ui.screenLift
 import tv.stationbreak.core.ui.teletype
+import tv.stationbreak.feature.live.PromoBucket
 import tv.stationbreak.feature.live.R
 
 /** One slot of the schedule a station-ID card announces: its [time] as the clock reads it, and its [title]. */
@@ -51,8 +52,14 @@ internal data class StationIdSlot(
 /** The band a channel's number is in; its colour is the rule under the bumper's eyebrow, and only ever a shape. */
 internal enum class StationIdBand { Tots, Kids, Teens, Adults }
 
-/** How the bumper words what is on next. The caller picks one per channel, so a slot is worded the same each time. */
-internal enum class StationIdCopy { JoinUsLater, UpNext, UpNextAt }
+/** How the card words the show on next: "UP NEXT" when it follows the break at once, else "UP NEXT AT {time}". */
+internal enum class StationIdLead { UpNext, UpNextAt }
+
+/** A show later today the card promotes: when in the day it airs ([bucket], which words it) and its [slot]. */
+internal data class StationIdLater(
+    val bucket: PromoBucket,
+    val slot: StationIdSlot,
+)
 
 /**
  * What a station-ID card says (ADR-0037, section 7): the channel's number, name and mark, and what is on next. The
@@ -67,7 +74,8 @@ internal data class StationId(
     val band: StationIdBand,
     val next: List<StationIdSlot>,
     val returnsAt: String? = null,
-    val copy: StationIdCopy = StationIdCopy.JoinUsLater,
+    val lead: StationIdLead = StationIdLead.UpNext,
+    val later: StationIdLater? = null,
 )
 
 /** The rules of a station-ID card that are not drawing: what its countdown and its bar say. */
@@ -106,6 +114,7 @@ internal const val EYEBROW_SP = 20
 internal const val NAME_SP = 44
 internal const val TITLE_SP = 36
 internal const val TIME_SP = 28
+internal const val LATER_TITLE_SP = 28
 private const val BUG_SP = 16
 private const val NAME_RISE_DP = 7f
 private const val KICKER_RISE_DP = 9f

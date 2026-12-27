@@ -221,6 +221,24 @@ private fun PictureLayers(
     }
 }
 
+/** The ident card: the station-ID card for a channel with filler, else the snow and the up-next banner. */
+@Composable
+private fun IdentLayers(
+    state: LiveState.Ident,
+    changeStyle: ChannelChangeStyle,
+    nowMs: () -> Long,
+) {
+    val filler = state.filler
+    val channel = state.channel
+    if (filler != null && channel != null) {
+        val id = stationIdOf(channel, state.upNext, state.later, filler.untilMs)
+        StationIdCard(id, filler.fromMs, filler.untilMs, nowMs, fourByThree = false)
+    } else {
+        StationGround(state, changeStyle, nowMs)
+        CardBanner(state.upNext, state.channel)
+    }
+}
+
 /** What live TV draws over its picture for [state]: snow, the banners, the slates and the info overlay. */
 @Suppress("LongParameterList") // The state, its overlays and the viewer's choice of what a channel change shows.
 @Composable
@@ -267,14 +285,7 @@ private fun LiveLayers(
             }
 
             is LiveState.Ident -> {
-                val filler = state.filler
-                val id = state.channel?.let { stationIdOf(it, state.upNext) }
-                if (filler != null && id != null) {
-                    StationIdCard(id, filler.fromMs, filler.untilMs, nowMs, fourByThree = false)
-                } else {
-                    StationGround(state, changeStyle, nowMs)
-                    CardBanner(state.upNext, state.channel)
-                }
+                IdentLayers(state, changeStyle, nowMs)
             }
 
             LiveState.Starting, LiveState.BuildingChannels, LiveState.NoChannels, LiveState.NoLibraries -> {

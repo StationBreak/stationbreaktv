@@ -6,7 +6,9 @@ import org.junit.Test
 import tv.stationbreak.feature.live.Banner
 import tv.stationbreak.feature.live.BannerLabel
 import tv.stationbreak.feature.live.ChannelTag
+import tv.stationbreak.feature.live.LaterPromo
 import tv.stationbreak.feature.live.NextProgram
+import tv.stationbreak.feature.live.PromoBucket
 
 class StationIdBandTest {
     @Test
@@ -36,7 +38,7 @@ class StationIdForTest {
 
     @Test
     fun theCardNamesTheNextTwoProgramsWithTheirTimes() {
-        val id = stationIdFor(channel, banner(NextProgram("Dusk", 2_000L))) { "t$it" }
+        val id = stationIdFor(channel, banner(NextProgram("Dusk", 2_000L)), null, 1_000L) { "t$it" }
 
         assertEquals(listOf(StationIdSlot("t1000", "The General"), StationIdSlot("t2000", "Dusk")), id.next)
         assertEquals("241", id.channelNumber)
@@ -46,13 +48,25 @@ class StationIdForTest {
 
     @Test
     fun withNothingNamedThereAreNoSlots() {
-        assertEquals(emptyList<StationIdSlot>(), stationIdFor(channel, null) { "t$it" }.next)
+        assertEquals(emptyList<StationIdSlot>(), stationIdFor(channel, null, null, 0L) { "t$it" }.next)
     }
 
     @Test
-    fun aChannelWordsWhatIsNextTheSameWayEachTime() {
-        val first = stationIdFor(channel, null) { "" }.copy
-        assertEquals(first, stationIdFor(channel, null) { "" }.copy)
-        assertEquals(StationIdCopy.entries[241 % StationIdCopy.entries.size], first)
+    fun theNextShowIsWordedByTheScheduleAndNeverAsLater() {
+        val at = banner(null)
+
+        assertEquals(StationIdLead.UpNext, stationIdFor(channel, at, null, 1_000L) { "" }.lead)
+        assertEquals(StationIdLead.UpNext, stationIdFor(channel, at, null, 1_000L - 60_000L) { "" }.lead)
+        assertEquals(StationIdLead.UpNextAt, stationIdFor(channel, at, null, 1_000L - 60_001L) { "" }.lead)
+    }
+
+    @Test
+    fun aPromotedShowKeepsItsBucketAndTime() {
+        val later = LaterPromo("Dusk", 5_000L, PromoBucket.Tonight, "k")
+
+        val id = stationIdFor(channel, banner(null), later, 1_000L) { "t$it" }
+
+        assertEquals(StationIdLater(PromoBucket.Tonight, StationIdSlot("t5000", "Dusk")), id.later)
+        assertEquals(null, stationIdFor(channel, banner(null), null, 1_000L) { "t$it" }.later)
     }
 }

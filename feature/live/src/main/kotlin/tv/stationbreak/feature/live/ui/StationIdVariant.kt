@@ -44,7 +44,7 @@ internal enum class StationIdVariant {
     /** A band-coloured panel sweeps in with the channel number; the name and what is next sit beside it. */
     SplitCard,
 
-    /** "TONIGHT ON" the channel, over the next two shows. Needs two; a channel with fewer never gets it. */
+    /** A time-of-day header on the channel, over the next show and the later one. Needs both. */
     Teaser,
 
     /** A rule frame draws in round the channel number, whose digits arrive one after the other. */
@@ -54,10 +54,10 @@ internal enum class StationIdVariant {
     companion object {
         /**
          * The variant of [id]: a pure function of its channel number and the first slot's time, so a channel keeps its
-         * look for a slot and the choice can be tested. The [Teaser] is left out when fewer than two shows are next.
+         * look for a slot and the choice can be tested. The [Teaser] is left out unless a later show is promoted.
          */
         fun of(id: StationId): StationIdVariant {
-            val pool = if (id.next.size >= TEASER_SLOTS) entries else entries - Teaser
+            val pool = if (id.next.isNotEmpty() && id.later != null) entries else entries - Teaser
             val seed =
                 id.channelNumber.hashCode() * SEED_STEP + (
                     id.next
@@ -154,8 +154,9 @@ private fun TeaserBumper(
     ) {
         BandRule(id.band, { frame().rule }, reduced)
         Spacer(Modifier.height(20.dp))
+        val later = requireNotNull(id.later) { "The teaser needs a later show" }
         Text(
-            stringResource(R.string.live_id_tonight_on),
+            stringResource(later.bucket.header()),
             style = teletype(EYEBROW_SP.sp).copy(color = BroadcastColors.Ground),
             modifier = Modifier.staged { frame().eyebrow },
         )
@@ -167,7 +168,7 @@ private fun TeaserBumper(
             modifier = Modifier.staged(rise = rise) { frame().name },
         )
         Spacer(Modifier.height(24.dp))
-        id.next.take(TEASER_SLOTS).forEachIndexed { index, slot ->
+        listOfNotNull(id.next.firstOrNull(), later.slot).forEachIndexed { index, slot ->
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 4.dp).staged(rise = rise) { frame().kicker },
                 verticalAlignment = Alignment.CenterVertically,
@@ -232,7 +233,6 @@ private fun RuleFrameBumper(
     }
 }
 
-private const val TEASER_SLOTS = 2
 private const val SEED_STEP = 31
 private const val PANEL_SHARE = 0.36f
 private const val PANEL_HEIGHT = 0.7f

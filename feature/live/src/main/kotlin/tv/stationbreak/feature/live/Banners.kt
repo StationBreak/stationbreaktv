@@ -72,7 +72,7 @@ internal fun Airing.itemId(): CanonicalId? =
  * A movie shows its title. An episode of a known series shows the series name; its "S2 E5 · episode title" line is made
  * on the screen from [Banner.info] (`BannerText.episodeLine`), so all copy lives in resources.
  */
-private fun titleOf(info: ProgramInfo?): String? =
+internal fun titleOf(info: ProgramInfo?): String? =
     when {
         info == null -> null
         info.kind == ScheduleItemKind.Episode && info.seriesName != null -> info.seriesName

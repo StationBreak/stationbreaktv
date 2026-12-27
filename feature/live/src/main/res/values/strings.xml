@@ -52,8 +52,6 @@
     <string name="live_label_up_next">Up next</string>
     <string name="live_id_eyebrow">YOU\'RE WATCHING</string>
     <string name="live_id_channel">CHANNEL %1$s</string>
-    <string name="live_id_join_us">JOIN US LATER FOR</string>
-    <string name="live_id_at">at %1$s</string>
     <string name="live_id_up_next_at">UP NEXT AT %1$s</string>
     <string name="live_id_stay_tuned">STAY TUNED</string>
     <string name="live_id_returns_at">RETURNS AT %1$s</string>
@@ -61,6 +59,14 @@
     <string name="live_id_coming_up">COMING UP</string>
     <string name="live_id_countdown">UP NEXT IN %1$s</string>
     <string name="live_id_tonight_on">TONIGHT ON</string>
+    <string name="live_id_later_today_on">LATER TODAY ON</string>
+    <string name="live_id_coming_up_on">COMING UP ON</string>
+    <string name="live_id_later_at">%1$s AT %2$s</string>
+    <string name="live_id_bucket_morning">LATER THIS MORNING</string>
+    <string name="live_id_bucket_afternoon">THIS AFTERNOON</string>
+    <string name="live_id_bucket_tonight">TONIGHT</string>
+    <string name="live_id_bucket_late">LATE TONIGHT</string>
+    <string name="live_id_bucket_later">LATER</string>
     <string name="live_id_bug">STATIONBREAK</string>
     <string name="live_label_filling_in">Programme change</string>
     <string name="live_label_switching_audio">Switching audio</string>

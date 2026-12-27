@@ -175,6 +175,9 @@ internal class Sitting(
     /** This block's wall-clock look-ahead at the next block: dropped while behind, started again at live. */
     internal val boundary = BoundaryLookAhead(nextUp)
 
+    /** What this sitting's station-ID breaks have promoted so far (every third promotes a later show). */
+    internal val promos = PromoLog()
+
     /** The wide look for the banner's "Next", kept for the block it was made in: the ident card reuses it. */
     internal var widenedNext: Pair<Long, AiringBlock>? = null
 
@@ -569,12 +572,13 @@ internal class Sitting(
     ): Exit? {
         // Worked out before the stop: the card must follow the stop at once, not after a look at the schedule.
         val up = upNext(onAir)
+        val later = if (onAir.channel.fillerOn) laterPromoFor(onAir) else null
         tuner.stop(session)
         heldBlockStartMs = null
         // A channel with filler shows the station-ID card for the whole gap, on the clock the banners use.
         val window = FillerWindow(onAir.now.startMs - driftMs, onAir.now.endMs - driftMs)
         val filler = window.takeIf { onAir.channel.fillerOn }
-        state.value = LiveState.Ident(up, onAir.tag(), note, filler)
+        state.value = LiveState.Ident(up, onAir.tag(), note, filler, later)
         // A card with no picture also looks ahead, so a flip off it is not a fresh tune (#392).
         onSettled(scope, false)
         waitUntil(untilMs)
