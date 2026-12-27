@@ -230,6 +230,22 @@ class PagedMediaServer(
         return ServerResult.Success(ItemIdPage(startIndex, if (startIndex == 0) source.size else null, ids))
     }
 
+    /** The IDs the signed-in user has played, for [playedItemIds]. */
+    val played = mutableSetOf<ItemId>()
+
+    override suspend fun playedItemIds(
+        session: Session,
+        library: Library,
+        startIndex: Int,
+        limit: Int,
+    ): ServerResult<ItemIdPage> {
+        require(startIndex >= 0 && limit in 1..MediaServer.MAX_PAGE_SIZE) { "Bad page request" }
+        val source = sources.getValue(library.id)
+        val ids = if (played.isEmpty()) emptyList() else source.page(0, source.size).map { it.id }.filter { it in played }
+        val total = if (startIndex == 0) ids.size else null
+        return ServerResult.Success(ItemIdPage(startIndex, total, ids.drop(startIndex).take(limit)))
+    }
+
     override suspend fun librarySeries(
         session: Session,
         library: Library,

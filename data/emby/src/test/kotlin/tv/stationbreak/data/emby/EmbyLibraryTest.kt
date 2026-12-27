@@ -141,6 +141,20 @@ class EmbyLibraryTest {
     }
 
     @Test
+    fun theWatchedListingIsTheIdListingFilteredToWhatTheUserPlayed() {
+        emby.on("GET", "/emby/Users/user1/Items") {
+            emby.json("""{"Items":[{"Id":"3"},{"Id":"4"}],"TotalRecordCount":2}""")
+        }
+        val page = runBlocking { testAdapter().playedItemIds(session, films, 0, 50) }.getOrNull()
+        val sent = emby.requests("/emby/Users/user1/Items").single()
+        assertEquals("IsPlayed", sent.url.queryParameter("Filters"))
+        assertEquals("libMovies", sent.url.queryParameter("ParentId"))
+        assertEquals("true", sent.url.queryParameter("Recursive"))
+        assertEquals(listOf(NumericIds.fromWire("3"), NumericIds.fromWire("4")), page?.ids)
+        assertEquals(2, page?.totalCount)
+    }
+
+    @Test
     fun theItemQueryUsesDocumentedNamesAndDoesNotAskForUndocumentedFields() {
         emby.on("GET", "/emby/Users/user1/Items") { emby.json("""{"Items":[],"TotalRecordCount":0,"StartIndex":0}""") }
         runBlocking { testAdapter().items(session, films, 0, 50) }

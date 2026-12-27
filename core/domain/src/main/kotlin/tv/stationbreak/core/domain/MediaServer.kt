@@ -206,6 +206,19 @@ interface MediaServer {
     ): ServerResult<ItemIdPage>
 
     /**
+     * One page of the IDs of the items [libraryItemIds] lists that the signed-in user has played, with nothing else
+     * (#95: the watched policy). Paging, the stable order, the total count on the first page only and the argument
+     * rules are those of [libraryItemIds]. A server answers this for the signed-in user alone, so the result differs
+     * between accounts; it is never read from a cached item.
+     */
+    suspend fun playedItemIds(
+        session: Session,
+        library: Library,
+        startIndex: Int,
+        limit: Int,
+    ): ServerResult<ItemIdPage>
+
+    /**
      * One page of the series under [library], at any depth, for the library cache (spec 10): each with its name, its
      * official rating (exactly as the server sends it, or null), and its genres and tags. Paging, the stable order, the
      * total count on the first page only, [changedSince] (`MinDateLastSaved`) and the argument rules are those of

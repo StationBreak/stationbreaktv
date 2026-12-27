@@ -136,6 +136,13 @@ class MediaServerRouter(
         limit: Int,
     ): ServerResult<ItemIdPage> = via(session.kind) { it.libraryItemIds(session, library, startIndex, limit) }
 
+    override suspend fun playedItemIds(
+        session: Session,
+        library: Library,
+        startIndex: Int,
+        limit: Int,
+    ): ServerResult<ItemIdPage> = via(session.kind) { it.playedItemIds(session, library, startIndex, limit) }
+
     override suspend fun librarySeries(
         session: Session,
         library: Library,

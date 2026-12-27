@@ -122,6 +122,12 @@ class FakeMediaServer : MediaServer {
     /** Each [libraryItems] call. */
     val libraryItemsCalls = mutableListOf<LibraryItemsCall>()
 
+    /** What [playedItemIds] answers. */
+    var playedItemIdsResult: ServerResult<ItemIdPage> = ServerResult.Success(ItemIdPage(0, 0, emptyList()))
+
+    /** The library, start index and limit of each [playedItemIds] call. */
+    val playedItemIdsCalls = mutableListOf<Triple<Library, Int, Int>>()
+
     /** The library, start index and limit of each [libraryItemIds] call. */
     val libraryItemIdsCalls = mutableListOf<Triple<Library, Int, Int>>()
 
@@ -275,6 +281,17 @@ class FakeMediaServer : MediaServer {
         require(startIndex >= 0 && limit in 1..MediaServer.MAX_PAGE_SIZE) { "Bad page request" }
         libraryItemIdsCalls += Triple(library, startIndex, limit)
         return libraryItemIdsResult
+    }
+
+    override suspend fun playedItemIds(
+        session: Session,
+        library: Library,
+        startIndex: Int,
+        limit: Int,
+    ): ServerResult<ItemIdPage> {
+        require(startIndex >= 0 && limit in 1..MediaServer.MAX_PAGE_SIZE) { "Bad page request" }
+        playedItemIdsCalls += Triple(library, startIndex, limit)
+        return playedItemIdsResult
     }
 
     override suspend fun librarySeries(

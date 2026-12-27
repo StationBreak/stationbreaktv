@@ -91,6 +91,14 @@ internal class PlexItemsClient(
         limit: Int,
     ): ServerResult<ItemIdPage> = ids(token, library, itemType(library), startIndex, limit)
 
+    /** The ids [libraryItemIds] lists that this user has played: the same listing, filtered by `viewCount>=1`. */
+    suspend fun playedItemIds(
+        token: AccessToken,
+        library: Library,
+        startIndex: Int,
+        limit: Int,
+    ): ServerResult<ItemIdPage> = ids(token, library, itemType(library), startIndex, limit, playedOnly = true)
+
     suspend fun librarySeries(
         token: AccessToken,
         library: Library,
@@ -143,15 +151,18 @@ internal class PlexItemsClient(
             }
         }
 
+    @Suppress("LongParameterList") // One id window: the token, the section and type, the window and the played filter.
     private suspend fun ids(
         token: AccessToken,
         library: Library,
         type: Int?,
         startIndex: Int,
         limit: Int,
+        playedOnly: Boolean = false,
     ): ServerResult<ItemIdPage> {
         checkPage(startIndex, limit)
-        return when (val got = listing.window(token, PlexSlice(library.id, type, startIndex, limit))) {
+        val slice = PlexSlice(library.id, type, startIndex, limit, playedOnly = playedOnly)
+        return when (val got = listing.window(token, slice)) {
             is ServerResult.Failure -> {
                 got
             }
