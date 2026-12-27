@@ -255,7 +255,6 @@ internal class ChannelsViewModel
             }
         }
 
-        @Suppress("TooGenericExceptionCaught") // A failed read leaves the reasons as they were.
         // The filler the viewer chose, for every channel and for each (#1821, #1884).
         private suspend fun readFillers(
             generation: Int,
@@ -270,6 +269,7 @@ internal class ChannelsViewModel
             }
         }
 
+        @Suppress("TooGenericExceptionCaught") // A failed read leaves the reasons as they were.
         private suspend fun readReasons(generation: Int) {
             val airings =
                 try {
