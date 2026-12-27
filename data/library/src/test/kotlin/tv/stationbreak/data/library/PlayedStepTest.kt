@@ -48,6 +48,7 @@ class PlayedStepTest {
     private val listed: ServerResult<List<Library>> = ServerResult.Success(listOf(movies, other))
     private val one = ItemId("1".repeat(32))
     private val two = ItemId("2".repeat(32))
+    private val three = ItemId("3".repeat(32))
 
     private fun session(kind: ServerKind = ServerKind.Jellyfin): Session {
         val info = ServerInfo("Home", ServerId("s"), ServerVersion(12, 2, 0), kind)
@@ -76,6 +77,38 @@ class PlayedStepTest {
 
         assertEquals(PlayedIds.of(listOf(CanonicalId.parse(one.value), CanonicalId.parse(two.value))), kept.single())
         assertEquals(listOf(movies), server.playedItemIdsCalls.map { it.first }.distinct())
+    }
+
+    @Test
+    fun theListIsReadPageByPageWithTheTotalFromTheFirstPageOnly() {
+        server.playedItemIdsPages += ServerResult.Success(ItemIdPage(0, 3, listOf(one, two)))
+        server.playedItemIdsPages += ServerResult.Success(ItemIdPage(2, null, listOf(three)))
+
+        assertTrue(run())
+
+        assertEquals(listOf(0, 2), server.playedItemIdsCalls.map { it.second })
+        assertEquals(3, kept.single().size)
+    }
+
+    @Test
+    fun aPageThatFailsAfterAGoodOneKeepsNothing() {
+        server.playedItemIdsPages += ServerResult.Success(ItemIdPage(0, 3, listOf(one, two)))
+        server.playedItemIdsPages += ServerResult.Failure(MediaServerError.Unknown())
+
+        assertFalse(run())
+
+        assertTrue(kept.isEmpty())
+        assertTrue("PlayedFailed" in lines)
+    }
+
+    @Test
+    fun anIdThatDoesNotReadIsCountedInTheReport() {
+        server.playedItemIdsResult = ServerResult.Success(ItemIdPage(0, 2, listOf(one, ItemId("short-id"))))
+
+        assertTrue(run())
+
+        assertEquals(1, kept.single().size)
+        assertTrue("PlayedUnreadable count=1" in lines)
     }
 
     @Test

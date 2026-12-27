@@ -125,6 +125,9 @@ class FakeMediaServer : MediaServer {
     /** What [playedItemIds] answers. */
     var playedItemIdsResult: ServerResult<ItemIdPage> = ServerResult.Success(ItemIdPage(0, 0, emptyList()))
 
+    /** Answers of [playedItemIds] taken in order before [playedItemIdsResult] is used, one for each call. */
+    val playedItemIdsPages = ArrayDeque<ServerResult<ItemIdPage>>()
+
     /** The library, start index and limit of each [playedItemIds] call. */
     val playedItemIdsCalls = mutableListOf<Triple<Library, Int, Int>>()
 
@@ -291,7 +294,7 @@ class FakeMediaServer : MediaServer {
     ): ServerResult<ItemIdPage> {
         require(startIndex >= 0 && limit in 1..MediaServer.MAX_PAGE_SIZE) { "Bad page request" }
         playedItemIdsCalls += Triple(library, startIndex, limit)
-        return playedItemIdsResult
+        return playedItemIdsPages.removeFirstOrNull() ?: playedItemIdsResult
     }
 
     override suspend fun librarySeries(
