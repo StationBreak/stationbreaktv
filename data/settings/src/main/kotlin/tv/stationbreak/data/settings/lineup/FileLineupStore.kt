@@ -14,6 +14,8 @@ import tv.stationbreak.core.domain.lineup.CopyTag
 import tv.stationbreak.core.domain.lineup.LineupStore
 import tv.stationbreak.core.domain.lineup.MoveMarkerClock
 import tv.stationbreak.core.domain.lineup.StoredBytes
+import tv.stationbreak.core.domain.watched.PlayedIds
+import tv.stationbreak.core.domain.watched.WatchedChoices
 import tv.stationbreak.core.model.CanonicalId
 import java.io.File
 import java.io.IOException
@@ -183,6 +185,51 @@ class FileLineupStore internal constructor(
         return locked { attempt { files.write(name + FILLER, choices.text().encodeToByteArray()) } }
     }
 
+    // The viewer's watched policy per channel (#95): `<name>.watched`, text, beside the lineup file and outside it.
+    override suspend fun watchedChoices(account: LibraryAccount): WatchedChoices =
+        readOr(account, WATCHED, WatchedChoices.NONE) { WatchedChoices.parse(it.decodeToString()) }
+
+    override suspend fun saveWatchedChoices(
+        account: LibraryAccount,
+        choices: WatchedChoices,
+    ): Boolean = writeText(account, WATCHED, choices.text())
+
+    // The titles the viewer has played (#95): `<name>.played`, one canonical ID per line.
+    override suspend fun playedIds(account: LibraryAccount): PlayedIds =
+        readOr(account, PLAYED, PlayedIds.NONE) { PlayedIds.parse(it.decodeToString()) }
+
+    override suspend fun savePlayedIds(
+        account: LibraryAccount,
+        played: PlayedIds,
+    ): Boolean = writeText(account, PLAYED, played.text())
+
+    private suspend fun <T> readOr(
+        account: LibraryAccount,
+        suffix: String,
+        none: T,
+        read: (ByteArray) -> T,
+    ): T {
+        val name = nameOf(account) ?: return none
+        return locked {
+            try {
+                files.read(name + suffix)?.let(read) ?: none
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                none
+            }
+        }
+    }
+
+    private suspend fun writeText(
+        account: LibraryAccount,
+        suffix: String,
+        text: String,
+    ): Boolean {
+        val name = nameOf(account) ?: return false
+        return locked { attempt { files.write(name + suffix, text.encodeToByteArray()) } }
+    }
+
     override suspend fun forget(account: LibraryAccount): Boolean {
         val name = nameOf(account) ?: return false
         // The account's set-aside and upgrade copies go with it: forgetting is the one explicit way to remove them.
@@ -192,6 +239,8 @@ class FileLineupStore internal constructor(
                 files.delete(name + MOVE)
                 files.delete(name + MOVE_6)
                 files.delete(name + FILLER)
+                files.delete(name + WATCHED)
+                files.delete(name + PLAYED)
                 asideCopies(name).forEach { files.delete(it.first) }
                 upgradeCopies(name).forEach { files.delete(it) }
             }
@@ -274,6 +323,8 @@ class FileLineupStore internal constructor(
         const val MOVE = ".move7"
         const val MOVE_6 = ".move"
         const val FILLER = ".filler"
+        const val WATCHED = ".watched"
+        const val PLAYED = ".played"
 
         // 2026-12-04T00:00:00Z, the build date of format 6: no first start of that build is earlier.
         const val LEGACY_FLOOR_MS = 1_796_342_400_000L
