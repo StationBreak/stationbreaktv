@@ -17,6 +17,7 @@ import tv.stationbreak.core.domain.SyncFailure
 import tv.stationbreak.core.domain.selection.HoldExpiry
 import tv.stationbreak.core.domain.selection.SelectionReady
 import tv.stationbreak.core.domain.selection.ServerListings
+import tv.stationbreak.core.domain.watched.PlayedSink
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.Library
 import tv.stationbreak.core.model.Session
@@ -93,12 +94,20 @@ class StayCurrentRunner(
     holds: HoldExpiry,
     private val clock: Clock = Clock.System,
     private val timeSource: TimeSource = TimeSource.Monotonic,
+    played: PlayedSink? = null,
     private val report: (String) -> Unit = {},
 ) {
     private val gate = Mutex()
     private val runningNow = MutableStateFlow(false)
     private val steps =
-        SelectionSteps(settings, listings, holds, Rewalk(repository, server, clock, report), report)
+        SelectionSteps(
+            settings,
+            listings,
+            holds,
+            Rewalk(repository, server, clock, report),
+            played?.let { PlayedStep(server, it, report) },
+            report,
+        )
 
     // What a walk could not find, kept across runs in this process.
     private val unfindable = UnfindableIds()
@@ -318,6 +327,7 @@ class StayCurrentRunner(
             }
         if (outcome == SyncOutcome.Completed && !hooked.signedOut) {
             steps.rewalk(session, account, hooked.listed)?.let { lastRewalk = it }
+            steps.played(session, account, hooked.listed)
         }
         // The re-read needs the incremental pass to have completed; a reconcile that failed is no reason to skip it.
         if (ran.incrementalCompleted && outcome != SyncOutcome.Cancelled) {

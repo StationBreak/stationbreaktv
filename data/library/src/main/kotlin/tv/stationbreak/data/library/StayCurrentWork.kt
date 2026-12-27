@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.first
 import tv.stationbreak.core.domain.LibraryRepository
 import tv.stationbreak.core.domain.selection.HoldExpiry
 import tv.stationbreak.core.domain.selection.ServerListings
+import tv.stationbreak.core.domain.watched.PlayedSink
 import java.util.concurrent.TimeUnit
 
 /** The part of WorkManager the periodic stay-current job uses, so a test can stand in for it. */
@@ -171,11 +172,13 @@ class StayCurrent internal constructor(
          * After a run's passes it asks the selection to expire the ended holds ([holds]) and to follow the run's
          * listing ([listings]) (spec 26, Task 4.5). [report] gets the runner's numbers-only timing lines.
          */
+        @Suppress("LongParameterList") // The stores the one runner reaches, one each.
         fun create(
             context: Context,
             firstSync: FirstSyncRunner,
             listings: ServerListings,
             holds: HoldExpiry,
+            played: PlayedSink? = null,
             report: (String) -> Unit = {},
         ): StayCurrent {
             val enqueuer = WorkManagerEnqueuer(context)
@@ -190,6 +193,7 @@ class StayCurrent internal constructor(
                     holds,
                     firstSync.clock,
                     report = report,
+                    played = played,
                 )
             val policy = SyncTriggerPolicy(firstSync.clock)
             return StayCurrent(enqueuer, enqueuer, firstSync.repository, policy, runner)
