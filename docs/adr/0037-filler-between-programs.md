@@ -89,7 +89,9 @@ record gains a filler marker. Until then no writer writes a mode but `none`.
 
 The built-in filler is an animated **station-ID bumper**, built natively in Jetpack Compose from the channel's own
 logo or channelmark, its band colours, its live channel number and its schedule, for example "YOU'RE WATCHING" + the
-mark + "Front Lines" + "CHANNEL 240" + "JOIN US LATER FOR The General at 9:00 PM" (or "UP NEXT"). It works alone, with no
+mark + "Front Lines" + "CHANNEL 240" + "UP NEXT" or "UP NEXT AT 9:00 PM" over "The General" (worded by the schedule alone, never "later"
+for the next show). Every third break on a channel also promotes a show later the same broadcast day, by time of day
+("TONIGHT AT 8:00 PM"), chosen deterministically from the schedule with no network. It works alone, with no
 `filler.source` configured. A viewer may also point `filler.source` at their own commercials or videos, and the walk
 order of section 4 picks from them; the bumper fills what they leave.
 
