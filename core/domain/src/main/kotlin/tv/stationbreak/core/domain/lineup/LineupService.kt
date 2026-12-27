@@ -2190,8 +2190,9 @@ class LineupService internal constructor(
         repairs: TodayRepairs,
     ) {
         val revision = synchronized(lock) { ++revisions }
-        val held = Revisioned(revision, lineup, meta, repairs, entry.writable, entry.moveMarkerMs, entry.fillers)
-        entry.set(held.copy(watched = entry.watched))
+        val marker = entry.moveMarkerMs
+        val held = Revisioned(revision, lineup, meta, repairs, entry.writable, marker, entry.fillers, entry.watched)
+        entry.set(held)
     }
 
     private fun entryOf(owner: Owner): Entry = synchronized(lock) { entries.getOrPut(owner.key) { Entry() } }
