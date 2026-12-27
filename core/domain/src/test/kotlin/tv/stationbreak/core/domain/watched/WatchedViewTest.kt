@@ -50,6 +50,13 @@ class WatchedViewTest {
     }
 
     @Test
+    fun skipLeavesAChannelWhoseEveryTitleWasPlayedWithNothingToAir() {
+        val pool = (1..3).map(::movie)
+
+        assertEquals(emptyList(), view(WatchedPolicy.Skip, listOf(1, 2, 3)).poolOf(ch, DAY, pool))
+    }
+
+    @Test
     fun preferUnwatchedDropsPlayedTitlesOnlyWhileADaysWorthIsLeft() {
         val plenty = (1..30).map(::movie)
         val v = view(WatchedPolicy.PreferUnwatched, listOf(1, 2, 3))

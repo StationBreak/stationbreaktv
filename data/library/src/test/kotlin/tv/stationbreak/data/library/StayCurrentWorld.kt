@@ -118,7 +118,7 @@ internal class StayCurrentRig(
             holds,
             clock,
             timeSource,
-            report,
+            report = report,
         )
 
     /** The stored selection made gone: the server lists none of its chosen libraries any more. */

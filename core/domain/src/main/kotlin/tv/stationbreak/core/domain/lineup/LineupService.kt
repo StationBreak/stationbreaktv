@@ -38,6 +38,8 @@ import tv.stationbreak.core.domain.lineup.repair.TodayRepairs
 import tv.stationbreak.core.domain.lineup.repair.Trimmed
 import tv.stationbreak.core.domain.lineup.repair.fitted
 import tv.stationbreak.core.domain.lineup.repair.trimmedToFit
+import tv.stationbreak.core.domain.watched.PlayedIds
+import tv.stationbreak.core.domain.watched.PlayedSink
 import tv.stationbreak.core.domain.watched.WatchedView
 import tv.stationbreak.core.engine.ExtrasFilter
 import tv.stationbreak.core.engine.lineup.ChannelSource
@@ -129,6 +131,7 @@ class LineupService internal constructor(
 ) : ChannelRepository,
     HouseholdSetting,
     FillerSetting,
+    PlayedSink,
     CollectionsAtSetup,
     FirstLineup {
     /** For tests: a small catalog in place of the real one. */
@@ -1806,6 +1809,39 @@ class LineupService internal constructor(
         }
     }
 
+    override suspend fun wantsPlayed(account: LibraryAccount): Boolean {
+        val owner = ownerOf(account) ?: return false
+        loaded(account)
+        return !entryOf(owner).watched.choices.isEmpty
+    }
+
+    override suspend fun setPlayed(
+        account: LibraryAccount,
+        ids: PlayedIds,
+    ): Boolean {
+        val owner = ownerOf(account) ?: return false
+        loaded(account)
+        val entry = entryOf(owner)
+        return entry.mutex.withLock {
+            val now = entry.watched
+            when {
+                now.played == ids -> {
+                    true
+                }
+
+                !store.savePlayedIds(owner.key, ids) -> {
+                    false
+                }
+
+                else -> {
+                    entry.watched = WatchedView(now.choices, ids)
+                    entry.state.value?.let { current -> publish(entry, current.lineup, current.meta, current.repairs) }
+                    true
+                }
+            }
+        }
+    }
+
     override fun changesStartAt(account: LibraryAccount): Flow<Long> {
         val owner = ownerOf(account) ?: return flow { emit(nextBoundary(null, nowMs())) }
         return flow {
@@ -2154,8 +2190,9 @@ class LineupService internal constructor(
         repairs: TodayRepairs,
     ) {
         val revision = synchronized(lock) { ++revisions }
-        val held = Revisioned(revision, lineup, meta, repairs, entry.writable, entry.moveMarkerMs, entry.fillers)
-        entry.set(held.copy(watched = entry.watched))
+        val marker = entry.moveMarkerMs
+        val held = Revisioned(revision, lineup, meta, repairs, entry.writable, marker, entry.fillers, entry.watched)
+        entry.set(held)
     }
 
     private fun entryOf(owner: Owner): Entry = synchronized(lock) { entries.getOrPut(owner.key) { Entry() } }

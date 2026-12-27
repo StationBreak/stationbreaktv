@@ -17,6 +17,7 @@ import tv.stationbreak.core.domain.SyncNow
 import tv.stationbreak.core.domain.selection.HoldExpiry
 import tv.stationbreak.core.domain.selection.LibraryChoices
 import tv.stationbreak.core.domain.selection.ServerListings
+import tv.stationbreak.core.domain.watched.PlayedSink
 import tv.stationbreak.data.library.FirstSyncRunner
 import tv.stationbreak.data.library.RunnerSyncNow
 import tv.stationbreak.data.library.StayCurrent
@@ -45,7 +46,8 @@ internal object StayCurrentModule {
         firstSync: FirstSyncRunner,
         listings: ServerListings,
         holds: HoldExpiry,
-    ): StayCurrent = StayCurrent.create(context, firstSync, listings, holds) { Log.i(SYNC_TAG, it) }
+        played: PlayedSink,
+    ): StayCurrent = StayCurrent.create(context, firstSync, listings, holds, played) { Log.i(SYNC_TAG, it) }
 
     /**
      * Sync now (spec 26, Task 5.1), over the one stay-current runner, so a press waits behind any other run and two

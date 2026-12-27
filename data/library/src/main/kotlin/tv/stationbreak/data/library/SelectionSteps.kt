@@ -40,6 +40,7 @@ internal class SelectionSteps(
     private val listings: ServerListings,
     private val holds: HoldExpiry,
     private val rewalkStep: Rewalk,
+    private val playedStep: PlayedStep? = null,
     private val report: (String) -> Unit,
 ) {
     /**
@@ -111,6 +112,25 @@ internal class SelectionSteps(
                     null.also { say("RewalkSkipped reason=SignedOut") }
                 }
             }
+        }
+    }
+
+    /**
+     * The played-list step (#95) on the run's listing [listed], once the whole run completed: the titles the viewer
+     * played are listed for an account with a watched policy. Never changes how the run ended; a sign-out inside it
+     * leaves the list as it was.
+     */
+    suspend fun played(
+        session: Session,
+        account: LibraryAccount,
+        listed: ServerResult<List<Library>>?,
+    ) {
+        val step = playedStep ?: return
+        val playing = settings.loadPlayableLibraries() ?: return
+        try {
+            guarded("Played") { step.step(session, account, playing, listed) }
+        } catch (_: AccountNotActiveException) {
+            say("PlayedSkipped reason=SignedOut")
         }
     }
 
