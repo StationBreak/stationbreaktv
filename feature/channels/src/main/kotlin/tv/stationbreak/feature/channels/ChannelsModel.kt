@@ -8,6 +8,7 @@ import tv.stationbreak.core.domain.lineup.ChannelSummary
 import tv.stationbreak.core.domain.lineup.HiddenReason
 import tv.stationbreak.core.domain.lineup.LineupAccess
 import tv.stationbreak.core.domain.lineup.ResetResult
+import tv.stationbreak.core.domain.watched.WatchedChoices
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.feature.channels.builder.BuilderMode
 
@@ -25,6 +26,8 @@ internal data class ChannelsModel(
     val fourByThree: Set<String> = emptySet(),
     /** The channels' own filler choices (#1821); a channel not in it follows the default. */
     val fillers: Map<ChannelId, FillerChoice> = emptyMap(),
+    /** The viewer's watched policy per channel (#95). */
+    val watched: WatchedChoices = WatchedChoices.NONE,
     /** [channels] and [reasons] as rows, made only when one of them changes. */
     val rows: List<ChannelRow> = emptyList(),
     val access: LineupAccess = LineupAccess.Loading,

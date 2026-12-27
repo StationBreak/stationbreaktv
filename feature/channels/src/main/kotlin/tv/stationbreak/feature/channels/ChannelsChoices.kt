@@ -6,6 +6,7 @@ import tv.stationbreak.core.domain.filler.FillerContent
 import tv.stationbreak.core.domain.lineup.ChannelKind
 import tv.stationbreak.core.domain.lineup.ChannelNumbers
 import tv.stationbreak.core.domain.lineup.LineupAccess
+import tv.stationbreak.core.domain.watched.WatchedPolicy
 import tv.stationbreak.core.model.ChannelId
 
 /** One thing the viewer can pick in a panel. [Confirm] is the panel's own yes: Switch on, Swap, Reset or Forget. */
@@ -31,6 +32,14 @@ internal enum class Choice {
     FillerStationIds,
     FillerVideos,
     FillerBoth,
+
+    /**
+     * What the channel does with titles the viewer has already played (#95), one entry for each setting: the row says
+     * which it is on now, and Select goes on to the next. Free: it is not a look and reshapes no lineup.
+     */
+    WatchedInclude,
+    WatchedSkip,
+    WatchedPrefer,
     ChangeNumber,
     DefaultNumber,
 
@@ -64,6 +73,7 @@ internal fun actionsOf(
         // A look on this TV only, not an edit of the lineup, so it is offered whatever the lineup's access is.
         if (on && watchable) add(if (row.fourByThree) Choice.FourByThreeOff else Choice.FourByThreeOn)
         if (on) add(fillerChoiceOf(row.filler))
+        if (on) add(watchedChoiceOf(row.watched))
         add(Choice.About)
     }
 
@@ -86,6 +96,24 @@ internal fun fillerChoiceOf(filler: FillerChoice?): Choice =
             }
         }
     }
+
+/** The watched entry that says [policy] is what a channel is on now. */
+internal fun watchedChoiceOf(policy: WatchedPolicy): Choice =
+    when (policy) {
+        WatchedPolicy.Include -> Choice.WatchedInclude
+        WatchedPolicy.Skip -> Choice.WatchedSkip
+        WatchedPolicy.PreferUnwatched -> Choice.WatchedPrefer
+    }
+
+/** What Select on a channel's watched row gives next: air played titles, skip them, prefer unwatched ones. */
+internal fun WatchedPolicy.nextWatched(): WatchedPolicy =
+    when (this) {
+        WatchedPolicy.Include -> WatchedPolicy.Skip
+        WatchedPolicy.Skip -> WatchedPolicy.PreferUnwatched
+        WatchedPolicy.PreferUnwatched -> WatchedPolicy.Include
+    }
+
+internal val WATCHED_CHOICES = setOf(Choice.WatchedInclude, Choice.WatchedSkip, Choice.WatchedPrefer)
 
 internal val FILLER_CHOICES =
     setOf(Choice.FillerFollows, Choice.FillerOff, Choice.FillerStationIds, Choice.FillerVideos, Choice.FillerBoth)

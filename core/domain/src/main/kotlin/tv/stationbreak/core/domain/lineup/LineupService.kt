@@ -40,6 +40,9 @@ import tv.stationbreak.core.domain.lineup.repair.fitted
 import tv.stationbreak.core.domain.lineup.repair.trimmedToFit
 import tv.stationbreak.core.domain.watched.PlayedIds
 import tv.stationbreak.core.domain.watched.PlayedSink
+import tv.stationbreak.core.domain.watched.WatchedChoices
+import tv.stationbreak.core.domain.watched.WatchedPolicy
+import tv.stationbreak.core.domain.watched.WatchedSetting
 import tv.stationbreak.core.domain.watched.WatchedView
 import tv.stationbreak.core.engine.ExtrasFilter
 import tv.stationbreak.core.engine.lineup.ChannelSource
@@ -132,6 +135,7 @@ class LineupService internal constructor(
     HouseholdSetting,
     FillerSetting,
     PlayedSink,
+    WatchedSetting,
     CollectionsAtSetup,
     FirstLineup {
     /** For tests: a small catalog in place of the real one. */
@@ -1803,6 +1807,43 @@ class LineupService internal constructor(
 
                 else -> {
                     filledChanges.tryEmit(account)
+                    true
+                }
+            }
+        }
+    }
+
+    override fun watchedChoices(account: LibraryAccount): Flow<WatchedChoices> {
+        val owner = ownerOf(account) ?: return flowOf(WatchedChoices.NONE)
+        return flow {
+            loaded(account)
+            emitAll(entryOf(owner).state)
+        }.map { held -> held?.watched?.choices ?: WatchedChoices.NONE }.distinctUntilChanged()
+    }
+
+    override suspend fun setWatchedPolicy(
+        account: LibraryAccount,
+        id: ChannelId,
+        policy: WatchedPolicy,
+    ): Boolean {
+        val owner = ownerOf(account) ?: return false
+        val held = loaded(account)
+        val entry = entryOf(owner)
+        return entry.mutex.withLock {
+            val now = entry.watched
+            val next = now.choices.with(id, policy, nextBoundary(held?.lineup, nowMs()))
+            when {
+                next == now.choices -> {
+                    true
+                }
+
+                !store.saveWatchedChoices(owner.key, next) -> {
+                    false
+                }
+
+                else -> {
+                    entry.watched = WatchedView(next, now.played)
+                    entry.state.value?.let { current -> publish(entry, current.lineup, current.meta, current.repairs) }
                     true
                 }
             }

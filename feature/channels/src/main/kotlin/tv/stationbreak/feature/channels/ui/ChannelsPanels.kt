@@ -33,6 +33,7 @@ import tv.stationbreak.feature.channels.ChannelsUi
 import tv.stationbreak.feature.channels.Choice
 import tv.stationbreak.feature.channels.ProNeed
 import tv.stationbreak.feature.channels.R
+import tv.stationbreak.feature.channels.WATCHED_CHOICES
 import tv.stationbreak.feature.channels.choicesOf
 
 /** The dialog over the list: [ui]'s panel, or the reset question. */
@@ -138,8 +139,16 @@ private fun ColumnScope.ChoiceList(
         Modifier.weight(1f, fill = false).heightIn(min = rowHeight).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        choicesOf(ui).forEachIndexed { i, choice ->
+        val choices = choicesOf(ui)
+        choices.forEachIndexed { i, choice ->
             ChoiceRow(choice, panel, focused = i == ui.choice)
+        }
+        if (choices.any { it in WATCHED_CHOICES }) {
+            Text(
+                stringResource(R.string.channels_watched_note),
+                Modifier.padding(horizontal = 12.dp).testTag(ChannelsTags.WATCHED_NOTE),
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }
@@ -211,6 +220,18 @@ internal fun labelOf(
                 fillerWords(choice)
             }
 
+            Choice.WatchedInclude -> {
+                R.string.channels_action_watched_include
+            }
+
+            Choice.WatchedSkip -> {
+                R.string.channels_action_watched_skip
+            }
+
+            Choice.WatchedPrefer -> {
+                R.string.channels_action_watched_prefer
+            }
+
             Choice.ChangeNumber -> {
                 R.string.channels_action_change_number
             }
@@ -276,6 +297,10 @@ internal fun tagOf(choice: Choice): String =
 
         Choice.FillerFollows, Choice.FillerOff, Choice.FillerStationIds, Choice.FillerVideos, Choice.FillerBoth -> {
             ChannelsTags.ACTION_FILLER
+        }
+
+        Choice.WatchedInclude, Choice.WatchedSkip, Choice.WatchedPrefer -> {
+            ChannelsTags.ACTION_WATCHED
         }
 
         Choice.ChangeNumber -> {
