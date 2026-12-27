@@ -12,8 +12,9 @@ Field names, limits and questionnaire categories are from Amazon's submission do
 [categories](https://developer.amazon.com/docs/app-submission/categories.html). All fields are plain text: no HTML,
 no emoji, no all caps.
 
-What the copy describes is the free V1: the planner's lineup and up to 5 custom channels. Pro isn't for sale yet
-([#36](https://github.com/StationBreak/stationbreaktv/issues/36)), so the listing doesn't mention it or any price.
+What the copy describes is the free app: the planner's lineup and up to 5 custom channels. V1 also sells Pro, a $20
+one-time in-app purchase ([#36](https://github.com/StationBreak/stationbreaktv/issues/36)); the copy below doesn't
+describe it yet.
 
 ## General information (Step 1)
 
@@ -107,8 +108,8 @@ must not show personal information; these were taken against the demo server.
 
 | Field | Draft | Notes |
 | --- | --- | --- |
-| Price | Free | Owner lock 2026-11-04: the free listing ships first |
-| In-app purchasing | None in V1 | Pro (#36) comes in a later update |
+| Price | Free | Free to install (owner, 2026-11-04) |
+| In-app purchasing | Yes: Pro, $20 one-time | Amazon IAP (#36); in the submitted build (owner, 2026-12-14) |
 | Countries | United States, United Kingdom, Canada, Australia | Owner decision, 2026-11-18. Amazon defaults to all, so the rest are unticked. The app's strings are English only |
 
 ## Policy and compliance (Step 4)
@@ -124,7 +125,7 @@ media. The facts it rests on:
 
 - The app has no built-in content. Everything it plays comes from the viewer's own server, which the app neither
   supplies nor moderates.
-- No advertisements and no purchases in V1.
+- No advertisements. One in-app purchase: Pro, $20 one-time.
 - No account with us. The server username and password go only to the viewer's own server, and only the server's
   token is kept, on the TV. With Plex there is no password: the viewer enters a code at plex.tv/link, and the app
   keeps Plex's tokens on the TV.
