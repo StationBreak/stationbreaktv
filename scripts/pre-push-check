@@ -43,7 +43,11 @@ pre_push_check_tasks() { # <base> <tip>
     module=":${dir//\//:}"
     plugins="$(git show "$tip:$dir/build.gradle.kts")"
     # CI's check runs detekt on every source set, so a changed one outside the defaults adds its own task (#1849).
-    if grep -q "^$dir/src/contractTest/" <<<"$files"; then tasks+=("$module:detektContractTest"); fi
+    case "$plugins" in
+      *stationbreak.contract-test*)
+        if grep -q "^$dir/src/contractTest/" <<<"$files"; then tasks+=("$module:detektContractTest"); fi
+        ;;
+    esac
     case "$plugins" in
       *stationbreak.android-lib*) tasks+=("$module:detektDebug" "$module:detektDebugUnitTest" "$module:testDebugUnitTest")
         if grep -q "^$dir/src/androidTest" <<<"$files"; then tasks+=("$module:detektDebugAndroidTest"); fi
@@ -60,7 +64,7 @@ pre_push_check_tasks() { # <base> <tip>
           tasks+=("$module:detektGithubBenchmark" "$module:detektGithubBenchmarkUnitTest")
         fi
         if grep -q "^$dir/src/androidTest" <<<"$files"; then tasks+=("$module:detektGithubDebugAndroidTest"); fi
-        if grep -qE "^$dir/src/(play|testPlay|testPlayRelease)/" <<<"$files"; then
+        if grep -qE "^$dir/src/(play|testPlay)/" <<<"$files"; then
           tasks+=("$module:detektPlayDebug" "$module:detektPlayDebugUnitTest")
         fi
         if grep -q "^$dir/src/testRelease/" <<<"$files"; then tasks+=("$module:detektGithubReleaseUnitTest"); fi
