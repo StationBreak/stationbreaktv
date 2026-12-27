@@ -109,6 +109,22 @@ class PlexItemsClientTest {
         }
 
     @Test
+    fun theWatchedListingIsTheIdListingFilteredByViewCount() =
+        runBlocking {
+            plex.reply = { json(list(2, entry("10", "movie"), entry("11", "movie"))) }
+
+            val page = ok(client.playedItemIds(token, movies, 0, 5))
+
+            val request = plex.log.single()
+            assertEquals("/library/sections/1/all", request.url.encodedPath)
+            assertEquals("1", request.type())
+            assertEquals("1", request.url.queryParameter("viewCount>"))
+            assertTrue("viewCount%3E=1" in request.url.encodedQuery.orEmpty(), request.url.encodedQuery)
+            assertEquals(listOf(id("10"), id("11")), page.ids)
+            assertEquals(2, page.totalCount)
+        }
+
+    @Test
     fun aRepeatedItemInOnePageIsReturnedOnce() =
         runBlocking {
             plex.reply = { json(list(3, entry("10", "movie", "A"), entry("10", "movie", "B"), entry("11", "movie"))) }

@@ -152,6 +152,21 @@ internal class MediaCalls(
         limit: Int,
     ): ServerResult<ItemIdPage> = idListing(session, library, startIndex, limit, CACHED_TYPES)
 
+    // `filters=IsPlayed` is the signed-in user's played state, so the user is named (an admin token has no user of its
+    // own to filter by). The same cached item types and stable order as [libraryItemIds].
+    suspend fun playedItemIds(
+        session: Session,
+        library: Library,
+        startIndex: Int,
+        limit: Int,
+    ): ServerResult<ItemIdPage> {
+        val query =
+            recursiveQuery(library, startIndex, limit, CACHED_TYPES) +
+                ID_ONLY +
+                listOf("userId" to session.userId.value, "filters" to "IsPlayed")
+        return idPage(session, query, startIndex)
+    }
+
     suspend fun librarySeries(
         session: Session,
         library: Library,

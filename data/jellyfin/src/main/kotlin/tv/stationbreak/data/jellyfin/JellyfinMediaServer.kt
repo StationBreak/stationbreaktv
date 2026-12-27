@@ -244,6 +244,13 @@ class JellyfinMediaServer internal constructor(
         changedSince: Instant?,
     ): ServerResult<SeriesPage> = media.librarySeries(session, library, startIndex, limit, changedSince)
 
+    override suspend fun playedItemIds(
+        session: Session,
+        library: Library,
+        startIndex: Int,
+        limit: Int,
+    ): ServerResult<ItemIdPage> = media.playedItemIds(session, library, startIndex, limit)
+
     override suspend fun librarySeriesIds(
         session: Session,
         library: Library,

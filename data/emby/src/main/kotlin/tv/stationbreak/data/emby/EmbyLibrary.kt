@@ -115,6 +115,17 @@ internal class EmbyLibrary(
         return idListing(session, library, startIndex, limit, CACHED_TYPES)
     }
 
+    /** The ids [libraryItemIds] lists that this user has played: `Filters=IsPlayed` on the user's own `Items` route. */
+    suspend fun playedItemIds(
+        session: Session,
+        library: Library,
+        startIndex: Int,
+        limit: Int,
+    ): ServerResult<ItemIdPage> {
+        checkPage(startIndex, limit)
+        return idListing(session, library, startIndex, limit, CACHED_TYPES, playedOnly = true)
+    }
+
     suspend fun librarySeries(
         session: Session,
         library: Library,
@@ -273,15 +284,18 @@ internal class EmbyLibrary(
         }
     }
 
+    @Suppress("LongParameterList") // One page of one library's ids, of these types, played ones only or all.
     private suspend fun idListing(
         session: Session,
         library: Library,
         startIndex: Int,
         limit: Int,
         types: String,
+        playedOnly: Boolean = false,
     ): ServerResult<ItemIdPage> {
         val user = embyUserSegment(session) ?: return notAnId()
-        val query = recursiveQuery(ItemQuery(library, startIndex, limit, types)) + ID_ONLY
+        val played = if (playedOnly) listOf("Filters" to "IsPlayed") else emptyList()
+        val query = recursiveQuery(ItemQuery(library, startIndex, limit, types)) + ID_ONLY + played
         return calls.send(session, EmbyEndpoint.get("Users", user, "Items", query = query)).flatMap { text ->
             EmbyWire.parse(text, EmbyIdsPageDto.serializer()).flatMap { page ->
                 firstPageTotal(startIndex, page.totalRecordCount).flatMap { total ->

@@ -136,6 +136,7 @@ class PortSignatureTest {
             setOf(
                 "libraryItems",
                 "libraryItemIds",
+                "playedItemIds",
                 "librarySeries",
                 "librarySeriesIds",
                 "seriesById",

@@ -946,6 +946,30 @@ abstract class ContractSuite {
         }
     }
 
+    // #95: the played listing is the id listing filtered to what the signed-in user played, and it follows a change.
+    // Other cases may have played a movie already, so this one compares with what the server lists before it acts.
+    @Test
+    fun playedItemIdsListWhatTheUserPlayedAndFollowAChange() {
+        runBlocking {
+            val adapter = adapter()
+            val session = session(adapter)
+            val movies = Library(ItemId(server.seeded.moviesLibrary), "Movies", LibraryKind.Movies)
+
+            suspend fun played() = adapter.playedItemIds(session, movies, 0, BIG_PAGE).getOrNull()
+            val before = played()?.ids.orEmpty().toSet()
+            val movie = ItemId(server.seeded.movieIds.first { ItemId(it) !in before })
+            assertIs<ServerResult.Success<Unit>>(adapter.markPlayed(session, movie))
+            try {
+                awaitTrue("the played movie in the played listing") { played()?.ids?.toSet() == before + movie }
+                val after = played()
+                assertEquals(before.size + 1, after?.totalCount)
+                assertTrue(after?.ids.orEmpty().all { it.value in server.seeded.movieIds }, "only the library's movies")
+            } finally {
+                server.http.expectOk("unplay", server.http.delete("UserPlayedItems/${movie.value}", harnessToken()))
+            }
+        }
+    }
+
     /** The IDs the server lists for a raw `Items` request made with the harness's device. */
     private fun listedIds(query: List<Pair<String, String>>): Set<String> =
         server.http

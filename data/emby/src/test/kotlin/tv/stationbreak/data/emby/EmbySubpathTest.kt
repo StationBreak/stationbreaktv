@@ -85,6 +85,7 @@ class EmbySubpathTest {
                     adapter.items(session, library, 0, 10)
                     adapter.libraryItems(session, library, 0, 10, null)
                     adapter.libraryItemIds(session, library, 0, 10)
+                    adapter.playedItemIds(session, library, 0, 10)
                     adapter.librarySeries(session, library, 0, 10, null)
                     adapter.librarySeriesIds(session, library, 0, 10)
                     adapter.seriesById(session, item)

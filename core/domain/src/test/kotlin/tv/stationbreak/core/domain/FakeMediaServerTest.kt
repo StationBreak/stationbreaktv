@@ -116,6 +116,19 @@ class FakeMediaServerTest {
     }
 
     @Test
+    fun answersAndRecordsThePlayedIdListing() {
+        runBlocking {
+            val fake = FakeMediaServer()
+            val library = Library(ItemId("lib"), "Films", LibraryKind.Movies)
+            val ids = ItemIdPage(0, 1, listOf(ItemId("a")))
+            fake.playedItemIdsResult = ServerResult.Success(ids)
+
+            assertEquals(ServerResult.Success(ids), fake.playedItemIds(session(), library, 0, 5))
+            assertEquals(listOf(Triple(library, 0, 5)), fake.playedItemIdsCalls)
+        }
+    }
+
+    @Test
     fun refusesABadCachePageRequestAsTheRealPortDoes() {
         runBlocking {
             val fake = FakeMediaServer()
@@ -126,6 +139,7 @@ class FakeMediaServerTest {
             assertFailsWith<IllegalArgumentException> { fake.libraryItems(session(), library, 0, tooMany) }
             assertFailsWith<IllegalArgumentException> { fake.libraryItemIds(session(), library, -1, 10) }
             assertFailsWith<IllegalArgumentException> { fake.libraryItemIds(session(), library, 0, 0) }
+            assertFailsWith<IllegalArgumentException> { fake.playedItemIds(session(), library, 0, 0) }
         }
     }
 

@@ -188,6 +188,13 @@ class PlexMediaServer internal constructor(
         itemsClient(session).librarySeries(session.token, library, startIndex, limit, changedSince)
     }
 
+    override suspend fun playedItemIds(
+        session: Session,
+        library: Library,
+        startIndex: Int,
+        limit: Int,
+    ) = onPlex(session) { itemsClient(session).playedItemIds(session.token, library, startIndex, limit) }
+
     override suspend fun librarySeriesIds(
         session: Session,
         library: Library,

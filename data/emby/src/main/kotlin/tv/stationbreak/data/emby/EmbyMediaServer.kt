@@ -201,6 +201,13 @@ class EmbyMediaServer internal constructor(
         limit: Int,
     ) = catalog.libraryItemIds(session, library, startIndex, limit)
 
+    override suspend fun playedItemIds(
+        session: Session,
+        library: Library,
+        startIndex: Int,
+        limit: Int,
+    ) = catalog.playedItemIds(session, library, startIndex, limit)
+
     override suspend fun librarySeries(
         session: Session,
         library: Library,

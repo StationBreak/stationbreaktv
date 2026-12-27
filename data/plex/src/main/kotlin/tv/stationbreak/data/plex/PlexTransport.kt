@@ -49,14 +49,16 @@ internal class PlexEndpoint(
          * filter), sorted by `titleSort` (the only sort argument the demo server accepts; a `ratingKey` sort
          * is a 500, so there is no tiebreaker to ask for). [size] 0 returns the total only. [changedSince] is
          * `updatedAt>=<epoch seconds>`: the query name is `updatedAt>`, as the filter operator rides in the
-         * name.
+         * name. [playedOnly] is `viewCount>=1`, written the same way (the signed-in user's own view count).
          */
+        @Suppress("LongParameterList") // One section window: where, which type, the window and two optional filters.
         fun items(
             section: ItemId,
             type: Int?,
             start: Int,
             size: Int,
             changedSince: Instant? = null,
+            playedOnly: Boolean = false,
         ) = PlexEndpoint(
             "GET",
             listOf("library", "sections", section.wire, "all"),
@@ -64,6 +66,7 @@ internal class PlexEndpoint(
                 type?.let { "type" to it.toString() },
                 "sort" to "titleSort",
                 changedSince?.let { "updatedAt>" to it.epochSeconds.toString() },
+                "viewCount>".takeIf { playedOnly }?.let { it to "1" },
             ),
             listOf("X-Plex-Container-Start" to start.toString(), "X-Plex-Container-Size" to size.toString()),
         )

@@ -48,6 +48,26 @@ class IdListingTest {
     }
 
     @Test
+    fun theWatchedListingIsTheSameIdListingFilteredToWhatTheUserPlayed() {
+        runBlocking {
+            jellyfin.on("GET", "/Items") {
+                jellyfin.json("{\"Items\":[{\"Id\":\"id01\"},{\"Id\":\"id02\"}],\"TotalRecordCount\":2}")
+            }
+
+            val page = testAdapter().playedItemIds(testSession(jellyfin.address), library, 0, 100).getOrNull()
+
+            val url = jellyfin.requests("/Items").single().url
+            assertEquals("IsPlayed", url.queryParameter("filters"))
+            assertEquals("user1", url.queryParameter("userId"))
+            assertEquals("lib01", url.queryParameter("parentId"))
+            assertEquals("Movie,Episode,Video,MusicVideo", url.queryParameter("includeItemTypes"))
+            assertEquals("false", url.queryParameter("enableUserData"))
+            assertEquals(listOf(ItemId("id01"), ItemId("id02")), page?.ids)
+            assertEquals(2, page?.totalCount)
+        }
+    }
+
+    @Test
     fun returnsEveryIdOfALibraryInPagesAndNothingElse() {
         runBlocking {
             val all = (1..7).map { "id%02d".format(java.util.Locale.ROOT, it) }

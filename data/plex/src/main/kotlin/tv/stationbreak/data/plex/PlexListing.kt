@@ -17,6 +17,8 @@ internal data class PlexSlice(
     val limit: Int,
     val changedSince: Instant? = null,
     val unfiltered: Boolean = false,
+    /** Only what the signed-in user has played (`viewCount>=1`). */
+    val playedOnly: Boolean = false,
 )
 
 /**
@@ -41,7 +43,7 @@ internal class PlexListing(
         if (type == null && !slice.unfiltered) {
             return ServerResult.Success(PlexWindow(0.takeIf { needTotal }, emptyList()))
         }
-        val endpoint = PlexEndpoint.items(slice.section, type, startIndex, limit, slice.changedSince)
+        val endpoint = PlexEndpoint.items(slice.section, type, startIndex, limit, slice.changedSince, slice.playedOnly)
         return read(token, endpoint, limit, needTotal)
     }
 
