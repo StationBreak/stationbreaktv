@@ -79,6 +79,9 @@ on each other or on `data:*`. `checkArchitecture` fails the build when an edge b
 - Durable files in `data:settings` use the staged `.new`, `fd.sync()`, rename, directory-fsync writer
   (`DiskLineupFiles` / `DiskRecordFile` / `DiskBlobFiles`). Do not use `android.util.AtomicFile` (its `.bak`
   scheme on API 25 can leave the only copy truncated); `checkAtomicFile` fails the build if it returns.
+- Playback audio: build every `ExoPlayer` through `PlayerAudioPolicy.applyTo` in `core:playback` (movie `AudioAttributes`,
+  audio focus, pause when the audio goes noisy). Only the front slot plays; a standby slot stays at
+  `playWhenReady = false`, so it never takes focus. Do not add a second `ExoPlayer.Builder`.
 - All remote keys (Select, Back, the D-pad) go through `remoteKeyOf` / `remoteKeyToAct` in `core:ui`. Do not add a second key map.
 - DRY. If the same logic exists, call it. No dead code: delete an unused function instead of leaving it.
 - Small pull requests, one change each, as CONTRIBUTING.md requires. Sign off every commit
