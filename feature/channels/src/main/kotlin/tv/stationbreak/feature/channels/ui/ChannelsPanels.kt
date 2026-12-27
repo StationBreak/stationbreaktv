@@ -57,7 +57,7 @@ internal fun ChannelsPanelView(
         val title = @Composable {
             Text(text, Modifier.testTag(ChannelsTags.PANEL_TEXT), style = MaterialTheme.typography.titleMedium)
         }
-        if (panel is ChannelsPanel.Actions || panel is ChannelsPanel.Number) {
+        if (panel is ChannelsPanel.Actions || panel is ChannelsPanel.Number || panel is ChannelsPanel.FillerPick) {
             // The channel's mark at the head, in the guide's 50 x 28 box.
             val markKey = ui.rows.firstOrNull { it.id == panel.id }?.markKey
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -91,7 +91,7 @@ private fun panelText(
     name: String,
 ): String =
     when (panel) {
-        is ChannelsPanel.Actions, is ChannelsPanel.Number -> {
+        is ChannelsPanel.Actions, is ChannelsPanel.Number, is ChannelsPanel.FillerPick -> {
             name
         }
 
@@ -139,8 +139,13 @@ private fun ColumnScope.ChoiceList(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         choicesOf(ui).forEachIndexed { i, choice ->
-            ChoiceRow(choice, panel, focused = i == ui.choice)
+            if (panel is ChannelsPanel.FillerPick) {
+                FillerRadioRow(choice, ui, focused = i == ui.choice, index = i)
+            } else {
+                ChoiceRow(choice, ui, panel, focused = i == ui.choice)
+            }
         }
+        if (panel is ChannelsPanel.FillerPick) FillerNote(ui, panel)
     }
 }
 
@@ -154,20 +159,26 @@ private fun kindOf(
 @Composable
 private fun ChoiceRow(
     choice: Choice,
+    ui: ChannelsUi,
     panel: ChannelsPanel?,
     focused: Boolean,
 ) {
-    Text(
-        labelOf(choice, panel),
+    val modifier =
         Modifier
             .fillMaxWidth()
             .scrollIntoViewWhen(focused)
             .panelFocus(focused)
             .padding(horizontal = 12.dp, vertical = ChoiceRowPadding)
             .testTag(tagOf(choice))
-            .semantics { selected = focused },
-        style = MaterialTheme.typography.bodyLarge,
-    )
+    if (choice == Choice.Filler) {
+        FillerLinkRow(ui, focused, modifier)
+    } else {
+        Text(
+            labelOf(choice, panel),
+            modifier.semantics { selected = focused },
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
 }
 
 /** The choice's words. */
@@ -205,6 +216,10 @@ internal fun labelOf(
 
             Choice.FourByThreeOff -> {
                 R.string.channels_action_four_by_three_off
+            }
+
+            Choice.Filler -> {
+                R.string.channels_action_filler
             }
 
             Choice.FillerFollows, Choice.FillerOff, Choice.FillerStationIds, Choice.FillerVideos, Choice.FillerBoth -> {
@@ -274,8 +289,12 @@ internal fun tagOf(choice: Choice): String =
             ChannelsTags.ACTION_FOUR_BY_THREE_OFF
         }
 
-        Choice.FillerFollows, Choice.FillerOff, Choice.FillerStationIds, Choice.FillerVideos, Choice.FillerBoth -> {
+        Choice.Filler -> {
             ChannelsTags.ACTION_FILLER
+        }
+
+        Choice.FillerFollows, Choice.FillerOff, Choice.FillerStationIds, Choice.FillerVideos, Choice.FillerBoth -> {
+            ChannelsTags.ACTION_FILLER_OPTION
         }
 
         Choice.ChangeNumber -> {
@@ -303,14 +322,14 @@ internal fun tagOf(choice: Choice): String =
         }
     }
 
-/** The words of the filler entry [choice]: the setting the channel is on. */
+/** The words of the filler list's row [choice]. */
 private fun fillerWords(choice: Choice): Int =
     when (choice) {
-        Choice.FillerOff -> R.string.channels_action_filler_off
-        Choice.FillerStationIds -> R.string.channels_action_filler_station_ids
-        Choice.FillerVideos -> R.string.channels_action_filler_videos
-        Choice.FillerBoth -> R.string.channels_action_filler_both
-        else -> R.string.channels_action_filler_follows
+        Choice.FillerOff -> R.string.channels_filler_off
+        Choice.FillerStationIds -> R.string.channels_filler_station_ids
+        Choice.FillerVideos -> R.string.channels_filler_videos
+        Choice.FillerBoth -> R.string.channels_filler_both
+        else -> R.string.channels_filler_same
     }
 
 /** What the note says about [need], for the panel and for a screen reader. */

@@ -7,6 +7,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -15,6 +16,7 @@ import tv.stationbreak.core.domain.FakeProEntitlement
 import tv.stationbreak.core.domain.InMemoryLibraryRepository
 import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.domain.filler.FillerChoice
+import tv.stationbreak.core.domain.filler.FillerChoices
 import tv.stationbreak.core.domain.kids.NO_FLOOR
 import tv.stationbreak.core.domain.lineup.ChangeResult
 import tv.stationbreak.core.domain.lineup.ChannelChange
@@ -34,6 +36,7 @@ import tv.stationbreak.core.domain.lineup.ResetResult
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.T0
 import tv.stationbreak.core.domain.lineup.ShelfReason
 import tv.stationbreak.core.domain.lineup.builder.FakeChannelBuilder
+import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.ServerId
 import tv.stationbreak.core.model.UserId
@@ -146,9 +149,18 @@ internal class FakeFrames : ChannelFrames {
 /** [ChannelFillers] in memory: a choice shows at once, and a write can be made to fail. */
 internal class FakeFillers : ChannelFillers {
     val chosen = MutableStateFlow(emptyMap<ChannelId, FillerChoice>())
+
+    /** The filler for all channels, and the library its videos come from (#1884). */
+    val default = MutableStateFlow<FillerChoice>(FillerChoice.Off)
+    val library = MutableStateFlow<CanonicalId?>(null)
     var failing = false
 
-    override fun choices(account: LibraryAccount) = chosen
+    override fun choices(account: LibraryAccount) =
+        combine(chosen, default, library) { own, all, from ->
+            own.entries.fold(FillerChoices.NONE.withDefault(all, 0).withLibrary(from, 0)) { acc, (id, choice) ->
+                acc.with(id, choice, 0)
+            }
+        }
 
     override suspend fun set(
         account: LibraryAccount,

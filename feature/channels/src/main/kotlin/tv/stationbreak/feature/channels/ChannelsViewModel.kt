@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.domain.LibraryRepository
 import tv.stationbreak.core.domain.ProEntitlement
 import tv.stationbreak.core.domain.lineup.ChangeResult
@@ -195,8 +196,7 @@ internal class ChannelsViewModel
                 val entitled = launch { pro.pro.collect { p -> change(generation) { proChanged(it, p) } } }
                 val framed =
                     launch { frames.marked.collect { set -> change(generation) { it.copy(fourByThree = set) } } }
-                val given =
-                    launch { fillers.choices(account).collect { map -> change(generation) { it.copy(fillers = map) } } }
+                val given = launch { readFillers(generation, account) }
                 val offered = launch { storeAvailable.collect { o -> change(generation) { it.copy(proOffered = o) } } }
                 val capped =
                     launch {
@@ -255,6 +255,20 @@ internal class ChannelsViewModel
             }
         }
 
+        // The filler the viewer chose, for every channel and for each (#1821, #1884).
+        private suspend fun readFillers(
+            generation: Int,
+            account: LibraryAccount,
+        ) {
+            fillers.choices(account).collect { all ->
+                val chosen = all.library != null
+                val next: (ChannelsModel) -> ChannelsModel = {
+                    it.copy(fillers = all.channels, fillerDefault = all.default, fillerLibraryChosen = chosen)
+                }
+                change(generation, next)
+            }
+        }
+
         @Suppress("TooGenericExceptionCaught") // A failed read leaves the reasons as they were.
         private suspend fun readReasons(generation: Int) {
             val airings =
@@ -297,7 +311,7 @@ internal class ChannelsViewModel
             if (next.panel != old.panel || next.confirmingReset != old.confirmingReset || next.about != old.about) {
                 next =
                     next.copy(
-                        choice = startChoice(next.panel, next.confirmingReset),
+                        choice = enteredAt(old, next),
                         picker = (next.panel as? ChannelsPanel.Number)?.let { PickerState.of(it.start) },
                     )
             }
@@ -475,8 +489,12 @@ internal class ChannelsViewModel
                 dismiss()
             }
 
+            Choice.Filler -> {
+                openFillerList(id)
+            }
+
             Choice.FillerFollows, Choice.FillerOff, Choice.FillerStationIds, Choice.FillerVideos, Choice.FillerBoth -> {
-                nextFiller(id)
+                setFiller(id, choice)
             }
 
             Choice.ChangeNumber -> {
@@ -722,15 +740,24 @@ internal class ChannelsViewModel
 
         fun defaultNumber(id: ChannelId) = submit(ChannelChange.ClearNumber(id))
 
-        // Gives [id] the next filler setting (#1821); the panel stays open, and its row now says the new one.
-        private fun nextFiller(id: ChannelId) {
+        // The Filler row opens the list of what [id] can be on (#1884).
+        private fun openFillerList(id: ChannelId) {
+            synchronized(lock) { apply { it.copy(panel = ChannelsPanel.FillerPick(id)) } }
+        }
+
+        // Gives [id] the filler [choice] stands for (#1821, #1884) and closes the list; the row now says it.
+        private fun setFiller(
+            id: ChannelId,
+            choice: Choice,
+        ) {
             val (generation, account, own) =
                 synchronized(lock) {
                     val account = model.account ?: return
+                    apply(::fillerClosed)
                     Triple(model.generation, account, model.fillers[id])
                 }
             scope.launch {
-                if (!fillers.set(account, id, own.nextFiller())) {
+                if (!fillers.set(account, id, choice.fillerOption(own))) {
                     change(generation) { it.copy(message = ChannelsMessage.SaveFailed) }
                 }
             }

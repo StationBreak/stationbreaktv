@@ -22,11 +22,21 @@ internal fun seeingProFromBuilder(m: ChannelsModel): ChannelsModel {
 internal fun dismissed(m: ChannelsModel): ChannelsModel =
     when {
         m.wantBuilder != null -> m.copy(wantBuilder = null)
+        m.panel is ChannelsPanel.FillerPick -> fillerClosed(m)
         m.panel != null -> m.copy(panel = null, holder = null)
         m.confirmingReset -> m.copy(confirmingReset = false)
         m.about != null -> m.copy(about = null)
         else -> m.copy(message = null)
     }
+
+/**
+ * The filler list is done (#1884): back to the actions panel it was opened from, or to the sheet beneath when it was
+ * opened from there.
+ */
+internal fun fillerClosed(m: ChannelsModel): ChannelsModel {
+    val id = m.panel?.id ?: return m
+    return m.copy(panel = if (m.about == id) null else ChannelsPanel.Actions(id))
+}
 
 /** The change an open Swap panel asks for, taking the number from its holder; null when none is open. */
 internal fun swapChange(m: ChannelsModel): ChannelChange? {

@@ -100,7 +100,7 @@ class AnnouncedTest {
                 Choice.CopyToCustomise,
                 Choice.ChangeNumber,
                 Choice.FourByThreeOn,
-                Choice.FillerFollows,
+                Choice.Filler,
                 Choice.About,
             )
         assertEquals(expected, said)
