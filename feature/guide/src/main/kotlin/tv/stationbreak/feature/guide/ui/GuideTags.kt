@@ -101,7 +101,14 @@ object GuideTags {
     const val SETTINGS_FOUR_BY_THREE = "guide:settings:fourByThree"
     const val SETTINGS_CRT = "guide:settings:crt"
     const val SETTINGS_FILLER = "guide:settings:filler"
-    const val SETTINGS_FILLER_LIBRARY = "guide:settings:fillerLibrary"
+
+    /** The Filler between shows screens (#1884): the sheet, a mode or library radio row, and the library entry row. */
+    const val FILLER_SHEET = "guide:filler:sheet"
+    const val FILLER_LIBRARY_ENTRY = "guide:filler:libraryEntry"
+    const val FILLER_POSITION = "guide:filler:position"
+
+    const val FILLER_RADIO = "guide:filler:radio"
+
     const val REFRESH_FAILED = "guide:refreshFailed"
     const val SETTINGS_CHANNEL_CHANGE = "guide:settings:channelChange"
     const val SETTINGS_LEVELLING = "guide:settings:levelling"
@@ -198,8 +205,6 @@ object GuideTags {
             SettingsRow.Crt -> SETTINGS_CRT
 
             SettingsRow.Filler -> SETTINGS_FILLER
-
-            SettingsRow.FillerLibrary -> SETTINGS_FILLER_LIBRARY
 
             SettingsRow.ChannelChange, SettingsRow.VolumeLevelling, SettingsRow.DefaultVersion,
             SettingsRow.VersionMode, SettingsRow.VersionLimit,

@@ -64,20 +64,6 @@ private fun SettingsPanel.pictureChanged(
             crtChanged(values, change)
         }
 
-        SettingsRow.Filler -> {
-            // A filler choice starts the next day: leaving Settings asks about a refresh (#1852).
-            stepped(fillerOptions(values.filler), values.filler, change)?.let {
-                SettingsStep(copy(scheduleDirty = true), filler = it)
-            }
-        }
-
-        SettingsRow.FillerLibrary -> {
-            val libraries = values.fillerLibrary
-            stepped(libraries.options, LibraryPick(libraries.chosen), change)?.let {
-                SettingsStep(copy(scheduleDirty = true), fillerLibrary = it)
-            }
-        }
-
         else -> {
             null
         }

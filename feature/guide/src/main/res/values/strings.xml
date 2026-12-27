@@ -90,6 +90,21 @@
     <string name="guide_filler_station_ids">Station IDs</string>
     <string name="guide_filler_videos">Videos from a library</string>
     <string name="guide_filler_both">Station IDs and videos</string>
+    <string name="guide_filler_summary_videos">Videos · %1$s</string>
+    <string name="guide_filler_summary_videos_pick">Videos · pick a library</string>
+    <string name="guide_filler_summary_both">IDs + videos · %1$s</string>
+    <string name="guide_filler_summary_both_pick">IDs + videos · pick a library</string>
+    <string name="guide_filler_library_pick_none">No library</string>
+    <string name="guide_filler_library_choose">Choose a library…</string>
+    <string name="guide_filler_position">%1$d OF %2$d</string>
+    <string name="guide_filler_radio_state">%1$s, %2$d of %3$d</string>
+    <string name="guide_filler_radio_selected">selected</string>
+    <string name="guide_filler_radio_not_selected">not selected</string>
+    <string name="guide_help_filler_mode_off">Nothing plays between shows.</string>
+    <string name="guide_help_filler_mode_station_ids">Shows the station-ID card between shows.</string>
+    <string name="guide_help_filler_mode_videos">Plays a video from the library below after each show.</string>
+    <string name="guide_help_filler_mode_videos_none">Plays a video from the library below after each show. No library chosen, so no video plays.</string>
+    <string name="guide_help_filler_mode_both">Plays station IDs and videos from the library below.</string>
     <string name="guide_fit_safe">Safe</string>
     <string name="guide_fit_edge">Edge</string>
     <!-- What live TV shows while the channel changes, named by what the viewer sees: Stan's stand-by card (the

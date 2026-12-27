@@ -8,10 +8,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import tv.stationbreak.core.domain.filler.FillerChoice
-import tv.stationbreak.core.domain.filler.FillerContent
-import tv.stationbreak.core.domain.lineup.builder.PickerEntry
-import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.ui.ChannelChangeStyle
 import tv.stationbreak.core.ui.DefaultVersion
 import tv.stationbreak.core.ui.ScreenFit
@@ -61,70 +57,13 @@ class GuideSettingsKeysTest {
     }
 
     @Test
-    fun theFillerRowIsProAndStepsOffThenStationIdsVideosAndBoth() {
+    fun theFillerRowIsProAndALink_soLeftAndRightDoNothingOnIt() {
         val row = on(SettingsRow.Filler)
         val pro = defaults.copy(pro = true)
         assertEquals(false, SettingsRow.Filler.isShown(defaults))
         assertEquals(true, SettingsRow.Filler.isShown(pro))
-
-        fun press(
-            key: Key,
-            from: FillerChoice,
-        ) = row.press(key, pro.copy(filler = from)).filler
-
-        val ids = FillerChoice.AfterEvery(1, FillerContent.StationIds)
-        val videos = FillerChoice.AfterEvery(1, FillerContent.Videos)
-        val both = FillerChoice.AfterEvery(1, FillerContent.Both)
-        assertEquals(ids, press(Key.DirectionRight, FillerChoice.Off))
-        assertEquals(videos, press(Key.DirectionRight, ids))
-        assertEquals(both, press(Key.DirectionRight, videos))
-        assertEquals(null, press(Key.DirectionRight, both))
-        assertEquals(FillerChoice.Off, press(Key.DirectionLeft, ids))
-        assertEquals(ids, press(Key.DirectionCenter, FillerChoice.Off))
-        assertEquals(FillerChoice.Off, press(Key.DirectionCenter, both))
-        // A choice made before the content could be picked keeps its count.
-        assertEquals(
-            FillerChoice.AfterEvery(3, FillerContent.StationIds),
-            press(Key.DirectionLeft, FillerChoice.AfterEvery(3, FillerContent.Videos)),
-        )
-    }
-
-    @Test
-    fun theFillerLibraryRowIsProAndOnlyWhileFillerAirsVideos_andStepsThroughTheServersLibraries() {
-        val row = on(SettingsRow.FillerLibrary)
-        val movies = CanonicalId.parse("a".repeat(32))
-        val shows = CanonicalId.parse("b".repeat(32))
-        val libraries = listOf(PickerEntry(movies.value, "Movies"), PickerEntry(shows.value, "Shows"))
-        val pro = defaults.copy(pro = true)
-        val videos = pro.copy(filler = FillerChoice.AfterEvery(1, FillerContent.Videos))
-        assertEquals(false, SettingsRow.FillerLibrary.isShown(defaults.copy(filler = videos.filler)))
-        assertEquals(false, SettingsRow.FillerLibrary.isShown(pro))
-        val ids = pro.copy(filler = FillerChoice.AfterEvery(1, FillerContent.StationIds))
-        assertEquals(false, SettingsRow.FillerLibrary.isShown(ids))
-        assertEquals(true, SettingsRow.FillerLibrary.isShown(videos))
-
-        fun at(chosen: CanonicalId?) = videos.copy(fillerLibrary = FillerLibraries(chosen, libraries))
-        assertEquals(LibraryPick(movies), row.press(Key.DirectionRight, at(null)).fillerLibrary)
-        assertEquals(LibraryPick(shows), row.press(Key.DirectionRight, at(movies)).fillerLibrary)
-        assertEquals(null, row.press(Key.DirectionRight, at(shows)).fillerLibrary)
-        assertEquals(LibraryPick(null), row.press(Key.DirectionLeft, at(movies)).fillerLibrary)
-        assertEquals(LibraryPick(null), row.press(Key.DirectionCenter, at(shows)).fillerLibrary)
-        assertEquals(true, row.press(Key.DirectionRight, at(null)).panel?.scheduleDirty)
-        assertEquals(null, row.press(Key.DirectionRight, videos).fillerLibrary)
-    }
-
-    @Test
-    fun aChosenLibraryTheServerDoesNotListIsStillAValue_soAKeyNeverClearsItByAccident() {
-        val row = on(SettingsRow.FillerLibrary)
-        val gone = CanonicalId.parse("d".repeat(32))
-        val movies = CanonicalId.parse("a".repeat(32))
-        val videos = defaults.copy(pro = true, filler = FillerChoice.AfterEvery(1, FillerContent.Videos))
-        val unreached = videos.copy(fillerLibrary = FillerLibraries(gone, emptyList()))
-        val listed = videos.copy(fillerLibrary = FillerLibraries(gone, listOf(PickerEntry(movies.value, "Movies"))))
-
-        assertEquals(null, row.press(Key.DirectionRight, unreached).fillerLibrary)
-        assertEquals(LibraryPick(null), row.press(Key.DirectionLeft, unreached).fillerLibrary)
-        assertEquals(LibraryPick(movies), row.press(Key.DirectionRight, listed).fillerLibrary)
+        assertEquals(SettingsStep(row), row.press(Key.DirectionRight, pro))
+        assertEquals(SettingsStep(row), row.press(Key.DirectionLeft, pro))
     }
 
     @Test

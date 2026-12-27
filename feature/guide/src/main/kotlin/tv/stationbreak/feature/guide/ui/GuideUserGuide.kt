@@ -56,7 +56,9 @@ internal fun SettingsPanel.screenKey(
 ): SettingsStep? {
     val hours = hours
     val question = question
+    val filler = filler
     return when {
+        filler != null -> fillerKey(filler, values, key, type, repeatCount)
         hours != null -> hoursKey(hours, values, key, type, repeatCount)
         question != null -> questionKey(question, values, key, type, repeatCount)
         else -> guideKey(key, type, repeatCount)
