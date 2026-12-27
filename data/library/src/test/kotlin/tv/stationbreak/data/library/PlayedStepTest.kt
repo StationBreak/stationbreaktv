@@ -67,7 +67,8 @@ class PlayedStepTest {
     private fun run(
         session: Session = session(),
         playing: Set<ItemId> = setOf(movies.id),
-    ) = runBlocking { step.step(session, account, playing, listed) }
+        found: ServerResult<List<Library>>? = listed,
+    ) = runBlocking { step.step(session, account, playing, found) }
 
     @Test
     fun theViewersPlayedTitlesOfTheChosenLibrariesAreKept() {
@@ -128,6 +129,16 @@ class PlayedStepTest {
         assertFalse(run())
 
         assertTrue(kept.isEmpty())
+    }
+
+    @Test
+    fun aListingThatFailedOrWasNeverMadeLeavesTheStoredListAlone() {
+        assertFalse(run(found = ServerResult.Failure(MediaServerError.Unknown())))
+        assertFalse(run(found = null))
+
+        assertTrue(kept.isEmpty())
+        assertTrue(server.playedItemIdsCalls.isEmpty())
+        assertEquals(listOf("PlayedSkipped reason=NoListing", "PlayedSkipped reason=NoListing"), lines)
     }
 
     @Test

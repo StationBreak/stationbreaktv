@@ -31,18 +31,17 @@ internal class PlayedStep(
         listed: ServerResult<List<Library>>?,
     ): Boolean {
         val libraries = (listed as? ServerResult.Success)?.value?.filter { it.id in playing }
-        val skipped =
-            when {
-                session.server.kind == ServerKind.Plex -> "Plex"
-                libraries == null -> "NoListing"
-                !sink.wantsPlayed(account) -> "NoPolicy"
-                else -> null
-            }
-        if (skipped != null) {
-            report("PlayedSkipped reason=$skipped")
-            return false
+        return when {
+            session.server.kind == ServerKind.Plex -> skipped("Plex")
+            libraries == null -> skipped("NoListing")
+            !sink.wantsPlayed(account) -> skipped("NoPolicy")
+            else -> keep(session, account, libraries)
         }
-        return keep(session, account, libraries.orEmpty())
+    }
+
+    private fun skipped(reason: String): Boolean {
+        report("PlayedSkipped reason=$reason")
+        return false
     }
 
     // Reads every library or none: a page that fails leaves the stored list as it was.

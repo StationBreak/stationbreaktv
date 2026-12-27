@@ -1827,11 +1827,12 @@ class LineupService internal constructor(
         policy: WatchedPolicy,
     ): Boolean {
         val owner = ownerOf(account) ?: return false
-        val held = loaded(account)
+        loaded(account)
         val entry = entryOf(owner)
         return entry.mutex.withLock {
             val now = entry.watched
-            val next = now.choices.with(id, policy, nextBoundary(held?.lineup, nowMs()))
+            // The lineup as it is under the lock: a refresh that moved the boundary is not read stale.
+            val next = now.choices.with(id, policy, nextBoundary(entry.state.value?.lineup, nowMs()))
             when {
                 next == now.choices -> {
                     true
