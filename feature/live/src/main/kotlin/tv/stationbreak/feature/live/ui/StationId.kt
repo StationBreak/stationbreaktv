@@ -109,7 +109,6 @@ internal const val STATION_ID_CARD_TAG = "station_id_card"
 private const val SAFE_CORE_RATIO = 4f / 3f
 private const val SAFE_INNER = 0.9f
 private const val BUG_ALPHA = 0.55f
-private const val MARK_FROM_SCALE = 0.96f
 internal const val EYEBROW_SP = 20
 internal const val NAME_SP = 44
 internal const val TITLE_SP = 36
@@ -120,8 +119,6 @@ private const val NAME_RISE_DP = 7f
 private const val KICKER_RISE_DP = 9f
 private const val SLATE_RISE_DP = 6f
 internal val ID_RULE_WIDTH = 280.dp
-private val MARK_WIDTH = 120.dp
-private val MARK_HEIGHT = 67.dp
 internal val DOT_SIZE = 9.dp
 private val ChipShape = RoundedCornerShape(2.dp)
 
@@ -243,16 +240,8 @@ internal fun ClassicBumper(
             style = teletype(EYEBROW_SP.sp).copy(color = BroadcastColors.Ground),
             modifier = Modifier.staged { frame().eyebrow },
         )
-        if (id.markKey != null) {
-            Spacer(Modifier.height(16.dp))
-            ChannelMarkBox(
-                id.markKey,
-                id.channelName,
-                Modifier.size(MARK_WIDTH, MARK_HEIGHT).staged(from = if (reduced) 1f else MARK_FROM_SCALE) {
-                    frame().mark
-                },
-            )
-        }
+        Spacer(Modifier.height(16.dp))
+        IdMark(id, frame, reduced)
         Spacer(Modifier.height(16.dp))
         Text(
             id.channelName,

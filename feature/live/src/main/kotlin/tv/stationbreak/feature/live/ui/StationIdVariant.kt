@@ -128,6 +128,8 @@ private fun SplitCardBumper(
                 modifier = Modifier.staged { frame().eyebrow },
             )
             Spacer(Modifier.height(10.dp))
+            IdMark(id, frame, reduced)
+            Spacer(Modifier.height(10.dp))
             Text(
                 id.channelName,
                 style = guideText(NAME_SP.sp, FontWeight.Bold).copy(color = BroadcastColors.Cream),
@@ -153,7 +155,9 @@ private fun TeaserBumper(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         BandRule(id.band, { frame().rule }, reduced)
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(16.dp))
+        IdMark(id, frame, reduced)
+        Spacer(Modifier.height(16.dp))
         val later = requireNotNull(id.later) { "The teaser needs a later show" }
         Text(
             stringResource(later.bucket.header()),
@@ -199,6 +203,8 @@ private fun RuleFrameBumper(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        IdMark(id, frame, reduced)
+        Spacer(Modifier.height(16.dp))
         Row(
             Modifier
                 .graphicsLayer {

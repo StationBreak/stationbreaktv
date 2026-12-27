@@ -178,4 +178,26 @@ class StationIdTest {
         framed.channelNumber.toSet().forEach { rule.onAllNodesWithText(it.toString())[0].assertIsDisplayed() }
         rule.onNodeWithText("Front Lines").assertIsDisplayed()
     }
+
+    // #1886: every look draws the channel's mark, and a channel with no logo gets its initials in the same box.
+    private fun showsTheMark(variant: StationIdVariant) {
+        rule.setContent {
+            StationIdBumper(idFor(variant), fourByThree = false, durationMs = 10_000L, elapsedMs = { 5_000L })
+        }
+
+        rule.onNodeWithTag(LiveTags.BANNER_MARK).assertIsDisplayed()
+        rule.onNodeWithText("FL").assertIsDisplayed()
+    }
+
+    @Test
+    fun theClassicCardShowsTheMark() = showsTheMark(StationIdVariant.Classic)
+
+    @Test
+    fun theSplitCardShowsTheMark() = showsTheMark(StationIdVariant.SplitCard)
+
+    @Test
+    fun theTeaserShowsTheMark() = showsTheMark(StationIdVariant.Teaser)
+
+    @Test
+    fun theRuleFrameShowsTheMark() = showsTheMark(StationIdVariant.RuleFrame)
 }

@@ -101,6 +101,21 @@ internal fun PromoBucket.header(): Int =
         PromoBucket.LateTonight, PromoBucket.Generic -> R.string.live_id_coming_up_on
     }
 
+// The channel's mark, or its initials when it has no logo, in the same box so the layout never jumps; it comes in with
+// the frame's mark progress, growing from a little under full size unless motion is reduced.
+@Composable
+internal fun IdMark(
+    id: StationId,
+    frame: () -> IdFrame,
+    reduced: Boolean,
+) {
+    ChannelMarkBox(
+        id.markKey,
+        id.channelName,
+        Modifier.size(MARK_WIDTH, MARK_HEIGHT).staged(from = if (reduced) 1f else MARK_FROM_SCALE) { frame().mark },
+    )
+}
+
 @Composable
 internal fun Title(
     text: String,
@@ -113,6 +128,10 @@ internal fun Title(
         maxLines = 2,
     )
 }
+
+private const val MARK_FROM_SCALE = 0.96f
+private val MARK_WIDTH = 120.dp
+private val MARK_HEIGHT = 67.dp
 
 internal fun timeStyle(): TextStyle = guideFigures(TIME_SP.sp, FontWeight.Medium).copy(color = BroadcastColors.Ground)
 
