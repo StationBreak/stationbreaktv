@@ -117,6 +117,7 @@ script_tests() {
   bash scripts/pre-push-hook.test.sh
   bash scripts/gitleaks-range.test.sh
   bash .claude/hooks/block-no-verify.test.sh
+  bash .claude/hooks/require-agent-model.test.sh
   bash scripts/run-bounded.test.sh
   bash scripts/install-watchdog.test.sh
   bash scripts/adb-server.test.sh

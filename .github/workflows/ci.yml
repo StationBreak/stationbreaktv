@@ -138,6 +138,7 @@ jobs:
           bash scripts/pre-push-hook.test.sh
           bash scripts/pre-push-check.test.sh
           bash .claude/hooks/block-no-verify.test.sh
+          bash .claude/hooks/require-agent-model.test.sh
 
       # Which PRs also build the release variants (the `release` output above).
       - name: Test the release-scope classifier
