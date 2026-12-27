@@ -85,12 +85,13 @@ internal fun BumperContent(
     id: StationId,
     frame: () -> IdFrame,
     reduced: Boolean,
+    swap: Boolean,
 ) {
     when (StationIdVariant.of(id)) {
-        StationIdVariant.Classic -> ClassicBumper(id, frame, reduced)
-        StationIdVariant.SplitCard -> SplitCardBumper(id, frame, reduced)
+        StationIdVariant.Classic -> ClassicBumper(id, frame, reduced, swap)
+        StationIdVariant.SplitCard -> SplitCardBumper(id, frame, reduced, swap)
         StationIdVariant.Teaser -> TeaserBumper(id, frame, reduced)
-        StationIdVariant.RuleFrame -> RuleFrameBumper(id, frame, reduced)
+        StationIdVariant.RuleFrame -> RuleFrameBumper(id, frame, reduced, swap)
     }
 }
 
@@ -99,10 +100,11 @@ private fun SplitCardBumper(
     id: StationId,
     frame: () -> IdFrame,
     reduced: Boolean,
+    swap: Boolean,
 ) {
     val rise = if (reduced) 0f else SIDE_RISE_DP
     Row(
-        Modifier.fillMaxSize().graphicsLayer { alpha = frame().content },
+        Modifier.fillMaxSize().leaving(frame, reduced),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(PANEL_SHARE).fillMaxHeight(PANEL_HEIGHT), contentAlignment = Alignment.Center) {
@@ -137,7 +139,7 @@ private fun SplitCardBumper(
                 modifier = Modifier.staged(rise = rise) { frame().name },
             )
             Spacer(Modifier.height(24.dp))
-            Column(Modifier.staged(rise = rise) { frame().kicker }) { NextUp(id) }
+            Column(Modifier.staged(rise = rise) { frame().kicker }) { NextUp(id, frame, swap) }
         }
     }
 }
@@ -150,11 +152,11 @@ private fun TeaserBumper(
 ) {
     val rise = if (reduced) 0f else SIDE_RISE_DP
     Column(
-        Modifier.fillMaxSize().graphicsLayer { alpha = frame().content },
+        Modifier.fillMaxSize().leaving(frame, reduced),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        BandRule(id.band, { frame().rule }, reduced)
+        BandRule(id.band, { frame().rule }, reduced) { frame().traveler }
         Spacer(Modifier.height(16.dp))
         IdMark(id, frame, reduced)
         Spacer(Modifier.height(16.dp))
@@ -196,10 +198,11 @@ private fun RuleFrameBumper(
     id: StationId,
     frame: () -> IdFrame,
     reduced: Boolean,
+    swap: Boolean,
 ) {
     val rise = if (reduced) 0f else SIDE_RISE_DP
     Column(
-        Modifier.fillMaxSize().graphicsLayer { alpha = frame().content },
+        Modifier.fillMaxSize().leaving(frame, reduced),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -235,7 +238,7 @@ private fun RuleFrameBumper(
         Column(
             Modifier.staged(rise = rise) { frame().kicker },
             horizontalAlignment = Alignment.CenterHorizontally,
-        ) { NextUp(id) }
+        ) { NextUp(id, frame, swap) }
     }
 }
 
@@ -243,7 +246,7 @@ private const val SEED_STEP = 31
 private const val PANEL_SHARE = 0.36f
 private const val PANEL_HEIGHT = 0.7f
 private const val NUMBER_SP = 96
-private const val SIDE_RISE_DP = 8f
+private const val SIDE_RISE_DP = 32f
 private const val FRAME_FROM = 0.9f
 private val PanelShape = RoundedCornerShape(2.dp)
 private val FrameShape = RoundedCornerShape(2.dp)

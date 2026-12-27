@@ -64,8 +64,8 @@ internal data class StationIdLater(
 /**
  * What a station-ID card says (ADR-0037, section 7): the channel's number, name and mark, and what is on next. The
  * caller has worked the strings out (the clock's time zone, the channel's own name), so the card reads no clock and no
- * server. [markKey] is the channel's mark (null: none is drawn). [returnsAt] is when the channel is back when nothing
- * is on next.
+ * server. [markKey] is the channel's mark (null: its initials are drawn). [returnsAt] is when the channel is back when
+ * nothing is on next.
  */
 internal data class StationId(
     val channelNumber: String,
@@ -115,8 +115,8 @@ internal const val TITLE_SP = 36
 internal const val TIME_SP = 28
 internal const val LATER_TITLE_SP = 28
 private const val BUG_SP = 14
-private const val NAME_RISE_DP = 7f
-private const val KICKER_RISE_DP = 9f
+private const val NAME_RISE_DP = 32f
+private const val KICKER_RISE_DP = 24f
 private const val SLATE_RISE_DP = 6f
 internal val ID_RULE_WIDTH = 280.dp
 internal val DOT_SIZE = 9.dp
@@ -147,7 +147,7 @@ internal fun StationIdBumper(
         ground = { frame().ground },
         bug = { frame().let { it.bug * it.content } },
     ) {
-        BumperContent(id, frame, reduced)
+        BumperContent(id, frame, reduced, timeline.swaps)
     }
 }
 
@@ -201,7 +201,7 @@ internal fun StationIdCard(
                     .fillMaxSize()
                     .graphicsLayer { alpha = StationIdSequence.layersAt(elapsed(), gapMs).ident }
                     .testTag(STATION_ID_TAG),
-            ) { BumperContent(id, frame, reduced) }
+            ) { BumperContent(id, frame, reduced, timeline.swaps) }
             SlateContent(
                 id,
                 fromMs,
@@ -226,14 +226,15 @@ internal fun ClassicBumper(
     id: StationId,
     frame: () -> IdFrame,
     reduced: Boolean,
+    swap: Boolean,
 ) {
     val nameRise = if (reduced) 0f else NAME_RISE_DP
     Column(
-        Modifier.fillMaxSize().graphicsLayer { alpha = frame().content },
+        Modifier.fillMaxSize().leaving(frame, reduced),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        BandRule(id.band, { frame().rule }, reduced)
+        BandRule(id.band, { frame().rule }, reduced) { frame().traveler }
         Spacer(Modifier.height(20.dp))
         Text(
             stringResource(R.string.live_id_eyebrow),
@@ -264,7 +265,7 @@ internal fun ClassicBumper(
         Column(
             Modifier.staged(rise = if (reduced) 0f else KICKER_RISE_DP) { frame().kicker },
             horizontalAlignment = Alignment.CenterHorizontally,
-        ) { NextUp(id) }
+        ) { NextUp(id, frame, swap) }
     }
 }
 
