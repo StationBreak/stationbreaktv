@@ -6,6 +6,10 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import tv.stationbreak.core.model.ItemId
+import tv.stationbreak.core.model.ItemKind
+import tv.stationbreak.core.model.SeriesInfo
+import kotlin.time.Instant
 
 /**
  * #607: the server's own series name is display only. When a page holding an existing row is written (a first sync,
@@ -36,6 +40,31 @@ class SeriesNameFallbackWriteTest {
             assertTrue("no version is made", repository.versions(ALICE).isEmpty())
             assertEquals("the schedule stamp stays", before.seenFromMs, after.seenFromMs)
             assertEquals("the generation stays", generation, repository.contentGeneration(ALICE))
+        }
+
+    @Test
+    fun anEpisodeOfAHeldSeries_takesANewName_withTheSameRuleSnapshot_andTheSameNameAgainIsUnchanged() =
+        runBlocking {
+            repository.applySelection(ALICE, setOf(MOVIES), nowMs = 0)
+            val show = ItemId(hexId(900))
+            val episode = sitem(1).copy(kind = ItemKind.Episode, seriesId = show)
+            repository.putSeries(
+                ALICE,
+                MOVIES,
+                SeriesInfo(show, "Held Show", officialRating = null, genres = emptyList(), tags = emptyList()),
+            )
+            repository.put(ALICE, MOVIES, episode)
+            val generation = repository.contentGeneration(ALICE)
+            val rules = repository.ruleSnapshot(ALICE, setOf(MOVIES), Instant.fromEpochMilliseconds(0))
+
+            repository.put(ALICE, MOVIES, episode.copy(seriesName = "Invented Show"))
+
+            assertEquals(generation, repository.contentGeneration(ALICE))
+            assertEquals(rules, repository.ruleSnapshot(ALICE, setOf(MOVIES), Instant.fromEpochMilliseconds(0)))
+
+            val again = repository.put(ALICE, MOVIES, episode.copy(seriesName = "Invented Show"))
+
+            assertEquals(1, again.unchanged)
         }
 
     @Test

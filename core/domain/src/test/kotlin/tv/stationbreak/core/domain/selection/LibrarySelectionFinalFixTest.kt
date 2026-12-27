@@ -95,7 +95,7 @@ internal class LibrarySelectionFinalFixTest : SelectionTestBase() {
     @Test
     fun aStoredAndASavedSelection_printCountsOnly() {
         val stored = StoredSelection(setOf(libA, libB), seq = 4L, adding = mapOf(libC to 4L), owner = other)
-        val saved = SavedSelection(setOf(libA), seq = 4L, playable = setOf(libA), resetSeq = 1L)
+        val saved = SavedSelection(setOf(libA), seq = 4L, playable = setOf(libA), resetSeq = 1L, owner = null)
 
         for (text in listOf(stored.toString(), saved.toString())) {
             for (id in listOf(libA, libB, libC)) assertFalse(id.value in text, text)

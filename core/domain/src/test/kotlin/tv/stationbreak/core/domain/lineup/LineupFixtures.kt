@@ -346,7 +346,7 @@ internal fun selectionOf(
     seq: Long = 0L,
     playable: Set<ItemId>? = libraries,
     resetSeq: Long = 0L,
-): SavedSelection? = libraries?.let { SavedSelection(it, seq, playable, resetSeq) }
+): SavedSelection? = libraries?.let { SavedSelection(it, seq, playable, resetSeq, owner = null) }
 
 /** The switched-on channels' days at [at] over [libraries], in number order, at the saved seq: a test's shorthand. */
 internal suspend fun BuiltInScheduleSource.channelDays(
@@ -355,7 +355,8 @@ internal suspend fun BuiltInScheduleSource.channelDays(
     at: Instant,
 ): List<ChannelDay> {
     val saved = savedSelection()
-    return channelDays(account, SavedSelection(libraries, saved?.seq ?: 0L, libraries, saved?.resetSeq ?: 0L), at)
+    val seq = saved?.seq ?: 0L
+    return channelDays(account, SavedSelection(libraries, seq, libraries, saved?.resetSeq ?: 0L, owner = null), at)
 }
 
 /** A selection seq that never changes: a refresher whose test is not about selection changes. */

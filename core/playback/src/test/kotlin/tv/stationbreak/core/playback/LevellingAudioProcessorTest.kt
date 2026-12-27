@@ -213,6 +213,42 @@ class LevellingAudioProcessorTest {
         assertEquals(10.0.pow(-24.0 / 20.0), last, 0.006)
     }
 
+    // The K-weighting is re-derived per rate: at 44.1 kHz the same show ends on the same target.
+    @Test
+    fun aShowAt44100HzConvergesOnTarget() {
+        val p = processor()
+        p.configure(AudioFormat(44_100, 2, C.ENCODING_PCM_16BIT))
+        p.flush()
+        val amp = 10.0.pow(-30.0 / 20.0)
+        val pcm =
+            ShortArray(44_100 * 25 * 2) { i ->
+                (amp * sin(2 * PI * 997.0 * (i / 2) / 44_100) * 32768.0).toInt().toShort()
+            }
+
+        run(p, pcm)
+
+        assertEquals(6.0, p.currentGainDb, 0.5)
+    }
+
+    /** The gain after 25 s of a tone on one channel of 5.1 (L R C LFE Ls Rs). */
+    private fun gainForToneOn(channel: Int): Double {
+        val p = processor(channels = 6)
+        val amp = 10.0.pow(-20.0 / 20.0)
+        val pcm =
+            ShortArray(rate * 25 * 6) { i ->
+                if (i % 6 == channel) (amp * sin(2 * PI * 997.0 * (i / 6) / rate) * 32768.0).toInt().toShort() else 0
+            }
+        run(p, pcm, channels = 6)
+        return p.currentGainDb
+    }
+
+    @Test
+    fun surroundWeightsFollowBs1770_lfeCountsNothing_surroundsCountMore() {
+        assertEquals("LFE alone reads as silence", 0.0, gainForToneOn(3), 0.0)
+        // Ls weighs 1.41 against L's 1.0, so the same tone is cut (or less boosted) by 10 log10(1.41) dB more.
+        assertEquals(10 * log10(1.41), gainForToneOn(0) - gainForToneOn(4), 0.2)
+    }
+
     @Test
     fun surroundLayoutsAreAccepted() {
         val p = processor(channels = 6)

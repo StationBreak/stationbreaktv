@@ -17,25 +17,32 @@ class SavedSelectionTest {
 
     @Test
     fun playableWithinTheChosen_orGone_isKeptAsGiven() {
-        assertEquals(setOf(a), SavedSelection(setOf(a, b), seq = 1, playable = setOf(a), resetSeq = 0).playable)
-        assertEquals(setOf(a, b), SavedSelection(setOf(a, b), seq = 1, playable = setOf(a, b), resetSeq = 0).playable)
-        assertEquals(emptySet(), SavedSelection(setOf(a), seq = 1, playable = emptySet(), resetSeq = 0).playable)
-        assertNull(SavedSelection(setOf(a), seq = 1, playable = null, resetSeq = 0).playable)
+        assertEquals(setOf(a), saved(setOf(a, b), seq = 1, playable = setOf(a), resetSeq = 0).playable)
+        assertEquals(setOf(a, b), saved(setOf(a, b), seq = 1, playable = setOf(a, b), resetSeq = 0).playable)
+        assertEquals(emptySet(), saved(setOf(a), seq = 1, playable = emptySet(), resetSeq = 0).playable)
+        assertNull(saved(setOf(a), seq = 1, playable = null, resetSeq = 0).playable)
     }
 
     @Test
     fun aPlayableLibraryThatIsNotChosen_isDropped() {
-        assertEquals(setOf(a), SavedSelection(setOf(a), seq = 1, playable = setOf(a, b), resetSeq = 0).playable)
-        assertEquals(emptySet(), SavedSelection(emptySet(), seq = 0, playable = setOf(b), resetSeq = 0).playable)
-        val cut = SavedSelection(setOf(a), 1, setOf(a, b), 0)
-        assertEquals(SavedSelection(setOf(a), 1, setOf(a), 0), cut, "equal once cut")
+        assertEquals(setOf(a), saved(setOf(a), seq = 1, playable = setOf(a, b), resetSeq = 0).playable)
+        assertEquals(emptySet(), saved(emptySet(), seq = 0, playable = setOf(b), resetSeq = 0).playable)
+        val cut = saved(setOf(a), 1, setOf(a, b), 0)
+        assertEquals(saved(setOf(a), 1, setOf(a), 0), cut, "equal once cut")
     }
 
     @Test
     fun theResetSeq_isPartOfTheValue() {
-        val reset = SavedSelection(setOf(a), seq = 3, playable = setOf(a), resetSeq = 3)
+        val reset = saved(setOf(a), seq = 3, playable = setOf(a), resetSeq = 3)
         assertEquals(3L, reset.resetSeq)
-        assertNotEquals(SavedSelection(setOf(a), seq = 3, playable = setOf(a), resetSeq = 0), reset)
-        assertEquals(SavedSelection(setOf(a), seq = 3, playable = setOf(a), resetSeq = 3).hashCode(), reset.hashCode())
+        assertNotEquals(saved(setOf(a), seq = 3, playable = setOf(a), resetSeq = 0), reset)
+        assertEquals(saved(setOf(a), seq = 3, playable = setOf(a), resetSeq = 3).hashCode(), reset.hashCode())
     }
+
+    private fun saved(
+        chosen: Set<ItemId>,
+        seq: Long,
+        playable: Set<ItemId>?,
+        resetSeq: Long,
+    ) = SavedSelection(chosen, seq, playable, resetSeq, owner = null)
 }

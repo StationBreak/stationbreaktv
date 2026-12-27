@@ -48,7 +48,15 @@ internal class SavedSelectionProviderTest : RepairTestBase() {
         val stored = StoredSelection(setOf(libA, libB), seq = 7L, adding = mapOf(libC to 6L), resetSeq = 4L)
         val read = runBlocking { savedSelectionOf(settingsWith(stored))() }
 
-        assertEquals(SavedSelection(setOf(libA, libB), seq = 7L, playable = setOf(libA, libB), resetSeq = 4L), read)
+        val both = setOf(libA, libB)
+        assertEquals(SavedSelection(both, seq = 7L, playable = both, resetSeq = 4L, owner = null), read)
+    }
+
+    @Test
+    fun theProvider_carriesTheStoredOwner() {
+        val stored = StoredSelection(setOf(libA), seq = 1L, owner = ACCOUNT)
+
+        assertEquals(ACCOUNT, runBlocking { savedSelectionOf(settingsWith(stored))() }?.owner)
     }
 
     @Test

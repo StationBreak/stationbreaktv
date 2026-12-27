@@ -30,7 +30,7 @@ class SavedSelection(
     val seq: Long,
     playable: Set<ItemId>?,
     val resetSeq: Long,
-    val owner: LibraryAccount? = null,
+    val owner: LibraryAccount?,
 ) {
     /**
      * The playable libraries as given, less any that is not in [libraries]: this is read on the tune path, so a

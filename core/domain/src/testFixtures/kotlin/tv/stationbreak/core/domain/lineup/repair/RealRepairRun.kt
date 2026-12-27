@@ -45,7 +45,7 @@ class RealRepairRun(
     private var chosen: Set<ItemId> = emptySet()
     private var applied = 0L
     private val source =
-        BuiltInScheduleSource(service, counted) { SavedSelection(chosen, applied, chosen, 0L) }
+        BuiltInScheduleSource(service, counted) { SavedSelection(chosen, applied, chosen, 0L, owner = null) }
     private val repairer = TodayRepairer(service, source, counted) { applied }
     private val atMs = Clock.System.now().toEpochMilliseconds()
 

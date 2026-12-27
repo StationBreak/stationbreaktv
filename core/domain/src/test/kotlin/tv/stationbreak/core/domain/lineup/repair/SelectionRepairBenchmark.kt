@@ -258,7 +258,7 @@ internal class SelectionRepairBenchmark {
 
         // Today's days under the saved selection, built (pools, no layouts).
         suspend fun days(): List<ChannelDay> {
-            val saved = SavedSelection(chosen, applied, chosen, 0L)
+            val saved = SavedSelection(chosen, applied, chosen, 0L, owner = null)
             return source.channelDays(ACCOUNT, saved, Instant.fromEpochMilliseconds(atMs))
         }
 
