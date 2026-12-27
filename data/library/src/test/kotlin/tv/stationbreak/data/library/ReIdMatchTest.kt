@@ -50,7 +50,7 @@ class ReIdMatchTest {
         live: List<Signals>,
         liveSeries: List<SeriesSignals> = emptyList(),
         goneSeries: List<SeriesSignals> = emptyList(),
-    ) = ReIdMatch.match(gone, live, liveSeries, goneSeries)
+    ) = ReIdMatch.match(gone, live, ReIdMatch.LiveSeries(liveSeries), goneSeries)
 
     @Test
     fun providerIdMatch() {

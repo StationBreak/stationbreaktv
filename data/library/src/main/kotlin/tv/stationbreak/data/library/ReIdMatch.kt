@@ -33,19 +33,20 @@ internal data class SeriesSignals(
 
 /**
  * What [ReIdMatch] reads (spec 26): the tombstoned items' signals ([gone]), the live candidates ([live]), and the live
- * and tombstoned series ([liveSeries], [goneSeries]). [match] runs the match over them, outside any transaction.
+ * and tombstoned series ([series], indexed once, and [goneSeries]). [match] runs the match over them, outside any
+ * transaction.
  */
 internal class ReIdRows(
     val gone: List<Signals>,
     val live: List<Signals>,
-    val liveSeries: List<SeriesSignals>,
+    val series: ReIdMatch.LiveSeries,
     val goneSeries: List<SeriesSignals>,
 ) {
     /** Where each gone item came back; empty when nothing was read. */
-    fun match(): Map<CanonicalId, CanonicalId> = ReIdMatch.match(gone, live, liveSeries, goneSeries)
+    fun match(): Map<CanonicalId, CanonicalId> = ReIdMatch.match(gone, live, series, goneSeries)
 
     companion object {
-        val NONE = ReIdRows(emptyList(), emptyList(), emptyList(), emptyList())
+        val NONE = ReIdRows(emptyList(), emptyList(), ReIdMatch.LiveSeries(emptyList()), emptyList())
     }
 }
 
@@ -144,7 +145,7 @@ internal object ReIdMatch {
     }
 
     // The live series, keyed by identity pair and by folded name; [movedOf] answers each tombstoned series once.
-    private class LiveSeries(
+    class LiveSeries(
         liveSeries: List<SeriesSignals>,
     ) {
         private val byIdentity = HashMap<Pair<String, String>, MutableList<SeriesSignals>>()
@@ -185,12 +186,11 @@ internal object ReIdMatch {
     fun match(
         gone: List<Signals>,
         live: List<Signals>,
-        liveSeries: List<SeriesSignals>,
+        series: LiveSeries,
         goneSeries: List<SeriesSignals>,
     ): Map<CanonicalId, CanonicalId> {
         if (gone.isEmpty() || live.isEmpty()) return emptyMap()
         val items = LiveItems(live)
-        val series = LiveSeries(liveSeries)
         val goneSeriesById = goneSeries.associateBy { it.id }
         val choices = LinkedHashMap<CanonicalId, CanonicalId>()
         val voided = HashSet<CanonicalId>()
@@ -208,11 +208,8 @@ internal object ReIdMatch {
     /** The live series each tombstoned series of [goneSeries] came back as (the ones [match] reads an episode by). */
     fun movedSeries(
         goneSeries: List<SeriesSignals>,
-        liveSeries: List<SeriesSignals>,
-    ): Set<CanonicalId> {
-        val series = LiveSeries(liveSeries)
-        return goneSeries.mapNotNullTo(HashSet()) { series.movedOf(it) }
-    }
+        series: LiveSeries,
+    ): Set<CanonicalId> = goneSeries.mapNotNullTo(HashSet()) { series.movedOf(it) }
 
     @Suppress("ReturnCount") // Each way a gone item ends without a match returns at once.
     private fun choose(
