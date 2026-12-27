@@ -787,6 +787,16 @@ abstract class ContractSuite {
         shows: Library,
     ): SeriesInfo {
         val seeded = server.seeded
+        // The server applies the seeded rating a moment after the edit answers, and a scan may rewrite it first.
+        awaitTrue("the series rating ${ServerSeeding.SERIES_RATING}") {
+            val first =
+                adapter
+                    .librarySeries(session, shows, 0, BIG_PAGE)
+                    .getOrNull()
+                    ?.series
+                    ?.firstOrNull()
+            first?.officialRating == ServerSeeding.SERIES_RATING
+        }
         val page = adapter.librarySeries(session, shows, 0, BIG_PAGE).getOrNull()
         assertNotNull(page)
         assertEquals(1, page.totalCount)

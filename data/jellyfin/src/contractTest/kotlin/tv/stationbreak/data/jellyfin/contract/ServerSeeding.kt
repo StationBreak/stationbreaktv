@@ -85,6 +85,8 @@ internal object ServerSeeding {
         val premieres = seedPremiereDates(http, token, episodes)
         seedMovieMetadata(http, token, movies)
         val seriesId = seedSeriesMetadata(http, token, libraries.getValue("tv"))
+        // Let any refresh the edit queued finish, so it can't rewrite the rating under a test.
+        http.awaitIdle(token)
         val boxSetMembers = movies.take(BOX_SET_MEMBERS)
         val looseEpisode = findLooseEpisode(http, token)
         val boxSet = seedBoxSet(http, token, boxSetMembers)
