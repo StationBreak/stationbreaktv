@@ -139,6 +139,10 @@ jobs:
           bash scripts/pre-push-check.test.sh
           bash .claude/hooks/block-no-verify.test.sh
 
+      # #1851: the guide lives in a skill. `init-context` without --update would put it back in CLAUDE.md.
+      - name: CLAUDE.md holds no Amazon Devices block
+        run: "! grep -q '^# Amazon Devices Platform Context' CLAUDE.md"
+
       # Which PRs also build the release variants (the `release` output above).
       - name: Test the release-scope classifier
         run: bash .github/scripts/release-scope.test.sh
