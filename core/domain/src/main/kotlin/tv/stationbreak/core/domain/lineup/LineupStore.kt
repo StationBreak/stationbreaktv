@@ -3,6 +3,7 @@ package tv.stationbreak.core.domain.lineup
 
 import tv.stationbreak.core.domain.LibraryAccount
 import tv.stationbreak.core.domain.filler.FillerChoices
+import tv.stationbreak.core.domain.watched.WatchedStore
 
 /**
  * The port to the stored channel lineup, one opaque byte blob per account (spec 12). It knows nothing of the lineup
@@ -15,7 +16,7 @@ import tv.stationbreak.core.domain.filler.FillerChoices
  * but a lineup cannot. Session expiry, a server mismatch, an address change and switching accounts never delete one.
  * [forget] is for an explicit user action only.
  */
-interface LineupStore {
+interface LineupStore : WatchedStore {
     /**
      * The saved bytes for [account], [StoredBytes.Absent] when there is no file, or [StoredBytes.Failed] when a file
      * exists but couldn't be read. Never save over a [StoredBytes.Failed] result.

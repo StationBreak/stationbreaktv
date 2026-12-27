@@ -6,6 +6,8 @@ import tv.stationbreak.core.domain.lineup.CopyTag
 import tv.stationbreak.core.domain.lineup.LineupStore
 import tv.stationbreak.core.domain.lineup.MoveMarkerClock
 import tv.stationbreak.core.domain.lineup.StoredBytes
+import tv.stationbreak.core.domain.watched.PlayedIds
+import tv.stationbreak.core.domain.watched.WatchedChoices
 
 /** A [LineupStore] in memory for tests (ADR-0004). It can be told to fail writes; faults never throw. */
 class InMemoryLineupStore : LineupStore {
@@ -65,6 +67,31 @@ class InMemoryLineupStore : LineupStore {
         return true
     }
 
+    private val watched = mutableMapOf<LibraryAccount, WatchedChoices>()
+    private val played = mutableMapOf<LibraryAccount, PlayedIds>()
+
+    override suspend fun watchedChoices(account: LibraryAccount): WatchedChoices = watched[account] ?: WatchedChoices.NONE
+
+    override suspend fun saveWatchedChoices(
+        account: LibraryAccount,
+        choices: WatchedChoices,
+    ): Boolean {
+        if (failWrites) return false
+        watched[account] = choices
+        return true
+    }
+
+    override suspend fun playedIds(account: LibraryAccount): PlayedIds = played[account] ?: PlayedIds.NONE
+
+    override suspend fun savePlayedIds(
+        account: LibraryAccount,
+        played: PlayedIds,
+    ): Boolean {
+        if (failWrites) return false
+        this.played[account] = played
+        return true
+    }
+
     /** Makes a load of an existing lineup come back [StoredBytes.Failed]. */
     var failReads = false
 
@@ -115,6 +142,8 @@ class InMemoryLineupStore : LineupStore {
         held.remove(account)
         copies.keys.removeAll { it.first == account }
         markers.remove(account)
+        watched.remove(account)
+        played.remove(account)
         return true
     }
 }
