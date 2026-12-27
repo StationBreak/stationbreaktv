@@ -117,12 +117,11 @@ private fun SettingsPanel.librariesStep(
         }
 
         RemoteKey.Select -> {
-            options.getOrNull(screen.at).let { pick ->
-                if (pick == null || pick == LibraryPick(libraries.chosen)) {
-                    SettingsStep(back)
-                } else {
-                    SettingsStep(back.copy(scheduleDirty = true), fillerLibrary = pick)
-                }
+            val pick = options.getOrNull(screen.at)
+            if (pick == null || pick == LibraryPick(libraries.chosen)) {
+                SettingsStep(back)
+            } else {
+                SettingsStep(back.copy(scheduleDirty = true), fillerLibrary = pick)
             }
         }
 

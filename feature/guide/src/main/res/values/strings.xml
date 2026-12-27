@@ -84,7 +84,6 @@
     <string name="guide_settings_filler">Filler between shows</string>
     <!-- The Settings sheet's filler library row (#1854): which server library the filler videos come from. -->
     <string name="guide_settings_filler_library">Filler videos from</string>
-    <string name="guide_filler_library_none">No library chosen</string>
     <string name="guide_filler_library_unlisted">Chosen library</string>
     <string name="guide_filler_off">Off</string>
     <string name="guide_filler_station_ids">Station IDs</string>
