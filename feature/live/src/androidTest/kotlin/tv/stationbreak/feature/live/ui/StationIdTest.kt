@@ -38,8 +38,7 @@ class StationIdTest {
         idOf(
             (100..999).map { it.toString() }.first {
                 StationIdVariant.of(idOf(it)) == StationIdVariant.Classic &&
-                    StationIdVariant.of(idOf(it, emptyList())) == StationIdVariant.Classic &&
-                    StationIdVariant.of(idOf(it, later = null)) == StationIdVariant.Classic
+                    StationIdVariant.of(idOf(it, emptyList())) == StationIdVariant.Classic
             },
         )
 
