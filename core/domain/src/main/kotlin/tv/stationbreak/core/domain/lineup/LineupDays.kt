@@ -13,6 +13,7 @@ import tv.stationbreak.core.domain.filler.FillerPlan
 import tv.stationbreak.core.domain.filler.FillerPool
 import tv.stationbreak.core.domain.lineup.repair.ChannelRepair
 import tv.stationbreak.core.domain.lineup.repair.Composed
+import tv.stationbreak.core.domain.watched.WatchedView
 import tv.stationbreak.core.engine.GroupCollections
 import tv.stationbreak.core.engine.GrownUpHold
 import tv.stationbreak.core.engine.Pool
@@ -374,6 +375,8 @@ internal class Scheduled(
     val moveMarkerMs: Long?,
     /** The viewer's filler choices the day was worked out under (#1821). */
     val fillers: FillerChoices = FillerChoices.NONE,
+    /** What the viewer has watched, as the day was worked out under it (#95). */
+    val watched: WatchedView = WatchedView.NONE,
 ) {
     /** The day's cut-off (`S - G`): the library snapshot the day is built from is read at it. */
     val cutoffMs: Long get() = Epochs.cutoff(settings, n)
@@ -447,12 +450,14 @@ internal class LineupDays(
      * it starts); which starters are curated is [isCuratedOn], as the planner reads it. A starter's settings are those
      * of the rules for the day that holds [atMs] (`rulesFor`), not today's newest.
      */
+    @Suppress("LongParameterList") // The viewer's account choices ride along, one each.
     fun scheduled(
         lineup: Lineup,
         atMs: Long,
         extrasFromMs: Long?,
         moveMarkerMs: Long?,
         fillers: FillerChoices = FillerChoices.NONE,
+        watched: WatchedView = WatchedView.NONE,
     ): List<Scheduled> {
         val ruled = ruledAt(lineup, atMs, moveMarkerMs)
         // The curated starters on the air on each day start: the on-set of that day, unless the basis holds it.
@@ -475,7 +480,7 @@ internal class LineupDays(
             val curation =
                 if (reads) curations.getOrPut(start) { curationOf(lineup, start, curatedOn[start].orEmpty()) } else null
             val extras = extrasFromMs != null && start >= extrasFromMs
-            Scheduled(channel, settings, n, extras, curation, starting, moveMarkerMs, fillersApplied(fillers))
+            Scheduled(channel, settings, n, extras, curation, starting, moveMarkerMs, fillersApplied(fillers), watched)
         }
     }
 
@@ -554,7 +559,11 @@ internal class LineupDays(
         extrasFromMs: Long?,
         moveMarkerMs: Long?,
         fillers: FillerChoices = FillerChoices.NONE,
-    ): String = sha256Hex(inputsJsonOf(lineup, extrasFromMs, moveMarkerMs, fillers).toString().encodeToByteArray())
+        watched: WatchedView = WatchedView.NONE,
+    ): String {
+        val json = inputsJsonOf(lineup, extrasFromMs, moveMarkerMs, fillers, watched)
+        return sha256Hex(json.toString().encodeToByteArray())
+    }
 
     /** The filler [choices] a day is built with: none while the viewer's Pro is off (#1836), stored all the same. */
     fun fillersApplied(choices: FillerChoices): FillerChoices = if (fillersOn()) choices else FillerChoices.NONE
@@ -565,6 +574,7 @@ internal class LineupDays(
         extrasFromMs: Long?,
         moveMarkerMs: Long?,
         fillers: FillerChoices = FillerChoices.NONE,
+        watched: WatchedView = WatchedView.NONE,
     ): JsonObject {
         val channels =
             lineup.channels.sortedBy { it.id.value }.map {
@@ -588,6 +598,8 @@ internal class LineupDays(
                 // The viewer's filler choices (#1821): left out when there are none, so a day keys as before.
                 val applied = fillersApplied(fillers)
                 if (!applied.isEmpty) it["fillers"] = JsonPrimitive(applied.text())
+                // The viewer's watched policy and played list (#95): left out when no policy is set.
+                if (!watched.choices.isEmpty) it["watched"] = JsonPrimitive(watched.keyText())
             },
         )
     }
@@ -823,6 +835,8 @@ internal class LineupDays(
         val recipes: List<Recipe?>,
         val claims: ClaimsInput?,
         val record: String = "",
+        /** What the day reads of what the viewer has watched ([WatchedView.inputOf]); empty when nothing. */
+        val watched: String = "",
     )
 
     /**
@@ -905,6 +919,7 @@ internal class LineupDays(
                     recipes,
                     claims,
                     records[s.channel.id].orEmpty(),
+                    s.watched.inputOf(s.channel.id, s.dayStartMs),
                 )
         }
         return out
@@ -1324,7 +1339,16 @@ internal class LineupDays(
             weights: TitleWeights,
             homed: Set<CanonicalId>?,
         ): ChannelDay =
-            this@LineupDays.dayOf(s, pool, films, hidden, keeps, weights, homed, filler = fillerPlanOf(s))
+            this@LineupDays.dayOf(
+                s,
+                s.watched.poolOf(s.channel.id, s.dayStartMs, pool),
+                films,
+                hidden,
+                keeps,
+                weights,
+                homed,
+                filler = fillerPlanOf(s),
+            )
 
         // The filler of [s]'s day: its rules' mode and source as in force that day, null when it airs none. The pool is
         // read from the day's snapshot on first use.
