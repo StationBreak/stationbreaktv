@@ -251,6 +251,8 @@ internal fun GuideScreen(
             settings?.let {
                 GuideSettingsSheet(settingsValues, it.row.orNearest(settingsValues), syncNow, hub = it.hub)
             }
+            // The Filler between shows screens (#1884) stand in the sheet's place the same way.
+            settings?.filler?.let { GuideFillerSheet(it, settingsValues) }
             // The question before Remove PIN or Turn off Family Mode (#1296) stands over the sheet, as the pad does.
             settings?.question?.let { GuideFamilyQuestion(it) }
             // The Kids Mode PIN pad stands over the sheet, as the sign-out question does.

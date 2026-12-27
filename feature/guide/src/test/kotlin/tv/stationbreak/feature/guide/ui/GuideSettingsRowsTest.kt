@@ -58,7 +58,6 @@ class GuideSettingsRowsTest {
                 SettingsRow.VolumeLevelling,
                 SettingsRow.DefaultVersion,
                 SettingsRow.Filler,
-                SettingsRow.FillerLibrary,
             ),
             SettingsGroup.Playback.rows,
         )
@@ -124,8 +123,7 @@ class GuideSettingsRowsTest {
                 SettingsRow.ScreenFit to (RowKind.Choice to "Screen fit"),
                 SettingsRow.FourByThree to (RowKind.Choice to "4:3 picture frame"),
                 SettingsRow.Crt to (RowKind.Choice to "CRT look"),
-                SettingsRow.Filler to (RowKind.Choice to "Filler between shows"),
-                SettingsRow.FillerLibrary to (RowKind.Choice to "Filler videos from"),
+                SettingsRow.Filler to (RowKind.Link to "Filler between shows"),
                 SettingsRow.ChannelChange to (RowKind.Choice to "When changing channel"),
                 SettingsRow.VolumeLevelling to (RowKind.Choice to "Even out volume"),
                 SettingsRow.DefaultVersion to (RowKind.Link to "Default version"),
@@ -427,7 +425,7 @@ class GuideSettingsRowsTest {
     fun noExplainerNamesAWayRoundFamilyModeOrAPriceATrialOrWhenItArrives() {
         val banned = listOf("forgot", "grown-up", "switch", "price", "trial", "free", "soon", "later", "coming")
         val all = strings.filterKeys { it.startsWith("guide_help_") }.values
-        assertEquals(33, all.size)
+        assertEquals(38, all.size)
         for (words in all) {
             for (word in banned) assertTrue("$words has $word", !words.lowercase().contains(word))
         }

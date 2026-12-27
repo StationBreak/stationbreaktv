@@ -24,8 +24,14 @@ internal data class FillerLibraries(
             return listOf(LibraryPick(null)) + listOfNotNull(kept) + listed
         }
 
+    /** The server's name for [pick], or null for none or a library the server no longer lists. */
+    fun nameOf(pick: LibraryPick): String? {
+        val id = pick.library ?: return null
+        return all.firstOrNull { CanonicalId.parseOrNull(it.key) == id }?.label
+    }
+
     /** The server's name for the chosen library, or null when none is chosen or the server no longer lists it. */
-    val chosenName: String? get() = all.firstOrNull { CanonicalId.parseOrNull(it.key) == chosen }?.label
+    val chosenName: String? get() = nameOf(LibraryPick(chosen))
 }
 
 /** A step on the row Filler videos from: [library] is the one now chosen, or null for none. */

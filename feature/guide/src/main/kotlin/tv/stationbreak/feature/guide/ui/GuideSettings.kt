@@ -65,16 +65,11 @@ internal enum class SettingsRow(
     DefaultVersion(RowKind.Link, R.string.guide_settings_default_version),
 
     /**
-     * Off, station IDs, videos from a library, or both: the filler a channel airs between its shows, for every channel
-     * that has no choice of its own (#1821, #1854). Pro: shown only with Pro ([isShown]).
+     * Opens the Filler between shows screens (#1884): off, station IDs, videos from a library, or both, and where the
+     * videos come from. The filler a channel airs between its shows, for every channel that has no choice of its own
+     * (#1821, #1854). Pro: shown only with Pro ([isShown]).
      */
-    Filler(RowKind.Choice, R.string.guide_settings_filler),
-
-    /**
-     * None, or one of the server's libraries: where the filler videos come from (#1854). Pro, and shown only while the
-     * filler airs videos ([isShown]).
-     */
-    FillerLibrary(RowKind.Choice, R.string.guide_settings_filler_library),
+    Filler(RowKind.Link, R.string.guide_settings_filler),
 
     /**
      * Family Mode (#789): on shows PIN entry to turn it off; off asks for a first PIN, or with one set turns it on at
@@ -181,7 +176,6 @@ internal enum class SettingsRow(
             RemovePin -> values.kidsPinSet
             TurnOffFamily -> values.kidsKnown && !values.kidsExited && values.familySetUp
             Hours, FourByThree, Crt, Filler -> values.pro
-            FillerLibrary -> values.pro && values.filler.airsVideos
             Pro -> values.offer is ProOffer.Support || values.storeAvailable || values.pro
             else -> true
         }
@@ -233,7 +227,6 @@ internal enum class SettingsGroup(
             SettingsRow.VolumeLevelling,
             SettingsRow.DefaultVersion,
             SettingsRow.Filler,
-            SettingsRow.FillerLibrary,
         ),
     ),
     Kids(
@@ -340,9 +333,11 @@ internal data class SettingsPanel(
     val tuneTimingsShown: Boolean = false,
     /** A setting that waits for the next schedule was changed in this visit (#1852): leaving asks about a refresh. */
     val scheduleDirty: Boolean = false,
+    /** A Filler between shows screen shows in the sheet's place (#1884); its keys are [fillerKey]'s. */
+    val filler: FillerScreen? = null,
 ) {
-    /** The hours screen or the user guide's QR screen, which the guide draws itself, has the keys. */
-    val ownsKeys: Boolean get() = hours != null || guideShown || question != null
+    /** The hours screen, the user guide's QR screen or a filler screen, which the guide draws itself, has the keys. */
+    val ownsKeys: Boolean get() = hours != null || guideShown || question != null || filler != null
 
     /** A screen over the guide has the keys. */
     val covered: Boolean get() = librariesShown || signOutShown || proShown || changesShown || tuneTimingsShown
@@ -532,6 +527,7 @@ private fun SettingsPanel.rowStep(
     }
 
 // OK on the sheet's row, once per press.
+@Suppress("CyclomaticComplexMethod") // One branch for each row that opens something.
 private fun SettingsPanel.selected(values: SettingsValues): SettingsStep =
     when {
         // A row Kids Mode has switched off, or one that is not shown, does nothing.
@@ -556,6 +552,8 @@ private fun SettingsPanel.selected(values: SettingsValues): SettingsStep =
         row == SettingsRow.TuneTimings -> SettingsStep(copy(tuneTimingsShown = true))
 
         row == SettingsRow.DefaultVersion -> SettingsStep(copy(row = SettingsRow.VersionMode))
+
+        row == SettingsRow.Filler -> openFiller(values)
 
         else -> selectedRow(values)
     }

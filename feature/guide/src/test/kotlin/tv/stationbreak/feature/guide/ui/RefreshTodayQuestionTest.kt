@@ -19,11 +19,14 @@ class RefreshTodayQuestionTest {
         type: KeyEventType = KeyEventType.KeyDown,
     ): SettingsStep = checkNotNull(settingsStep(this, pro, key, type, 0)) { "$key was not kept" }
 
-    // The panel after the viewer stepped Filler to the next choice, as the sheet's own keys do it.
+    // The panel after the viewer chose Station IDs on the Filler screen, as the sheet's own keys do it.
     private fun filled(): SettingsPanel {
-        val step = SettingsPanel(SettingsRow.Filler).press(Key.DirectionRight)
+        val opened = checkNotNull(SettingsPanel(SettingsRow.Filler).press(Key.DirectionCenter).panel)
+        val down = checkNotNull(opened.press(Key.DirectionDown).panel)
+        val step = down.press(Key.DirectionCenter)
         assertTrue(step.filler != null)
-        return checkNotNull(step.panel)
+        // The viewer backs out of the Filler screen to the Playback rows.
+        return checkNotNull(checkNotNull(step.panel).press(Key.Back, KeyEventType.KeyUp).panel)
     }
 
     private fun SettingsPanel.onHubBack(): SettingsStep {
