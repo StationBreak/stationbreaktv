@@ -213,4 +213,27 @@ class StationIdTest {
 
     @Test
     fun theRuleFrameShowsTheMark() = showsTheMark(StationIdVariant.RuleFrame)
+
+    // #1886: in the middle of a full break the next show gives way to the promoted show, or to who is watching.
+    @Test
+    fun midBreakTheNextShowGivesWayToThePromotedShow() {
+        rule.setContent { StationIdBumper(id, fourByThree = false, durationMs = 15_000L, elapsedMs = { 8_000L }) }
+
+        rule.onNodeWithText("TONIGHT AT 10:30 PM").assertIsDisplayed()
+        rule.onNodeWithText("Dusk").assertIsDisplayed()
+    }
+
+    @Test
+    fun midBreakWithNothingPromotedItSaysWhoIsWatching() {
+        val number =
+            (100..999).map { it.toString() }.first {
+                StationIdVariant.of(idOf(it, later = null)) == StationIdVariant.Classic
+            }
+        rule.setContent {
+            StationIdBumper(idOf(number, later = null), false, durationMs = 15_000L, elapsedMs = { 8_000L })
+        }
+
+        // The eyebrow over the mark and the second beat's own line.
+        assertEquals(2, rule.onAllNodesWithText("YOU'RE WATCHING").fetchSemanticsNodes().size)
+    }
 }

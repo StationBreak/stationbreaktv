@@ -90,4 +90,55 @@ class StationIdTimelineTest {
         assertEquals(0f, end.ground, 0f)
         assertEquals(0f, end.progress, 0f)
     }
+
+    @Test
+    fun theFirstBeatGivesWayToTheSecondInTheMiddleOfAFullBreak() {
+        val full = StationIdTimeline(durationMs = 15_000L, reduced = false)
+
+        assertEquals(1f, full.at(6_600L).first, 0f)
+        assertEquals(0f, full.at(6_600L).second, 0f)
+        assertEquals(0.5f, full.at(6_850L).first, 0.001f)
+        assertEquals(0f, full.at(7_000L).first, 0f)
+        assertEquals(0f, full.at(7_000L).second, 0f)
+        assertEquals(1f, full.at(7_450L).second, 0f)
+        assertEquals(1f, full.at(14_000L).second, 0f)
+    }
+
+    @Test
+    fun aShortBreakAReducedOneAndALongGapsIdentNeverSwap() {
+        val noSwap =
+            listOf(
+                StationIdTimeline(durationMs = 7_000L, reduced = false),
+                StationIdTimeline(durationMs = 15_000L, reduced = true),
+                StationIdTimeline(durationMs = 8_000L, reduced = false, closing = false),
+            )
+
+        noSwap.forEach { timeline ->
+            assertEquals(1f, timeline.at(7_200L).first, 0f)
+            assertEquals(0f, timeline.at(7_200L).second, 0f)
+        }
+    }
+
+    @Test
+    fun theDotBreathesAndTheHighlightLapsOnlyWhileTheAmbientLifeRuns() {
+        assertEquals(1f, StationIdTimeline.dotPulse(1_000L), 0f)
+        assertEquals(0.5f, StationIdTimeline.dotPulse(2_200L), 0.001f)
+        assertEquals(1f, StationIdTimeline.dotPulse(2_200L + 400L), 0.001f)
+        assertEquals(0f, StationIdTimeline.dotPulse(2_200L + 1_200L), 0.001f)
+        assertEquals(1f, StationIdTimeline.dotPulse(13_400L), 0f)
+        assertEquals(NO_TRAVELER, StationIdTimeline.travelerAt(2_199L), 0f)
+        assertEquals(0f, StationIdTimeline.travelerAt(2_200L), 0f)
+        assertEquals(0.5f, StationIdTimeline.travelerAt(2_200L + 2_500L), 0.001f)
+        assertEquals(0f, StationIdTimeline.travelerAt(2_200L + 5_000L), 0f)
+        assertEquals(NO_TRAVELER, StationIdTimeline.travelerAt(13_400L), 0f)
+    }
+
+    @Test
+    fun reducedMotionHasNoBreathNoHighlightAndNoSwap() {
+        val frame = StationIdTimeline(durationMs = 15_000L, reduced = true).at(5_000L)
+
+        assertEquals(1f, frame.dot, 0f)
+        assertEquals(NO_TRAVELER, frame.traveler, 0f)
+        assertEquals(0f, frame.second, 0f)
+    }
 }

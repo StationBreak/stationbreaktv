@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.live.ui
 
+import kotlin.math.PI
+import kotlin.math.sin
+
 /**
  * What every part of the station-ID bumper looks like at one moment, each as a 0 to 1 progress: how far it has come
  * in (opacity, and the rise or scale that goes with it), so the drawing only maps these to pixels. [content] is the
@@ -18,7 +21,18 @@ internal data class IdFrame(
     val fill: Float,
     val content: Float,
     val ground: Float,
+    /** Beat 1 (the next show) stays at 1 until the mid-break swap takes it out, 0 after. */
+    val first: Float = 1f,
+    /** Beat 2 (the later show, or who is on) comes in at the swap. 0 until then, and always when there is no swap. */
+    val second: Float = 0f,
+    /** The "UP NEXT" dot's breath, 0 to 1, a sine of the time; 1 when still. */
+    val dot: Float = 1f,
+    /** Where the ambient highlight is along its rule, 0 to 1; negative when it is not running. */
+    val traveler: Float = NO_TRAVELER,
 )
+
+/** [IdFrame.traveler] when the highlight is not running. */
+internal const val NO_TRAVELER = -1f
 
 /**
  * The staged animation of the bumper (Look's locked spec) as a pure function of the time since it began, so a test can
@@ -35,6 +49,9 @@ internal class StationIdTimeline(
     private val closing: Boolean = true,
 ) {
     private val short = durationMs < SHORT_BELOW_MS
+
+    /** True when the bumper swaps its beat in the middle: a full-length, closing bumper with motion. */
+    val swaps: Boolean = !reduced && !short && closing
     private val intro = if (short) SHORT_INTRO_MS else INTRO_MS
     private val speed = INTRO_MS.toFloat() / intro
 
@@ -60,6 +77,10 @@ internal class StationIdTimeline(
             fill = if (showProgress) fillAt(t) else 0f,
             content = 1f - leaves.first,
             ground = leaves.second,
+            first = if (swaps) 1f - window(t.toFloat(), SWAP_OUT) else 1f,
+            second = if (swaps) window(t.toFloat(), SWAP_IN) else 0f,
+            dot = dotPulse(t),
+            traveler = travelerAt(t),
         )
     }
 
@@ -98,6 +119,36 @@ internal class StationIdTimeline(
         const val FADE_MS = 300L
         const val LEAVE_MS = 1_300L
         const val GROUND_MS = 300L
+
+        const val DOT_PERIOD_MS = 1_600L
+        private const val HALF = 0.5
+        const val TRAVEL_LOOP_MS = 5_000L
+
+        // The mid-break swap: beat 1 leaves over 0.3 s, then beat 2 comes in over 0.45 s.
+        private val SWAP_OUT = 6_700L to 7_000L
+        private val SWAP_IN = 7_000L to 7_450L
+
+        // The ambient life (the highlight along the rule and the dot's breath) runs from the end of the entrance to
+        // the start of the exit.
+        private const val AMBIENT_FROM_MS = 2_200L
+        private const val AMBIENT_TO_MS = 13_400L
+
+        /** The "UP NEXT" dot's breath at [t] ms: a sine from 0 to 1 over [DOT_PERIOD_MS], 1 outside the ambient run. */
+        fun dotPulse(t: Long): Float =
+            if (t !in AMBIENT_FROM_MS until AMBIENT_TO_MS) {
+                1f
+            } else {
+                val phase = (t - AMBIENT_FROM_MS).toDouble() / DOT_PERIOD_MS
+                (HALF + HALF * sin((PI + PI) * phase)).toFloat()
+            }
+
+        /** How far along its rule the highlight is at [t] ms: a lap each [TRAVEL_LOOP_MS], else [NO_TRAVELER]. */
+        fun travelerAt(t: Long): Float =
+            if (t !in AMBIENT_FROM_MS until AMBIENT_TO_MS) {
+                NO_TRAVELER
+            } else {
+                (t - AMBIENT_FROM_MS) % TRAVEL_LOOP_MS / TRAVEL_LOOP_MS.toFloat()
+            }
 
         // Start and end of each part, in milliseconds of the full intro.
         private val RULE = 0L to 450L
