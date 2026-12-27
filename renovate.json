@@ -46,6 +46,43 @@
       ]
     },
     {
+      "description": "Gradle artifacts are checked against gradle/verification-metadata.xml, which Renovate fails to rebuild (#1255). Their own monthly PR, rebuilt by hand (CONTRIBUTING.md), so they don't block the rest (#1848).",
+      "groupName": "Monthly Gradle updates",
+      "matchManagers": [
+        "gradle"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest"
+      ]
+    },
+    {
+      "description": "requirements-sam.txt pins hashes for every transitive package, so it needs pip-compile, not a per-pin edit (#1848).",
+      "groupName": "SAM CLI requirements",
+      "matchManagers": [
+        "pip_requirements"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ]
+    },
+    {
+      "description": "ci.yml pins a SHA-256 beside each of these, updated by hand (#1848).",
+      "groupName": "CLI downloads with pinned hashes",
+      "matchDepNames": [
+        "rhysd/actionlint",
+        "gitleaks/gitleaks"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ]
+    },
+    {
       "description": "Stay on JDK 21: AGP, the CI runners and the local toolchain are all set up for 21.",
       "matchDatasources": [
         "java-version"
