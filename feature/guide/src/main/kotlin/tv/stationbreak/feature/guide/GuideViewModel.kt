@@ -591,7 +591,7 @@ internal class GuideViewModel
 
         private fun hasNoGrid() = shownSnapshot.value.state.let { it == GuideState.Empty || it == GuideState.Loading }
 
-        // The one value: the flag the snapshot carries, set by [followSelection] and nowhere else.
+        // The one value: the flag the snapshot carries, set by [followSelection] and at each start of work.
         private fun noLibraries(): Boolean = shownSnapshot.value.noLibraries
 
         // The menu row, on Settings, with nothing left focused on the channel column: where the libraries are chosen.
@@ -951,9 +951,9 @@ internal class GuideViewModel
 
         /**
          * The Libraries screen closed: the guide shows again as it was (on Settings, where the panel was left open),
-         * and a lineup that changed meanwhile loads the grid again, as for [propertiesClosed].
+         * and a lineup that changed meanwhile loads the grid again, as for [channelsClosed].
          */
-        fun librariesClosed() = propertiesClosed()
+        fun librariesClosed() = uncovered(shownSnapshot.value.menu)
 
         // The lineup (the On channels and their numbers) is watched for the whole session, against what the grid was
         // loaded from. A change that lands while the screen is not showing reloads the grid in place, with the focus
@@ -994,25 +994,21 @@ internal class GuideViewModel
          * changed meanwhile the grid is loaded again (see [reload]) so it shows the new lineup at once; otherwise it is
          * as it was.
          */
-        fun channelsClosed() {
-            managing = false
-            if (daysLanded || (lineupAtOpen != null && lineupNow != lineupAtOpen)) {
-                reload(menu = GuideMenuEntry.Channels)
-            } else {
-                shownSnapshot.value = shownSnapshot.value.copy(menu = GuideMenuEntry.Channels)
-                resumeTick()
-            }
-        }
+        fun channelsClosed() = uncovered(GuideMenuEntry.Channels)
 
         /**
          * A channel's properties sheet closed without tuning: the guide shows again as it was, on the channel column.
          * Like [channelsClosed], a lineup that changed meanwhile loads the grid again; the focus stays where it is.
          */
-        fun propertiesClosed() {
+        fun propertiesClosed() = uncovered(shownSnapshot.value.menu)
+
+        // A screen that covered the guide closed without tuning: the guide shows again, on [menu].
+        private fun uncovered(menu: GuideMenuEntry?) {
             managing = false
             if (daysLanded || (lineupAtOpen != null && lineupNow != lineupAtOpen)) {
-                reload(menu = shownSnapshot.value.menu)
+                reload(menu = menu)
             } else {
+                shownSnapshot.value = shownSnapshot.value.copy(menu = menu)
                 resumeTick()
             }
         }
@@ -1395,17 +1391,19 @@ internal class GuideViewModel
         ) {
             val located = focus?.let { ready.model.indexOf(it) }
             check(focus == null || located != null) { "The focus is not in the model it is published with" }
-            val before = shownSnapshot.value.focus
+            val current = shownSnapshot.value
+            val before = current.focus
             // The channel column keeps the focus across a move of rows or a rebuild, the menu sheet over it or not.
-            val onChannel = shownSnapshot.value.onChannel && focus != null
+            val onChannel = current.onChannel && focus != null
             shownSnapshot.value =
-                GuideSnapshot(
-                    ready,
-                    focus,
-                    menu,
-                    onChannel,
-                    shownSnapshot.value.noLibraries,
-                    menuByBack = menu != null && shownSnapshot.value.menuByBack,
+                current.copy(
+                    state = ready,
+                    focus = focus,
+                    menu = menu,
+                    onChannel = onChannel,
+                    menuByBack = menu != null && current.menuByBack,
+                    // A grid is shown: the first sync's fill is what an empty guide says, not this.
+                    filling = false,
                 )
             follow(ready.model, before, focus, located)
         }

@@ -806,7 +806,13 @@ class BuiltInScheduleSource(
         val read = saved()
         val chosen =
             read?.takeIf { it.libraries.isNotEmpty() }
-                ?: return SavedSelection(emptySet(), read?.seq ?: 0L, emptySet(), read?.resetSeq ?: 0L) to emptyList()
+                ?: return SavedSelection(
+                    emptySet(),
+                    read?.seq ?: 0L,
+                    emptySet(),
+                    read?.resetSeq ?: 0L,
+                    owner = null,
+                ) to emptyList()
         return chosen to channelDays(account, chosen, at)
     }
 

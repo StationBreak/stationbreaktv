@@ -499,7 +499,8 @@ class BehindEdgesTest {
             k.r.at(50 * MIN + 1_000)
             val cut =
                 k.r.tune.calls
-                    .last { it is Call.TuneHandle } as Call.TuneHandle
+                    .filterIsInstance<Call.TuneHandle>()
+                    .last()
             assertEquals(itemOf(2), cut.item)
             k.finish()
         }

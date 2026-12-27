@@ -210,7 +210,11 @@ internal class RepairWorld(
 
     /** Today's days under the saved selection, built (pools, no layouts). */
     suspend fun days(): List<ChannelDay> =
-        source.channelDays(ACCOUNT, SavedSelection(chosen, applied, chosen, 0L), Instant.fromEpochMilliseconds(atMs))
+        source.channelDays(
+            ACCOUNT,
+            SavedSelection(chosen, applied, chosen, 0L, owner = null),
+            Instant.fromEpochMilliseconds(atMs),
+        )
 
     /** Built and every day laid out, as after the guide has shown them all. */
     suspend fun warm(): List<ChannelDay> = days().onEach { it.day }

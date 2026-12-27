@@ -91,10 +91,26 @@ internal class SelectionSteps(
     ): RewalkSummary? {
         val playing = settings.loadPlayableLibraries()
         return when {
-            playing == null -> null.also { say("RewalkSkipped reason=Gone") }
-            playing.isEmpty() -> null.also { say("RewalkSkipped reason=NoLibraries") }
-            listed == null -> null.also { say("RewalkSkipped reason=NoListing") }
-            else -> rewalkStep.step(session, account, playing, listed)
+            playing == null -> {
+                null.also { say("RewalkSkipped reason=Gone") }
+            }
+
+            playing.isEmpty() -> {
+                null.also { say("RewalkSkipped reason=NoLibraries") }
+            }
+
+            listed == null -> {
+                null.also { say("RewalkSkipped reason=NoListing") }
+            }
+
+            else -> {
+                try {
+                    rewalkStep.step(session, account, playing, listed)
+                } catch (_: AccountNotActiveException) {
+                    // A sign-out stops the rewalk where it is; the run stays as its passes ended it.
+                    null.also { say("RewalkSkipped reason=SignedOut") }
+                }
+            }
         }
     }
 

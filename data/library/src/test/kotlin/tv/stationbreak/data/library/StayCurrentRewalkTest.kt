@@ -104,6 +104,18 @@ class StayCurrentRewalkTest {
             assertEquals(3, repository.stored(ALICE).count { it.library == SHOWS })
         }
 
+    // #654 follow-up: a sign-out during the rewalk does not turn the run that completed into a cancelled one.
+    @Test
+    fun aSignOutDuringTheRewalk_leavesTheRunCompleted() =
+        runBlocking {
+            markedShows()
+            server.respond = { if (it.isRewalkPage()) throw AccountNotActiveException() else null }
+
+            assertEquals(SyncOutcome.Completed, runner().outcome(SyncPlan.Both))
+
+            assertTrue("the rewalk did not finish", row(SHOWS).rewalkPending)
+        }
+
     // Task 4.5: the rewalk walks on the run's one listing, the one the selection followed; it asks for none of its own.
     @Test
     fun rewalk_walksOnTheListingTheSelectionFollowed() =
