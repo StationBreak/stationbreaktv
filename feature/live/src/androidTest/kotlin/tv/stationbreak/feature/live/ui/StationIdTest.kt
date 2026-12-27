@@ -1,16 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.live.ui
 
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onChild
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import tv.stationbreak.core.ui.mark.MarkKind
+import tv.stationbreak.core.ui.mark.MarkKindKey
 import tv.stationbreak.feature.live.PromoBucket
 
 /** The station-ID cards show the channel and what is next, in the plain and the 4:3 look (ADR-0037, section 7). */
@@ -178,4 +183,34 @@ class StationIdTest {
         framed.channelNumber.toSet().forEach { rule.onAllNodesWithText(it.toString())[0].assertIsDisplayed() }
         rule.onNodeWithText("Front Lines").assertIsDisplayed()
     }
+
+    // #1886: every look draws the channel's mark, and a channel with no logo gets its initials in the same box.
+    private fun showsTheMark(variant: StationIdVariant) {
+        rule.setContent {
+            StationIdBumper(idFor(variant), fourByThree = false, durationMs = 10_000L, elapsedMs = { 5_000L })
+        }
+
+        val mark = rule.onNodeWithTag(LiveTags.BANNER_MARK)
+        mark.assertIsDisplayed()
+        assertEquals(
+            MarkKind.Initials,
+            mark
+                .onChild()
+                .fetchSemanticsNode()
+                .config
+                .getOrNull(MarkKindKey),
+        )
+    }
+
+    @Test
+    fun theClassicCardShowsTheMark() = showsTheMark(StationIdVariant.Classic)
+
+    @Test
+    fun theSplitCardShowsTheMark() = showsTheMark(StationIdVariant.SplitCard)
+
+    @Test
+    fun theTeaserShowsTheMark() = showsTheMark(StationIdVariant.Teaser)
+
+    @Test
+    fun theRuleFrameShowsTheMark() = showsTheMark(StationIdVariant.RuleFrame)
 }
