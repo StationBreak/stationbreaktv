@@ -105,6 +105,22 @@ internal class RestOfTodayTest : HouseholdRepairTestBase() {
             assertEquals(RebuildOutcome.NothingToDo, service.rebuild())
         }
 
+    // #1817: the app builds the signal at start, and the action only when a screen first asks for it.
+    @Test
+    fun aChangeMadeBeforeTheActionIsFirstAskedFor_isOnOffer() =
+        runTest {
+            val rig = rigWith()
+            val pending = pendingOf(rig)
+            runCurrent()
+            rig.household.moveToBand(ACCOUNT, movies[0].item.id, NumberBand.Adults)
+            runCurrent()
+
+            val service = RestOfTodayService(rebuilder().first, pending, backgroundScope)
+            runCurrent()
+
+            assertEquals(RestOfTodayStatus.Idle(true), service.status.value)
+        }
+
     // #1817: the line a TV log shows says whether a day on air gave an end, never which title.
     @Test
     fun aChangeIsReported_withWhetherADayGaveAnEnd() =
