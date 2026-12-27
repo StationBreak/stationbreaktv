@@ -102,6 +102,7 @@ import tv.stationbreak.core.domain.selection.SelectionReady
 import tv.stationbreak.core.domain.selection.SelectionResume
 import tv.stationbreak.core.domain.selection.ServerListings
 import tv.stationbreak.core.domain.watched.PlayedSink
+import tv.stationbreak.core.domain.watched.WatchedSetting
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.Library
 import tv.stationbreak.data.library.FirstSyncRunner
@@ -239,6 +240,10 @@ internal object LineupModule {
 
     @Provides
     fun fillerSetting(service: LineupService): FillerSetting = service
+
+    /** What the viewer chose for the titles they have played, per channel (#95). */
+    @Provides
+    fun watchedSetting(service: LineupService): WatchedSetting = service
 
     /** Where a sync run leaves the titles the viewer played (#95). */
     @Provides
