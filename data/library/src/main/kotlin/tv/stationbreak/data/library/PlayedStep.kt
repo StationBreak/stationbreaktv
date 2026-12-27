@@ -24,7 +24,6 @@ internal class PlayedStep(
     private val report: (String) -> Unit,
 ) {
     /** Runs the step; false when it did not store a list. */
-    @Suppress("ReturnCount") // Each early return is a reason the step did not run or did not finish.
     suspend fun step(
         session: Session,
         account: LibraryAccount,
@@ -39,19 +38,23 @@ internal class PlayedStep(
                 !sink.wantsPlayed(account) -> "NoPolicy"
                 else -> null
             }
-        if (skipped != null || libraries == null) {
-            report("PlayedSkipped reason=${skipped ?: "NoListing"}")
+        if (skipped != null) {
+            report("PlayedSkipped reason=$skipped")
             return false
         }
+        return keep(session, account, libraries.orEmpty())
+    }
+
+    // Reads every library or none: a page that fails leaves the stored list as it was.
+    private suspend fun keep(
+        session: Session,
+        account: LibraryAccount,
+        libraries: List<Library>,
+    ): Boolean {
         val ids = ArrayList<CanonicalId>()
-        for (library in libraries) {
-            if (!read(session, library, ids)) {
-                report("PlayedFailed")
-                return false
-            }
-        }
-        report("PlayedRead count=${ids.size}")
-        return sink.setPlayed(account, PlayedIds.of(ids))
+        val read = libraries.all { read(session, it, ids) }
+        report(if (read) "PlayedRead count=${ids.size}" else "PlayedFailed")
+        return read && sink.setPlayed(account, PlayedIds.of(ids))
     }
 
     private suspend fun read(
@@ -66,7 +69,9 @@ internal class PlayedStep(
             val read = server.playedItemIds(session, library, start, MediaServer.MAX_PAGE_SIZE)
             val page = (read as? ServerResult.Success)?.value ?: return false
             if (start == 0) total = page.totalCount
-            into += page.ids.mapNotNull { CanonicalId.parseOrNull(it.value) }
+            val parsed = page.ids.mapNotNull { CanonicalId.parseOrNull(it.value) }
+            if (parsed.size < page.ids.size) report("PlayedUnreadable count=${page.ids.size - parsed.size}")
+            into += parsed
             start += page.ids.size
             if (page.ids.isEmpty() || start >= (total ?: Int.MAX_VALUE)) return true
         }
