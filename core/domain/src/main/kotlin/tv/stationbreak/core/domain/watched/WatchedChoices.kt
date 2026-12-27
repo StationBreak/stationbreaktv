@@ -20,66 +20,70 @@ enum class WatchedPolicy {
  * rules format moves and a rules file never holds what anyone watched). A channel with no entry is
  * [WatchedPolicy.Include]. Immutable. Nothing in it is a title or a name.
  *
- * The choices apply to the days that start at or after [fromMs] (the next broadcast-day start when they were made), so
- * the day on air is not built again under them (ADR-0023); earlier days air what they did.
+ * Each entry applies to the days that start at or after its own `fromMs` (the next broadcast-day start when it was
+ * made), so the day on air is not built again under it (ADR-0023) and one channel's change never moves another's.
  */
 class WatchedChoices private constructor(
-    val channels: Map<ChannelId, WatchedPolicy>,
-    val fromMs: Long,
+    private val entries: Map<ChannelId, Entry>,
 ) {
-    val isEmpty: Boolean get() = channels.isEmpty()
+    private class Entry(
+        val policy: WatchedPolicy,
+        val fromMs: Long,
+    )
+
+    val isEmpty: Boolean get() = entries.isEmpty()
 
     /** The policy of [id] on the day that starts at [dayStartMs]. */
     fun policyOf(
         id: ChannelId,
         dayStartMs: Long,
-    ): WatchedPolicy = channels[id]?.takeIf { dayStartMs >= fromMs } ?: WatchedPolicy.Include
+    ): WatchedPolicy = entries[id]?.takeIf { dayStartMs >= it.fromMs }?.policy ?: WatchedPolicy.Include
 
-    /** This with [policy] on [id], from the day start [fromMs]; [WatchedPolicy.Include] takes the entry away. */
+    /**
+     * This with [policy] on [id], from the day start [fromMs]. [WatchedPolicy.Include] takes the entry away at once:
+     * going back to what a channel does by default needs no waiting.
+     */
     fun with(
         id: ChannelId,
         policy: WatchedPolicy,
         fromMs: Long,
     ): WatchedChoices {
-        val next = if (policy == WatchedPolicy.Include) channels - id else channels + (id to policy)
-        return WatchedChoices(next, fromMs)
+        val next = if (policy == WatchedPolicy.Include) entries - id else entries + (id to Entry(policy, fromMs))
+        return WatchedChoices(next)
     }
 
-    /** The choices as text, one line each (the first is [fromMs], then a channel's ID, `=` and its policy). */
+    /** The choices as text, one line each: a channel's ID, `=`, its policy, `@` and the day start it applies from. */
     fun text(): String =
-        if (isEmpty) {
-            ""
-        } else {
-            val lines = channels.entries.sortedBy { it.key.value }.map { "${it.key.value}=${it.value.name}" }
-            (listOf("$fromMs") + lines).joinToString("\n")
+        entries.entries.sortedBy { it.key.value }.joinToString("\n") {
+            "${it.key.value}=${it.value.policy.name}@${it.value.fromMs}"
         }
 
-    override fun equals(other: Any?): Boolean {
-        if (other !is WatchedChoices) return false
-        return other.channels == channels && other.fromMs == fromMs
-    }
+    override fun equals(other: Any?): Boolean = other is WatchedChoices && other.text() == text()
 
-    override fun hashCode(): Int = 31 * channels.hashCode() + fromMs.hashCode()
+    override fun hashCode(): Int = text().hashCode()
 
     // Ids only: it never shows which channel the viewer gave what.
-    override fun toString(): String = "WatchedChoices(size=${channels.size})"
+    override fun toString(): String = "WatchedChoices(size=${entries.size})"
 
     companion object {
-        val NONE = WatchedChoices(emptyMap(), Long.MIN_VALUE)
+        val NONE = WatchedChoices(emptyMap())
 
-        /** The choices [text] holds; none for text that does not read, a line that does not read skipped. */
+        /** The choices [text] holds; a line that does not read is skipped. */
         fun parse(text: String): WatchedChoices {
-            val lines = text.lines().filter { it.isNotBlank() }
-            val from = lines.firstOrNull()?.trim()?.toLongOrNull() ?: return NONE
-            val channels = LinkedHashMap<ChannelId, WatchedPolicy>()
-            for (line in lines.drop(1)) {
+            val entries = LinkedHashMap<ChannelId, Entry>()
+            for (line in text.lines()) {
                 val key = line.substringBefore('=', "").trim()
-                val policy = WatchedPolicy.entries.firstOrNull { it.name == line.substringAfter('=', "").trim() }
-                if (key.isNotEmpty() && policy != null && policy != WatchedPolicy.Include) {
-                    channels[ChannelId(key)] = policy
-                }
+                val entry = entryOf(line.substringAfter('=', ""))
+                if (key.isNotEmpty() && entry != null) entries[ChannelId(key)] = entry
             }
-            return WatchedChoices(channels, from)
+            return WatchedChoices(entries)
+        }
+
+        // `Policy@fromMs`; null when it does not read or names Include (which is no entry).
+        private fun entryOf(text: String): Entry? {
+            val policy = WatchedPolicy.entries.firstOrNull { it.name == text.substringBefore('@').trim() }
+            val from = text.substringAfter('@', "").trim().toLongOrNull()
+            return if (policy == null || policy == WatchedPolicy.Include || from == null) null else Entry(policy, from)
         }
     }
 }

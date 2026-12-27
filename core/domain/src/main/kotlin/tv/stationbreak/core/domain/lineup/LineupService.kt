@@ -38,6 +38,7 @@ import tv.stationbreak.core.domain.lineup.repair.TodayRepairs
 import tv.stationbreak.core.domain.lineup.repair.Trimmed
 import tv.stationbreak.core.domain.lineup.repair.fitted
 import tv.stationbreak.core.domain.lineup.repair.trimmedToFit
+import tv.stationbreak.core.domain.watched.WatchedView
 import tv.stationbreak.core.engine.ExtrasFilter
 import tv.stationbreak.core.engine.lineup.ChannelSource
 import tv.stationbreak.core.engine.lineup.EditOutcome
@@ -91,6 +92,8 @@ internal data class Revisioned(
     val moveMarkerMs: Long? = null,
     /** The account's filler choices the lineup was published under (#1821). */
     val fillers: FillerChoices = FillerChoices.NONE,
+    /** What the viewer has watched, as the lineup was published under it (#95). */
+    val watched: WatchedView = WatchedView.NONE,
 ) {
     val firstChoiceMade: Boolean get() = firstChoiceMade(lineup, meta)
 }
@@ -227,6 +230,9 @@ class LineupService internal constructor(
 
         /** The account's filler choices (#1821), read with [moveMarkerMs] and published with every revision. */
         @Volatile var fillers: FillerChoices = FillerChoices.NONE
+
+        /** The account's watched policy and played list (#95), read with [moveMarkerMs] like [fillers]. */
+        @Volatile var watched: WatchedView = WatchedView.NONE
 
         /** The marker of the build before format 7 ([LineupStore.legacyMoveMarker]), asked with [moveMarkerMs]. */
         @Volatile var legacyMarkerMs: Long? = null
@@ -900,6 +906,7 @@ class LineupService internal constructor(
                 held.meta.extrasFromMs,
                 held.moveMarkerMs,
                 held.fillers,
+                held.watched,
             )
         val read = snapshotsOf(library, account, libraries, scheduled.map { it.cut }.distinct().sorted())
         return days.airingNowhere(held.lineup, scheduled, read.first, read.second)
@@ -924,6 +931,7 @@ class LineupService internal constructor(
                 held.meta.extrasFromMs,
                 held.moveMarkerMs,
                 held.fillers,
+                held.watched,
             )
         val read = snapshotsOf(library, account, libraries, scheduled.map { it.cut }.distinct().sorted())
         return days.turnedAwayByBothHolds(held.lineup, scheduled, read.first, read.second)
@@ -1919,6 +1927,7 @@ class LineupService internal constructor(
         val marker = store.moveMarker(owner.key, now)
         entry.moveMarkerMs = marker
         entry.fillers = store.fillerChoices(owner.key)
+        entry.watched = WatchedView(store.watchedChoices(owner.key), store.playedIds(owner.key))
         entry.legacyMarkerMs = store.legacyMoveMarker(owner.key)
         entry.markerAsked = true
         if (marker != null && marker - now > MS_PER_DAY) report(LineupEvent.MoveMarkerInFuture)
@@ -2145,7 +2154,8 @@ class LineupService internal constructor(
         repairs: TodayRepairs,
     ) {
         val revision = synchronized(lock) { ++revisions }
-        entry.set(Revisioned(revision, lineup, meta, repairs, entry.writable, entry.moveMarkerMs, entry.fillers))
+        val held = Revisioned(revision, lineup, meta, repairs, entry.writable, entry.moveMarkerMs, entry.fillers)
+        entry.set(held.copy(watched = entry.watched))
     }
 
     private fun entryOf(owner: Owner): Entry = synchronized(lock) { entries.getOrPut(owner.key) { Entry() } }

@@ -33,15 +33,25 @@ class WatchedChoicesTest {
 
         val back = skipping.with(a, WatchedPolicy.Include, DAY)
 
-        assertEquals(mapOf(b to WatchedPolicy.PreferUnwatched), back.channels)
+        assertEquals(WatchedPolicy.Include, back.policyOf(a, DAY))
+        assertEquals(WatchedPolicy.PreferUnwatched, back.policyOf(b, DAY))
         assertTrue(back.with(b, WatchedPolicy.Include, DAY).isEmpty)
     }
 
     @Test
-    fun theTextReadsBackTheSameChoicesInOneOrder() {
-        val choices = WatchedChoices.NONE.with(b, WatchedPolicy.PreferUnwatched, DAY).with(a, WatchedPolicy.Skip, DAY)
+    fun oneChannelsChoiceNeverMovesAnothersStart() {
+        val choices = WatchedChoices.NONE.with(a, WatchedPolicy.Skip, DAY).with(b, WatchedPolicy.Skip, DAY + 1_000)
 
-        assertEquals("$DAY\nstarter:a=Skip\nstarter:b=PreferUnwatched", choices.text())
+        assertEquals(WatchedPolicy.Skip, choices.policyOf(a, DAY))
+        assertEquals(WatchedPolicy.Include, choices.policyOf(b, DAY))
+    }
+
+    @Test
+    fun theTextReadsBackTheSameChoicesInOneOrder() {
+        val choices =
+            WatchedChoices.NONE.with(b, WatchedPolicy.PreferUnwatched, DAY).with(a, WatchedPolicy.Skip, DAY + 1)
+
+        assertEquals("starter:a=Skip@${DAY + 1}\nstarter:b=PreferUnwatched@$DAY", choices.text())
         assertEquals(choices, WatchedChoices.parse(choices.text()))
         assertEquals("", WatchedChoices.NONE.text())
     }
@@ -49,11 +59,11 @@ class WatchedChoicesTest {
     @Test
     fun textThatDoesNotReadIsNoChoicesAndABadLineIsSkipped() {
         assertEquals(WatchedChoices.NONE, WatchedChoices.parse(""))
-        assertEquals(WatchedChoices.NONE, WatchedChoices.parse("not a number\nstarter:a=Skip"))
-        val read = WatchedChoices.parse("$DAY\nstarter:a=Skip\nstarter:b=Nonsense\n=Skip\nstarter:c=Include\nnoequals")
+        assertEquals(WatchedChoices.NONE, WatchedChoices.parse("starter:a=Skip@x"))
+        val read =
+            WatchedChoices.parse("starter:a=Skip@$DAY\nstarter:b=Nonsense@1\n=Skip@1\nstarter:c=Include@1\nnoequals")
 
-        assertEquals(mapOf(a to WatchedPolicy.Skip), read.channels)
-        assertEquals(DAY, read.fromMs)
+        assertEquals(WatchedChoices.NONE.with(a, WatchedPolicy.Skip, DAY), read)
     }
 
     @Test

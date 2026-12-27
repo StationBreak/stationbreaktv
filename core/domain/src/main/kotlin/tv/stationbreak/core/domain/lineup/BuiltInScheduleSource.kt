@@ -30,6 +30,7 @@ import tv.stationbreak.core.domain.WalkClock
 import tv.stationbreak.core.domain.filler.FillerChoices
 import tv.stationbreak.core.domain.lineup.repair.TodayRepairs
 import tv.stationbreak.core.domain.lineup.repair.programId
+import tv.stationbreak.core.domain.watched.WatchedView
 import tv.stationbreak.core.engine.ExtrasFilter
 import tv.stationbreak.core.engine.lineup.ChannelFloors
 import tv.stationbreak.core.engine.lineup.Lineup
@@ -193,7 +194,7 @@ class BuiltInScheduleSource(
     private val diskLooked = HashSet<Triple<LibraryAccount, Set<ItemId>, List<Long>>>()
 
     // The last lineup's day inputs: worked out once per lineup and extras boundary, not on every lookup.
-    private var lastInputs: Triple<Lineup, Triple<Long?, Long?, FillerChoices>, Inputs>? = null
+    private var lastInputs: Triple<Lineup, Pair<Triple<Long?, Long?, FillerChoices>, WatchedView>, Inputs>? = null
 
     // The days of earlier builds, for a build to take over what its lineup change left alone (#589).
     private val remembered = RememberedDays()
@@ -265,13 +266,14 @@ class BuiltInScheduleSource(
         extrasFromMs: Long?,
         moveMarkerMs: Long?,
         fillers: FillerChoices,
+        watched: WatchedView,
     ): Inputs {
-        val asked = Triple(extrasFromMs, moveMarkerMs, days.fillersApplied(fillers))
+        val asked = Triple(extrasFromMs, moveMarkerMs, days.fillersApplied(fillers)) to watched
         synchronized(lock) {
             lastInputs?.takeIf { it.first === lineup && it.second == asked }?.let { return it.third }
         }
         val began = TimeSource.Monotonic.markNow()
-        val digest = days.inputsOf(lineup, extrasFromMs, moveMarkerMs, fillers)
+        val digest = days.inputsOf(lineup, extrasFromMs, moveMarkerMs, fillers, watched)
         val inputs = Inputs(digest, began.elapsedNow().inWholeMilliseconds)
         synchronized(lock) { lastInputs = Triple(lineup, asked, inputs) }
         return inputs
@@ -284,7 +286,7 @@ class BuiltInScheduleSource(
         scheduled: List<Scheduled>,
     ): Lookup {
         val cuts = scheduled.map { it.cut }.distinct().sorted()
-        val inputs = inputsOf(held.lineup, held.meta.extrasFromMs, held.moveMarkerMs, held.fillers)
+        val inputs = inputsOf(held.lineup, held.meta.extrasFromMs, held.moveMarkerMs, held.fillers, held.watched)
         val repairs = appliedOf(held.repairs, selection.seq, selection.resetSeq)
         val records = repairs.digestsFor(scheduled)
         val key = Key(account, selection.libraries, inputs.digest, held.meta.plannedGeneration, cuts, records)
@@ -873,6 +875,7 @@ class BuiltInScheduleSource(
                 held.meta.extrasFromMs,
                 held.moveMarkerMs,
                 held.fillers,
+                held.watched,
             )
         return lookupOf(account, selection, held, scheduled)
     }
@@ -1073,7 +1076,8 @@ class BuiltInScheduleSource(
         selection: SavedSelection,
     ): Long? {
         val held = service.lineup(account).value ?: return null
-        val scheduled = days.scheduled(held.lineup, atMs, held.meta.extrasFromMs, held.moveMarkerMs, held.fillers)
+        val extras = held.meta.extrasFromMs
+        val scheduled = days.scheduled(held.lineup, atMs, extras, held.moveMarkerMs, held.fillers, held.watched)
         val same = lookupOf(account, selection, held, scheduled).key == key
         return if (same) held.revision else null
     }
