@@ -25,6 +25,9 @@ internal data class ChannelsModel(
     val fourByThree: Set<String> = emptySet(),
     /** The channels' own filler choices (#1821); a channel not in it follows the default. */
     val fillers: Map<ChannelId, FillerChoice> = emptyMap(),
+    /** The filler set for all channels, and whether a library is chosen for its videos (#1884). */
+    val fillerDefault: FillerChoice = FillerChoice.Off,
+    val fillerLibraryChosen: Boolean = false,
     /** [channels] and [reasons] as rows, made only when one of them changes. */
     val rows: List<ChannelRow> = emptyList(),
     val access: LineupAccess = LineupAccess.Loading,

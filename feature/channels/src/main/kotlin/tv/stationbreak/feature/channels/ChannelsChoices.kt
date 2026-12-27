@@ -23,9 +23,12 @@ internal enum class Choice {
     FourByThreeOff,
 
     /**
-     * The channel's own filler choice (#1821), one entry for each setting it can be on: the row says which it is
-     * on now, and Select goes on to the next. A Pro look, held to a note for a free viewer.
+     * The channel's own filler (#1821, #1884): a row that opens the list of what it can be on, which says what it is on
+     * now. A Pro look, held to a note for a free viewer.
      */
+    Filler,
+
+    /** In the filler list: the channel takes the filler set for all channels. */
     FillerFollows,
     FillerOff,
     FillerStationIds,
@@ -63,7 +66,7 @@ internal fun actionsOf(
         addChanges(row, on, access)
         // A look on this TV only, not an edit of the lineup, so it is offered whatever the lineup's access is.
         if (on && watchable) add(if (row.fourByThree) Choice.FourByThreeOff else Choice.FourByThreeOn)
-        if (on) add(fillerChoiceOf(row.filler))
+        if (on) add(Choice.Filler)
         add(Choice.About)
     }
 
@@ -87,8 +90,31 @@ internal fun fillerChoiceOf(filler: FillerChoice?): Choice =
         }
     }
 
-internal val FILLER_CHOICES =
-    setOf(Choice.FillerFollows, Choice.FillerOff, Choice.FillerStationIds, Choice.FillerVideos, Choice.FillerBoth)
+/** The filler list's radio rows (#1884), in the order they are listed. */
+internal val FILLER_OPTIONS =
+    listOf(Choice.FillerFollows, Choice.FillerOff, Choice.FillerStationIds, Choice.FillerVideos, Choice.FillerBoth)
+
+internal val FILLER_CHOICES = setOf(Choice.Filler) + FILLER_OPTIONS
+
+/** Where the focus starts in the filler list: on the entry [row] is on now. */
+internal fun fillerStart(row: ChannelRow?): Int = FILLER_OPTIONS.indexOf(fillerChoiceOf(row?.filler)).coerceAtLeast(0)
+
+/**
+ * Where the focus is when [next] has a new panel (or the reset question, or the sheet) after [old]: the filler list
+ * starts on the entry the channel is on, and leaving it lands on the Filler row that opened it; any other starts on
+ * its own first choice ([startChoice]).
+ */
+internal fun enteredAt(
+    old: ChannelsModel,
+    next: ChannelsModel,
+): Int {
+    val panel = next.panel
+    return when {
+        panel is ChannelsPanel.FillerPick -> fillerStart(next.rows.firstOrNull { it.id == panel.id })
+        old.panel is ChannelsPanel.FillerPick -> choicesOf(uiOf(next)).indexOf(Choice.Filler).coerceAtLeast(0)
+        else -> startChoice(panel, next.confirmingReset)
+    }
+}
 
 private fun MutableList<Choice>.addChanges(
     row: ChannelRow,
@@ -152,6 +178,10 @@ internal fun choicesOf(ui: ChannelsUi): List<Choice> {
     return when {
         panel is ChannelsPanel.Number -> {
             emptyList()
+        }
+
+        panel is ChannelsPanel.FillerPick -> {
+            FILLER_OPTIONS
         }
 
         panel is ChannelsPanel.NeedsPro -> {

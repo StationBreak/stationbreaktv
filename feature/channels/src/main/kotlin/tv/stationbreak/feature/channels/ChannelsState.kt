@@ -77,6 +77,11 @@ internal sealed interface ChannelsPanel {
         override val id: ChannelId,
     ) : ChannelsPanel
 
+    /** The channel's filler list (#1884): five radio rows over the actions panel's (or the sheet's) Filler row. */
+    data class FillerPick(
+        override val id: ChannelId,
+    ) : ChannelsPanel
+
     data class ConfirmOptIn(
         override val id: ChannelId,
     ) : ChannelsPanel
@@ -231,6 +236,10 @@ internal data class ChannelsUi(
     val seeingPro: Boolean = false,
     /** The store is available (#99): the Pro note offers the way to buy; off (#1071), it only explains. */
     val proOffered: Boolean = false,
+    /** The filler set for all channels, which a channel that follows it airs (#1884). */
+    val fillerDefault: FillerChoice = FillerChoice.Off,
+    /** A library is chosen for the filler videos (#1884). */
+    val fillerLibraryChosen: Boolean = false,
 ) {
     companion object {
         val Empty =
