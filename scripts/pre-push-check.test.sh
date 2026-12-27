@@ -30,7 +30,9 @@ echo 'plugins { id("stationbreak.jvm-lib") }' >core/domain/build.gradle.kts
 echo 'plugins { id("stationbreak.android-app") }' >app/build.gradle.kts
 echo 'plugins {}' >build.gradle.kts
 echo 'plugins {}' >build-logic/convention/build.gradle.kts
-for f in core/ui/src/A.kt core/model/src/B.kt core/domain/src/C.kt app/src/D.kt app/src/amazon/G.kt app/src/benchmark/H.kt build-logic/convention/E.kt docs/F.md; do echo x >"$f"; done
+mkdir -p core/ui/src/androidTest core/domain/src/contractTest app/src/androidTestDebug app/src/play app/src/testRelease
+for f in core/ui/src/androidTest/A.kt core/domain/src/contractTest/C.kt app/src/androidTestDebug/I.kt app/src/play/J.kt \
+  app/src/testRelease/K.kt core/ui/src/A.kt core/model/src/B.kt core/domain/src/C.kt app/src/D.kt app/src/amazon/G.kt app/src/benchmark/H.kt build-logic/convention/E.kt docs/F.md; do echo x >"$f"; done
 git add -A
 git commit -q -m base
 git tag base
@@ -68,13 +70,24 @@ expect_tasks tasks_for_benchmark_source_change \
   "spotlessCheck $spotless $app_github :app:detektGithubBenchmark :app:detektGithubBenchmarkUnitTest" app/src/benchmark/H.kt
 expect_tasks tasks_for_non_ascii_path_maps_to_its_module \
   "spotlessCheck $spotless :core:ui:detektDebug :core:ui:detektDebugUnitTest :core:ui:testDebugUnitTest" "$(printf 'core/ui/src/caf\303\251.kt')"
+expect_tasks tasks_for_jvm_lib_change \
+  "spotlessCheck $spotless :core:domain:detekt :core:domain:detektMain :core:domain:detektTest :core:domain:test" core/domain/src/C.kt
+expect_tasks tasks_for_android_test_change_add_its_detekt \
+  "spotlessCheck $spotless :core:ui:detektDebug :core:ui:detektDebugUnitTest :core:ui:testDebugUnitTest :core:ui:detektDebugAndroidTest" \
+  core/ui/src/androidTest/A.kt
+expect_tasks tasks_for_contract_test_change_add_its_detekt \
+  "spotlessCheck $spotless :core:domain:detektContractTest :core:domain:detekt :core:domain:detektMain :core:domain:detektTest :core:domain:test" \
+  core/domain/src/contractTest/C.kt
+expect_tasks tasks_for_app_test_source_sets_add_their_detekt \
+  "spotlessCheck $spotless $app_github :app:detektGithubDebugAndroidTest :app:detektPlayDebug :app:detektPlayDebugUnitTest :app:detektGithubReleaseUnitTest" \
+  app/src/androidTestDebug/I.kt app/src/play/J.kt app/src/testRelease/K.kt
 expect_tasks docs_only_has_no_gradle_tasks "" docs/F.md
 expect_tasks build_logic_change_runs_spotless_only "spotlessCheck $spotless" build-logic/convention/E.kt
 
 out="$(tasks_after core/domain/src/C.kt app/src/D.kt core/model/src/B.kt)"
 rc=1
 if [ "$(wc -l <<<"$out")" -eq 1 ] \
-  && [[ "$out" == *":core:domain:detekt :core:domain:test"* ]] \
+  && [[ "$out" == *":core:domain:detektTest :core:domain:test"* ]] \
   && [[ "$out" == *"$app_github"* ]] \
   && [[ "$out" == *":core:model:jvmTest :core:model:detekt"* ]]; then rc=0; else echo "  got: $out"; fi
 check "tasks_for_two_modules_one_invocation" "$rc"

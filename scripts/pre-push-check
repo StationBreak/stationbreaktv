@@ -42,8 +42,12 @@ pre_push_check_tasks() { # <base> <tip>
     [ -n "$dir" ] || continue
     module=":${dir//\//:}"
     plugins="$(git show "$tip:$dir/build.gradle.kts")"
+    # CI's check runs detekt on every source set, so a changed one outside the defaults adds its own task (#1849).
+    if grep -q "^$dir/src/contractTest/" <<<"$files"; then tasks+=("$module:detektContractTest"); fi
     case "$plugins" in
-      *stationbreak.android-lib*) tasks+=("$module:detektDebug" "$module:detektDebugUnitTest" "$module:testDebugUnitTest") ;;
+      *stationbreak.android-lib*) tasks+=("$module:detektDebug" "$module:detektDebugUnitTest" "$module:testDebugUnitTest")
+        if grep -q "^$dir/src/androidTest" <<<"$files"; then tasks+=("$module:detektDebugAndroidTest"); fi
+        ;;
       # The app has the amazon and github flavors; github (the debug build CI's device tests use) always runs, amazon when its sources change.
       # The github benchmark detekt runs when app/src/benchmark or app/src/testBenchmark changed.
       *stationbreak.android-app*)
@@ -55,9 +59,17 @@ pre_push_check_tasks() { # <base> <tip>
         if [ "$benchmark" = true ]; then
           tasks+=("$module:detektGithubBenchmark" "$module:detektGithubBenchmarkUnitTest")
         fi
+        if grep -q "^$dir/src/androidTest" <<<"$files"; then tasks+=("$module:detektGithubDebugAndroidTest"); fi
+        if grep -qE "^$dir/src/(play|testPlay|testPlayRelease)/" <<<"$files"; then
+          tasks+=("$module:detektPlayDebug" "$module:detektPlayDebugUnitTest")
+        fi
+        if grep -q "^$dir/src/testRelease/" <<<"$files"; then tasks+=("$module:detektGithubReleaseUnitTest"); fi
+        if grep -q "^$dir/src/testAmazonRelease/" <<<"$files"; then tasks+=("$module:detektAmazonReleaseUnitTest"); fi
+        if grep -q "^$dir/src/testPlayRelease/" <<<"$files"; then tasks+=("$module:detektPlayReleaseUnitTest"); fi
         ;;
       *stationbreak.kmp-lib*) tasks+=("$module:jvmTest" "$module:detekt" "$module:detektMainJvm" "$module:detektTestJvm") ;;
-      *stationbreak.jvm-lib*) tasks+=("$module:detekt" "$module:test") ;;
+      # detektMain and detektTest add the type-resolving rules the plain detekt task skips.
+      *stationbreak.jvm-lib*) tasks+=("$module:detekt" "$module:detektMain" "$module:detektTest" "$module:test") ;;
     esac
   done < <(printf '%s\n' "${modules[@]+"${modules[@]}"}" | sort -u)
   echo "${tasks[*]+"${tasks[*]}"}"
