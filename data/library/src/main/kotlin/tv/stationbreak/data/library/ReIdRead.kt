@@ -90,9 +90,10 @@ internal suspend fun reIdRows(
         item.seriesId?.let { terms.seriesIds += canonicalIdText(it.value) }
         if (item.kind == "Movie" && item.foldedName.isNotBlank()) terms.names += item.foldedName
     }
-    for (moved in ReIdMatch.movedSeries(goneSeries, liveSeries)) terms.seriesIds += canonicalIdText(moved.value)
+    val index = ReIdMatch.LiveSeries(liveSeries)
+    for (moved in ReIdMatch.movedSeries(goneSeries, index)) terms.seriesIds += canonicalIdText(moved.value)
     val live = readLive(items, server, user, libraries, terms, trace)
-    return ReIdRows(goneItems, live, liveSeries, goneSeries)
+    return ReIdRows(goneItems, live, index, goneSeries)
 }
 
 // The tombstones among [gone], by canonical id (a row may be stored under any spelling of its id).

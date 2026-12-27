@@ -59,13 +59,13 @@ class ReIdMatchEquivalenceTest {
             val liveSeries = random.seriesOf(SERIES_RANGE / 2 - 1 until SERIES_RANGE)
 
             val expected = ReferenceReIdMatch.match(gone, live, liveSeries, goneSeries)
-            val actual = ReIdMatch.match(gone, live, liveSeries, goneSeries)
+            val actual = ReIdMatch.match(gone, live, ReIdMatch.LiveSeries(liveSeries), goneSeries)
 
             assertEquals("seed $seed", expected, actual)
             assertEquals(
                 "seed $seed",
                 ReferenceReIdMatch.movedSeries(goneSeries, liveSeries),
-                ReIdMatch.movedSeries(goneSeries, liveSeries),
+                ReIdMatch.movedSeries(goneSeries, ReIdMatch.LiveSeries(liveSeries)),
             )
             if (expected.isNotEmpty()) matched++
         }
