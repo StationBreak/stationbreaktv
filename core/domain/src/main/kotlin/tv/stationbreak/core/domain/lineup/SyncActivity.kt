@@ -2,6 +2,7 @@
 package tv.stationbreak.core.domain.lineup
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 
 /**
@@ -25,6 +26,11 @@ fun interface SyncActivity {
  * the other still writes does not split the writing in two, so the refresher checks once when both have stopped.
  */
 fun eitherWriting(
-    first: Flow<Boolean>,
-    second: Flow<Boolean>,
-): SyncActivity = SyncActivity { combine(first, second) { a, b -> a || b } }
+    first: StateFlow<Boolean>,
+    second: StateFlow<Boolean>,
+): SyncActivity =
+    SyncActivity {
+        // The two flows are delivered independently, so on a hand-over the stop can arrive before the other's start
+        // (#1849). The current values cover that: whatever was set before the delivered stop is visible here.
+        combine(first, second) { a, b -> a || b || first.value || second.value }
+    }
