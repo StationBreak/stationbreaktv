@@ -11,6 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import tv.stationbreak.feature.live.PromoBucket
 
 /** The station-ID cards show the channel and what is next, in the plain and the 4:3 look (ADR-0037, section 7). */
 @RunWith(AndroidJUnit4::class)
@@ -24,17 +25,21 @@ class StationIdTest {
             StationIdSlot("11:00 PM", "Late"),
         )
 
+    private val promoted = StationIdLater(PromoBucket.Tonight, StationIdSlot("10:30 PM", "Dusk"))
+
     private fun idOf(
         number: String,
         next: List<StationIdSlot> = slots,
-    ) = StationId(number, "Front Lines", markKey = null, band = StationIdBand.Adults, next = next)
+        later: StationIdLater? = promoted,
+    ) = StationId(number, "Front Lines", markKey = null, band = StationIdBand.Adults, next = next, later = later)
 
     // A channel whose look is the classic one, with or without a show next, so its words can be asserted.
     private val id =
         idOf(
             (100..999).map { it.toString() }.first {
                 StationIdVariant.of(idOf(it)) == StationIdVariant.Classic &&
-                    StationIdVariant.of(idOf(it, emptyList())) == StationIdVariant.Classic
+                    StationIdVariant.of(idOf(it, emptyList())) == StationIdVariant.Classic &&
+                    StationIdVariant.of(idOf(it, later = null)) == StationIdVariant.Classic
             },
         )
 
@@ -51,16 +56,18 @@ class StationIdTest {
         rule.onNodeWithTag(STATION_ID_TAG).assertIsDisplayed()
         rule.onNodeWithText("Front Lines").assertIsDisplayed()
         rule.onNodeWithText("CHANNEL ${id.channelNumber}").assertIsDisplayed()
-        rule.onNodeWithText("JOIN US LATER FOR").assertIsDisplayed()
+        rule.onNodeWithText("UP NEXT").assertIsDisplayed()
         rule.onNodeWithText("The General").assertIsDisplayed()
+        rule.onNodeWithText("TONIGHT AT 10:30 PM").assertIsDisplayed()
+        rule.onNodeWithText("Dusk").assertIsDisplayed()
         rule.onNodeWithText("STATIONBREAK").assertIsDisplayed()
     }
 
     @Test
-    fun theOtherCopiesWordWhatIsNextTheirOwnWay() {
+    fun aShowThatIsNotNextAtOnceSaysWhenItStarts() {
         rule.setContent {
             StationIdBumper(
-                id.copy(copy = StationIdCopy.UpNextAt),
+                id.copy(lead = StationIdLead.UpNextAt),
                 fourByThree = false,
                 durationMs = 10_000L,
                 elapsedMs = { 5_000L },
@@ -154,7 +161,7 @@ class StationIdTest {
     }
 
     @Test
-    fun theTeaserShowsTonightOnTheChannelAndTwoShows() {
+    fun theTeaserShowsTheHeaderTheChannelAndTheTwoShows() {
         val teaser = idFor(StationIdVariant.Teaser)
         rule.setContent { StationIdBumper(teaser, fourByThree = false, durationMs = 10_000L, elapsedMs = { 5_000L }) }
 

@@ -27,6 +27,7 @@ import tv.stationbreak.core.ui.BroadcastColors
 import tv.stationbreak.core.ui.guideFigures
 import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.core.ui.teletype
+import tv.stationbreak.feature.live.PromoBucket
 import tv.stationbreak.feature.live.R
 
 // The 280 by 2 dp rule in the band's colour: it wipes out from the centre, or fades in when motion is reduced.
@@ -47,7 +48,8 @@ internal fun BandRule(
     )
 }
 
-// What is on next, worded as the channel's copy says: a kicker over the title, or "STAY TUNED" when nothing is.
+// What is on next, worded by the schedule: a kicker over the title, or "STAY TUNED" when nothing is. A show promoted
+// for later today follows beneath it, in the words of its time of day.
 @Composable
 internal fun NextUp(id: StationId) {
     val first = id.next.firstOrNull()
@@ -55,38 +57,58 @@ internal fun NextUp(id: StationId) {
     if (first == null) {
         Text(stringResource(R.string.live_id_stay_tuned), style = kicker)
         id.returnsAt?.let { Text(stringResource(R.string.live_id_returns_at, it), style = timeStyle()) }
-    } else {
-        when (id.copy) {
-            StationIdCopy.JoinUsLater -> {
-                Text(stringResource(R.string.live_id_join_us), style = kicker)
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Title(first.title)
-                    Text(" " + stringResource(R.string.live_id_at, first.time), style = timeStyle())
-                }
-            }
-
-            StationIdCopy.UpNext -> {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Dot(true)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.live_id_up_next), style = kicker)
-                }
-                Title(first.title)
-            }
-
-            StationIdCopy.UpNextAt -> {
-                Text(stringResource(R.string.live_id_up_next_at, first.time), style = kicker)
-                Title(first.title)
+        return
+    }
+    when (id.lead) {
+        StationIdLead.UpNext -> {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Dot(true)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.live_id_up_next), style = kicker)
             }
         }
+
+        StationIdLead.UpNextAt -> {
+            Text(stringResource(R.string.live_id_up_next_at, first.time), style = kicker)
+        }
+    }
+    Title(first.title)
+    id.later?.let { later ->
+        Spacer(Modifier.height(16.dp))
+        Text(
+            stringResource(R.string.live_id_later_at, stringResource(later.bucket.label()), later.slot.time),
+            style = kicker,
+        )
+        Title(later.slot.title, LATER_TITLE_SP)
     }
 }
 
+/** The words of a promoted show's time of day ("TONIGHT", "THIS AFTERNOON"). */
+internal fun PromoBucket.label(): Int =
+    when (this) {
+        PromoBucket.Morning -> R.string.live_id_bucket_morning
+        PromoBucket.Afternoon -> R.string.live_id_bucket_afternoon
+        PromoBucket.Tonight -> R.string.live_id_bucket_tonight
+        PromoBucket.LateTonight -> R.string.live_id_bucket_late
+        PromoBucket.Generic -> R.string.live_id_bucket_later
+    }
+
+/** The Teaser's header over the channel name: "TONIGHT ON", "LATER TODAY ON", or "COMING UP ON". */
+internal fun PromoBucket.header(): Int =
+    when (this) {
+        PromoBucket.Tonight -> R.string.live_id_tonight_on
+        PromoBucket.Morning, PromoBucket.Afternoon -> R.string.live_id_later_today_on
+        PromoBucket.LateTonight, PromoBucket.Generic -> R.string.live_id_coming_up_on
+    }
+
 @Composable
-internal fun Title(text: String) {
+internal fun Title(
+    text: String,
+    sp: Int = TITLE_SP,
+) {
     Text(
         text,
-        style = guideText(TITLE_SP.sp, FontWeight.Bold).copy(color = BroadcastColors.Cream),
+        style = guideText(sp.sp, FontWeight.Bold).copy(color = BroadcastColors.Cream),
         textAlign = TextAlign.Center,
         maxLines = 2,
     )

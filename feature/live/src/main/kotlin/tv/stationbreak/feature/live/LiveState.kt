@@ -51,13 +51,14 @@ sealed interface LiveState {
     /**
      * The StationBreak ident card: a gap in the schedule, or a show that ended early. [upNext] and [channel] are as on
      * [TechnicalDifficulties]; both are null when no channel is named. [note] is a plain line under the wordmark,
-     * when the card has something to explain.
+     * when the card has something to explain. [later] is a show later today the card promotes on some breaks.
      */
     data class Ident(
         val upNext: Banner?,
         val channel: ChannelTag? = null,
         val note: CardNote? = null,
         val filler: FillerWindow? = null,
+        val later: LaterPromo? = null,
     ) : LiveState
 
     /**
