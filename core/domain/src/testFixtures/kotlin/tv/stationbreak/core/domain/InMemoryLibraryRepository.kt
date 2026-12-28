@@ -150,13 +150,13 @@ class InMemoryLibraryRepository : LibraryRepository {
         tombstoned: Boolean,
     ) {
         val at = rows.indexOfFirst { it.account == account && it.item.id == item.id }
-        val held = rows.getOrNull(at)
-        val owner = held?.library
+        val current = rows.getOrNull(at)
+        val owner = current?.library
         val marks = libraryMarks[account].orEmpty()
         val ownerAdding = owner?.let { marks[it] }?.let { it.addStamp != null && it.heldUntilMs == null } == true
         val writerChosen = marks[library]?.addStamp == null
         when {
-            held == null -> {
+            current == null -> {
                 rows += Row(account, library, item, tombstoned)
             }
 
@@ -164,7 +164,7 @@ class InMemoryLibraryRepository : LibraryRepository {
                 rows[at] = Row(account, library, item, tombstoned)
             }
 
-            held.tombstoned -> {
+            current.tombstoned -> {
                 rows[at] = Row(account, library, item, tombstoned)
                 also.remove(Triple(account, item.id.value, library))
             }
@@ -172,11 +172,11 @@ class InMemoryLibraryRepository : LibraryRepository {
             ownerAdding && writerChosen -> {
                 rows[at] = Row(account, library, item, tombstoned)
                 also.remove(Triple(account, item.id.value, library))
-                also += Triple(account, item.id.value, held.library)
+                also += Triple(account, item.id.value, current.library)
             }
 
             else -> {
-                rows[at] = Row(account, held.library, item, held.tombstoned)
+                rows[at] = Row(account, current.library, item, current.tombstoned)
                 also += Triple(account, item.id.value, library)
             }
         }
