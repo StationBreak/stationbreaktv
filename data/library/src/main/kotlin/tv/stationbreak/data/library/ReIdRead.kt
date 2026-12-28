@@ -4,6 +4,7 @@ package tv.stationbreak.data.library
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.canonicalIdText
 import tv.stationbreak.core.model.foldNameAscii
+import java.util.Locale
 
 // Ids per read: an item id is bound under up to MAX_SPELLINGS spellings (a series under one), with the account's
 // keys and the time beside them.
@@ -15,6 +16,14 @@ private const val MAX_TERM_CHUNKS = 2
 // Libraries per live read: the rest of the 400 binds are for the terms.
 private const val LIBRARY_CHUNK = 90
 private const val TERM_CHUNK = LibraryDao.MAX_VARIABLES - LIBRARY_CHUNK - 10
+
+/**
+ * The spellings of a folded film name that `lower(name)` can match on a device: [folded] as `foldNameAscii` left it
+ * (SQLite's `lower()` folds ASCII only on some builds), and with every capital lower-cased, as a TV's SQLite does for
+ * an accented one ("Été Indien" is "été indien" there, #651). The rows that come back are checked by the match, which
+ * folds by `foldNameAscii` alone, so a spelling too many only costs a row read.
+ */
+internal fun nameTermsOf(folded: String): List<String> = listOf(folded, folded.lowercase(Locale.ROOT)).distinct()
 
 // What the live read looks for, by the list it goes into.
 private class Terms(
@@ -88,7 +97,7 @@ internal suspend fun reIdRows(
     for (item in goneItems) {
         terms.idsOf(item.providerIds)
         item.seriesId?.let { terms.seriesIds += canonicalIdText(it.value) }
-        if (item.kind == "Movie" && item.foldedName.isNotBlank()) terms.names += item.foldedName
+        if (item.kind == "Movie" && item.foldedName.isNotBlank()) terms.names += nameTermsOf(item.foldedName)
     }
     val index = ReIdMatch.LiveSeries(liveSeries)
     for (moved in ReIdMatch.movedSeries(goneSeries, index)) terms.seriesIds += canonicalIdText(moved.value)
