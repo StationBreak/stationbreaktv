@@ -102,3 +102,14 @@ transcoded channels must meet 2 s.
   acceptance criteria in F1.3 and F1.6.
 - **Repository hygiene:** `spike/sp-1` contains a home-LAN address in its history. The branch is deleted
   before the repository goes public (Q-REPO-1). These results don't depend on keeping it.
+
+> **Status note, 2026-12-28 (#79, S1.4.5 code side).** The techniques the story lists are all built; what is left is
+> device measurement.
+>
+> | Technique | Where it stands |
+> | --- | --- |
+> | One reused player | Two `ExoPlayer` slots, the front and a warm standby ([ADR-0024](0024-warm-next-decoder.md)). |
+> | Tuned `LoadControl` | `PlaybackBuffering`: start buffer 500 ms, byte target a quarter of the heap (#392). |
+> | Pre-resolve neighbours | `Neighbours` resolves both neighbours' `PlaybackInfo` and URL ahead; no media is opened ([ADR-0017](0017-live-channel-playback.md)). |
+> | Pre-warm the neighbour's media | Warm standby with a muted audio track; the Insignia fails the surfaceless-decoder probe and does not warm. |
+> | First frame to playing gap | Not closed. `AvTimings` records decoder init, `audioTrackInitMs`, `audioAdvancingMs` and underruns per tune, so a cold Insignia run of the `SBLIVE tune` lines shows whether audio readiness is the cause. No code change is made without that evidence. |
