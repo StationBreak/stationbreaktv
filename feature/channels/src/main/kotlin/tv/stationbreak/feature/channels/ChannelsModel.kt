@@ -31,6 +31,9 @@ internal data class ChannelsModel(
     val fillerLibraryChosen: Boolean = false,
     /** The viewer's watched policy per channel (#95). */
     val watched: WatchedChoices = WatchedChoices.NONE,
+    /** The server's name for that library, once read; and the channels whose own rules put filler on the air. */
+    val fillerLibraryName: String? = null,
+    val rulesFiller: Set<ChannelId> = emptySet(),
     /** [channels] and [reasons] as rows, made only when one of them changes. */
     val rows: List<ChannelRow> = emptyList(),
     val access: LineupAccess = LineupAccess.Loading,

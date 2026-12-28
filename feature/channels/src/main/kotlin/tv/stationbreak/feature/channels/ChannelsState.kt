@@ -243,6 +243,10 @@ internal data class ChannelsUi(
     val fillerDefault: FillerChoice = FillerChoice.Off,
     /** A library is chosen for the filler videos (#1884). */
     val fillerLibraryChosen: Boolean = false,
+    /** The server's name for the chosen library, once read (#1884). */
+    val fillerLibraryName: String? = null,
+    /** The channels whose own rules put filler on the air, which a channel following the default airs instead. */
+    val rulesFiller: Set<ChannelId> = emptySet(),
 ) {
     companion object {
         val Empty =

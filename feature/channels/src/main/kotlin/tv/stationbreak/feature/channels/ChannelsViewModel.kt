@@ -36,6 +36,7 @@ import tv.stationbreak.core.domain.lineup.FillerSetting
 import tv.stationbreak.core.domain.lineup.HouseholdSetting
 import tv.stationbreak.core.domain.lineup.LineupAccess
 import tv.stationbreak.core.domain.lineup.ScheduleSource
+import tv.stationbreak.core.domain.lineup.builder.CatalogPicker
 import tv.stationbreak.core.domain.lineup.builder.ChannelBuilder
 import tv.stationbreak.core.domain.store.StoreEntitlement
 import tv.stationbreak.core.domain.watched.WatchedSetting
@@ -109,6 +110,7 @@ internal class ChannelsViewModel
             store: StoreEntitlement,
             fillers: FillerSetting,
             watched: WatchedSetting,
+            picker: CatalogPicker,
             @ApplicationContext context: Context,
         ) : this(
             library,
@@ -124,7 +126,7 @@ internal class ChannelsViewModel
             Dispatchers.Default,
             StoredFrames(FourByThreeChannels.get(context)),
             store.available,
-            LineupFillers(fillers),
+            LineupFillers(fillers, picker, propertiesReader),
             watched,
         )
 
@@ -282,6 +284,8 @@ internal class ChannelsViewModel
                     it.copy(fillers = all.channels, fillerDefault = all.default, fillerLibraryChosen = chosen)
                 }
                 change(generation, next)
+                val name = all.library?.let { fillers.libraryName(account, it) }
+                change(generation) { it.copy(fillerLibraryName = name) }
             }
         }
 
@@ -334,6 +338,7 @@ internal class ChannelsViewModel
             }
             next = builderWhenKnown(next)
             next = aboutRead(old, next)
+            next = rulesFillerRead(old, next)
             next = choiceWithinList(next)
             val ids = next.rows.map { it.id }
             val pending = next.pendingFocus
@@ -372,10 +377,26 @@ internal class ChannelsViewModel
                 reading =
                     scope.launch {
                         val read = readProperties(id)
-                        change(generation) { m -> if (m.about == id && read != null) m.copy(properties = read) else m }
+                        change(generation) { m -> if (m.about == id && read != null) m.withRead(id, read) else m }
                     }
             }
             return if (next.about != old.about) next.copy(properties = null) else next
+        }
+
+        // The channel an actions panel opens on: whether its own rules air filler, which the Filler row says (#1884).
+        private fun rulesFillerRead(
+            old: ChannelsModel,
+            next: ChannelsModel,
+        ): ChannelsModel {
+            val id = next.panel?.id
+            if (id != null && id != old.panel?.id) {
+                val generation = next.generation
+                scope.launch {
+                    val own = fillers.airsOwnFiller(id, clock.now())
+                    change(generation) { it.copy(rulesFiller = if (own) it.rulesFiller + id else it.rulesFiller - id) }
+                }
+            }
+            return next
         }
 
         @Suppress("TooGenericExceptionCaught") // A failed read leaves the sheet as it was.
@@ -890,3 +911,14 @@ internal class ChannelsViewModel
             }
         }
     }
+
+// The rules just read for [id]: the sheet's properties, and whether its own rules air filler.
+private fun ChannelsModel.withRead(
+    id: ChannelId,
+    read: ChannelProperties,
+): ChannelsModel = copy(properties = read, rulesFiller = withRules(id, read))
+
+private fun ChannelsModel.withRules(
+    id: ChannelId,
+    read: ChannelProperties,
+): Set<ChannelId> = if (read.airsOwnFiller) rulesFiller + id else rulesFiller - id

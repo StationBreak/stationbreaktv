@@ -22,6 +22,7 @@ import tv.stationbreak.core.engine.lineup.NameMatcher
 import tv.stationbreak.core.engine.lineup.Recipe
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.rules.ChannelRules
+import tv.stationbreak.core.rules.FillerMode
 import kotlin.time.Instant
 
 /**
@@ -140,6 +141,7 @@ class BuiltInChannelProperties(
             leftoversCeiling = leftoversCeiling(channel),
             hidden = hidden,
             holdings = holdings.readOrNull(channel.id, at),
+            airsOwnFiller = rules?.filler?.mode.let { it != null && it != FillerMode.None },
         )
     }
 
