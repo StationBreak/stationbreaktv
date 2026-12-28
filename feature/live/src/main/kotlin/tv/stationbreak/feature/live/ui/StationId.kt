@@ -76,7 +76,10 @@ internal data class StationId(
     val returnsAt: String? = null,
     val lead: StationIdLead = StationIdLead.UpNext,
     val later: StationIdLater? = null,
-)
+) {
+    /** The break swaps its beat in the middle only when the second says something the card does not already say. */
+    val swapsBeats: Boolean get() = next.isNotEmpty() && later != null
+}
 
 /** The rules of a station-ID card that are not drawing: what its countdown and its bar say. */
 internal object StationIdModel {

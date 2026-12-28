@@ -23,22 +23,23 @@ import tv.stationbreak.feature.live.R
 private const val SWAP_SLIDE_DP = 36f
 private const val EXIT_DRIFT_DP = 24f
 
-// What is on next, worded by the schedule. With [swap] the first beat (the next show) gives way in the middle of the
-// break to a second (the promoted later show, else who is watching), one over the other; without it one stack shows
-// the next show and, beneath it, a promoted show.
+// What is on next, worded by the schedule. With [swap] and a promoted later show, the first beat (the next show) gives
+// way in the middle of the break to the later show, one over the other; otherwise one stack shows the next show and,
+// beneath it, a promoted show. A break with nothing promoted keeps "Up next" to its end (#1903).
 @Composable
 internal fun NextUp(
     id: StationId,
     frame: () -> IdFrame,
     swap: Boolean,
 ) {
-    if (swap && id.next.isNotEmpty()) {
+    val later = id.later
+    if (swap && id.swapsBeats && later != null) {
         Box(contentAlignment = Alignment.TopCenter) {
             Column(Modifier.slid(-1f) { frame().first }, horizontalAlignment = Alignment.CenterHorizontally) {
                 FirstBeat(id, frame)
             }
             Column(Modifier.slid(1f) { frame().second }, horizontalAlignment = Alignment.CenterHorizontally) {
-                SecondBeat(id)
+                LaterBeat(later)
             }
         }
     } else {
@@ -79,19 +80,6 @@ private fun FirstBeat(
         }
     }
     Title(first.title)
-}
-
-// The second beat of a break: the promoted later show, or who is watching when there is none.
-@Composable
-private fun SecondBeat(id: StationId) {
-    val later = id.later
-    if (later != null) {
-        LaterBeat(later)
-    } else {
-        val kicker = teletype(EYEBROW_SP.sp).copy(color = BroadcastColors.Ground)
-        Text(stringResource(R.string.live_id_eyebrow), style = kicker)
-        Title(id.channelName)
-    }
 }
 
 @Composable
