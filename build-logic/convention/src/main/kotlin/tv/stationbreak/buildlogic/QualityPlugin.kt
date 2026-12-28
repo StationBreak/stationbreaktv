@@ -41,6 +41,12 @@ class QualityPlugin : Plugin<Project> {
                 config.from(repoRoot.file("config/detekt/detekt.yml"))
             }
 
+            // Android Lint's tool classpath brings Bouncy Castle 1.80.2: GHSA-cggx-vw4r-j93f (#1906). Every module
+            // applies this plugin, so the Android ones are all covered here.
+            configurations.matching { it.name == "androidLintTool" }.configureEach {
+                target.bouncyCastle.forEach { target.dependencies.constraints.add(name, it) }
+            }
+
             // Spotless hooks this into `check` itself; listing it keeps the gate if a plugin update stops doing so.
             checkDependsOn("spotlessCheck")
         }

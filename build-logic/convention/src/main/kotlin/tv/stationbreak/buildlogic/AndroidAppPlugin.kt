@@ -43,6 +43,8 @@ class AndroidAppPlugin : Plugin<Project> {
             val lintChecks =
                 configurations
                     .detachedConfiguration(dependencies.create("com.android.tools.lint:lint-checks:$lintVersion"))
+                    // A detached configuration gets none of a module's constraints (#1906).
+                    .also { it.dependencyConstraints.addAll(bouncyCastle.map(dependencies.constraints::create)) }
                     .incoming
                     .artifactView { isLenient = true }
                     .files

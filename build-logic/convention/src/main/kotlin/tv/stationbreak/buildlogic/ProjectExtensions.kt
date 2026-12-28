@@ -2,6 +2,7 @@
 package tv.stationbreak.buildlogic
 
 import org.gradle.api.Project
+import org.gradle.api.artifacts.MinimalExternalModuleDependency
 import org.gradle.api.artifacts.VersionCatalog
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.file.Directory
@@ -19,6 +20,10 @@ internal val Project.libs: VersionCatalog
     get() = extensions.getByType<VersionCatalogsExtension>().named("libs")
 
 internal fun VersionCatalog.version(alias: String): String = findVersion(alias).get().requiredVersion
+
+/** The fixed Bouncy Castle set for the build tools' classpaths: GHSA-cggx-vw4r-j93f (#1906). */
+internal val Project.bouncyCastle: List<MinimalExternalModuleDependency>
+    get() = listOf("bcpkix", "bcprov", "bcutil").map { libs.findLibrary("bouncycastle-$it").get().get() }
 
 internal fun VersionCatalog.intVersion(alias: String): Int = version(alias).toInt()
 
