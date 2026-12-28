@@ -368,7 +368,11 @@ class LiveDestinationLifecycleTest {
         awaitLog("create#1")
         val seen = CopyOnWriteArrayList<Lifecycle.Event>()
         val watcher = LifecycleEventObserver { _, event -> seen += event }
-        compose.runOnUiThread { compose.activity.lifecycle.addObserver(watcher) }
+        // A new observer is caught up with the states already passed (create, start, resume): only what follows counts.
+        compose.runOnUiThread {
+            compose.activity.lifecycle.addObserver(watcher)
+            seen.clear()
+        }
         pauseOnly()
         compose.waitForIdle()
         resumeOnly()
