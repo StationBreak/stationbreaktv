@@ -32,6 +32,12 @@ dependencies {
     implementation(project(":core:model"))
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)
+    constraints {
+        // Room's compiler brings Guava 33.2.1-jre to the processor classpath: GHSA-xxph-c9ww-hj94 (#1468).
+        for (processors in listOf("ksp", "kspTest")) {
+            add(processors, libs.guava.android) { because("GHSA-xxph-c9ww-hj94 is fixed in 33.7.2 (#1468)") }
+        }
+    }
     // The first-sync worker (spec 06 task 3.0). Never in core:* (checkArchitecture).
     implementation(libs.androidx.work.runtime)
 
