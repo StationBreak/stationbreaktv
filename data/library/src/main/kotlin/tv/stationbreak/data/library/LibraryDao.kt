@@ -443,8 +443,9 @@ internal abstract class LibraryDao {
 
     // The live movies and episodes of [libraries] that can be a gone item's successor: an episode of one of
     // [seriesIds] (stored spellings), a film whose lower-cased name is one of [names] (SQLite's lower() folds ASCII
-    // only, as foldNameAscii does), or an item with one of the identity ids. The caller checks every row it gets back
-    // with the rules; this only keeps the rest of the library out of memory. At most MAX_VARIABLES binds in all.
+    // only on some builds, and accented capitals too on a TV's: [names] holds both spellings, `nameTermsOf`, #651), or
+    // an item with one of the identity ids. The caller checks every row it gets back with the rules; this only keeps
+    // the rest of the library out of memory. At most MAX_VARIABLES binds in all.
     @Suppress("LongParameterList") // One list per way a successor is found.
     @Query(
         "SELECT itemId, kind, seriesId, seasonNumber, episodeNumber, name, productionYear, runtimeMs, providerIds " +
