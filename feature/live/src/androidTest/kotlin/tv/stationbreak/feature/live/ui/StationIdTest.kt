@@ -224,7 +224,7 @@ class StationIdTest {
     }
 
     @Test
-    fun midBreakWithNothingPromotedItSaysWhoIsWatching() {
+    fun midBreakWithNothingPromotedItKeepsUpNext() {
         val number =
             (100..999).map { it.toString() }.first {
                 StationIdVariant.of(idOf(it, later = null)) == StationIdVariant.Classic
@@ -233,7 +233,8 @@ class StationIdTest {
             StationIdBumper(idOf(number, later = null), false, durationMs = 15_000L, elapsedMs = { 8_000L })
         }
 
-        // The eyebrow over the mark and the second beat's own line.
-        assertEquals(2, rule.onAllNodesWithText("YOU'RE WATCHING").fetchSemanticsNodes().size)
+        // Only the eyebrow over the mark: the channel is not said again, and the next show stays (#1903).
+        assertEquals(1, rule.onAllNodesWithText("YOU'RE WATCHING").fetchSemanticsNodes().size)
+        rule.onNodeWithText(slots.first().title).assertIsDisplayed()
     }
 }
