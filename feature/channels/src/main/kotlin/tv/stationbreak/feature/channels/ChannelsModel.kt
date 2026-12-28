@@ -28,6 +28,9 @@ internal data class ChannelsModel(
     /** The filler set for all channels, and whether a library is chosen for its videos (#1884). */
     val fillerDefault: FillerChoice = FillerChoice.Off,
     val fillerLibraryChosen: Boolean = false,
+    /** The server's name for that library, once read; and the channels whose own rules put filler on the air. */
+    val fillerLibraryName: String? = null,
+    val rulesFiller: Set<ChannelId> = emptySet(),
     /** [channels] and [reasons] as rows, made only when one of them changes. */
     val rows: List<ChannelRow> = emptyList(),
     val access: LineupAccess = LineupAccess.Loading,

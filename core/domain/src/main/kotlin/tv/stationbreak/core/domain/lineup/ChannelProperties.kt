@@ -56,6 +56,8 @@ private const val HEX_DIGITS = 8
  *   null when it has something, and for a channel that is not on.
  * - [holdings]: what the channel holds today ([ChannelHoldings], the value the guide's channel box shows too); null
  *   for a channel that is off, hidden or has nothing today, and while it could not be read.
+ * - [airsOwnFiller]: the channel's own rules put filler on the air, which a channel that follows the default airs in
+ *   place of it (#1884).
  */
 data class ChannelProperties(
     val summary: ChannelSummary,
@@ -66,6 +68,7 @@ data class ChannelProperties(
     val leftoversCeiling: String?,
     val hidden: HiddenReason?,
     val holdings: ChannelHoldings? = null,
+    val airsOwnFiller: Boolean = false,
 )
 
 /** How features read a channel's properties. Read-only; none of it throws, but for cancellation. */

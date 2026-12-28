@@ -129,6 +129,37 @@ class ChannelsFillerTest {
         }
 
     @Test
+    fun theScreenReadsTheChosenLibrarysName() =
+        channelsTest(lineup) { rig ->
+            val library = CanonicalId.parse("a".repeat(32))
+            rig.fillers.names[library] = "Old Cartoons"
+            rig.fillers.library.value = library
+            rig.open(this)
+            runCurrent()
+
+            assertEquals("Old Cartoons", rig.ui.fillerLibraryName)
+        }
+
+    @Test
+    fun aChannelWhoseRulesAirFillerSaysSoOnceItsPanelOpens() =
+        channelsTest(lineup) { rig ->
+            rig.fillers.ownRules += A
+            openRow(rig, A)
+            runCurrent()
+
+            assertEquals(setOf(A), rig.ui.rulesFiller)
+        }
+
+    @Test
+    fun aChannelWithNoFillerInItsRulesIsNotMarked() =
+        channelsTest(lineup) { rig ->
+            openRow(rig, A)
+            runCurrent()
+
+            assertEquals(emptySet<ChannelId>(), rig.ui.rulesFiller)
+        }
+
+    @Test
     fun theRowShowsAChoiceMadeElsewhere() =
         channelsTest(lineup) { rig ->
             rig.fillers.chosen.value = mapOf(B to FillerChoice.AfterEvery(2))

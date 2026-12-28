@@ -118,6 +118,8 @@ internal fun uiOf(m: ChannelsModel): ChannelsUi =
         proOffered = m.proOffered,
         fillerDefault = m.fillerDefault,
         fillerLibraryChosen = m.fillerLibraryChosen,
+        fillerLibraryName = m.fillerLibraryName,
+        rulesFiller = m.rulesFiller,
     )
 
 // A new channel was refused for the free cap: the Pro note says so (#1071).

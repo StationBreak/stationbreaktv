@@ -31,6 +31,8 @@ import tv.stationbreak.core.model.OrderingMode
 import tv.stationbreak.core.model.Seed
 import tv.stationbreak.core.rules.BroadcastDay
 import tv.stationbreak.core.rules.ChannelRules
+import tv.stationbreak.core.rules.Filler
+import tv.stationbreak.core.rules.FillerMode
 import tv.stationbreak.core.rules.FilterKind
 import tv.stationbreak.core.rules.Filters
 import tv.stationbreak.core.rules.Ordering
@@ -39,6 +41,7 @@ import tv.stationbreak.core.rules.Source
 import tv.stationbreak.core.rules.Timing
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -231,6 +234,29 @@ class ChannelPropertiesTest {
             assertTrue(description.kept.none { it is KeptItem.BlockLength }, "the block length is the timing's")
             assertEquals(ChannelTiming("04:00", 3, scheduleCodeOf(Seed(42uL))), props.timing)
             assertEquals(ChannelKind.Custom, props.summary.kind)
+        }
+
+    private fun withFiller(
+        filler: Filler,
+        version: Int,
+    ) = mineRules.copy(formatVersion = version, filler = filler)
+
+    @Test
+    fun onlyAChannelWhoseRulesCarryFillerAirsItsOwn() =
+        runBlocking<Unit> {
+            val filler = Filler(FillerMode.BetweenEveryN, 1, null)
+            val filling =
+                channel("custom:filling", null, ChannelState.On, ChannelSource.Custom(withFiller(filler, 8)))
+                    .copy(numberOverride = 601)
+            val off = withFiller(Filler(FillerMode.None, null, null), 3)
+            val none =
+                channel("custom:none", null, ChannelState.On, ChannelSource.Custom(off)).copy(numberOverride = 602)
+            seed(laughs, mine, filling, none)
+
+            assertTrue(propertiesOf(filling.id).airsOwnFiller)
+            assertFalse(propertiesOf(none.id).airsOwnFiller, "a filler of mode none airs nothing")
+            assertFalse(propertiesOf(mine.id).airsOwnFiller)
+            assertFalse(propertiesOf(laughs.id).airsOwnFiller)
         }
 
     @Test

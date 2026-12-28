@@ -155,6 +155,22 @@ internal class FakeFillers : ChannelFillers {
     val library = MutableStateFlow<CanonicalId?>(null)
     var failing = false
 
+    /** The channels whose own rules air filler. */
+    val ownRules = mutableSetOf<ChannelId>()
+
+    override suspend fun airsOwnFiller(
+        id: ChannelId,
+        at: Instant,
+    ): Boolean = id in ownRules
+
+    /** The names the server gives its libraries. */
+    val names = mutableMapOf<CanonicalId, String>()
+
+    override suspend fun libraryName(
+        account: LibraryAccount,
+        library: CanonicalId,
+    ): String? = names[library]
+
     override fun choices(account: LibraryAccount) =
         combine(chosen, default, library) { own, all, from ->
             own.entries.fold(FillerChoices.NONE.withDefault(all, 0).withLibrary(from, 0)) { acc, (id, choice) ->
