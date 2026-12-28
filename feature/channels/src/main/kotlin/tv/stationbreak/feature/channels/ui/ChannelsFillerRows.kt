@@ -63,7 +63,9 @@ private fun fillerSummary(
     id: ChannelId?,
 ): String {
     val own = ui.rows.firstOrNull { it.id == id }?.filler
-    return if (own == null) {
+    return if (own == null && id in ui.rulesFiller) {
+        stringResource(R.string.channels_filler_summary_rules)
+    } else if (own == null) {
         stringResource(R.string.channels_filler_summary_same, fillerChoiceWords(ui.fillerDefault))
     } else {
         fillerChoiceWords(own)
@@ -119,12 +121,12 @@ internal fun FillerRadioRow(
     val chosen = choice == fillerChoiceOf(own)
     val label = labelOf(choice, ui.panel)
     val now =
-        if (choice ==
-            Choice.FillerFollows
-        ) {
-            stringResource(R.string.channels_filler_now, fillerChoiceWords(ui.fillerDefault))
-        } else {
+        if (choice != Choice.FillerFollows) {
             null
+        } else if (ui.panel?.id in ui.rulesFiller) {
+            stringResource(R.string.channels_filler_rules_note)
+        } else {
+            stringResource(R.string.channels_filler_now, fillerChoiceWords(ui.fillerDefault))
         }
     Row(
         Modifier
@@ -163,9 +165,13 @@ internal fun FillerNote(
     val effective = if (focused == Choice.FillerFollows) own ?: ui.fillerDefault else focusedChoice(focused, own)
     val videos = (effective as? FillerChoice.AfterEvery)?.content?.videos == true
     if (!videos) return
-    val chosen = ui.fillerLibraryChosen
+    val name = ui.fillerLibraryName
     Text(
-        stringResource(if (chosen) R.string.channels_filler_note_library else R.string.channels_filler_note_none),
+        when {
+            name != null -> stringResource(R.string.channels_filler_note_named, name)
+            ui.fillerLibraryChosen -> stringResource(R.string.channels_filler_note_library)
+            else -> stringResource(R.string.channels_filler_note_none)
+        },
         Modifier.padding(horizontal = 12.dp, vertical = RowPadding).testTag(ChannelsTags.FILLER_NOTE),
         style = MaterialTheme.typography.bodyMedium,
         color = ChannelsPalette.secondary,

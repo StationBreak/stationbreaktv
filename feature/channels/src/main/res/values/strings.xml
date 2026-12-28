@@ -34,6 +34,9 @@
     <string name="channels_filler_summary_same">Same as all channels · %1$s</string>
     <string name="channels_filler_now">Now: %1$s</string>
     <string name="channels_filler_note_library">Videos come from the library chosen in Settings › Playback.</string>
+    <string name="channels_filler_note_named">Videos come from %1$s, set in Settings › Playback.</string>
+    <string name="channels_filler_summary_rules">Same as this channel\'s rules</string>
+    <string name="channels_filler_rules_note">This channel\'s rules</string>
     <string name="channels_filler_note_none">No library chosen. Pick one in Settings › Playback.</string>
     <string name="channels_filler_chevron">›</string>
     <string name="channels_action_change_number">Change number</string>
