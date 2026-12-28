@@ -85,6 +85,11 @@ internal sealed interface ChannelsPanel {
         override val id: ChannelId,
     ) : ChannelsPanel
 
+    /** The channel's watched list (#95): three radio rows over the actions panel's (or the sheet's) Watched row. */
+    data class WatchedPick(
+        override val id: ChannelId,
+    ) : ChannelsPanel
+
     data class ConfirmOptIn(
         override val id: ChannelId,
     ) : ChannelsPanel

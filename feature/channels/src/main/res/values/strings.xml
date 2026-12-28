@@ -39,10 +39,11 @@
     <string name="channels_filler_rules_note">This channel\'s rules</string>
     <string name="channels_filler_note_none">No library chosen. Pick one in Settings › Playback.</string>
     <string name="channels_filler_chevron">›</string>
-    <string name="channels_action_watched_include">Watched titles: air them</string>
-    <string name="channels_action_watched_skip">Watched titles: skip them</string>
-    <string name="channels_action_watched_prefer">Watched titles: unwatched first</string>
-    <string name="channels_watched_note">The lineup stays the same across this account\'s devices, but changes as you watch. A change starts at the next day.</string>
+    <string name="channels_action_watched">Watched titles</string>
+    <string name="channels_watched_include">Air them</string>
+    <string name="channels_watched_skip">Skip them</string>
+    <string name="channels_watched_prefer">Unwatched first</string>
+    <string name="channels_watched_note">Changes start with tomorrow\'s schedule.</string>
     <string name="channels_action_change_number">Change number</string>
     <string name="channels_action_default_number">Default number</string>
     <string name="channels_action_cancel">Cancel</string>

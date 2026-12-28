@@ -33,7 +33,6 @@ import tv.stationbreak.feature.channels.ChannelsUi
 import tv.stationbreak.feature.channels.Choice
 import tv.stationbreak.feature.channels.ProNeed
 import tv.stationbreak.feature.channels.R
-import tv.stationbreak.feature.channels.WATCHED_CHOICES
 import tv.stationbreak.feature.channels.choicesOf
 
 /** The dialog over the list: [ui]'s panel, or the reset question. */
@@ -58,7 +57,7 @@ internal fun ChannelsPanelView(
         val title = @Composable {
             Text(text, Modifier.testTag(ChannelsTags.PANEL_TEXT), style = MaterialTheme.typography.titleMedium)
         }
-        if (panel is ChannelsPanel.Actions || panel is ChannelsPanel.Number || panel is ChannelsPanel.FillerPick) {
+        if (panel != null && panel.hasMark()) {
             // The channel's mark at the head, in the guide's 50 x 28 box.
             val markKey = ui.rows.firstOrNull { it.id == panel.id }?.markKey
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -92,7 +91,11 @@ private fun panelText(
     name: String,
 ): String =
     when (panel) {
-        is ChannelsPanel.Actions, is ChannelsPanel.Number, is ChannelsPanel.FillerPick -> {
+        is ChannelsPanel.Actions,
+        is ChannelsPanel.Number,
+        is ChannelsPanel.FillerPick,
+        is ChannelsPanel.WatchedPick,
+        -> {
             name
         }
 
@@ -115,6 +118,18 @@ private fun panelText(
         null -> {
             stringResource(R.string.channels_reset_confirm)
         }
+    }
+
+// The panels of one channel that head with its mark: the channel's actions and the lists they open.
+private fun ChannelsPanel.hasMark(): Boolean =
+    when (this) {
+        is ChannelsPanel.Actions,
+        is ChannelsPanel.Number,
+        is ChannelsPanel.FillerPick,
+        is ChannelsPanel.WatchedPick,
+        -> true
+
+        else -> false
     }
 
 /** The open panel's choices: a column that scrolls inside the held-to-screen panel (see [panelMaxHeight]). */
@@ -143,18 +158,14 @@ private fun ColumnScope.ChoiceList(
         choices.forEachIndexed { i, choice ->
             if (panel is ChannelsPanel.FillerPick) {
                 FillerRadioRow(choice, ui, focused = i == ui.choice, index = i)
+            } else if (panel is ChannelsPanel.WatchedPick) {
+                WatchedRadioRow(choice, ui, focused = i == ui.choice, index = i)
             } else {
                 ChoiceRow(choice, ui, panel, focused = i == ui.choice)
             }
         }
         if (panel is ChannelsPanel.FillerPick) FillerNote(ui, panel)
-        if (choices.any { it in WATCHED_CHOICES }) {
-            Text(
-                stringResource(R.string.channels_watched_note),
-                Modifier.padding(horizontal = 12.dp).testTag(ChannelsTags.WATCHED_NOTE),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
+        if (panel is ChannelsPanel.WatchedPick) WatchedNote()
     }
 }
 
@@ -181,6 +192,8 @@ private fun ChoiceRow(
             .testTag(tagOf(choice))
     if (choice == Choice.Filler) {
         FillerLinkRow(ui, focused, modifier)
+    } else if (choice == Choice.Watched) {
+        WatchedLinkRow(ui, focused, modifier)
     } else {
         Text(
             labelOf(choice, panel),
@@ -235,7 +248,7 @@ internal fun labelOf(
                 fillerWords(choice)
             }
 
-            Choice.WatchedInclude, Choice.WatchedSkip, Choice.WatchedPrefer -> {
+            Choice.Watched, Choice.WatchedInclude, Choice.WatchedSkip, Choice.WatchedPrefer -> {
                 watchedWords(choice)
             }
 
@@ -310,8 +323,12 @@ internal fun tagOf(choice: Choice): String =
             ChannelsTags.ACTION_FILLER_OPTION
         }
 
-        Choice.WatchedInclude, Choice.WatchedSkip, Choice.WatchedPrefer -> {
+        Choice.Watched -> {
             ChannelsTags.ACTION_WATCHED
+        }
+
+        Choice.WatchedInclude, Choice.WatchedSkip, Choice.WatchedPrefer -> {
+            ChannelsTags.ACTION_WATCHED_OPTION
         }
 
         Choice.ChangeNumber -> {
@@ -347,14 +364,6 @@ private fun fillerWords(choice: Choice): Int =
         Choice.FillerVideos -> R.string.channels_filler_videos
         Choice.FillerBoth -> R.string.channels_filler_both
         else -> R.string.channels_filler_same
-    }
-
-/** The words of a channel's watched row [choice]. */
-private fun watchedWords(choice: Choice): Int =
-    when (choice) {
-        Choice.WatchedSkip -> R.string.channels_action_watched_skip
-        Choice.WatchedPrefer -> R.string.channels_action_watched_prefer
-        else -> R.string.channels_action_watched_include
     }
 
 /** What the note says about [need], for the panel and for a screen reader. */

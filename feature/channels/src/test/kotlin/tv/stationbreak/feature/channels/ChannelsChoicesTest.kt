@@ -88,7 +88,7 @@ class ChannelsChoicesTest {
                 Choice.CopyToCustomise,
                 Choice.ChangeNumber,
                 Choice.Filler,
-                Choice.WatchedInclude,
+                Choice.Watched,
                 Choice.About,
             ),
             actionsOf(row(ChannelGroup.On), LineupAccess.Editable, reasonsRead = false),
@@ -106,7 +106,7 @@ class ChannelsChoicesTest {
                 Choice.DefaultNumber,
                 Choice.FourByThreeOn,
                 Choice.Filler,
-                Choice.WatchedInclude,
+                Choice.Watched,
                 Choice.About,
             ),
             actionsOf(row(ChannelGroup.On, override = true), LineupAccess.Editable, reasonsRead = true),
@@ -121,7 +121,7 @@ class ChannelsChoicesTest {
                 Choice.CopyToCustomise,
                 Choice.ChangeNumber,
                 Choice.Filler,
-                Choice.WatchedInclude,
+                Choice.Watched,
                 Choice.About,
             ),
             actionsOf(
@@ -150,7 +150,7 @@ class ChannelsChoicesTest {
                 Choice.ChangeNumber,
                 Choice.FourByThreeOn,
                 Choice.Filler,
-                Choice.WatchedInclude,
+                Choice.Watched,
                 Choice.About,
             ),
             choices,
@@ -183,7 +183,7 @@ class ChannelsChoicesTest {
                 Choice.ChangeNumber,
                 Choice.FourByThreeOn,
                 Choice.Filler,
-                Choice.WatchedInclude,
+                Choice.Watched,
                 Choice.About,
             ),
             choices,
@@ -201,7 +201,7 @@ class ChannelsChoicesTest {
     }
 
     private val withLooks =
-        listOf(Choice.Watch, Choice.FourByThreeOn, Choice.Filler, Choice.WatchedInclude, Choice.About)
+        listOf(Choice.Watch, Choice.FourByThreeOn, Choice.Filler, Choice.Watched, Choice.About)
     private val reshaping = listOf(Choice.SwitchOn, Choice.SwitchOff, Choice.ChangeNumber, Choice.DefaultNumber)
 
     @Test
@@ -217,7 +217,7 @@ class ChannelsChoicesTest {
                 Choice.DefaultNumber,
                 Choice.FourByThreeOn,
                 Choice.Filler,
-                Choice.WatchedInclude,
+                Choice.Watched,
                 Choice.About,
             ),
             listed,

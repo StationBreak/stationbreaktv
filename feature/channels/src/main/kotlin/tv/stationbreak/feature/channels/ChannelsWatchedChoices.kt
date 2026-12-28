@@ -11,12 +11,20 @@ internal fun watchedChoiceOf(policy: WatchedPolicy): Choice =
         WatchedPolicy.PreferUnwatched -> Choice.WatchedPrefer
     }
 
-/** What Select on a channel's watched row gives next: air played titles, skip them, prefer unwatched ones. */
-internal fun WatchedPolicy.nextWatched(): WatchedPolicy =
+/** The setting a radio row of the watched list gives a channel; null for any other choice. */
+internal fun Choice.watchedPolicy(): WatchedPolicy? =
     when (this) {
-        WatchedPolicy.Include -> WatchedPolicy.Skip
-        WatchedPolicy.Skip -> WatchedPolicy.PreferUnwatched
-        WatchedPolicy.PreferUnwatched -> WatchedPolicy.Include
+        Choice.WatchedInclude -> WatchedPolicy.Include
+        Choice.WatchedSkip -> WatchedPolicy.Skip
+        Choice.WatchedPrefer -> WatchedPolicy.PreferUnwatched
+        else -> null
     }
 
-internal val WATCHED_CHOICES = setOf(Choice.WatchedInclude, Choice.WatchedSkip, Choice.WatchedPrefer)
+/** The watched list's radio rows (#95), in the order they are listed. */
+internal val WATCHED_OPTIONS = listOf(Choice.WatchedInclude, Choice.WatchedSkip, Choice.WatchedPrefer)
+
+internal val WATCHED_CHOICES = setOf(Choice.Watched) + WATCHED_OPTIONS
+
+/** Where the focus starts in the watched list: on the entry [row] is on now. */
+internal fun watchedStart(row: ChannelRow?): Int =
+    WATCHED_OPTIONS.indexOf(watchedChoiceOf(row?.watched ?: WatchedPolicy.Include)).coerceAtLeast(0)

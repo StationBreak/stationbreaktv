@@ -55,6 +55,7 @@ object ChannelsTags {
     const val ACTION_FILLER_OPTION = "channels:action:fillerOption"
     const val FILLER_NOTE = "channels:fillerNote"
     const val ACTION_WATCHED = "channels:action:watched"
+    const val ACTION_WATCHED_OPTION = "channels:action:watchedOption"
     const val WATCHED_NOTE = "channels:watched:note"
     const val ACTION_CHANGE_NUMBER = "channels:action:changeNumber"
     const val ACTION_DEFAULT_NUMBER = "channels:action:defaultNumber"

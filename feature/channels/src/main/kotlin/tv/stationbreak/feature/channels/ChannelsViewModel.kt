@@ -497,6 +497,7 @@ internal class ChannelsViewModel
             }
         }
 
+        @Suppress("CyclomaticComplexMethod") // One branch for each choice.
         private fun act(
             choice: Choice,
             id: ChannelId,
@@ -535,8 +536,12 @@ internal class ChannelsViewModel
                 setFiller(id, choice)
             }
 
+            Choice.Watched -> {
+                openWatchedList(id)
+            }
+
             Choice.WatchedInclude, Choice.WatchedSkip, Choice.WatchedPrefer -> {
-                nextWatched(id)
+                setWatched(id, choice)
             }
 
             Choice.ChangeNumber -> {
@@ -806,15 +811,25 @@ internal class ChannelsViewModel
             }
         }
 
-        // Gives [id] the next watched setting (#95); the panel stays open, and its row now says the new one.
-        private fun nextWatched(id: ChannelId) {
-            val (generation, account, own) =
+        // The Watched row opens the list of what [id] can do with played titles (#95).
+        private fun openWatchedList(id: ChannelId) {
+            synchronized(lock) { apply { it.copy(panel = ChannelsPanel.WatchedPick(id)) } }
+        }
+
+        // Gives [id] the watched setting [choice] stands for (#95) and closes the list; the row now says it.
+        private fun setWatched(
+            id: ChannelId,
+            choice: Choice,
+        ) {
+            val policy = choice.watchedPolicy() ?: return
+            val (generation, account) =
                 synchronized(lock) {
                     val account = model.account ?: return
-                    Triple(model.generation, account, model.watched.chosen(id))
+                    apply(::fillerClosed)
+                    model.generation to account
                 }
             scope.launch {
-                if (!watched.setWatchedPolicy(account, id, own.nextWatched())) {
+                if (!watched.setWatchedPolicy(account, id, policy)) {
                     change(generation) { it.copy(message = ChannelsMessage.SaveFailed) }
                 }
             }
