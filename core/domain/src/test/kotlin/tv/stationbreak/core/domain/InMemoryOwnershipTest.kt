@@ -92,4 +92,43 @@ class InMemoryOwnershipTest {
         assertEquals(b, repo.ownerOf(account, film.id))
         assertEquals(listOf(film.id to c), repo.alsoListed(account))
     }
+
+    private fun adding(
+        libraries: Set<ItemId>,
+        library: ItemId,
+    ) = runBlocking { repo.applySelection(account, libraries, mapOf(library to 5L), emptyMap(), 0L) }
+
+    @Test
+    fun chosenWriterTakesAnItemFromAnOwnerBeingAdded() {
+        setUp()
+        keep(setOf(b))
+        adding(setOf(a, b), a)
+        repo.seed(account, a, film)
+        repo.seed(account, b, film)
+        assertEquals(b, repo.ownerOf(account, film.id))
+        assertEquals(listOf(film.id to a), repo.alsoListed(account))
+    }
+
+    @Test
+    fun aWriterBeingAddedDoesNotTakeFromAChosenOwner() {
+        setUp()
+        keep(setOf(b))
+        repo.seed(account, b, film)
+        adding(setOf(a, b), a)
+        repo.seed(account, a, film)
+        assertEquals(b, repo.ownerOf(account, film.id))
+        assertEquals(listOf(film.id to a), repo.alsoListed(account))
+    }
+
+    @Test
+    fun leavingOwnerPrefersAChosenListerToOneBeingAddedWhoseIdIsSmaller() {
+        setUp()
+        keep(setOf(a, c))
+        repo.seed(account, a, film)
+        repo.seed(account, c, film)
+        adding(setOf(a, b, c), b)
+        repo.seed(account, b, film)
+        adding(setOf(b, c), b)
+        assertEquals(c, repo.ownerOf(account, film.id))
+    }
 }
