@@ -83,7 +83,14 @@ class ChannelsChoicesTest {
     @Test
     fun watchWaitsForTheFirstReadOfTheReasons() {
         assertEquals(
-            listOf(Choice.SwitchOff, Choice.CopyToCustomise, Choice.ChangeNumber, Choice.Filler, Choice.WatchedInclude, Choice.About),
+            listOf(
+                Choice.SwitchOff,
+                Choice.CopyToCustomise,
+                Choice.ChangeNumber,
+                Choice.Filler,
+                Choice.WatchedInclude,
+                Choice.About,
+            ),
             actionsOf(row(ChannelGroup.On), LineupAccess.Editable, reasonsRead = false),
         )
     }
@@ -109,7 +116,14 @@ class ChannelsChoicesTest {
             actionsOf(row(ChannelGroup.Shelf), LineupAccess.Editable, reasonsRead = true),
         )
         assertEquals(
-            listOf(Choice.SwitchOff, Choice.CopyToCustomise, Choice.ChangeNumber, Choice.Filler, Choice.WatchedInclude, Choice.About),
+            listOf(
+                Choice.SwitchOff,
+                Choice.CopyToCustomise,
+                Choice.ChangeNumber,
+                Choice.Filler,
+                Choice.WatchedInclude,
+                Choice.About,
+            ),
             actionsOf(
                 row(ChannelGroup.On, reason = HiddenReason.EmptyToday),
                 LineupAccess.Editable,

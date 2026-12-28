@@ -235,16 +235,8 @@ internal fun labelOf(
                 fillerWords(choice)
             }
 
-            Choice.WatchedInclude -> {
-                R.string.channels_action_watched_include
-            }
-
-            Choice.WatchedSkip -> {
-                R.string.channels_action_watched_skip
-            }
-
-            Choice.WatchedPrefer -> {
-                R.string.channels_action_watched_prefer
+            Choice.WatchedInclude, Choice.WatchedSkip, Choice.WatchedPrefer -> {
+                watchedWords(choice)
             }
 
             Choice.ChangeNumber -> {
@@ -355,6 +347,14 @@ private fun fillerWords(choice: Choice): Int =
         Choice.FillerVideos -> R.string.channels_filler_videos
         Choice.FillerBoth -> R.string.channels_filler_both
         else -> R.string.channels_filler_same
+    }
+
+/** The words of a channel's watched row [choice]. */
+private fun watchedWords(choice: Choice): Int =
+    when (choice) {
+        Choice.WatchedSkip -> R.string.channels_action_watched_skip
+        Choice.WatchedPrefer -> R.string.channels_action_watched_prefer
+        else -> R.string.channels_action_watched_include
     }
 
 /** What the note says about [need], for the panel and for a screen reader. */

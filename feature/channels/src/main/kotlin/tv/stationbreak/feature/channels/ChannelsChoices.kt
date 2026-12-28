@@ -6,7 +6,6 @@ import tv.stationbreak.core.domain.filler.FillerContent
 import tv.stationbreak.core.domain.lineup.ChannelKind
 import tv.stationbreak.core.domain.lineup.ChannelNumbers
 import tv.stationbreak.core.domain.lineup.LineupAccess
-import tv.stationbreak.core.domain.watched.WatchedPolicy
 import tv.stationbreak.core.model.ChannelId
 
 /** One thing the viewer can pick in a panel. [Confirm] is the panel's own yes: Switch on, Swap, Reset or Forget. */
@@ -125,24 +124,6 @@ internal fun enteredAt(
         else -> startChoice(panel, next.confirmingReset)
     }
 }
-
-/** The watched entry that says [policy] is what a channel is on now. */
-internal fun watchedChoiceOf(policy: WatchedPolicy): Choice =
-    when (policy) {
-        WatchedPolicy.Include -> Choice.WatchedInclude
-        WatchedPolicy.Skip -> Choice.WatchedSkip
-        WatchedPolicy.PreferUnwatched -> Choice.WatchedPrefer
-    }
-
-/** What Select on a channel's watched row gives next: air played titles, skip them, prefer unwatched ones. */
-internal fun WatchedPolicy.nextWatched(): WatchedPolicy =
-    when (this) {
-        WatchedPolicy.Include -> WatchedPolicy.Skip
-        WatchedPolicy.Skip -> WatchedPolicy.PreferUnwatched
-        WatchedPolicy.PreferUnwatched -> WatchedPolicy.Include
-    }
-
-internal val WATCHED_CHOICES = setOf(Choice.WatchedInclude, Choice.WatchedSkip, Choice.WatchedPrefer)
 
 private fun MutableList<Choice>.addChanges(
     row: ChannelRow,

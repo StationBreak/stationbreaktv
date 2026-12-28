@@ -3,6 +3,7 @@ package tv.stationbreak.feature.channels
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Test
 import tv.stationbreak.core.domain.watched.WatchedChoices
 import tv.stationbreak.core.domain.watched.WatchedPolicy
@@ -32,7 +33,7 @@ class ChannelsWatchedTest {
 
         assertEquals(WatchedPolicy.Skip, chosen.chosen(a))
         assertEquals(WatchedPolicy.Include, chosen.chosen(ChannelId("starter:b")))
-        WATCHED_CHOICES.forEach { assertEquals(null, proNeedOf(it, null, isPro = false, canAddCustom = true)) }
+        WATCHED_CHOICES.forEach { assertNull(proNeedOf(it, null, isPro = false, canAddCustom = true)) }
         assertFalse(Choice.WatchedSkip in FILLER_CHOICES)
     }
 }
