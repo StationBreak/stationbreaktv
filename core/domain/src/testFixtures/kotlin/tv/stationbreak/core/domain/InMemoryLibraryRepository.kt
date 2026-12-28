@@ -28,6 +28,7 @@ import kotlin.time.Instant
  * `data:library`'s.
  */
 class InMemoryLibraryRepository : LibraryRepository {
+    // [library] is the item's owner; the other libraries that list it have an [alsoListed] entry (spec 26, schema 11).
     private class Row(
         val account: LibraryAccount,
         val library: ItemId,
@@ -78,6 +79,9 @@ class InMemoryLibraryRepository : LibraryRepository {
     )
 
     private val rows = mutableListOf<Row>()
+
+    // (account, item, library): the libraries that list an item they do not own, as the item_also_listed table.
+    private val also = mutableSetOf<Triple<LibraryAccount, String, ItemId>>()
     private val held = mutableListOf<HeldRow>()
     private val seriesRows = mutableListOf<SeriesRow>()
     private val collectionRows = mutableListOf<CollectionRow>()
@@ -110,15 +114,72 @@ class InMemoryLibraryRepository : LibraryRepository {
     /** Makes [forget] throw, to prove a failing cache cannot stop a sign-out. */
     var failForget = false
 
-    /** Saves [items] for [account] under [library]; with [tombstoned] they read as deleted. */
+    /**
+     * Saves [items] for [account] as written by [library]; with [tombstoned] they read as deleted. An item has one
+     * owner, as in `data:library`: a new item, or one [library] owns, is [library]'s; a tombstone is taken over by
+     * whoever writes the item; a chosen writer takes an item from an owner that is being added (which keeps an
+     * [alsoListed] row); otherwise the owner stays and [library] gets an [alsoListed] row.
+     */
     fun seed(
         account: LibraryAccount,
         library: ItemId,
         vararg items: MediaItem,
         tombstoned: Boolean = false,
     ) {
-        items.forEach { rows += Row(account, library, it, tombstoned) }
+        items.forEach { write(account, library, it, tombstoned) }
         noteContentChange(account)
+    }
+
+    /** The (item, library) pairs of [account] where the library lists the item without owning it. */
+    fun alsoListed(account: LibraryAccount): List<Pair<ItemId, ItemId>> =
+        also
+            .filter { it.first == account }
+            .map { ItemId(it.second) to it.third }
+            .sortedWith(compareBy({ it.first.value }, { it.second.value }))
+
+    /** The library that owns [item] of [account], or null when it has no row. */
+    fun ownerOf(
+        account: LibraryAccount,
+        item: ItemId,
+    ): ItemId? = rows.firstOrNull { it.account == account && it.item.id == item }?.library
+
+    private fun write(
+        account: LibraryAccount,
+        library: ItemId,
+        item: MediaItem,
+        tombstoned: Boolean,
+    ) {
+        val at = rows.indexOfFirst { it.account == account && it.item.id == item.id }
+        val held = rows.getOrNull(at)
+        val owner = held?.library
+        val marks = libraryMarks[account].orEmpty()
+        val ownerAdding = owner?.let { marks[it] }?.let { it.addStamp != null && it.heldUntilMs == null } == true
+        val writerChosen = marks[library]?.addStamp == null
+        when {
+            held == null -> {
+                rows += Row(account, library, item, tombstoned)
+            }
+
+            owner == library -> {
+                rows[at] = Row(account, library, item, tombstoned)
+            }
+
+            held.tombstoned -> {
+                rows[at] = Row(account, library, item, tombstoned)
+                also.remove(Triple(account, item.id.value, library))
+            }
+
+            ownerAdding && writerChosen -> {
+                rows[at] = Row(account, library, item, tombstoned)
+                also.remove(Triple(account, item.id.value, library))
+                also += Triple(account, item.id.value, held.library)
+            }
+
+            else -> {
+                rows[at] = Row(account, held.library, item, held.tombstoned)
+                also += Triple(account, item.id.value, library)
+            }
+        }
     }
 
     /** Marks the rows saved with [seed] for [ids] deleted, as a sync that finds them gone does. */
@@ -580,7 +641,9 @@ class InMemoryLibraryRepository : LibraryRepository {
                 marks.remove(library)
             }
         }
+        moveToListers(account, staying, marks)
         rows.removeAll { it.account == account && it.library !in staying }
+        also.removeAll { it.first == account && it.third !in staying }
         held.removeAll { it.account == account && it.library !in staying }
         waiting.retainAll(staying)
         for (library in keep) {
@@ -598,6 +661,35 @@ class InMemoryLibraryRepository : LibraryRepository {
                 }
         }
         if (dropped) noteContentChange(account)
+    }
+
+    // As Room's delete-time move: an item (live or tombstoned) of a leaving library moves to the library that lists it
+    // and stays: a chosen one, then one being added, then a held one, then the smallest id; it loses that library's
+    // also-listed row. An item with no such lister goes with its owner.
+    private fun moveToListers(
+        account: LibraryAccount,
+        staying: Set<ItemId>,
+        marks: Map<ItemId, LibraryMark>,
+    ) {
+        fun rank(library: ItemId): Int =
+            marks[library].let {
+                when {
+                    it?.heldUntilMs != null -> 2
+                    it?.addStamp != null -> 1
+                    else -> 0
+                }
+            }
+        for (at in rows.indices) {
+            val row = rows[at]
+            if (row.account != account || row.library in staying) continue
+            val target =
+                also
+                    .filter { it.first == account && it.second == row.item.id.value && it.third in staying }
+                    .map { it.third }
+                    .minWithOrNull(compareBy({ rank(it) }, { it.value })) ?: continue
+            rows[at] = Row(account, target, row.item, row.tombstoned)
+            also.remove(Triple(account, row.item.id.value, target))
+        }
     }
 
     // As the port says: only the stamp the add has, with its walk's proof (and no hold), lands it, and then the
@@ -700,6 +792,7 @@ class InMemoryLibraryRepository : LibraryRepository {
         activated += account
         active.value = account
         rows.removeAll { it.account != account }
+        also.removeAll { it.first != account }
         held.removeAll { it.account != account }
         clearRuleInputs { it != account }
         pending.keys.retainAll(setOf(account))
@@ -711,6 +804,7 @@ class InMemoryLibraryRepository : LibraryRepository {
         forgotten += account
         check(!failForget) { "the cache could not be cleared" }
         rows.removeAll { it.account == account }
+        also.removeAll { it.first == account }
         held.removeAll { it.account == account }
         clearRuleInputs { it == account }
         pending.remove(account)
