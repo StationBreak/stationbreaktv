@@ -93,6 +93,8 @@ media3 = "1.11.1"
 # Guava 33.7.2-android (published 2026-09-29): the first release fixed for GHSA-xxph-c9ww-hj94 (#539). Media3 1.11.1
 # asks for 33.3.1-android; core:playback constrains it up. Not a direct dependency of any module. Apache-2.0.
 guavaAndroid = "33.7.2-android"
+# AGP and Android Lint ask for 1.80.2; 1.85 is the first fix for GHSA-cggx-vw4r-j93f (#1906). Build tools only.
+bouncycastle = "1.85"
 
 minSdk = "25"
 # Compose 1.12 requires compileSdk 37 (its AARs set minCompileSdk=37). minSdk and targetSdk are unchanged
@@ -122,6 +124,9 @@ androidx-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4
 androidx-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigation" }
+bouncycastle-bcpkix = { module = "org.bouncycastle:bcpkix-jdk18on", version.ref = "bouncycastle" }
+bouncycastle-bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
+bouncycastle-bcutil = { module = "org.bouncycastle:bcutil-jdk18on", version.ref = "bouncycastle" }
 guava-android = { module = "com.google.guava:guava", version.ref = "guavaAndroid" }
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }

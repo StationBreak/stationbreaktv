@@ -12,6 +12,12 @@ kotlin {
 }
 
 dependencies {
+    constraints {
+        // AGP brings these to this build's compile classpath too: GHSA-cggx-vw4r-j93f (#1906).
+        compileOnly(libs.bouncycastle.bcpkix)
+        compileOnly(libs.bouncycastle.bcprov)
+        compileOnly(libs.bouncycastle.bcutil)
+    }
     // compileOnly: the root build puts these plugins on the classpath once (`apply false`), so every project
     // shares one copy of each and the convention plugins only compile against them.
     compileOnly(libs.android.gradlePlugin)

@@ -1,5 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 
+// Bouncy Castle on the Android Gradle plugin's classpath: GHSA-cggx-vw4r-j93f (#1906).
+buildscript {
+    dependencies {
+        constraints {
+            classpath(libs.bouncycastle.bcpkix)
+            classpath(libs.bouncycastle.bcprov)
+            classpath(libs.bouncycastle.bcutil)
+        }
+    }
+}
+
 plugins {
     // Declared once here, not applied, so every project shares one copy of each plugin; the convention plugins
     // in build-logic apply them.
