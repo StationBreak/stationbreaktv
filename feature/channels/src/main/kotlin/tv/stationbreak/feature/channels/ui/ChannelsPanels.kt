@@ -57,7 +57,7 @@ internal fun ChannelsPanelView(
         val title = @Composable {
             Text(text, Modifier.testTag(ChannelsTags.PANEL_TEXT), style = MaterialTheme.typography.titleMedium)
         }
-        if (panel is ChannelsPanel.Actions || panel is ChannelsPanel.Number || panel is ChannelsPanel.FillerPick) {
+        if (panel != null && panel.hasMark()) {
             // The channel's mark at the head, in the guide's 50 x 28 box.
             val markKey = ui.rows.firstOrNull { it.id == panel.id }?.markKey
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -91,7 +91,11 @@ private fun panelText(
     name: String,
 ): String =
     when (panel) {
-        is ChannelsPanel.Actions, is ChannelsPanel.Number, is ChannelsPanel.FillerPick -> {
+        is ChannelsPanel.Actions,
+        is ChannelsPanel.Number,
+        is ChannelsPanel.FillerPick,
+        is ChannelsPanel.WatchedPick,
+        -> {
             name
         }
 
@@ -116,6 +120,18 @@ private fun panelText(
         }
     }
 
+// The panels of one channel that head with its mark: the channel's actions and the lists they open.
+private fun ChannelsPanel.hasMark(): Boolean =
+    when (this) {
+        is ChannelsPanel.Actions,
+        is ChannelsPanel.Number,
+        is ChannelsPanel.FillerPick,
+        is ChannelsPanel.WatchedPick,
+        -> true
+
+        else -> false
+    }
+
 /** The open panel's choices: a column that scrolls inside the held-to-screen panel (see [panelMaxHeight]). */
 @Composable
 private fun ColumnScope.ChoiceList(
@@ -138,14 +154,18 @@ private fun ColumnScope.ChoiceList(
         Modifier.weight(1f, fill = false).heightIn(min = rowHeight).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        choicesOf(ui).forEachIndexed { i, choice ->
+        val choices = choicesOf(ui)
+        choices.forEachIndexed { i, choice ->
             if (panel is ChannelsPanel.FillerPick) {
                 FillerRadioRow(choice, ui, focused = i == ui.choice, index = i)
+            } else if (panel is ChannelsPanel.WatchedPick) {
+                WatchedRadioRow(choice, ui, focused = i == ui.choice, index = i)
             } else {
                 ChoiceRow(choice, ui, panel, focused = i == ui.choice)
             }
         }
         if (panel is ChannelsPanel.FillerPick) FillerNote(ui, panel)
+        if (panel is ChannelsPanel.WatchedPick) WatchedNote()
     }
 }
 
@@ -172,6 +192,8 @@ private fun ChoiceRow(
             .testTag(tagOf(choice))
     if (choice == Choice.Filler) {
         FillerLinkRow(ui, focused, modifier)
+    } else if (choice == Choice.Watched) {
+        WatchedLinkRow(ui, focused, modifier)
     } else {
         Text(
             labelOf(choice, panel),
@@ -224,6 +246,10 @@ internal fun labelOf(
 
             Choice.FillerFollows, Choice.FillerOff, Choice.FillerStationIds, Choice.FillerVideos, Choice.FillerBoth -> {
                 fillerWords(choice)
+            }
+
+            Choice.Watched, Choice.WatchedInclude, Choice.WatchedSkip, Choice.WatchedPrefer -> {
+                watchedWords(choice)
             }
 
             Choice.ChangeNumber -> {
@@ -295,6 +321,14 @@ internal fun tagOf(choice: Choice): String =
 
         Choice.FillerFollows, Choice.FillerOff, Choice.FillerStationIds, Choice.FillerVideos, Choice.FillerBoth -> {
             ChannelsTags.ACTION_FILLER_OPTION
+        }
+
+        Choice.Watched -> {
+            ChannelsTags.ACTION_WATCHED
+        }
+
+        Choice.WatchedInclude, Choice.WatchedSkip, Choice.WatchedPrefer -> {
+            ChannelsTags.ACTION_WATCHED_OPTION
         }
 
         Choice.ChangeNumber -> {

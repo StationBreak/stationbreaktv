@@ -8,6 +8,7 @@ import tv.stationbreak.core.domain.lineup.ChannelSummary
 import tv.stationbreak.core.domain.lineup.HiddenReason
 import tv.stationbreak.core.domain.lineup.LineupAccess
 import tv.stationbreak.core.domain.lineup.ResetResult
+import tv.stationbreak.core.domain.watched.WatchedChoices
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.feature.channels.builder.BuilderMode
 
@@ -28,6 +29,8 @@ internal data class ChannelsModel(
     /** The filler set for all channels, and whether a library is chosen for its videos (#1884). */
     val fillerDefault: FillerChoice = FillerChoice.Off,
     val fillerLibraryChosen: Boolean = false,
+    /** The viewer's watched policy per channel (#95). */
+    val watched: WatchedChoices = WatchedChoices.NONE,
     /** The server's name for that library, once read; and the channels whose own rules put filler on the air. */
     val fillerLibraryName: String? = null,
     val rulesFiller: Set<ChannelId> = emptySet(),

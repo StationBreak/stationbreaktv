@@ -75,7 +75,7 @@ class ChannelsChoicesTest {
     @Test
     fun onlyWatchWhenTheLineupCannotBeWritten() {
         val on = row(ChannelGroup.On, override = true)
-        val expected = listOf(Choice.Watch, Choice.FourByThreeOn, Choice.Filler, Choice.About)
+        val expected = withLooks
         assertEquals(expected, proActions(on, LineupAccess.ReadOnly))
         assertEquals(expected, proActions(on, LineupAccess.Loading))
     }
@@ -83,7 +83,14 @@ class ChannelsChoicesTest {
     @Test
     fun watchWaitsForTheFirstReadOfTheReasons() {
         assertEquals(
-            listOf(Choice.SwitchOff, Choice.CopyToCustomise, Choice.ChangeNumber, Choice.Filler, Choice.About),
+            listOf(
+                Choice.SwitchOff,
+                Choice.CopyToCustomise,
+                Choice.ChangeNumber,
+                Choice.Filler,
+                Choice.Watched,
+                Choice.About,
+            ),
             actionsOf(row(ChannelGroup.On), LineupAccess.Editable, reasonsRead = false),
         )
     }
@@ -99,6 +106,7 @@ class ChannelsChoicesTest {
                 Choice.DefaultNumber,
                 Choice.FourByThreeOn,
                 Choice.Filler,
+                Choice.Watched,
                 Choice.About,
             ),
             actionsOf(row(ChannelGroup.On, override = true), LineupAccess.Editable, reasonsRead = true),
@@ -108,7 +116,14 @@ class ChannelsChoicesTest {
             actionsOf(row(ChannelGroup.Shelf), LineupAccess.Editable, reasonsRead = true),
         )
         assertEquals(
-            listOf(Choice.SwitchOff, Choice.CopyToCustomise, Choice.ChangeNumber, Choice.Filler, Choice.About),
+            listOf(
+                Choice.SwitchOff,
+                Choice.CopyToCustomise,
+                Choice.ChangeNumber,
+                Choice.Filler,
+                Choice.Watched,
+                Choice.About,
+            ),
             actionsOf(
                 row(ChannelGroup.On, reason = HiddenReason.EmptyToday),
                 LineupAccess.Editable,
@@ -135,6 +150,7 @@ class ChannelsChoicesTest {
                 Choice.ChangeNumber,
                 Choice.FourByThreeOn,
                 Choice.Filler,
+                Choice.Watched,
                 Choice.About,
             ),
             choices,
@@ -144,7 +160,7 @@ class ChannelsChoicesTest {
     @Test
     fun anUnusableChannelOffersNeitherCopyNorEdit() {
         val choices = proActions(row(ChannelGroup.On, ChannelKind.Unusable), LineupAccess.Editable)
-        assertEquals(listOf(Choice.Watch, Choice.FourByThreeOn, Choice.Filler, Choice.About), choices)
+        assertEquals(withLooks, choices)
         val off = proActions(row(ChannelGroup.Off, ChannelKind.Unusable), LineupAccess.Editable)
         assertEquals(listOf(Choice.About), off)
     }
@@ -153,7 +169,7 @@ class ChannelsChoicesTest {
     fun aCustomChannelFromANewerAppOffersNeitherCopyNorEdit() {
         val kind = ChannelKind.UnusableCustom
         val choices = actionsOf(row(ChannelGroup.On, kind), LineupAccess.Editable, reasonsRead = true)
-        assertEquals(listOf(Choice.Watch, Choice.FourByThreeOn, Choice.Filler, Choice.About), choices)
+        assertEquals(withLooks, choices)
     }
 
     @Test
@@ -167,6 +183,7 @@ class ChannelsChoicesTest {
                 Choice.ChangeNumber,
                 Choice.FourByThreeOn,
                 Choice.Filler,
+                Choice.Watched,
                 Choice.About,
             ),
             choices,
@@ -178,11 +195,13 @@ class ChannelsChoicesTest {
         for (access in listOf(LineupAccess.ReadOnly, LineupAccess.Loading)) {
             for (kind in listOf(ChannelKind.Starter, ChannelKind.Custom)) {
                 val choices = actionsOf(row(ChannelGroup.On, kind), access, reasonsRead = true)
-                assertEquals(listOf(Choice.Watch, Choice.FourByThreeOn, Choice.Filler, Choice.About), choices)
+                assertEquals(withLooks, choices)
             }
         }
     }
 
+    private val withLooks =
+        listOf(Choice.Watch, Choice.FourByThreeOn, Choice.Filler, Choice.Watched, Choice.About)
     private val reshaping = listOf(Choice.SwitchOn, Choice.SwitchOff, Choice.ChangeNumber, Choice.DefaultNumber)
 
     @Test
@@ -198,6 +217,7 @@ class ChannelsChoicesTest {
                 Choice.DefaultNumber,
                 Choice.FourByThreeOn,
                 Choice.Filler,
+                Choice.Watched,
                 Choice.About,
             ),
             listed,

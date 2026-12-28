@@ -36,6 +36,9 @@ import tv.stationbreak.core.domain.lineup.ResetResult
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.T0
 import tv.stationbreak.core.domain.lineup.ShelfReason
 import tv.stationbreak.core.domain.lineup.builder.FakeChannelBuilder
+import tv.stationbreak.core.domain.watched.WatchedChoices
+import tv.stationbreak.core.domain.watched.WatchedPolicy
+import tv.stationbreak.core.domain.watched.WatchedSetting
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.ServerId
@@ -214,6 +217,7 @@ internal class ChannelsRig(
     val offered = MutableStateFlow(false)
     val frames = FakeFrames()
     val fillers = FakeFillers()
+    val watched = FakeWatched()
     val vm =
         ChannelsViewModel(
             library,
@@ -230,6 +234,7 @@ internal class ChannelsRig(
             frames,
             offered,
             fillers,
+            watched,
         )
     val ui get() = vm.ui.value
 
@@ -249,4 +254,24 @@ internal fun channelsTest(
 ) = runTest {
     val rig = ChannelsRig(this, channels)
     body(rig)
+}
+
+/** [WatchedSetting] in memory: a choice shows at once, and a write can be made to fail. */
+internal class FakeWatched : WatchedSetting {
+    val chosen = MutableStateFlow(WatchedChoices.NONE)
+    var failing = false
+    val writes = mutableListOf<Pair<ChannelId, WatchedPolicy>>()
+
+    override fun watchedChoices(account: LibraryAccount) = chosen
+
+    override suspend fun setWatchedPolicy(
+        account: LibraryAccount,
+        id: ChannelId,
+        policy: WatchedPolicy,
+    ): Boolean {
+        writes += id to policy
+        if (failing) return false
+        chosen.value = chosen.value.with(id, policy, 0L)
+        return true
+    }
 }

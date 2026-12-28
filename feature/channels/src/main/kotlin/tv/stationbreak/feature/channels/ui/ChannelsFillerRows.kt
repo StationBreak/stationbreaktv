@@ -80,8 +80,17 @@ internal fun FillerLinkRow(
     modifier: Modifier,
 ) {
     val id = ui.panel?.id ?: ui.about
-    val label = stringResource(R.string.channels_action_filler)
-    val summary = fillerSummary(ui, id)
+    PickLinkRow(stringResource(R.string.channels_action_filler), fillerSummary(ui, id), focused, modifier)
+}
+
+/** A row that opens a list: its [label], the [summary] of what is chosen and a chevron. */
+@Composable
+internal fun PickLinkRow(
+    label: String,
+    summary: String,
+    focused: Boolean,
+    modifier: Modifier,
+) {
     Row(
         modifier.clearAndSetSemantics {
             contentDescription = label
@@ -118,8 +127,6 @@ internal fun FillerRadioRow(
     index: Int,
 ) {
     val own = ui.rows.firstOrNull { it.id == ui.panel?.id }?.filler
-    val chosen = choice == fillerChoiceOf(own)
-    val label = labelOf(choice, ui.panel)
     val now =
         if (choice != Choice.FillerFollows) {
             null
@@ -128,6 +135,25 @@ internal fun FillerRadioRow(
         } else {
             stringResource(R.string.channels_filler_now, fillerChoiceWords(ui.fillerDefault))
         }
+    RadioChoiceRow(choice, labelOf(choice, ui.panel), now, choice == fillerChoiceOf(own), RadioSlot(focused, index))
+}
+
+/** Where a radio row stands in its list: under the D-pad or not, and its place. */
+internal data class RadioSlot(
+    val focused: Boolean,
+    val index: Int,
+)
+
+/** A radio row of a list in the actions panel: a ring, filled when [chosen], then [label] and, right-aligned, [now]. */
+@Composable
+internal fun RadioChoiceRow(
+    choice: Choice,
+    label: String,
+    now: String?,
+    chosen: Boolean,
+    slot: RadioSlot,
+) {
+    val (focused, index) = slot
     Row(
         Modifier
             .fillMaxWidth()

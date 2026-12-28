@@ -34,6 +34,15 @@ internal enum class Choice {
     FillerStationIds,
     FillerVideos,
     FillerBoth,
+
+    /**
+     * What the channel does with titles the viewer has already played (#95): the row says which it is on, and Select
+     * opens the list of the three settings. Free: it is not a look and reshapes no lineup.
+     */
+    Watched,
+    WatchedInclude,
+    WatchedSkip,
+    WatchedPrefer,
     ChangeNumber,
     DefaultNumber,
 
@@ -67,6 +76,7 @@ internal fun actionsOf(
         // A look on this TV only, not an edit of the lineup, so it is offered whatever the lineup's access is.
         if (on && watchable) add(if (row.fourByThree) Choice.FourByThreeOff else Choice.FourByThreeOn)
         if (on) add(Choice.Filler)
+        if (on) add(Choice.Watched)
         add(Choice.About)
     }
 
@@ -100,9 +110,9 @@ internal val FILLER_CHOICES = setOf(Choice.Filler) + FILLER_OPTIONS
 internal fun fillerStart(row: ChannelRow?): Int = FILLER_OPTIONS.indexOf(fillerChoiceOf(row?.filler)).coerceAtLeast(0)
 
 /**
- * Where the focus is when [next] has a new panel (or the reset question, or the sheet) after [old]: the filler list
- * starts on the entry the channel is on, and leaving it lands on the Filler row that opened it; any other starts on
- * its own first choice ([startChoice]).
+ * Where the focus is when [next] has a new panel (or the reset question, or the sheet) after [old]: the filler and
+ * watched lists start on the entry the channel is on, and leaving one lands on the row that opened it; any other
+ * starts on its own first choice ([startChoice]).
  */
 internal fun enteredAt(
     old: ChannelsModel,
@@ -111,7 +121,9 @@ internal fun enteredAt(
     val panel = next.panel
     return when {
         panel is ChannelsPanel.FillerPick -> fillerStart(next.rows.firstOrNull { it.id == panel.id })
+        panel is ChannelsPanel.WatchedPick -> watchedStart(next.rows.firstOrNull { it.id == panel.id })
         old.panel is ChannelsPanel.FillerPick -> choicesOf(uiOf(next)).indexOf(Choice.Filler).coerceAtLeast(0)
+        old.panel is ChannelsPanel.WatchedPick -> choicesOf(uiOf(next)).indexOf(Choice.Watched).coerceAtLeast(0)
         else -> startChoice(panel, next.confirmingReset)
     }
 }
@@ -182,6 +194,10 @@ internal fun choicesOf(ui: ChannelsUi): List<Choice> {
 
         panel is ChannelsPanel.FillerPick -> {
             FILLER_OPTIONS
+        }
+
+        panel is ChannelsPanel.WatchedPick -> {
+            WATCHED_OPTIONS
         }
 
         panel is ChannelsPanel.NeedsPro -> {

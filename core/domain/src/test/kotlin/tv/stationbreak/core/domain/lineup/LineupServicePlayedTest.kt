@@ -53,4 +53,23 @@ class LineupServicePlayedTest {
             assertTrue(service.setPlayed(ACCOUNT, played))
             assertEquals(after.revision, held().revision)
         }
+
+    @Test
+    fun aChannelsPolicyIsStoredPublishedAndStartsAtTheNextDay() =
+        runBlocking<Unit> {
+            service.refresh(ACCOUNT, LIBRARIES)
+            val channel = ChannelId("starter:one")
+            val before = held()
+
+            assertTrue(service.setWatchedPolicy(ACCOUNT, channel, WatchedPolicy.Skip))
+
+            val after = held()
+            assertEquals(WatchedPolicy.Skip, after.watched.choices.chosen(channel))
+            assertEquals(WatchedPolicy.Include, after.watched.choices.policyOf(channel, NOON.toEpochMilliseconds()))
+            assertEquals(after.watched.choices, store.watchedChoices(ACCOUNT))
+            assertTrue(after.revision > before.revision)
+            assertTrue(service.wantsPlayed(ACCOUNT))
+            assertTrue(service.setWatchedPolicy(ACCOUNT, channel, WatchedPolicy.Include))
+            assertFalse(service.wantsPlayed(ACCOUNT))
+        }
 }

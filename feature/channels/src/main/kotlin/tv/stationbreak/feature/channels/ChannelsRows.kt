@@ -6,6 +6,7 @@ import tv.stationbreak.core.domain.lineup.ChannelChange
 import tv.stationbreak.core.domain.lineup.ChannelStatus
 import tv.stationbreak.core.domain.lineup.ChannelSummary
 import tv.stationbreak.core.domain.lineup.HiddenReason
+import tv.stationbreak.core.domain.watched.WatchedChoices
 import tv.stationbreak.core.model.ChannelId
 
 // What the channel screen derives from the lineup's channels, apart from the ViewModel's own state.
@@ -19,6 +20,7 @@ internal fun channelRows(
     nowMs: Long = 0L,
     fourByThree: Set<String> = emptySet(),
     fillers: Map<ChannelId, FillerChoice> = emptyMap(),
+    watched: WatchedChoices = WatchedChoices.NONE,
 ): List<ChannelRow> =
     channels
         .sortedWith(compareBy<ChannelSummary>({ groupOf(it) }, { it.number ?: Int.MAX_VALUE }))
@@ -50,6 +52,7 @@ internal fun channelRows(
                 viewerMade = c.viewerMade,
                 fourByThree = c.id.value in fourByThree,
                 filler = fillers[c.id],
+                watched = watched.chosen(c.id),
             )
         }
 

@@ -22,7 +22,7 @@ internal fun seeingProFromBuilder(m: ChannelsModel): ChannelsModel {
 internal fun dismissed(m: ChannelsModel): ChannelsModel =
     when {
         m.wantBuilder != null -> m.copy(wantBuilder = null)
-        m.panel is ChannelsPanel.FillerPick -> fillerClosed(m)
+        m.panel is ChannelsPanel.FillerPick || m.panel is ChannelsPanel.WatchedPick -> fillerClosed(m)
         m.panel != null -> m.copy(panel = null, holder = null)
         m.confirmingReset -> m.copy(confirmingReset = false)
         m.about != null -> m.copy(about = null)
@@ -30,8 +30,8 @@ internal fun dismissed(m: ChannelsModel): ChannelsModel =
     }
 
 /**
- * The filler list is done (#1884): back to the actions panel it was opened from, or to the sheet beneath when it was
- * opened from there.
+ * The filler or watched list is done (#1884, #95): back to the actions panel it was opened from, or to the sheet
+ * beneath when it was opened from there.
  */
 internal fun fillerClosed(m: ChannelsModel): ChannelsModel {
     val id = m.panel?.id ?: return m
