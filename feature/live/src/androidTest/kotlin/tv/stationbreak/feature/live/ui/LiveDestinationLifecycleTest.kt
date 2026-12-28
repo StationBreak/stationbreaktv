@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -365,22 +366,35 @@ class LiveDestinationLifecycleTest {
         // starts when it goes.
         show(viewModel())
         awaitLog("create#1")
+        val seen = CopyOnWriteArrayList<Lifecycle.Event>()
+        val watcher = LifecycleEventObserver { _, event -> seen += event }
+        // A new observer is caught up with the states already passed (create, start, resume): only what follows counts.
+        compose.runOnUiThread {
+            compose.activity.lifecycle.addObserver(watcher)
+            seen.clear()
+        }
         pauseOnly()
         compose.waitForIdle()
         resumeOnly()
         compose.waitForIdle()
+        compose.runOnUiThread { compose.activity.lifecycle.removeObserver(watcher) }
+        // The lifecycle really paused and resumed, and no second sitting started.
+        assertEquals(listOf(Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_RESUME), seen.toList())
         assertEquals(listOf("create#1", "attach(surface)#1"), log.toList())
     }
 
     /**
      * A pause with no other activity started and no user-leave hint, as a system overlay window gives. The scenario's
-     * own move to STARTED starts a floating activity on top, and that start is itself a user-leave hint.
+     * own move to STARTED starts a floating activity on top, and that start is itself a user-leave hint. The activity's
+     * lifecycle gets the event itself: `Instrumentation.callActivityOnPause` and `callActivityOnResume` call the
+     * activity's methods but never reach the lifecycle (#447), so a resume sent that way proves nothing.
      */
-    private fun pauseOnly() = compose.activityRule.scenario.onActivity { instrumentation().callActivityOnPause(it) }
+    private fun pauseOnly() = lifecycleEvent(Lifecycle.Event.ON_PAUSE)
 
-    private fun resumeOnly() = compose.activityRule.scenario.onActivity { instrumentation().callActivityOnResume(it) }
+    private fun resumeOnly() = lifecycleEvent(Lifecycle.Event.ON_RESUME)
 
-    private fun instrumentation() = InstrumentationRegistry.getInstrumentation()
+    private fun lifecycleEvent(event: Lifecycle.Event) =
+        compose.activityRule.scenario.onActivity { (it.lifecycle as LifecycleRegistry).handleLifecycleEvent(event) }
 
     @Test
     fun comingBackMakesANewPlayer() {
