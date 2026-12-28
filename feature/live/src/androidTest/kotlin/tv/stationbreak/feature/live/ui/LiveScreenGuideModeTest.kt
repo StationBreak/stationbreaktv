@@ -31,6 +31,7 @@ import tv.stationbreak.core.ui.StationBreakTheme
 import tv.stationbreak.feature.live.Banner
 import tv.stationbreak.feature.live.BannerLabel
 import tv.stationbreak.feature.live.ChannelTag
+import tv.stationbreak.feature.live.FillerWindow
 import tv.stationbreak.feature.live.LiveInfo
 import tv.stationbreak.feature.live.LiveState
 import tv.stationbreak.feature.live.PictureLabel
@@ -138,6 +139,15 @@ class LiveScreenGuideModeTest {
         // The corner has no sign-off or clock: they would be set at the floor size over a picture a third as wide.
         compose.onNodeWithTag(LiveTags.STAN_SIGN_OFF).assertDoesNotExist()
         compose.onNodeWithTag(LiveTags.STAN_CLOCK).assertDoesNotExist()
+    }
+
+    @Test
+    fun aFillerGapShowsItsStationIdCardInTheCornerNotStansOffAirScreen() {
+        val channel = ChannelTag(4, "Test Channel")
+        show(LiveState.Ident(upNext, channel, filler = FillerWindow(START, START + 15_000L)))
+        compose.onNodeWithTag(STATION_ID_TAG, useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag(LiveTags.STAN_OFF_AIR).assertDoesNotExist()
+        compose.onNodeWithTag(LiveTags.BANNER).assertDoesNotExist()
     }
 
     @Test

@@ -205,8 +205,12 @@ private fun PictureLayers(
             if (!state.overPicture) StationGround(state, changeStyle, nowMs, full = false)
         }
 
+        is LiveState.Ident -> {
+            // A channel with filler shows its station-ID card in the corner too, not Stan's off-the-air screen.
+            IdentLayers(state, changeStyle, nowMs, full = false)
+        }
+
         is LiveState.TechnicalDifficulties,
-        is LiveState.Ident,
         LiveState.Starting,
         LiveState.BuildingChannels,
         LiveState.NoChannels,
@@ -221,12 +225,16 @@ private fun PictureLayers(
     }
 }
 
-/** The ident card: the station-ID card for a channel with filler, else the snow and the up-next banner. */
+/**
+ * The ident card: the station-ID card for a channel with filler, else the snow and, when [full], the up-next banner
+ * (the guide's corner has no banner).
+ */
 @Composable
 private fun IdentLayers(
     state: LiveState.Ident,
     changeStyle: ChannelChangeStyle,
     nowMs: () -> Long,
+    full: Boolean = true,
 ) {
     val filler = state.filler
     val channel = state.channel
@@ -234,8 +242,8 @@ private fun IdentLayers(
         val id = stationIdOf(channel, state.upNext, state.later, filler.untilMs)
         StationIdCard(id, filler.fromMs, filler.untilMs, nowMs, fourByThree = false)
     } else {
-        StationGround(state, changeStyle, nowMs)
-        CardBanner(state.upNext, state.channel)
+        StationGround(state, changeStyle, nowMs, full)
+        if (full) CardBanner(state.upNext, state.channel)
     }
 }
 
