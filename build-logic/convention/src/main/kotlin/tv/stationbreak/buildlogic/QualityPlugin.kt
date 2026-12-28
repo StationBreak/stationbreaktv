@@ -15,8 +15,6 @@ import org.gradle.kotlin.dsl.configure
  * platform.
  */
 class QualityPlugin : Plugin<Project> {
-    private val bouncyCastle = listOf("bouncycastle-bcpkix", "bouncycastle-bcprov", "bouncycastle-bcutil")
-
     override fun apply(target: Project) =
         with(target) {
             pluginManager.apply("com.diffplug.spotless")
@@ -46,7 +44,7 @@ class QualityPlugin : Plugin<Project> {
             // Android Lint's tool classpath brings Bouncy Castle 1.80.2: GHSA-cggx-vw4r-j93f (#1906). Every module
             // applies this plugin, so the Android ones are all covered here.
             configurations.matching { it.name == "androidLintTool" }.configureEach {
-                bouncyCastle.forEach { target.dependencies.constraints.add(name, libs.findLibrary(it).get()) }
+                target.bouncyCastle.forEach { target.dependencies.constraints.add(name, it) }
             }
 
             // Spotless hooks this into `check` itself; listing it keeps the gate if a plugin update stops doing so.
