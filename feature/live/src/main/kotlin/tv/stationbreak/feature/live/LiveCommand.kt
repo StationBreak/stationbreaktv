@@ -88,6 +88,13 @@ sealed interface LiveCommand {
 
     /** Back to live from behind (spec 20). */
     data object GoLive : LiveCommand
+
+    /**
+     * Start over (#1922): one press seeks the item on back to its start, the block's in-point, as Back steps do when
+     * pressed until they stop there. The viewer is then behind live as after a rewind by hand. Nothing on a play that
+     * cannot seek. Free: no Pro gate.
+     */
+    data object StartOver : LiveCommand
 }
 
 /**

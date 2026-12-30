@@ -51,7 +51,7 @@ internal class Overlays(
             LiveCommand.Previous, is LiveCommand.Tune, LiveCommand.FlipReleased -> Unit
 
             LiveCommand.PlayPause, LiveCommand.Play, LiveCommand.Pause, is LiveCommand.Seek,
-            LiveCommand.SeekReleased, LiveCommand.GoLive,
+            LiveCommand.SeekReleased, LiveCommand.GoLive, LiveCommand.StartOver,
             -> Unit
         }
     }

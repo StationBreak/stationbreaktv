@@ -511,6 +511,7 @@ class LiveChannel(
             is LiveCommand.Seek -> TransportOp.Step(command.direction, command.repeat, command.atMs)
             LiveCommand.SeekReleased -> TransportOp.StepReleased
             LiveCommand.GoLive -> TransportOp.GoLive
+            LiveCommand.StartOver -> TransportOp.StartOver
             is LiveCommand.Choose -> TransportOp.Switch(command.selection)
             else -> null
         }

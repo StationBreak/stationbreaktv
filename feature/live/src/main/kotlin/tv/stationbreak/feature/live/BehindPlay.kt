@@ -506,6 +506,10 @@ internal class BehindPlay(
                 released()
             }
 
+            TransportOp.StartOver -> {
+                startOver()
+            }
+
             TransportOp.GoLive -> {
                 liveOrItemEnd()
             }
@@ -617,6 +621,19 @@ internal class BehindPlay(
         if (steps.target == null) scrubAtMs = nowMs()
         steps.aim(toMs, op.direction == SeekDirection.Ahead && TransportMath.reachesLive(toMs, liveMs, cutMs))
         show()
+    }
+
+    /**
+     * Start over (#1922): the target is the block's in-point and settles at once, through the same seek a settled Back
+     * takes. Nothing on a play that cannot seek. Pending steps are replaced by it.
+     */
+    private suspend fun startOver(): BehindEnd? {
+        if (!play.control.seekable()) return null
+        liveSinceMs = null
+        seeks.cancelLive()
+        if (steps.target == null) scrubAtMs = nowMs()
+        steps.aim(inPointMs, false)
+        return settle()
     }
 
     /** The Back or Ahead key came up: the target settles now, or when [StepSettle] says (non-null: the item ends). */
@@ -776,6 +793,7 @@ internal class BehindPlay(
             if (op is TransportOp.Step && play.control.seekable() && pace.paces(op.repeat, op.atMs)) {
                 at = steppedFrom(at, op.direction).also(::showBroken)
             }
+            if (op == TransportOp.StartOver && play.control.seekable()) at = inPointMs.also(::showBroken)
             op = host.receive(block.startMs)
         }
         val toLive = op == TransportOp.GoLive
