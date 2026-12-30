@@ -661,6 +661,8 @@ private suspend fun Sitting.takeLiveOp(
 
                 is TransportOp.Step -> op.direction == SeekDirection.Back && control.seekable()
 
+                TransportOp.StartOver -> control.seekable()
+
                 TransportOp.Play, TransportOp.StepReleased, TransportOp.GoLive -> false
             }
         if (takes) return Woke.Op(op)

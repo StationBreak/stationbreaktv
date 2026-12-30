@@ -29,6 +29,9 @@ internal sealed interface TransportOp {
 
     data object GoLive : TransportOp
 
+    /** Start over (#1922): the whole way back to the block's in-point in one press. */
+    data object StartOver : TransportOp
+
     /** The viewer chose a track (or subtitles) in a picker: switched in place when the player can, else re-tuned. */
     data class Switch(
         val selection: TrackSelection,

@@ -304,7 +304,7 @@ internal class Flipper(
 
             // The sitting's inbox takes these (LiveChannel.routeTransport), not the flipper.
             LiveCommand.PlayPause, LiveCommand.Play, LiveCommand.Pause, is LiveCommand.Seek,
-            LiveCommand.SeekReleased, LiveCommand.GoLive,
+            LiveCommand.SeekReleased, LiveCommand.GoLive, LiveCommand.StartOver,
             -> Unit
         }
     }
