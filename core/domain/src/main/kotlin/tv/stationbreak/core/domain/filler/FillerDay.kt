@@ -4,6 +4,9 @@ package tv.stationbreak.core.domain.filler
 import tv.stationbreak.core.model.schedule.ScheduleBlock
 import tv.stationbreak.core.model.schedule.ScheduleContent
 
+/** The longest gap a channel's filler fills: the guide shows a shorter slate as a station break (#1916). */
+const val FILLER_SLOT_MAX_MS: Long = 15 * 60_000L
+
 /**
  * Filler laid onto a built day (ADR-0037, accepted; #91). Pure: the day's blocks go in and the blocks with filler come
  * out, from the channel's `seed`, number and the eligible [FillerItem] pool (the caller has already worked out each
@@ -15,7 +18,7 @@ internal object FillerDay {
      * The longest one `betweenEveryN` slot may be: a slot is a short bumper, not a second feature. A default, kept in
      * one place so it can change.
      */
-    const val SLOT_MAX_MS: Long = 15 * 60_000L
+    const val SLOT_MAX_MS: Long = FILLER_SLOT_MAX_MS
 
     /**
      * The gap a `betweenEveryN` slot leaves for the station-ID card when no filler item fits it (#1854): short enough

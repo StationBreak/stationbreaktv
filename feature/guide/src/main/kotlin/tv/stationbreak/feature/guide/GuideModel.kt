@@ -2,6 +2,7 @@
 package tv.stationbreak.feature.guide
 
 import androidx.compose.runtime.Immutable
+import tv.stationbreak.core.domain.filler.FILLER_SLOT_MAX_MS
 import tv.stationbreak.core.domain.lineup.Airing
 import tv.stationbreak.core.domain.lineup.AiringBlock
 import tv.stationbreak.core.domain.lineup.NumberBand
@@ -92,7 +93,11 @@ internal fun buildGuideModel(
                 row.channel.id,
                 row.channel.number,
                 row.channel.name,
-                mergeContinuations(row.blocks).filter { it.endMs > origin }.map(::cellOf).withUpNext(),
+                mergeContinuations(row.blocks)
+                    .let { if (row.channel.fillerOn) it.fillerGapsAsBreaks() else it }
+                    .filter { it.endMs > origin }
+                    .map(::cellOf)
+                    .withUpNext(),
                 markKey = row.channel.recipeKey,
                 initials = initials[row.channel.id] ?: "?",
             )
@@ -123,6 +128,17 @@ private fun mergeContinuations(blocks: List<AiringBlock>): List<AiringBlock> {
     }
     return merged
 }
+
+/**
+ * The slates a channel with filler fills, as station breaks (#1916): a slate with a block after it that is no longer
+ * than one filler slot ([FILLER_SLOT_MAX_MS]), the gap the live picture shows the station-ID card for. A slate that
+ * ends the schedule, or one longer than a slot (the close of a broadcast day), stays a slate: "Off the air".
+ */
+private fun List<AiringBlock>.fillerGapsAsBreaks(): List<AiringBlock> =
+    mapIndexed { i, block ->
+        val gap = block.airing == Airing.Slate && i < lastIndex && block.endMs - block.startMs <= FILLER_SLOT_MAX_MS
+        if (gap) block.copy(airing = Airing.Break) else block
+    }
 
 private fun continues(
     first: AiringBlock,
