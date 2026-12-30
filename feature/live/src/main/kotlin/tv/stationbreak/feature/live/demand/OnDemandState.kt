@@ -23,7 +23,7 @@ enum class Refusal {
     /** Play now and On Demand are Pro (#301). */
     NeedsPro,
 
-    /** The effective audience (Kids lock, hours of operation) or the household's list does not allow it. */
+    /** The effective audience (Kids lock, hours of operation) does not allow it. */
     NotAllowed,
 
     /** Nobody is signed in. */

@@ -2,12 +2,15 @@
 package tv.stationbreak.feature.live.demand
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.ProEntitlement
 import tv.stationbreak.core.domain.SessionRepository
@@ -49,6 +52,9 @@ class OnDemand(
 
     private var running: Running? = null
 
+    // One change of sitting at a time: play, leave and a Tune's leave never interleave.
+    private val changing = Mutex()
+
     private class Running(
         val sitting: OnDemandSitting,
         val job: Job,
@@ -58,7 +64,9 @@ class OnDemand(
      * Starts [request] from its beginning, ending any On Demand play before it. Null when it started; else why not,
      * with nothing changed: Pro first, then the [gate] (Family Mode), then a signed-in session.
      */
-    suspend fun play(request: PlayNow): Refusal? {
+    suspend fun play(request: PlayNow): Refusal? = changing.withLock { playLocked(request) }
+
+    private suspend fun playLocked(request: PlayNow): Refusal? {
         val session = sessions.current.value
         val refusal =
             when {
@@ -87,13 +95,18 @@ class OnDemand(
      */
     fun handle(command: LiveCommand) {
         when (command) {
-            is LiveCommand.Tune -> scope.launch { end(stopPlayer = false) }
-            else -> running?.sitting?.inbox?.trySend(Order.Key(command))
+            is LiveCommand.Tune -> {
+                scope.launch(start = CoroutineStart.UNDISPATCHED) { changing.withLock { end(stopPlayer = false) } }
+            }
+
+            else -> {
+                running?.sitting?.inbox?.trySend(Order.Key(command))
+            }
         }
     }
 
     /** Leaves On Demand: the resume point is saved at the real position and the picture stops. */
-    suspend fun leave() = end(stopPlayer = true)
+    suspend fun leave() = changing.withLock { end(stopPlayer = true) }
 
     private suspend fun end(stopPlayer: Boolean) {
         val was = running ?: return
@@ -104,7 +117,7 @@ class OnDemand(
             if (stopPlayer) tuner.stop(was.sitting.session)
             shown.value = OnDemandState.Off
         } else {
-            was.sitting.inbox.trySend(Order.Leave(stopPlayer))
+            was.sitting.leaving.trySend(Order.Leave(stopPlayer))
             was.job.join()
             // An item that had already ended or failed is left too.
             shown.value = OnDemandState.Off

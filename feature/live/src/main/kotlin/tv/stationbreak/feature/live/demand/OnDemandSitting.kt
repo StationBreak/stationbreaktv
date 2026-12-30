@@ -68,6 +68,8 @@ internal class OnDemandSitting(
     private val ports: SittingPorts,
     private val state: MutableStateFlow<OnDemandState>,
     val inbox: Channel<Order> = Channel(CAPACITY, BufferOverflow.DROP_OLDEST),
+    // Apart from the keys, so a burst of them can never push it out: it is what saves the resume point.
+    val leaving: Channel<Order.Leave> = Channel(Channel.CONFLATED),
 ) {
     private val item = request.item
     private val pace = HeldFlip(ports.timings.flipRepeatDelay, ports.timings.flipRepeatEvery)
@@ -101,6 +103,7 @@ internal class OnDemandSitting(
                 val woke =
                     select<Wake> {
                         ended.onAwait { Wake.End(it) }
+                        leaving.onReceive { Wake.Ordered(it) }
                         inbox.onReceive { Wake.Ordered(it) }
                         onTimeout(ports.config.progressEvery.inWholeMilliseconds) { Wake.CheckIn }
                     }

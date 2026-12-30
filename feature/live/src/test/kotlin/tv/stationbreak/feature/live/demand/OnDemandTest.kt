@@ -40,7 +40,6 @@ class OnDemandTest {
     private class Fixture(
         val r: Rig,
         val server: RecordingServer,
-        val pro: FakeProEntitlement,
         val onDemand: OnDemand,
     ) {
         val control get() = checkNotNull(r.tune.controlOf(itemOf(1)))
@@ -66,7 +65,7 @@ class OnDemandTest {
         val entitlement = FakeProEntitlement(pro)
         val engine =
             OnDemand(backgroundScope, r.tune, r.sessions, r.schedule, entitlement, gate, r.clock, server)
-        return Fixture(r, server, entitlement, engine)
+        return Fixture(r, server, engine)
     }
 
     private suspend fun Fixture.start(playing: Int = 1) {
@@ -263,6 +262,17 @@ class OnDemandTest {
                     .last()
                     .failed,
             )
+        }
+
+    @Test
+    fun aBurstOfKeysCannotPushOutTheLeave() =
+        runTest {
+            val f = fixture()
+            f.start()
+            repeat(40) { f.onDemand.handle(LiveCommand.Seek(SeekDirection.Ahead)) }
+            f.onDemand.leave()
+            assertEquals("stopped", f.kinds.last())
+            assertEquals(OnDemandState.Off, f.onDemand.state.value)
         }
 
     @Test

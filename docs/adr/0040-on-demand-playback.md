@@ -1,6 +1,6 @@
 # ADR-0040: On Demand playback engine
 
-Status: Accepted (Phil, 2026-12-30, on #1918 and the epic #301)
+Status: Accepted, 2026-12-30, with #1918 (Phil approved the work on #1918 and the epic #301)
 
 ## Context
 
