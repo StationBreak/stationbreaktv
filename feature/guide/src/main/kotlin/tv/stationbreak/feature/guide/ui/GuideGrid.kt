@@ -7,12 +7,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -20,6 +21,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
@@ -27,6 +29,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -39,23 +42,23 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.domain.lineup.NumberBand
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.ui.GuideColors
 import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.ProgramText
+import tv.stationbreak.core.ui.TypeScale
+import tv.stationbreak.core.ui.jadeRimBrush
 import tv.stationbreak.core.ui.mark.ChannelMark
 import tv.stationbreak.core.ui.mark.LocalMarkCache
 import tv.stationbreak.core.ui.mark.LocalMarkTextMeasurer
 import tv.stationbreak.core.ui.mark.variantForTint
+import tv.stationbreak.core.ui.setFigures
 import tv.stationbreak.feature.guide.GUIDE_VISIBLE_ROWS
 import tv.stationbreak.feature.guide.GuideCell
 import tv.stationbreak.feature.guide.GuideFocus
@@ -66,17 +69,17 @@ import tv.stationbreak.feature.guide.SLOT_MS
 import java.time.Instant
 import java.time.ZoneId
 
-private val TickMarkHeight = 6.dp
 private val NowLineWidth = 1.dp
 private val NowTriangle = 6.dp
-private val RuleHeight = 1.dp
-private val NumberWidth = 22.dp
-private val NumberGap = 4.dp
 
-// The channel tile (#803): the column's width less a 4 dp gap to the first cell (the time columns do not move), inside
-// which the number and the 50 dp mark sit with 2 dp to the tile's edges.
-internal val ChannelTileGap = 4.dp
-private val TilePadding = 2.dp
+/** The jade time bar (SPEC §3.4): 6 dp corners, a 1.25 dp rim, and the three-stop jade fill. */
+private val TimeBarRadius = 6.dp
+private val TimeBarRim = 1.25.dp
+private val TimeBarStops = listOf(Color(0xFF136B55), Color(0xFF0C4A3B), Color(0xFF083429))
+
+// The logo bay (SPEC 3.5, 4.1): 176 x 62 px, the 50 dp mark centred in it; 10 dp between the bay and the first cell.
+internal val BayWidth = 88.dp
+internal val ChannelTileGap = 10.dp
 private val TileLine = 1.dp
 private val TileRadius = 2.dp
 
@@ -140,6 +143,7 @@ internal fun GuideGrid(
                     val row = model.rows[index]
                     key(row.channel) {
                         Row(Modifier.height(RowHeight)) {
+                            Spacer(Modifier.width(DialWidth + DialGap))
                             ChannelCell(
                                 row,
                                 playing = row.channel == current,
@@ -164,6 +168,13 @@ internal fun GuideGrid(
                 }
             }
         }
+        // The brass dial at the left of the rows, its numbers on the rows' centres (SPEC 3.5).
+        ChannelDial(
+            firstRow = firstVisibleRow,
+            numberOf = { model.rows.getOrNull(it)?.number },
+            focused = { focusOf()?.channel?.let { channel -> model.rows.indexOfFirst { it.channel == channel } } },
+            modifier = Modifier.offset(y = ClockHeight + DialTop),
+        )
         NowLine(nowOf, viewportOf, geometry, rows = last - firstVisibleRow)
     }
 }
@@ -209,8 +220,10 @@ private fun GuideRowCells(
                 }
             }
         },
-        // The surfaces run on past the viewport to the screen's edge; the cells' text stops at the viewport's.
-        modifier = Modifier.width(geometry.viewportWidth + geometry.bleed).fillMaxHeight().clipToBounds(),
+        // The surfaces run on past the viewport to the screen's edge; the cells' text stops at the viewport's. What is
+        // left of the row is taken, not a sum in dp: a density that rounds each part of the row down would leave the
+        // last pixel column bare.
+        modifier = Modifier.fillMaxWidth().fillMaxHeight().clipToBounds(),
     ) { measurables, constraints ->
         val free = Constraints(maxHeight = constraints.maxHeight)
         val placeables = measurables.map { it.measure(free) }
@@ -248,26 +261,15 @@ private fun ChannelCell(
     val playingLabel = stringResource(R.string.guide_playing)
     // Both read when drawing, never in composition: a move to another row recomposes no channel cell.
     val lookNow = { tileLook(focusOf()?.channel == row.channel, playing, colors) }
-    Row(
+    Box(
         Modifier
-            .width(ChannelColumnWidth - ChannelTileGap)
+            .width(BayWidth)
             .fillMaxHeight()
             .channelTile(colors.card, stripe, divider, lookNow)
             .channelOutline(LocalSetColors.current.focusAmber) { channelFocusOf() == row.channel }
-            .padding(horizontal = TilePadding)
             .semantics { if (playing) stateDescription = playingLabel },
-        verticalAlignment = Alignment.CenterVertically,
+        contentAlignment = Alignment.Center,
     ) {
-        BasicText(
-            text = row.number.toString(),
-            modifier = Modifier.width(NumberWidth),
-            style = figureText(11.sp, FontWeight.Medium).copy(textAlign = TextAlign.End),
-            color = { lookNow().number },
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.width(NumberGap))
         ChannelMark(row.markKey, row.initials, Modifier.testTag(GuideTags.channelMark(row.channel)))
     }
 }
@@ -283,9 +285,8 @@ private fun Modifier.extendRight(extra: Dp): Modifier =
         layout(constraints.maxWidth, placeable.height) { placeable.place(0, 0) }
     }
 
-/** A channel tile's number colour, resting outline colour and, for the channel playing, its marker bar's colour. */
+/** A channel tile's resting outline colour and, for the channel playing, its marker bar's colour. */
 internal data class TileLook(
-    val number: Color,
     val line: Color,
     val marker: Color? = null,
 )
@@ -303,7 +304,6 @@ internal fun tileLook(
     colors: GuideColors,
 ): TileLook =
     TileLook(
-        number = if (playing || rowFocused) colors.textPrimary else colors.textSecondary,
         line = if (rowFocused) colors.keyCapStroke else colors.line,
         marker = if (playing) colors.textPrimary else null,
     )
@@ -368,9 +368,8 @@ private fun Modifier.channelOutline(
     }
 
 /**
- * The clock ("MON 8:12 PM") over the channel column, and a tick with its time every half hour over the time columns,
- * with a 1 dp rule along the strip's foot. A tick gets its weekday where the guide crosses into another day than the
- * one before it.
+ * The jade time bar (SPEC §3.4): "Channel" over the channel column and the time of every half hour over the time
+ * columns, in cream. A label gets its weekday where the guide crosses into another day than the one before it.
  */
 @Composable
 private fun ClockStrip(
@@ -383,26 +382,24 @@ private fun ClockStrip(
     val nowMs = nowOf() ?: viewportStartMs
     val zone = remember { ZoneId.systemDefault() }
     val is24h = is24Hour()
-    val colors = LocalGuideLook.current
-    val clock = figureText(11.sp, FontWeight.Medium)
-    val time = figureText(11.sp, FontWeight.Normal)
+    val ink = LocalSetColors.current.textPrimary
+    val label = setFigures(TypeScale.Floor, FontWeight.Bold)
+    val shape = RoundedCornerShape(TimeBarRadius)
     Row(
         Modifier
             .height(ClockHeight)
+            .width(ChannelColumnWidth + geometry.viewportWidth)
             .testTag(GuideTags.CLOCK)
-            .drawBehind {
-                val rule = RuleHeight.toPx()
-                // The rule runs on to both edges of the screen, past the safe area the labels keep to.
-                val bleed = geometry.bleed.toPx()
-                drawRect(colors.line, Offset(-bleed, size.height - rule), Size(size.width + 2 * bleed, rule))
-            },
+            .clip(shape)
+            .background(Brush.linearGradient(TimeBarStops))
+            .jadeRim(TimeBarRim, TimeBarRadius),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = ProgramText.dayTime(nowMs, zone, is24h).uppercase(),
-            modifier = Modifier.width(ChannelColumnWidth),
-            style = clock,
-            color = colors.textSecondary,
+            text = stringResource(R.string.guide_time_bar_channel),
+            modifier = Modifier.width(ChannelColumnWidth).padding(start = LabelGap),
+            style = label,
+            color = ink,
             maxLines = 1,
         )
         Box(Modifier.width(geometry.viewportWidth).fillMaxHeight()) {
@@ -410,27 +407,19 @@ private fun ClockStrip(
             var tick = viewportStartMs
             while (tick < viewportStartMs + geometry.spanMs) {
                 val day = dayOf(tick, zone)
-                val label =
+                val text =
                     if (day == dayBefore) {
                         ProgramText.time(tick, zone, is24h)
                     } else {
                         ProgramText.dayTime(tick, zone, is24h)
                     }
                 dayBefore = day
-                val x = geometry.widthOf(tick - viewportStartMs)
-                Box(
-                    Modifier
-                        .offset(x = x)
-                        .align(Alignment.BottomStart)
-                        .padding(bottom = RuleHeight)
-                        .size(1.dp, TickMarkHeight)
-                        .background(colors.line),
-                )
+                val x = geometry.widthOf(tick - viewportStartMs) + LabelGap
                 Text(
-                    text = label,
-                    modifier = Modifier.offset(x = x + LabelGap).align(Alignment.CenterStart),
-                    style = time,
-                    color = colors.textSecondary,
+                    text = text,
+                    modifier = Modifier.offset(x = x).align(Alignment.CenterStart),
+                    style = label,
+                    color = ink,
                     maxLines = 1,
                 )
                 tick += SLOT_MS
@@ -438,6 +427,25 @@ private fun ClockStrip(
         }
     }
 }
+
+/** A jadeite rim (SPEC §2.3) of [width] drawn inside the box, with [radius] corners. */
+private fun Modifier.jadeRim(
+    width: Dp,
+    radius: Dp,
+): Modifier =
+    drawWithCache {
+        val rim = width.toPx()
+        val brush = jadeRimBrush(size.width, size.height)
+        onDrawBehind {
+            drawRoundRect(
+                brush = brush,
+                topLeft = Offset(rim / 2, rim / 2),
+                size = Size(size.width - rim, size.height - rim),
+                cornerRadius = CornerRadius(radius.toPx()),
+                style = Stroke(rim),
+            )
+        }
+    }
 
 private fun dayOf(
     ms: Long,

@@ -13,7 +13,7 @@ import tv.stationbreak.core.ui.ScreenLayout
 
 /**
  * What a cell draws over its fill (spec 17): the focus ring and the chevrons. On the reference screen the time columns
- * are 780 dp for 120 minutes (the 84 dp channel column comes out of the 864 dp safe width), 6.5 dp a minute, and every
+ * are 696 dp for 120 minutes (the 168 dp channel column comes out of the 864 dp safe width), 5.8 dp a minute, and every
  * cell is inset 0.5 dp, so its own coordinates run from 0 to its width less 1 dp.
  */
 class CellMarksTest {
@@ -21,9 +21,9 @@ class CellMarksTest {
     private val geometry = GuideGeometry(screen, ScreenLayout.pictureRect(ScreenLayout.safeArea(screen)))
     private val minute = 60_000L
 
-    // The width of [minutes] on the reference screen: the 864 dp safe width less the 84 dp column is 780 dp for
+    // The width of [minutes] on the reference screen: the 864 dp safe width less the 168 dp column is 696 dp for
     // 120 minutes.
-    private fun wide(minutes: Int): Dp = (780f * minutes / 120).dp
+    private fun wide(minutes: Int): Dp = (696f * minutes / 120).dp
 
     private val origin = 1_700_000_000_000L - 1_700_000_000_000L % (30 * minute)
 
@@ -90,10 +90,10 @@ class CellMarksTest {
 
     @Test
     fun aCellWithRoomForItsTitleIsNotCompact() {
-        // 8 minutes is 52 dp, over the 48 dp least that has a title; 7 minutes (45.5 dp) is compact.
-        assertFalse(place(60, 68).compactIn(at(60)))
-        assertTrue(place(60, 67).compactIn(at(60)))
-        // A long cell scrolled so 5 minutes (32.5 dp) of it show is compact there: no title, and no "…" either.
+        // 9 minutes is 52.2 dp, over the 48 dp least that has a title; 8 minutes (46.4 dp) is compact.
+        assertFalse(place(60, 69).compactIn(at(60)))
+        assertTrue(place(60, 68).compactIn(at(60)))
+        // A long cell scrolled so 5 minutes (29 dp) of it show is compact there: no title, and no "…" either.
         assertTrue(place(0, 35).compactIn(at(30)))
         assertFalse(place(0, 35).compactIn(at(20)))
     }

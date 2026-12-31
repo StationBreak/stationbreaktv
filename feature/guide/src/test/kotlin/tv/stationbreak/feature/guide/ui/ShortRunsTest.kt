@@ -20,7 +20,7 @@ import tv.stationbreak.feature.guide.GuideCell
 
 /**
  * Runs of short programmes (the guide's "Big B… Big B…" rows): which cells join a run, what the run is labelled, and
- * where its one label goes. On the reference screen the time columns are 780 dp for 120 minutes, 6.5 dp a minute.
+ * where its one label goes. On the reference screen the time columns are 696 dp for 120 minutes, 5.8 dp a minute.
  */
 class ShortRunsTest {
     private val screen = DpSize(960.dp, 540.dp)
@@ -181,7 +181,7 @@ class ShortRunsTest {
         actual: Dp,
     ) = assertEquals(expected.value, actual.value, 0.01f)
 
-    private fun wide(minutes: Int): Dp = (780f * minutes / 120).dp
+    private fun wide(minutes: Int): Dp = (696f * minutes / 120).dp
 
     @Test
     fun theLabelSpansTheRunInView() {
@@ -247,41 +247,41 @@ class ShortRunsTest {
 
     @Test
     fun aCellRaisedToTheLeastWidthIsSteppedPastAtItsDrawnWidth() {
-        // Two-minute cells are 13 dp of time, drawn 20 dp wide: the second (13 dp in) ends at 33 dp, not 26.
+        // Two-minute cells are 11.6 dp of time, drawn 20 dp wide: the second (11.6 dp in) ends at 31.6 dp, not 23.2.
         val cells = (0 until 4).map { short(60L + it * 2, 62L + it * 2) }
         val place = runPlace(cells)
-        assertDp(33.dp, place.labelLeft(at(60), at(62)))
+        assertDp(31.6.dp, place.labelLeft(at(60), at(62)))
     }
 
     @Test
     fun noLabelWhereTheRoomLeftIsUnderWhatItNeeds() {
-        // Two 65 dp shorts: 130 dp less the 25 dp of insets leaves 105 dp, over the 50 needed.
+        // Two 58 dp shorts: 116 dp less the 25 dp of insets leaves 91 dp, over the 50 needed.
         val place = runPlace(shorts(60, 2))
         assertTrue(place.labelShown(at(60), null))
-        // Focus on the first leaves the second: 65 dp, 40.5 dp once inset. Under 50, so no label; over 40, a label.
+        // Focus on the first leaves the second: 58 dp, 33.5 dp once inset. Under 50, so no label; over 30, a label.
         assertFalse(place.labelShown(at(60), at(60)))
-        assertTrue(runPlace(shorts(60, 2), needs = 40.dp).labelShown(at(60), at(60)))
-        // Scrolled so 7 minutes (45.5 dp) of the run show: too little for any.
+        assertTrue(runPlace(shorts(60, 2), needs = 30.dp).labelShown(at(60), at(60)))
+        // Scrolled so 7 minutes (40.6 dp) of the run show: too little for any.
         assertFalse(place.labelShown(at(73), null))
         // Room exactly what is needed is enough.
-        assertTrue(runPlace(shorts(60, 2), needs = 105.dp).labelShown(at(60), null))
-        assertFalse(runPlace(shorts(60, 2), needs = 105.5.dp).labelShown(at(60), null))
+        assertTrue(runPlace(shorts(60, 2), needs = 91.dp).labelShown(at(60), null))
+        assertFalse(runPlace(shorts(60, 2), needs = 91.5.dp).labelShown(at(60), null))
     }
 
     @Test
     fun chevronRoomOnlyWhereTheEdgeCellDrawsAChevron() {
-        // The run is 60 to 180. With the viewport at 8 (to 128) the short from 120 crosses the right edge with 8
-        // minutes (52 dp) in view, so it draws "›" and the label leaves room for it; at 5 (to 125) only 32.5 dp of it
+        // The run is 60 to 180. With the viewport at 9 (to 129) the short from 120 crosses the right edge with 9
+        // minutes (52.2 dp) in view, so it draws "›" and the label leaves room for it; at 5 (to 125) only 29 dp of it
         // shows, compact, no chevron, and no room is kept though the run goes on.
         val place = runPlace(shorts(60, 12))
-        assertTrue(place.laterRoom(at(8), null))
+        assertTrue(place.laterRoom(at(9), null))
         assertFalse(place.laterRoom(at(5), null))
         assertTrue(place.labelRight(at(5), null) == place.span.visibleRight(at(5)))
-        // The same at the left edge: from 62 the short from 60 shows 52 dp and draws "‹"; from 65, 32.5 dp, none.
-        assertTrue(place.earlierRoom(at(62), null))
+        // The same at the left edge: from 61 the short from 60 shows 52.2 dp and draws "‹"; from 65, 29 dp, none.
+        assertTrue(place.earlierRoom(at(61), null))
         assertFalse(place.earlierRoom(at(65), null))
         // A focused edge cell draws no chevron, and the label is beside it, not at the edge.
-        assertFalse(place.earlierRoom(at(62), at(60)))
+        assertFalse(place.earlierRoom(at(61), at(60)))
         // No room where the run does not reach the edge at all.
         assertFalse(place.laterRoom(at(60), null))
     }
