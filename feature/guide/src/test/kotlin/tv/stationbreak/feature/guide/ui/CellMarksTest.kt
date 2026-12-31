@@ -105,4 +105,13 @@ class CellMarksTest {
         assertEquals(CellMarks(ring = null, earlier = false, later = false), place(70, 75).marks(at(0), false))
         assertEquals(CellMarks(ring = null, earlier = false, later = false), place(-26, 4).marks(at(0), false))
     }
+
+    @Test
+    fun aCellUnder56DpInsideWritesDotsInPlaceOfATitleAndOneAbove56DoesNot() {
+        // 5.8 dp a minute: 9 minutes is 52.2 dp and 10 is 58 dp, which is 57 inside its 0.5 dp insets.
+        assertTrue(place(0, 9).dots)
+        assertFalse(place(0, 10).dots)
+        // A cell too short for a title is a dotted one too (SPEC 4.1), focused or not.
+        assertTrue(place(0, 5).compact && place(0, 5).dots)
+    }
 }

@@ -4,6 +4,7 @@ package tv.stationbreak.feature.guide.ui
 import tv.stationbreak.core.model.ChannelId
 
 /** Test tags for the guide screen, public so `app`'s instrumented tests can find its parts. */
+@Suppress("TooManyFunctions") // A tag for each part the tests look for: a list, not logic.
 object GuideTags {
     /** The whole guide, while it is open. */
     const val SCREEN = "guide:screen"
@@ -264,6 +265,12 @@ object GuideTags {
         channel: ChannelId,
         startMs: Long,
     ) = "guide:cell:${channel.value}:$startMs"
+
+    /** The "•••" a cell too short for a title writes. */
+    fun cellDots(
+        channel: ChannelId,
+        startMs: Long,
+    ) = "guide:cellDots:${channel.value}:$startMs"
 
     /** The text written in that cell, when it has room for any. */
     fun cellText(

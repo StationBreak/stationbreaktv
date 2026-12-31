@@ -68,6 +68,10 @@ private val MinCellWidth = 20.dp
 // (45.5 dp) and anything shorter, such as a 5-minute filler (32.5 dp), is compact.
 internal val CompactBelow = 48.dp
 
+// A cell under 56 dp of inner width writes "•••" in place of a title, focused or not (SPEC 4.1): the details panel
+// names the programme. The cell's own inset is 0.5 dp each side.
+private val DotsBelow = 56.dp + CellInset * 2
+
 /** A programme's title in its cell, and a run's label ([RunLabelView]). */
 internal val CellTitleStyle = uiText(TITLE_SP.sp, FontWeight.Bold)
 
@@ -139,6 +143,9 @@ internal class CellPlace(
      * ring when focused. The details panel names it; nothing is drawn over its neighbours.
      */
     val compact: Boolean = width < CompactBelow
+
+    /** Too short to write its title, which "•••" stands in for: [compact] and the cells up to 56 dp inside. */
+    val dots: Boolean = width < DotsBelow
 
     /**
      * Compact with the viewport at [viewportStartMs]: [compact], or so little of the cell in view (a long program
@@ -288,7 +295,8 @@ internal fun GuideCellView(
             },
         contentAlignment = Alignment.CenterStart,
     ) {
-        if (titleShown(place.compact, inRun, focused) && title.isNotEmpty()) {
+        if (place.dots && !inRun) CellDots(channel, cell.startMs, colors.textSecondary)
+        if (titleShown(place.dots, inRun, focused) && title.isNotEmpty()) {
             val slots =
                 CellTextSlots(
                     titleTag = Modifier.testTag(GuideTags.cellText(channel, cell.startMs)),
