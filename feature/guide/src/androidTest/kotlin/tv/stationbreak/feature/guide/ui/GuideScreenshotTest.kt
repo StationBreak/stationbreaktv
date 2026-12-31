@@ -751,7 +751,11 @@ class GuideScreenshotTest {
         val onCell = bitmap.getPixel(x, (row.center.y / screen.height * bitmap.height).toInt())
         val belowGrid = bitmap.getPixel(x, ((row.bottom + BELOW_GRID_PX) / screen.height * bitmap.height).toInt())
         val diff = listOf(Color.red(onCell) - Color.red(belowGrid), Color.green(onCell) - Color.green(belowGrid))
-        val seen = "on $onCell below $belowGrid, row $row, screen $screen, bitmap ${bitmap.width}x${bitmap.height}"
+        val grid = bounds(GuideTags.GRID)
+        val focused = bounds(GuideTags.cell(CH7, T0 + 60 * MIN))
+        val seen =
+            "on $onCell below $belowGrid, row $row, screen $screen, bitmap ${bitmap.width}x${bitmap.height}, " +
+                "grid $grid, focused $focused"
         val hasSurface = diff.any { kotlin.math.abs(it) >= SURFACE_DIFF }
         assertTrue("no surface at the screen's right edge: $diff ($seen)", hasSurface)
     }
