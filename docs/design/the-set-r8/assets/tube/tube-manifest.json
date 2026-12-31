@@ -1,0 +1,64 @@
+{
+  "units": "design px at 1920x1080 (1 px = 0.5 dp)",
+  "format": "lossless WebP (drawable-xhdpi only; PNG sources in assets/sources/tube/)",
+  "frames": {
+    "guide": {
+      "outer_box": {
+        "w": 686,
+        "h": 416
+      },
+      "moulding_scale": 1.0,
+      "shadow_padding": 56,
+      "image_size_xhdpi": [
+        798,
+        528
+      ],
+      "picture_opening_in_outer_box": {
+        "x": 29.0,
+        "y": 24.0,
+        "w": 628.0,
+        "h": 363.0
+      },
+      "picture_opening_in_image": {
+        "x": 85.0,
+        "y": 80.0,
+        "w": 628.0,
+        "h": 363.0
+      },
+      "pillow_path": {
+        "corner": 51.0,
+        "bulge_x": 9.5,
+        "bulge_y": 7.5
+      }
+    },
+    "slate": {
+      "outer_box": {
+        "w": 1760,
+        "h": 910
+      },
+      "moulding_scale": 1.8,
+      "shadow_padding": 100,
+      "image_size_xhdpi": [
+        1960,
+        1110
+      ],
+      "picture_opening_in_outer_box": {
+        "x": 52.2,
+        "y": 43.2,
+        "w": 1655.6,
+        "h": 814.6
+      },
+      "picture_opening_in_image": {
+        "x": 152.2,
+        "y": 143.2,
+        "w": 1655.6,
+        "h": 814.6
+      },
+      "pillow_path": {
+        "corner": 91.8,
+        "bulge_x": 17.1,
+        "bulge_y": 13.5
+      }
+    }
+  }
+}
