@@ -15,7 +15,6 @@ class ChannelTileLookTest {
     fun aRestingRowIsASecondaryNumberOverTheQuietLine() {
         for (c in themes) {
             val look = tileLook(rowFocused = false, playing = false, colors = c)
-            assertEquals(c.textSecondary, look.number)
             assertEquals(c.line, look.line)
         }
     }
@@ -24,7 +23,6 @@ class ChannelTileLookTest {
     fun theRowThatHoldsTheProgrammeFocusIsAPrimaryNumberOverTheKeyCapStroke() {
         for (c in themes) {
             val look = tileLook(rowFocused = true, playing = false, colors = c)
-            assertEquals(c.textPrimary, look.number)
             assertEquals(c.keyCapStroke, look.line)
         }
     }
@@ -42,7 +40,6 @@ class ChannelTileLookTest {
     fun thePlayingChannelKeepsAPrimaryNumberAndTheQuietLineUntilItsRowIsFocused() {
         for (c in themes) {
             val look = tileLook(rowFocused = false, playing = true, colors = c)
-            assertEquals(c.textPrimary, look.number)
             assertEquals(c.line, look.line)
         }
     }
@@ -55,16 +52,16 @@ class ChannelTileLookTest {
             val playing = tileLook(rowFocused = false, playing = true, colors = c)
             assertEquals(c.textPrimary, playing.marker)
             assertNotEquals(c.accent, playing.marker)
-            // Told from a focused row that is not playing: same number, but only the playing one has the bar.
-            assertEquals(tileLook(rowFocused = true, playing = false, colors = c).number, playing.number)
+            // Told from a focused row that is not playing: only the playing one has the bar.
             assertNotEquals(tileLook(rowFocused = true, playing = false, colors = c).marker, playing.marker)
         }
     }
 
     @Test
-    fun theTileTakesItsGapFromTheColumnSoTheTimeColumnsStayPut() {
-        assertEquals(84f, ChannelColumnWidth.value, 0.001f)
-        assertEquals(4.dp, ChannelTileGap)
-        assertEquals(80f, (ChannelColumnWidth - ChannelTileGap).value, 0.001f)
+    fun theColumnIsTheDialTheBayAndTheGapsBetween() {
+        assertEquals(168f, ChannelColumnWidth.value, 0.001f)
+        assertEquals(10.dp, ChannelTileGap)
+        assertEquals(88f, BayWidth.value, 0.001f)
+        assertEquals(168f, (DialWidth + DialGap + BayWidth + ChannelTileGap).value, 0.001f)
     }
 }

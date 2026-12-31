@@ -45,28 +45,29 @@ class GuideGeometryTest {
     @Test
     fun theViewportIsTheSafeWidthMinusTheWiderColumn() {
         val geometry = GuideGeometry(screen, ScreenLayout.pictureRect(ScreenLayout.safeArea(screen)))
-        // Safe area 48 dp in from each side: 864 dp wide; the channel column takes 84 dp of it.
-        assertEquals(864f - 84f, geometry.viewportWidth.value, EPS)
-        assertEquals(84f, ChannelColumnWidth.value, EPS)
+        // Safe area 48 dp in from each side: 864 dp wide; the channel column (dial 58, gap 12, bay 88, gap 10)
+        // takes 168 dp of it.
+        assertEquals(864f - 168f, geometry.viewportWidth.value, EPS)
+        assertEquals(168f, ChannelColumnWidth.value, EPS)
         assertEquals(GUIDE_VIEWPORT_SPAN.inWholeMilliseconds, geometry.spanMs)
     }
 
     @Test
     fun aBreakIsAFocusStopFromTheTimeThatDraws48DpWide() {
         val geometry = GuideGeometry(screen, ScreenLayout.pictureRect(ScreenLayout.safeArea(screen)))
-        // 48 dp of 780 dp over 120 minutes is 443,076.9 ms, rounded up: the first length drawn 48 dp or wider.
-        assertEquals(443_077L, geometry.narrowBreakBelowMs)
+        // 48 dp of 696 dp over 120 minutes is 496,551.7 ms, rounded up: the first length drawn 48 dp or wider.
+        assertEquals(496_552L, geometry.narrowBreakBelowMs)
         assertTrue(geometry.widthOf(geometry.narrowBreakBelowMs) >= CompactBelow)
         assertTrue(geometry.widthOf(geometry.narrowBreakBelowMs - 1) < CompactBelow)
     }
 
     @Test
-    fun theGridShowsTwoHoursAt6Point5DpAMinute() {
+    fun theGridShowsTwoHoursAt5Point8DpAMinute() {
         val geometry = GuideGeometry(screen, ScreenLayout.pictureRect(ScreenLayout.safeArea(screen)))
         assertEquals(120L * 60_000L, geometry.spanMs)
-        // 780 dp over 120 minutes; each half-hour tick (four of them) is 195 dp from the last.
-        assertEquals(6.5f, geometry.widthOf(60_000L).value, EPS)
-        assertEquals(195f, geometry.widthOf(SLOT_MS).value, EPS)
+        // 696 dp over 120 minutes; each half-hour tick (four of them) is 174 dp from the last.
+        assertEquals(5.8f, geometry.widthOf(60_000L).value, EPS)
+        assertEquals(174f, geometry.widthOf(SLOT_MS).value, EPS)
         assertEquals(geometry.viewportWidth.value, geometry.widthOf(geometry.spanMs).value, EPS)
     }
 
@@ -84,12 +85,12 @@ class GuideGeometryTest {
     @Test
     fun aRealTvIsNotChangedByTheBounds() {
         val geometry = GuideGeometry(screen, ScreenLayout.pictureRect(ScreenLayout.safeArea(screen)))
-        assertEquals(780f, geometry.viewportWidth.value, EPS)
-        assertEquals(9_360f, geometry.widthOf(24L * 3_600_000L).value, EPS)
-        assertEquals(-9_360f, geometry.widthOf(-24L * 3_600_000L).value, EPS)
-        // Two days is unchanged; only past about six days does the bound bite.
-        assertEquals(18_720f, geometry.widthOf(48L * 3_600_000L).value, EPS)
-        assertEquals(60_000f, geometry.widthOf(7L * 24 * 3_600_000L).value, EPS)
+        assertEquals(696f, geometry.viewportWidth.value, EPS)
+        assertEquals(8_352f, geometry.widthOf(24L * 3_600_000L).value, EPS)
+        assertEquals(-8_352f, geometry.widthOf(-24L * 3_600_000L).value, EPS)
+        // Two days is unchanged; only past about seven days does the bound bite.
+        assertEquals(16_704f, geometry.widthOf(48L * 3_600_000L).value, EPS)
+        assertEquals(60_000f, geometry.widthOf(8L * 24 * 3_600_000L).value, EPS)
     }
 
     @Test
@@ -148,7 +149,7 @@ class GuideGeometryTest {
     fun theTimeScaleDoesNotChangeWithTheBleed() {
         // The time columns are the safe width less the channel column: the bleed adds surface, not minutes.
         val geometry = geometryFor(ScreenFit.Edge)
-        assertEquals(931.2f - 84f, geometry.viewportWidth.value, EPS)
+        assertEquals(931.2f - 168f, geometry.viewportWidth.value, EPS)
         assertEquals(geometry.viewportWidth.value, geometry.widthOf(geometry.spanMs).value, EPS)
     }
 
