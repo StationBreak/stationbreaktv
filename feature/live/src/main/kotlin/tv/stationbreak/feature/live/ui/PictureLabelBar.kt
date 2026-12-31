@@ -1,20 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.live.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -34,36 +29,22 @@ import tv.stationbreak.feature.live.PictureLead
 import tv.stationbreak.feature.live.R
 import java.util.Locale
 
-/** The label's height: 32 dp across the top of the picture (#722). */
-internal val PictureLabelHeight = 32.dp
+/** The label's height: the set's 36 dp pill (SPEC 4.5), as the transport strip. */
+internal val PictureLabelHeight = 36.dp
 
-private const val SCRIM_TOP_ALPHA = 0.88f
-
-/** The scrim holds [SCRIM_TOP_ALPHA] this far down, behind the mark and the lead text, then fades out by the bottom. */
-internal val ScrimSolidHeight = 24.dp
-private val SidePadding = 10.dp
+/** The pill's gap from the picture's top and start edges. */
+internal val PictureLabelInset = 8.dp
+private val SidePadding = 16.dp
+private val ItemGap = 10.dp
 private val MarkWidth = 36.dp
 private val MarkHeight = 20.dp
 private val LabelSize = TypeScale.LegacyMin
 
 /**
- * The scrim's colour stops down the label, from [top] (`page` at 88%): solid for the top [ScrimSolidHeight], then
- * fading to nothing over the last 8 dp, so the mark and the lead text read over a pale picture with no hard edge.
- */
-internal fun pictureLabelScrimStops(top: Color): Array<Pair<Float, Color>> {
-    val solid = ScrimSolidHeight / PictureLabelHeight
-    return arrayOf(0f to top, solid to top, 1f to top.copy(alpha = 0f))
-}
-
-// The brush of [pictureLabelScrimStops], built once per colour: copying three stops for the call costs nothing.
-@Suppress("SpreadOperator")
-private fun pictureLabelScrim(top: Color): Brush = Brush.verticalGradient(*pictureLabelScrimStops(top))
-
-/**
- * What the picture in the guide's corner is (#722), along its top edge: the channel's mark and number, then the lead
- * and title ("Now playing: ..."), or the channel's name alone. A scrim of `page` at 88% for the top 24 dp, fading to
- * nothing over the last 8 dp ([pictureLabelScrimStops]); one line, the title ellipsized. Always the Dark tokens, as it
- * sits over video. The top edge is clear of the film's own subtitles, which sit along the bottom.
+ * What the picture in the guide's corner is (#722), as a pill at its top-left: the channel's mark and number, then the
+ * lead and title ("Now playing: ..."), or the channel's name alone. The set's pill (`panel` at 92%, jadeite rim, 36 dp
+ * tall, as the transport strip); one line, the title ellipsized. Always the night tokens, as it sits over video. The
+ * top edge is clear of the film's own subtitles, which sit along the bottom.
  */
 @Composable
 internal fun PictureLabelBar(
@@ -72,27 +53,25 @@ internal fun PictureLabelBar(
 ) {
     ChromeTheme {
         val colors = LocalGuideColors.current
-        val top = colors.page.copy(alpha = SCRIM_TOP_ALPHA)
-        val scrim = remember(top) { pictureLabelScrim(top) }
         Row(
             modifier
-                .fillMaxWidth()
+                .padding(PictureLabelInset)
                 .height(PictureLabelHeight)
+                .chromeSurface(colors)
                 .semantics(mergeDescendants = true) {}
                 .testTag(LiveTags.PICTURE_LABEL)
-                .background(scrim)
                 .padding(horizontal = SidePadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ChannelMarkBox(label.recipeKey, label.channelName, Modifier.size(MarkWidth, MarkHeight))
-            Spacer(Modifier.width(SidePadding))
+            Spacer(Modifier.width(ItemGap))
             Text(
                 text = String.format(Locale.ROOT, "%02d", label.number),
                 style = guideFigures(LabelSize, FontWeight.Bold),
                 color = colors.textPrimary,
                 maxLines = 1,
             )
-            Spacer(Modifier.width(SidePadding))
+            Spacer(Modifier.width(ItemGap))
             val lead = label.lead?.let { stringResource(leadText(it)) }
             Text(
                 text =
@@ -111,7 +90,7 @@ internal fun PictureLabelBar(
                             }
                         }
                     },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f, fill = false),
                 style = guideText(LabelSize, FontWeight.Normal),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
