@@ -50,6 +50,7 @@ object SettingsTags {
     const val PRO = "settings:pro"
     const val PRO_TITLE = "settings:pro:title"
     const val PRO_HINT = "settings:pro:hint"
+    const val PRO_STAN = "settings:pro:stan"
 
     /** What Pro adds, the store's price (or that it has none), and "you have Pro" once it is owned. */
     const val PRO_ADDS = "settings:pro:adds"

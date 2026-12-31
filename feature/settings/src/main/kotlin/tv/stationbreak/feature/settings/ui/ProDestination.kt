@@ -43,6 +43,9 @@ import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.rememberSlateBackdrop
 import tv.stationbreak.core.ui.setTitle
 import tv.stationbreak.core.ui.setUi
+import tv.stationbreak.core.ui.stan.StanHost
+import tv.stationbreak.core.ui.stan.StanMood
+import tv.stationbreak.core.ui.stan.StanPalette
 import tv.stationbreak.feature.settings.ProChoice
 import tv.stationbreak.feature.settings.ProResult
 import tv.stationbreak.feature.settings.ProState
@@ -172,6 +175,17 @@ private fun ProSlate(
                 }
             }
         }
+        // Stan, small, bottom right (Q5): decoration with no line, so the screen's own text says everything.
+        StanHost(
+            StanMood.Idle,
+            line = null,
+            modifier =
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = SlateInset, bottom = SlateInset)
+                    .testTag(SettingsTags.PRO_STAN),
+            palette = if (day) StanPalette.Paper else StanPalette.Dark,
+        )
         SetKeyHintRow(
             proHint(state),
             Modifier
