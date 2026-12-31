@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.em
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.GuideColors
 import tv.stationbreak.core.ui.LocalMotionReduced
+import tv.stationbreak.core.ui.PROSE_LINE_HEIGHT
 import tv.stationbreak.core.ui.TypeScale
 import kotlin.math.min
 
@@ -87,7 +88,9 @@ internal fun PanelTitle(
             Text(
                 text = title,
                 modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = 1f - reveal.value }.then(named),
-                style = titleText(size, FontWeight.Bold).copy(letterSpacing = TITLE_TRACKING.em),
+                style =
+                    titleText(size, FontWeight.Bold)
+                        .copy(letterSpacing = TITLE_TRACKING.em, lineHeight = size * PROSE_LINE_HEIGHT),
                 color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
