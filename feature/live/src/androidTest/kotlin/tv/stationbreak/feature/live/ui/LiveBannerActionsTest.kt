@@ -358,6 +358,22 @@ class LiveBannerActionsTest {
     }
 
     @Test
+    fun startOverShowsInsteadOfLiveWhenNotBehind() {
+        showKeysRoot()
+        press(Key.DirectionCenter)
+        compose.onNodeWithTag(LiveTags.BANNER_ACTION_START_OVER).assertExists()
+        compose.onNodeWithTag(LiveTags.BANNER_ACTION_LIVE).assertDoesNotExist()
+    }
+
+    @Test
+    fun startOverIsLeftOutWhileBehindLive() {
+        showKeysRoot(transport = view(paused = false))
+        press(Key.DirectionCenter)
+        compose.onNodeWithTag(LiveTags.BANNER_ACTION_LIVE).assertExists()
+        compose.onNodeWithTag(LiveTags.BANNER_ACTION_START_OVER).assertDoesNotExist()
+    }
+
+    @Test
     fun infoActionOpensTheOverlay() {
         showKeysRoot()
         press(Key.DirectionCenter)
