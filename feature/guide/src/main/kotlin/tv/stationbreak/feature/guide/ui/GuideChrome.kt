@@ -11,11 +11,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import tv.stationbreak.core.ui.GuideColors
 import tv.stationbreak.core.ui.LocalMotionReduced
+import tv.stationbreak.core.ui.SetFocus
 
 /** The focused card does not grow: focus is a fill change only. [guideFocusBounds] still takes an extent. */
 internal val GuideFocusExtendX = 0.dp
@@ -68,11 +71,13 @@ internal fun guideFocusBounds(
 }
 
 /**
- * The programme card. [amount] is 0 at rest and 1 when focused: the fill moves from [resting] to the focus fill. There
- * is no growth, shadow, highlight line, ring or second stroke.
+ * The programme card. [amount] is 0 at rest and 1 when focused. Focus (SPEC §2.5, §3.6) is the set's: the translucent
+ * [GuideColors.focusFill] over the resting card, a [SetFocus.OutlineWidth] outline in [amber] drawn inside the card's
+ * bounds, and the lamp bar at its left. There is no growth and no shadow; the title weight does not change.
  */
 internal fun DrawScope.drawGuideCard(
     colors: GuideColors,
+    amber: Color,
     resting: Color,
     amount: Float,
 ) {
@@ -87,10 +92,36 @@ internal fun DrawScope.drawGuideCard(
                 amount = amount,
             ),
         )
+    val topLeft = Offset(bounds.left, bounds.top)
+    val radius = CornerRadius(GuideCardRadius.toPx())
     drawRoundRect(
-        color = lerp(resting, colors.focusFill, amount),
-        topLeft = Offset(bounds.left, bounds.top),
+        color = lerp(resting, colors.focusFill.compositeOver(resting), amount),
+        topLeft = topLeft,
         size = Size(bounds.width, bounds.height),
-        cornerRadius = CornerRadius(GuideCardRadius.toPx()),
+        cornerRadius = radius,
     )
+    if (amount <= 0f) return
+    val stroke = SetFocus.OutlineWidth.toPx()
+    val color = amber.copy(alpha = amber.alpha * amount)
+    drawRoundRect(
+        color = color,
+        topLeft = topLeft + Offset(stroke / 2, stroke / 2),
+        size = Size(bounds.width - stroke, bounds.height - stroke),
+        cornerRadius = CornerRadius((radius.x - stroke / 2).coerceAtLeast(0f)),
+        style = Stroke(width = stroke),
+    )
+    val lampHeight = minOf(SetFocus.LampHeight.toPx(), bounds.height - 2 * stroke)
+    if (lampHeight > 0f && bounds.width >= LAMP_MIN_WIDTH_DP * density) {
+        val lampWidth = SetFocus.LampWidth.toPx()
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(bounds.left + LAMP_INSET_DP * density, bounds.top + (bounds.height - lampHeight) / 2),
+            size = Size(lampWidth, lampHeight),
+            cornerRadius = CornerRadius(SetFocus.LampRadius.toPx()),
+        )
+    }
 }
+
+/** The lamp bar's distance from the cell's left edge, and the narrowest cell that has one. */
+private const val LAMP_INSET_DP = 3f
+private const val LAMP_MIN_WIDTH_DP = 24f

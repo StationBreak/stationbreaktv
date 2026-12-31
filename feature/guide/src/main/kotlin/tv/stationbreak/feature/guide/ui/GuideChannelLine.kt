@@ -14,8 +14,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.domain.lineup.bandOf
-import tv.stationbreak.core.ui.LocalGuideColors
-import tv.stationbreak.core.ui.guideFigures
 import tv.stationbreak.feature.guide.CellDetails
 
 private val BandGap = 10.dp
@@ -29,13 +27,13 @@ internal fun ChannelLineRow(
     details: CellDetails,
     playingWord: String?,
 ) {
-    val colors = LocalGuideColors.current
+    val colors = LocalGuideLook.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         StationBug()
         Text(
             text = channelLine(details.channelNumber, details.channelName, playingWord),
             modifier = Modifier.weight(1f, fill = false).testTag(GuideTags.PANEL_CHANNEL),
-            style = guideFigures(11.sp, FontWeight.Normal),
+            style = figureText(11.sp, FontWeight.Normal),
             color = colors.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

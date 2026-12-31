@@ -50,9 +50,8 @@ import androidx.tv.material3.Text
 import tv.stationbreak.core.domain.lineup.NumberBand
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.ui.GuideColors
-import tv.stationbreak.core.ui.LocalGuideColors
+import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.ProgramText
-import tv.stationbreak.core.ui.guideFigures
 import tv.stationbreak.core.ui.mark.ChannelMark
 import tv.stationbreak.core.ui.mark.LocalMarkCache
 import tv.stationbreak.core.ui.mark.LocalMarkTextMeasurer
@@ -120,7 +119,7 @@ internal fun GuideGrid(
     // Ask for the logos of the rows in view and two more each side; request only schedules work on the cache's own
     // dispatcher, so nothing is read or decoded here.
     val marks = LocalMarkCache.current
-    val markVariant = variantForTint(LocalGuideColors.current.markTint)
+    val markVariant = variantForTint(LocalGuideLook.current.markTint)
     LaunchedEffect(model, firstVisibleRow, marks, markVariant) {
         val from = maxOf(0, firstVisibleRow - MARK_LOOKAHEAD)
         val to = minOf(model.rows.size, last + MARK_LOOKAHEAD)
@@ -243,7 +242,7 @@ private fun ChannelCell(
     focusOf: () -> GuideFocus?,
     channelFocusOf: () -> ChannelId?,
 ) {
-    val colors = LocalGuideColors.current
+    val colors = LocalGuideLook.current
     val stripe = stripeOf(row.band, colors)
     val divider = dividerBand?.let { colors.band.of(it) }
     val playingLabel = stringResource(R.string.guide_playing)
@@ -254,7 +253,7 @@ private fun ChannelCell(
             .width(ChannelColumnWidth - ChannelTileGap)
             .fillMaxHeight()
             .channelTile(colors.card, stripe, divider, lookNow)
-            .channelOutline(colors.accent) { channelFocusOf() == row.channel }
+            .channelOutline(LocalSetColors.current.focusAmber) { channelFocusOf() == row.channel }
             .padding(horizontal = TilePadding)
             .semantics { if (playing) stateDescription = playingLabel },
         verticalAlignment = Alignment.CenterVertically,
@@ -262,7 +261,7 @@ private fun ChannelCell(
         BasicText(
             text = row.number.toString(),
             modifier = Modifier.width(NumberWidth),
-            style = guideFigures(11.sp, FontWeight.Medium).copy(textAlign = TextAlign.End),
+            style = figureText(11.sp, FontWeight.Medium).copy(textAlign = TextAlign.End),
             color = { lookNow().number },
             maxLines = 1,
             softWrap = false,
@@ -384,9 +383,9 @@ private fun ClockStrip(
     val nowMs = nowOf() ?: viewportStartMs
     val zone = remember { ZoneId.systemDefault() }
     val is24h = is24Hour()
-    val colors = LocalGuideColors.current
-    val clock = guideFigures(11.sp, FontWeight.Medium)
-    val time = guideFigures(11.sp, FontWeight.Normal)
+    val colors = LocalGuideLook.current
+    val clock = figureText(11.sp, FontWeight.Medium)
+    val time = figureText(11.sp, FontWeight.Normal)
     Row(
         Modifier
             .height(ClockHeight)
@@ -458,7 +457,7 @@ private fun NowLine(
     rows: Int,
 ) {
     fun from(): Long? = nowOf()?.let { it - viewportOf() }?.takeIf { it >= 0 && it < geometry.spanMs }
-    val colors = LocalGuideColors.current
+    val colors = LocalGuideLook.current
     Box(
         Modifier
             .offset {

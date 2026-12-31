@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
@@ -47,10 +46,9 @@ import tv.stationbreak.core.domain.lineup.ProgramInfo
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.schedule.ScheduleItemKind
 import tv.stationbreak.core.ui.GuideColors
-import tv.stationbreak.core.ui.LocalGuideColors
+import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.PROSE_LINE_HEIGHT
 import tv.stationbreak.core.ui.ProgramText
-import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.feature.guide.GuideCell
 import tv.stationbreak.feature.guide.GuideFocus
 import tv.stationbreak.feature.guide.R
@@ -65,10 +63,10 @@ private val MinCellWidth = 20.dp
 internal val CompactBelow = 48.dp
 
 /** A programme's title in its cell, and a run's label ([RunLabelView]). */
-internal val CellTitleStyle = guideText(TITLE_SP.sp, FontWeight.Medium)
+internal val CellTitleStyle = uiText(TITLE_SP.sp, FontWeight.Bold)
 
 /** A slate's "OFF THE AIR" and a break's "STATION BREAK" plate. */
-private val SlateStyle = guideText(TITLE_SP.sp, FontWeight.Bold)
+private val SlateStyle = uiText(TITLE_SP.sp, FontWeight.Bold)
 
 private val EpisodeFrom = 110.dp
 private val TextStart = 12.dp
@@ -100,7 +98,6 @@ internal fun textRoom(
 private val ChevronInset = 6.dp
 private val ChevronStroke = 1.5.dp
 private val ProgressHeight = 1.5.dp
-private const val FOCUSED_TRACK_ALPHA = 0.2f
 private val ChevronSize = 5.dp
 private val ChevronRoom = 14.dp
 
@@ -248,7 +245,7 @@ internal fun GuideCellView(
     val resources = LocalResources.current
     val is24h = is24Hour()
     val plate = cell.kind.isPlate()
-    val colors = LocalGuideColors.current
+    val colors = LocalGuideLook.current
     // The fill animates. The title does not: its weight stays put, so a focus move recolours it and does not lay it
     // out again.
     val focusAmount by animateFloatAsState(
@@ -266,6 +263,7 @@ internal fun GuideCellView(
                 CellPaint(
                     resting = colors.card,
                     colors = colors,
+                    amber = LocalSetColors.current.focusAmber,
                     focusAmount = { focusAmount },
                 ),
                 place,
@@ -361,7 +359,7 @@ private fun CellText(
     focused: Boolean,
     slots: CellTextSlots,
 ) {
-    val colors = LocalGuideColors.current
+    val colors = LocalGuideLook.current
     val slate = cell.kind.isPlate()
     val resting = if (slate) colors.textSecondary else colors.programmeText
     val main = if (focused) colors.focusText else resting
@@ -388,7 +386,7 @@ private fun CellText(
         Text(
             text = second,
             modifier = Modifier.testTag(slots.secondLineTag),
-            color = if (focused) colors.focusTextSecondary else colors.textSecondary,
+            color = LocalSetColors.current.textMuted72,
             style = SecondLineStyle,
             maxLines = 1,
             softWrap = false,
@@ -410,8 +408,8 @@ private fun numbersOf(info: ProgramInfo): String? {
 private const val TITLE_SP = 13f
 private const val SECOND_LINE_SP = 11f
 
-/** The second line of an episode cell: 11 sp Regular. */
-private val SecondLineStyle = guideText(SECOND_LINE_SP.sp, FontWeight.Normal)
+/** The second line of an episode cell: 11 sp SemiBold, in muted text (SPEC §3.6). */
+private val SecondLineStyle = uiText(SECOND_LINE_SP.sp, FontWeight.SemiBold)
 
 /**
  * Whether a title line (13 sp) and a second line (11 sp), each [PROSE_LINE_HEIGHT] tall at [fontScale], and the cell's
@@ -462,11 +460,10 @@ private fun DrawScope.drawProgress(
     paint: CellPaint,
     end: Float,
     height: Float,
-    amount: Float,
 ) {
     val colors = paint.colors
-    val track = lerp(colors.progressTrack, colors.focusText.copy(alpha = FOCUSED_TRACK_ALPHA), amount)
-    val fill = lerp(colors.progressFill, colors.focusText, amount)
+    val track = colors.progressTrack
+    val fill = colors.progressFill
     val top = size.height - height
     drawRect(track, Offset(0f, top), Size(size.width, height))
     drawRect(fill, Offset(0f, top), Size(end.coerceIn(0f, size.width), height))
@@ -476,6 +473,7 @@ private fun DrawScope.drawProgress(
 private class CellPaint(
     val resting: Color,
     val colors: GuideColors,
+    val amber: Color,
     val focusAmount: () -> Float,
 )
 
@@ -513,7 +511,7 @@ private fun Modifier.cellLook(
         onDrawBehind {
             val amount = paint.focusAmount()
             val isFocused = amount > 0f
-            drawGuideCard(paint.colors, paint.resting, amount)
+            drawGuideCard(paint.colors, paint.amber, paint.resting, amount)
             val at = viewportOf()
             val marks = place.marks(at, isFocused)
             val from = place.visibleLeft(at).toPx() - inset
@@ -522,7 +520,7 @@ private fun Modifier.cellLook(
             if (marks.earlier) translate(left = from) { drawPath(left, chevronColor, style = chevron) }
             if (marks.later) translate(left = to) { drawPath(right, chevronColor, style = chevron) }
             nowOf?.invoke()?.takeIf { place.airsAt(it) }?.let { now ->
-                drawProgress(paint, place.xAt(now).toPx() - inset, progress, amount)
+                drawProgress(paint, place.xAt(now).toPx() - inset, progress)
             }
         }
     }

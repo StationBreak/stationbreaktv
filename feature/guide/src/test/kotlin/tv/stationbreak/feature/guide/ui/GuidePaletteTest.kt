@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.stationbreak.core.ui.GuideColors
+import tv.stationbreak.core.ui.SetColors
 
 /** The guide's own theme choice and focus geometry. The colour tokens' tests are in core:ui (`GuideColorsTest`). */
 class GuidePaletteTest {
@@ -43,5 +44,28 @@ class GuidePaletteTest {
         assertEquals(100f, focused.right)
         assertEquals(2f, focused.top)
         assertEquals(38f, focused.bottom)
+    }
+
+    @Test
+    fun theGuideIsPaintedFromTheSetPalette() {
+        for ((theme, set) in listOf(GuideTheme.Dark to SetColors.Night, GuideTheme.Light to SetColors.Day)) {
+            assertEquals(set, theme.set)
+            val look = theme.look
+            assertEquals(set.chassis, look.page)
+            assertEquals(set.panel, look.card)
+            assertEquals(set.textPrimary, look.textPrimary)
+            assertEquals(set.textSecondary, look.textSecondary)
+            assertEquals(set.focusFill, look.focusFill)
+            assertEquals(set.coralPilot, look.nowLine)
+            assertEquals(set.jadeProgress, look.progressFill)
+            // Focus amber is read from the set, never carried by a role the sheets share.
+            assertTrue(look.accent != set.focusAmber)
+        }
+    }
+
+    @Test
+    fun theSheetsOverTheGuideKeepTheLegacyPalette() {
+        assertEquals(GuideColors.Dark.panel, GuideTheme.Dark.colors.panel)
+        assertEquals(GuideColors.Light.focusFill, GuideTheme.Light.colors.focusFill)
     }
 }

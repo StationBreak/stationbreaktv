@@ -117,6 +117,7 @@ import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.UserId
 import tv.stationbreak.core.ui.GuideColors
 import tv.stationbreak.core.ui.LocalScreenFit
+import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.ProvideGuideColors
 import tv.stationbreak.core.ui.ScreenFit
 import tv.stationbreak.core.ui.ScreenLayout
@@ -908,6 +909,8 @@ class GuideScreenshotTest {
                 CompositionLocalProvider(
                     LocalScreenFit provides fit.value,
                     LocalMarkCache provides marks,
+                    LocalSetColors provides theme.value.set,
+                    LocalGuideLook provides theme.value.look,
                     LocalDensity provides Density(LocalDensity.current.density, fontScale.floatValue),
                 ) {
                     Box(Modifier.requiredSize(HOST_WIDTH_DP.dp, HOST_HEIGHT_DP.dp).focusable()) {

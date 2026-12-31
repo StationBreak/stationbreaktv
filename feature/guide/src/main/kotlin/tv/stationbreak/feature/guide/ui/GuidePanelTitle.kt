@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -35,7 +36,6 @@ import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.GuideColors
 import tv.stationbreak.core.ui.LocalMotionReduced
 import tv.stationbreak.core.ui.TypeScale
-import tv.stationbreak.core.ui.guideHeadline
 import kotlin.math.min
 
 // The title block is 46 dp tall, and the logo that stands for the title is at most that tall and 70% of the panel
@@ -87,7 +87,7 @@ internal fun PanelTitle(
             Text(
                 text = title,
                 modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = 1f - reveal.value }.then(named),
-                style = guideHeadline(size).copy(letterSpacing = TITLE_TRACKING.em),
+                style = titleText(size, FontWeight.Bold).copy(letterSpacing = TITLE_TRACKING.em),
                 color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

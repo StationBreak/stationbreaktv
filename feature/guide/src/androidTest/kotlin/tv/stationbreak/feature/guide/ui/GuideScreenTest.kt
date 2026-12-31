@@ -96,7 +96,6 @@ import tv.stationbreak.core.domain.lineup.ScheduleSource
 import tv.stationbreak.core.domain.lineup.ScheduleWindow
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ChannelId
-import tv.stationbreak.core.ui.GuideColors
 import tv.stationbreak.core.ui.ScreenLayout
 import tv.stationbreak.core.ui.StationBreakTheme
 import tv.stationbreak.core.ui.mark.LocalMarkCache
@@ -678,18 +677,20 @@ class GuideScreenTest {
         compose.onAllNodesWithText("\u2026", useUnmergedTree = true).assertCountEquals(0)
         cell(ch3, 70).assertContentDescriptionContains("Test Movie 401, ", substring = true)
         // The text colour has an alpha: what is on screen is it composited over the card, over the page.
-        val dark = GuideColors.Dark
+        val dark = GuideTheme.Dark.look
         val seen = dark.programmeText.compositeOver(dark.card.compositeOver(dark.page))
+        // The set's focus fill is translucent: what is on screen is it over the card, over the page.
+        val focusSeen = dark.focusFill.compositeOver(dark.card.compositeOver(dark.page))
         // Positive control first: the screen can lag the idle composition by a frame, so wait until the card is on
         // it. Then a blank cell is not a scan of a screen that has not been drawn yet.
         awaitPixels("the card is drawn", short, dark.card.compositeOver(dark.page))
         assertEquals("no text drawn in the cell", 0, pixelsNear(short, seen))
-        assertEquals("no focus fill in an unfocused cell", 0, pixelsNear(short, dark.focusFill))
+        assertEquals("no focus fill in an unfocused cell", 0, pixelsNear(short, focusSeen))
         press(Key.DirectionRight)
         cell(ch3, 70).assertIsSelected()
         compose.onNodeWithTag(GuideTags.cellText(ch3, min(70)), useUnmergedTree = true).assertDoesNotExist()
-        awaitPixels("the focus fill is drawn", short, dark.focusFill)
-        assertEquals("no text drawn on the focus fill", 0, pixelsNear(short, GuideColors.Dark.focusText))
+        awaitPixels("the focus fill is drawn", short, focusSeen)
+        assertEquals("no text drawn on the focus fill", 0, pixelsNear(short, dark.focusText))
         assertEquals("Test Movie 401", text(GuideTags.PANEL_TITLE))
         compose.onAllNodesWithText("Test Movie 401", useUnmergedTree = true).assertCountEquals(1)
         cell(ch3, 70).assertContentDescriptionContains("Test Movie 401, ", substring = true)

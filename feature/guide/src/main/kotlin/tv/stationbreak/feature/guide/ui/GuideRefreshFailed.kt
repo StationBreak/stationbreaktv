@@ -16,8 +16,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
-import tv.stationbreak.core.ui.LocalGuideColors
-import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.feature.guide.R
 
 /** The still line that stands over the guide's foot when Refresh now (#1852) could not be saved (#1853). */
@@ -30,8 +28,8 @@ internal fun GuideRefreshFailed() {
                 Modifier
                     .testTag(GuideTags.REFRESH_FAILED)
                     .semantics { liveRegion = LiveRegionMode.Polite },
-            style = guideText(18.sp, FontWeight.Medium),
-            color = LocalGuideColors.current.textSecondary,
+            style = uiText(18.sp, FontWeight.Medium),
+            color = LocalGuideLook.current.textSecondary,
         )
     }
 }

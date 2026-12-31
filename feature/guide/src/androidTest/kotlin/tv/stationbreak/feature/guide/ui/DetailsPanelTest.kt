@@ -40,6 +40,7 @@ import tv.stationbreak.core.model.ItemDetails
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.MediaSummary
 import tv.stationbreak.core.ui.GuideColors
+import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.ProvideGuideColors
 import tv.stationbreak.core.ui.StationBreakTheme
 import tv.stationbreak.feature.guide.CellDetails
@@ -77,7 +78,12 @@ class DetailsPanelTest {
             StationBreakTheme {
                 ProvideGuideColors(colors.value) {
                     val density = LocalDensity.current.density
-                    CompositionLocalProvider(LocalDensity provides Density(density, fontScale.floatValue)) {
+                    val theme = if (colors.value == GuideColors.Light) GuideTheme.Light else GuideTheme.Dark
+                    CompositionLocalProvider(
+                        LocalDensity provides Density(density, fontScale.floatValue),
+                        LocalSetColors provides theme.set,
+                        LocalGuideLook provides theme.look,
+                    ) {
                         val size = Modifier.size(PANEL_WIDTH_DP.dp, height.value.dp)
                         DetailsPanel(panel, nowOf = { 0L }, modifier = size)
                     }
