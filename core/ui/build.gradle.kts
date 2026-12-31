@@ -80,3 +80,14 @@ tasks.withType<Test>().configureEach {
         .ignoreEmptyDirectories()
         .withPropertyName("channelMarkManifestScan")
 }
+
+// TubeAssetsTest reads the design pack's tube manifest and the frame images. Declare them as inputs so a cached test
+// result cannot hide a changed manifest or image.
+tasks.withType<Test>().configureEach {
+    inputs
+        .files(
+            "../../docs/design/the-set-r8/assets/tube/tube-manifest.json",
+            fileTree("src/main/res") { include("drawable*/tube_*") },
+        ).withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("tubeAssetsScan")
+}
