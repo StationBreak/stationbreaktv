@@ -21,6 +21,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
 import tv.stationbreak.core.domain.MediaServerError
+import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.screenBody
 import tv.stationbreak.core.ui.screenDetail
 import tv.stationbreak.feature.onboarding.R
@@ -149,7 +150,7 @@ internal fun NotEncryptedNotice(tag: String) {
         Text(
             text = stringResource(R.string.server_connected_cleartext),
             style = MaterialTheme.typography.screenDetail,
-            color = MaterialTheme.colorScheme.error,
+            color = LocalSetColors.current.coralPilot,
         )
     }
 }

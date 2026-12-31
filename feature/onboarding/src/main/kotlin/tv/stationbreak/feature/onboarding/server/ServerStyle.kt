@@ -19,6 +19,7 @@ import androidx.tv.material3.Button
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.SetFocusStyle
 import tv.stationbreak.core.ui.screenBody
 import tv.stationbreak.feature.onboarding.R
@@ -84,6 +85,6 @@ internal fun ProblemIcon() {
         modifier = Modifier.size(ProblemIconSize),
         painter = painterResource(R.drawable.ic_problem),
         contentDescription = stringResource(R.string.server_problem_icon),
-        tint = MaterialTheme.colorScheme.error,
+        tint = LocalSetColors.current.coralPilot,
     )
 }
