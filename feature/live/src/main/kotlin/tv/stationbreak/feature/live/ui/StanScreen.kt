@@ -10,9 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -29,50 +27,46 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpSize
 import androidx.tv.material3.Text
-import kotlinx.coroutines.delay
 import tv.stationbreak.core.ui.BroadcastType
 import tv.stationbreak.core.ui.ChannelChangeStyle
 import tv.stationbreak.core.ui.LocalScreenFit
 import tv.stationbreak.core.ui.ScreenLayout
+import tv.stationbreak.core.ui.SetColors
+import tv.stationbreak.core.ui.SetType
+import tv.stationbreak.core.ui.SlateScaffold
 import tv.stationbreak.core.ui.TypeScale
+import tv.stationbreak.core.ui.rememberSlateBackdrop
+import tv.stationbreak.core.ui.slateScreen
 import tv.stationbreak.core.ui.stan.StanStageLayout
 import tv.stationbreak.core.ui.stan.StanStageScope
 import tv.stationbreak.core.ui.stan.rememberStanRenderer
 import tv.stationbreak.feature.live.LiveState
-import tv.stationbreak.feature.live.R
 import java.util.Date
 
 // Where the copy sits, from the motion study's `copy()` (see StanStageLayout): baselines and sizes in stage units.
 private const val STAGE_WIDTH = 1920.0
 private const val COLUMN_X = 1000.0
 private const val DETAIL_X = 1004.0
-private const val ONE_LINE_Y = 545.0
-private const val TWO_LINE_Y = 470.0
-private const val LINE_STEP = 150.0
-private const val HEADLINE_SIZE = 156f
-private const val RULE_DROP = 52.0
-private const val STATUS_DROP = 124.0
-private const val STATUS_SIZE = 32f
-private const val STATUS_SPACING_EM = 0.125f
-private const val DETAIL_DROP = 168.0
-private const val DETAIL_SIZE = 28f
-private const val DETAIL_SPACING_EM = 0.07f
-private const val BLOCKS_DROP = 196f
-private const val SIGN_OFF_SIZE = 46f
-private const val CLOCK_SIZE = 28f
-
-// The sign-off's baseline is 26 stage units above the safe area's bottom edge (80 above the stage's, which is 5% in).
-private const val SIGN_OFF_RISE = 26.0
+private const val ONE_LINE_Y = 530.0
+private const val TWO_LINE_Y = 408.0
+private const val LINE_STEP = 125.0
+private const val HEADLINE_SIZE = 128f
+private const val RULE_DROP = 48.0
+private const val STATUS_DROP = 125.0
+private const val STATUS_SIZE = 44f
+private const val STATUS_SPACING_EM = 0.04f
+private const val DETAIL_DROP = 180.0
+private const val DETAIL_SIZE = 34f
+private const val DETAIL_SPACING_EM = 0f
+private const val BLOCKS_DROP = 215f
 
 /** The project's text floor: nothing is set smaller, however small the stage is drawn (the guide's corner). */
 private val TEXT_FLOOR = TypeScale.LegacyMin
 private const val MAX_FONT_SCALE = 1.2f
-private const val CLOCK_TICK_MS = 10_000L
 
 /**
  * What fills the screen for [state] when it has no picture: Stan's screen for it ([stanSpecOf], the one mapping), or
@@ -88,7 +82,11 @@ internal fun StationGround(
     val context = LocalContext.current
     val format = remember(context) { DateFormat.getTimeFormat(context) }
     val spec = remember(state, change, full, format) { stanSpecOf(state, change, full) { format.format(Date(it)) } }
-    if (spec == null) Snow() else StanScreen(spec, nowMs, full)
+    when {
+        spec == null -> Snow()
+        full -> SlateScaffold(backdrop = rememberSlateBackdrop(), nowMs = nowMs) { StanScreen(spec, full = true) }
+        else -> StanScreen(spec, full = false)
+    }
 }
 
 /**
@@ -104,7 +102,6 @@ internal fun StationGround(
 @Composable
 internal fun StanScreen(
     spec: StanScreenSpec,
-    nowMs: () -> Long,
     full: Boolean = true,
 ) {
     val spoken = spec.spoken?.text()
@@ -121,13 +118,16 @@ internal fun StanScreen(
     val renderer = LocalStanRenderer.current ?: rememberStanRenderer(StanInk)
     // Only a change of count reaches the art's layer: the tick does not.
     val lit = remember(frame) { derivedStateOf { frame.value.blocks } }
-    Box(Modifier.fillMaxSize().testTag(spec.tag).then(live)) {
+    // Full screen: Stan sits on the slate's backdrop in screen coordinates (the tube crops him), with no ground.
+    val place = if (full) Modifier.slateScreen() else Modifier.fillMaxSize()
+    Box(place.testTag(spec.tag).then(live)) {
         StanStageLayout(
             frame,
             Modifier.fillMaxSize().graphicsLayer().testTag(LiveTags.STAN_STAGE),
             StanInk,
             renderer,
-        ) { StanCopy(spec, lit, full, nowMs) }
+            withGround = !full,
+        ) { StanCopy(spec, lit, full) }
     }
 }
 
@@ -136,14 +136,11 @@ private fun StanStageScope.StanCopy(
     spec: StanScreenSpec,
     lit: androidx.compose.runtime.State<Int?>,
     full: Boolean,
-    nowMs: () -> Long,
 ) {
     val density = LocalDensity.current
     val screen = with(density) { DpSize(transform.width.toDp(), transform.height.toDp()) }
     val safe = ScreenLayout.safeArea(screen, LocalScreenFit.current)
-    val safeLeft = transform.stageX(with(density) { safe.left.toPx() })
     val safeRight = transform.stageX(with(density) { safe.right.toPx() })
-    val safeBottom = transform.stageY(with(density) { safe.bottom.toPx() })
     val lines =
         spec.headline
             .text()
@@ -172,14 +169,13 @@ private fun StanStageScope.StanCopy(
             softWrap = false,
         )
     }
-    val teletype = FontWeight.Bold
     CopyLine(
         spec.status.text(),
         last + STATUS_DROP,
         columnWidth,
         LiveTags.STAN_STATUS,
-        copyStyle(BroadcastType.Mono, STATUS_SIZE, teletype, STATUS_SPACING_EM),
-        StanInk.accent,
+        copyStyle(SetType.Jost, STATUS_SIZE, FontWeight.Bold, STATUS_SPACING_EM),
+        SetColors.Night.statusAmber,
     )
     if (full) {
         spec.detail?.let {
@@ -188,11 +184,10 @@ private fun StanStageScope.StanCopy(
                 last + DETAIL_DROP,
                 columnWidth,
                 LiveTags.STAN_DETAIL,
-                copyStyle(BroadcastType.Mono, DETAIL_SIZE, teletype, DETAIL_SPACING_EM),
-                StanInk.grey,
+                copyStyle(SetType.Ui, DETAIL_SIZE, FontWeight.SemiBold, DETAIL_SPACING_EM),
+                StanInk.cream,
             )
         }
-        SignOffAndClock(safeLeft, safeRight, safeBottom - SIGN_OFF_RISE, nowMs)
     }
 }
 
@@ -218,38 +213,6 @@ private fun StanStageScope.CopyLine(
         color = color,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-    )
-}
-
-// The station's sign-off at the safe area's bottom left, the time of day at its bottom right.
-@Composable
-private fun StanStageScope.SignOffAndClock(
-    left: Double,
-    right: Double,
-    baseline: Double,
-    nowMs: () -> Long,
-) {
-    Text(
-        text = stringResource(R.string.live_stan_sign_off),
-        modifier =
-            Modifier
-                .atStageBaseline(left, baseline, right - left)
-                .semantics { hideFromAccessibility() }
-                .testTag(LiveTags.STAN_SIGN_OFF),
-        style = copyStyle(BroadcastType.Voice, SIGN_OFF_SIZE, FontWeight.Normal),
-        color = StanInk.cream,
-        maxLines = 1,
-    )
-    Text(
-        text = clockText(nowMs),
-        modifier =
-            Modifier
-                .atStageBaseline(right, baseline, right - left, alignEnd = true)
-                .semantics { hideFromAccessibility() }
-                .testTag(LiveTags.STAN_CLOCK),
-        style = copyStyle(BroadcastType.Mono, CLOCK_SIZE, FontWeight.Bold).copy(textAlign = TextAlign.End),
-        color = StanInk.grey,
-        maxLines = 1,
     )
 }
 
@@ -299,18 +262,3 @@ private fun StanStageScope.copyStyle(
 @Suppress("SpreadOperator")
 @Composable
 private fun Phrase.text(): String = stringResource(id, *args.toTypedArray())
-
-/** The time of day in the device's own format, kept up to date while the screen is up. */
-@Composable
-private fun clockText(nowMs: () -> Long): String {
-    val context = LocalContext.current
-    val format = remember(context) { DateFormat.getTimeFormat(context) }
-    val read by rememberUpdatedState(nowMs)
-    val text by produceState(format.format(Date(read())), format) {
-        while (true) {
-            value = format.format(Date(read()))
-            delay(CLOCK_TICK_MS)
-        }
-    }
-    return text
-}

@@ -163,6 +163,8 @@ fun StanStage(
  * [frame] is read only while drawing, so each tick redraws without recomposing. The stage is decorative: give it
  * semantics from outside if a screen wants Stan described.
  *
+ * [withGround] false leaves the ground to the caller (a slate's backdrop) and draws Stan and his surroundings only.
+ *
  * [palette]: [StanPalette.Dark] (the default) is the warm ink ground with cream Stan; [StanPalette.Paper] is the light
  * mode, ink and cream traded, on the paper ground. [renderer] must be for the same palette; the default is made here
  * and lives and dies with the stage.
@@ -179,6 +181,7 @@ fun StanStage(
     modifier: Modifier = Modifier,
     palette: StanPalette = StanPalette.Dark,
     renderer: StanRenderer = rememberStanRenderer(palette),
+    withGround: Boolean = true,
 ) {
     val painter = renderer.painter
     // Only changes when the scene's ground does, so the cache below is rebuilt on a resize or a new ground, not a tick.
@@ -188,7 +191,7 @@ fun StanStage(
             val transform = StanStageTransform(size.width, size.height)
             val bg = ground.value
             onDrawBehind {
-                painter.drawGround(this, transform, bg)
+                if (withGround) painter.drawGround(this, transform, bg)
                 painter.drawPicture(this, transform, frame.value)
             }
         },
@@ -221,17 +224,19 @@ fun StanStage(
  * `atStage` positions a child's top-left corner, not a baseline: for a line of text, offset by the font's ascent (or
  * use `Modifier.alignByBaseline` in a row), or place the text by `Modifier.layout` with its first baseline.
  */
+@Suppress("LongParameterList") // The stage's own options, each defaulted, then the content.
 @Composable
 fun StanStageLayout(
     frame: State<StanFrame>,
     modifier: Modifier = Modifier,
     palette: StanPalette = StanPalette.Dark,
     renderer: StanRenderer = rememberStanRenderer(palette),
+    withGround: Boolean = true,
     content: @Composable StanStageScope.() -> Unit,
 ) {
     val density = LocalDensity.current
     BoxWithConstraints(modifier) {
-        StanStage(frame, Modifier.matchParentSize(), palette, renderer)
+        StanStage(frame, Modifier.matchParentSize(), palette, renderer, withGround)
         if (constraints.hasBoundedWidth && constraints.hasBoundedHeight) {
             val scope =
                 remember(constraints.maxWidth, constraints.maxHeight, density) {
