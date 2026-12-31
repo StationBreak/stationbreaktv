@@ -23,9 +23,8 @@ import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -271,7 +270,7 @@ class LiveScreenshotTest {
     @Test
     fun theGuideWithoutALabelLight() = shootGuide("live-guide-nolabel-light.png", GuideColors.Light, null)
 
-    /** A station break (rules format 5): the ident card with "Up next" naming the programme the break leads into. */
+    /** A station break (rules format 5): the ident card, off the air, with the programme the break leads into. */
     private val breakCard =
         LiveState.Ident(
             banner(actions = false, label = BannerLabel.UpNext).copy(
@@ -288,8 +287,9 @@ class LiveScreenshotTest {
     @Test
     fun theStationBreakCard() {
         shoot("live-break.png", breakCard)
-        compose.onNodeWithText("Up next", substring = true, ignoreCase = true).assertIsDisplayed()
-        compose.onNodeWithText("Roman Holiday", substring = true).assertIsDisplayed()
+        // A slate has no banner over it (SPEC 3.10), so the sign-off row shows under the tube.
+        compose.onNodeWithTag(LiveTags.STAN_OFF_AIR).assertExists()
+        compose.onNodeWithTag(LiveTags.BANNER).assertDoesNotExist()
     }
 
     /** Stan's other station screens, full screen: tuning, technical difficulties and an off-air card with a reason. */
