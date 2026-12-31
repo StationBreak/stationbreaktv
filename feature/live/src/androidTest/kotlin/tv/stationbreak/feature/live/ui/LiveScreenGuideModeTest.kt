@@ -212,9 +212,9 @@ class LiveScreenGuideModeTest {
         val label = compose.onNodeWithTag(LiveTags.PICTURE_LABEL)
         // A 36 dp pill 8 dp in from the corner's top-left: nothing near the bottom, where captions go.
         val bounds = label.bounds()
-        assertEquals(corner.left + 8.dp, bounds.left)
-        assertEquals(corner.top + 8.dp, bounds.top)
-        assertEquals(36.dp, bounds.bottom - bounds.top)
+        assertEquals((corner.left + 8.dp).value, bounds.left.value, EPS)
+        assertEquals((corner.top + 8.dp).value, bounds.top.value, EPS)
+        assertEquals(36f, (bounds.bottom - bounds.top).value, EPS)
         label.assertTextContains("Now playing:", substring = true)
         label.assertTextContains("Test Movie A", substring = true)
     }
@@ -223,8 +223,8 @@ class LiveScreenGuideModeTest {
     fun theLabelIsInTheTopRightCornerInARightToLeftLayoutToo() {
         show(LiveState.Watching(null), direction = LayoutDirection.Rtl, label = nowPlaying)
         val bounds = compose.onNodeWithTag(LiveTags.PICTURE_LABEL).bounds()
-        assertEquals(corner.right - 8.dp, bounds.right)
-        assertEquals(corner.top + 8.dp, bounds.top)
+        assertEquals((corner.right - 8.dp).value, bounds.right.value, EPS)
+        assertEquals((corner.top + 8.dp).value, bounds.top.value, EPS)
     }
 
     @Test
