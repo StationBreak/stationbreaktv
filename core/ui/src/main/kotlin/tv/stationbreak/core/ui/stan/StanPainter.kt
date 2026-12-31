@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.rotate
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 
@@ -35,6 +36,7 @@ internal class StanPainter(
     private val palette: StanPalette,
     private val ground: StanGround,
     private val glyphs: StanGlyphs,
+    private val screenDensity: Density,
 ) {
     private val paths = StanPathCache()
     private val strokeWidths = FloatArray(STROKE_SLOTS)
@@ -82,7 +84,7 @@ internal class StanPainter(
                 translate(tf.offsetX, tf.offsetY)
                 scale(tf.scale, tf.scale, Offset.Zero)
             }) {
-                faded(frame.fade, tf.stageBounds) { drawStage(frame) }
+                faded(frame.fade, tf.stageBounds) { drawStage(frame, StanBezel.of(frame, tf, screenDensity)) }
             }
         }
     }
@@ -103,7 +105,10 @@ internal class StanPainter(
         }
     }
 
-    private fun DrawScope.drawStage(frame: StanFrame) {
+    private fun DrawScope.drawStage(
+        frame: StanFrame,
+        bezel: StanBezel,
+    ) {
         for (i in frame.back.indices) drawShape(frame.back[i])
         val sh = frame.shadow
         drawOval(
@@ -117,7 +122,11 @@ internal class StanPainter(
             rotate(frame.rot.toFloat(), Offset.Zero)
             scale(frame.sc.toFloat(), (frame.sc * frame.sy).toFloat(), Offset.Zero)
         }) {
-            for (i in frame.stan.indices) drawShape(frame.stan[i])
+            for (i in frame.stan.indices) {
+                val shape = frame.stan[i]
+                drawShape(shape)
+                if (shape.isCabinet()) bezel.draw(this)
+            }
         }
     }
 
