@@ -216,8 +216,10 @@ def _():
             x += dx; y += dy; r = math.hypot(dx, dy) / 2 * 1.08
             d += f" A{_n(r)} {_n(r)} 0 0 1 {_n(x)} {_n(y)}"
     cloud = d + " Z"
-    a, _b = text_box("zilla-slab-700", "SMOKE-FILLED", 38, 28, 162, 46)
-    b, _b = text_box("zilla-slab-700", "ROOM", 58, 50, 142, 74)
+    a, _b = text_box("zilla-slab-700", "SMOKE-", 52, 25, 148, 41.5)
+    a2, _b = text_box("zilla-slab-700", "FILLED", 52, 43, 148, 59.5)
+    b, _b = text_box("zilla-slab-700", "ROOM", 58, 60.5, 142, 78)
+    a = a + " " + a2
     wisp = stroke("M62 91 Q54 88 58 84", smoke, 3)
     cigar = [fill(rrect(64, 91, 54, 8, 4), WHITE), fill(rrect(118, 91, 8, 8, 3), "#FF5A5A")]
     return [fill(cut(cloud, a, b), smoke, True), wisp] + cigar
@@ -232,7 +234,7 @@ def _():
         if i < n - 1: pts += [(x + mw, 44), (x + mw + gw, 44), (x + mw + gw, 34)]
         x += mw + gw
     pts.append((188, 100))
-    a, _b = text_box("cinzel-700", "BANNERS &", 40, 51, 160, 67)
+    a, _b = text_box("cinzel-700", "BANNERS &", 32, 49.5, 168, 68.5)
     b, _b = text_box("cinzel-700", "BATTLEMENTS", 20, 74, 180, 91)
     def banner(px, flip):
         k = -1 if flip else 1

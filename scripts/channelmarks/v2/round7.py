@@ -75,7 +75,7 @@ def crate(color, text_d):
     box = cut("M28 50 H172 V94 Q172 98 168 98 H32 Q28 98 28 94 Z", text_d)
     return [fill(box, color, True), fill(poly([(28, 50), (12, 38), (46, 38), (58, 50)]), color), fill(poly([(172, 50), (188, 38), (154, 38), (142, 50)]), color)]
 
-@mark(66, "family-odds-and-ends", "Family Odds & Ends", "Whatever the other family channels didn't take, still fine for everyone.",
+@mark(66, "family-odds-and-ends", "Kids' Odds & Ends", "Whatever the other family channels didn't take, still fine for everyone.",
       "The same box as the other odds & ends, with games-night bits on top.", "plate")
 def _():
     coral = "#FF8E80"
@@ -85,11 +85,11 @@ def _():
     balloon = [fill(ellipse(138, 20, 9, 11), WHITE), stroke("M138 31 Q134 36 139 40", WHITE, 2)]
     return crate(coral, t) + pawn + [card] + balloon
 
-@mark(99, "teen-odds-and-ends", "Teen Odds & Ends", "Whatever the other teen channels didn't take, nothing past PG-13.",
+@mark(99, "teen-odds-and-ends", "Teens' Odds & Ends", "Whatever the other teen channels didn't take, nothing past PG-13.",
       "The same box again, with headphones, a bolt and a controller.", "plate")
 def _():
     violet = "#B98CFF"
-    t, _b = text_box("bungee-400", "ODDS & ENDS", 38, 62, 162, 86)
+    t, _b = text_box("bungee-400", "ODDS & ENDS", 31, 58, 169, 90)
     phones = [stroke("M58 34 V26 Q58 12 72 12 Q86 12 86 26 V34", WHITE, 3.6), fill(rrect(53, 28, 9, 14, 3.5), WHITE), fill(rrect(82, 28, 9, 14, 3.5), WHITE)]
     bolt = fill(poly([(108, 10), (96, 28), (104, 28), (99, 42), (114, 22), (105, 22)]), violet)
     pad = fill(cut(rrect(122, 20, 34, 18, 9), circle(131, 29, 2.6), circle(147, 29, 2.6)), WHITE, True)

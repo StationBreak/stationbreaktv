@@ -146,7 +146,7 @@ def _():
     hat = union(crown, ellipse(50, 68, 42, 9))
     band = "M22 54 Q50 60 78 54 V59.5 Q50 65.5 22 59.5 Z"
     a, _b = text_box("alfa-slab-one-400", "FAMILY", 98, 24, 188, 50, "l")
-    b, _b = text_box("alfa-slab-one-400", "BUSINESS", 98, 58, 188, 82, "l")
+    b, ab = text_box("alfa-slab-one-400", "BUSINESS", 76, 80, 188, 100, "r")
     return [fill(cut(hat, band), green, True), fill(a, WHITE), fill(b, green)]
 
 @mark(528, "satire-desk", "Comedy County", "Comedy with a twist of something else.",

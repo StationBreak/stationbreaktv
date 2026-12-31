@@ -28,8 +28,8 @@ def crescent(cx, cy, r, bite=.62, dx=.42, dy=-.18):
       "A red barn with the name painted on it, and the sun coming up behind.", "plate")
 def _():
     barn = "M26 98 V56 L44 34 L76 14 H124 L156 34 L174 56 V98 Z"
-    a, _b = text_box("sniglet-800", "LITTLE", 66, 24, 134, 40, "c", "c", 0.1)
-    b, _b = text_box("sniglet-800", "farm", 40, 46, 160, 92)
+    a, _b = text_box("sniglet-800", "LITTLE", 55, 28, 145, 50, "c", "c", 0.04)
+    b, _b = text_box("sniglet-800", "farm", 44, 53, 156, 95)
     return [fill(circle(164, 30, 15), "#FFE066"), fill(cut(barn, a, b), "#FF6F6F", True)]
 
 @mark(4, "sing-along-station", "Sing-Along Station", "Every show breaks into song, and so should you.",
@@ -187,7 +187,7 @@ def _():
     b, _b = text_box("sniglet-800", "CHEFS", 60, 72, 140, 92, "c", "c", 0.04)
     return [fill(cut(hat, a, b, rrect(52, 64.5, 96, 2.6, 1.3)), "#FF7C6B", True)]
 
-@mark(33, "kids-odds-and-ends", "Kids' Odds & Ends", "",
+@mark(33, "kids-odds-and-ends", "Tots' Odds & Ends", "",
       "A toy box with the bits and pieces jumping out.", "plate")
 def _():
     teal = "#5FE0CF"
