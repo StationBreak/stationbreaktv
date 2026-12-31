@@ -1,6 +1,6 @@
 # Proposed PR sequence: StationBreak redesign ("The set")
 
-Small, independently shippable PRs (23 PRs total; former PRs 4 & 5 merged so the clock never vanishes between PRs). Each PR leaves the app working and never mixes amber focus with legacy lime focus on the same screen. Spec: `SPEC.md`. References: `refs/` (Round 8 references in `refs/round-8/` supersede C7 / Round 7 wherever they differ).
+Small, independently shippable PRs (25 PRs total; PRs 24 and 25 added Dec 31, 2026 for the channel logos; former PRs 4 & 5 merged so the clock never vanishes between PRs). Each PR leaves the app working and never mixes amber focus with legacy lime focus on the same screen. Spec: `SPEC.md`. References: `refs/` (Round 8 references in `refs/round-8/` supersede C7 / Round 7 wherever they differ).
 
 Order: guide first (tokens → frame asset → guide colours/focus → upper row + footer → grid → dial), then slates, then settings, then live chrome, then clean-up.
 
@@ -160,3 +160,17 @@ Order: guide first (tokens → frame asset → guide colours/focus → upper row
 - **Acceptance:** Zero references to skyline, legacy lime focus, or old focus helpers remain. Build and full test suite pass.
 - **Reference:** all
 - **Depends on:** all above
+
+## Channel logos (added Dec 31, 2026)
+
+### PR 24: Channel logo lettering redraws and the 033 name remnant
+- **Scope:** Replace the channel-logo masters and renders for the ten option A redraws (002, 099, 212, 236, 264, 272, 276, 308, 424, 520) with the files in `../channelmarks-fixes-2026-12-31/svg/` and `svg-mono/`, by updating the generator `scripts/channelmarks/v2/` (`round1.py`, `round2.py`, `round4.py`, `round6.py`, `round7.py`, `round8.py`; patched copies are in `../channelmarks-fixes-2026-12-31/generator/`), then rebuild the PNGs with `build.py --png core/ui/src/main/assets/channelmarks` and regenerate `core/ui/channelmarks.sha256`. Also clear the 033 naming remnant: generator name for 33 becomes `Tots' Odds & Ends` (066 `Kids' Odds & Ends`, 099 `Teens' Odds & Ends`, matching the catalog); keys and file slugs stay as they are. Fix any other place that still calls 033 "Kids' Odds & Ends" (list in the Dec 31 report). No logo is recoloured, plated, renamed in its art, or given a new symbol.
+- **Acceptance:** Smallest text at guide-bay size is at least 6.5 px on all ten (7 px or more on eight; 099 6.8, 308 6.6). Icons, colours and compositions otherwise unchanged; `CatalogMarksDriftTest` and the manifest test pass; 033 shows as Tots' Odds & Ends wherever it is named.
+- **Reference:** `../channelmarks-fixes-2026-12-31/before-after.png`
+- **Depends on:** none (asset-only; can land any time)
+
+### PR 25: Corner-bug scrim
+- **Scope:** Draw a soft dark scrim behind the one-colour channel logo when it is shown as the corner bug over video, per SPEC §9.4: black ellipse, 59% alpha, extending 26 px horizontally and 22 px vertically beyond the 120 x 68 bug box, Gaussian blur 16 px, fading with the bug. Guide logo bay unchanged.
+- **Acceptance:** White corner bugs read over bright video; no hard edge; scrim fades with the bug; guide bays unchanged.
+- **Reference:** `../channelmarks-review/options/v2/bug-scrim.png`, `../channelmarks-fixes-2026-12-31/before-after.png`
+- **Depends on:** none
