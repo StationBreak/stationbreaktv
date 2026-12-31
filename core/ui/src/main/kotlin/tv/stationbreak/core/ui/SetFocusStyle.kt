@@ -29,13 +29,13 @@ object SetFocusStyle {
         )
     }
 
-    /** A [emphasis] button (the screen's main action) rests in [SetColors.textPrimary] instead of the field border. */
+    /** An [emphasis] button (the screen's main action) rests in a 2 dp [SetColors.textPrimary] outline. */
     @Composable
     fun buttonBorder(emphasis: Boolean = false): ButtonBorder {
         val colors = LocalSetColors.current
         val rest = if (emphasis) colors.textPrimary else colors.fieldBorder
         return ButtonDefaults.border(
-            border = Border(BorderStroke(SetFocus.RestingBorderWidth, rest)),
+            border = Border(BorderStroke(if (emphasis) SetFocus.OutlineWidth else SetFocus.RestingBorderWidth, rest)),
             focusedBorder = Border(BorderStroke(SetFocus.OutlineWidth, colors.focusAmber)),
         )
     }
