@@ -12,7 +12,7 @@ object SetFocus {
     /** The outline, drawn inside the element's bounds, in both appearances. */
     val OutlineWidth: Dp = 2.dp
 
-    /** The glow ring around the outline: 1 px, drawn at [GLOW_ALPHA_NIGHT] (night) or [GLOW_ALPHA_DAY]. */
+    /** The glow ring around the outline: 1 px (0.5 dp), drawn at [GLOW_ALPHA_NIGHT] (night) or [GLOW_ALPHA_DAY]. */
     val GlowWidth: Dp = 0.5.dp
     const val GLOW_ALPHA_NIGHT = 0.28f
     const val GLOW_ALPHA_DAY = 0.24f
