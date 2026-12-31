@@ -122,7 +122,7 @@ class DetailsPanelTest {
     }
 
     // #536: the title block is a fixed height, so the title stops growing before its line is cut. At 1.5 the font's
-    // own line (1.37 times 36 sp) is already taller than the 46 dp block, whatever `lineHeight` says.
+    // own line (1.45 times 36 sp) is already taller than the 46 dp block, whatever `lineHeight` says.
     @Test
     fun theTitleIsNotCutAtALargeFontScale() {
         show(withItem(null))
