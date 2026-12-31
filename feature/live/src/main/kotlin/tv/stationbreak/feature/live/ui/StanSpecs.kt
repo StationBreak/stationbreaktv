@@ -32,20 +32,30 @@ internal data class StanScreenSpec(
     val tag: String,
 )
 
-/** The standby screen while channel [number] tunes, with the programme's [title] when it is known. */
+/**
+ * The standby screen while channel [number] tunes, with its [name] after the number on the status line (SPEC Q14: the
+ * number is never cut, only the name's end is) and the programme's [title] when it is known.
+ */
 internal fun tuningSpec(
     number: Int,
+    name: String?,
     title: String?,
 ): StanScreenSpec =
-    StanScreenSpec(
-        scene = StanScene.Standby,
-        headline = Phrase(R.string.live_stan_standby_headline),
-        status = Phrase(R.string.live_stan_tuning_status, listOf(number)),
-        detail = title?.takeIf { it.isNotBlank() }?.let { Phrase(R.string.live_stan_programme, listOf(it)) },
-        // The banner over the screen says the channel and the programme as a live region; two would repeat it.
-        spoken = null,
-        tag = LiveTags.STAN_STANDBY,
-    )
+    name?.takeIf { it.isNotBlank() }.let { named ->
+        StanScreenSpec(
+            scene = StanScene.Standby,
+            headline = Phrase(R.string.live_stan_standby_headline),
+            status =
+                named?.let { Phrase(R.string.live_stan_tuning_named_status, listOf(number, it)) }
+                    ?: Phrase(R.string.live_stan_tuning_status, listOf(number)),
+            detail = title?.takeIf { it.isNotBlank() }?.let { Phrase(R.string.live_stan_programme, listOf(it)) },
+            // The slate says the channel itself: the status line is hidden from a screen reader (Stan's joke).
+            spoken =
+                named?.let { Phrase(R.string.live_stan_spoken_tuning_named, listOf(number, it)) }
+                    ?: Phrase(R.string.live_stan_spoken_tuning, listOf(number)),
+            tag = LiveTags.STAN_STANDBY,
+        )
+    }
 
 /** The standby screen while the lineup is still being built: no channel to name yet, so the status says why. */
 internal fun buildingSpec(): StanScreenSpec =
@@ -179,11 +189,11 @@ internal fun stanSpecOf(
         }
 
         state is LiveState.Tuning -> {
-            tuningSpec(state.banner.number, state.banner.title)
+            tuningSpec(state.banner.number, state.banner.channelName, state.banner.title)
         }
 
         state is LiveState.Choosing -> {
-            if (state.overPicture) null else tuningSpec(state.target.number, null)
+            if (state.overPicture) null else tuningSpec(state.target.number, state.target.name, null)
         }
 
         state is LiveState.TechnicalDifficulties -> {
