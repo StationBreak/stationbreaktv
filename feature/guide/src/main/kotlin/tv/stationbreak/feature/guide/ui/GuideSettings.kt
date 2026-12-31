@@ -59,6 +59,9 @@ internal enum class SettingsRow(
      */
     Crt(RowKind.Choice, R.string.guide_settings_crt),
 
+    /** On or Off: whether live TV draws the channel's logo in the picture's top-right corner while watching. */
+    CornerLogo(RowKind.Choice, R.string.guide_settings_corner_logo),
+
     /** What live TV shows while the channel changes: Stan's stand-by card (the default) or static. */
     ChannelChange(RowKind.Choice, R.string.guide_settings_channel_change),
 
@@ -223,6 +226,7 @@ internal enum class SettingsGroup(
             SettingsRow.Backdrop,
             SettingsRow.FourByThree,
             SettingsRow.Crt,
+            SettingsRow.CornerLogo,
         ),
     ),
     Playback(
@@ -284,6 +288,7 @@ internal data class SettingsValues(
     val crashReportsAvailable: Boolean = false,
     val fourByThree: Boolean = false,
     val crt: Boolean = false,
+    val cornerLogo: Boolean = true,
     /** The picture behind every slate's tube. */
     val backdrop: SlateBackdrop = SlateBackdrop.JadeGlow,
     /** The filler for every channel (#1821), as stored. */
@@ -389,6 +394,8 @@ internal data class SettingsStep(
     val fourByThreeFrom: String? = null,
     val crt: Boolean? = null,
     val crtFrom: String? = null,
+    val cornerLogo: Boolean? = null,
+    val cornerLogoFrom: String? = null,
     val filler: FillerChoice? = null,
     val fillerLibrary: LibraryPick? = null,
     /** The viewer chose Refresh now on leaving Settings (#1852): rebuild the rest of today. */

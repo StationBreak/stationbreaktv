@@ -56,6 +56,7 @@ import tv.stationbreak.core.ui.chip.TitleChipSheet
 import tv.stationbreak.core.ui.mark.LocalMarkCache
 import tv.stationbreak.core.ui.mark.MarkCaches
 import tv.stationbreak.core.ui.rememberChannelChangeStore
+import tv.stationbreak.core.ui.rememberCornerLogoStore
 import tv.stationbreak.core.ui.rememberCrashReportConsentStore
 import tv.stationbreak.core.ui.rememberCrtStore
 import tv.stationbreak.core.ui.rememberDefaultVersionStore
@@ -121,6 +122,9 @@ fun GuideDestination(
     // Whether live TV draws the CRT look (#92) is the TV's own choice, read by live TV; the guide sets it.
     val crts = rememberCrtStore()
     val crt by crts.enabled.collectAsStateWithLifecycle()
+    // Whether live TV draws the channel's logo in the corner is the TV's own choice; the guide sets it.
+    val cornerLogos = rememberCornerLogoStore()
+    val cornerLogo by cornerLogos.enabled.collectAsStateWithLifecycle()
     // Volume levelling (#498) is the TV's own choice, read by the player; the guide only sets it.
     val levellings = rememberVolumeLevellingStore()
     val levelling by levellings.enabled.collectAsStateWithLifecycle()
@@ -160,6 +164,8 @@ fun GuideDestination(
                 onFourByThree = { enabled, from -> fourByThrees.choose(enabled, from) },
                 crt = crt,
                 onCrt = { enabled, from -> crts.choose(enabled, from) },
+                cornerLogo = cornerLogo,
+                onCornerLogo = { enabled, from -> cornerLogos.choose(enabled, from) },
                 levelling = levelling,
                 onLevelling = { enabled, from -> levellings.choose(enabled, from) },
                 channelChange = channelChange,
@@ -185,6 +191,7 @@ fun GuideDestination(
                         crashConsent.available,
                         fourByThree = fourByThrees.enabled.value,
                         crt = crts.enabled.value,
+                        cornerLogo = cornerLogos.enabled.value,
                     )
                 },
                 onWatch = onWatch,
@@ -271,6 +278,8 @@ internal fun GuideRoot(
     onFourByThree: (Boolean, String) -> Unit = { _, _ -> },
     crt: Boolean = false,
     onCrt: (Boolean, String) -> Unit = { _, _ -> },
+    cornerLogo: Boolean = true,
+    onCornerLogo: (Boolean, String) -> Unit = { _, _ -> },
     levelling: Boolean = true,
     onLevelling: (Boolean, String) -> Unit = { _, _ -> },
     channelChange: ChannelChangeStyle = ChannelChangeStyle.Stan,
@@ -377,6 +386,7 @@ internal fun GuideRoot(
     val backdrop by backdrops.backdrop.collectAsStateWithLifecycle()
     val chooseFourByThree = rememberUpdatedState(onFourByThree)
     val chooseCrt = rememberUpdatedState(onCrt)
+    val chooseCornerLogo = rememberUpdatedState(onCornerLogo)
     val chooseLevelling = rememberUpdatedState(onLevelling)
     val chooseChannelChange = rememberUpdatedState(onChannelChange)
     val chooseDefaultVersion = rememberUpdatedState(onDefaultVersion)
@@ -405,6 +415,7 @@ internal fun GuideRoot(
             crashReportsAvailable,
             fourByThree = fourByThree,
             crt = crt,
+            cornerLogo = cornerLogo,
             backdrop = backdrop,
             filler = filler,
             fillerLibrary = FillerLibraries(fillerLibrary, fillerLibraries),
@@ -541,6 +552,9 @@ internal fun GuideRoot(
                                     chooseFourByThree.value(next, step.fourByThreeFrom.orEmpty())
                                 }
                                 step.crt?.let { next -> chooseCrt.value(next, step.crtFrom.orEmpty()) }
+                                step.cornerLogo?.let { next ->
+                                    chooseCornerLogo.value(next, step.cornerLogoFrom.orEmpty())
+                                }
                                 step.filler?.let { next -> viewModel.chooseFiller(next) }
                                 step.fillerLibrary?.let { next -> viewModel.chooseFillerLibrary(next.library) }
                                 if (step.refreshToday) viewModel.refreshToday()

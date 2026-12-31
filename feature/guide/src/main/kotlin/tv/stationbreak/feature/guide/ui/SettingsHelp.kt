@@ -106,6 +106,7 @@ private fun explainerOf(row: SettingsRow): Int =
         SettingsRow.Backdrop -> R.string.guide_help_backdrop
         SettingsRow.FourByThree -> R.string.guide_help_four_by_three
         SettingsRow.Crt -> R.string.guide_help_crt
+        SettingsRow.CornerLogo -> R.string.guide_help_corner_logo
         SettingsRow.Filler -> R.string.guide_help_filler
         SettingsRow.ChannelChange -> R.string.guide_help_channel_change
         SettingsRow.VolumeLevelling -> R.string.guide_help_levelling

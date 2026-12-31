@@ -81,6 +81,10 @@
     <string name="guide_settings_crt">CRT look</string>
     <string name="guide_crt_off">Off</string>
     <string name="guide_crt_on">On</string>
+    <!-- The Settings sheet's Channel logo on screen row (SPEC §9.4 addendum): the logo in the live picture's corner. -->
+    <string name="guide_settings_corner_logo">Channel logo on screen</string>
+    <string name="guide_logo_off">Off</string>
+    <string name="guide_logo_on">On</string>
     <!-- The Settings sheet's filler row (#1821): what airs between a channel's shows, for every channel. -->
     <string name="guide_settings_filler">Filler between shows</string>
     <!-- The Settings sheet's filler library row (#1854): which server library the filler videos come from. -->
@@ -268,6 +272,7 @@
     <string name="guide_help_version_limit">Skips copies bigger than this. If every copy is bigger, the smallest one plays.</string>
     <string name="guide_help_appearance">Dark for a dim room, Light for a bright one.</string>
     <string name="guide_help_four_by_three">Shows the picture in a 4:3 window, like an older TV, with black on each side of a wide picture.</string>
+    <string name="guide_help_corner_logo">Shows the channel logo in the top-right corner while you watch. Turn it off to keep the picture clear.</string>
     <string name="guide_help_crt">Adds faint lines across the picture and darker corners, like an old tube TV.</string>
     <string name="guide_help_filler_library">Picks the server library that videos between shows come from. A channel with its own filler videos keeps them.</string>
     <string name="guide_help_filler">Fills the time between shows on every channel: the station-ID card, videos from a library on your server, or both. A channel can set its own from the Channels screen.</string>

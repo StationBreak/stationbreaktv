@@ -51,6 +51,7 @@ class GuideSettingsRowsTest {
                 SettingsRow.Backdrop,
                 SettingsRow.FourByThree,
                 SettingsRow.Crt,
+                SettingsRow.CornerLogo,
             ),
             SettingsGroup.Picture.rows,
         )
@@ -126,6 +127,7 @@ class GuideSettingsRowsTest {
                 SettingsRow.Backdrop to (RowKind.Choice to "Backdrop"),
                 SettingsRow.FourByThree to (RowKind.Choice to "4:3 picture frame"),
                 SettingsRow.Crt to (RowKind.Choice to "CRT look"),
+                SettingsRow.CornerLogo to (RowKind.Choice to "Channel logo on screen"),
                 SettingsRow.Filler to (RowKind.Link to "Filler between shows"),
                 SettingsRow.ChannelChange to (RowKind.Choice to "When changing channel"),
                 SettingsRow.VolumeLevelling to (RowKind.Choice to "Even out volume"),
@@ -430,7 +432,7 @@ class GuideSettingsRowsTest {
     fun noExplainerNamesAWayRoundFamilyModeOrAPriceATrialOrWhenItArrives() {
         val banned = listOf("forgot", "grown-up", "switch", "price", "trial", "free", "soon", "later", "coming")
         val all = strings.filterKeys { it.startsWith("guide_help_") }.values
-        assertEquals(39, all.size)
+        assertEquals(40, all.size)
         for (words in all) {
             for (word in banned) assertTrue("$words has $word", !words.lowercase().contains(word))
         }

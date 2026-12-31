@@ -39,6 +39,7 @@ internal val CHANGES = ChannelChangeStyle.entries
 internal val LEVELLINGS = listOf(false, true)
 internal val FOUR_BY_THREES = listOf(false, true)
 internal val CRTS = listOf(false, true)
+internal val CORNER_LOGOS = listOf(false, true)
 internal val VERSIONS = DefaultVersion.entries
 internal val VERSION_CAPS = VersionCap.entries
 internal val CRASH_REPORTS = listOf(false, true)
@@ -55,6 +56,7 @@ internal fun choiceShown(
         SettingsRow.Backdrop -> shown(BACKDROPS, values.backdrop, ::backdropWords)
         SettingsRow.FourByThree -> shown(FOUR_BY_THREES, values.fourByThree, ::fourByThreeWords)
         SettingsRow.Crt -> shown(CRTS, values.crt, ::crtWords)
+        SettingsRow.CornerLogo -> shown(CORNER_LOGOS, values.cornerLogo, ::logoWords)
         SettingsRow.Filler -> null
         SettingsRow.ChannelChange -> shown(CHANGES, values.channelChange, ::channelChangeWords)
         SettingsRow.VolumeLevelling -> shown(LEVELLINGS, values.levelling, ::levellingWords)
@@ -109,6 +111,9 @@ private fun fourByThreeWords(on: Boolean): Int = if (on) R.string.guide_4x3_on e
 
 @StringRes
 private fun crtWords(on: Boolean): Int = if (on) R.string.guide_crt_on else R.string.guide_crt_off
+
+@StringRes
+private fun logoWords(on: Boolean): Int = if (on) R.string.guide_logo_on else R.string.guide_logo_off
 
 @StringRes
 internal fun fillerWords(choice: FillerChoice): Int =
@@ -201,6 +206,7 @@ internal fun toggledState(
     when (row) {
         SettingsRow.FourByThree -> ToggleableState(values.fourByThree)
         SettingsRow.Crt -> ToggleableState(values.crt)
+        SettingsRow.CornerLogo -> ToggleableState(values.cornerLogo)
         SettingsRow.VolumeLevelling -> ToggleableState(values.levelling)
         SettingsRow.CrashReports -> ToggleableState(values.crashReports)
         SettingsRow.KidsMode -> values.kidsOn.takeIf { values.kidsKnown }?.let { ToggleableState(it) }

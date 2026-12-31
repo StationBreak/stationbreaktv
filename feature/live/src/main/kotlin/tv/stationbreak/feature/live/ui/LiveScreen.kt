@@ -83,6 +83,8 @@ internal fun LiveScreen(
     overviewScroll: ScrollState = rememberScrollState(),
     changeStyle: ChannelChangeStyle,
     chip: TitleChipPort? = TitleChipPort.None,
+    cornerLogo: Boolean = false,
+    frame: PictureFrame = PictureFrame.Full,
     surface: @Composable () -> Unit,
 ) {
     // The snow's frames are made off the main thread when the screen comes up, ready before the first tune needs them:
@@ -101,6 +103,8 @@ internal fun LiveScreen(
             overviewScroll,
             changeStyle,
             chip,
+            cornerLogo,
+            frame,
             surface,
         )
     }
@@ -119,6 +123,8 @@ private fun LiveSurface(
     overviewScroll: ScrollState,
     changeStyle: ChannelChangeStyle,
     chip: TitleChipPort?,
+    cornerLogo: Boolean,
+    frame: PictureFrame,
     surface: @Composable () -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().background(BroadcastColors.Ink)) {
@@ -134,6 +140,9 @@ private fun LiveSurface(
         } else {
             LiveLayers(state, info, onCommand, behind = transport != null, overviewScroll, changeStyle, nowMs, chip)
             TransportStrip(transport, nowMs)
+            val clear = cornerBugClear(state, info, transport, guideOpen = false)
+            val screen = DpSize(maxWidth, maxHeight)
+            CornerBug(pictureLabel, state is LiveState.Watching, cornerLogo && clear, screen, frame)
         }
     }
 }
