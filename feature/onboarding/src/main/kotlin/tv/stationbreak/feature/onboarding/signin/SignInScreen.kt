@@ -312,7 +312,7 @@ private fun PasswordRow(
                     .focusProperties {
                         left = focus.password
                         up = focus.username
-                        down = if (state.quickConnect) focus.quickConnect else focus.signIn
+                        down = focus.signIn
                     }.focusRequester(focus.showPassword)
                     .testTag(SignInTags.SHOW_PASSWORD),
         )
