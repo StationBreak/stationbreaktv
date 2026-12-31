@@ -209,7 +209,8 @@ class GuideColorsTest {
 
     @Test
     fun onlyTheCellsReadTheStrokeOnlyTertiary() {
-        // Only the cells (chevrons) read it: any other file that does is drawing text with it. Every module that draws
+        // Only the cells (chevrons) read it, and GuideLook, which only maps it into the palette: any other file that
+        // does is drawing text with it. Every module that draws
         // the guide's tokens is scanned, live TV's banner included.
         val features = File("../../feature").listFiles().orEmpty().map { File(it, "src/main/kotlin") }
         val roots = listOf(File("src/main/kotlin")) + features
@@ -224,7 +225,7 @@ class GuideColorsTest {
                         .map { it.name }
                         .toList()
                 }.sorted()
-        assertEquals(listOf("GuideCells.kt"), readers)
+        assertEquals(listOf("GuideCells.kt", "GuideLook.kt"), readers)
     }
 
     @Test
