@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -37,40 +38,45 @@ import java.util.Date
  * [backdrop] filling its opening, and [content] on top of the backdrop. [signOff] adds the sign-off row under the tube
  * (the splash and the launch check leave it out). [day] picks the day or night tokens; the tube glass stays dark.
  */
+@Suppress("LongParameterList") // A scaffold's switches, each defaulted, as Material's Scaffold has.
 @Composable
 fun SlateScaffold(
     modifier: Modifier = Modifier,
     day: Boolean = false,
     backdrop: SlateBackdrop = SlateBackdrop.JadeGlow,
     signOff: Boolean = true,
+    nowMs: () -> Long = System::currentTimeMillis,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val colors = if (day) SetColors.Day else SetColors.Night
     ProvideSetColors(colors) {
         BoxWithConstraints(modifier.fillMaxSize().background(colors.chassis)) {
-            TubeFrame(
-                TubeKind.Slate,
-                day,
-                Modifier.offset(SlateLayout.TubeX, SlateLayout.TubeY).testTag(SlateLayout.TUBE_TAG),
-            ) {
-                Image(
-                    painter = painterResource(backdrop.image(day)),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                content()
-            }
-            if (signOff) {
-                val safe = ScreenLayout.safeArea(DpSize(maxWidth, maxHeight), LocalScreenFit.current)
-                SignOffRow(
-                    day = day,
-                    modifier =
-                        Modifier
-                            .offset(safe.left, SlateLayout.SignOffTop)
-                            .width(safe.right - safe.left)
-                            .height(SlateLayout.SignOffHeight),
-                )
+            CompositionLocalProvider(LocalSlateScreen provides DpSize(maxWidth, maxHeight)) {
+                TubeFrame(
+                    TubeKind.Slate,
+                    day,
+                    Modifier.offset(SlateLayout.TubeX, SlateLayout.TubeY).testTag(SlateLayout.TUBE_TAG),
+                ) {
+                    Image(
+                        painter = painterResource(backdrop.image(day)),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    content()
+                }
+                if (signOff) {
+                    val safe = ScreenLayout.safeArea(DpSize(maxWidth, maxHeight), LocalScreenFit.current)
+                    SignOffRow(
+                        day = day,
+                        nowMs = nowMs,
+                        modifier =
+                            Modifier
+                                .offset(safe.left, SlateLayout.SignOffTop)
+                                .width(safe.right - safe.left)
+                                .height(SlateLayout.SignOffHeight),
+                    )
+                }
             }
         }
     }
@@ -85,6 +91,7 @@ fun rememberSlateBackdrop(): SlateBackdrop = rememberSlateBackdropStore().backdr
 fun SignOffRow(
     day: Boolean,
     modifier: Modifier = Modifier,
+    nowMs: () -> Long = System::currentTimeMillis,
 ) {
     Box(modifier.testTag(SlateLayout.SIGN_OFF_TAG)) {
         Image(
@@ -92,7 +99,7 @@ fun SignOffRow(
             contentDescription = null,
             modifier = Modifier.height(SlateLayout.WordmarkHeight).align(Alignment.CenterStart),
         )
-        SlateClock(Modifier.align(Alignment.CenterEnd))
+        SlateClock(nowMs, Modifier.align(Alignment.CenterEnd))
     }
 }
 
@@ -111,12 +118,15 @@ private val CLOCK_STYLE =
 
 /** The time in the device's own format, redrawn on each minute. */
 @Composable
-private fun SlateClock(modifier: Modifier) {
+private fun SlateClock(
+    nowMs: () -> Long,
+    modifier: Modifier,
+) {
     val context = LocalContext.current
     val format = remember(context) { DateFormat.getTimeFormat(context) }
-    val now by produceState(System.currentTimeMillis()) {
+    val now by produceState(nowMs()) {
         while (true) {
-            value = System.currentTimeMillis()
+            value = nowMs()
             delay(MINUTE_MS - value % MINUTE_MS)
         }
     }

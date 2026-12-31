@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.ui
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 
 /** Where the parts of a slate sit, in dp (SPEC 3.9: design px at 1920 x 1080, half again). */
@@ -14,4 +22,23 @@ object SlateLayout {
     const val TUBE_TAG = "slate-tube"
     const val SIGN_OFF_TAG = "slate-sign-off"
     const val CLOCK_TAG = "slate-clock"
+}
+
+/** The whole screen's size while inside a [SlateScaffold], for content that is laid out in screen coordinates. */
+val LocalSlateScreen = compositionLocalOf { DpSize(SCREEN_WIDTH_DP.dp, SCREEN_HEIGHT_DP.dp) }
+
+private const val SCREEN_WIDTH_DP = 960
+private const val SCREEN_HEIGHT_DP = 540
+
+/**
+ * Lays this out over the whole screen, not just the tube's opening: its top-left corner is the screen's. For content
+ * placed in screen (or 1920 x 1080 stage) coordinates, which the opening's clip then crops to the tube.
+ */
+@Composable
+fun Modifier.slateScreen(): Modifier {
+    val kind = TubeKind.Slate
+    val screen = LocalSlateScreen.current
+    val x = SlateLayout.TubeX + (kind.boundsX / TubeKind.PX_PER_DP).dp
+    val y = SlateLayout.TubeY + (kind.boundsY / TubeKind.PX_PER_DP).dp
+    return wrapContentSize(Alignment.TopStart, unbounded = true).requiredSize(screen).offset(-x, -y)
 }
