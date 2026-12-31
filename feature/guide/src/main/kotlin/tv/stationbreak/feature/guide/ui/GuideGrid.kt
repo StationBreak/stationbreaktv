@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -20,6 +21,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
@@ -27,6 +29,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -43,17 +46,19 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.domain.lineup.NumberBand
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.ui.GuideColors
 import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.ProgramText
+import tv.stationbreak.core.ui.TypeScale
+import tv.stationbreak.core.ui.jadeRimBrush
 import tv.stationbreak.core.ui.mark.ChannelMark
 import tv.stationbreak.core.ui.mark.LocalMarkCache
 import tv.stationbreak.core.ui.mark.LocalMarkTextMeasurer
 import tv.stationbreak.core.ui.mark.variantForTint
+import tv.stationbreak.core.ui.setFigures
 import tv.stationbreak.feature.guide.GUIDE_VISIBLE_ROWS
 import tv.stationbreak.feature.guide.GuideCell
 import tv.stationbreak.feature.guide.GuideFocus
@@ -64,10 +69,13 @@ import tv.stationbreak.feature.guide.SLOT_MS
 import java.time.Instant
 import java.time.ZoneId
 
-private val TickMarkHeight = 6.dp
 private val NowLineWidth = 1.dp
 private val NowTriangle = 6.dp
-private val RuleHeight = 1.dp
+
+/** The jade time bar (SPEC §3.4): 6 dp corners, a 1.25 dp rim, and the three-stop jade fill. */
+private val TimeBarRadius = 6.dp
+private val TimeBarRim = 1.25.dp
+private val TimeBarStops = listOf(Color(0xFF136B55), Color(0xFF0C4A3B), Color(0xFF083429))
 
 // The logo bay (SPEC 3.5, 4.1): 176 x 62 px, the 50 dp mark centred in it; 10 dp between the bay and the first cell.
 internal val BayWidth = 88.dp
@@ -360,9 +368,8 @@ private fun Modifier.channelOutline(
     }
 
 /**
- * The clock ("MON 8:12 PM") over the channel column, and a tick with its time every half hour over the time columns,
- * with a 1 dp rule along the strip's foot. A tick gets its weekday where the guide crosses into another day than the
- * one before it.
+ * The jade time bar (SPEC §3.4): "Channel" over the channel column and the time of every half hour over the time
+ * columns, in cream. A label gets its weekday where the guide crosses into another day than the one before it.
  */
 @Composable
 private fun ClockStrip(
@@ -375,26 +382,24 @@ private fun ClockStrip(
     val nowMs = nowOf() ?: viewportStartMs
     val zone = remember { ZoneId.systemDefault() }
     val is24h = is24Hour()
-    val colors = LocalGuideLook.current
-    val clock = figureText(11.sp, FontWeight.Medium)
-    val time = figureText(11.sp, FontWeight.Normal)
+    val ink = LocalSetColors.current.textPrimary
+    val label = setFigures(TypeScale.Floor, FontWeight.Bold)
+    val shape = RoundedCornerShape(TimeBarRadius)
     Row(
         Modifier
             .height(ClockHeight)
+            .width(ChannelColumnWidth + geometry.viewportWidth)
             .testTag(GuideTags.CLOCK)
-            .drawBehind {
-                val rule = RuleHeight.toPx()
-                // The rule runs on to both edges of the screen, past the safe area the labels keep to.
-                val bleed = geometry.bleed.toPx()
-                drawRect(colors.line, Offset(-bleed, size.height - rule), Size(size.width + 2 * bleed, rule))
-            },
+            .clip(shape)
+            .background(Brush.linearGradient(TimeBarStops))
+            .jadeRim(TimeBarRim, TimeBarRadius),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = ProgramText.dayTime(nowMs, zone, is24h).uppercase(),
-            modifier = Modifier.width(ChannelColumnWidth),
-            style = clock,
-            color = colors.textSecondary,
+            text = stringResource(R.string.guide_time_bar_channel),
+            modifier = Modifier.width(ChannelColumnWidth).padding(start = LabelGap),
+            style = label,
+            color = ink,
             maxLines = 1,
         )
         Box(Modifier.width(geometry.viewportWidth).fillMaxHeight()) {
@@ -402,27 +407,19 @@ private fun ClockStrip(
             var tick = viewportStartMs
             while (tick < viewportStartMs + geometry.spanMs) {
                 val day = dayOf(tick, zone)
-                val label =
+                val text =
                     if (day == dayBefore) {
                         ProgramText.time(tick, zone, is24h)
                     } else {
                         ProgramText.dayTime(tick, zone, is24h)
                     }
                 dayBefore = day
-                val x = geometry.widthOf(tick - viewportStartMs)
-                Box(
-                    Modifier
-                        .offset(x = x)
-                        .align(Alignment.BottomStart)
-                        .padding(bottom = RuleHeight)
-                        .size(1.dp, TickMarkHeight)
-                        .background(colors.line),
-                )
+                val x = geometry.widthOf(tick - viewportStartMs) + LabelGap
                 Text(
-                    text = label,
-                    modifier = Modifier.offset(x = x + LabelGap).align(Alignment.CenterStart),
-                    style = time,
-                    color = colors.textSecondary,
+                    text = text,
+                    modifier = Modifier.offset(x = x).align(Alignment.CenterStart),
+                    style = label,
+                    color = ink,
                     maxLines = 1,
                 )
                 tick += SLOT_MS
@@ -430,6 +427,25 @@ private fun ClockStrip(
         }
     }
 }
+
+/** A jadeite rim (SPEC §2.3) of [width] drawn inside the box, with [radius] corners. */
+private fun Modifier.jadeRim(
+    width: Dp,
+    radius: Dp,
+): Modifier =
+    drawWithCache {
+        val rim = width.toPx()
+        val brush = jadeRimBrush(size.width, size.height)
+        onDrawBehind {
+            drawRoundRect(
+                brush = brush,
+                topLeft = Offset(rim / 2, rim / 2),
+                size = Size(size.width - rim, size.height - rim),
+                cornerRadius = CornerRadius(radius.toPx()),
+                style = Stroke(rim),
+            )
+        }
+    }
 
 private fun dayOf(
     ms: Long,

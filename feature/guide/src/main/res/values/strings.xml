@@ -40,6 +40,8 @@
     <string name="guide_hint_close_menu">Close the menu</string>
 
     <!-- The details panel while the focus is on the channel column (#631): the line over the channel's name. -->
+    <!-- The jade time bar's label over the channel column (design doc 3.4). -->
+    <string name="guide_time_bar_channel">Channel</string>
     <string name="guide_channel_number">Channel %1$d</string>
 
     <!-- Left from the first cell of a row goes to the channel column (#803): the key cap is an arrow, the label is the
