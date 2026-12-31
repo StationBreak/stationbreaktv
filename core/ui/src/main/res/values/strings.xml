@@ -22,7 +22,8 @@
     <string name="program_runtime_minutes">%1$d min</string>
     <string name="program_details_loading">Loading details</string>
     <!-- The overlay's last line: it holds no focus, so this is how the viewer learns to close it. -->
-    <string name="program_back_to_close">Back to close</string>
+    <string name="program_close">Close</string>
+    <string name="program_scroll">Scroll</string>
 
     <!-- The notice that a channel the viewer switched on is ready (#776): its number and name, or how many. -->
     <string name="ready_notice_one">%1$d %2$s is on the air</string>

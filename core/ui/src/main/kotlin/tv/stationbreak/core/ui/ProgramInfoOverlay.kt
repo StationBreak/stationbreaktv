@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -51,6 +52,7 @@ private const val FADE_FRACTION = 0.25f
 
 // In sp, as the text is: the cap and the step then follow the font scale with it.
 private val OverviewLineHeight = 20.sp
+private val CLOSE_HINT_GAP = 16.dp
 private const val DETAIL_GENRES = 2
 private const val DETAIL_SEPARATOR = " · "
 private const val SKELETON_ALPHA = 0.12f
@@ -137,7 +139,13 @@ fun ProgramInfoOverlay(
             if (loading && overview == null) Skeleton()
             // The hide and age-gate chip's button (#991), over the line that says how to close.
             chip?.invoke()
-            Line(stringResource(R.string.program_back_to_close), ProgramInfoTags.CLOSE_HINT)
+            Row(
+                Modifier.fillMaxWidth().testTag(ProgramInfoTags.CLOSE_HINT),
+                horizontalArrangement = Arrangement.spacedBy(CLOSE_HINT_GAP),
+            ) {
+                KeyHint("Back", stringResource(R.string.program_close))
+                if (overviewScroll.maxValue > 0) KeyHint("▲▼", stringResource(R.string.program_scroll))
+            }
         }
     }
 }
