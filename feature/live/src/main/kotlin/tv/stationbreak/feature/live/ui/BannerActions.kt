@@ -44,7 +44,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Text
@@ -63,11 +62,11 @@ import tv.stationbreak.feature.live.PickerKind
 import tv.stationbreak.feature.live.R
 import tv.stationbreak.feature.live.canPick
 
-// Primary text of the chrome is 16 sp (SPEC §4.5); the progress bar on the banner's top edge is 3 dp.
-private val ActionTextSize = 16.sp
+// SPEC §4.5 sets 16 sp, but the widest chips row (B2.7) only fits at the 14 sp minimum.
+private val ActionTextSize = TypeScale.Min
 
-// The chips carry a name and a value, and the widest row (a transcode, a failed switch) must still fit: 14 sp.
-private val ChipTextSize = TypeScale.Min
+// The chips carry a name and a value, and the widest row (a transcode, a failed switch) must still fit: 12 sp.
+private val ChipTextSize = TypeScale.Floor
 private val ProgressHeight = 3.dp
 
 /** What the buttons and chips of the actions banner do. */
