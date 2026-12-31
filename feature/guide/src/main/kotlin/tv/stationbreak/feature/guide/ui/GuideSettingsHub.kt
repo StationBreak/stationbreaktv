@@ -24,13 +24,15 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.tv.material3.Text
-import tv.stationbreak.core.ui.LocalPanelColors
+import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.SetSheetHeader
 import tv.stationbreak.core.ui.SheetMeasures
-import tv.stationbreak.core.ui.guideProse
+import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.guideText
-import tv.stationbreak.core.ui.panelFocus
 import tv.stationbreak.core.ui.scrollIntoViewWhen
+import tv.stationbreak.core.ui.setRowFocus
+import tv.stationbreak.core.ui.setRowWeight
+import tv.stationbreak.core.ui.setUi
 import tv.stationbreak.feature.guide.R
 
 // The Settings sheet's hub (#1816): a row for each category, with a line saying how it is set.
@@ -72,14 +74,14 @@ private fun CategoryLine(
     focused: Boolean,
     index: Int,
 ) {
-    val colors = LocalPanelColors.current
+    val colors = LocalSetColors.current
     val title = stringResource(group.title)
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = SettingsRowHeight)
             .scrollIntoViewWhen(focused)
-            .panelFocus(focused)
+            .setRowFocus(focused)
             .padding(horizontal = SheetMeasures.RowTextPadding, vertical = SheetMeasures.RowVerticalPadding)
             .testTag(GuideTags.settingsCategory(group))
             .clearAndSetSemantics {
@@ -95,15 +97,15 @@ private fun CategoryLine(
         Column(Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = guideProse(SheetMeasures.BodySize, FontWeight.Medium),
-                color = colors.text,
+                style = setUi(TypeScale.Min, setRowWeight(focused)),
+                color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = summary,
-                style = guideProse(SheetMeasures.CaptionSize, FontWeight.Normal),
-                color = colors.secondary,
+                style = setUi(TypeScale.Min, FontWeight.Medium),
+                color = colors.textSecondary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -111,7 +113,7 @@ private fun CategoryLine(
         Text(
             text = stringResource(R.string.guide_settings_chevron),
             style = guideText(SheetMeasures.TitleSize, FontWeight.Medium),
-            color = colors.secondary,
+            color = if (focused) colors.focusAmber else colors.textSecondary,
             maxLines = 1,
         )
     }
