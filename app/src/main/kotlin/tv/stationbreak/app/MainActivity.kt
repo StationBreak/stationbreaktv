@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import dagger.hilt.android.AndroidEntryPoint
 import tv.stationbreak.app.nav.AppNavHost
 import tv.stationbreak.core.domain.kids.KidsIdleFallback
+import tv.stationbreak.core.ui.DesignCanvas
 import tv.stationbreak.core.ui.LocalScreenFit
 import tv.stationbreak.core.ui.ScreenFits
 import tv.stationbreak.core.ui.StationBreakTheme
@@ -45,8 +46,11 @@ class MainActivity : ComponentActivity() {
             // The viewer's screen fit (Settings, Appearance): live TV's picture and every screen lay out with it.
             val fit by ScreenFits.get(this).fit.collectAsState()
             CompositionLocalProvider(LocalScreenFit provides fit) {
-                StationBreakTheme {
-                    AppNavHost(coldLaunch)
+                // Every screen is laid out on the 960 x 540 dp design canvas, whatever density the TV reports.
+                DesignCanvas {
+                    StationBreakTheme {
+                        AppNavHost(coldLaunch)
+                    }
                 }
             }
         }
