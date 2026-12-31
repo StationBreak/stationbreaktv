@@ -3,7 +3,6 @@ package tv.stationbreak.core.ui
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,20 +53,21 @@ private const val FADE_FRACTION = 0.25f
 private val OverviewLineHeight = 20.sp
 private const val DETAIL_GENRES = 2
 private const val DETAIL_SEPARATOR = " · "
-private const val PANEL_FRACTION = 0.65f
 private const val SKELETON_ALPHA = 0.12f
 private const val PANEL_ALPHA = 0.96f
-private val PanelShape = RoundedCornerShape(2.dp)
+private val PanelRadius = 13.dp
+private val PanelShape = RoundedCornerShape(PanelRadius)
+private val PanelRim = 1.25.dp
+private val PanelBottom = 28.dp
 private val SKELETON_WIDTHS = listOf(1f, 0.92f, 0.6f)
-private val PanelMinWidth = 480.dp
-private val PanelMaxWidth = 600.dp
+private val PanelWidth = 515.dp
 
 /**
  * The program info panel, stateless: the channel, title, episode line and slot always; overview, year, genres and
  * runtime only when present; three still placeholder bars where the overview goes while [loading]. With no details and
- * not loading it simply shows the always-present lines, with nothing error-like. Sits bottom-left inside the 5% safe
- * area, over the guide's tokens (`page` at 96%, 16 sp channel line, 24 sp title, 16 sp body), as wide as 65% of that
- * area but never under 480 dp or over 600 dp. It holds no focus, so its last line
+ * not loading it simply shows the always-present lines, with nothing error-like. Sits bottom-left at the safe
+ * area's left edge, 28 dp up, 515 dp wide (SPEC 4.5): `panel` at 96% with a jadeite rim, 16 sp channel line, 24 sp
+ * title, 14 sp body. It holds no focus, so its last line
  * says how to close it. An overview longer than [OVERVIEW_MAX_LINES] lines scrolls in place, fading at the clipped
  * edge, by [overviewScroll], which the caller holds so the remote's Down and Up (the screen's, not the panel's) can
  * move it with [stepOverview]; the whole text stays in the semantics for a screen reader. [chip], when given, is the
@@ -93,17 +93,16 @@ fun ProgramInfoOverlay(
     BoxWithConstraints(modifier.fillMaxSize()) {
         val safe = ScreenLayout.safeArea(DpSize(maxWidth, maxHeight), LocalScreenFit.current)
         val side = safe.left
-        val edge = safe.top
         val safeWidth = safe.right - safe.left
         val colors = LocalGuideColors.current
         Column(
             Modifier
                 .align(Alignment.BottomStart)
-                .padding(start = side, bottom = edge)
-                .width((safeWidth * PANEL_FRACTION).coerceIn(PanelMinWidth, PanelMaxWidth))
+                .padding(start = side, bottom = PanelBottom)
+                .width(PanelWidth.coerceAtMost(safeWidth))
                 .clip(PanelShape)
-                .background(colors.page.copy(alpha = PANEL_ALPHA))
-                .border(1.dp, colors.line, PanelShape)
+                .background(colors.card.copy(alpha = PANEL_ALPHA))
+                .jadeRim(PanelRim, PanelRadius)
                 .padding(horizontal = 24.dp, vertical = 20.dp)
                 .semantics(mergeDescendants = true) {
                     // Announced as it opens: the overlay takes no focus, so nothing else would make a reader speak.
@@ -159,7 +158,7 @@ private fun Overview(
         Text(
             text = text,
             modifier = Modifier.fillMaxWidth().testTag(ProgramInfoTags.OVERVIEW),
-            style = guideText(TypeScale.LegacyMin, FontWeight.Normal).copy(lineHeight = OverviewLineHeight),
+            style = guideText(TypeScale.Min, FontWeight.Normal).copy(lineHeight = OverviewLineHeight),
             color = LocalGuideColors.current.textPrimary,
         )
     }
