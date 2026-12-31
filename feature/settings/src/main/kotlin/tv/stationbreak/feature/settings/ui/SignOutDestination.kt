@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -40,14 +39,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.KeyHintPair
 import tv.stationbreak.core.ui.KeyHintRow
-import tv.stationbreak.core.ui.LocalPanelColors
+import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.RemoteKey
 import tv.stationbreak.core.ui.SetSheet
+import tv.stationbreak.core.ui.SetSheetHeader
 import tv.stationbreak.core.ui.SettingsSheet
 import tv.stationbreak.core.ui.SheetMeasures
-import tv.stationbreak.core.ui.guideProse
-import tv.stationbreak.core.ui.guideText
-import tv.stationbreak.core.ui.panelFocus
+import tv.stationbreak.core.ui.TypeScale
+import tv.stationbreak.core.ui.setRowFocus
+import tv.stationbreak.core.ui.setRowWeight
+import tv.stationbreak.core.ui.setUi
 import tv.stationbreak.feature.settings.R
 import tv.stationbreak.feature.settings.SignOutChoice
 import tv.stationbreak.feature.settings.SignOutState
@@ -159,7 +160,6 @@ internal fun SignOutScreen(
     state: SignOutState,
     modifier: Modifier = Modifier,
 ) {
-    val panel = LocalPanelColors.current
     val question = stringResource(R.string.settings_sign_out_question)
     val stay = stringResource(R.string.settings_sign_out_stay)
     val signOut = stringResource(R.string.settings_sign_out)
@@ -176,27 +176,18 @@ internal fun SignOutScreen(
             },
         scrim = false,
     ) {
-        Text(
-            question,
-            Modifier
-                .padding(horizontal = SheetMeasures.RowTextPadding)
-                .testTag(SettingsTags.SIGN_OUT_TITLE)
-                .semantics { heading() },
-            style = guideText(SheetMeasures.TitleSize, FontWeight.Bold),
-            color = panel.text,
-            maxLines = 1,
-        )
+        SetSheetHeader(question, titleModifier = Modifier.testTag(SettingsTags.SIGN_OUT_TITLE))
         Column(
             Modifier.padding(horizontal = SheetMeasures.RowTextPadding, vertical = LineGap),
             verticalArrangement = Arrangement.spacedBy(LineGap),
         ) {
             state.serverName?.let { SignedInLine(it, SettingsTags.SIGNED_IN) }
-            if (state.step != SignOutStep.NotRevoked) Line(note, SettingsTags.SIGN_OUT_NOTE, SheetMeasures.BodySize)
+            if (state.step != SignOutStep.NotRevoked) Line(note, SettingsTags.SIGN_OUT_NOTE, TypeScale.LegacyMin)
             if (status != null) {
                 Line(
                     status,
                     SettingsTags.SIGN_OUT_STATUS,
-                    SheetMeasures.BodySize,
+                    TypeScale.LegacyMin,
                     Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
@@ -225,7 +216,7 @@ private fun signOutStatus(state: SignOutState): String? =
 internal fun SignedInLine(
     serverName: String,
     tag: String,
-) = Line(stringResource(R.string.settings_signed_in_to, serverName), tag, SheetMeasures.CaptionSize)
+) = Line(stringResource(R.string.settings_signed_in_to, serverName), tag, TypeScale.Min)
 
 @Composable
 internal fun Line(
@@ -237,8 +228,8 @@ internal fun Line(
     Text(
         text,
         modifier.testTag(tag),
-        style = guideProse(size, FontWeight.Normal),
-        color = LocalPanelColors.current.secondary,
+        style = setUi(size, FontWeight.Medium),
+        color = LocalSetColors.current.textSecondary,
     )
 }
 
@@ -266,7 +257,7 @@ private fun Answers(
     }
 }
 
-// One answer: a row with the guide family's drawn ring while it has the focus, spoken as a button.
+// One answer: a row in the set's focus (outline and lamp) while it has the focus, spoken as a button.
 @Composable
 internal fun Answer(
     label: String,
@@ -278,7 +269,7 @@ internal fun Answer(
         Modifier
             .fillMaxWidth()
             .heightIn(min = SheetMeasures.RowMinHeight)
-            .panelFocus(focused)
+            .setRowFocus(focused)
             .padding(horizontal = SheetMeasures.RowTextPadding, vertical = SheetMeasures.RowVerticalPadding)
             .wrapContentHeight(Alignment.CenterVertically)
             .testTag(tag)
@@ -287,8 +278,8 @@ internal fun Answer(
                 role = Role.Button
                 selected = focused
             },
-        style = guideText(SheetMeasures.BodySize, FontWeight.Medium),
-        color = LocalPanelColors.current.text,
+        style = setUi(TypeScale.LegacyMin, setRowWeight(focused)),
+        color = LocalSetColors.current.textPrimary,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
