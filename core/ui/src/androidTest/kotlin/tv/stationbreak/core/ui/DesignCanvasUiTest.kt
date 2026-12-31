@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Density
@@ -30,7 +31,7 @@ class DesignCanvasUiTest {
         dpi: Float,
     ) = compose.setContent {
         CompositionLocalProvider(LocalDensity provides Density(dpi, fontScale = 1.3f)) {
-            Box(Modifier.requiredSize((widthPx / dpi).dp, (heightPx / dpi).dp)) {
+            Box(Modifier.requiredSize((widthPx / dpi).dp, (heightPx / dpi).dp).testTag(HOST)) {
                 DesignCanvas { SlateScaffold(signOff = true) {} }
             }
         }
@@ -41,8 +42,14 @@ class DesignCanvasUiTest {
         widthPx: Int,
         heightPx: Int,
     ): List<Float> {
+        // Against the host's own bounds: a host larger than the test window is centred on it, so the root is no guide.
+        val host = compose.onNodeWithTag(HOST).fetchSemanticsNode().boundsInRoot
         val box = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
-        return listOf(box.top / heightPx, box.bottom / heightPx, box.left / widthPx)
+        return listOf(
+            (box.top - host.top) / heightPx,
+            (box.bottom - host.top) / heightPx,
+            (box.left - host.left) / widthPx,
+        )
     }
 
     private fun assertSlateFits(
@@ -71,5 +78,6 @@ class DesignCanvasUiTest {
 
     private companion object {
         const val EPSILON = 0.002f
+        const val HOST = "design-canvas-host"
     }
 }
