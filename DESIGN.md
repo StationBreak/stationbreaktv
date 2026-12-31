@@ -208,7 +208,7 @@ Cream on orange and orange on cream (2.9:1) are for shapes only, never text; on 
 - **Flag** (Space Mono Bold, 10sp, capitals, +13%): NOW, UP NEXT, section headers ("ON THE AIR · 48"), tags.
 
 ### Named Rules
-**The Ten-Foot Floor Rule.** New text is at least 16sp (`TypeScale.Min`, #567). The guide, the banner's chips, Channels and Settings have not moved to the type scale yet: their sizes below 16sp stand until they do, and nothing renders under 10sp, at any font scale. (The brand sheet's smallest station-screen text, 28px at 1080p, still needs checking from the couch: PROVISIONAL.)
+**The Ten-Foot Floor Rule.** "The set" redesign (docs/design/the-set-r8/SPEC.md §2.2) has two floors: `TypeScale.Floor` 12sp for glanceable labels of three words or fewer (key caps, chips, time bar, grid titles at weight 700, episode codes at 600), and `TypeScale.Min` 14sp for sentences and secondary UI. Text under 14sp weighs at least 500. Screens not yet migrated keep the old 16sp through `TypeScale.LegacyMin` (#567), and their sizes below that, down to 10sp, stand until they move; each migration PR replaces its old sizes with the two floors. The reconciled notes on the guide's 13sp and 11sp sizes and the 10sp hints go with the guide layout PRs (4 and 5). The guide, the banner's chips, Channels and Settings have not moved to the type scale yet: their sizes below 16sp stand until they do, and nothing renders under 10sp, at any font scale. (The brand sheet's smallest station-screen text, 28px at 1080p, still needs checking from the couch: PROVISIONAL.)
 
 **The Few Words Rule.** Ranchers is for the name and Stan's lines only, never more than a few words, and never for information the viewer needs to act on.
 

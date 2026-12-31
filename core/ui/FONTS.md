@@ -75,3 +75,24 @@ Fonts load only from the APK. Never from the server, the network or user content
    `ofl/ranchers/Ranchers-Regular.ttf` and `ofl/ranchers/OFL.txt` from `raw.githubusercontent.com` at that commit only.
    The OFL text is CRLF upstream and stored as LF, so re-hash the stored file (as for the other OFL texts) and record both
    hashes in its section.
+
+## Jost and Plus Jakarta Sans ("The set", PR 1 of the redesign)
+
+Both ship as **static** 400, 500, 600, 700 and 800 files, because Compose font variations need API 26 and minSdk is 25.
+Upstream publishes them only as variable fonts, so each file is an instance cut from upstream's variable font with
+fontTools (`fonttools varLib.instancer <variable.ttf> wght=<weight> --update-name-table`), nothing else changed.
+Upstream: `github.com/google/fonts` at commit `e7db6ca603fd4862010383ff17ffd6cc4ffac1c0`, SIL OFL 1.1 (Jost: copyright
+2020 The Jost Project Authors; Plus Jakarta Sans: copyright 2020 The Plus Jakarta Sans Project Authors).
+
+| Bundled files | Cut from |
+|---|---|
+| `src/main/res/font/jost_{400,500,600,700,800}.ttf` | `ofl/jost/Jost[wght].ttf` |
+| `src/main/res/font/plus_jakarta_sans_{400,500,600,700,800}.ttf` | `ofl/plusjakartasans/PlusJakartaSans[wght].ttf` |
+| `src/main/assets/licenses/OFL-Jost.txt` | `ofl/jost/OFL.txt` |
+| `src/main/assets/licenses/OFL-PlusJakartaSans.txt` | `ofl/plusjakartasans/OFL.txt` |
+
+All ten files carry the OpenType `tnum` feature (checked in the GSUB table of each static file), so no Space Mono
+fallback is needed for clocks and numbers: set `fontFeatureSettings = SetType.TABULAR`.
+
+Ranchers coverage: every character in the shipped strings (the only locale is English) is in `ranchers_regular.ttf`
+except the arrows `→`, `▸` and `◂`, which Ranchers headlines must not use.

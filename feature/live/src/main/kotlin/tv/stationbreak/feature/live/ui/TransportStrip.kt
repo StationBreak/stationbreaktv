@@ -52,7 +52,7 @@ private const val TICK_MS = 1_000L
 private const val SPIN_MS = 900
 private const val FULL_TURN = 360f
 private const val ARC_SWEEP = 270f
-private val StripTextSize = TypeScale.Min
+private val StripTextSize = TypeScale.LegacyMin
 private val SpinnerSize = 22.dp
 
 /**

@@ -44,7 +44,7 @@ internal val ScrimSolidHeight = 24.dp
 private val SidePadding = 10.dp
 private val MarkWidth = 36.dp
 private val MarkHeight = 20.dp
-private val LabelSize = TypeScale.Min
+private val LabelSize = TypeScale.LegacyMin
 
 /**
  * The scrim's colour stops down the label, from [top] (`page` at 88%): solid for the top [ScrimSolidHeight], then
