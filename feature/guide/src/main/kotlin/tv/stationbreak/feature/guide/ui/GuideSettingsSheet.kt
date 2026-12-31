@@ -4,7 +4,6 @@ package tv.stationbreak.feature.guide.ui
 import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -43,26 +41,26 @@ import androidx.tv.material3.Text
 import tv.stationbreak.core.domain.SyncNowState
 import tv.stationbreak.core.ui.KeyCap
 import tv.stationbreak.core.ui.KeyHintPair
-import tv.stationbreak.core.ui.LocalPanelColors
 import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.SetKeyHintRow
 import tv.stationbreak.core.ui.SetSheet
+import tv.stationbreak.core.ui.SetValueDots
 import tv.stationbreak.core.ui.SettingsSheet
 import tv.stationbreak.core.ui.SheetMeasures
+import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.guideProse
 import tv.stationbreak.core.ui.guideText
-import tv.stationbreak.core.ui.panelFocus
 import tv.stationbreak.core.ui.scrollEdgeFade
 import tv.stationbreak.core.ui.scrollIntoViewWhen
+import tv.stationbreak.core.ui.setRowFocus
+import tv.stationbreak.core.ui.setRowWeight
+import tv.stationbreak.core.ui.setUi
 import tv.stationbreak.feature.guide.R
 import java.util.Date
 import tv.stationbreak.core.ui.R as UiR
 
 // The sheet's own measures, beside the shared ones in SheetMeasures.
 private val ValueGap = 12.dp
-private val PipGap = 4.dp
-private val PipSize = 8.dp
-private val PipStroke = 1.5.dp
 
 // A category holds six rows at most, so at 48 dp each they show at once, unscrolled, at the TV's own text size.
 private val RowGap = 2.dp
@@ -192,7 +190,7 @@ private fun SettingsLine(
         KidsCapLine(values, focused, measures.semantics { collectionItemInfo = place })
         return
     }
-    val colors = LocalPanelColors.current
+    val colors = LocalSetColors.current
     val label = stringResource(row.labelFor(values))
     val choice = choiceShown(row, values)
     val value = valueText(row, values)
@@ -203,7 +201,7 @@ private fun SettingsLine(
             .fillMaxWidth()
             .heightIn(min = SettingsRowHeight)
             .scrollIntoViewWhen(focused)
-            .panelFocus(focused)
+            .setRowFocus(focused)
             .padding(horizontal = SheetMeasures.RowTextPadding, vertical = SheetMeasures.RowVerticalPadding)
             .testTag(GuideTags.settingsRow(row))
             .clearAndSetSemantics {
@@ -218,47 +216,28 @@ private fun SettingsLine(
         Text(
             text = label,
             modifier = Modifier.weight(1f),
-            style = guideProse(SheetMeasures.BodySize, FontWeight.Medium),
+            style = setUi(TypeScale.Min, setRowWeight(focused)),
             // Dimmed by colour, not alpha: the secondary colour keeps its contrast on the light theme (#1816).
-            color = if (inert) colors.secondary else colors.text,
+            color = if (inert) colors.textSecondary else colors.textPrimary,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         when {
-            choice != null && value != null -> ChoiceValue(value, choice, row)
-            row.kind == RowKind.Link -> Chevron(row, value)
-            value != null -> KidsValue(value)
-            else -> KeyCap(stringResource(UiR.string.hint_key_ok), round = true)
-        }
-    }
-}
+            choice != null && value != null -> {
+                val tag = Modifier.testTag(GuideTags.settingsValue(row))
+                SetValueDots(value, choice.count, choice.index, focused, valueModifier = tag)
+            }
 
-// A choice's value, then one dot for each value it has, the chosen one filled: the choice is a shape, not a colour.
-@Composable
-private fun ChoiceValue(
-    value: String,
-    choice: ChoiceShown,
-    row: SettingsRow,
-) {
-    val colors = LocalPanelColors.current
-    Row(horizontalArrangement = Arrangement.spacedBy(ValueGap), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = value,
-            modifier = Modifier.testTag(GuideTags.settingsValue(row)),
-            style = guideText(SheetMeasures.BodySize, FontWeight.Medium),
-            color = colors.secondary,
-            maxLines = 1,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(PipGap)) {
-            repeat(choice.count) { i ->
-                val dot = Modifier.size(PipSize)
-                Box(
-                    if (i == choice.index) {
-                        dot.background(colors.text, CircleShape)
-                    } else {
-                        dot.border(PipStroke, colors.secondary, CircleShape)
-                    },
-                )
+            row.kind == RowKind.Link -> {
+                Chevron(row, value, focused)
+            }
+
+            value != null -> {
+                KidsValue(value)
+            }
+
+            else -> {
+                KeyCap(stringResource(UiR.string.hint_key_ok), round = true)
             }
         }
     }
@@ -269,22 +248,23 @@ private fun ChoiceValue(
 private fun Chevron(
     row: SettingsRow,
     value: String?,
+    focused: Boolean,
 ) {
-    val colors = LocalPanelColors.current
+    val colors = LocalSetColors.current
     Row(horizontalArrangement = Arrangement.spacedBy(ValueGap), verticalAlignment = Alignment.CenterVertically) {
         if (value != null) {
             Text(
                 text = value,
                 modifier = Modifier.testTag(GuideTags.settingsValue(row)),
-                style = guideText(SheetMeasures.BodySize, FontWeight.Medium),
-                color = colors.secondary,
+                style = setUi(TypeScale.Min, FontWeight.Bold),
+                color = colors.textPrimary,
                 maxLines = 1,
             )
         }
         Text(
             text = stringResource(R.string.guide_settings_chevron),
             style = guideText(CHEVRON_SP.sp, FontWeight.Medium),
-            color = colors.secondary,
+            color = if (focused) colors.focusAmber else colors.textSecondary,
             maxLines = 1,
         )
     }
@@ -300,7 +280,7 @@ private fun SyncStatus(text: String) {
                 .padding(horizontal = SheetMeasures.RowTextPadding)
                 .testTag(GuideTags.SETTINGS_SYNC_STATUS),
         style = guideProse(SheetMeasures.CaptionSize, FontWeight.Normal),
-        color = LocalPanelColors.current.secondary,
+        color = LocalSetColors.current.textSecondary,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
     )

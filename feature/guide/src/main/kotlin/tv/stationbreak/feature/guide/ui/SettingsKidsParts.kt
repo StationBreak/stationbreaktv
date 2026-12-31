@@ -11,10 +11,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.tv.material3.Text
 import tv.stationbreak.core.domain.kids.KidsCap
 import tv.stationbreak.core.ui.CapRow
-import tv.stationbreak.core.ui.LocalPanelColors
+import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.SheetMeasures
+import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.guideProse
-import tv.stationbreak.core.ui.guideText
+import tv.stationbreak.core.ui.setUi
 import tv.stationbreak.feature.guide.R
 
 // The Settings sheet's Kids Mode pieces (#789), apart from GuideSettingsSheet.kt: a row's words, Kids Mode's value and
@@ -41,8 +42,8 @@ internal fun KidsValue(value: String) {
     Text(
         text = value,
         modifier = Modifier.testTag(GuideTags.settingsValue(SettingsRow.KidsMode)),
-        style = guideText(SheetMeasures.BodySize, FontWeight.Medium),
-        color = LocalPanelColors.current.secondary,
+        style = setUi(TypeScale.Min, FontWeight.Bold),
+        color = LocalSetColors.current.textPrimary,
         maxLines = 1,
     )
 }
@@ -77,7 +78,7 @@ internal fun LockedNote(row: SettingsRow) {
                 .padding(horizontal = SheetMeasures.RowTextPadding)
                 .testTag(GuideTags.settingsLocked(row)),
         style = guideProse(SheetMeasures.CaptionSize, FontWeight.Normal),
-        color = LocalPanelColors.current.secondary,
+        color = LocalSetColors.current.textSecondary,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
