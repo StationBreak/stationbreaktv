@@ -76,6 +76,14 @@ class DesignCanvasUiTest {
     @Test
     fun a720pScreenGetsTheSameLayout() = assertSlateFits(1280, 720, 1f)
 
+    // A display mode switched under the app at density 320 (Fire TV): a 3840 x 2160 window is 1920 x 1080 dp, a
+    // 1280 x 720 one 640 x 360 dp. The canvas goes by the window's pixels, so both lay out the same.
+    @Test
+    fun a4kWindowAtDensity320GetsTheSameLayout() = assertSlateFits(3840, 2160, 2f)
+
+    @Test
+    fun a720pWindowAtDensity320GetsTheSameLayout() = assertSlateFits(1280, 720, 2f)
+
     private companion object {
         const val EPSILON = 0.002f
         const val HOST = "design-canvas-host"
