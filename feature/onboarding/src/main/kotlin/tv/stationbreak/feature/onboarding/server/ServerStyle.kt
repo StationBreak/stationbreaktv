@@ -19,7 +19,7 @@ import androidx.tv.material3.Button
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import tv.stationbreak.core.ui.FocusStyle
+import tv.stationbreak.core.ui.SetFocusStyle
 import tv.stationbreak.core.ui.screenBody
 import tv.stationbreak.feature.onboarding.R
 
@@ -68,9 +68,9 @@ internal fun ServerButton(
         onClick = onClick,
         modifier = if (description == null) modifier else modifier.semantics { contentDescription = description },
         enabled = enabled,
-        colors = FocusStyle.buttonColors(),
-        border = FocusStyle.buttonBorder(emphasis),
-        scale = FocusStyle.buttonScale(),
+        colors = SetFocusStyle.buttonColors(),
+        border = SetFocusStyle.buttonBorder(emphasis),
+        scale = SetFocusStyle.buttonScale(),
         contentPadding = ButtonPadding,
     ) {
         Text(text, style = MaterialTheme.typography.screenBody)
