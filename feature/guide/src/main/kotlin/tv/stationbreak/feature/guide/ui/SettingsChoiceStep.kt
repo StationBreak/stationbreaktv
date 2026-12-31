@@ -56,6 +56,10 @@ private fun SettingsPanel.pictureChanged(
             stepped(FITS, values.fit, change)?.let { SettingsStep(this, fit = it) }
         }
 
+        SettingsRow.Backdrop -> {
+            stepped(BACKDROPS, values.backdrop, change)?.let { SettingsStep(this, backdrop = it) }
+        }
+
         SettingsRow.FourByThree -> {
             fourByThreeChanged(values, change)
         }

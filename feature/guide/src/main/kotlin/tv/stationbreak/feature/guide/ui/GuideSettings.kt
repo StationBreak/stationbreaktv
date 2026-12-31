@@ -14,6 +14,7 @@ import tv.stationbreak.core.ui.ChannelChangeStyle
 import tv.stationbreak.core.ui.DefaultVersion
 import tv.stationbreak.core.ui.RemoteKey
 import tv.stationbreak.core.ui.ScreenFit
+import tv.stationbreak.core.ui.SlateBackdrop
 import tv.stationbreak.core.ui.VersionCap
 import tv.stationbreak.core.ui.remoteKeyOf
 import tv.stationbreak.core.ui.remoteKeyToAct
@@ -42,6 +43,9 @@ internal enum class SettingsRow(
 
     /** Safe or Edge: how far in from the screen's edge text keeps. */
     ScreenFit(RowKind.Choice, R.string.guide_settings_screen_fit),
+
+    /** Jade glow or Starburst: the picture behind every slate's tube. */
+    Backdrop(RowKind.Choice, R.string.guide_settings_backdrop),
 
     /**
      * Off or On: whether live TV frames the picture in a 4:3 window (#92). Pro: shown only with Pro ([isShown]), and
@@ -216,6 +220,7 @@ internal enum class SettingsGroup(
         listOf(
             SettingsRow.Appearance,
             SettingsRow.ScreenFit,
+            SettingsRow.Backdrop,
             SettingsRow.FourByThree,
             SettingsRow.Crt,
         ),
@@ -279,6 +284,8 @@ internal data class SettingsValues(
     val crashReportsAvailable: Boolean = false,
     val fourByThree: Boolean = false,
     val crt: Boolean = false,
+    /** The picture behind every slate's tube. */
+    val backdrop: SlateBackdrop = SlateBackdrop.JadeGlow,
     /** The filler for every channel (#1821), as stored. */
     val filler: FillerChoice = FillerChoice.Off,
     /** The server library the filler videos come from, and the libraries to pick from (#1854). */
@@ -377,6 +384,7 @@ internal data class SettingsStep(
     /** The hours screen asks for this schedule to be saved (`HoursOfOperation.edit`). */
     val hoursSave: HoursSchedule? = null,
     val fit: ScreenFit? = null,
+    val backdrop: SlateBackdrop? = null,
     val fourByThree: Boolean? = null,
     val fourByThreeFrom: String? = null,
     val crt: Boolean? = null,

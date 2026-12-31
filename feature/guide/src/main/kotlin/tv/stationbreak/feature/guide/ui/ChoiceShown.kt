@@ -17,6 +17,7 @@ import tv.stationbreak.core.domain.kids.KidsCap
 import tv.stationbreak.core.ui.ChannelChangeStyle
 import tv.stationbreak.core.ui.DefaultVersion
 import tv.stationbreak.core.ui.ScreenFit
+import tv.stationbreak.core.ui.SlateBackdrop
 import tv.stationbreak.core.ui.VersionCap
 import tv.stationbreak.feature.guide.R
 
@@ -33,6 +34,7 @@ internal data class ChoiceShown(
 // Each choice row's values, in the order Left and Right step through them.
 internal val THEMES = GuideTheme.entries
 internal val FITS = ScreenFit.entries
+internal val BACKDROPS = SlateBackdrop.entries
 internal val CHANGES = ChannelChangeStyle.entries
 internal val LEVELLINGS = listOf(false, true)
 internal val FOUR_BY_THREES = listOf(false, true)
@@ -50,6 +52,7 @@ internal fun choiceShown(
     when (row) {
         SettingsRow.Appearance -> shown(THEMES, values.theme, ::themeWords)
         SettingsRow.ScreenFit -> shown(FITS, values.fit, ::fitWords)
+        SettingsRow.Backdrop -> shown(BACKDROPS, values.backdrop, ::backdropWords)
         SettingsRow.FourByThree -> shown(FOUR_BY_THREES, values.fourByThree, ::fourByThreeWords)
         SettingsRow.Crt -> shown(CRTS, values.crt, ::crtWords)
         SettingsRow.Filler -> null
@@ -85,6 +88,13 @@ private fun fitWords(fit: ScreenFit): Int =
     when (fit) {
         ScreenFit.Safe -> R.string.guide_fit_safe
         ScreenFit.Edge -> R.string.guide_fit_edge
+    }
+
+@StringRes
+private fun backdropWords(backdrop: SlateBackdrop): Int =
+    when (backdrop) {
+        SlateBackdrop.JadeGlow -> R.string.guide_backdrop_jade_glow
+        SlateBackdrop.Starburst -> R.string.guide_backdrop_starburst
     }
 
 @StringRes
