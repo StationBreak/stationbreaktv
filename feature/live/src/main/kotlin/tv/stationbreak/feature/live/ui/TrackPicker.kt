@@ -48,6 +48,7 @@ import androidx.tv.material3.Text
 import tv.stationbreak.core.playback.StreamFacts
 import tv.stationbreak.core.ui.FocusStyle
 import tv.stationbreak.core.ui.LocalGuideColors
+import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.guideProse
 import tv.stationbreak.core.ui.guideText
@@ -57,10 +58,11 @@ import tv.stationbreak.feature.live.TrackSelection
 import tv.stationbreak.feature.live.pickerRows
 
 internal val PickerWidth = 340.dp
-private val RowHeight = 32.dp
-private val PickerMaxHeight = (RowHeight + 2.dp) * 8
+private val RowHeight = 40.dp
+private const val MAX_ROWS = 7
+private val PickerMaxHeight = (RowHeight + 2.dp) * MAX_ROWS
 private val RowTextSize = TypeScale.LegacyMin
-private val HintSize = TypeScale.LegacyMin
+private val HintSize = TypeScale.Min
 private val DotSize = 5.dp
 
 /**
@@ -104,7 +106,7 @@ internal fun TrackPicker(
     Column(
         modifier
             .width(PickerWidth)
-            .chromeSurface(colors)
+            .chromeSurface(colors, fill = LocalSetColors.current.panelRaised, alpha = 1f)
             .padding(6.dp)
             // Up and Down stop at the ends: the buttons under the picker are not part of it.
             .focusProperties { exit = { FocusRequester.Cancel } }
@@ -182,7 +184,7 @@ private fun PickerRowButton(
             Box(
                 Modifier
                     .size(DotSize)
-                    .background(if (focused) colors.focusText else colors.accent, CircleShape)
+                    .background(if (focused) colors.focusText else LocalSetColors.current.jadeHighlight, CircleShape)
                     .alpha(if (row.playing) 1f else 0f),
             )
             Spacer(Modifier.width(8.dp))

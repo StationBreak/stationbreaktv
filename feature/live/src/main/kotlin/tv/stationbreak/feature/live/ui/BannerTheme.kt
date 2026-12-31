@@ -10,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -48,10 +49,14 @@ internal fun ChromeTheme(content: @Composable () -> Unit) {
 private val NightLook = setLook(SetColors.Night, GuideColors.Dark)
 
 /** The banner's surface: `panel` at 92%, a 2.5 px jadeite rim and an 11 dp radius, with its content inside the rim. */
-internal fun Modifier.chromeSurface(colors: GuideColors): Modifier =
+internal fun Modifier.chromeSurface(
+    colors: GuideColors,
+    fill: Color = colors.card,
+    alpha: Float = SURFACE_ALPHA,
+): Modifier =
     this
         .clip(ChromeShape)
-        .background(colors.card.copy(alpha = SURFACE_ALPHA))
+        .background(fill.copy(alpha = alpha))
         .jadeRim(ChromeRim, ChromeRadius)
 
 /**
