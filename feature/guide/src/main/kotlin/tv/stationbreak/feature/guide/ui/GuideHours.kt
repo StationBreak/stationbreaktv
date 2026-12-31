@@ -32,8 +32,9 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.KeyHintPair
 import tv.stationbreak.core.ui.KeyHintRow
-import tv.stationbreak.core.ui.LeftSheet
 import tv.stationbreak.core.ui.LocalPanelColors
+import tv.stationbreak.core.ui.SetSheet
+import tv.stationbreak.core.ui.SettingsSheet
 import tv.stationbreak.core.ui.SheetMeasures
 import tv.stationbreak.core.ui.guideProse
 import tv.stationbreak.core.ui.guideText
@@ -48,7 +49,8 @@ private val ValueGap = 12.dp
 private val NoticeHeight = 36.dp
 
 /**
- * The Hours of operation screen (#789, Pro), over the Settings sheet in its place as the PIN pad is: a [LeftSheet] with
+ * The Hours of operation screen (#789, Pro), over the Settings sheet in its place as the PIN pad is: a
+ * [SettingsSheet] with
  * its title, then by [hoursMode] for [values] the Pro notice ([HoursProGate]), the set-a-PIN-first line, or the editor:
  * the week's periods and an Add row, or the one period being edited ([HoursScreen.draft]) as steppers; what the last
  * save said; the two notes (the PIN overrides the hours; the strictest period wins) and the hint row. The row under the
@@ -75,8 +77,8 @@ internal fun GuideHours(
             else -> R.string.guide_hours_title_edit
         }
     val spoken = if (mode == HoursMode.Editor) lines.getOrNull(focused)?.description else null
-    LeftSheet(
-        SheetMeasures.Width,
+    SettingsSheet(
+        SetSheet.Width,
         modifier
             .testTag(HoursTags.SCREEN)
             .semantics {

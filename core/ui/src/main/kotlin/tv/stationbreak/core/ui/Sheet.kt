@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
@@ -65,8 +66,9 @@ fun LeftSheet(
     sheetModifier: Modifier = Modifier,
     scrim: Boolean = true,
     innerPadding: Dp = SheetMeasures.InnerPadding,
+    look: SheetLook = SheetLook.Legacy,
     content: @Composable ColumnScope.() -> Unit,
-) = EdgeSheet(onRight = false, width, modifier, sheetModifier, scrim, innerPadding, content)
+) = EdgeSheet(onRight = false, width, modifier, sheetModifier, scrim, innerPadding, look, content)
 
 /**
  * The same sheet on the screen's right edge (a channel's properties, #631), its line on its left. [width] runs from
@@ -83,7 +85,7 @@ fun RightSheet(
     scrim: Boolean = true,
     innerPadding: Dp = SheetMeasures.InnerPadding,
     content: @Composable ColumnScope.() -> Unit,
-) = EdgeSheet(onRight = true, width, modifier, sheetModifier, scrim, innerPadding, content)
+) = EdgeSheet(onRight = true, width, modifier, sheetModifier, scrim, innerPadding, SheetLook.Legacy, content)
 
 @Suppress("LongParameterList") // The two sheets' own parameters, and the edge.
 @Composable
@@ -94,24 +96,36 @@ private fun EdgeSheet(
     sheetModifier: Modifier,
     scrim: Boolean,
     innerPadding: Dp,
+    look: SheetLook,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalPanelColors.current
+    val set = LocalSetColors.current
+    val isSet = look == SheetLook.Set
     val textDirection = LocalLayoutDirection.current
-    val dim = if (scrim) Modifier.background(Color.Black.copy(alpha = SHEET_SCRIM_ALPHA)) else Modifier
+    val dimAlpha = if (isSet) SetSheet.SCRIM_ALPHA else SHEET_SCRIM_ALPHA
+    val dim = if (scrim) Modifier.background(Color.Black.copy(alpha = dimAlpha)) else Modifier
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         BoxWithConstraints(modifier.fillMaxSize().then(dim)) {
             val screen = DpSize(maxWidth, maxHeight)
             val safe = ScreenLayout.safeArea(screen, LocalScreenFit.current)
             val ground = sheetGround(screen, safe, innerPadding, onRight)
             val outer = ground.outer
-            val line = @Composable { Box(Modifier.width(SheetLineWidth).fillMaxHeight().background(colors.sheet.line)) }
+            val lineWidth = if (isSet) SetSheet.SeamWidth else SheetLineWidth
+            val lineColor = if (isSet) set.seam else colors.sheet.line
+            val line = @Composable { Box(Modifier.width(lineWidth).fillMaxHeight().background(lineColor)) }
+            val surface =
+                if (isSet) {
+                    Modifier.background(Brush.verticalGradient(listOf(set.sheetTop, set.sheetBottom)))
+                } else {
+                    Modifier.background(colors.sheet.surface)
+                }
             Row(
                 sheetModifier
                     .align(if (onRight) Alignment.CenterEnd else Alignment.CenterStart)
                     .width(outer + width)
                     .fillMaxHeight()
-                    .background(colors.sheet.surface),
+                    .then(surface),
             ) {
                 if (onRight) line()
                 CompositionLocalProvider(LocalLayoutDirection provides textDirection) {

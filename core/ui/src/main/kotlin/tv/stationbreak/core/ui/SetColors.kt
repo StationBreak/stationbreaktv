@@ -36,6 +36,9 @@ class SetColors(
     /** Setup screens are night only, so these two have the same value in [Day]. */
     val fieldFill: Color,
     val fieldBorder: Color,
+    /** The settings panel's vertical gradient, top and bottom (SPEC §3.8). */
+    val sheetTop: Color,
+    val sheetBottom: Color,
 ) {
     companion object {
         val Night =
@@ -59,6 +62,8 @@ class SetColors(
                 tubeGlass = Color(0xFF040A08),
                 fieldFill = Color(0xFF07100E),
                 fieldBorder = Color(0xFF2E6A58),
+                sheetTop = Color(0xFF122621),
+                sheetBottom = Color(0xFF0D1D19),
             )
 
         val Day =
@@ -82,6 +87,8 @@ class SetColors(
                 tubeGlass = Color(0xFF040A08),
                 fieldFill = Color(0xFF07100E),
                 fieldBorder = Color(0xFF2E6A58),
+                sheetTop = Color(0xFFF4FAF7),
+                sheetBottom = Color(0xFFEBF4F0),
             )
     }
 }

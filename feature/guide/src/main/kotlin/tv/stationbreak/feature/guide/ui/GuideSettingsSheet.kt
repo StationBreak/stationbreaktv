@@ -43,9 +43,11 @@ import androidx.tv.material3.Text
 import tv.stationbreak.core.domain.SyncNowState
 import tv.stationbreak.core.ui.KeyCap
 import tv.stationbreak.core.ui.KeyHintPair
-import tv.stationbreak.core.ui.KeyHintRow
-import tv.stationbreak.core.ui.LeftSheet
 import tv.stationbreak.core.ui.LocalPanelColors
+import tv.stationbreak.core.ui.LocalSetColors
+import tv.stationbreak.core.ui.SetKeyHintRow
+import tv.stationbreak.core.ui.SetSheet
+import tv.stationbreak.core.ui.SettingsSheet
 import tv.stationbreak.core.ui.SheetMeasures
 import tv.stationbreak.core.ui.guideProse
 import tv.stationbreak.core.ui.guideText
@@ -67,10 +69,11 @@ private val RowGap = 2.dp
 internal val SettingsRowHeight = 48.dp
 private val TitleGap = 4.dp
 private val SheetHintGap = 4.dp
+private val SetFooterRule = 0.75.dp
 private const val CHEVRON_SP = 20
 
 /**
- * The guide's Settings sheet (DESIGN.md "Sheet and Rows"): a [LeftSheet] over the dimmed guide, in the place of the
+ * The guide's Settings sheet (DESIGN.md "Sheet and Rows"): a [SettingsSheet] over the dimmed guide, in the place of the
  * menu sheet that opened it. On the [hub] (#1816) it lists the categories, each with a line saying how it is set;
  * inside one (a null [hub]) a breadcrumb, the category's title and the rows of the category that holds [row]. Then
  * the help well for the row (its explainer, or its locked note) and the hint row, pinned at the bottom while the rows
@@ -102,8 +105,8 @@ internal fun GuideSettingsSheet(
             stringResource(R.string.guide_settings_spoken, stringResource(hub.title), categorySummary(hub, values))
         }
     val scroll = rememberScrollState()
-    LeftSheet(
-        SheetMeasures.Width,
+    SettingsSheet(
+        SetSheet.Width,
         modifier
             .testTag(GuideTags.SETTINGS_SHEET)
             .semantics {
@@ -377,5 +380,8 @@ private fun SettingsHint(
             val key = stringResource(it.key)
             KeyHintPair(key, stringResource(it.action), it.round, it.spokenKey?.let { id -> stringResource(id) } ?: key)
         }
-    KeyHintRow(pairs, Modifier.padding(start = SheetMeasures.RowTextPadding).testTag(GuideTags.SETTINGS_HINT))
+    // A 1.5 px seam rule above the hints, as the help text above it has (SPEC §3.8).
+    Box(Modifier.fillMaxWidth().height(SetFooterRule).background(LocalSetColors.current.seam))
+    Spacer(Modifier.height(SheetHintGap))
+    SetKeyHintRow(pairs, Modifier.padding(start = SheetMeasures.RowTextPadding).testTag(GuideTags.SETTINGS_HINT))
 }
