@@ -19,9 +19,9 @@ def arc(cx, cy, rx, ry, a0, a1, steps=24):
       "A courthouse: the five letters of COURT are its columns.", "idea")
 def _():
     brass = "#E6BC5C"
-    a, _b = text_box("alfa-slab-one-400", "ORDER IN THE", 34, 39.5, 166, 50.5, "c", "c", 0.1)
-    c, _b = text_box("bebas-neue-400", "COURT", 30, 58, 170, 90, "c", "c", 0.16)
-    return [fill(poly([(18, 34), (100, 10), (182, 34)]), brass), fill(cut(rrect(18, 36.5, 164, 17, 1), a), brass, True), fill(c, WHITE), fill(rrect(12, 93, 176, 6.5, 1), brass)]
+    a, _b = text_box("alfa-slab-one-400", "ORDER IN THE", 20, 37, 180, 55.5, "c", "c", 0.0)
+    c, _b = text_box("bebas-neue-400", "COURT", 34, 61, 166, 90, "c", "c", 0.16)
+    return [fill(poly([(18, 34), (100, 10), (182, 34)]), brass), fill(cut(rrect(14, 35, 172, 22.5, 1), a), brass, True), fill(c, WHITE), fill(rrect(12, 93, 176, 6.5, 1), brass)]
 
 @mark(220, "silver-screen", "Silver Screen", "Old Hollywood in black and white, the glamour intact.",
       "A frame of film.", "plate")
@@ -68,9 +68,10 @@ def _():
 def _():
     cream, sage = "#EFE6CF", "#A9C99A"
     holes = " ".join(circle(44 + 17 * math.cos(math.radians(a)), 56 + 17 * math.sin(math.radians(a)), 7.2) for a in range(-90, 270, 72)) + " " + circle(44, 56, 3.6)
-    a, _b = text_box("ultra-400", "DOCS", 86, 20, 188, 52, "l")
-    b, _b = text_box("ultra-400", "& DUSTERS", 86, 60, 188, 84, "l")
-    return [fill(cut(circle(44, 56, 31), holes), cream, True), fill(a, cream), fill(b, sage)]
+    a, ab = text_box("ultra-400", "DOCS", 84, 16, 164, 48, "l")
+    amp, _b = text_box("ultra-400", "&", ab[2] + 5, 16, 191, 48, "l")
+    b, _b = text_box("ultra-400", "DUSTERS", 75, 56, 192, 92, "l")
+    return [fill(cut(circle(44, 56, 31), holes), cream, True), fill(a, cream), fill(amp, sage), fill(b, sage)]
 
 @mark(240, "front-lines", "Front Lines", "War stories, from the trenches to the command tent.",
       "Three stripes on a sleeve, and stencilled lettering.", "symbol")
@@ -130,6 +131,6 @@ def _():
     yel = "#FFD93D"
     sign = "M42 16 Q46 10 50 16 L76 82 Q79 90 70 90 H22 Q13 90 16 82 Z" if False else "M41 18 Q46 10 51 18 L78 80 Q82 90 71 90 H21 Q10 90 14 80 Z"
     bang = rrect(42, 36, 8, 28, 3.5) + " " + circle(46, 75, 4.6)
-    a, _b = text_box("bungee-400", "DISASTER", 88, 28, 188, 50, "l")
+    a, _b = text_box("bungee-400", "DISASTER", 74, 26, 190, 52, "l")
     b, _b = text_box("bungee-400", "ZONE", 88, 56, 188, 90, "l")
     return [fill(cut(sign, bang), yel, True), fill(a, WHITE), fill(b, yel)]

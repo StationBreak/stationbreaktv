@@ -103,14 +103,14 @@ def _():
     door = "M14 98 V40 A24 24 0 0 1 62 40 V98 Z"
     amp, _b = text_box("cinzel-700", "&", 22, 36, 54, 90)
     a, _b = text_box("cinzel-700", "DRAGONS", 72, 26, 188, 52, "l")
-    b, _b = text_box("cinzel-700", "DOORWAYS", 72, 60, 188, 86, "l")
+    b, _b = text_box("cinzel-700", "DOORWAYS", 66, 58, 190, 88, "l")
     return [fill(cut(door, amp), gold, True), fill(a, gold), fill(b, WHITE)]
 
 @mark(424, "continental-drift", "Continental Drift", "World cinema with subtitles; read along and travel.",
       "The letters of DRIFT are drifting apart.", "idea")
 def _():
     pink = "#FF93CC"; face = "playfair-display-900"; size = 60
-    top, _b = text_box(face, "CONTINENTAL", 22, 14, 178, 30, "c", "c", 0.2)
+    top, _b = text_box(face, "CONTINENTAL", 14, 12, 186, 34, "c", "c", 0.04)
     out = [fill(top, WHITE)]
     for _fit in range(2):
         x = 0; glyphs = []
