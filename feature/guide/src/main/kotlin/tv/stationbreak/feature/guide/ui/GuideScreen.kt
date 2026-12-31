@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,11 +56,11 @@ import tv.stationbreak.core.domain.SyncNowState
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.ui.GuideColors
 import tv.stationbreak.core.ui.HintPairGap
-import tv.stationbreak.core.ui.KeyHint
 import tv.stationbreak.core.ui.KeyHintPair
 import tv.stationbreak.core.ui.LocalScreenFit
 import tv.stationbreak.core.ui.ScreenFit
 import tv.stationbreak.core.ui.ScreenLayout
+import tv.stationbreak.core.ui.SetKeyHint
 import tv.stationbreak.core.ui.chip.ChipMark
 import tv.stationbreak.core.ui.spokenHint
 import tv.stationbreak.feature.guide.CellDetails
@@ -242,7 +243,7 @@ internal fun GuideScreen(
                     NoGridWhy(noLibraries, filling),
                 )
                 Spacer(Modifier.height(HintGap))
-                HintRow(snapshotOf, current, geometry.narrowBreakBelowMs, settingsValues.kidsOn)
+                HintRow(snapshotOf, current, geometry.narrowBreakBelowMs, settingsValues.kidsOn, nowOf)
             }
             GuideMenuSheetHost(shown, settings == null, settingsValues.kidsOn)
             // The Settings sheet stands where the menu sheet that opened it stood.
@@ -461,6 +462,7 @@ private fun HintRow(
     current: ChannelId?,
     narrowBelowMs: Long,
     kidsOn: Boolean,
+    nowOf: () -> Long?,
 ) {
     val kind by remember(snapshotOf, kidsOn) { derivedStateOf { hintKindOf(snapshotOf(), kidsOn) } }
     // Away from the playing channel's cell, Back goes there; on it, to the menu row; from the menu row it exits. Read
@@ -504,16 +506,18 @@ private fun HintRow(
     // Pairs in display order; a rank is how long a pair stays when they do not all fit (0 goes last): Menu goes first,
     // then the Left hint, then OK. The way out (Back) is the one thing no one would guess, so it is never dropped.
     val ranks = hintRanks(hasOk = action != null, hasLeft = toChannel, hasMenu = hasMenu)
-    HintFlow(
-        ranks = ranks,
-        gap = HintPairGap,
-        modifier =
-            Modifier
-                .height(HintHeight)
-                .fillMaxWidth()
-                .testTag(GuideTags.HINT)
-                .clearAndSetSemantics { text = AnnotatedString(spoken) },
-    ) {
-        for (pair in pairs) KeyHint(pair.key, pair.action, pair.round)
+    Row(Modifier.height(HintHeight).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        HintFlow(
+            ranks = ranks,
+            gap = HintPairGap,
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .testTag(GuideTags.HINT)
+                    .clearAndSetSemantics { text = AnnotatedString(spoken) },
+        ) {
+            for (pair in pairs) SetKeyHint(pair.key, pair.action, pair.round)
+        }
+        GuideFooterMark(nowOf)
     }
 }

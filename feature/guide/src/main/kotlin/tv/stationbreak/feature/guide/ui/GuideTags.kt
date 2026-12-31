@@ -51,6 +51,8 @@ object GuideTags {
     const val CHANNEL_PANEL_LIST = "guide:channelPanel:list"
     const val NOW_LINE = "guide:nowLine"
     const val HINT = "guide:hint"
+    const val FOOTER_CLOCK = "guide:footer:clock"
+    const val FOOTER_MARK = "guide:footer:mark"
     const val LOADING = "guide:loading"
     const val EMPTY = "guide:empty"
 
