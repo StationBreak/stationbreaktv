@@ -113,7 +113,7 @@ fun ProgramInfoOverlay(
         ) {
             Text(
                 text = channel,
-                style = guideText(TypeScale.Min, FontWeight.Medium),
+                style = guideText(TypeScale.LegacyMin, FontWeight.Medium),
                 color = colors.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -126,7 +126,9 @@ fun ProgramInfoOverlay(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            episodeLine?.let { Line(it, ProgramInfoTags.EPISODE, TypeScale.Min, FontWeight.Medium, colors.textPrimary) }
+            episodeLine?.let {
+                Line(it, ProgramInfoTags.EPISODE, TypeScale.LegacyMin, FontWeight.Medium, colors.textPrimary)
+            }
             Line(slot, ProgramInfoTags.SLOT)
             detailLine(year, genres, runtimeMinutes)?.let { Line(it, ProgramInfoTags.DETAILS) }
             // 10 dp before the paragraph: the 6 dp between lines plus 4.
@@ -157,7 +159,7 @@ private fun Overview(
         Text(
             text = text,
             modifier = Modifier.fillMaxWidth().testTag(ProgramInfoTags.OVERVIEW),
-            style = guideText(TypeScale.Min, FontWeight.Normal).copy(lineHeight = OverviewLineHeight),
+            style = guideText(TypeScale.LegacyMin, FontWeight.Normal).copy(lineHeight = OverviewLineHeight),
             color = LocalGuideColors.current.textPrimary,
         )
     }
@@ -192,7 +194,7 @@ internal fun detailLineOf(
 private fun Line(
     text: String,
     tag: String,
-    size: TextUnit = TypeScale.Min,
+    size: TextUnit = TypeScale.LegacyMin,
     weight: FontWeight = FontWeight.Normal,
     color: Color = LocalGuideColors.current.textSecondary,
 ) {

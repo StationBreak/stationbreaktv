@@ -58,7 +58,7 @@ private const val STATION = "station"
 private const val BREAK = "break"
 
 /** The smallest text the app draws, whatever the screen's size. */
-private val MinTextSize = TypeScale.Min
+private val MinTextSize = TypeScale.LegacyMin
 
 /**
  * The opening screen: Stan dozing, waking, standing and waving as the name comes in ([StanScene.Opening]), drawn on

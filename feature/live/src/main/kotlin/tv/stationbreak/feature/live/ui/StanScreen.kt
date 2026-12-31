@@ -70,7 +70,7 @@ private const val CLOCK_SIZE = 28f
 private const val SIGN_OFF_RISE = 26.0
 
 /** The project's text floor: nothing is set smaller, however small the stage is drawn (the guide's corner). */
-private val TEXT_FLOOR = TypeScale.Min
+private val TEXT_FLOOR = TypeScale.LegacyMin
 private const val MAX_FONT_SCALE = 1.2f
 private const val CLOCK_TICK_MS = 10_000L
 

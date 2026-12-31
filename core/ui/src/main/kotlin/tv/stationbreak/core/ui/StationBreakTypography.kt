@@ -7,14 +7,14 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Typography
 
 private fun TextStyle.asBody(): TextStyle =
-    copy(fontFamily = GuideType.Proportional, fontSize = maxOf(fontSize.value, TypeScale.Min.value).sp)
+    copy(fontFamily = GuideType.Proportional, fontSize = maxOf(fontSize.value, TypeScale.LegacyMin.value).sp)
 
 private fun TextStyle.asHeadline(): TextStyle = copy(fontFamily = GuideType.Headline, fontWeight = FontWeight.Normal)
 
 /**
  * tv-material's type scale in the app's faces (see [TypeScale]), so a screen that does not pick a family still reads as
- * StationBreak. Sizes are tv-material's, raised to [TypeScale.Min] where it is smaller, except `headlineLarge`: the
- * screen title. The guide and live set their own sizes through `guideText`.
+ * StationBreak. Sizes are tv-material's, raised to [TypeScale.LegacyMin] where it is smaller, except `headlineLarge`:
+ * the screen title. The guide and live set their own sizes through `guideText`.
  */
 val StationBreakTypography: Typography =
     Typography().let {

@@ -59,8 +59,8 @@ import tv.stationbreak.feature.live.pickerRows
 internal val PickerWidth = 340.dp
 private val RowHeight = 32.dp
 private val PickerMaxHeight = (RowHeight + 2.dp) * 8
-private val RowTextSize = TypeScale.Min
-private val HintSize = TypeScale.Min
+private val RowTextSize = TypeScale.LegacyMin
+private val HintSize = TypeScale.LegacyMin
 private val DotSize = 5.dp
 
 /**
