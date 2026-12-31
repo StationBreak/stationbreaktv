@@ -26,8 +26,9 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.KeyHintPair
 import tv.stationbreak.core.ui.KeyHintRow
-import tv.stationbreak.core.ui.LeftSheet
 import tv.stationbreak.core.ui.LocalPanelColors
+import tv.stationbreak.core.ui.SetSheet
+import tv.stationbreak.core.ui.SettingsSheet
 import tv.stationbreak.core.ui.SheetMeasures
 import tv.stationbreak.core.ui.guideProse
 import tv.stationbreak.core.ui.guideText
@@ -53,8 +54,8 @@ internal fun GuideFamilyQuestion(
     val title = stringResource(titleOf(question.ask))
     val text = stringResource(textOf(question.ask))
     val focused = stringResource(wordsOf(question.ask, question.choice))
-    LeftSheet(
-        SheetMeasures.Width,
+    SettingsSheet(
+        SetSheet.Width,
         modifier
             .testTag(GuideTags.FAMILY_QUESTION)
             .semantics {

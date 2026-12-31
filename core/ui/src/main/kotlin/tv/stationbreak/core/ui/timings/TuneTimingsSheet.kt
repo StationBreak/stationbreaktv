@@ -39,9 +39,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.KeyHintPair
 import tv.stationbreak.core.ui.KeyHintRow
-import tv.stationbreak.core.ui.LeftSheet
 import tv.stationbreak.core.ui.LocalPanelColors
 import tv.stationbreak.core.ui.R
+import tv.stationbreak.core.ui.SetSheet
+import tv.stationbreak.core.ui.SettingsSheet
 import tv.stationbreak.core.ui.SheetMeasures
 import tv.stationbreak.core.ui.chip.remoteSheetKey
 import tv.stationbreak.core.ui.guideProse
@@ -73,8 +74,8 @@ fun TuneTimingsSheet(
         flips.getOrNull(focus)?.let { tuneSpoken(it, focus, flips.size) } ?: stringResource(R.string.tune_empty)
     val counted = if (flips.isEmpty()) null else tuneSummaryText(summary)
     val spoken = listOfNotNull(title, counted, here).joinToString(". ")
-    LeftSheet(
-        SheetMeasures.Width,
+    SettingsSheet(
+        SetSheet.Width,
         modifier
             .focusRequester(requester)
             .onPreviewKeyEvent { event ->

@@ -18,27 +18,22 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.LocalPanelColors
+import tv.stationbreak.core.ui.SetSheetHeader
 import tv.stationbreak.core.ui.SheetMeasures
 import tv.stationbreak.core.ui.guideProse
 import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.core.ui.panelFocus
 import tv.stationbreak.core.ui.scrollIntoViewWhen
-import tv.stationbreak.core.ui.teletype
 import tv.stationbreak.feature.guide.R
 
 // The Settings sheet's hub (#1816): a row for each category, with a line saying how it is set.
-
-private const val CRUMB_SP = 10
 
 /**
  * The sheet's title: "Settings" on the hub; inside a category or the submenu the category's name, under a teletype
@@ -49,32 +44,12 @@ internal fun SheetHeading(
     row: SettingsRow,
     onHub: Boolean,
 ) {
-    val colors = LocalPanelColors.current
-    if (!onHub) {
-        val name = stringResource(row.backTitle)
-        val locale = LocalConfiguration.current.locales[0]
-        Text(
-            text = name.uppercase(locale),
-            modifier =
-                Modifier
-                    .padding(horizontal = SheetMeasures.RowTextPadding)
-                    .testTag(GuideTags.SETTINGS_BREADCRUMB)
-                    .clearAndSetSemantics { contentDescription = name },
-            style = teletype(CRUMB_SP.sp),
-            color = colors.flag,
-            maxLines = 1,
-        )
-    }
-    Text(
-        text = stringResource(if (onHub) R.string.guide_settings_button else row.group.title),
-        modifier =
-            Modifier
-                .padding(horizontal = SheetMeasures.RowTextPadding)
-                .testTag(GuideTags.SETTINGS_TITLE)
-                .semantics { heading() },
-        style = guideText(SheetMeasures.TitleSize, FontWeight.Bold),
-        color = colors.text,
-        maxLines = 1,
+    val name = stringResource(row.backTitle)
+    SetSheetHeader(
+        title = stringResource(if (onHub) R.string.guide_settings_button else row.group.title),
+        breadcrumb = if (onHub) null else name.uppercase(LocalConfiguration.current.locales[0]),
+        breadcrumbModifier = Modifier.testTag(GuideTags.SETTINGS_BREADCRUMB),
+        titleModifier = Modifier.testTag(GuideTags.SETTINGS_TITLE),
     )
 }
 

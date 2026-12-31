@@ -40,9 +40,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.KeyHintPair
 import tv.stationbreak.core.ui.KeyHintRow
-import tv.stationbreak.core.ui.LeftSheet
 import tv.stationbreak.core.ui.LocalPanelColors
 import tv.stationbreak.core.ui.RemoteKey
+import tv.stationbreak.core.ui.SetSheet
+import tv.stationbreak.core.ui.SettingsSheet
 import tv.stationbreak.core.ui.SheetMeasures
 import tv.stationbreak.core.ui.guideProse
 import tv.stationbreak.core.ui.guideText
@@ -59,7 +60,7 @@ private val LineGap = 8.dp
 
 /**
  * The question whether to sign out of this TV (#336), drawn by its host over the guide's Settings sheet, in the sheet's
- * place and with its look (a [LeftSheet] with the shared [SheetMeasures]): "Sign out?", who is signed in, the note
+ * place and with its look (a [SettingsSheet] with the shared [SheetMeasures]): "Sign out?", who is signed in, the note
  * that the TV will need a new sign-in, then Stay signed in (which has the focus) and Sign out. The focus is drawn from
  * the state, not Compose's focus search.
  *
@@ -166,8 +167,8 @@ internal fun SignOutScreen(
     val focused = if (state.focus == SignOutChoice.Stay) stay else signOut
     val described = if (state.moved) focused else listOf(question, note, focused).joinToString(" ")
     val status = signOutStatus(state)
-    LeftSheet(
-        SheetMeasures.Width,
+    SettingsSheet(
+        SetSheet.Width,
         modifier
             .testTag(SettingsTags.SIGN_OUT)
             .semantics {

@@ -21,8 +21,12 @@ import tv.stationbreak.core.domain.kids.KidsCap
 import tv.stationbreak.core.domain.store.ProOffer
 import tv.stationbreak.core.ui.DefaultVersion
 import tv.stationbreak.core.ui.LocalPanelColors
+import tv.stationbreak.core.ui.LocalSetColors
+import tv.stationbreak.core.ui.PROSE_LINE_HEIGHT
 import tv.stationbreak.core.ui.SheetMeasures
+import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.guideProse
+import tv.stationbreak.core.ui.setUi
 import tv.stationbreak.feature.guide.R
 
 // The Settings sheet's help well (#1105, #1102): what the row under the D-pad does, in a pinned, unfocusable block
@@ -169,7 +173,7 @@ internal fun HelpWell(
     help: SettingsHelp?,
     modifier: Modifier = Modifier,
 ) {
-    val style = guideProse(SheetMeasures.BodySize, FontWeight.Normal)
+    val style = setUi(TypeScale.Min, FontWeight.Medium).copy(lineHeight = TypeScale.Min * PROSE_LINE_HEIGHT)
     val reserved = with(LocalDensity.current) { style.lineHeight.toDp() * RESERVED_LINES }
     Box(modifier.fillMaxWidth().heightIn(min = reserved).padding(horizontal = SheetMeasures.RowTextPadding)) {
         if (help != null) {
@@ -177,7 +181,7 @@ internal fun HelpWell(
                 text = helpText(help),
                 modifier = Modifier.testTag(GuideTags.SETTINGS_HELP).semantics { hideFromAccessibility() },
                 style = style,
-                color = LocalPanelColors.current.secondary,
+                color = LocalSetColors.current.textSecondary,
             )
         }
     }

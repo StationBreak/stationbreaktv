@@ -27,8 +27,9 @@ import androidx.tv.material3.Text
 import tv.stationbreak.core.domain.kids.PinRecovery
 import tv.stationbreak.core.ui.KeyHintPair
 import tv.stationbreak.core.ui.KeyHintRow
-import tv.stationbreak.core.ui.LeftSheet
 import tv.stationbreak.core.ui.LocalPanelColors
+import tv.stationbreak.core.ui.SetSheet
+import tv.stationbreak.core.ui.SettingsSheet
 import tv.stationbreak.core.ui.SheetMeasures
 import tv.stationbreak.core.ui.guideFigures
 import tv.stationbreak.core.ui.guideProse
@@ -60,7 +61,7 @@ internal fun GuideKidsPinReset(
     val status = stringResource(statusOf(reset.recovery))
     // The code is read with a space between its digits, so a screen reader does not say it as one number.
     val spoken = code?.let { stringResource(R.string.guide_reset_code_spoken, it.toList().joinToString(" "), status) }
-    LeftSheet(SheetMeasures.Width, modifier.testTag(GuideTags.KIDS_RESET), scrim = false) {
+    SettingsSheet(SetSheet.Width, modifier.testTag(GuideTags.KIDS_RESET), scrim = false) {
         Text(
             text = stringResource(R.string.guide_reset_title),
             modifier =

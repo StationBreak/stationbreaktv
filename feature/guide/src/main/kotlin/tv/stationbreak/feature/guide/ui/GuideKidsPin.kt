@@ -26,12 +26,13 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.KeyHintPair
 import tv.stationbreak.core.ui.KeyHintRow
-import tv.stationbreak.core.ui.LeftSheet
 import tv.stationbreak.core.ui.LocalPanelColors
 import tv.stationbreak.core.ui.PIN_LENGTH
 import tv.stationbreak.core.ui.PadKey
 import tv.stationbreak.core.ui.PinDots
 import tv.stationbreak.core.ui.PinPad
+import tv.stationbreak.core.ui.SetSheet
+import tv.stationbreak.core.ui.SettingsSheet
 import tv.stationbreak.core.ui.SheetMeasures
 import tv.stationbreak.core.ui.guideProse
 import tv.stationbreak.core.ui.guideText
@@ -73,8 +74,8 @@ internal fun GuideKidsPin(
     // The cap line ends in its own full stop, so it joins the prompt with a space.
     val ask = listOfNotNull(capLine, prompt).joinToString(" ").takeIf { entry.digits.isEmpty() }
     val spoken = listOfNotNull(ask, keyName, entered).joinToString(". ")
-    LeftSheet(
-        SheetMeasures.Width,
+    SettingsSheet(
+        SetSheet.Width,
         modifier
             .testTag(GuideTags.KIDS_PIN)
             .semantics {

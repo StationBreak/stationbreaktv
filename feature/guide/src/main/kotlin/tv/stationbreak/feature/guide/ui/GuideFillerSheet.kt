@@ -35,8 +35,9 @@ import tv.stationbreak.core.domain.filler.FillerChoice
 import tv.stationbreak.core.domain.filler.FillerContent
 import tv.stationbreak.core.ui.KeyHintPair
 import tv.stationbreak.core.ui.KeyHintRow
-import tv.stationbreak.core.ui.LeftSheet
 import tv.stationbreak.core.ui.LocalPanelColors
+import tv.stationbreak.core.ui.SetSheet
+import tv.stationbreak.core.ui.SettingsSheet
 import tv.stationbreak.core.ui.SheetMeasures
 import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.core.ui.scrollEdgeFade
@@ -64,8 +65,8 @@ internal fun GuideFillerSheet(
     val scroll = rememberScrollState()
     val shown = fillerShown(screen, values)
     val spoken = fillerSpoken(shown)
-    LeftSheet(
-        SheetMeasures.Width,
+    SettingsSheet(
+        SetSheet.Width,
         modifier
             .testTag(GuideTags.FILLER_SHEET)
             .semantics {

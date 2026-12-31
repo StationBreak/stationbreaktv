@@ -32,9 +32,10 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.KeyHintPair
 import tv.stationbreak.core.ui.KeyHintRow
-import tv.stationbreak.core.ui.LeftSheet
 import tv.stationbreak.core.ui.LocalPanelColors
 import tv.stationbreak.core.ui.RemoteKey
+import tv.stationbreak.core.ui.SetSheet
+import tv.stationbreak.core.ui.SettingsSheet
 import tv.stationbreak.core.ui.SheetMeasures
 import tv.stationbreak.core.ui.guideProse
 import tv.stationbreak.core.ui.guideText
@@ -123,8 +124,8 @@ private fun QrBlock() {
 internal fun GuideUserGuide(modifier: Modifier = Modifier) {
     val colors = LocalPanelColors.current
     val spoken = stringResource(R.string.guide_help_qr_spoken)
-    LeftSheet(
-        SheetMeasures.Width,
+    SettingsSheet(
+        SetSheet.Width,
         modifier
             .testTag(GuideTags.USER_GUIDE)
             .semantics {
