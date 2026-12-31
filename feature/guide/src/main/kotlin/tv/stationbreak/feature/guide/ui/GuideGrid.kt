@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -211,8 +212,10 @@ private fun GuideRowCells(
                 }
             }
         },
-        // The surfaces run on past the viewport to the screen's edge; the cells' text stops at the viewport's.
-        modifier = Modifier.width(geometry.viewportWidth + geometry.bleed).fillMaxHeight().clipToBounds(),
+        // The surfaces run on past the viewport to the screen's edge; the cells' text stops at the viewport's. What is
+        // left of the row is taken, not a sum in dp: a density that rounds each part of the row down would leave the
+        // last pixel column bare.
+        modifier = Modifier.fillMaxWidth().fillMaxHeight().clipToBounds(),
     ) { measurables, constraints ->
         val free = Constraints(maxHeight = constraints.maxHeight)
         val placeables = measurables.map { it.measure(free) }
