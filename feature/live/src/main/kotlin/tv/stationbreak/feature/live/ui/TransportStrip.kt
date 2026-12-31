@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -24,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -41,9 +43,10 @@ import kotlinx.coroutines.delay
 import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.LocalMotionReduced
 import tv.stationbreak.core.ui.LocalScreenFit
+import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.ScreenLayout
 import tv.stationbreak.core.ui.TypeScale
-import tv.stationbreak.core.ui.guideText
+import tv.stationbreak.core.ui.setFigures
 import tv.stationbreak.feature.live.R
 import tv.stationbreak.feature.live.TransportView
 
@@ -53,7 +56,12 @@ private const val SPIN_MS = 900
 private const val FULL_TURN = 360f
 private const val ARC_SWEEP = 270f
 private val StripTextSize = TypeScale.LegacyMin
-private val SpinnerSize = 22.dp
+private val SpinnerSize = 20.dp
+private val PillHeight = 36.dp
+private val PillPadding = 16.dp
+private val BarWidth = 4.dp
+private val BarHeight = 16.dp
+private val BeadSize = 8.dp
 
 /**
  * How far off live [view] is at [nowMs] ([TransportView.offsetMs]), null when under a second (a skip that reached live
@@ -99,18 +107,21 @@ internal fun TransportStrip(
                     .align(Alignment.TopStart)
                     .padding(start = safe.left, top = safe.top)
                     .chromeSurface(colors)
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .height(PillHeight)
+                    .padding(horizontal = PillPadding)
                     .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
                     .testTag(LiveTags.TRANSPORT),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (view.paused) PauseGlyph(colors.textPrimary)
+                if (shown != null) Bead(LocalSetColors.current.jadeHighlight)
                 val label = transportLabel(view.paused, shown)
                 if (label != null) {
                     Text(
                         text = label,
                         color = colors.textPrimary,
-                        style = guideText(StripTextSize, FontWeight.Medium),
+                        style = setFigures(StripTextSize, FontWeight.Bold),
                         maxLines = 1,
                     )
                 }
@@ -118,6 +129,22 @@ internal fun TransportStrip(
             }
         }
     }
+}
+
+/** Two bars, [BarWidth] by [BarHeight] each: the pause glyph, drawn so it needs no icon font. */
+@Composable
+private fun PauseGlyph(color: Color) {
+    Canvas(Modifier.size(BarWidth * 2 + BarWidth, BarHeight)) {
+        val bar = Size(BarWidth.toPx(), BarHeight.toPx())
+        drawRect(color, Offset.Zero, bar)
+        drawRect(color, Offset(BarWidth.toPx() * 2, 0f), bar)
+    }
+}
+
+/** The hollow bead beside a behind-live offset: `jadeHighlight`, never the coral that stays ON AIR's. */
+@Composable
+private fun Bead(color: Color) {
+    Canvas(Modifier.size(BeadSize)) { drawCircle(color, style = Stroke(2.dp.toPx())) }
 }
 
 /** The strip's words: "Paused", "Paused, 20 seconds behind", "1 minute 10 seconds behind"; null when caught up. */
@@ -149,7 +176,7 @@ private fun Spinner() {
     // Held still when animations are off: the arc stays, and so do the text and the progress semantics.
     val turn = if (reduced) 0f else spinnerTurn()
     val seeking = stringResource(R.string.live_transport_seeking)
-    val accent = LocalGuideColors.current.accent
+    val accent = LocalSetColors.current.jadeHighlight
     Canvas(
         Modifier
             .size(SpinnerSize)
