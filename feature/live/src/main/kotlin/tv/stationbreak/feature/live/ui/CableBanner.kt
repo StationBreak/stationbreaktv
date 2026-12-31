@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.LocalScreenFit
@@ -51,8 +52,9 @@ import tv.stationbreak.core.ui.ProgramCopy
 import tv.stationbreak.core.ui.ProgramText
 import tv.stationbreak.core.ui.ScreenLayout
 import tv.stationbreak.core.ui.TypeScale
-import tv.stationbreak.core.ui.guideFigures
-import tv.stationbreak.core.ui.guideText
+import tv.stationbreak.core.ui.setFigures
+import tv.stationbreak.core.ui.setTitle
+import tv.stationbreak.core.ui.setUi
 import tv.stationbreak.core.ui.teletype
 import tv.stationbreak.feature.live.Banner
 import tv.stationbreak.feature.live.BannerLabel
@@ -63,18 +65,24 @@ import tv.stationbreak.feature.live.TrackSelection
 import java.time.ZoneId
 import java.util.Locale
 
-/** The tune banner: 2 dp progress line and a 54 dp row inside a 1 dp border. */
-private val TuneHeight = 58.dp
+/** The tune banner (SPEC §4.5): a 3 dp progress line and a 62 dp row inside a 1 dp border, 68 dp in all. */
+private val TuneHeight = 68.dp
 
-/** The Select banner: the tune banner and a 1 dp rule and a 43 dp row of buttons, 102 dp in all. */
-private val SelectHeight = 102.dp
-private val ProgressHeight = 2.dp
-private val RowHeight = 54.dp
+/** The Select banner: the tune banner, a 1 dp rule and a 49 dp row of buttons, 118 dp in all. */
+private val SelectHeight = 118.dp
+private val ProgressHeight = 3.dp
+private val RowHeight = 62.dp
 private val SidePadding = 16.dp
+
+/** The channel flip bar (SPEC §4.5): bottom-left inside the safe area, 380 x 52 dp. */
+private val FlipWidth = 380.dp
+private val FlipHeight = 52.dp
 private val LabelSize = TypeScale.LegacyMin
-private val NumberSize = TypeScale.Body
-private val TitleSize = TypeScale.Large
-private val MetaSize = TypeScale.LegacyMin
+
+// SPEC §4.5: primary text 16 sp, the title Jost 44 px (22 sp), the meta line 14 sp.
+private val NumberSize = TypeScale.LegacyMin
+private val TitleSize = 22.sp
+private val MetaSize = TypeScale.Min
 private val FlipNumberSize = TypeScale.Title
 private val FlipNameSize = TypeScale.Large
 private val NextMaxWidth = 280.dp
@@ -174,10 +182,10 @@ internal fun ChannelBanner(
             val safe = ScreenLayout.safeArea(DpSize(maxWidth, maxHeight), LocalScreenFit.current)
             Row(
                 Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(start = safe.left, end = safe.left, bottom = safe.top)
-                    .fillMaxWidth()
-                    .heightIn(min = TuneHeight)
+                    .align(AbsoluteAlignment.BottomLeft)
+                    .padding(start = safe.left, bottom = safe.top)
+                    .width(FlipWidth)
+                    .heightIn(min = FlipHeight)
                     .chromeSurface(colors)
                     .padding(horizontal = SidePadding)
                     .spokenLiveRegion(spoken)
@@ -188,7 +196,7 @@ internal fun ChannelBanner(
                 Spacer(Modifier.width(12.dp))
                 Text(
                     text = channelNumber(channel.number),
-                    style = guideFigures(FlipNumberSize, FontWeight.Bold),
+                    style = setFigures(FlipNumberSize, FontWeight.Bold),
                     color = colors.textPrimary,
                     maxLines = 1,
                 )
@@ -196,7 +204,7 @@ internal fun ChannelBanner(
                 Text(
                     text = channel.name,
                     modifier = Modifier.weight(1f).testTag(LiveTags.BANNER_CHANNEL),
-                    style = guideText(FlipNameSize, FontWeight.Bold),
+                    style = setTitle(FlipNameSize, FontWeight.Bold),
                     color = colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -335,7 +343,7 @@ private fun BannerRow(
         Spacer(Modifier.width(10.dp))
         Text(
             text = channelNumber(banner.number),
-            style = guideFigures(NumberSize, FontWeight.Medium),
+            style = setFigures(NumberSize, FontWeight.Medium),
             color = colors.textSecondary,
             maxLines = 1,
         )
@@ -345,7 +353,7 @@ private fun BannerRow(
             Text(
                 text = banner.channelName,
                 modifier = Modifier.widthIn(max = NameMaxWidth).testTag(LiveTags.BANNER_CHANNEL),
-                style = guideText(NumberSize, FontWeight.Medium),
+                style = setUi(NumberSize, FontWeight.Medium),
                 color = colors.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -357,7 +365,7 @@ private fun BannerRow(
                 Text(
                     text = it,
                     modifier = Modifier.fillMaxWidth().testTag(LiveTags.BANNER_TITLE),
-                    style = guideText(TitleSize, FontWeight.Bold),
+                    style = setTitle(TitleSize, FontWeight.Bold),
                     color = colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -369,7 +377,7 @@ private fun BannerRow(
         banner.next?.let {
             NextLine(
                 it,
-                NextLineLook(programCopy, lines.is24h, guideText(MetaSize, FontWeight.Normal)),
+                NextLineLook(programCopy, lines.is24h, setUi(MetaSize, FontWeight.Normal)),
                 Modifier.padding(start = SidePadding).widthIn(max = NextMaxWidth),
             )
         }
@@ -390,7 +398,7 @@ private fun MetaLine(
     now: LongState,
 ) {
     val colors = LocalGuideColors.current
-    val style = guideText(MetaSize, FontWeight.Normal)
+    val style = setUi(MetaSize, FontWeight.Normal)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = stringResource(labelText(banner.label)).uppercase(LocalConfiguration.current.locales[0]),
@@ -413,7 +421,7 @@ private fun MetaLine(
         Text(
             text = lines.slot,
             modifier = Modifier.testTag(LiveTags.BANNER_SLOT),
-            style = guideFigures(MetaSize, FontWeight.Normal),
+            style = setFigures(MetaSize, FontWeight.Normal),
             color = colors.textSecondary,
             maxLines = 1,
         )
@@ -443,7 +451,7 @@ private fun MetaLine(
 private fun Separator() {
     Text(
         text = SEPARATOR,
-        style = guideText(MetaSize, FontWeight.Normal),
+        style = setUi(MetaSize, FontWeight.Normal),
         color = LocalGuideColors.current.textSecondary,
         maxLines = 1,
     )

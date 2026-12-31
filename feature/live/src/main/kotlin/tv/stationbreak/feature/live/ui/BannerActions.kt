@@ -54,13 +54,17 @@ import tv.stationbreak.core.ui.FocusStyle
 import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.ProgramCopy
 import tv.stationbreak.core.ui.ProgramText
-import tv.stationbreak.core.ui.guideText
+import tv.stationbreak.core.ui.TypeScale
+import tv.stationbreak.core.ui.setButtonBorder
+import tv.stationbreak.core.ui.setLamp
+import tv.stationbreak.core.ui.setUi
 import tv.stationbreak.feature.live.PickerKind
 import tv.stationbreak.feature.live.R
 import tv.stationbreak.feature.live.canPick
 
-private val ActionTextSize = 12.sp
-private val ProgressHeight = 2.dp
+// Primary text of the chrome is 16 sp (SPEC §4.5); the progress bar on the banner's top edge is 3 dp.
+private val ActionTextSize = 16.sp
+private val ProgressHeight = 3.dp
 
 /** What the buttons and chips of the actions banner do. */
 @Suppress("LongParameterList") // One callback per button and chip.
@@ -123,7 +127,7 @@ internal fun ProgressLine(
 /**
  * Live (while behind), Info, Start over (when not behind), then Last (when there is a channel to go back to). Info has
  * the focus as the row appears, unless a switch that re-tuned reopened the row on [chip]: the chip used has it, and
- * with [failed] that chip's value reads "Couldn't switch" (design doc B2.7). A 43 dp row under the banner's rule.
+ * with [failed] that chip's value reads "Couldn't switch" (design doc B2.7). A 49 dp row under the banner's rule.
  */
 @Suppress("LongParameterList") // The buttons, what plays, where the chips sit and which picker is open.
 @Composable
@@ -241,14 +245,12 @@ private fun TranscodingLabel(modifier: Modifier) {
     Text(
         text = stringResource(R.string.live_stream_transcoding),
         modifier = modifier.testTag(LiveTags.BANNER_TRANSCODING),
-        style = guideText(TranscodingSize, FontWeight.Normal),
+        style = setUi(TypeScale.Min, FontWeight.Medium),
         color = LocalGuideColors.current.textSecondary,
         textAlign = TextAlign.End,
         maxLines = 1,
     )
 }
-
-private val TranscodingSize = 11.sp
 
 /**
  * The Audio, Subtitles and Version chips (design doc B1, B2.8), after a 1 dp divider: each `Label  Value`, the value
@@ -343,17 +345,18 @@ private fun Chip(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val dim = colors.textSecondary
-            Text(text = name, style = guideText(ActionTextSize, FontWeight.Medium), color = dim, maxLines = 1)
-            Text(text = value, style = guideText(ActionTextSize, FontWeight.Normal), color = dim, maxLines = 1)
+            Text(text = name, style = setUi(ActionTextSize, FontWeight.SemiBold), color = dim, maxLines = 1)
+            Text(text = value, style = setUi(ActionTextSize, FontWeight.Medium), color = dim, maxLines = 1)
         }
     }
 }
 
-private val ACTION_ROW_HEIGHT = 43.dp
+private val ACTION_ROW_HEIGHT = 49.dp
+private val LampHeight = 16.dp
 
 /**
- * A button on the banner, in the guide's focus grammar: a `card` fill, and when focused the `accent` fill with
- * `focusText`. No scale and no ring.
+ * A button on the banner, in the set's focus grammar (SPEC §2.5): a `panel` fill, and when focused the `focusFill`, a
+ * 2 dp amber outline and the lamp bar. No scale.
  */
 @Composable
 private fun ActionButton(
@@ -363,20 +366,27 @@ private fun ActionButton(
     value: String? = null,
 ) {
     val colors = LocalGuideColors.current
+    var focused by remember { mutableStateOf(false) }
+    val lamp = if (focused) Modifier.setLamp(LampHeight) else Modifier
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 28.dp).widthIn(min = 44.dp),
+        modifier =
+            modifier
+                .heightIn(min = 32.dp)
+                .widthIn(min = 44.dp)
+                .onFocusChanged { focused = it.isFocused }
+                .then(lamp),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
         shape = ButtonDefaults.shape(ChromeShape),
         colors = FocusStyle.chromeButtonColors(colors.card),
-        border = FocusStyle.chromeButtonBorder(),
+        border = setButtonBorder(),
         scale = FocusStyle.buttonScale(),
     ) {
-        Text(text = stringResource(label), style = guideText(ActionTextSize, FontWeight.Medium), maxLines = 1)
+        Text(text = stringResource(label), style = setUi(ActionTextSize, FontWeight.SemiBold), maxLines = 1)
         if (value != null) {
             Text(
                 text = "  $value \u2303",
-                style = guideText(ActionTextSize, FontWeight.Normal),
+                style = setUi(ActionTextSize, FontWeight.Medium),
                 maxLines = 1,
             )
         }

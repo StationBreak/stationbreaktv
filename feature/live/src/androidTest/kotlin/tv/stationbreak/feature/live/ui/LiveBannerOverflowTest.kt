@@ -151,20 +151,20 @@ class LiveBannerOverflowTest {
     }
 
     @Test
-    fun theTitleIs20spBoldAndTheMetaLineIs16sp() {
+    fun theTitleIs22spBoldAndTheMetaLineIs14sp() {
         show(LiveState.Watching(banner(longEpisode)))
         val title = layout(compose.onNodeWithTag(LiveTags.BANNER_TITLE)).layoutInput.style
-        assertEquals(20.sp, title.fontSize)
+        assertEquals(22.sp, title.fontSize)
         assertEquals(FontWeight.Bold, title.fontWeight)
-        assertEquals(16.sp, layout(compose.onNodeWithTag(LiveTags.BANNER_SLOT)).layoutInput.style.fontSize)
+        assertEquals(14.sp, layout(compose.onNodeWithTag(LiveTags.BANNER_SLOT)).layoutInput.style.fontSize)
     }
 
     @Test
     fun theBannerStaysAtItsHeightWithTheBiggerTitle() {
         show(LiveState.Watching(banner(longEpisode)))
         val density = compose.activity.resources.displayMetrics.density
-        // The tagged node is inside the 1 dp border on each side of the 58 dp bar.
-        assertEquals((58f - 2f) * density, frame().tagged.getValue(LiveTags.BANNER).height, density)
+        // The tagged node is inside the 1 dp border on each side of the 68 dp bar.
+        assertEquals((68f - 2f) * density, frame().tagged.getValue(LiveTags.BANNER).height, density)
     }
 
     /**
