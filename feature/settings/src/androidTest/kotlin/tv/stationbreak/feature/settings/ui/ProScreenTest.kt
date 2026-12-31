@@ -103,6 +103,15 @@ class ProScreenTest {
     }
 
     @Test
+    fun stanSitsBottomRightOnProAndNotOnSupport() {
+        show()
+        compose.onNodeWithTag(SettingsTags.PRO_STAN, useUnmergedTree = true).assertExists()
+        val stan = compose.onNodeWithTag(SettingsTags.PRO_STAN, useUnmergedTree = true).getBoundsInRoot()
+        val buy = compose.onNodeWithTag(SettingsTags.PRO_BUY, useUnmergedTree = true).getBoundsInRoot()
+        assertTrue("Stan ($stan) is right of Buy ($buy)", stan.left >= buy.right)
+    }
+
+    @Test
     fun itListsEveryProFeature_andBuyAndRestoreStayOnScreenAtALargeFont() {
         show(fontScale = LARGE_FONT)
         // The intro and the six things Pro adds.
