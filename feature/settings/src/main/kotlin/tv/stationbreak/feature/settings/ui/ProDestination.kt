@@ -6,12 +6,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -29,11 +31,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import tv.stationbreak.core.domain.store.ProOffer
 import tv.stationbreak.core.ui.KeyHintPair
-import tv.stationbreak.core.ui.KeyHintRow
-import tv.stationbreak.core.ui.LeftSheet
-import tv.stationbreak.core.ui.LocalPanelColors
+import tv.stationbreak.core.ui.LocalSetColors
+import tv.stationbreak.core.ui.SetColors
+import tv.stationbreak.core.ui.SetKeyHintRow
+import tv.stationbreak.core.ui.SetSheet
+import tv.stationbreak.core.ui.SetSheetHeader
+import tv.stationbreak.core.ui.SettingsSheet
 import tv.stationbreak.core.ui.SheetMeasures
-import tv.stationbreak.core.ui.guideText
+import tv.stationbreak.core.ui.SlateScaffold
+import tv.stationbreak.core.ui.TypeScale
+import tv.stationbreak.core.ui.rememberSlateBackdrop
+import tv.stationbreak.core.ui.setTitle
+import tv.stationbreak.core.ui.setUi
 import tv.stationbreak.feature.settings.ProChoice
 import tv.stationbreak.feature.settings.ProResult
 import tv.stationbreak.feature.settings.ProState
@@ -88,68 +97,106 @@ internal fun ProRoot(
     )
 }
 
-/** The screen as [state] has it: Pro's page for a store build, the Support page for the others. */
+/** The screen as [state] has it: Pro's page in the slate tube for a store build, the Support sheet for the others. */
 @Composable
 internal fun ProScreen(
     state: ProState,
     modifier: Modifier = Modifier,
 ) {
-    val panel = LocalPanelColors.current
-    val offer = state.offer
-    val title =
-        stringResource(if (offer is ProOffer.Support) R.string.settings_support_title else R.string.settings_pro_title)
-    LeftSheet(SheetMeasures.Width, modifier.testTag(SettingsTags.PRO), scrim = false) {
-        Text(
-            title,
-            Modifier
-                .padding(horizontal = SheetMeasures.RowTextPadding)
-                .testTag(SettingsTags.PRO_TITLE)
-                .semantics { heading() },
-            style = guideText(SheetMeasures.TitleSize, FontWeight.Bold),
-            color = panel.text,
-            maxLines = 1,
+    if (state.offer is ProOffer.Support) SupportSheet(state, modifier) else ProSlate(state, modifier)
+}
+
+// Support StationBreak (Q4): the app's left panel over the guide, in the set's sheet look.
+@Composable
+private fun SupportSheet(
+    state: ProState,
+    modifier: Modifier,
+) {
+    val offer = state.offer as ProOffer.Support
+    SettingsSheet(SetSheet.Width, modifier.testTag(SettingsTags.PRO), scrim = false) {
+        SetSheetHeader(
+            stringResource(R.string.settings_support_title),
+            titleModifier = Modifier.testTag(SettingsTags.PRO_TITLE),
         )
         Column(
             Modifier.padding(horizontal = SheetMeasures.RowTextPadding, vertical = LineGap),
             verticalArrangement = Arrangement.spacedBy(LineGap),
         ) {
-            if (offer is ProOffer.Support) SupportLines(offer.url) else StoreLines(state)
-        }
-        if (state.actionable) {
-            Column(verticalArrangement = Arrangement.spacedBy(SheetMeasures.RowGap)) {
-                if (state.canBuy) {
-                    Answer(
-                        stringResource(R.string.settings_pro_buy),
-                        SettingsTags.PRO_BUY,
-                        focused = state.focus == ProChoice.Buy,
-                    )
-                }
-                Answer(
-                    stringResource(R.string.settings_pro_restore),
-                    SettingsTags.PRO_RESTORE,
-                    focused = state.focus == ProChoice.Restore,
-                )
-            }
+            SupportLines(offer.url)
         }
         Spacer(Modifier.weight(1f))
-        KeyHintRow(
+        SetKeyHintRow(
             proHint(state),
             Modifier.padding(start = SheetMeasures.RowTextPadding).testTag(SettingsTags.PRO_HINT),
         )
     }
 }
 
+// StationBreak Pro (Q5): a left column inside the large slate tube, over the backdrop.
+@Composable
+private fun ProSlate(
+    state: ProState,
+    modifier: Modifier,
+) {
+    val day = LocalSetColors.current === SetColors.Day
+    SlateScaffold(modifier.testTag(SettingsTags.PRO), day = day, backdrop = rememberSlateBackdrop(), signOff = false) {
+        Column(
+            Modifier
+                .align(Alignment.CenterStart)
+                .padding(start = SlateInset)
+                .width(SlateColumnWidth),
+            verticalArrangement = Arrangement.spacedBy(LineGap),
+        ) {
+            Text(
+                stringResource(R.string.settings_pro_title),
+                Modifier.testTag(SettingsTags.PRO_TITLE).semantics { heading() },
+                style = setTitle(TypeScale.Title, FontWeight.Bold),
+                color = LocalSetColors.current.textPrimary,
+                maxLines = 1,
+            )
+            StoreLines(state)
+            if (state.actionable) {
+                Column(verticalArrangement = Arrangement.spacedBy(SheetMeasures.RowGap)) {
+                    if (state.canBuy) {
+                        Answer(
+                            stringResource(R.string.settings_pro_buy),
+                            SettingsTags.PRO_BUY,
+                            focused = state.focus == ProChoice.Buy,
+                        )
+                    }
+                    Answer(
+                        stringResource(R.string.settings_pro_restore),
+                        SettingsTags.PRO_RESTORE,
+                        focused = state.focus == ProChoice.Restore,
+                    )
+                }
+            }
+        }
+        SetKeyHintRow(
+            proHint(state),
+            Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = SlateInset, bottom = SlateInset)
+                .testTag(SettingsTags.PRO_HINT),
+        )
+    }
+}
+
+// Where the column sits in the tube's opening, and how wide it is.
+private val SlateInset = 40.dp
+private val SlateColumnWidth = 420.dp
+
 @Composable
 private fun SupportLines(url: String) {
-    Line(stringResource(R.string.settings_support_body), SettingsTags.SUPPORT_BODY, SheetMeasures.BodySize)
+    Line(stringResource(R.string.settings_support_body), SettingsTags.SUPPORT_BODY, TypeScale.LegacyMin)
     // The address as text (a TV has no browser to open it in), in the stronger colour so it reads as the point.
     Text(
         url,
         Modifier.testTag(SettingsTags.SUPPORT_URL),
-        style = guideText(SheetMeasures.BodySize, FontWeight.Medium),
-        color = LocalPanelColors.current.text,
+        style = setUi(TypeScale.LegacyMin, FontWeight.Bold),
+        color = LocalSetColors.current.textPrimary,
     )
-    Line(stringResource(R.string.settings_support_note), SettingsTags.SUPPORT_NOTE, SheetMeasures.CaptionSize)
+    Line(stringResource(R.string.settings_support_note), SettingsTags.SUPPORT_NOTE, TypeScale.Min)
 }
 
 @Composable
@@ -162,15 +209,15 @@ private fun StoreLines(state: ProState) {
             else -> result
         }
     if (state.owned) {
-        Line(stringResource(R.string.settings_pro_owned), SettingsTags.PRO_OWNED, SheetMeasures.BodySize)
+        Line(stringResource(R.string.settings_pro_owned), SettingsTags.PRO_OWNED, TypeScale.LegacyMin)
     } else {
-        Line(stringResource(R.string.settings_pro_intro), SettingsTags.PRO_ADDS, SheetMeasures.BodySize)
-        for (line in ADDS) Line(stringResource(line), SettingsTags.PRO_ADDS, SheetMeasures.CaptionSize)
+        Line(stringResource(R.string.settings_pro_intro), SettingsTags.PRO_ADDS, TypeScale.LegacyMin)
+        for (line in ADDS) Line(stringResource(line), SettingsTags.PRO_ADDS, TypeScale.Min)
         val price = state.price?.let { stringResource(R.string.settings_pro_price, it) }
         Line(
             price ?: stringResource(R.string.settings_pro_price_unknown),
             SettingsTags.PRO_PRICE,
-            SheetMeasures.BodySize,
+            TypeScale.LegacyMin,
         )
     }
     if (status != null) {
@@ -178,7 +225,7 @@ private fun StoreLines(state: ProState) {
         Line(
             status,
             SettingsTags.PRO_STATUS,
-            SheetMeasures.BodySize,
+            TypeScale.LegacyMin,
             Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
