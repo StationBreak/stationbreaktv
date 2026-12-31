@@ -56,6 +56,9 @@ import java.time.ZoneId
 
 /** Half the gap between cells: 0.5 dp each side leaves the 1 dp the grid shows between cells and between rows. */
 internal val CellInset = 0.5.dp
+
+/** Half the gap between rows (SPEC 4.1): a row is 84 px, the cell 66 px and the gap 18 px, so 4.5 dp each side. */
+internal val CellInsetY = 4.5.dp
 private val MinCellWidth = 20.dp
 
 // An 8-minute cell keeps its title: 780 dp over 120 minutes is 6.5 dp a minute, so it is 52 dp wide; a 7-minute one
@@ -258,7 +261,7 @@ internal fun GuideCellView(
             .offset(x = place.x)
             .width(place.width)
             .fillMaxHeight()
-            .padding(CellInset)
+            .padding(horizontal = CellInset, vertical = CellInsetY)
             .cellLook(
                 CellPaint(
                     resting = colors.card,
@@ -413,12 +416,13 @@ private val SecondLineStyle = uiText(SECOND_LINE_SP.sp, FontWeight.SemiBold)
 
 /**
  * Whether a title line (13 sp) and a second line (11 sp), each [PROSE_LINE_HEIGHT] tall at [fontScale], and the cell's
- * 1 dp inset on both sides fit in a row [rowHeightDp] high. When they do not, the second line is dropped, not clipped.
+ * 4.5 dp inset above and below fit in a row [rowHeightDp] high. When they do not, the second line is dropped, not
+ * clipped.
  */
 internal fun twoLinesFit(
     fontScale: Float,
     rowHeightDp: Float,
-): Boolean = (TITLE_SP + SECOND_LINE_SP) * fontScale * PROSE_LINE_HEIGHT + 2 * CellInset.value <= rowHeightDp
+): Boolean = (TITLE_SP + SECOND_LINE_SP) * fontScale * PROSE_LINE_HEIGHT + 2 * CellInsetY.value <= rowHeightDp
 
 /**
  * The second line of an episode's cell, "S1 E19" (or "E19"): null for a movie, a slate, an episode with no numbers, a

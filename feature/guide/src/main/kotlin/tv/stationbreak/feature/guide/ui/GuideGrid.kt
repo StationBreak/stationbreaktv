@@ -310,7 +310,7 @@ internal fun tileLook(
 
 /**
  * The tile behind a channel cell (#803): [fill] with a [TileLine] outline of the colour [lookOf] says (read when
- * drawing, so a focus move redraws it and recomposes nothing), a [TileRadius] radius, [CellInset] from the rows above
+ * drawing, so a focus move redraws it and recomposes nothing), a [TileRadius] radius, [CellInsetY] from the rows above
  * and below as the cells are from each other, and the [TileLook.marker] bar inside the left edge when there is one. The
  * band [stripe] (null for none) is drawn at the very edge, [BandStripeWidth] wide, which ends where the marker's
  * inset begins; the [divider] rule is centred on the gap above the tile, over the tile's width only.
@@ -322,7 +322,7 @@ private fun Modifier.channelTile(
     lookOf: () -> TileLook,
 ): Modifier =
     drawBehind {
-        val inset = CellInset.toPx()
+        val inset = CellInsetY.toPx()
         val line = TileLine.toPx()
         val corner = CornerRadius(TileRadius.toPx())
         val height = size.height - 2 * inset

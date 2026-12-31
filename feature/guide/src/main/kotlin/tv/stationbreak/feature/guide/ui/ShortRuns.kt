@@ -354,7 +354,7 @@ internal fun RunLabelView(
             .offset(x = place.span.x)
             .width(place.span.width)
             .fillMaxHeight()
-            .padding(CellInset)
+            .padding(horizontal = CellInset, vertical = CellInsetY)
             .testTag(GuideTags.runLabel(channel, run.startMs))
             .clearAndSetSemantics {},
         contentAlignment = Alignment.CenterStart,

@@ -120,11 +120,11 @@ class GuideGeometryTest {
     }
 
     @Test
-    fun fiveFortyDpRowsWithOneDpBetweenThemMakeTheBand() {
+    fun fiveRowsAtTheSpecs84PxPitchMakeTheBand() {
         assertEquals(5, GUIDE_VISIBLE_ROWS)
-        assertEquals(5 * 40f + 4 * 1f, RowsBandHeight.value, EPS)
-        // A cell is its row's part less the 0.5 dp inset on each side: 40 dp to within the 0.2 dp the end gaps take.
-        assertEquals(40f, RowHeight.value - 1f, 0.25f)
+        assertEquals(5 * 42f, RowsBandHeight.value, EPS)
+        // A cell is its row's part less the 4.5 dp inset above and below: 33 dp (66 px), the gap 9 dp (18 px).
+        assertEquals(33f, RowHeight.value - 2 * CellInsetY.value, EPS)
     }
 
     @Test
