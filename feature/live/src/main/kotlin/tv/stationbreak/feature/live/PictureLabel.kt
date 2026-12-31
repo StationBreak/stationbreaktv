@@ -16,9 +16,10 @@ enum class PictureLead {
 }
 
 /**
- * What the label along the top of the guide's picture says: the channel (its [number], [channelName] and, for its mark,
- * [recipeKey]) and, when something is on, [lead] and [title]. With no [title] there is no [lead] either, and the label
- * reads the channel's name alone.
+ * What the caption along the bottom of the guide's picture says: the channel (its [number], [channelName] and, for its
+ * mark, [recipeKey]) and, when something is on, [lead] and [title]. With no [title] there is no [lead] either, and the
+ * caption reads the channel's name alone. [endMs] is when the programme on ends, when the banner knew it: the caption
+ * counts the minutes left to it.
  */
 data class PictureLabel(
     val number: Int,
@@ -26,6 +27,7 @@ data class PictureLabel(
     val recipeKey: String?,
     val lead: PictureLead?,
     val title: String?,
+    val endMs: Long? = null,
 ) {
     init {
         require((lead == null) == (title == null)) { "A label has a lead exactly when it has a title: $this" }
@@ -72,7 +74,8 @@ private fun cardLabel(
 
 private fun Banner.labelled(lead: PictureLead): PictureLabel {
     val named = title?.takeIf { it.isNotBlank() }
-    return PictureLabel(number, channelName, recipeKey, lead.takeIf { named != null }, named)
+    val end = slotEndMs.takeIf { named != null }
+    return PictureLabel(number, channelName, recipeKey, lead.takeIf { named != null }, named, end)
 }
 
 private fun ChannelTag.alone() = PictureLabel(number, name, recipeKey, lead = null, title = null)
