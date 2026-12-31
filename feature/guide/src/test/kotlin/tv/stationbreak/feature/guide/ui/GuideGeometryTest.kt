@@ -20,15 +20,15 @@ class GuideGeometryTest {
     @Test
     fun thePanelFillsTheBandBesideTheCornerPicture() {
         val geometry = GuideGeometry(screen, ScreenLayout.pictureRect(ScreenLayout.safeArea(screen)))
-        // Safe area from 48 dp; the picture from 497.28 dp, 233.28 dp tall from 27 dp; 24 dp between panel and picture.
-        assertEquals(425.28f, geometry.panelWidth.value, EPS)
-        assertEquals(233.28f, geometry.topHeight.value, EPS)
+        // Safe area 48 dp in, 864 dp wide; the tube 343 x 208 dp at the corner; 22 dp between panel and tube.
+        assertEquals(864f - 343f - 22f, geometry.panelWidth.value, EPS)
+        assertEquals(208f, geometry.topHeight.value, EPS)
     }
 
     @Test
-    fun thePanelEndsExactly24DpBeforeThePicture() {
-        // The panel's content runs to its right edge, so this is the clear space between the text and the picture. The
-        // hole is where ScreenLayout puts the picture, not moved to make room: only the panel is narrower.
+    fun thePanelEndsExactly22DpBeforeTheTube() {
+        // The panel's content runs to its right edge, so this is the clear space between the text and the tube. The
+        // tube is where ScreenLayout puts it, not moved to make room: only the panel is narrower.
         listOf(
             DpSize(960.dp, 540.dp) to ScreenFit.Safe,
             DpSize(960.dp, 540.dp) to ScreenFit.Edge,
@@ -38,7 +38,7 @@ class GuideGeometryTest {
             val hole = ScreenLayout.pictureRect(ScreenLayout.safeArea(size, fit))
             val geometry = GuideGeometry(size, hole, fit)
             val panelRight = geometry.safe.left + geometry.panelWidth
-            assertEquals("$size $fit", 24f, (hole.left - panelRight).value, EPS)
+            assertEquals("$size $fit", 22f, (geometry.tube.left - panelRight).value, EPS)
         }
     }
 
@@ -93,32 +93,25 @@ class GuideGeometryTest {
     }
 
     @Test
-    fun theLayoutFollowsTheHoleItIsGiven() {
-        // Live is the one that says where the picture is: a hole elsewhere moves the panel's edge and the grid's top.
-        val hole = DpRect(left = 600.dp, top = 27.dp, right = 912.dp, bottom = 200.dp)
-        val geometry = GuideGeometry(screen, hole)
-        assertEquals(600f - 48f - 24f, geometry.panelWidth.value, EPS)
-        assertEquals(200f - 27f, geometry.topHeight.value, EPS)
-    }
-
-    @Test
-    fun aHoleThatIsNotInTheTopRightCornerIsMovedThereAndKeepsItsSize() {
-        // Not refused (#442): the guide slot could gain padding. The hole keeps its size and is taken at the corner, so
-        // the panel and the grid stay clear of a picture of that size.
-        val corner = GuideGeometry(screen, DpRect(left = 600.dp, top = 27.dp, right = 912.dp, bottom = 200.dp))
-        val low = DpRect(left = 566.dp, top = 100.dp, right = 878.dp, bottom = 273.dp)
-        val left = DpRect(left = 48.dp, top = 27.dp, right = 360.dp, bottom = 200.dp)
+    fun aPictureNotInTheTopRightCornerIsMovedThereAndKeepsItsSize() {
+        // Not refused (#442): the guide slot could gain padding. The tube keeps its size and is taken at the corner, so
+        // the panel and the grid stay clear of a tube of that size.
+        val corner = ScreenLayout.pictureRect(ScreenLayout.safeArea(screen))
+        val reference = GuideGeometry(screen, corner)
+        val low = DpRect(corner.left - 34.dp, corner.top + 73.dp, corner.right - 34.dp, corner.bottom + 73.dp)
+        val left = DpRect(60.dp, corner.top, 60.dp + (corner.right - corner.left), corner.bottom)
         listOf(low, left).forEach { hole ->
             val geometry = GuideGeometry(screen, hole)
-            assertEquals(corner.panelWidth.value, geometry.panelWidth.value, EPS)
-            assertEquals(corner.topHeight.value, geometry.topHeight.value, EPS)
+            assertEquals(reference.panelWidth.value, geometry.panelWidth.value, EPS)
+            assertEquals(reference.topHeight.value, geometry.topHeight.value, EPS)
         }
     }
 
     @Test
-    fun aHoleTooWideForAPanelLeavesAPanelOfNoWidth() {
-        val wide = DpRect(left = 60.dp, top = 27.dp, right = 912.dp, bottom = 200.dp)
-        assertEquals(0f, GuideGeometry(screen, wide).panelWidth.value, EPS)
+    fun aScreenTooNarrowForAPanelLeavesAPanelOfNoWidth() {
+        val narrow = DpSize(380.dp, 216.dp)
+        val geometry = GuideGeometry(narrow, ScreenLayout.pictureRect(ScreenLayout.safeArea(narrow)))
+        assertEquals(0f, geometry.panelWidth.value, EPS)
     }
 
     @Test

@@ -58,9 +58,13 @@ import tv.stationbreak.core.ui.GuideColors
 import tv.stationbreak.core.ui.HintPairGap
 import tv.stationbreak.core.ui.KeyHintPair
 import tv.stationbreak.core.ui.LocalScreenFit
+import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.ScreenFit
 import tv.stationbreak.core.ui.ScreenLayout
+import tv.stationbreak.core.ui.SetColors
 import tv.stationbreak.core.ui.SetKeyHint
+import tv.stationbreak.core.ui.TubeKind
+import tv.stationbreak.core.ui.TubeVideoFrame
 import tv.stationbreak.core.ui.chip.ChipMark
 import tv.stationbreak.core.ui.spokenHint
 import tv.stationbreak.feature.guide.CellDetails
@@ -93,9 +97,9 @@ internal val TopGap = 4.dp
 internal val HintGap = 4.dp
 internal val HintHeight = 20.dp
 
-// The clear space between the panel's content and the picture's left edge: the panel is narrowed by it, the picture
-// does not move.
-private val PanelGap = 24.dp
+// The clear space between the info panel and the Now Playing tube (SPEC §4.1, 44 px): the panel is narrowed by it, the
+// tube does not move.
+private val PanelGap = 22.dp
 
 // How far (dp) the hole may sit from the safe area's top and right edges: rounding, not placement.
 private const val CORNER_SLACK = 0.5f
@@ -128,20 +132,23 @@ internal class GuideGeometry(
      */
     val bleed: Dp = safe.left
 
-    // The panel takes the band left of the hole and the grid starts below it, so the hole is taken as sitting in the
-    // safe area's top-right corner, where live puts it (`ScreenLayout.pictureRect`), with the size it was given. One
-    // that sits elsewhere (say the guide slot gains padding) is moved there and noted, not refused (#442). One too wide
-    // to leave the panel any room gives a panel of no width.
+    // The panel takes the band left of the Now Playing tube and the grid starts below it, so the tube is taken as
+    // sitting in the safe area's top-right corner, where live puts it (`ScreenLayout.pictureRect`), with the size it
+    // was given. One that sits elsewhere (say the guide slot gains padding) is moved there and noted, not refused
+    // (#442). A screen too narrow to leave the panel any room gives a panel of no width.
+    // (The tube is the one the picture hole sits in.)
+    val tube: DpRect = ScreenLayout.tubeOf(hole)
+
     private val inCorner: Boolean =
-        abs(hole.top.value - safe.top.value) <= CORNER_SLACK && abs(hole.right.value - safe.right.value) <= CORNER_SLACK
+        abs(tube.top.value - safe.top.value) <= CORNER_SLACK && abs(tube.right.value - safe.right.value) <= CORNER_SLACK
 
     init {
         // Host tests have no Log, hence runCatching.
         if (!inCorner) runCatching { Log.w("SBGUIDE", "picture hole not in the safe area's corner; moved there") }
     }
 
-    val panelWidth: Dp = (safe.right - (hole.right - hole.left) - safe.left - PanelGap).coerceAtLeast(0.dp)
-    val topHeight: Dp = hole.bottom - hole.top
+    val panelWidth: Dp = (safe.right - (tube.right - tube.left) - safe.left - PanelGap).coerceAtLeast(0.dp)
+    val topHeight: Dp = tube.bottom - tube.top
     val viewportWidth: Dp = safe.right - safe.left - ChannelColumnWidth
     val spanMs: Long = GUIDE_VIEWPORT_SPAN.inWholeMilliseconds
 
@@ -224,6 +231,13 @@ internal fun GuideScreen(
             LaunchedEffect(geometry) { narrowBreakBelow(geometry.narrowBreakBelowMs) }
             val colors = LocalGuideLook.current
             Box(Modifier.fillMaxSize().drawBehind { ground(pictureHole, colors) })
+            // The Now Playing tube: its moulding over live's picture, which shows through the opening (SPEC §4.1).
+            val tubeBox = ScreenLayout.pictureTube(geometry.safe)
+            TubeVideoFrame(
+                TubeKind.Guide,
+                day = LocalSetColors.current === SetColors.Day,
+                modifier = Modifier.offset(tubeBox.left, tubeBox.top).testTag(GuideTags.TUBE),
+            ) {}
             Column(
                 Modifier
                     .offset(geometry.safe.left, geometry.safe.top)
