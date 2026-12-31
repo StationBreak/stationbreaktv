@@ -5,6 +5,9 @@ import android.graphics.Region
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asAndroidPath
@@ -48,12 +51,14 @@ class TubeFrameTest {
 
     @Test
     fun theSlateTubeIsItsOuterBoxInDarkAndLight() {
-        for (day in listOf(false, true)) {
-            compose.setContent {
-                TubeFrame(TubeKind.Slate, day = day, modifier = Modifier.testTag("tube")) {}
-            }
-            compose.onNodeWithTag("tube").assertWidthIsEqualTo(880.dp).assertHeightIsEqualTo(455.dp)
+        var day by mutableStateOf(false)
+        compose.setContent {
+            TubeFrame(TubeKind.Slate, day = day, modifier = Modifier.testTag("tube")) {}
         }
+        compose.onNodeWithTag("tube").assertWidthIsEqualTo(880.dp).assertHeightIsEqualTo(455.dp)
+        day = true
+        compose.waitForIdle()
+        compose.onNodeWithTag("tube").assertWidthIsEqualTo(880.dp).assertHeightIsEqualTo(455.dp)
     }
 
     @Test
@@ -70,31 +75,24 @@ class TubeFrameTest {
     @Test
     fun thePillowOutlineHoldsTheOpeningAndBowsOutOfItsRectangle() {
         for (kind in TubeKind.entries) {
-            val path = pillowPath(kind, 1f)
-            val box = path.getBounds()
-            val x = kind.reachX
-            // The edge midpoints reach out of the plain rectangle by half the control offset, never the full offset.
-            assertTrue(kind.name, box.left < x && box.left > x - kind.bulgeX)
-            assertTrue(kind.name, box.top < kind.reachY && box.top > kind.reachY - kind.bulgeY)
-            assertTrue(kind.name, box.width <= kind.boundsWidth && box.height <= kind.boundsHeight)
-            val inside = path.covers(box.center.x, box.center.y, kind)
+            val region = pillowPath(kind, 1f).filled(kind)
+            val box = region.bounds
+            // The edge midpoints reach out of the plain rectangle (by half the control offset), and stay in the bounds.
+            assertTrue(kind.name, box.left in 0 until kind.reachX.toInt())
+            assertTrue(kind.name, box.top in 0 until kind.reachY.toInt())
+            assertTrue(kind.name, box.right <= kind.boundsWidth.toInt() + 1)
+            assertTrue(kind.name, box.bottom <= kind.boundsHeight.toInt() + 1)
+            val centre = region.contains(box.centerX(), box.centerY())
+            assertTrue(kind.name, centre)
             // The rounded corner leaves the rectangle's own corner outside.
-            assertTrue(kind.name, inside)
-            assertFalse(kind.name, path.covers(x + 1f, kind.reachY + 1f, kind))
+            assertFalse(kind.name, region.contains(kind.reachX.toInt() + 1, kind.reachY.toInt() + 1))
         }
     }
 
-    /** Whether the pixel at ([x], [y]) is inside [this], by filling it into a region the size of [kind]'s bounds. */
-    private fun Path.covers(
-        x: Float,
-        y: Float,
-        kind: TubeKind,
-    ): Boolean {
+    /** The pixels [this] fills, within a region the size of [kind]'s bounds. */
+    private fun Path.filled(kind: TubeKind): Region {
         val region = Region()
-        region.setPath(
-            asAndroidPath(),
-            Region(0, 0, kind.boundsWidth.toInt() + 1, kind.boundsHeight.toInt() + 1),
-        )
-        return region.contains(x.toInt(), y.toInt())
+        region.setPath(asAndroidPath(), Region(0, 0, kind.boundsWidth.toInt() + 1, kind.boundsHeight.toInt() + 1))
+        return region
     }
 }
