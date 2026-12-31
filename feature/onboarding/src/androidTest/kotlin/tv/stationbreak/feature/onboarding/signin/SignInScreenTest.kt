@@ -251,6 +251,18 @@ class SignInScreenTest {
     }
 
     @Test
+    fun downFromShowGoesToSignInAndQuickConnectIsLast() {
+        launch()
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.onNodeWithTag(SignInTags.SHOW_PASSWORD).assertIsFocused()
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.onNodeWithTag(SignInTags.SIGN_IN).assertIsFocused()
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.onNodeWithTag(SignInTags.QUICK_CONNECT).assertIsFocused()
+    }
+
+    @Test
     fun upRetracesTheOrderAndNothingTrapsFocus() {
         launch()
         press(KeyEvent.KEYCODE_DPAD_DOWN)
