@@ -160,7 +160,6 @@ fun SetKeyHintRow(
     modifier: Modifier = Modifier,
 ) {
     val spoken = spokenHint(pairs)
-    val colors = LocalSetColors.current
     Row(
         modifier
             .fillMaxWidth()
@@ -169,19 +168,27 @@ fun SetKeyHintRow(
         horizontalArrangement = Arrangement.spacedBy(HintGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        for (pair in pairs) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                SetKeyCap(pair.key, round = pair.round)
-                Text(
-                    text = pair.action,
-                    modifier = Modifier.padding(start = CapLabelGap),
-                    style = setUi(TypeScale.Min, FontWeight.Medium),
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
+        for (pair in pairs) SetKeyHint(pair.key, pair.action, pair.round)
+    }
+}
+
+/** One pair of a hint row of the set: a jade [SetKeyCap] and its 14 sp [action]. */
+@Composable
+fun SetKeyHint(
+    key: String,
+    action: String,
+    round: Boolean = false,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        SetKeyCap(key, round = round)
+        Text(
+            text = action,
+            modifier = Modifier.padding(start = CapLabelGap),
+            style = setUi(TypeScale.Min, FontWeight.Medium),
+            color = LocalSetColors.current.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
