@@ -37,7 +37,9 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.BroadcastColors
 import tv.stationbreak.core.ui.LocalMotionReduced
+import tv.stationbreak.core.ui.SlateScaffold
 import tv.stationbreak.core.ui.guideText
+import tv.stationbreak.core.ui.rememberSlateBackdrop
 import tv.stationbreak.core.ui.screenLift
 import tv.stationbreak.core.ui.teletype
 import tv.stationbreak.feature.live.PromoBucket
@@ -337,20 +339,37 @@ private fun SafeCore(
     bug: () -> Float = { 1f },
     content: @Composable BoxScope.() -> Unit,
 ) {
-    Box(modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-        val frame = if (fourByThree) Modifier.fillMaxHeight().aspectRatio(SAFE_CORE_RATIO) else Modifier.fillMaxSize()
-        Box(frame.screenLift(), contentAlignment = Alignment.Center) {
+    if (fourByThree) {
+        Box(modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+            val core = Modifier.fillMaxHeight().aspectRatio(SAFE_CORE_RATIO).screenLift()
+            Box(core, contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxSize().graphicsLayer { alpha = ground() }.background(BroadcastColors.Ink))
+                Box(Modifier.fillMaxHeight(SAFE_INNER).aspectRatio(SAFE_CORE_RATIO)) { CoreContent(bug, content) }
+            }
+        }
+    } else {
+        // The slate tube with the viewer's backdrop; the content fills its opening and the bug sits in its corner.
+        SlateScaffold(modifier, backdrop = rememberSlateBackdrop()) {
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = ground() }.background(BroadcastColors.Ink))
-            Box(Modifier.fillMaxHeight(SAFE_INNER).aspectRatio(SAFE_CORE_RATIO)) {
-                content()
-                Text(
-                    stringResource(R.string.live_id_bug),
-                    style = teletype(BUG_SP.sp).copy(color = BroadcastColors.Muted),
-                    modifier = Modifier.align(Alignment.BottomEnd).graphicsLayer { alpha = BUG_ALPHA * bug() },
-                )
+            Box(Modifier.fillMaxSize().padding(horizontal = OPENING_PAD, vertical = OPENING_PAD / 2)) {
+                CoreContent(bug, content)
             }
         }
     }
 }
 
+@Composable
+private fun BoxScope.CoreContent(
+    bug: () -> Float,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    content()
+    Text(
+        stringResource(R.string.live_id_bug),
+        style = teletype(BUG_SP.sp).copy(color = BroadcastColors.Muted),
+        modifier = Modifier.align(Alignment.BottomEnd).graphicsLayer { alpha = BUG_ALPHA * bug() },
+    )
+}
+
+private val OPENING_PAD = 55.dp
 private const val SLATE_SLOTS = 3
