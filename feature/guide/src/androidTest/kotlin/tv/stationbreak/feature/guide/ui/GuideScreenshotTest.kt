@@ -751,7 +751,9 @@ class GuideScreenshotTest {
         val onCell = bitmap.getPixel(x, (row.center.y / screen.height * bitmap.height).toInt())
         val belowGrid = bitmap.getPixel(x, ((row.bottom + BELOW_GRID_PX) / screen.height * bitmap.height).toInt())
         val diff = listOf(Color.red(onCell) - Color.red(belowGrid), Color.green(onCell) - Color.green(belowGrid))
-        assertTrue("no surface at the screen's right edge: $diff", diff.any { kotlin.math.abs(it) >= SURFACE_DIFF })
+        val seen = "on $onCell below $belowGrid, row $row, screen $screen, bitmap ${bitmap.width}x${bitmap.height}"
+        val hasSurface = diff.any { kotlin.math.abs(it) >= SURFACE_DIFF }
+        assertTrue("no surface at the screen's right edge: $diff ($seen)", hasSurface)
     }
 
     /** The channel marks: real logos from the app's assets beside an initials tile and a long name, dark then light. */
