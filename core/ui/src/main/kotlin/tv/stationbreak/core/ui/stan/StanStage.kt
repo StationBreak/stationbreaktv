@@ -128,7 +128,7 @@ class StanRenderer internal constructor(
     measurer: TextMeasurer,
 ) {
     internal val painter: StanPainter by lazy {
-        StanPainter(palette, StanGround(palette), StanGlyphs(measurer, density))
+        StanPainter(palette, StanGround(palette), StanGlyphs(measurer, density), density)
     }
 }
 
