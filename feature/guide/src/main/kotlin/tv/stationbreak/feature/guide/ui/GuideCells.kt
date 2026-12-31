@@ -18,12 +18,14 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
@@ -49,6 +51,7 @@ import tv.stationbreak.core.ui.GuideColors
 import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.PROSE_LINE_HEIGHT
 import tv.stationbreak.core.ui.ProgramText
+import tv.stationbreak.core.ui.SetColors
 import tv.stationbreak.feature.guide.GuideCell
 import tv.stationbreak.feature.guide.GuideFocus
 import tv.stationbreak.feature.guide.R
@@ -249,6 +252,8 @@ internal fun GuideCellView(
     val is24h = is24Hour()
     val plate = cell.kind.isPlate()
     val colors = LocalGuideLook.current
+    val set = LocalSetColors.current
+    val elapsed = set.jadeProgress.copy(alpha = if (set === SetColors.Day) ELAPSED_ALPHA_DAY else ELAPSED_ALPHA_NIGHT)
     // The fill animates. The title does not: its weight stays put, so a focus move recolours it and does not lay it
     // out again.
     val focusAmount by animateFloatAsState(
@@ -266,7 +271,8 @@ internal fun GuideCellView(
                 CellPaint(
                     resting = colors.card,
                     colors = colors,
-                    amber = LocalSetColors.current.focusAmber,
+                    amber = set.focusAmber,
+                    elapsed = elapsed,
                     focusAmount = { focusAmount },
                 ),
                 place,
@@ -478,8 +484,13 @@ private class CellPaint(
     val resting: Color,
     val colors: GuideColors,
     val amber: Color,
+    val elapsed: Color,
     val focusAmount: () -> Float,
 )
+
+/** The jade tint over the elapsed part of the program on now (SPEC §3.6): 9% at night, 10% by day. */
+private const val ELAPSED_ALPHA_NIGHT = 0.09f
+private const val ELAPSED_ALPHA_DAY = 0.10f
 
 /**
  * The cell's card, drawn. Focus amount 0 is the resting card and 1 is the filled focus, extended in the draw, with
@@ -524,7 +535,11 @@ private fun Modifier.cellLook(
             if (marks.earlier) translate(left = from) { drawPath(left, chevronColor, style = chevron) }
             if (marks.later) translate(left = to) { drawPath(right, chevronColor, style = chevron) }
             nowOf?.invoke()?.takeIf { place.airsAt(it) }?.let { now ->
-                drawProgress(paint, place.xAt(now).toPx() - inset, progress)
+                val end = place.xAt(now).toPx() - inset
+                clipRect(right = end.coerceIn(0f, size.width)) {
+                    drawRoundRect(paint.elapsed, cornerRadius = CornerRadius(GuideCardRadius.toPx()))
+                }
+                drawProgress(paint, end, progress)
             }
         }
     }
