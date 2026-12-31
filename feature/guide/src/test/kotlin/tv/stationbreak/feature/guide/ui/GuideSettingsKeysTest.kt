@@ -11,6 +11,7 @@ import org.junit.Test
 import tv.stationbreak.core.ui.ChannelChangeStyle
 import tv.stationbreak.core.ui.DefaultVersion
 import tv.stationbreak.core.ui.ScreenFit
+import tv.stationbreak.core.ui.SlateBackdrop
 import tv.stationbreak.core.ui.VersionCap
 
 /** The Settings sheet's keys: Up and Down move, Left, Right and OK change a choice in place, Back closes. */
@@ -53,7 +54,19 @@ class GuideSettingsKeysTest {
         assertEquals(true, row.press(Key.DirectionCenter, pro).crt)
         // Down from Screen fit lands on it with Pro (past 4:3), and goes nowhere without.
         assertEquals(SettingsStep(row), on(SettingsRow.FourByThree).press(Key.DirectionDown, pro))
-        assertEquals(SettingsStep(on(SettingsRow.ScreenFit)), on(SettingsRow.ScreenFit).press(Key.DirectionDown))
+        assertEquals(SettingsStep(on(SettingsRow.Backdrop)), on(SettingsRow.ScreenFit).press(Key.DirectionDown))
+    }
+
+    @Test
+    fun theBackdropRowStepsJadeGlowAndStarburst_okGoesRoundAndTheArrowsStopAtTheEnds() {
+        val row = on(SettingsRow.Backdrop)
+        val glow = defaults
+        val burst = defaults.copy(backdrop = SlateBackdrop.Starburst)
+        assertEquals(SlateBackdrop.Starburst, row.press(Key.DirectionRight, glow).backdrop)
+        assertEquals(null, row.press(Key.DirectionRight, burst).backdrop)
+        assertEquals(null, row.press(Key.DirectionLeft, glow).backdrop)
+        assertEquals(SlateBackdrop.JadeGlow, row.press(Key.DirectionLeft, burst).backdrop)
+        assertEquals(SlateBackdrop.JadeGlow, row.press(Key.DirectionCenter, burst).backdrop)
     }
 
     @Test

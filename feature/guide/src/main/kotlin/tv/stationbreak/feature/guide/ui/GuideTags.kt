@@ -100,6 +100,7 @@ object GuideTags {
     /** The Settings sheet's choice rows: Appearance, Screen fit, 4:3 picture frame, channel change, volume (#498). */
     const val SETTINGS_APPEARANCE = "guide:settings:appearance"
     const val SETTINGS_SCREEN_FIT = "guide:settings:screenFit"
+    const val SETTINGS_BACKDROP = "guide:settings:backdrop"
     const val SETTINGS_FOUR_BY_THREE = "guide:settings:fourByThree"
     const val SETTINGS_CRT = "guide:settings:crt"
     const val SETTINGS_FILLER = "guide:settings:filler"
@@ -201,6 +202,8 @@ object GuideTags {
             SettingsRow.Appearance -> SETTINGS_APPEARANCE
 
             SettingsRow.ScreenFit -> SETTINGS_SCREEN_FIT
+
+            SettingsRow.Backdrop -> SETTINGS_BACKDROP
 
             SettingsRow.FourByThree -> SETTINGS_FOUR_BY_THREE
 

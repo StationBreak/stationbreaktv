@@ -103,6 +103,7 @@ private fun explainerOf(row: SettingsRow): Int =
     when (row) {
         SettingsRow.Appearance -> R.string.guide_help_appearance
         SettingsRow.ScreenFit -> R.string.guide_help_screen_fit
+        SettingsRow.Backdrop -> R.string.guide_help_backdrop
         SettingsRow.FourByThree -> R.string.guide_help_four_by_three
         SettingsRow.Crt -> R.string.guide_help_crt
         SettingsRow.Filler -> R.string.guide_help_filler

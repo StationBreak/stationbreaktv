@@ -61,6 +61,7 @@ import tv.stationbreak.core.ui.rememberCrtStore
 import tv.stationbreak.core.ui.rememberDefaultVersionStore
 import tv.stationbreak.core.ui.rememberFourByThreeStore
 import tv.stationbreak.core.ui.rememberScreenFitStore
+import tv.stationbreak.core.ui.rememberSlateBackdropStore
 import tv.stationbreak.core.ui.rememberVolumeLevellingStore
 import tv.stationbreak.core.ui.remoteKeyToAct
 import tv.stationbreak.core.ui.timings.TuneTimingsSheet
@@ -372,6 +373,8 @@ internal fun GuideRoot(
     LaunchedEffect(theme) { themeChoice = theme }
     val chooseTheme = rememberUpdatedState(onTheme)
     val chooseFit = rememberUpdatedState(onFit)
+    val backdrops = rememberSlateBackdropStore()
+    val backdrop by backdrops.backdrop.collectAsStateWithLifecycle()
     val chooseFourByThree = rememberUpdatedState(onFourByThree)
     val chooseCrt = rememberUpdatedState(onCrt)
     val chooseLevelling = rememberUpdatedState(onLevelling)
@@ -402,6 +405,7 @@ internal fun GuideRoot(
             crashReportsAvailable,
             fourByThree = fourByThree,
             crt = crt,
+            backdrop = backdrop,
             filler = filler,
             fillerLibrary = FillerLibraries(fillerLibrary, fillerLibraries),
             // Fails closed: a lock not yet read counts as on for every guard; only the row's words show it unknown.
@@ -421,6 +425,7 @@ internal fun GuideRoot(
         val stores = valuesNow?.invoke() ?: shownValues
         val lock = viewModel.kidsState.value
         stores.copy(
+            backdrop = backdrops.backdrop.value,
             kidsOn = lock?.enabled ?: true,
             kidsPinSet = lock?.pinSet == true,
             kidsKnown = lock != null,
@@ -531,6 +536,7 @@ internal fun GuideRoot(
                                     chooseTheme.value(next)
                                 }
                                 step.fit?.let { next -> chooseFit.value(next) }
+                                step.backdrop?.let { next -> backdrops.choose(next) }
                                 step.fourByThree?.let { next ->
                                     chooseFourByThree.value(next, step.fourByThreeFrom.orEmpty())
                                 }

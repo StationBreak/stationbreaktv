@@ -72,6 +72,7 @@
     <string name="guide_theme_light">Light</string>
     <!-- placeholder: design partner. The Settings sheet's screen fit: Safe keeps text 5% in from every edge, Edge 1.5%. -->
     <string name="guide_settings_screen_fit">Screen fit</string>
+    <string name="guide_settings_backdrop">Backdrop</string>
     <!-- The Settings sheet's 4:3 picture row (#92). -->
     <string name="guide_settings_four_by_three">4:3 picture frame</string>
     <string name="guide_4x3_off">Off</string>
@@ -106,6 +107,8 @@
     <string name="guide_help_filler_mode_both">Plays station IDs and videos from the library below.</string>
     <string name="guide_fit_safe">Safe</string>
     <string name="guide_fit_edge">Edge</string>
+    <string name="guide_backdrop_jade_glow">Jade glow</string>
+    <string name="guide_backdrop_starburst">Starburst</string>
     <!-- What live TV shows while the channel changes, named by what the viewer sees: Stan's stand-by card (the
          default) or the old static. -->
     <string name="guide_settings_channel_change">When changing channel</string>
@@ -268,6 +271,7 @@
     <string name="guide_help_crt">Adds faint lines across the picture and darker corners, like an old tube TV.</string>
     <string name="guide_help_filler_library">Picks the server library that videos between shows come from. A channel with its own filler videos keeps them.</string>
     <string name="guide_help_filler">Fills the time between shows on every channel: the station-ID card, videos from a library on your server, or both. A channel can set its own from the Channels screen.</string>
+    <string name="guide_help_backdrop">The picture behind the title and sign-in screens.</string>
     <string name="guide_help_screen_fit">Safe keeps text away from the edge on TVs that crop. Edge uses the whole screen.</string>
     <string name="guide_help_remove_pin">Forget the PIN. Family Mode turns off, and your hours stay saved.</string>
     <string name="guide_help_turn_off_family">Turn Family Mode off for good. It stays off until you turn it on again.</string>

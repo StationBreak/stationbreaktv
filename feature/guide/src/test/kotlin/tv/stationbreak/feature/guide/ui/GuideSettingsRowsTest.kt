@@ -13,6 +13,7 @@ import tv.stationbreak.core.domain.store.ProOffer
 import tv.stationbreak.core.ui.ChannelChangeStyle
 import tv.stationbreak.core.ui.DefaultVersion
 import tv.stationbreak.core.ui.ScreenFit
+import tv.stationbreak.core.ui.SlateBackdrop
 import tv.stationbreak.core.ui.VersionCap
 import tv.stationbreak.feature.guide.R
 import tv.stationbreak.core.ui.R as UiR
@@ -47,6 +48,7 @@ class GuideSettingsRowsTest {
             listOf(
                 SettingsRow.Appearance,
                 SettingsRow.ScreenFit,
+                SettingsRow.Backdrop,
                 SettingsRow.FourByThree,
                 SettingsRow.Crt,
             ),
@@ -121,6 +123,7 @@ class GuideSettingsRowsTest {
             mapOf(
                 SettingsRow.Appearance to (RowKind.Choice to "Appearance"),
                 SettingsRow.ScreenFit to (RowKind.Choice to "Screen fit"),
+                SettingsRow.Backdrop to (RowKind.Choice to "Backdrop"),
                 SettingsRow.FourByThree to (RowKind.Choice to "4:3 picture frame"),
                 SettingsRow.Crt to (RowKind.Choice to "CRT look"),
                 SettingsRow.Filler to (RowKind.Link to "Filler between shows"),
@@ -161,6 +164,8 @@ class GuideSettingsRowsTest {
         val v = SettingsValues()
         assertEquals(Triple("Dark", 0, 2), shown(SettingsRow.Appearance, v))
         assertEquals(Triple("Light", 1, 2), shown(SettingsRow.Appearance, v.copy(theme = GuideTheme.Light)))
+        assertEquals(Triple("Jade glow", 0, 2), shown(SettingsRow.Backdrop, v))
+        assertEquals(Triple("Starburst", 1, 2), shown(SettingsRow.Backdrop, v.copy(backdrop = SlateBackdrop.Starburst)))
         // Off until the viewer turns it on.
         assertEquals(Triple("Off", 0, 2), shown(SettingsRow.CrashReports, v))
         assertEquals(Triple("On", 1, 2), shown(SettingsRow.CrashReports, v.copy(crashReports = true)))
@@ -425,7 +430,7 @@ class GuideSettingsRowsTest {
     fun noExplainerNamesAWayRoundFamilyModeOrAPriceATrialOrWhenItArrives() {
         val banned = listOf("forgot", "grown-up", "switch", "price", "trial", "free", "soon", "later", "coming")
         val all = strings.filterKeys { it.startsWith("guide_help_") }.values
-        assertEquals(38, all.size)
+        assertEquals(39, all.size)
         for (words in all) {
             for (word in banned) assertTrue("$words has $word", !words.lowercase().contains(word))
         }
