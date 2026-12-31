@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -17,8 +18,13 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Border
+import androidx.tv.material3.ButtonBorder
+import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Text
 
 /** The measures of a settings row and its value (SPEC §3.7). */
@@ -47,16 +53,45 @@ fun Modifier.setRowFocus(focused: Boolean): Modifier {
     return resting
         .background(colors.focusFill, shape)
         .border(SetFocus.OutlineWidth, colors.focusAmber, shape)
-        .drawBehind {
-            val width = SetFocus.LampWidth.toPx()
-            val height = SetFocus.SettingsLampHeight.toPx()
-            drawRoundRect(
-                colors.focusAmber,
-                Offset(SetFocus.OutlineWidth.toPx(), (size.height - height) / 2f),
-                Size(width, height),
-                CornerRadius(SetFocus.LampRadius.toPx()),
-            )
-        }
+        .setLamp(SetFocus.SettingsLampHeight)
+}
+
+/** The focus lamp bar: [SetFocus.LampWidth] wide and [height] tall, amber, at the left inside the outline. */
+@Composable
+fun Modifier.setLamp(height: Dp): Modifier {
+    val amber = LocalSetColors.current.focusAmber
+    return drawBehind {
+        val bar = height.toPx()
+        drawRoundRect(
+            amber,
+            Offset(SetFocus.OutlineWidth.toPx(), (size.height - bar) / 2f),
+            Size(SetFocus.LampWidth.toPx(), bar),
+            CornerRadius(SetFocus.LampRadius.toPx()),
+        )
+    }
+}
+
+/** The jadeite rim of the live chrome (SPEC §4.5): [width] thick, inside a box with [radius] corners. */
+fun Modifier.jadeRim(
+    width: Dp,
+    radius: Dp,
+): Modifier =
+    drawBehind {
+        val inset = width.toPx() / 2f
+        drawRoundRect(
+            brush = jadeRimBrush(size.width, size.height),
+            topLeft = Offset(inset, inset),
+            size = Size(size.width - 2 * inset, size.height - 2 * inset),
+            cornerRadius = CornerRadius(radius.toPx()),
+            style = Stroke(width.toPx()),
+        )
+    }
+
+/** A button's border on the live chrome: none at rest, the 2 dp amber outline while it has the focus. */
+@Composable
+fun setButtonBorder(): ButtonBorder {
+    val outline = Border(BorderStroke(SetFocus.OutlineWidth, LocalSetColors.current.focusAmber))
+    return ButtonDefaults.border(focusedBorder = outline, pressedBorder = outline)
 }
 
 /** A settings row's label weight: 600, and 800 while it is focused (SPEC §3.7). */

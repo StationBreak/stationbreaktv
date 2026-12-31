@@ -2,7 +2,6 @@
 package tv.stationbreak.feature.live.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -16,32 +15,44 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import tv.stationbreak.core.ui.GuideColors
 import tv.stationbreak.core.ui.LocalGuideColors
+import tv.stationbreak.core.ui.LocalSetColors
+import tv.stationbreak.core.ui.SetColors
+import tv.stationbreak.core.ui.jadeRim
 import tv.stationbreak.core.ui.mark.ChannelMark
 import tv.stationbreak.core.ui.mark.LocalMarkCache
 import tv.stationbreak.core.ui.mark.MarkCaches
 import tv.stationbreak.core.ui.mark.MarkVariant
 import tv.stationbreak.core.ui.mark.markInitialsOf
+import tv.stationbreak.core.ui.setLook
 
-/** The guide's corner radius: 2 dp, on the banner, the flip bar, the transport strip and the buttons. */
-internal val ChromeShape = RoundedCornerShape(2.dp)
+/** The chrome's corner radius (SPEC §4.5 `bannerRadius`): 11 dp, on the banner, the flip bar, the strip and buttons. */
+internal val ChromeRadius = 11.dp
+internal val ChromeShape = RoundedCornerShape(ChromeRadius)
+private val ChromeRim = 1.25.dp
 
 private const val SURFACE_ALPHA = 0.92f
 
 /**
- * The live chrome over video always uses the guide's Dark tokens, whatever the guide's own theme is: it sits over a
- * picture, where light chrome glares (`docs/design/live-banner-and-tracks.md`, Part A).
+ * The live chrome over video always uses the set's night tokens, whatever the guide's own theme is: it sits over a
+ * picture, where light chrome glares (SPEC §4.5). The guide's role names are laid over [SetColors.Night].
  */
 @Composable
 internal fun ChromeTheme(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalGuideColors provides GuideColors.Dark, content = content)
+    CompositionLocalProvider(
+        LocalSetColors provides SetColors.Night,
+        LocalGuideColors provides NightLook,
+        content = content,
+    )
 }
 
-/** The banner's surface: `page` at 92%, a 1 dp `line` border and a 2 dp radius, with its content inside the border. */
+private val NightLook = setLook(SetColors.Night, GuideColors.Dark)
+
+/** The banner's surface: `panel` at 92%, a 2.5 px jadeite rim and an 11 dp radius, with its content inside the rim. */
 internal fun Modifier.chromeSurface(colors: GuideColors): Modifier =
     this
         .clip(ChromeShape)
-        .background(colors.page.copy(alpha = SURFACE_ALPHA))
-        .border(1.dp, colors.line, ChromeShape)
+        .background(colors.card.copy(alpha = SURFACE_ALPHA))
+        .jadeRim(ChromeRim, ChromeRadius)
 
 /**
  * The channel's mark: its logo if it has one (found by [recipeKey], decoded off the main thread by the process-wide

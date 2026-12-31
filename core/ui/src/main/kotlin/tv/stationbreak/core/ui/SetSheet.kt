@@ -199,6 +199,12 @@ fun setUi(
 ) = guideText(size, if (size < TypeScale.Min) maxOf(weight, FontWeight.Medium) else weight)
     .copy(fontFamily = SetType.Ui)
 
+/** [setUi] with tabular figures: clocks, times, channel numbers and counts. */
+fun setFigures(
+    size: TextUnit,
+    weight: FontWeight,
+) = setUi(size, weight).copy(fontFeatureSettings = SetType.TABULAR)
+
 /** Jost text of the set. */
 fun setTitle(
     size: TextUnit,
