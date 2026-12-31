@@ -108,7 +108,8 @@ class ProgramInfoOverlayTest {
     fun saysHowToCloseIt() {
         show()
         tag(ProgramInfoTags.CLOSE_HINT).assertIsDisplayed()
-        text("Back to close").assertIsDisplayed()
+        text("Back").assertIsDisplayed()
+        text("Close").assertIsDisplayed()
     }
 
     @Test

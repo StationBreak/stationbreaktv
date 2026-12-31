@@ -39,6 +39,7 @@ object LiveTags {
 
     /** "brief pause", once above the rows when choosing any of them pauses the picture. */
     const val PICKER_HEADING = "live:picker:heading"
+    const val PICKER_HEADER = "live:picker:header"
     const val TRANSPORT = "live:transport"
     const val TRANSPORT_SPINNER = "live:transport:spinner"
     const val INFO = "live:info"

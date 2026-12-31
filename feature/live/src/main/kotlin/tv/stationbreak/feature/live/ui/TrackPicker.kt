@@ -33,6 +33,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Text
@@ -49,11 +51,13 @@ import tv.stationbreak.core.playback.StreamFacts
 import tv.stationbreak.core.ui.FocusStyle
 import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.LocalSetColors
+import tv.stationbreak.core.ui.SetType
 import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.guideProse
 import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.feature.live.PickerKind
 import tv.stationbreak.feature.live.PickerRow
+import tv.stationbreak.feature.live.R
 import tv.stationbreak.feature.live.TrackSelection
 import tv.stationbreak.feature.live.pickerRows
 
@@ -64,6 +68,14 @@ private val PickerMaxHeight = (RowHeight + 2.dp) * MAX_ROWS
 private val RowTextSize = TypeScale.LegacyMin
 private val HintSize = TypeScale.Min
 private val DotSize = 5.dp
+private const val HEADER_SP = 16
+
+private fun chipName(kind: PickerKind) =
+    when (kind) {
+        PickerKind.Audio -> R.string.live_chip_audio
+        PickerKind.Subtitles -> R.string.live_chip_subtitles
+        PickerKind.Version -> R.string.live_chip_version
+    }
 
 /**
  * Where the picker's left edge goes: at its chip's left edge, but never so far right that the picker ends past
@@ -112,6 +124,13 @@ internal fun TrackPicker(
             .focusProperties { exit = { FocusRequester.Cancel } }
             .testTag(LiveTags.PICKER),
     ) {
+        Text(
+            text = stringResource(chipName(kind)),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp).testTag(LiveTags.PICKER_HEADER),
+            style = guideText(HEADER_SP.sp, FontWeight.Bold).copy(fontFamily = SetType.Jost),
+            color = colors.textPrimary,
+            maxLines = 1,
+        )
         if (allPause) {
             Text(
                 text = copy.restarts,
