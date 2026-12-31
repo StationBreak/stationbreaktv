@@ -63,9 +63,11 @@ private val ActionTextSize = 12.sp
 private val ProgressHeight = 2.dp
 
 /** What the buttons and chips of the actions banner do. */
+@Suppress("LongParameterList") // One callback per button and chip.
 internal class Actions(
     val info: () -> Unit,
     val last: () -> Unit,
+    val startOver: () -> Unit = {},
     val live: () -> Unit = {},
     val audio: () -> Unit = {},
     val subtitles: () -> Unit = {},
@@ -119,9 +121,9 @@ internal fun ProgressLine(
 }
 
 /**
- * Live (while behind), Info, then Last (when there is a channel to go back to). Info has the focus as the row appears,
- * unless a switch that re-tuned reopened the row on [chip]: the chip used has it, and with [failed] that chip's value
- * reads "Couldn't switch" (design doc B2.7). A 43 dp row under the banner's rule.
+ * Live (while behind), Info, Start over (when not behind), then Last (when there is a channel to go back to). Info has
+ * the focus as the row appears, unless a switch that re-tuned reopened the row on [chip]: the chip used has it, and
+ * with [failed] that chip's value reads "Couldn't switch" (design doc B2.7). A 43 dp row under the banner's rule.
  */
 @Suppress("LongParameterList") // The buttons, what plays, where the chips sit and which picker is open.
 @Composable
@@ -186,6 +188,12 @@ internal fun ActionsRow(
                 .focusProperties { if (behind) left = live }
                 .testTag(LiveTags.BANNER_ACTION_INFO)
         ActionButton(R.string.live_action_info, actions.info, info)
+        // Live and Start over share a slot: behind live the viewer has Live, and the widest row (design doc B2.7)
+        // has no room for both at the Safe screen fit.
+        if (!behind) {
+            val startOver = Modifier.testTag(LiveTags.BANNER_ACTION_START_OVER)
+            ActionButton(R.string.live_action_start_over, actions.startOver, startOver)
+        }
         if (hasLast) {
             val last = Modifier.testTag(LiveTags.BANNER_ACTION_LAST)
             ActionButton(R.string.live_action_last, actions.last, last)

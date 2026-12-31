@@ -206,6 +206,7 @@ class LiveBannerActionsTest {
         showKeysRoot()
         press(Key.DirectionCenter)
         press(Key.DirectionRight)
+        press(Key.DirectionRight)
         compose.onNodeWithTag(LiveTags.BANNER_ACTION_LAST).assertIsFocused()
         sent.clear()
         press(Key.DirectionCenter)
@@ -342,6 +343,18 @@ class LiveBannerActionsTest {
         sent.clear()
         press(Key.DirectionCenter)
         assertEquals(listOf<LiveCommand>(LiveCommand.GoLive), sent.toList())
+    }
+
+    @Test
+    fun startOverSendsStartOver() {
+        showKeysRoot()
+        press(Key.DirectionCenter)
+        compose.onNodeWithTag(LiveTags.BANNER_ACTION_INFO).assertIsFocused()
+        press(Key.DirectionRight)
+        compose.onNodeWithTag(LiveTags.BANNER_ACTION_START_OVER).assertIsFocused()
+        sent.clear()
+        press(Key.DirectionCenter)
+        assertEquals(listOf<LiveCommand>(LiveCommand.StartOver), sent.toList())
     }
 
     @Test
