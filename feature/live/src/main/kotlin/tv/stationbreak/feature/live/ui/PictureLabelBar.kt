@@ -41,9 +41,9 @@ private val CaptionInset = 12.dp
 private val CaptionBottom = 9.dp
 private val BeadSize = 8.dp
 private val BeadGap = 8.dp
+private val NumberGap = 8.dp
 private const val SCRIM_ALPHA = 0.78f
 private const val MS_PER_MINUTE = 60_000L
-private const val SEPARATOR = " \u00b7 "
 
 /**
  * The whole minutes left to [endMs] at [nowMs], counted up (53 minutes and a bit is 54), or null once it has ended or
@@ -55,11 +55,11 @@ internal fun minutesLeft(
 ): Int? = endMs?.let { ((it - nowMs + MS_PER_MINUTE - 1) / MS_PER_MINUTE).toInt() }?.takeIf { it > 0 }
 
 /**
- * What the Now Playing tube shows along the bottom of its picture while the guide is open (SPEC 4.1): a coral bead and
- * one line of cream text over a 94 px scrim, "Playing now · Ch 240 · 53 min left". The lead is the word the label has
- * for the state (Tuning in, Up next, ...); with none, the channel's name follows its number. The minutes left show
- * only while the picture plays and the banner knew when the programme ends. Always the night tokens, as it sits over
- * video.
+ * What the Now Playing tube shows along the bottom of its picture while the guide is open (SPEC 4.1): a coral bead,
+ * the channel number, then the programme's title (the channel's name when it has none), in one line over a 94 px
+ * scrim, with the minutes left right-aligned in muted cream when the banner knew when the programme ends. Only the
+ * title gives way (it ellipsizes); the number and the minutes never do. A state other than playing (tuning in, up
+ * next, ...) puts its word before the title. Always the night tokens, as it sits over video.
  */
 @Composable
 internal fun PictureLabelBar(
@@ -71,13 +71,10 @@ internal fun PictureLabelBar(
         val colors = LocalGuideColors.current
         val scrim = SetColors.Night.chassis.copy(SCRIM_ALPHA)
         val left by minutesLeftNow(label.endMs.takeIf { label.lead == PictureLead.NowPlaying }, nowMs)
-        val parts =
-            listOfNotNull(
-                label.lead?.let { stringResource(leadText(it)) },
-                stringResource(R.string.live_caption_channel, label.number),
-                label.channelName.takeIf { label.lead == null },
-                left?.let { stringResource(R.string.live_caption_minutes_left, it) },
-            )
+        val lead = label.lead?.let(::leadText)?.let { stringResource(it) }
+        val named = label.title ?: label.channelName
+        val title = if (lead == null) named else stringResource(R.string.live_caption_lead, lead, named)
+        val style = guideText(TypeScale.Floor, FontWeight.SemiBold)
         Row(
             modifier
                 .fillMaxWidth()
@@ -90,13 +87,25 @@ internal fun PictureLabelBar(
         ) {
             Box(Modifier.padding(bottom = 3.dp).size(BeadSize).background(SetColors.Night.coralPilot, CircleShape))
             Spacer(Modifier.width(BeadGap))
+            Text(label.number.toString(), style = style, color = colors.textPrimary, maxLines = 1, softWrap = false)
             Text(
-                text = parts.joinToString(SEPARATOR),
-                style = guideText(TypeScale.Floor, FontWeight.SemiBold),
+                text = title,
+                style = style,
                 color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(start = NumberGap),
             )
+            left?.let {
+                Text(
+                    text = stringResource(R.string.live_caption_minutes_left, it),
+                    style = style,
+                    color = SetColors.Night.textMuted72,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.padding(start = NumberGap),
+                )
+            }
         }
     }
 }
@@ -115,9 +124,9 @@ private fun minutesLeftNow(
         }
     }
 
-private fun leadText(lead: PictureLead) =
+private fun leadText(lead: PictureLead): Int? =
     when (lead) {
-        PictureLead.NowPlaying -> R.string.live_picture_now_playing
+        PictureLead.NowPlaying -> null
         PictureLead.TuningIn -> R.string.live_picture_tuning_in
         PictureLead.UpNext -> R.string.live_picture_up_next
         PictureLead.FillingIn -> R.string.live_picture_filling_in

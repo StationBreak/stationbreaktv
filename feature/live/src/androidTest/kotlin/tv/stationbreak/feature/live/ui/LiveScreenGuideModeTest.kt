@@ -210,14 +210,14 @@ class LiveScreenGuideModeTest {
     fun theCaptionRunsAlongTheBottomOfThePicture() {
         show(LiveState.Watching(null), label = nowPlaying)
         val caption = compose.onNodeWithTag(LiveTags.PICTURE_LABEL)
-        // SPEC 4.1: a 94 px (47 dp) scrim across the foot of the tube's opening, with the lead and the channel.
+        // SPEC 4.1: a 94 px (47 dp) scrim across the foot of the tube's opening: number and the programme's title.
         val bounds = caption.bounds()
         assertEquals(corner.left.value, bounds.left.value, EPS)
         assertEquals(corner.right.value, bounds.right.value, EPS)
         assertEquals(corner.bottom.value, bounds.bottom.value, EPS)
         assertEquals(47f, (bounds.bottom - bounds.top).value, EPS)
-        caption.assertTextContains("Playing now", substring = true)
-        caption.assertTextContains("Ch 4", substring = true)
+        caption.assertTextContains("4", substring = true)
+        caption.assertTextContains("Test Movie A", substring = true)
     }
 
     @Test

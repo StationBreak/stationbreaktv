@@ -76,15 +76,14 @@
     <string name="live_label_switching_version">Switching version</string>
 
     <!-- The caption along the bottom of the picture while the guide is open (#722, SPEC 4.1): the word before what is on. -->
-    <string name="live_picture_now_playing">Playing now</string>
     <string name="live_picture_tuning_in">Tuning in</string>
     <string name="live_picture_up_next">Up next</string>
     <string name="live_picture_filling_in">Programme change</string>
     <string name="live_picture_switching_audio">Switching audio</string>
     <string name="live_picture_switching_subtitles">Switching subtitles</string>
     <string name="live_picture_switching_version">Switching version</string>
-    <!-- The rest of the Now Playing tube's caption (SPEC 4.1): "Playing now · Ch 240 · 53 min left". -->
-    <string name="live_caption_channel">Ch %1$d</string>
+    <!-- The rest of the Now Playing tube's caption (SPEC 4.1): "73  Batman: The Animated Series          12 min left". -->
+    <string name="live_caption_lead">%1$s · %2$s</string>
     <string name="live_caption_minutes_left">%1$d min left</string>
 
     <!-- The actions banner's buttons (Select on the picture): the program's info, and the channel before this one. -->
