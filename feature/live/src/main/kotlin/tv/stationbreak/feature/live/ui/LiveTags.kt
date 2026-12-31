@@ -24,6 +24,9 @@ object LiveTags {
     const val BANNER_CHIP_SUBTITLES = "live:banner:chip:subtitles"
     const val BANNER_CHIP_VERSION = "live:banner:chip:version"
 
+    /** The channel's logo in the picture's top-right corner (SPEC §9.4 addendum). Decoration. */
+    const val CORNER_BUG = "live:cornerBug"
+
     /** "Converting for this TV", right-aligned after the chips, only while the route is a transcode. Not focusable. */
     const val BANNER_TRANSCODING = "live:banner:transcoding"
 

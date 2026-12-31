@@ -68,6 +68,10 @@ private fun SettingsPanel.pictureChanged(
             crtChanged(values, change)
         }
 
+        SettingsRow.CornerLogo -> {
+            cornerLogoChanged(values, change)
+        }
+
         else -> {
             null
         }
@@ -86,6 +90,13 @@ private fun SettingsPanel.crtChanged(
 ): SettingsStep? =
     stepped(CRTS, values.crt, change)
         ?.let { SettingsStep(this, crt = it, crtFrom = change.from) }
+
+private fun SettingsPanel.cornerLogoChanged(
+    values: SettingsValues,
+    change: Change,
+): SettingsStep? =
+    stepped(CORNER_LOGOS, values.cornerLogo, change)
+        ?.let { SettingsStep(this, cornerLogo = it, cornerLogoFrom = change.from) }
 
 private fun SettingsPanel.playbackChanged(
     values: SettingsValues,

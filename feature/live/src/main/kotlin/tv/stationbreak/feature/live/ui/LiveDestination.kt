@@ -44,6 +44,7 @@ import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.ui.ChannelChangeStyle
 import tv.stationbreak.core.ui.chip.TitleChipPort
 import tv.stationbreak.core.ui.rememberChannelChangeStore
+import tv.stationbreak.core.ui.rememberCornerLogoStore
 import tv.stationbreak.core.ui.stepOverview
 import tv.stationbreak.feature.live.LiveCommand
 import tv.stationbreak.feature.live.LiveInfo
@@ -126,6 +127,7 @@ internal fun LiveRoot(
     val changeStyle by rememberChannelChangeStore().style.collectAsStateWithLifecycle()
     val frame = rememberPictureFrame(viewModel.pro, viewModel.playing)
     val crt = rememberCrt(viewModel.pro)
+    val cornerLogo by rememberCornerLogoStore().enabled.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     // One surface view for the screen's life; each period's player attaches to it and detaches on the way out.
@@ -173,6 +175,8 @@ internal fun LiveRoot(
         chip = viewModel.chip,
         lineupLocked = lineupLocked,
         pro = pro,
+        cornerLogo = cornerLogo,
+        frame = frame,
     ) {
         VideoFrame(surface, aspect, viewModel.cues, captionsHidden = guideOpen, frame = frame, crt = crt)
     }
@@ -189,7 +193,7 @@ internal fun LiveRoot(
  * program on now, or `onWatch` for Watch on the channels screen) is tuned as a flip's commit is ([LiveCommand.Tune]),
  * and the guide closes.
  */
-@Suppress("LongParameterList") // The screen's state, its two key outlets and the guide's slot.
+@Suppress("LongParameterList", "LongMethod") // The screen's state, its key outlets and slots, and the keys' one root.
 @Composable
 internal fun LiveKeysRoot(
     state: LiveState,
@@ -211,6 +215,8 @@ internal fun LiveKeysRoot(
     chip: TitleChipPort = TitleChipPort.None,
     lineupLocked: Boolean = true,
     pro: ProSlot = { onDone -> LaunchedEffect(Unit) { onDone() } },
+    cornerLogo: Boolean = false,
+    frame: PictureFrame = PictureFrame.Full,
     video: @Composable () -> Unit,
 ) {
     val command by rememberUpdatedState(onCommand)
@@ -269,7 +275,21 @@ internal fun LiveKeysRoot(
     ) {
         val shown: (@Composable (DpRect) -> Unit)? = if (guideOpen) ({ hole -> guide(hole, tune, watch) }) else null
         val chipOn = chip.takeUnless { lineupLocked }
-        LiveScreen(state, info, onCommand, shown, transport, nowMs, pictureLabel, overview, changeStyle, chipOn, video)
+        LiveScreen(
+            state,
+            info,
+            onCommand,
+            shown,
+            transport,
+            nowMs,
+            pictureLabel,
+            overview,
+            changeStyle,
+            chipOn,
+            cornerLogo,
+            frame,
+            video,
+        )
         chipHost.Layer(chip, lineupLocked, pro)
     }
 }

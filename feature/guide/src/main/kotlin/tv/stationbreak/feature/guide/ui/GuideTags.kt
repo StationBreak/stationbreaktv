@@ -104,6 +104,7 @@ object GuideTags {
     const val SETTINGS_BACKDROP = "guide:settings:backdrop"
     const val SETTINGS_FOUR_BY_THREE = "guide:settings:fourByThree"
     const val SETTINGS_CRT = "guide:settings:crt"
+    const val SETTINGS_CORNER_LOGO = "guide:settings:cornerLogo"
     const val SETTINGS_FILLER = "guide:settings:filler"
 
     /** The Filler between shows screens (#1884): the sheet, a mode or library radio row, and the library entry row. */
@@ -209,6 +210,8 @@ object GuideTags {
             SettingsRow.FourByThree -> SETTINGS_FOUR_BY_THREE
 
             SettingsRow.Crt -> SETTINGS_CRT
+
+            SettingsRow.CornerLogo -> SETTINGS_CORNER_LOGO
 
             SettingsRow.Filler -> SETTINGS_FILLER
 
