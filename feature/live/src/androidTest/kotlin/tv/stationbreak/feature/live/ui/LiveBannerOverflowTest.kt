@@ -318,6 +318,7 @@ class LiveBannerOverflowTest {
             listOf(
                 LiveTags.BANNER_ACTION_LIVE,
                 LiveTags.BANNER_ACTION_INFO,
+                LiveTags.BANNER_ACTION_START_OVER,
                 LiveTags.BANNER_ACTION_LAST,
                 LiveTags.BANNER_CHIP_AUDIO,
                 LiveTags.BANNER_CHIP_SUBTITLES,

@@ -85,6 +85,8 @@
     <!-- The actions banner's buttons (Select on the picture): the program's info, and the channel before this one. -->
     <string name="live_action_info">Info</string>
     <string name="live_action_last">Last</string>
+    <!-- Start over (#1919): seeks what is on back to its start on the live channel. -->
+    <string name="live_action_start_over">Start over</string>
 
     <!-- The Live button of the actions banner, shown while the viewer is paused or behind live: back to the live picture. -->
     <string name="live_action_live">Live</string>

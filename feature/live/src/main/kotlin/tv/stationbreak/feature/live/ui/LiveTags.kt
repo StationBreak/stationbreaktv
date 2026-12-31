@@ -19,6 +19,7 @@ object LiveTags {
     const val BANNER_ACTION_INFO = "live:banner:action:info"
     const val BANNER_ACTION_LAST = "live:banner:action:last"
     const val BANNER_ACTION_LIVE = "live:banner:action:live"
+    const val BANNER_ACTION_START_OVER = "live:banner:action:start-over"
     const val BANNER_CHIP_AUDIO = "live:banner:chip:audio"
     const val BANNER_CHIP_SUBTITLES = "live:banner:chip:subtitles"
     const val BANNER_CHIP_VERSION = "live:banner:chip:version"

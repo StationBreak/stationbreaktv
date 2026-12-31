@@ -273,6 +273,7 @@ private fun LiveLayers(
                         it,
                         onInfo = { onCommand(LiveCommand.ShowInfo) },
                         onLast = { onCommand(LiveCommand.Previous) },
+                        onStartOver = { onCommand(LiveCommand.StartOver) },
                         onLive = { onCommand(LiveCommand.GoLive) },
                         behind = behind,
                         onPicker = { kind -> onCommand(LiveCommand.OpenPicker(kind)) },

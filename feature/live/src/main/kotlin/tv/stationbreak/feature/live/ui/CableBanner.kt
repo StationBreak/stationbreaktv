@@ -96,6 +96,7 @@ internal fun CableBanner(
     modifier: Modifier = Modifier,
     onInfo: () -> Unit = {},
     onLast: () -> Unit = {},
+    onStartOver: () -> Unit = {},
     onLive: () -> Unit = {},
     behind: Boolean = false,
     clock: () -> Long = System::currentTimeMillis,
@@ -118,6 +119,7 @@ internal fun CableBanner(
                 Actions(
                     onInfo,
                     onLast,
+                    onStartOver,
                     onLive,
                     { onPicker(PickerKind.Audio) },
                     { onPicker(PickerKind.Subtitles) },
