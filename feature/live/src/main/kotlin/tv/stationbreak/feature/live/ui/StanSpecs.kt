@@ -41,17 +41,21 @@ internal fun tuningSpec(
     name: String?,
     title: String?,
 ): StanScreenSpec =
-    StanScreenSpec(
-        scene = StanScene.Standby,
-        headline = Phrase(R.string.live_stan_standby_headline),
-        status =
-            name?.takeIf { it.isNotBlank() }?.let { Phrase(R.string.live_stan_tuning_named_status, listOf(number, it)) }
-                ?: Phrase(R.string.live_stan_tuning_status, listOf(number)),
-        detail = title?.takeIf { it.isNotBlank() }?.let { Phrase(R.string.live_stan_programme, listOf(it)) },
-        // The banner over the screen says the channel and the programme as a live region; two would repeat it.
-        spoken = null,
-        tag = LiveTags.STAN_STANDBY,
-    )
+    name?.takeIf { it.isNotBlank() }.let { named ->
+        StanScreenSpec(
+            scene = StanScene.Standby,
+            headline = Phrase(R.string.live_stan_standby_headline),
+            status =
+                named?.let { Phrase(R.string.live_stan_tuning_named_status, listOf(number, it)) }
+                    ?: Phrase(R.string.live_stan_tuning_status, listOf(number)),
+            detail = title?.takeIf { it.isNotBlank() }?.let { Phrase(R.string.live_stan_programme, listOf(it)) },
+            // The slate says the channel itself: the status line is hidden from a screen reader (Stan's joke).
+            spoken =
+                named?.let { Phrase(R.string.live_stan_spoken_tuning_named, listOf(number, it)) }
+                    ?: Phrase(R.string.live_stan_spoken_tuning, listOf(number)),
+            tag = LiveTags.STAN_STANDBY,
+        )
+    }
 
 /** The standby screen while the lineup is still being built: no channel to name yet, so the status says why. */
 internal fun buildingSpec(): StanScreenSpec =

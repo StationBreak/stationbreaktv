@@ -56,8 +56,15 @@ class StanSpecsTest {
     }
 
     @Test
-    fun theBannerAnnouncesATuneSoTheScreenDoesNotRepeatIt() {
-        assertNull(checkNotNull(spec(LiveState.Tuning(banner(BannerLabel.TuningIn)))).spoken)
+    fun theSlateSaysTheChannelItselfSinceNoBannerDoes() {
+        assertEquals(
+            Phrase(R.string.live_stan_spoken_tuning_named, listOf(7, "Test Channel")),
+            checkNotNull(spec(LiveState.Tuning(banner(BannerLabel.TuningIn)))).spoken,
+        )
+        assertEquals(
+            Phrase(R.string.live_stan_spoken_tuning, listOf(12)),
+            checkNotNull(spec(LiveState.Choosing(ChannelTag(12, " "), overPicture = false))).spoken,
+        )
     }
 
     @Test
