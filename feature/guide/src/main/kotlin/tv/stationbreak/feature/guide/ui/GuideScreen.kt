@@ -86,11 +86,11 @@ import tv.stationbreak.core.ui.R as UiR
 internal val ChannelColumnWidth = 84.dp
 
 /**
- * The band the visible rows share; each row is an equal part of it, so the grid body keeps its height. Five 40 dp
- * cells with 1 dp between them are 204 dp; each row's part is 40.8 dp, the cell's 0.5 dp inset on every side being
- * the gap, so a cell is 39.8 dp tall.
+ * The band the visible rows share; each row is an equal part of it, so the grid body keeps its height. Five rows at
+ * the spec's 84 px pitch (SPEC 4.1) are 210 dp; each row is 42 dp, the cell's 4.5 dp inset above and below being the
+ * gap, so a cell is 33 dp tall.
  */
-internal val RowsBandHeight: Dp = 204.dp
+internal val RowsBandHeight: Dp = 210.dp
 internal val RowHeight: Dp = RowsBandHeight / GUIDE_VISIBLE_ROWS
 internal val ClockHeight = 20.dp
 internal val TopGap = 4.dp
