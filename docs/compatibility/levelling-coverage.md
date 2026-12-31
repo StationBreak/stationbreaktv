@@ -1,7 +1,7 @@
 # Volume levelling coverage (spike #1318)
 
 Diagnostic only. This file records what "Even out volume" (the `LevellingAudioProcessor`, #498) covers and what it
-misses. The Firestick was measured on 2026-12-12; the Insignia is still unmeasured.
+misses. The Firestick was measured on 2026-12-12 and the Insignia on 2026-12-31.
 
 ## What the logging now says
 
@@ -56,31 +56,48 @@ How it was read:
 
 ## Insignia (AFTJMST12, API 25)
 
-Every cell is unmeasured: the device was off limits during this run. The by-ear column is also unmeasured (needs a listening pass by the owner).
+By ear: not measured on any row (needs the owner's listening pass).
 
-| Audio | Path | Active or bypassed (reason) | gainDb after 20 s | 5.1 vs stereo level | By ear |
-|---|---|---|---|---|---|
-| AAC stereo | direct play | | | | |
-| AAC stereo | transcode | | | | |
-| AAC 5.1 | direct play | | | | |
-| AAC 5.1 | transcode | | | | |
-| AC-3 5.1 | direct play | | | | |
-| AC-3 5.1 | transcode | | | | |
-| E-AC-3 5.1 | direct play | | | | |
-| E-AC-3 5.1 | transcode | | | | |
-| DTS 5.1 | direct play | | | | |
-| DTS 5.1 | transcode | | | | |
-| FLAC stereo | direct play | | | | |
-| FLAC stereo | transcode | | | | |
+Measured 2026-12-31 against the throwaway server (`temp-server.sh`) with the `levelling-media.sh` clips, matrix build
+(`tv.stationbreak.app.matrix`) of `a856cdbb` (APK sha256
+`d492f1582979bae2e8540990f2866b66c0ebda33b333ea4987849476efe08b23`). The sink reported `passthrough=ac3+eac3`,
+`channels=10`. 42 plays, no errors, no stalls, audio OK on all. The forced-transcode pass reports `pass=false` only
+because the clips expect direct play.
+
+| Audio | Path | Active or bypassed (reason) | gainDb | Output |
+|---|---|---|---|---|
+| AAC stereo | direct play | active | -3.31 | PCM 2ch |
+| AAC stereo | transcode | active | -3.31 | not captured |
+| AAC 5.1 | direct play | active (6ch in) | -3.29 | not captured |
+| AAC 5.1 | transcode | active (6ch in) | -3.29 | not captured |
+| AC-3 5.1 | direct play | bypassed: `passthrough:ac3` | none | HDMI bitstream, AC-3 |
+| AC-3 5.1 | transcode | active (6ch in) | -3.30 | not captured |
+| E-AC-3 5.1 | direct play | bypassed: `passthrough:eac3` | none | HDMI bitstream, E-AC-3 |
+| E-AC-3 5.1 | transcode | active (6ch in) | -3.30 | not captured |
+| DTS 5.1 | direct stream (audio converted to AAC 6ch by the server) | active (6ch in) | -3.30 | not captured |
+| DTS 5.1 | transcode | active (6ch in) | -3.30 | not captured |
+| FLAC stereo | direct stream (delivered as AAC 2ch) | active | -3.31 | not captured |
+| FLAC stereo | transcode | active | -3.31 | not captured |
+| Loud 5.1 (L, C, Ls) | direct play | bypassed: `passthrough:ac3` | none | HDMI bitstream, AC-3 |
+| Loud 5.1 (L, C, Ls) | transcode | active (6ch in) | -12.0 (the `MAX_CUT_DB` limit) | not captured |
+
+How it was read:
+
+- Each clip was played three times in a row, 15 s each, and the gain was taken once settled. There is no reading at
+  exactly 20 s.
+- The transcode was forced as on the Firestick (LAN treated as remote, 100 kbps cap).
+- What the Android mixer or HDMI output after decoding was not captured, nor was the 5.1 vs stereo level after a
+  downmix.
 
 ## Recommendation
 
-On the Firestick, every direct-play AC-3, E-AC-3 and DTS track went out as an HDMI bitstream and was not levelled:
-4 of the 7 direct-play clips (57 %). Every clip at -20.7 LUFS that reached the processor (the 6 transcodes and the 3
-direct-play AAC and FLAC clips) settled within 0.03 dB of the others. The loud clip hit the 12 dB cut limit, so by arithmetic
-it sits about 7.6 dB above target when levelled (not measured at the output). Every decoded 5.1 track was levelled before the platform's downmix to stereo, which
-nothing measures. These are clip shares, not library shares: in a real library the share bypassed is the share of
-items whose chosen audio is Dolby or DTS and that direct-play, and this run does not measure it. Proposal: document
+On both devices, every track that went out as an HDMI bitstream was not levelled. In the first pass (no cap) that was
+4 of the 7 clips (57 %) on the Firestick (AC-3, E-AC-3, DTS, loud AC-3) and 3 of the 7 (43 %) on the Insignia, which
+takes no DTS bitstream. Every clip at -20.7 LUFS that reached the processor settled within 0.03 dB of the others on
+its device. The loud clip hit the 12 dB cut limit, so by arithmetic it sits about 7.6 dB above target when levelled
+(not measured at the output). Decoded 5.1 tracks were levelled with 6 channels in; the level after any downmix to
+stereo is not measured. These are clip shares, not library shares: in a real library the share bypassed is the share of
+items whose chosen audio goes out as a bitstream and that direct-play, and these runs do not measure it. Proposal: document
 both limits on the volume-levelling guide page now. File one follow-up only if the owner's listening pass shows that
 passthrough items or the loud 5.1 downmix are noticeably out of line: an option to decode Dolby and DTS to PCM while
 levelling is on. A downmix stage is not proposed on this evidence.
