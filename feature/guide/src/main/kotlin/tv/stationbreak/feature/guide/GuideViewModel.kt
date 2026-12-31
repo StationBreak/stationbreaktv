@@ -727,11 +727,24 @@ internal class GuideViewModel
             if (direction == GuideDirection.Left && current.leftGoesToChannel(narrowBreakBelowMs)) {
                 // Where Left used to do nothing: onto the channel column, which names this row.
                 shownSnapshot.value = current.copy(onChannel = true)
+            } else if (direction == GuideDirection.Right && panForward(ready, from)) {
+                // A cell that runs past the right edge: Right pans the range 30 minutes, the focus stays.
+                Unit
             } else {
                 val to = ready.model.move(from, direction, ready.nowMs, narrowBreakBelowMs)
                 val wraps = ready.model.wrapped(from, to, direction)
                 if (wrapHold.allows(wraps, repeat, atMs)) step(ready, from, to, direction)
             }
+        }
+
+        private fun panForward(
+            ready: GuideState.Ready,
+            from: GuideFocus,
+        ): Boolean {
+            val viewport = panForwardFrom(from, ready.model, ready.viewportStartMs) ?: return false
+            val panned = ready.copy(viewportStartMs = viewport).also { publish(it, from) }
+            session?.let { extendIfScrolledNearTheEnd(it, panned, from) }
+            return true
         }
 
         private fun step(
