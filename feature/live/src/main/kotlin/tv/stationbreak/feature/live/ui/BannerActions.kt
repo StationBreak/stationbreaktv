@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Button
@@ -64,6 +65,9 @@ import tv.stationbreak.feature.live.canPick
 
 // Primary text of the chrome is 16 sp (SPEC §4.5); the progress bar on the banner's top edge is 3 dp.
 private val ActionTextSize = 16.sp
+
+// The chips carry a name and a value, and the widest row (a transcode, a failed switch) must still fit: 14 sp.
+private val ChipTextSize = TypeScale.Min
 private val ProgressHeight = 3.dp
 
 /** What the buttons and chips of the actions banner do. */
@@ -334,7 +338,7 @@ private fun Chip(
         }
     if (focusable) {
         val merged = modifier.semantics(mergeDescendants = true) { contentDescription = description }
-        ActionButton(label, onClick, merged, shown)
+        ActionButton(label, onClick, merged, shown, ChipTextSize)
     } else {
         Row(
             modifier
@@ -345,8 +349,8 @@ private fun Chip(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val dim = colors.textSecondary
-            Text(text = name, style = setUi(ActionTextSize, FontWeight.SemiBold), color = dim, maxLines = 1)
-            Text(text = value, style = setUi(ActionTextSize, FontWeight.Medium), color = dim, maxLines = 1)
+            Text(text = name, style = setUi(ChipTextSize, FontWeight.SemiBold), color = dim, maxLines = 1)
+            Text(text = value, style = setUi(ChipTextSize, FontWeight.Medium), color = dim, maxLines = 1)
         }
     }
 }
@@ -364,6 +368,7 @@ private fun ActionButton(
     onClick: () -> Unit,
     modifier: Modifier,
     value: String? = null,
+    size: TextUnit = ActionTextSize,
 ) {
     val colors = LocalGuideColors.current
     var focused by remember { mutableStateOf(false) }
@@ -382,11 +387,11 @@ private fun ActionButton(
         border = setButtonBorder(),
         scale = FocusStyle.buttonScale(),
     ) {
-        Text(text = stringResource(label), style = setUi(ActionTextSize, FontWeight.SemiBold), maxLines = 1)
+        Text(text = stringResource(label), style = setUi(size, FontWeight.SemiBold), maxLines = 1)
         if (value != null) {
             Text(
                 text = "  $value \u2303",
-                style = setUi(ActionTextSize, FontWeight.Medium),
+                style = setUi(size, FontWeight.Medium),
                 maxLines = 1,
             )
         }
