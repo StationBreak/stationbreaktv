@@ -428,4 +428,22 @@ class GuideFocusTest {
         assertEquals(0, firstVisibleRowFor(3, 0, GUIDE_VISIBLE_ROWS, 4))
         assertEquals(0, firstVisibleRowFor(4, 0, GUIDE_VISIBLE_ROWS, 5))
     }
+
+    @Test
+    fun rightPansAPastTheEdgeCellOneSlotAtATimeUntilItsEndShows() {
+        val long = focusAt(1, 0) // CH7, minutes 60 to 100
+        val span = 30.minutes
+        assertEquals(min(90), panForwardFrom(long, model, min(60), span))
+        // At minute 90 the range reaches 120: the cell ends inside it, so Right moves on as usual.
+        assertNull(panForwardFrom(long, model, min(90), span))
+    }
+
+    @Test
+    fun rightDoesNotPanAtTheEndOfTheGridOrForACellThatEndsInsideTheRange() {
+        // CH5's last cell ends at the grid's end (minute 180): a range reaching it has nothing more to pan to.
+        val last = focusAt(0, 2)
+        assertNull(panForwardFrom(last, model, min(150), 30.minutes))
+        assertEquals(min(120), panForwardFrom(last, model, min(90), 30.minutes))
+        assertNull(panForwardFrom(focusAt(2, 0), model, min(60), 90.minutes))
+    }
 }
