@@ -53,6 +53,7 @@ object GuideTags {
     const val HINT = "guide:hint"
     const val FOOTER_CLOCK = "guide:footer:clock"
     const val FOOTER_MARK = "guide:footer:mark"
+    const val TUBE = "guide:tube"
     const val LOADING = "guide:loading"
     const val EMPTY = "guide:empty"
 

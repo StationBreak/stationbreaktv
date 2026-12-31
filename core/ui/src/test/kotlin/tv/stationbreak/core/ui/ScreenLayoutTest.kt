@@ -11,14 +11,22 @@ import org.junit.Test
 
 class ScreenLayoutTest {
     @Test
-    fun pictureIsTopRightFortyEightPercentSixteenByNine() {
+    fun theTubeIsTopRightAtItsNativeSizeAndThePictureIsItsOpening() {
         val safeArea = DpRect(left = 48.dp, top = 27.dp, right = (48 + 864).dp, bottom = (27 + 486).dp)
+        val tube = ScreenLayout.pictureTube(safeArea)
+        // The guide tube is 686 x 416 px (SPEC 3.1): 343 x 208 dp, flush with the safe area's top and right.
+        assertEquals(912f - 343f, tube.left.value, EPS)
+        assertEquals(27f, tube.top.value, EPS)
+        assertEquals(343f, tube.width.value, EPS)
+        assertEquals(208f, tube.height.value, EPS)
+        assertEquals(safeArea.right.value, tube.right.value, EPS)
+        // The opening's bounding box: 638 x 371 px at (24, 20) in the tube.
         val picture = ScreenLayout.pictureRect(safeArea)
-        assertEquals(48f + 864f - 414.72f, picture.left.value, EPS)
-        assertEquals(27f, picture.top.value, EPS)
-        assertEquals(414.72f, picture.width.value, EPS)
-        assertEquals(233.28f, picture.height.value, EPS)
-        assertEquals(safeArea.right.value, picture.right.value, EPS)
+        assertEquals(tube.left.value + 12f, picture.left.value, EPS)
+        assertEquals(tube.top.value + 10f, picture.top.value, EPS)
+        assertEquals(319f, picture.width.value, EPS)
+        assertEquals(185.5f, picture.height.value, EPS)
+        assertEquals(tube, ScreenLayout.tubeOf(picture))
     }
 
     @Test
@@ -37,11 +45,11 @@ class ScreenLayoutTest {
         assertEquals(8.1f, safe.top.value, EPS)
         assertEquals(945.6f, safe.right.value, EPS)
         assertEquals(531.9f, safe.bottom.value, EPS)
-        // The picture is the same share of the (wider) safe area, in its top-right corner.
-        val picture = ScreenLayout.pictureRect(safe)
-        assertEquals(931.2f * 0.48f, picture.width.value, EPS)
-        assertEquals(safe.right.value, picture.right.value, EPS)
-        assertEquals(safe.top.value, picture.top.value, EPS)
+        // The tube keeps its native size, in the (wider) safe area's top-right corner.
+        val tube = ScreenLayout.pictureTube(safe)
+        assertEquals(343f, tube.width.value, EPS)
+        assertEquals(safe.right.value, tube.right.value, EPS)
+        assertEquals(safe.top.value, tube.top.value, EPS)
     }
 
     @Test
@@ -65,9 +73,9 @@ class ScreenLayoutTest {
     fun theHoleAndThePictureComeFromTheSameSafeArea() {
         // The guide's hole and the corner picture are both pictureRect of safeArea: one source, so they cannot drift.
         val picture = ScreenLayout.pictureRect(ScreenLayout.safeArea(DpSize(960.dp, 540.dp)))
-        assertEquals(912f - 414.72f, picture.left.value, EPS)
-        assertEquals(27f, picture.top.value, EPS)
-        assertEquals(27f + 233.28f, picture.bottom.value, EPS)
+        assertEquals(912f - 343f + 12f, picture.left.value, EPS)
+        assertEquals(27f + 10f, picture.top.value, EPS)
+        assertEquals(27f + 10f + 185.5f, picture.bottom.value, EPS)
     }
 
     private companion object {

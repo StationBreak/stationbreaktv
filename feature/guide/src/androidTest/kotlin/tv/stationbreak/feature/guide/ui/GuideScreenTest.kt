@@ -53,6 +53,8 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.core.view.ViewCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -521,16 +523,29 @@ class GuideScreenTest {
     }
 
     @Test
-    fun thePanelsContentEnds24DpBeforeThePicture() {
-        // The panel's content runs to the panel's right edge, so that edge is the clear space to the picture (the hole
-        // does not move: it is ScreenLayout's); the progress bar, which fills the panel's width, ends there too.
+    fun thePanelsContentEnds22DpBeforeTheTube() {
+        // The panel's content runs to the panel's right edge, so that edge is the clear space to the Now Playing tube
+        // (which does not move: it is ScreenLayout's); the progress bar, which fills the panel's width, ends there too.
         showReady(CH7)
         val screen = compose.onNodeWithTag(GuideTags.SCREEN).getBoundsInRoot()
         val panelRight = compose.onNodeWithTag(GuideTags.PANEL).getBoundsInRoot().right - screen.left
         val progressRight = compose.onNodeWithTag(GuideTags.PANEL_PROGRESS).getBoundsInRoot().right - screen.left
 
-        assertEquals("panel right to the picture", 24f, (HOLE.left - panelRight).value, 0.5f)
-        assertEquals("progress bar right to the picture", 24f, (HOLE.left - progressRight).value, 0.5f)
+        val tubeLeft = ScreenLayout.tubeOf(HOLE).left
+        assertEquals("panel right to the tube", 22f, (tubeLeft - panelRight).value, 0.5f)
+        assertEquals("progress bar right to the tube", 22f, (tubeLeft - progressRight).value, 0.5f)
+    }
+
+    @Test
+    fun theNowPlayingTubeSitsInTheSafeAreasTopRightCornerAtItsNativeSize() {
+        showReady(CH5)
+        val screen = compose.onNodeWithTag(GuideTags.SCREEN).getBoundsInRoot()
+        val tube = compose.onNodeWithTag(GuideTags.TUBE).getBoundsInRoot()
+        val expected = ScreenLayout.pictureTube(ScreenLayout.safeArea(DpSize(HOST_WIDTH_DP.dp, HOST_HEIGHT_DP.dp)))
+        assertEquals("tube left", expected.left.value, (tube.left - screen.left).value, 0.5f)
+        assertEquals("tube top", expected.top.value, (tube.top - screen.top).value, 0.5f)
+        assertEquals("tube width", 343f, tube.width.value, 0.5f)
+        assertEquals("tube height", 208f, tube.height.value, 0.5f)
     }
 
     @Test
