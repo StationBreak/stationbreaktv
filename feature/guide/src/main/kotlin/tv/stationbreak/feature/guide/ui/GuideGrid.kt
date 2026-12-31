@@ -7,12 +7,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -39,8 +39,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -70,13 +68,10 @@ private val TickMarkHeight = 6.dp
 private val NowLineWidth = 1.dp
 private val NowTriangle = 6.dp
 private val RuleHeight = 1.dp
-private val NumberWidth = 22.dp
-private val NumberGap = 4.dp
 
-// The channel tile (#803): the column's width less a 4 dp gap to the first cell (the time columns do not move), inside
-// which the number and the 50 dp mark sit with 2 dp to the tile's edges.
-internal val ChannelTileGap = 4.dp
-private val TilePadding = 2.dp
+// The logo bay (SPEC 3.5, 4.1): 176 x 62 px, the 50 dp mark centred in it; 10 dp between the bay and the first cell.
+internal val BayWidth = 88.dp
+internal val ChannelTileGap = 10.dp
 private val TileLine = 1.dp
 private val TileRadius = 2.dp
 
@@ -140,6 +135,7 @@ internal fun GuideGrid(
                     val row = model.rows[index]
                     key(row.channel) {
                         Row(Modifier.height(RowHeight)) {
+                            Spacer(Modifier.width(DialWidth + DialGap))
                             ChannelCell(
                                 row,
                                 playing = row.channel == current,
@@ -164,6 +160,13 @@ internal fun GuideGrid(
                 }
             }
         }
+        // The brass dial at the left of the rows, its numbers on the rows' centres (SPEC 3.5).
+        ChannelDial(
+            firstRow = firstVisibleRow,
+            numberOf = { model.rows.getOrNull(it)?.number },
+            focused = { focusOf()?.channel?.let { channel -> model.rows.indexOfFirst { it.channel == channel } } },
+            modifier = Modifier.offset(y = ClockHeight + DialTop),
+        )
         NowLine(nowOf, viewportOf, geometry, rows = last - firstVisibleRow)
     }
 }
@@ -209,8 +212,10 @@ private fun GuideRowCells(
                 }
             }
         },
-        // The surfaces run on past the viewport to the screen's edge; the cells' text stops at the viewport's.
-        modifier = Modifier.width(geometry.viewportWidth + geometry.bleed).fillMaxHeight().clipToBounds(),
+        // The surfaces run on past the viewport to the screen's edge; the cells' text stops at the viewport's. What is
+        // left of the row is taken, not a sum in dp: a density that rounds each part of the row down would leave the
+        // last pixel column bare.
+        modifier = Modifier.fillMaxWidth().fillMaxHeight().clipToBounds(),
     ) { measurables, constraints ->
         val free = Constraints(maxHeight = constraints.maxHeight)
         val placeables = measurables.map { it.measure(free) }
@@ -248,26 +253,15 @@ private fun ChannelCell(
     val playingLabel = stringResource(R.string.guide_playing)
     // Both read when drawing, never in composition: a move to another row recomposes no channel cell.
     val lookNow = { tileLook(focusOf()?.channel == row.channel, playing, colors) }
-    Row(
+    Box(
         Modifier
-            .width(ChannelColumnWidth - ChannelTileGap)
+            .width(BayWidth)
             .fillMaxHeight()
             .channelTile(colors.card, stripe, divider, lookNow)
             .channelOutline(LocalSetColors.current.focusAmber) { channelFocusOf() == row.channel }
-            .padding(horizontal = TilePadding)
             .semantics { if (playing) stateDescription = playingLabel },
-        verticalAlignment = Alignment.CenterVertically,
+        contentAlignment = Alignment.Center,
     ) {
-        BasicText(
-            text = row.number.toString(),
-            modifier = Modifier.width(NumberWidth),
-            style = figureText(11.sp, FontWeight.Medium).copy(textAlign = TextAlign.End),
-            color = { lookNow().number },
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.width(NumberGap))
         ChannelMark(row.markKey, row.initials, Modifier.testTag(GuideTags.channelMark(row.channel)))
     }
 }
@@ -283,9 +277,8 @@ private fun Modifier.extendRight(extra: Dp): Modifier =
         layout(constraints.maxWidth, placeable.height) { placeable.place(0, 0) }
     }
 
-/** A channel tile's number colour, resting outline colour and, for the channel playing, its marker bar's colour. */
+/** A channel tile's resting outline colour and, for the channel playing, its marker bar's colour. */
 internal data class TileLook(
-    val number: Color,
     val line: Color,
     val marker: Color? = null,
 )
@@ -303,7 +296,6 @@ internal fun tileLook(
     colors: GuideColors,
 ): TileLook =
     TileLook(
-        number = if (playing || rowFocused) colors.textPrimary else colors.textSecondary,
         line = if (rowFocused) colors.keyCapStroke else colors.line,
         marker = if (playing) colors.textPrimary else null,
     )

@@ -751,7 +751,16 @@ class GuideScreenshotTest {
         val onCell = bitmap.getPixel(x, (row.center.y / screen.height * bitmap.height).toInt())
         val belowGrid = bitmap.getPixel(x, ((row.bottom + BELOW_GRID_PX) / screen.height * bitmap.height).toInt())
         val diff = listOf(Color.red(onCell) - Color.red(belowGrid), Color.green(onCell) - Color.green(belowGrid))
-        assertTrue("no surface at the screen's right edge: $diff", diff.any { kotlin.math.abs(it) >= SURFACE_DIFF })
+        val grid = bounds(GuideTags.GRID)
+        val focused = bounds(GuideTags.cell(CH7, T0 + 60 * MIN))
+        val y = (row.center.y / screen.height * bitmap.height).toInt()
+        val xs = 300 until bitmap.width step ALONG_STEP_PX
+        val along = xs.joinToString { "$it:${bitmap.getPixel(it, y)}" }
+        val seen =
+            "along $along; on $onCell below $belowGrid, row $row, screen $screen, " +
+                "bitmap ${bitmap.width}x${bitmap.height}, grid $grid, focused $focused"
+        val hasSurface = diff.any { kotlin.math.abs(it) >= SURFACE_DIFF }
+        assertTrue("no surface at the screen's right edge: $diff ($seen)", hasSurface)
     }
 
     /** The channel marks: real logos from the app's assets beside an initials tile and a long name, dark then light. */
@@ -1123,6 +1132,7 @@ class GuideScreenshotTest {
         const val LARGE_FONT = 1.3f
         const val TITLE_SLACK_PX = 2f
         const val EDGE_PROBE_PX = 3
+        const val ALONG_STEP_PX = 120
         const val BELOW_GRID_PX = 12f
         const val SURFACE_DIFF = 6
     }

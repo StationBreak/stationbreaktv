@@ -83,7 +83,7 @@ import kotlin.math.ceil
 import tv.stationbreak.core.ui.R as UiR
 
 // The guide's layout in dp (the guide UX notes, on a 960 x 540 dp screen with a 5% safe area).
-internal val ChannelColumnWidth = 84.dp
+internal val ChannelColumnWidth = DialWidth + DialGap + BayWidth + ChannelTileGap
 
 /**
  * The band the visible rows share; each row is an equal part of it, so the grid body keeps its height. Five rows at

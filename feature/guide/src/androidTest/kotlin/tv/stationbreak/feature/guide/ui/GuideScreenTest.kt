@@ -349,13 +349,14 @@ class GuideScreenTest {
         showReady(CH7)
         val columnLeft = ScreenLayout.safeArea(DpSize(HOST_WIDTH_DP.dp, HOST_HEIGHT_DP.dp)).left
         val first = cell(CH7, 60).getBoundsInRoot()
-        // The first cell starts a column's width (84 dp) from the column's left edge, as before the tile.
-        assertEquals(84f, (first.left - columnLeft).value, 1f)
-        // The tile is 80 dp wide, 4 dp short of the cell, and the mark (50 x 28 dp) sits inside it.
+        // The first cell starts a column's width (168 dp: dial 58, gap 12, bay 88, gap 10) from the column's left edge.
+        assertEquals(168f, (first.left - columnLeft).value, 1f)
+        // The bay is 88 dp wide, 10 dp short of the cell, and the mark (50 x 28 dp) sits inside it, after the dial.
         val mark = mark(CH7).getBoundsInRoot()
         assertEquals(28f, (mark.bottom - mark.top).value, 1f)
-        assertTrue("the mark is inside the tile", mark.right <= columnLeft + 80.dp)
-        assertTrue("the gap to the cell is clear", first.left - mark.right >= 4.dp)
+        assertTrue("the mark is after the dial", mark.left >= columnLeft + 70.dp)
+        assertTrue("the mark is inside the bay", mark.right <= columnLeft + 158.dp)
+        assertTrue("the gap to the cell is clear", first.left - mark.right >= 10.dp)
     }
 
     @Test
@@ -971,51 +972,24 @@ class GuideScreenTest {
     }
 
     @Test
-    fun aThreeDigitNumberSitsBeforeTheMarkInsideTheColumnAndTheNameIsNotDrawn() {
+    fun theDialDrawsTheNumbersAndTheGridDoesNotDrawThemOrTheName() {
         val wide = ChannelId("ch-123")
         fake.channel(wide, 123, (0L until 600L step 30).map { program(it, it + 30, 600) })
         show(wide)
         compose.waitUntil(TIMEOUT_MS) { vm.snapshot.value.state is GuideState.Ready }
         compose.waitForIdle()
 
+        // The dial has the numbers (it draws them, so a screen reader hears them in the panel, once), and the mark sits
+        // after it inside the column; no number text is in the grid.
+        compose.onNodeWithTag(GuideTags.DIAL).assertExists()
         val mark = mark(wide).getBoundsInRoot()
-        val number = inGrid("123").getBoundsInRoot()
-        // The column is 84 dp: an 80 dp tile (2 dp, the number 22 dp, 4 dp, the 50 dp mark box, 2 dp) and a 4 dp gap.
-        assertTrue("the number ends before the mark", number.right <= mark.left)
         val columnLeft = ScreenLayout.safeArea(DpSize(HOST_WIDTH_DP.dp, HOST_HEIGHT_DP.dp)).left
-        assertTrue("the number is inside the column", number.left >= columnLeft)
         assertTrue("the mark is inside the column", mark.right <= columnLeft + ChannelColumnWidth)
-        assertTrue("the number is not cut", !isEllipsized("123"))
+        compose.onAllNodes(hasText("123") and hasAnyAncestor(hasTestTag(GuideTags.GRID))).assertCountEquals(0)
         // The panel says the channel's name (with its number); the grid does not draw it.
         compose
             .onAllNodes(hasText("Test Channel 123", substring = true) and hasAnyAncestor(hasTestTag(GuideTags.GRID)))
             .assertCountEquals(0)
-    }
-
-    // The grid's own text: the panel says the channel's name too.
-    private fun inGrid(text: String) = compose.onNode(hasText(text) and hasAnyAncestor(hasTestTag(GuideTags.GRID)))
-
-    private fun isEllipsized(text: String): Boolean {
-        val layouts = mutableListOf<TextLayoutResult>()
-        inGrid(text)
-            .fetchSemanticsNode()
-            .config[SemanticsActions.GetTextLayoutResult]
-            .action
-            ?.invoke(layouts)
-        return layouts.single().isLineEllipsized(0)
-    }
-
-    @Test
-    fun aLongChannelNumberEndsInAnEllipsis() {
-        lineup()
-        fake.channel(ChannelId("ch-1234"), 1234, (0L until 600L step 30).map { program(it, it + 30, 600) })
-        show(CH7)
-        compose.waitUntil(TIMEOUT_MS) { vm.snapshot.value.state is GuideState.Ready }
-        compose.waitForIdle()
-        val number = compose.onNodeWithText("1234").fetchSemanticsNode()
-        val layouts = mutableListOf<TextLayoutResult>()
-        number.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
-        assertTrue("the number is cut with an ellipsis, not clipped", layouts.single().isLineEllipsized(0))
     }
 
     @Test
