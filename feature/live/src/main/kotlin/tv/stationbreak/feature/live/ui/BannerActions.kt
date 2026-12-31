@@ -243,13 +243,13 @@ private fun FocusOnAppear(
     }
 }
 
-/** "Converting for this TV" at the right end of the chips row: 11 sp, `textSecondary`, never focused. */
+/** "Converting for this TV" at the right end of the chips row: 12 sp (the floor), `textSecondary`, never focused. */
 @Composable
 private fun TranscodingLabel(modifier: Modifier) {
     Text(
         text = stringResource(R.string.live_stream_transcoding),
         modifier = modifier.testTag(LiveTags.BANNER_TRANSCODING),
-        style = setUi(TypeScale.Min, FontWeight.Medium),
+        style = setUi(TypeScale.Floor, FontWeight.Medium),
         color = LocalGuideColors.current.textSecondary,
         textAlign = TextAlign.End,
         maxLines = 1,
