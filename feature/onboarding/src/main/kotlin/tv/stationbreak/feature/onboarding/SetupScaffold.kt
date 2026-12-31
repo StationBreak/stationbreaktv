@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.onboarding
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,6 +16,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -28,7 +31,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import tv.stationbreak.core.ui.LocalScreenFit
 import tv.stationbreak.core.ui.ScreenLayout
-import tv.stationbreak.core.ui.screenLift
+import tv.stationbreak.core.ui.SlateScaffold
+import tv.stationbreak.core.ui.rememberSlateBackdrop
 import tv.stationbreak.core.ui.stan.StanHost
 import tv.stationbreak.core.ui.stan.StanHostMoment
 import tv.stationbreak.core.ui.stan.StanHostRecorder
@@ -50,6 +54,14 @@ internal val MIN_HOST_HEIGHT = 400.dp
  * him with room to spare.
  */
 private val HOST_COLUMN = 344.dp
+
+/** The dark wash over the backdrop on setup screens (SPEC 3.9): radial `#060E0C` at 30%, 42% and 55% opacity. */
+private val WASH =
+    Brush.radialGradient(
+        0f to Color(0xFF060E0C).copy(alpha = .30f),
+        .5f to Color(0xFF060E0C).copy(alpha = .42f),
+        1f to Color(0xFF060E0C).copy(alpha = .55f),
+    )
 
 /** Test tags for the scaffold. [HOST] is on a wrapper outside Stan's cleared node: Stan himself has no semantics. */
 internal object SetupScaffoldTags {
@@ -130,42 +142,44 @@ internal fun SetupScaffold(
     val timer = remember { DozeTimer() }
     LaunchedEffect(timer, covered, cue) { timer.run(enabled = dozes(cue, covered)) }
     val dozing by timer.dozing.collectAsState()
-    BoxWithConstraints(
-        modifier
-            .fillMaxSize()
-            .screenLift()
-            .onPreviewKeyEvent {
-                timer.poke()
-                false
-            },
-    ) {
-        val screen = DpSize(maxWidth, maxHeight)
-        val fit = LocalScreenFit.current
-        val safe = ScreenLayout.safeArea(screen, fit)
-        val spanning = fullWidth && cue == null
-        val contentPadding = safeAreaPadding(screen, fit, top = safe.top, end = spanning)
-        val endInset = screen.width - safe.right
-        val bottomInset = screen.height - safe.bottom
-        val column = HOST_COLUMN + endInset
-        Box(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize().padding(end = if (spanning) 0.dp else column)) { content(contentPadding) }
-            Box(
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .width(column)
-                    .fillMaxHeight()
-                    .padding(end = endInset, bottom = bottomInset),
-                contentAlignment = Alignment.BottomEnd,
-            ) {
-                if (cue != null && !covered && screen.height >= MIN_HOST_HEIGHT) {
-                    Box(Modifier.testTag(SetupScaffoldTags.HOST)) {
-                        StanHost(
-                            mood = if (dozing) StanMood.Dozing else cue.mood,
-                            line = cue.line?.let { stringResource(it) },
-                            renderer = renderer,
-                            freezeAt = stanFreezeAt,
-                            recorder = stanRecorder,
-                        )
+    SlateScaffold(modifier, backdrop = rememberSlateBackdrop()) {
+        BoxWithConstraints(
+            Modifier
+                .fillMaxSize()
+                .background(WASH)
+                .onPreviewKeyEvent {
+                    timer.poke()
+                    false
+                },
+        ) {
+            val screen = DpSize(maxWidth, maxHeight)
+            val fit = LocalScreenFit.current
+            val safe = ScreenLayout.safeArea(screen, fit)
+            val spanning = fullWidth && cue == null
+            val contentPadding = safeAreaPadding(screen, fit, top = safe.top, end = spanning)
+            val endInset = screen.width - safe.right
+            val bottomInset = screen.height - safe.bottom
+            val column = HOST_COLUMN + endInset
+            Box(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize().padding(end = if (spanning) 0.dp else column)) { content(contentPadding) }
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .width(column)
+                        .fillMaxHeight()
+                        .padding(end = endInset, bottom = bottomInset),
+                    contentAlignment = Alignment.BottomEnd,
+                ) {
+                    if (cue != null && !covered && screen.height >= MIN_HOST_HEIGHT) {
+                        Box(Modifier.testTag(SetupScaffoldTags.HOST)) {
+                            StanHost(
+                                mood = if (dozing) StanMood.Dozing else cue.mood,
+                                line = cue.line?.let { stringResource(it) },
+                                renderer = renderer,
+                                freezeAt = stanFreezeAt,
+                                recorder = stanRecorder,
+                            )
+                        }
                     }
                 }
             }

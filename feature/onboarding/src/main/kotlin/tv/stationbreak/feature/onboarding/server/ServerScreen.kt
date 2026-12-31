@@ -107,12 +107,7 @@ internal fun ServerScreen(
                     stringResource(R.string.server_headline, serverProductName()),
                 step = if (showStep) 1 else null,
             )
-            Text(
-                text = stringResource(R.string.server_help, serverProductName()),
-                style = MaterialTheme.typography.screenBody,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            RemoteAppTip(ServerTags.TIP)
+            ServerHelp(phase)
             AddressField(
                 value = state.input,
                 onValueChange = onInputChange,
@@ -188,6 +183,18 @@ internal fun ServerScreen(
             onDontTrust = onDontTrust,
         )
     }
+}
+
+/** The help line and the tip; once an error is up they give way (the tube's opening is short). */
+@Composable
+private fun ServerHelp(phase: ServerPhase) {
+    if (phase is ServerPhase.Failed) return
+    Text(
+        text = stringResource(R.string.server_help, serverProductName()),
+        style = MaterialTheme.typography.screenBody,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    RemoteAppTip(ServerTags.TIP)
 }
 
 /** The focus targets on the server screen. */

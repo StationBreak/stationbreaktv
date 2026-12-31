@@ -20,7 +20,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.tv.material3.LocalTextStyle
-import androidx.tv.material3.MaterialTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -30,6 +29,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import tv.stationbreak.core.model.CertificateEvidence
 import tv.stationbreak.core.model.SpkiPin
+import tv.stationbreak.core.ui.SetColors
 import tv.stationbreak.core.ui.StationBreakTheme
 import tv.stationbreak.feature.onboarding.awaitFocusedForKeys
 
@@ -50,16 +50,14 @@ class TrustScreenTest {
     private var trusted = 0
     private var refused = 0
 
-    private var primary = Color.Unspecified
-    private var panel = Color.Unspecified
-    private var cream = Color.Unspecified
+    // The set's setup colours: amber outline on focus, the field fill at rest, cream for the emphasis outline.
+    private val amber = SetColors.Night.focusAmber
+    private val panel = SetColors.Night.fieldFill
+    private val cream = SetColors.Night.textPrimary
 
     private fun show(reason: TrustReason = TrustReason.Untrusted) {
         compose.setContent {
             StationBreakTheme {
-                primary = MaterialTheme.colorScheme.primary
-                panel = MaterialTheme.colorScheme.surfaceVariant
-                cream = MaterialTheme.colorScheme.onSurface
                 TrustScreen(
                     prompt = TrustPrompt(reason, certificate),
                     serverAddress = "jellyfin.example.test:8920",
@@ -228,14 +226,14 @@ class TrustScreenTest {
     fun dontTrustCarriesTheEmphasisAndTrustNeverDoes() {
         show()
         awaitFocused(TrustTags.DONT_TRUST)
-        // The focused button has the orange fill. The fill eases in, so wait for it.
-        compose.waitUntil(FOCUS_TIMEOUT_MS) { fillOf(TrustTags.DONT_TRUST).isCloseTo(primary) }
+        // The focused button has the amber outline. It eases in, so wait for it.
+        compose.waitUntil(FOCUS_TIMEOUT_MS) { topEdgeOf(TrustTags.DONT_TRUST, amber).isCloseTo(amber) }
         // Trust at rest: the panel fill and only the muted edge, never an emphasis edge.
         assertRestingPlain(TrustTags.TRUST)
         press(KeyEvent.KEYCODE_DPAD_RIGHT, TrustTags.DONT_TRUST)
         awaitFocused(TrustTags.TRUST)
-        compose.waitUntil(FOCUS_TIMEOUT_MS) { fillOf(TrustTags.TRUST).isCloseTo(primary) }
-        // Don't trust at rest: the panel fill with the cream emphasis outline.
+        compose.waitUntil(FOCUS_TIMEOUT_MS) { topEdgeOf(TrustTags.TRUST, amber).isCloseTo(amber) }
+        // Don't trust at rest: the field fill with the cream emphasis outline.
         compose.waitUntil(FOCUS_TIMEOUT_MS) { fillOf(TrustTags.DONT_TRUST).isCloseTo(panel) }
         assertTrue(
             "Don't trust must keep the cream outline",
@@ -245,8 +243,7 @@ class TrustScreenTest {
 
     private fun assertRestingPlain(tag: String) {
         compose.waitUntil(FOCUS_TIMEOUT_MS) { fillOf(tag).isCloseTo(panel) }
-        assertFalse("$tag must not have the primary fill", fillOf(tag).isCloseTo(primary))
-        assertFalse("$tag must not have an orange edge", topEdgeOf(tag, primary).isCloseTo(primary))
+        assertFalse("$tag must not have an amber edge", topEdgeOf(tag, amber).isCloseTo(amber))
         assertFalse("$tag must not have a cream edge", topEdgeOf(tag, cream).isCloseTo(cream))
     }
 

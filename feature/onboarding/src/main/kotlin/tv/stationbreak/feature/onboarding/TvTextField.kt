@@ -44,6 +44,8 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.FocusStyle
 import tv.stationbreak.core.ui.HINT_ALPHA
+import tv.stationbreak.core.ui.LocalSetColors
+import tv.stationbreak.core.ui.SetFocusStyle
 import tv.stationbreak.core.ui.screenBody
 
 private val FieldHeight = 56.dp
@@ -115,6 +117,7 @@ internal fun TvTextField(
         }
     }
     val colors = MaterialTheme.colorScheme
+    val set = LocalSetColors.current
     Surface(
         onClick = { editing = true },
         modifier =
@@ -128,14 +131,14 @@ internal fun TvTextField(
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(8.dp)),
         colors =
             ClickableSurfaceDefaults.colors(
-                containerColor = colors.surfaceVariant,
+                containerColor = set.fieldFill,
                 contentColor = colors.onSurfaceVariant,
-                focusedContainerColor = colors.surfaceVariant,
+                focusedContainerColor = set.fieldFill,
                 focusedContentColor = colors.onSurfaceVariant,
-                pressedContainerColor = colors.surfaceVariant,
+                pressedContainerColor = set.fieldFill,
                 pressedContentColor = colors.onSurfaceVariant,
             ),
-        border = FocusStyle.surfaceBorder(),
+        border = SetFocusStyle.surfaceBorder(),
         scale = FocusStyle.surfaceScale(),
     ) {
         Column(
@@ -201,7 +204,7 @@ private fun TextInput(
         },
         singleLine = true,
         textStyle = MaterialTheme.typography.screenBody.copy(color = colors.onSurface),
-        cursorBrush = SolidColor(colors.onSurface),
+        cursorBrush = SolidColor(LocalSetColors.current.focusAmber),
         visualTransformation = if (masked) PasswordVisualTransformation(MASK_CHARACTER) else VisualTransformation.None,
         keyboardOptions = keyboardOptions,
         keyboardActions =
