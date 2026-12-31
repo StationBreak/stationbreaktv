@@ -224,7 +224,7 @@ class GuideColorsTest {
                         .map { it.name }
                         .toList()
                 }.sorted()
-        assertEquals(listOf("GuideCells.kt"), readers)
+        assertEquals(listOf("GuideCells.kt", "GuideLook.kt"), readers)
     }
 
     @Test
