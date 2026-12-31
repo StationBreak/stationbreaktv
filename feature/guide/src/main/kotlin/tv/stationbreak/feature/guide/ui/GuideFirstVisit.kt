@@ -19,8 +19,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.LocalCovered
-import tv.stationbreak.core.ui.LocalGuideColors
-import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.feature.guide.R
 
 /**
@@ -31,7 +29,7 @@ import tv.stationbreak.feature.guide.R
  */
 @Composable
 internal fun FirstVisitNote(modifier: Modifier) {
-    val colors = LocalGuideColors.current
+    val colors = LocalGuideLook.current
     key(LocalCovered.current) {
         Column(
             modifier
@@ -44,7 +42,7 @@ internal fun FirstVisitNote(modifier: Modifier) {
             Text(
                 text = stringResource(R.string.first_visit_body),
                 modifier = Modifier.testTag(GuideTags.FIRST_VISIT_BODY),
-                style = guideText(14.sp, FontWeight.Normal).copy(lineHeight = 19.sp),
+                style = uiText(14.sp, FontWeight.Normal).copy(lineHeight = 19.sp),
                 color = colors.textPrimary,
             )
         }

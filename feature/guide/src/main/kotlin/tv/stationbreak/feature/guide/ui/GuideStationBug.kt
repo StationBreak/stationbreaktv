@@ -17,8 +17,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.BroadcastType
-import tv.stationbreak.core.ui.LocalGuideColors
-import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.feature.guide.R
 import tv.stationbreak.core.ui.R as UiR
 
@@ -35,7 +33,7 @@ private val BugLineHeight = 16.sp
  */
 @Composable
 internal fun StationBug() {
-    val colors = LocalGuideColors.current
+    val colors = LocalGuideLook.current
     // Light is the theme that tints the channel marks (markTint), so it is also the one that takes the paper icon.
     val icon = if (colors.markTint != null) UiR.drawable.stan_icon_paper else UiR.drawable.stan_icon_ink
     Row(
@@ -51,7 +49,7 @@ internal fun StationBug() {
             text = stringResource(R.string.guide_station_bug),
             modifier = Modifier.padding(start = BugIconGap, end = BugGap),
             style =
-                guideText(BugTextSize, FontWeight.Normal).copy(
+                uiText(BugTextSize, FontWeight.Normal).copy(
                     fontFamily = BroadcastType.Voice,
                     lineHeight = BugLineHeight,
                 ),

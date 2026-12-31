@@ -45,6 +45,7 @@ import tv.stationbreak.core.ui.ChannelChangeStyle
 import tv.stationbreak.core.ui.DefaultVersion
 import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.LocalScreenFit
+import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.ProvideGuideColors
 import tv.stationbreak.core.ui.RemoteKey
 import tv.stationbreak.core.ui.ScreenFit
@@ -134,7 +135,11 @@ fun GuideDestination(
     val changes = rememberChannelChangeStore()
     val channelChange by changes.style.collectAsStateWithLifecycle()
     ProvideGuideColors(theme.colors) {
-        CompositionLocalProvider(LocalMarkCache provides MarkCaches.get(LocalContext.current)) {
+        CompositionLocalProvider(
+            LocalMarkCache provides MarkCaches.get(LocalContext.current),
+            LocalSetColors provides theme.set,
+            LocalGuideLook provides theme.look,
+        ) {
             GuideRoot(
                 viewModel,
                 opening,

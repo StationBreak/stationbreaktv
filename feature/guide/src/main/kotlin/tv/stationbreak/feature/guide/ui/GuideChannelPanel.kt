@@ -38,10 +38,7 @@ import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.ui.ChannelHoldingsHours
 import tv.stationbreak.core.ui.ChannelHoldingsList
 import tv.stationbreak.core.ui.HoldingsTags
-import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.ProgramText
-import tv.stationbreak.core.ui.guideFigures
-import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.core.ui.mark.ChannelMark
 import tv.stationbreak.feature.guide.GuideRow
 import tv.stationbreak.feature.guide.GuideSnapshot
@@ -136,7 +133,7 @@ private fun IdentityBlock(
     shown: GuideRow,
     tagLine: TagLine?,
 ) {
-    val colors = LocalGuideColors.current
+    val colors = LocalGuideLook.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         ChannelMark(shown.markKey, shown.initials, Modifier.size(LargeMarkWidth, LargeMarkHeight))
         Spacer(Modifier.width(MarkGap))
@@ -144,7 +141,7 @@ private fun IdentityBlock(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.guide_channel_number, shown.number).uppercase(),
-                    style = guideFigures(SMALL_SP.sp, FontWeight.Normal),
+                    style = figureText(SMALL_SP.sp, FontWeight.Normal),
                     color = colors.textSecondary,
                     maxLines = 1,
                 )
@@ -156,7 +153,7 @@ private fun IdentityBlock(
             Text(
                 text = shown.name,
                 modifier = Modifier.testTag(GuideTags.CHANNEL_PANEL_NAME),
-                style = guideText(20.sp, FontWeight.Bold),
+                style = uiText(20.sp, FontWeight.Bold),
                 color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -173,8 +170,8 @@ private fun SmallText(
 ) = Text(
     text = text,
     modifier = Modifier.testTag(tag),
-    style = guideText(SMALL_SP.sp, FontWeight.Normal),
-    color = LocalGuideColors.current.textSecondary,
+    style = uiText(SMALL_SP.sp, FontWeight.Normal),
+    color = LocalGuideLook.current.textSecondary,
     maxLines = 1,
     overflow = TextOverflow.Ellipsis,
     softWrap = false,
@@ -217,7 +214,7 @@ private fun OnNowRow(line: OnNowLine) =
 // The hours line and the list, each a slot of its own so the list can give way while the hours stay.
 @Composable
 private fun HoldingsSlots(held: ChannelHoldings) {
-    val colors = LocalGuideColors.current
+    val colors = LocalGuideLook.current
     Slot(ChannelSlot.Hours) {
         ChannelHoldingsHours(held.hours, held.days, held.titleCount, colors.textSecondary, HoldingsLineTags)
     }
@@ -241,15 +238,15 @@ private fun HoldingsSlots(held: ChannelHoldings) {
  */
 @Composable
 private fun TagLineText(line: TagLine) {
-    val colors = LocalGuideColors.current
+    val colors = LocalGuideLook.current
     Text(
         text = line.text,
         modifier = Modifier.testTag(GuideTags.CHANNEL_PANEL_TAG_LINE),
         style =
             if (line.personality) {
-                guideText(TAG_LINE_SP.sp, FontWeight.Normal).copy(lineHeight = (TAG_LINE_SP + 2).sp)
+                uiText(TAG_LINE_SP.sp, FontWeight.Normal).copy(lineHeight = (TAG_LINE_SP + 2).sp)
             } else {
-                guideText(TAG_LINE_SP.sp, FontWeight.Normal)
+                uiText(TAG_LINE_SP.sp, FontWeight.Normal)
             },
         color = if (line.personality) colors.textPrimary else colors.textSecondary,
         maxLines = if (line.personality) TAG_LINE_LINES else 1,

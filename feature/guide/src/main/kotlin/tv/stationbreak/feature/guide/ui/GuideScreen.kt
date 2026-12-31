@@ -57,12 +57,10 @@ import tv.stationbreak.core.ui.GuideColors
 import tv.stationbreak.core.ui.HintPairGap
 import tv.stationbreak.core.ui.KeyHint
 import tv.stationbreak.core.ui.KeyHintPair
-import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.LocalScreenFit
 import tv.stationbreak.core.ui.ScreenFit
 import tv.stationbreak.core.ui.ScreenLayout
 import tv.stationbreak.core.ui.chip.ChipMark
-import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.core.ui.spokenHint
 import tv.stationbreak.feature.guide.CellDetails
 import tv.stationbreak.feature.guide.CellKind
@@ -223,7 +221,7 @@ internal fun GuideScreen(
                 }
             val narrowBreakBelow by rememberUpdatedState(onNarrowBreakBelow)
             LaunchedEffect(geometry) { narrowBreakBelow(geometry.narrowBreakBelowMs) }
-            val colors = LocalGuideColors.current
+            val colors = LocalGuideLook.current
             Box(Modifier.fillMaxSize().drawBehind { ground(pictureHole, colors) })
             Column(
                 Modifier
@@ -410,8 +408,8 @@ private fun Message(
         Text(
             text = stringResource(text),
             modifier = Modifier.testTag(tag),
-            style = guideText(18.sp, FontWeight.Medium),
-            color = LocalGuideColors.current.textSecondary,
+            style = uiText(18.sp, FontWeight.Medium),
+            color = LocalGuideLook.current.textSecondary,
         )
     }
 }

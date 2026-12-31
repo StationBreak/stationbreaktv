@@ -22,8 +22,6 @@ import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
-import tv.stationbreak.core.ui.LocalGuideColors
-import tv.stationbreak.core.ui.guideFigures
 import tv.stationbreak.feature.guide.PanelTag
 import tv.stationbreak.feature.guide.PanelTagCopy
 import tv.stationbreak.feature.guide.R
@@ -86,7 +84,7 @@ private fun Tag(
     tag: PanelTag,
     testTag: String,
 ) {
-    val colors = LocalGuideColors.current
+    val colors = LocalGuideLook.current
     val label =
         buildAnnotatedString {
             when (tag) {
@@ -113,7 +111,7 @@ private fun Tag(
         Text(
             text = label,
             modifier = Modifier.testTag(testTag),
-            style = guideFigures(TAG_SP.sp, FontWeight.Bold),
+            style = figureText(TAG_SP.sp, FontWeight.Bold),
             color = colors.textPrimary,
             maxLines = 1,
         )

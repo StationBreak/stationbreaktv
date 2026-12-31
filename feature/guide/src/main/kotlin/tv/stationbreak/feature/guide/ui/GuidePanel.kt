@@ -44,12 +44,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import tv.stationbreak.core.model.ChannelId
-import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.ProgramCopy
 import tv.stationbreak.core.ui.ProgramText
 import tv.stationbreak.core.ui.chip.ChipMark
-import tv.stationbreak.core.ui.guideFigures
-import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.core.ui.teletype
 import tv.stationbreak.feature.guide.CellDetails
 import tv.stationbreak.feature.guide.CellKind
@@ -208,7 +205,7 @@ private fun PanelLines(
     val upNext = if (cell.kind == CellKind.Break) upNextLine(cell) else null
     val meta =
         remember(item, metaCopy, upNext) { upNext ?: item?.let { metaLine(it.year, it.runtime, it.genres, metaCopy) } }
-    val colors = LocalGuideColors.current
+    val colors = LocalGuideLook.current
     val playingWord = if (playing) stringResource(R.string.guide_playing) else null
     Slot(PanelSlot.Channel) { ChannelLineRow(details, playingWord) }
     Slot(PanelSlot.Title) {
@@ -219,7 +216,7 @@ private fun PanelLines(
             Text(
                 text = it,
                 modifier = Modifier.testTag(GuideTags.PANEL_EPISODE),
-                style = guideText(11.sp, FontWeight.Normal),
+                style = uiText(11.sp, FontWeight.Normal),
                 color = colors.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -253,8 +250,8 @@ private fun Overview(text: String) {
             Text(
                 text = text,
                 modifier = Modifier.testTag(GuideTags.PANEL_OVERVIEW),
-                style = guideText(11.sp, FontWeight.Normal).copy(lineHeight = OVERVIEW_LINE_HEIGHT),
-                color = LocalGuideColors.current.textSecondary,
+                style = uiText(11.sp, FontWeight.Normal).copy(lineHeight = OVERVIEW_LINE_HEIGHT),
+                color = LocalGuideLook.current.textSecondary,
                 maxLines = lines,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -271,7 +268,7 @@ private fun MetaRow(
     onNow: Boolean,
     meta: String?,
 ) {
-    val colors = LocalGuideColors.current
+    val colors = LocalGuideLook.current
     Row(horizontalArrangement = Arrangement.spacedBy(MetaGap), verticalAlignment = Alignment.CenterVertically) {
         if (onNow) {
             Text(
@@ -285,7 +282,7 @@ private fun MetaRow(
             Text(
                 text = it,
                 modifier = Modifier.testTag(GuideTags.PANEL_META),
-                style = guideText(11.sp, FontWeight.Normal),
+                style = uiText(11.sp, FontWeight.Normal),
                 color = colors.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -325,8 +322,8 @@ private fun NowTimes(
 ) {
     val zone = remember { ZoneId.systemDefault() }
     val is24h = is24Hour()
-    val colors = LocalGuideColors.current
-    val time = guideFigures(11.sp, FontWeight.Normal)
+    val colors = LocalGuideLook.current
+    val time = figureText(11.sp, FontWeight.Normal)
     Row(
         Modifier
             .fillMaxWidth()
@@ -356,8 +353,8 @@ private fun LaterTimes(
     slot: String,
     copy: ProgramCopy,
 ) {
-    val colors = LocalGuideColors.current
-    val time = guideFigures(11.sp, FontWeight.Normal)
+    val colors = LocalGuideLook.current
+    val time = figureText(11.sp, FontWeight.Normal)
     Row(
         Modifier.testTag(GuideTags.PANEL_TIME),
         verticalAlignment = Alignment.CenterVertically,
@@ -391,7 +388,7 @@ private fun Progress(
     endMs: Long,
     nowMs: Long,
 ) {
-    val colors = LocalGuideColors.current
+    val colors = LocalGuideLook.current
     val done = if (endMs <= startMs) 0f else ((nowMs - startMs).toFloat() / (endMs - startMs)).coerceIn(0f, 1f)
     Box(
         Modifier

@@ -27,7 +27,6 @@ import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.Text
 import tv.stationbreak.core.domain.lineup.ProgramInfo
 import tv.stationbreak.core.model.ChannelId
-import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.feature.guide.CellKind
 import tv.stationbreak.feature.guide.GuideCell
 import tv.stationbreak.feature.guide.GuideFocus
@@ -349,7 +348,7 @@ internal fun RunLabelView(
     focusOf: () -> GuideFocus?,
     viewportOf: () -> Long,
 ) {
-    val colors = LocalGuideColors.current
+    val colors = LocalGuideLook.current
     Box(
         Modifier
             .offset(x = place.span.x)
