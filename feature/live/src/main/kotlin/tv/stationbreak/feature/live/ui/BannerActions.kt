@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
@@ -177,7 +178,7 @@ internal fun ActionsRow(
             .padding(horizontal = 16.dp)
             .semantics { paneTitle = paneTitleText }
             .testTag(LiveTags.BANNER_ACTIONS),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (behind) {
@@ -337,12 +338,12 @@ private fun Chip(
         }
     if (focusable) {
         val merged = modifier.semantics(mergeDescendants = true) { contentDescription = description }
-        ActionButton(label, onClick, merged, shown, ChipTextSize)
+        ActionButton(label, onClick, merged, shown, ChipTextSize, ChipPadding)
     } else {
         Row(
             modifier
                 .heightIn(min = 28.dp)
-                .padding(horizontal = 12.dp)
+                .padding(horizontal = ChipPadding)
                 .semantics(mergeDescendants = true) { contentDescription = description },
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -355,12 +356,16 @@ private fun Chip(
 }
 
 private val ACTION_ROW_HEIGHT = 49.dp
+
+/** The chips sit closer than the action buttons: the widest row (design doc B2.7) has to fit the safe screen. */
+private val ChipPadding = 8.dp
 private val LampHeight = 16.dp
 
 /**
  * A button on the banner, in the set's focus grammar (SPEC §2.5): a `panel` fill, and when focused the `focusFill`, a
  * 2 dp amber outline and the lamp bar. No scale.
  */
+@Suppress("LongParameterList") // The label, click, modifier, value, and the two sizes that chips shrink.
 @Composable
 private fun ActionButton(
     label: Int,
@@ -368,6 +373,7 @@ private fun ActionButton(
     modifier: Modifier,
     value: String? = null,
     size: TextUnit = ActionTextSize,
+    padding: Dp = 12.dp,
 ) {
     val colors = LocalGuideColors.current
     var focused by remember { mutableStateOf(false) }
@@ -380,7 +386,7 @@ private fun ActionButton(
                 .widthIn(min = 44.dp)
                 .onFocusChanged { focused = it.isFocused }
                 .then(lamp),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+        contentPadding = PaddingValues(horizontal = padding, vertical = 0.dp),
         shape = ButtonDefaults.shape(ChromeShape),
         colors = FocusStyle.chromeButtonColors(colors.card),
         border = setButtonBorder(),
