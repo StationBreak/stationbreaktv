@@ -245,7 +245,7 @@ class LiveBannerOverflowTest {
 
     @Test
     fun theChannelOnlyBannerKeepsALongNameInsideItsBounds() {
-        show(LiveState.Ident(null, ChannelTag(7, "Test Channel $longWords")))
+        show(LiveState.Choosing(ChannelTag(7, "Test Channel $longWords"), overPicture = true))
         assertEllipsized(LiveTags.BANNER_CHANNEL)
         assertInside(LiveTags.BANNER_CHANNEL)
     }

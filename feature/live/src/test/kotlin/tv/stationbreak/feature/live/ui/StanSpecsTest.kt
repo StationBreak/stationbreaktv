@@ -30,8 +30,7 @@ class StanSpecsTest {
     private fun spec(
         state: LiveState,
         change: ChannelChangeStyle = ChannelChangeStyle.Stan,
-        withBanner: Boolean = true,
-    ) = stanSpecOf(state, change, withBanner, time)
+    ) = stanSpecOf(state, change, time)
 
     @Test
     fun tuningIsTheStandbyScreenWithTheChannelAndTheProgramme() {
@@ -68,14 +67,14 @@ class StanSpecsTest {
     }
 
     @Test
-    fun technicalDifficultiesIsTheTroubleScreenAndSaysItPlainly() {
+    fun technicalDifficultiesIsTheTroubleScreenAndSpeaksTheWholeLine() {
         val spec = checkNotNull(spec(LiveState.TechnicalDifficulties(banner())))
         assertEquals(StanScene.Trouble, spec.scene)
         assertEquals(Phrase(R.string.live_stan_trouble_headline), spec.headline)
         assertEquals(Phrase(R.string.live_stan_trouble_status), spec.status)
         assertEquals(Phrase(R.string.live_stan_trouble_detail), spec.detail)
-        // With the up-next banner over it, Stan says only the plain status.
-        assertEquals(Phrase(R.string.live_stan_spoken_trouble_status), spec.spoken)
+        // No banner is drawn over a slate, so Stan says the whole line.
+        assertEquals(Phrase(R.string.live_stan_spoken_trouble), spec.spoken)
         assertEquals(LiveTags.DIFFICULTIES, spec.tag)
     }
 
@@ -86,21 +85,8 @@ class StanSpecsTest {
         assertEquals(Phrase(R.string.live_stan_offair_headline), spec.headline)
         assertEquals(Phrase(R.string.live_stan_offair_status), spec.status)
         assertEquals(Phrase(R.string.live_stan_offair_returns, listOf("Test Channel", "t1000")), spec.detail)
-        // The banner over the screen says the rest, so Stan says only the plain status.
-        assertEquals(Phrase(R.string.live_stan_spoken_offair), spec.spoken)
+        assertEquals(Phrase(R.string.live_stan_spoken_offair_returns, listOf("Test Channel", "t1000")), spec.spoken)
         assertEquals(LiveTags.STAN_OFF_AIR, spec.tag)
-    }
-
-    @Test
-    fun withNoBannerStanSpeaksTheWholeLine() {
-        // In the guide's corner no banner is drawn, so the plain status is followed by what the banner would say.
-        val trouble = checkNotNull(spec(LiveState.TechnicalDifficulties(banner()), withBanner = false))
-        assertEquals(Phrase(R.string.live_stan_spoken_trouble), trouble.spoken)
-        val returns = checkNotNull(spec(LiveState.Ident(banner(), ChannelTag(7, "Test Channel")), withBanner = false))
-        assertEquals(Phrase(R.string.live_stan_spoken_offair_returns, listOf("Test Channel", "t1000")), returns.spoken)
-        // And a card with no banner at all speaks the whole line even on the full screen.
-        val bare = checkNotNull(spec(LiveState.TechnicalDifficulties(null)))
-        assertEquals(Phrase(R.string.live_stan_spoken_trouble), bare.spoken)
     }
 
     @Test
@@ -144,16 +130,14 @@ class StanSpecsTest {
         // Nothing is chosen yet: no channel to name, and the station is not closed. Whichever the viewer chose for a
         // channel change, on the whole screen and in the guide's corner.
         for (change in ChannelChangeStyle.entries) {
-            for (withBanner in listOf(true, false)) {
-                val spec = checkNotNull(spec(LiveState.Starting, change, withBanner))
-                assertEquals(StanScene.Standby, spec.scene)
-                assertNotEquals(StanScene.OffAir, spec.scene)
-                assertEquals(Phrase(R.string.live_stan_standby_headline), spec.headline)
-                assertEquals(Phrase(R.string.live_stan_starting_status), spec.status)
-                assertNull(spec.detail)
-                assertEquals(Phrase(R.string.live_stan_spoken_starting), spec.spoken)
-                assertEquals(LiveTags.STAN_STARTING, spec.tag)
-            }
+            val spec = checkNotNull(spec(LiveState.Starting, change))
+            assertEquals(StanScene.Standby, spec.scene)
+            assertNotEquals(StanScene.OffAir, spec.scene)
+            assertEquals(Phrase(R.string.live_stan_standby_headline), spec.headline)
+            assertEquals(Phrase(R.string.live_stan_starting_status), spec.status)
+            assertNull(spec.detail)
+            assertEquals(Phrase(R.string.live_stan_spoken_starting), spec.spoken)
+            assertEquals(LiveTags.STAN_STARTING, spec.tag)
         }
         assertFalse(isChangingChannel(LiveState.Starting))
     }
@@ -162,15 +146,13 @@ class StanSpecsTest {
     fun withNoChannelsStanShrugsAndSaysWhereChannelsAreSwitchedOn() {
         // Whichever the viewer chose for a channel change, and in the guide's corner too: no channel is changing.
         for (change in ChannelChangeStyle.entries) {
-            for (withBanner in listOf(true, false)) {
-                val spec = checkNotNull(spec(LiveState.NoChannels, change, withBanner))
-                assertEquals(StanScene.NoSignal, spec.scene)
-                assertEquals(Phrase(R.string.live_stan_no_channels_headline), spec.headline)
-                assertEquals(Phrase(R.string.live_stan_no_channels_status), spec.status)
-                assertEquals(Phrase(R.string.live_stan_no_channels_detail), spec.detail)
-                assertEquals(Phrase(R.string.live_stan_spoken_no_channels), spec.spoken)
-                assertEquals(LiveTags.NO_CHANNELS, spec.tag)
-            }
+            val spec = checkNotNull(spec(LiveState.NoChannels, change))
+            assertEquals(StanScene.NoSignal, spec.scene)
+            assertEquals(Phrase(R.string.live_stan_no_channels_headline), spec.headline)
+            assertEquals(Phrase(R.string.live_stan_no_channels_status), spec.status)
+            assertEquals(Phrase(R.string.live_stan_no_channels_detail), spec.detail)
+            assertEquals(Phrase(R.string.live_stan_spoken_no_channels), spec.spoken)
+            assertEquals(LiveTags.NO_CHANNELS, spec.tag)
         }
         assertFalse(isChangingChannel(LiveState.NoChannels))
     }
@@ -178,15 +160,13 @@ class StanSpecsTest {
     @Test
     fun withNoLibrariesStanShrugsAndSaysWhereToChooseThem() {
         for (change in ChannelChangeStyle.entries) {
-            for (withBanner in listOf(true, false)) {
-                val spec = checkNotNull(spec(LiveState.NoLibraries, change, withBanner))
-                assertEquals(StanScene.NoSignal, spec.scene)
-                assertEquals(Phrase(R.string.live_stan_no_libraries_headline), spec.headline)
-                assertEquals(Phrase(R.string.live_stan_no_libraries_status), spec.status)
-                assertEquals(Phrase(R.string.live_stan_no_libraries_detail), spec.detail)
-                assertEquals(Phrase(R.string.live_stan_spoken_no_libraries), spec.spoken)
-                assertEquals(LiveTags.NO_LIBRARIES, spec.tag)
-            }
+            val spec = checkNotNull(spec(LiveState.NoLibraries, change))
+            assertEquals(StanScene.NoSignal, spec.scene)
+            assertEquals(Phrase(R.string.live_stan_no_libraries_headline), spec.headline)
+            assertEquals(Phrase(R.string.live_stan_no_libraries_status), spec.status)
+            assertEquals(Phrase(R.string.live_stan_no_libraries_detail), spec.detail)
+            assertEquals(Phrase(R.string.live_stan_spoken_no_libraries), spec.spoken)
+            assertEquals(LiveTags.NO_LIBRARIES, spec.tag)
         }
         assertFalse(isChangingChannel(LiveState.NoLibraries))
     }
