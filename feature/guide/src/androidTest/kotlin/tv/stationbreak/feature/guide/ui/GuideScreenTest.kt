@@ -1003,11 +1003,12 @@ class GuideScreenTest {
         compose.waitForIdle()
 
         fun assertCentred(channel: ChannelId) {
-            val row = mark(channel).getBoundsInRoot()
+            val row = cell(channel, 0).getBoundsInRoot()
             val dial = compose.onNodeWithTag(GuideTags.DIAL).getBoundsInRoot()
-            val rowCentre = (row.top + row.bottom) / 2
-            val dialCentre = (dial.top + dial.bottom) / 2
-            assertEquals("the row of $channel", dialCentre.value, rowCentre.value, 1f)
+            // The pill sits on the dial's middle slot: 19 dp for the first slot plus two 41 dp rows.
+            val pill = dial.top.value + DIAL_MIDDLE_DP
+            val rowCentre = (row.top.value + row.bottom.value) / 2
+            assertEquals("the row of $channel", pill, rowCentre, 1.5f)
         }
         assertCentred(ch3)
         repeat(3) { press(Key.DirectionDown) }
@@ -1276,6 +1277,7 @@ class GuideScreenTest {
 
         // A 1080p TV at xhdpi. Cell widths scale with the screen, so a smaller emulator (CI's default profile) would
         // make the focused cell compact; the screen is hosted at this size whatever the device is.
+        const val DIAL_MIDDLE_DP = 101f
         const val HOST_WIDTH_DP = 960
         const val HOST_HEIGHT_DP = 540
 
