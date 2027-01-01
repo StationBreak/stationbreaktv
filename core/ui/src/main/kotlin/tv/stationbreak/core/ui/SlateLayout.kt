@@ -9,6 +9,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 
@@ -27,6 +28,19 @@ object SlateLayout {
 
     /** Where a slate's text column must end: [TextInset] inside the tube opening's right edge, in screen dp. */
     val TextRight: Dp = TubeX + (openingRightPx / TubeKind.PX_PER_DP).dp - TextInset
+
+    /**
+     * The sides of the sign-off row on a [screen] (SPEC Q16): in line with the tube, but never outside the [fit]'s safe
+     * inset, so the inset is the larger of [TubeX] and the fit's. Edge gives 40 dp (flush with the tube's sides), Safe
+     * its 48. Only the row's sides are returned; its top and height are [SignOffTop] and [SignOffHeight].
+     */
+    fun signOffSpan(
+        screen: DpSize,
+        fit: ScreenFit,
+    ): DpRect {
+        val inset = maxOf(TubeX, ScreenLayout.safeArea(screen, fit).left)
+        return DpRect(inset, SignOffTop, screen.width - inset, SignOffTop + SignOffHeight)
+    }
 
     const val TUBE_TAG = "slate-tube"
     const val SIGN_OFF_TAG = "slate-sign-off"

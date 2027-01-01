@@ -66,14 +66,14 @@ fun SlateScaffold(
                     content()
                 }
                 if (signOff) {
-                    val safe = ScreenLayout.safeArea(DpSize(maxWidth, maxHeight), LocalScreenFit.current)
+                    val row = SlateLayout.signOffSpan(DpSize(maxWidth, maxHeight), LocalScreenFit.current)
                     SignOffRow(
                         day = day,
                         nowMs = nowMs,
                         modifier =
                             Modifier
-                                .offset(safe.left, SlateLayout.SignOffTop)
-                                .width(safe.right - safe.left)
+                                .offset(row.left, SlateLayout.SignOffTop)
+                                .width(row.right - row.left)
                                 .height(SlateLayout.SignOffHeight),
                     )
                 }
