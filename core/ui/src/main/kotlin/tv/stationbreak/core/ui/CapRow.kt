@@ -32,7 +32,8 @@ private const val DIMMED_ALPHA = 0.7f
  * filled (none when [selected] is null). It is one line and one focus stop: the screen owns the focus and the keys
  * (Left and Right move [selected]; this row only draws), so it is [focused] by the screen's say-so, drawn with the
  * set's row focus (amber) as the other rows are. While [enabled] is false it is dimmed and says so to a screen reader,
- * and the screen skips it in its focus order. [options] are the words as the screen words them (all of them stay visible).
+ * and the screen skips it in its focus order. [options] are the words as the screen words them (all of them stay
+ * visible).
  * The [label] takes its text's width on one line (#1320); only a row too narrow for the options as well cuts it with an
  * ellipsis, never wraps it.
  * [horizontalPadding] is the row's inset, so a sheet can line it up with its own rows.
