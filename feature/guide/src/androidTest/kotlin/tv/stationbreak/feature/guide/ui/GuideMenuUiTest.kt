@@ -65,6 +65,7 @@ import tv.stationbreak.core.domain.lineup.ScheduleFixtures.T0
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.program
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.ui.ScreenLayout
+import tv.stationbreak.core.ui.SetSheet
 import tv.stationbreak.core.ui.StationBreakTheme
 import tv.stationbreak.feature.guide.GuideMenuEntry
 import tv.stationbreak.feature.guide.GuideState
@@ -469,6 +470,8 @@ class GuideMenuUiTest {
         val about = compose.onNodeWithTag(GuideTags.ABOUT_BUTTON)
         about.assertExists()
         about.assertIsNotSelected()
+        // The channel's mark sits in its logo bay at the right of the row.
+        compose.onNodeWithTag(GuideTags.MENU_ABOUT_MARK, useUnmergedTree = true).assertExists()
         assertTrue(
             about
                 .fetchSemanticsNode()
@@ -533,25 +536,27 @@ class GuideMenuUiTest {
     }
 
     @Test
-    fun theSheetIs220DpWideFullHeightOnTheLeftEdgeWithRowsFortyDpTall() {
+    fun theSheetIsTheSettingsPanelFullHeightOnTheLeftEdgeWithSetRows() {
         showReady()
         press(Key.Menu)
         awaitOnChannels()
         val scrim = compose.onNodeWithTag(GuideTags.MENU_SCRIM).getBoundsInRoot()
         val sheet = sheet().getBoundsInRoot()
-        assertEquals("sheet width", 220f, sheet.width.value, 0.5f)
+        // The Settings panel's 446 dp from the safe edge (SPEC Q24), so 446 dp plus the safe inset of the screen.
+        val wide = SetSheet.Width.value..SetSheet.Width.value + 60f
+        assertTrue("sheet width ${sheet.width.value}", sheet.width.value in wide)
         assertEquals("sheet left", scrim.left.value, sheet.left.value, 0.5f)
         assertEquals("sheet height", scrim.height.value, sheet.height.value, 0.5f)
         assertEquals("the scrim covers the screen", HEIGHT_DP.toFloat(), scrim.height.value, 0.5f)
         for (tag in listOf(GuideTags.CHANNELS_BUTTON, GuideTags.SETTINGS_BUTTON, GuideTags.EXIT_BUTTON)) {
             val row = compose.onNodeWithTag(tag).getBoundsInRoot()
-            assertEquals("$tag height", 40f, row.height.value, 0.5f)
+            assertTrue("$tag height ${row.height.value}", row.height.value in 46f..50f)
             assertTrue("$tag is inside the sheet", row.right <= sheet.right && row.left >= sheet.left)
         }
-        // Its hint row has a key cap (DESIGN.md "Key Hints"), read out as one line.
+        // Its hint row has key caps (DESIGN.md "Key Hints"), read out as one line.
         compose
             .onNodeWithTag(GuideTags.MENU_HINT, useUnmergedTree = true)
-            .assertTextEquals("Back Close the menu")
+            .assertTextEquals("OK Open   Back Close")
     }
 
     @Test

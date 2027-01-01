@@ -66,6 +66,9 @@ object GuideTags {
     const val MENU_SCRIM = "guide:menuScrim"
     const val MENU_SHEET = "guide:menuSheet"
 
+    /** The channel mark in the About row of the menu sheet. */
+    const val MENU_ABOUT_MARK = "guide:menu:aboutMark"
+
     /** The line at the foot of the menu sheet that says what Back does there. */
     const val MENU_HINT = "guide:menuHint"
 
