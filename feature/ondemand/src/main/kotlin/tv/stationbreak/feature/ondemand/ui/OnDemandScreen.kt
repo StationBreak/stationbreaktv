@@ -1,0 +1,238 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
+package tv.stationbreak.feature.ondemand.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.Surface
+import androidx.tv.material3.Text
+import tv.stationbreak.core.ui.LocalSetColors
+import tv.stationbreak.core.ui.ProvideSetColors
+import tv.stationbreak.core.ui.SetColors
+import tv.stationbreak.core.ui.SetFocusStyle
+import tv.stationbreak.core.ui.SetType
+import tv.stationbreak.feature.ondemand.OnDemandCard
+import tv.stationbreak.feature.ondemand.OnDemandRow
+import tv.stationbreak.feature.ondemand.OnDemandState
+import tv.stationbreak.feature.ondemand.R
+
+// SPEC Q22 (dp on the 960 x 540 canvas): header at x 48, rail x 40 to 226, rows 31 dp with a 6 dp gap, cards 160 x 90.
+private val HEADER_X = 48.dp
+private val RAIL_X = 40.dp
+private val RAIL_WIDTH = 186.dp
+private val RAIL_ROW = 31.dp
+private val RAIL_GAP = 6.dp
+private val CONTENT_X = 256.dp
+private val CARD_WIDTH = 160.dp
+private val CARD_HEIGHT = 90.dp
+private val CARD_GAP = 14.dp
+private val ROW_SHAPE = RoundedCornerShape(7.dp)
+private val CARD_SHAPE = RoundedCornerShape(6.dp)
+private val SELECTED_BAR = 2.dp
+private val SECTION_GAP = 10.dp
+private val LABEL_PAD = 10.dp
+private val TITLE_GAP = 6.dp
+private const val TITLE_SP = 28
+private const val SUBTITLE_SP = 14
+private const val SECTION_SP = 18
+private const val LABEL_SP = 14
+private const val FOCUSED_SCALE = 1.04f
+
+/**
+ * The On Demand browse (#1920, SPEC Q22): the title and what it is for, the rail of rows on the left and the selected
+ * row's titles on the right. Focus follows the rail: a row that takes focus becomes the selected one ([onSelect]).
+ * Card art, watch status and the footer come with later parts.
+ */
+@Composable
+internal fun OnDemandScreen(
+    state: OnDemandState,
+    onSelect: (Int) -> Unit,
+    onOpen: (OnDemandCard) -> Unit,
+    modifier: Modifier = Modifier,
+    colors: SetColors = SetColors.Night,
+) {
+    ProvideSetColors(colors) {
+        Box(modifier.fillMaxSize().background(colors.chassis).testTag(OnDemandTags.SCREEN)) {
+            Column(Modifier.fillMaxSize().padding(top = 28.dp)) {
+                Header()
+                Spacer(Modifier.height(20.dp))
+                when (state) {
+                    OnDemandState.Loading -> Unit
+                    OnDemandState.Empty -> Empty()
+                    is OnDemandState.Ready -> Browse(state, onSelect, onOpen)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Header() {
+    val colors = LocalSetColors.current
+    Column(Modifier.padding(start = HEADER_X)) {
+        Text(
+            stringResource(R.string.ondemand_title),
+            style = text(SetType.Jost, TITLE_SP, FontWeight.Bold),
+            color = colors.textPrimary,
+        )
+        Text(
+            stringResource(R.string.ondemand_subtitle),
+            style = text(SetType.Ui, SUBTITLE_SP, FontWeight.Medium),
+            color = colors.textSecondary,
+        )
+    }
+}
+
+@Composable
+private fun Empty() {
+    Text(
+        stringResource(R.string.ondemand_empty),
+        style = text(SetType.Ui, SUBTITLE_SP, FontWeight.Medium),
+        color = LocalSetColors.current.textSecondary,
+        modifier = Modifier.padding(start = HEADER_X).testTag(OnDemandTags.EMPTY),
+    )
+}
+
+@Composable
+private fun Browse(
+    state: OnDemandState.Ready,
+    onSelect: (Int) -> Unit,
+    onOpen: (OnDemandCard) -> Unit,
+) {
+    Row(Modifier.fillMaxSize()) {
+        LazyColumn(
+            Modifier.padding(start = RAIL_X).width(RAIL_WIDTH).fillMaxHeight(),
+            verticalArrangement = Arrangement.spacedBy(RAIL_GAP),
+        ) {
+            itemsIndexed(state.rows) { index, row -> RailRow(row, index == state.selected) { onSelect(index) } }
+        }
+        Column(Modifier.padding(start = CONTENT_X - RAIL_X - RAIL_WIDTH).fillMaxSize()) {
+            Section(state.rows[state.selected])
+            Spacer(Modifier.height(SECTION_GAP))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
+                itemsIndexed(state.rows[state.selected].cards, key = { _, card -> card.id.value }) { _, card ->
+                    Card(card) { onOpen(card) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RailRow(
+    row: OnDemandRow,
+    selected: Boolean,
+    onFocused: () -> Unit,
+) {
+    val colors = LocalSetColors.current
+    Surface(
+        onClick = onFocused,
+        modifier =
+            Modifier
+                .height(RAIL_ROW)
+                .onFocusChanged { if (it.isFocused) onFocused() }
+                .testTag(OnDemandTags.RAIL_ROW),
+        shape = ClickableSurfaceDefaults.shape(ROW_SHAPE),
+        colors =
+            ClickableSurfaceDefaults.colors(
+                containerColor = if (selected) colors.panelRaised else Color.Transparent,
+                focusedContainerColor = colors.focusFill,
+            ),
+        border = SetFocusStyle.surfaceBorder(),
+    ) {
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .width(
+                        SELECTED_BAR,
+                    ).fillMaxHeight()
+                    .background(if (selected) colors.jadeProgress else Color.Transparent),
+            )
+            Text(
+                railLabel(row),
+                style = text(SetType.Ui, LABEL_SP, FontWeight.SemiBold),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = LABEL_PAD),
+            )
+        }
+    }
+}
+
+@Composable
+private fun railLabel(row: OnDemandRow): String =
+    when (row) {
+        is OnDemandRow.RecentlyAdded -> stringResource(R.string.ondemand_recently_added)
+        is OnDemandRow.OfChannel -> stringResource(R.string.ondemand_channel_section, row.number, row.name)
+    }
+
+@Composable
+private fun Section(row: OnDemandRow) {
+    Text(
+        railLabel(row),
+        style = text(SetType.Jost, SECTION_SP, FontWeight.Bold),
+        color = LocalSetColors.current.textPrimary,
+        modifier = Modifier.testTag(OnDemandTags.SECTION),
+    )
+}
+
+@Composable
+private fun Card(
+    card: OnDemandCard,
+    onClick: () -> Unit,
+) {
+    val colors = LocalSetColors.current
+    Column(Modifier.width(CARD_WIDTH)) {
+        Surface(
+            onClick = onClick,
+            modifier = Modifier.size(CARD_WIDTH, CARD_HEIGHT).testTag(OnDemandTags.CARD),
+            shape = ClickableSurfaceDefaults.shape(CARD_SHAPE),
+            colors =
+                ClickableSurfaceDefaults.colors(containerColor = colors.panel, focusedContainerColor = colors.panel),
+            scale = ClickableSurfaceDefaults.scale(focusedScale = FOCUSED_SCALE),
+            border = SetFocusStyle.surfaceBorder(),
+        ) {}
+        Text(
+            card.title,
+            style = text(SetType.Ui, LABEL_SP, FontWeight.SemiBold),
+            color = colors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = TITLE_GAP),
+        )
+    }
+}
+
+private fun text(
+    family: FontFamily,
+    sp: Int,
+    weight: FontWeight,
+) = TextStyle(fontFamily = family, fontWeight = weight, fontSize = sp.sp)

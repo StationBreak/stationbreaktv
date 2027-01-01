@@ -5,22 +5,19 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import tv.stationbreak.core.domain.LibraryRepository
-import tv.stationbreak.core.model.CanonicalId
 import kotlin.time.Instant
 
 /**
  * The [OnDemandCatalogReader] built into the app (ADR-0041): each switched-on, visible channel's day pool as titles, in
- * dial order. It reads the days [source] already holds and writes nothing. A channel with no allowed title is left out.
+ * dial order, without what the household hid (`visibleItems`). It reads the days [source] already holds and writes
+ * nothing. A channel with no title left is not listed.
  */
 class BuiltInOnDemandCatalog(
     private val source: BuiltInScheduleSource,
     private val library: LibraryRepository,
     private val dispatcher: CoroutineDispatcher,
 ) : OnDemandCatalogReader {
-    override suspend fun read(
-        at: Instant,
-        allowed: (CanonicalId) -> Boolean,
-    ): OnDemandCatalog? =
+    override suspend fun read(at: Instant): OnDemandCatalog? =
         withContext(dispatcher) {
             val account = library.activeAccount().first() ?: return@withContext null
             val atMs = at.toEpochMilliseconds()
@@ -37,7 +34,7 @@ class BuiltInOnDemandCatalog(
                             checkNotNull(day.channel.number),
                             day.name,
                             day.channel.source.recipeKey(),
-                            OnDemandTitles.of(day.pool, allowed),
+                            OnDemandTitles.of(library.visibleItems(account, day.pool)),
                         )
                     }.filter { it.titles.isNotEmpty() }
             OnDemandCatalog(channels, OnDemandTitles.recentlyAdded(channels))

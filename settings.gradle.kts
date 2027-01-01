@@ -30,3 +30,4 @@ include(":core:ui", ":core:playback", ":data:settings", ":data:library") // [And
 include(":benchmark") // [Android test] Baseline Profile generation (#416); nothing ships from it
 include(":security-minified-test-hilt", ":security-minified-test-trust") // [Android test] security tests on minified app (#436)
 include(":feature:onboarding", ":feature:live", ":feature:guide", ":feature:channels", ":feature:settings") // [Android]
+include(":feature:ondemand") // [Android]
