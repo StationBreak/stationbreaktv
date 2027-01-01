@@ -528,7 +528,7 @@ class GuideMenuUiTest {
         val grid = compose.onNodeWithTag(GuideTags.GRID).getBoundsInRoot()
         // The panel takes the whole band beside the tube, and the grid stays where it was under it.
         val tube = ScreenLayout.tubeOf(HOLE)
-        assertEquals("panel height", (tube.bottom - tube.top).value, panel.height.value, 0.5f)
+        assertEquals("panel bottom", tube.bottom.value, panel.bottom.value, 0.5f)
         assertEquals("gap to the grid", TopGap.value, (grid.top - panel.bottom).value, 0.5f)
     }
 
@@ -570,6 +570,6 @@ class GuideMenuUiTest {
         const val WIDTH_DP = 960
         const val HEIGHT_DP = 540
         const val TIMEOUT_MS = 5_000L
-        val HOLE = ScreenLayout.pictureRect(ScreenLayout.safeArea(DpSize(WIDTH_DP.dp, HEIGHT_DP.dp)))
+        val HOLE = ScreenLayout.pictureRect(DpSize(WIDTH_DP.dp, HEIGHT_DP.dp))
     }
 }

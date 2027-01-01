@@ -24,7 +24,7 @@ import tv.stationbreak.feature.guide.GuideCell
  */
 class ShortRunsTest {
     private val screen = DpSize(960.dp, 540.dp)
-    private val geometry = GuideGeometry(screen, ScreenLayout.pictureRect(ScreenLayout.safeArea(screen)))
+    private val geometry = GuideGeometry(screen, ScreenLayout.pictureRect(screen))
     private val minute = 60_000L
     private val origin = 1_700_000_000_000L - 1_700_000_000_000L % (30 * minute)
 

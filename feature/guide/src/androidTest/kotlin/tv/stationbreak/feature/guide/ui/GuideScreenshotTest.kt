@@ -917,7 +917,7 @@ class GuideScreenshotTest {
                         GuideRoot(
                             vm,
                             GuideOpening(current, null, openedAt.longValue),
-                            pictureHole = holeFor(fit.value),
+                            pictureHole = hole(),
                             onTune = {},
                             channels = { _, _, _, _ -> },
                         )
@@ -927,8 +927,7 @@ class GuideScreenshotTest {
         }
     }
 
-    private fun holeFor(chosen: ScreenFit) =
-        ScreenLayout.pictureRect(ScreenLayout.safeArea(DpSize(HOST_WIDTH_DP.dp, HOST_HEIGHT_DP.dp), chosen))
+    private fun hole() = ScreenLayout.pictureRect(DpSize(HOST_WIDTH_DP.dp, HOST_HEIGHT_DP.dp))
 
     private fun fillLineup() {
         // Four rows. Channel 3: a long movie title at 30 minutes (cut at the cell's end), mixed lengths around it.

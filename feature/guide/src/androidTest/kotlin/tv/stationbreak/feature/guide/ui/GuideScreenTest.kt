@@ -542,7 +542,7 @@ class GuideScreenTest {
         showReady(CH5)
         val screen = compose.onNodeWithTag(GuideTags.SCREEN).getBoundsInRoot()
         val tube = compose.onNodeWithTag(GuideTags.TUBE).getBoundsInRoot()
-        val expected = ScreenLayout.pictureTube(ScreenLayout.safeArea(DpSize(HOST_WIDTH_DP.dp, HOST_HEIGHT_DP.dp)))
+        val expected = ScreenLayout.pictureTube(DpSize(HOST_WIDTH_DP.dp, HOST_HEIGHT_DP.dp))
         assertEquals("tube left", expected.left.value, (tube.left - screen.left).value, 0.5f)
         assertEquals("tube top", expected.top.value, (tube.top - screen.top).value, 0.5f)
         assertEquals("tube width", 343f, tube.width.value, 0.5f)
@@ -1254,7 +1254,7 @@ class GuideScreenTest {
         const val HOST_HEIGHT_DP = 540
 
         // Where live TV lays its picture on that screen, as it tells the guide.
-        val HOLE = ScreenLayout.pictureRect(ScreenLayout.safeArea(DpSize(HOST_WIDTH_DP.dp, HOST_HEIGHT_DP.dp)))
+        val HOLE = ScreenLayout.pictureRect(DpSize(HOST_WIDTH_DP.dp, HOST_HEIGHT_DP.dp))
         const val TIMEOUT_MS = 5_000L
         const val PROPERTIES_SLOT = "test:properties:"
         const val PRESS_MS = 50L

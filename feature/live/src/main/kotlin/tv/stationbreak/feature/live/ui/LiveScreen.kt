@@ -32,11 +32,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.emptyFlow
 import tv.stationbreak.core.ui.BroadcastColors
 import tv.stationbreak.core.ui.ChannelChangeStyle
-import tv.stationbreak.core.ui.LocalScreenFit
 import tv.stationbreak.core.ui.ProgramCopy
 import tv.stationbreak.core.ui.ProgramInfoOverlay
 import tv.stationbreak.core.ui.ProgramText
-import tv.stationbreak.core.ui.ScreenFit
 import tv.stationbreak.core.ui.ScreenLayout
 import tv.stationbreak.core.ui.chip.TitleChipButton
 import tv.stationbreak.core.ui.chip.TitleChipPort
@@ -129,8 +127,7 @@ private fun LiveSurface(
     surface: @Composable () -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().background(BroadcastColors.Ink)) {
-        val fit = LocalScreenFit.current
-        val corner = remember(maxWidth, maxHeight, fit) { pictureCorner(DpSize(maxWidth, maxHeight), fit) }
+        val corner = remember(maxWidth, maxHeight) { pictureCorner(DpSize(maxWidth, maxHeight)) }
         Box(if (guide != null) Modifier.inRect(corner) else Modifier.fillMaxSize()) { surface() }
         if (guide != null) {
             Box(Modifier.inRect(corner).clipToBounds()) {
@@ -149,10 +146,7 @@ private fun LiveSurface(
 }
 
 /** Where the picture goes while the guide is open, on a [screen] of that size: the guide's corner. */
-private fun pictureCorner(
-    screen: DpSize,
-    fit: ScreenFit,
-): DpRect = ScreenLayout.pictureRect(ScreenLayout.safeArea(screen, fit))
+private fun pictureCorner(screen: DpSize): DpRect = ScreenLayout.pictureRect(screen)
 
 /**
  * Exactly [rect] of the parent, which starts at the screen's top-left. Absolute: the corner is the same top-right in a

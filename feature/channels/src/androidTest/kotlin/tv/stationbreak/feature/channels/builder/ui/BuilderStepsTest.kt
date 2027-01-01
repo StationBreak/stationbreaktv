@@ -513,7 +513,7 @@ class BuilderStepsTest {
     private companion object {
         const val WIDTH_DP = 960
         const val HEIGHT_DP = 540
-        val HOLE = ScreenLayout.pictureRect(ScreenLayout.safeArea(DpSize(WIDTH_DP.dp, HEIGHT_DP.dp)))
+        val HOLE = ScreenLayout.pictureRect(DpSize(WIDTH_DP.dp, HEIGHT_DP.dp))
 
         // A wait ends as soon as its condition holds (the whole test usually takes about 1.3 s), so a long limit costs
         // nothing on a fast run; 5 s was cut short once on a loaded CI emulator (#918).
