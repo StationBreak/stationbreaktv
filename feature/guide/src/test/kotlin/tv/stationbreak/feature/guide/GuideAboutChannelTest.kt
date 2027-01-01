@@ -109,7 +109,7 @@ class GuideAboutChannelTest : GuideRig() {
         }
 
     @Test
-    fun selectOnAboutAsksForTheFocusedChannelsPropertiesAndKeepsTheSheet() =
+    fun selectOnAboutAsksForTheFocusedChannelsPropertiesAndClosesTheSheet() =
         guideTest { vm ->
             val got = eventsOf(vm)
             vm.open(CH7)
@@ -120,10 +120,10 @@ class GuideAboutChannelTest : GuideRig() {
             vm.select()
             runCurrent()
             assertEquals(listOf<GuideEvent>(GuideEvent.OpenChannelProperties(CH7)), got)
-            assertEquals(GuideMenuEntry.About, vm.menu())
-            // The properties sheet closing returns to the sheet as it was.
+            // The menu sheet closes as the properties open, so Back comes to the guide and not to the sheet.
+            assertNull(vm.menu())
             vm.propertiesClosed()
-            assertEquals(GuideMenuEntry.About, vm.menu())
+            assertNull(vm.menu())
         }
 
     @Test

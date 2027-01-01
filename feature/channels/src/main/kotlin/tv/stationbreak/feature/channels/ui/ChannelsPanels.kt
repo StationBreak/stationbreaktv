@@ -26,7 +26,6 @@ import tv.stationbreak.core.domain.FreeTier
 import tv.stationbreak.core.domain.lineup.ChannelKind
 import tv.stationbreak.core.ui.mark.ChannelMark
 import tv.stationbreak.core.ui.mark.markInitialsOf
-import tv.stationbreak.core.ui.panelFocus
 import tv.stationbreak.core.ui.scrollIntoViewWhen
 import tv.stationbreak.feature.channels.ChannelsPanel
 import tv.stationbreak.feature.channels.ChannelsUi
@@ -187,7 +186,7 @@ private fun ChoiceRow(
         Modifier
             .fillMaxWidth()
             .scrollIntoViewWhen(focused)
-            .panelFocus(focused)
+            .channelsFocus(focused)
             .padding(horizontal = 12.dp, vertical = ChoiceRowPadding)
             .testTag(tagOf(choice))
     if (choice == Choice.Filler) {

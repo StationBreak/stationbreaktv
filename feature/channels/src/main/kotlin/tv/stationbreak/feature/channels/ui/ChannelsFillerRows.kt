@@ -30,7 +30,6 @@ import androidx.tv.material3.Text
 import tv.stationbreak.core.domain.filler.FillerChoice
 import tv.stationbreak.core.domain.filler.FillerContent
 import tv.stationbreak.core.model.ChannelId
-import tv.stationbreak.core.ui.panelFocus
 import tv.stationbreak.core.ui.scrollIntoViewWhen
 import tv.stationbreak.feature.channels.ChannelsPanel
 import tv.stationbreak.feature.channels.ChannelsUi
@@ -158,7 +157,7 @@ internal fun RadioChoiceRow(
         Modifier
             .fillMaxWidth()
             .scrollIntoViewWhen(focused)
-            .panelFocus(focused)
+            .channelsFocus(focused)
             .padding(horizontal = 12.dp, vertical = RowPadding)
             .testTag(tagOf(choice))
             .clearAndSetSemantics {

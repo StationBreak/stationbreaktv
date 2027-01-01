@@ -6,23 +6,33 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import tv.stationbreak.core.domain.lineup.ChannelKind
 import tv.stationbreak.core.domain.lineup.ChannelProperties
+import tv.stationbreak.core.ui.LocalGuideColors
+import tv.stationbreak.core.ui.LocalSetColors
+import tv.stationbreak.core.ui.mark.ChannelMark
+import tv.stationbreak.core.ui.mark.LocalMarkCache
+import tv.stationbreak.core.ui.mark.markInitialsOf
+import tv.stationbreak.core.ui.mark.variantForTint
 import tv.stationbreak.feature.channels.ChannelGroup
 import tv.stationbreak.feature.channels.ChannelRow
 import tv.stationbreak.feature.channels.R
@@ -50,7 +60,7 @@ internal fun Identity(
     properties: ChannelProperties?,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        MarkTile(row.name)
+        MarkBay(row.markKey, row.name)
         Column {
             val number = row.number?.let { stringResource(R.string.channel_props_number, it) }
             Text(
@@ -78,33 +88,29 @@ internal fun Identity(
     }
 }
 
-// The channel's mark, not yet drawn here: the guide's logos are bundled in feature:guide, so this is its initials.
+// The channel's mark as the guide draws it, in the logo bay (SPEC §2.1, #07100E); its initials when it has no logo.
 @Composable
-private fun MarkTile(name: String) {
+private fun MarkBay(
+    markKey: String?,
+    name: String,
+) {
+    // The list may not be composed (the sheet over the guide), so the sheet asks for its own channel's logo.
+    val marks = LocalMarkCache.current
+    val variant = variantForTint(LocalGuideColors.current.markTint)
+    LaunchedEffect(markKey, marks, variant) { markKey?.let { marks?.request(listOf(it), variant) } }
     Box(
-        // The design's 50x28 is the least it takes: the initials grow with the font and the tile grows round them.
         Modifier
-            .defaultMinSize(minWidth = 50.dp, minHeight = 28.dp)
-            .background(ChannelsPalette.sheetLine)
-            .padding(horizontal = 4.dp),
+            .background(LocalSetColors.current.logoBay, RoundedCornerShape(BAY_RADIUS))
+            .padding(horizontal = BAY_PADDING_X, vertical = BAY_PADDING_Y),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            initialsOf(name),
-            style = small().copy(fontWeight = FontWeight.Bold),
-            color = ChannelsPalette.text,
-            maxLines = 1,
-            softWrap = false,
-        )
+        ChannelMark(markKey, markInitialsOf(name), Modifier.testTag(ChannelsTags.ABOUT_MARK))
     }
 }
 
-internal fun initialsOf(name: String): String =
-    name
-        .split(' ')
-        .filter { it.isNotEmpty() }
-        .take(2)
-        .joinToString("") { it.first().uppercase() }
+private val BAY_RADIUS = 5.dp
+private val BAY_PADDING_X = 6.dp
+private val BAY_PADDING_Y = 4.dp
 
 @Composable
 private fun Tags(
@@ -119,19 +125,35 @@ private fun Tags(
             ChannelKind.Unusable, ChannelKind.UnusableCustom -> stringResource(R.string.channels_label_unusable)
         }
     val ceiling = properties?.description?.ceiling ?: properties?.leftoversCeiling
-    Row(Modifier.testTag(ChannelsTags.ABOUT_TAGS), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(kind.uppercase(), style = small(), color = ChannelsPalette.secondary)
-        if (row.kid) {
-            val kids =
-                if (ceiling == null) {
-                    stringResource(UiR.string.channel_tag_kids_plain)
-                } else {
-                    stringResource(UiR.string.channel_tag_kids, ceiling)
-                }
-            Text(kids.uppercase(), style = small(), color = ChannelsPalette.ratingBadge)
+    val kidsTag =
+        if (!row.kid) {
+            null
+        } else if (ceiling == null) {
+            stringResource(UiR.string.channel_tag_kids_plain)
+        } else {
+            stringResource(UiR.string.channel_tag_kids, ceiling)
         }
-    }
+    val badge = ChannelsPalette.text
+    // One line, cut with an ellipsis when it is longer than the sheet: the kind, then the kids tag, heavier.
+    val line =
+        buildAnnotatedString {
+            append(kind.uppercase())
+            if (kidsTag != null) {
+                append(TAG_GAP)
+                withStyle(SpanStyle(color = badge, fontWeight = FontWeight.ExtraBold)) { append(kidsTag.uppercase()) }
+            }
+        }
+    Text(
+        line,
+        Modifier.testTag(ChannelsTags.ABOUT_TAGS),
+        style = small(),
+        color = ChannelsPalette.secondary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
+
+private const val TAG_GAP = "   "
 
 // One line: a dot in the state's colour, the state, and why (the channel list's own words for the reason).
 @Composable

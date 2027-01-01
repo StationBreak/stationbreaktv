@@ -23,7 +23,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import tv.stationbreak.core.ui.panelFocus
 import tv.stationbreak.feature.channels.R
 
 /** "Use my collections", a switch at the top of the list: its state is read from the semantics, not from the text. */
@@ -40,7 +39,7 @@ internal fun HouseholdLine(
     Column(
         Modifier
             .fillMaxWidth()
-            .panelFocus(focused)
+            .channelsFocus(focused)
             .padding(horizontal = 12.dp, vertical = 8.dp)
             .testTag(ChannelsTags.HOUSEHOLD)
             .clearAndSetSemantics {
@@ -91,7 +90,7 @@ internal fun NewLine(focused: Boolean) {
         stringResource(R.string.builder_new_channel),
         Modifier
             .fillMaxWidth()
-            .panelFocus(focused)
+            .channelsFocus(focused)
             .padding(horizontal = 12.dp, vertical = 8.dp)
             .testTag(ChannelsTags.NEW_CHANNEL)
             .semantics { selected = focused },
@@ -105,7 +104,7 @@ internal fun ResetLine(focused: Boolean) {
         stringResource(R.string.channels_reset),
         Modifier
             .fillMaxWidth()
-            .panelFocus(focused)
+            .channelsFocus(focused)
             .padding(horizontal = 12.dp, vertical = 8.dp)
             .testTag(ChannelsTags.RESET)
             .semantics { selected = focused },
@@ -120,7 +119,7 @@ internal fun ForgetLine(focused: Boolean) {
     Column(
         Modifier
             .fillMaxWidth()
-            .panelFocus(focused)
+            .channelsFocus(focused)
             .padding(horizontal = 12.dp, vertical = 8.dp)
             .testTag(ChannelsTags.FORGET)
             .clearAndSetSemantics {

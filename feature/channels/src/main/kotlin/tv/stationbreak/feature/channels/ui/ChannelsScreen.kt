@@ -3,6 +3,7 @@ package tv.stationbreak.feature.channels.ui
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.absoluteOffset
@@ -17,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -34,7 +36,12 @@ import tv.stationbreak.core.domain.lineup.BandNeeded
 import tv.stationbreak.core.domain.lineup.ChannelNumbers
 import tv.stationbreak.core.domain.lineup.LineupAccess
 import tv.stationbreak.core.ui.LocalScreenFit
+import tv.stationbreak.core.ui.LocalSetColors
+import tv.stationbreak.core.ui.ProvideSetTypography
 import tv.stationbreak.core.ui.ScreenLayout
+import tv.stationbreak.core.ui.SetColors
+import tv.stationbreak.core.ui.TubeKind
+import tv.stationbreak.core.ui.TubeVideoFrame
 import tv.stationbreak.feature.channels.ChannelsMessage
 import tv.stationbreak.feature.channels.ChannelsUi
 import tv.stationbreak.feature.channels.R
@@ -59,50 +66,75 @@ internal fun ChannelsScreen(
     // coordinates; the text inside gets the device's own direction back.
     val textDirection = LocalLayoutDirection.current
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        BoxWithConstraints(modifier.fillMaxSize().testTag(ChannelsTags.SCREEN).announcingFocus(ui)) {
-            val safe = ScreenLayout.safeArea(DpSize(maxWidth, maxHeight), LocalScreenFit.current)
-            val listWidth = (pictureHole.left - safe.left - PanelGap).coerceAtLeast(0.dp)
-            // Over the guide, a channel's properties sheet shows alone: the guide is the list behind it (#631).
-            if (!sheetOnly) {
-                Column(
-                    Modifier
-                        .offset(safe.left, safe.top)
-                        .width(listWidth)
-                        .height(safe.bottom - safe.top)
-                        .background(ChannelsPalette.ground),
-                ) {
-                    // Not inside a Surface, so the content colour would be tv-material's black default.
-                    CompositionLocalProvider(
-                        LocalContentColor provides ChannelsPalette.text,
-                        LocalLayoutDirection provides textDirection,
-                    ) {
-                        Header(ui)
-                        ChannelList(ui, Modifier.weight(1f))
-                        if (ui.isPro) HeadsUp()
-                    }
-                }
-            }
-            if (ui.about != null) {
-                CompositionLocalProvider(
-                    LocalContentColor provides ChannelsPalette.text,
-                ) { ChannelPropertiesSheet(ui, textDirection, sheetScroll, toGuide = sheetOnly) }
-            }
-            val open = ui.panel != null || ui.confirmingReset
-            if (open) {
+        ProvideSetTypography {
+            ChannelsLayer(ui, pictureHole, modifier, textDirection, sheetOnly, sheetScroll)
+        }
+    }
+}
+
+// The screen's layers: the chassis with the picture's hole cleared, the tube over it, and the list, sheet and panel.
+@Suppress("LongParameterList") // What the screen was given, and the text direction it took from its host.
+@Composable
+private fun ChannelsLayer(
+    ui: ChannelsUi,
+    pictureHole: DpRect,
+    modifier: Modifier,
+    textDirection: LayoutDirection,
+    sheetOnly: Boolean,
+    sheetScroll: ScrollState,
+) {
+    BoxWithConstraints(modifier.fillMaxSize().testTag(ChannelsTags.SCREEN).announcingFocus(ui)) {
+        val screen = DpSize(maxWidth, maxHeight)
+        val safe = ScreenLayout.safeArea(screen, LocalScreenFit.current)
+        val listWidth = (pictureHole.left - safe.left - PanelGap).coerceAtLeast(0.dp)
+        // Over the guide, a channel's properties sheet shows alone: the guide is the list behind it (#631).
+        if (!sheetOnly) {
+            val chassis = ChannelsPalette.ground
+            Box(Modifier.fillMaxSize().drawBehind { ground(pictureHole, chassis) })
+            // The live preview: the guide's own tube, its moulding over the picture that shows through.
+            val tube = ScreenLayout.tubeOf(pictureHole)
+            TubeVideoFrame(
+                TubeKind.Guide,
+                day = LocalSetColors.current === SetColors.Day,
+                modifier = Modifier.offset(tube.left, tube.top).testTag(ChannelsTags.TUBE),
+            ) {}
+            Column(
+                Modifier
+                    .offset(safe.left, safe.top)
+                    .width(listWidth)
+                    .height(safe.bottom - safe.top),
+            ) {
+                // Not inside a Surface, so the content colour would be tv-material's black default.
                 CompositionLocalProvider(
                     LocalContentColor provides ChannelsPalette.text,
                     LocalLayoutDirection provides textDirection,
                 ) {
-                    val top = pictureHole.bottom + PanelGap
-                    ChannelsPanelView(
-                        ui,
-                        Modifier
-                            .absoluteOffset(pictureHole.left, top)
-                            .width(safe.right - pictureHole.left)
-                            .heightIn(max = panelMaxHeight(top, safe.bottom))
-                            .background(ChannelsPalette.ground),
-                    )
+                    Header(ui)
+                    ChannelList(ui, Modifier.weight(1f))
+                    if (ui.isPro) HeadsUp()
                 }
+            }
+        }
+        if (ui.about != null) {
+            CompositionLocalProvider(
+                LocalContentColor provides ChannelsPalette.text,
+            ) { ChannelPropertiesSheet(ui, textDirection, sheetScroll, toGuide = sheetOnly) }
+        }
+        val open = ui.panel != null || ui.confirmingReset
+        if (open) {
+            CompositionLocalProvider(
+                LocalContentColor provides ChannelsPalette.text,
+                LocalLayoutDirection provides textDirection,
+            ) {
+                val top = pictureHole.bottom + PanelGap
+                ChannelsPanelView(
+                    ui,
+                    Modifier
+                        .absoluteOffset(pictureHole.left, top)
+                        .width(safe.right - pictureHole.left)
+                        .heightIn(max = panelMaxHeight(top, safe.bottom))
+                        .background(ChannelsPalette.ground),
+                )
             }
         }
     }
