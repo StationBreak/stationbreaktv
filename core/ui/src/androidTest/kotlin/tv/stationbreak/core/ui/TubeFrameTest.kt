@@ -1,23 +1,31 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.ui
 
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.Region
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertFalse
@@ -25,6 +33,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.math.roundToInt
 
 /** The tube sits at its spec size (guide 686 × 416 px, slate 1760 × 910 px) with the picture in its opening. */
 @RunWith(AndroidJUnit4::class)
@@ -94,5 +103,64 @@ class TubeFrameTest {
         val region = Region()
         region.setPath(asAndroidPath(), Region(0, 0, kind.boundsWidth.toInt() + 1, kind.boundsHeight.toInt() + 1))
         return region
+    }
+
+    // The tube's box in a [pad] dp margin, drawn at [dpi] pixels to the dp, as an image; the box starts at [pad] dp.
+    private fun tubeInMargin(
+        kind: TubeKind,
+        dpi: Float,
+    ): Bitmap {
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(dpi)) {
+                Box(Modifier.testTag("host")) {
+                    Box(Modifier.padding(MARGIN.dp)) { TubeVideoFrame(kind, day = false) {} }
+                }
+            }
+        }
+        compose.waitForIdle()
+        return compose.onNodeWithTag("host").captureToImage().asAndroidBitmap()
+    }
+
+    private fun Bitmap.opaqueAt(
+        xDp: Float,
+        yDp: Float,
+        dpi: Float,
+    ) = Color.alpha(getPixel((xDp * dpi).roundToInt(), (yDp * dpi).roundToInt())) >= OPAQUE
+
+    // SPEC 3.1: the bezel's moulding fills the tube's outer box and the shadow is all that spills out of it. Sampled a
+    // little inside the middle of each edge (moulding) and [MARGIN] dp outside it (no moulding), at three densities:
+    // the images ship at xhdpi only, and one drawn a shadow's padding too far up and left put the moulding outside.
+    private fun assertBezelInBox(
+        kind: TubeKind,
+        dpi: Float,
+    ) {
+        val bitmap = tubeInMargin(kind, dpi)
+        val w = kind.outerWidth / TubeKind.PX_PER_DP
+        val h = kind.outerHeight / TubeKind.PX_PER_DP
+        val near = MARGIN + INSIDE
+        val far = MARGIN + w - INSIDE
+        val low = MARGIN + h - INSIDE
+        val midX = MARGIN + w / 2
+        val midY = MARGIN + h / 2
+        assertTrue("top edge", bitmap.opaqueAt(midX, near, dpi))
+        assertTrue("bottom edge", bitmap.opaqueAt(midX, low, dpi))
+        assertTrue("left edge", bitmap.opaqueAt(near, midY, dpi))
+        assertTrue("right edge", bitmap.opaqueAt(far, midY, dpi))
+        assertFalse("above", bitmap.opaqueAt(midX, 0f, dpi))
+        assertFalse("left of", bitmap.opaqueAt(0f, midY, dpi))
+    }
+
+    @Test
+    fun theGuideBezelSitsInItsBoxAtAnyDensity() {
+        for (dpi in listOf(1f, 2f, 4f)) assertBezelInBox(TubeKind.Guide, dpi)
+    }
+
+    @Test
+    fun theSlateBezelSitsInItsBox() = assertBezelInBox(TubeKind.Slate, 1f)
+
+    private companion object {
+        const val OPAQUE = 250
+        const val MARGIN = 20f
+        const val INSIDE = 3f
     }
 }

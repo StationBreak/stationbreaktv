@@ -78,7 +78,13 @@ fun TubeVideoFrame(
     }
 }
 
-/** A frame image at its native size, placed so the outer box sits where layout put it: shadow padding spills out. */
+/**
+ * A frame image sized to its dp box, placed so the outer box sits where layout put it: shadow padding spills out. A
+ * `requiredSize` larger than the outer box is centred on it already, which is the shadow padding out on every side, so
+ * it takes no offset of its own (one moved every bezel up and left by twice the padding). It fills that box, not its
+ * own pixels: the images ship at xhdpi only, so at any other density (the design canvas's, on a 4K window) their pixels
+ * are not the box's.
+ */
 @Composable
 private fun FrameImage(
     kind: TubeKind,
@@ -87,11 +93,8 @@ private fun FrameImage(
     Image(
         painter = painterResource(id),
         contentDescription = null,
-        contentScale = ContentScale.None,
-        modifier =
-            Modifier
-                .offset((-kind.shadowPad).px(), (-kind.shadowPad).px())
-                .requiredSize(kind.imageWidth.px(), kind.imageHeight.px()),
+        contentScale = ContentScale.FillBounds,
+        modifier = Modifier.requiredSize(kind.imageWidth.px(), kind.imageHeight.px()),
     )
 }
 
