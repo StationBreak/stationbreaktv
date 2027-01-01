@@ -34,6 +34,9 @@ enum class Refusal {
 data class NextOnChannel(
     val channel: ChannelId,
     val number: Int,
+    val name: String,
+    /** The channel's recipe key, which finds its logo (null: the mark is its initials). */
+    val recipeKey: String?,
     /** What the channel airs at the end, with its own start and end times. */
     val onNow: AiringBlock,
     /** What follows it, and when it starts ([AiringBlock.startMs]); null when the schedule has nothing after. */
@@ -46,7 +49,9 @@ internal suspend fun ScheduleSource.nextOn(
     now: Instant,
 ): NextOnChannel? =
     channel?.let { id ->
-        onAir(id, now, 1)?.let { NextOnChannel(id, it.channel.number, it.now, it.next.firstOrNull()) }
+        onAir(id, now, 1)?.let {
+            NextOnChannel(id, it.channel.number, it.channel.name, it.channel.recipeKey, it.now, it.next.firstOrNull())
+        }
     }
 
 /** What the screens show of On Demand (#1918). The schedule is never changed by any of it. */

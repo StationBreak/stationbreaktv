@@ -29,6 +29,17 @@
     <string name="live_stan_spoken_offair_next">Off the air. Back with the next programme.</string>
     <string name="live_stan_spoken_offair_returns">Off the air. %1$s returns at %2$s.</string>
     <string name="live_stan_spoken_offair_now_on">%1$s is off the air. Now on %2$d.</string>
+    <string name="live_end_headline">THAT\'S A WRAP</string>
+    <string name="live_end_status">THANKS FOR WATCHING</string>
+    <string name="live_end_on_now">On now: %1$s</string>
+    <string name="live_end_up_next">Up next: %1$s at %2$s</string>
+    <string name="live_end_back_to_channel">Back to channel %1$d</string>
+    <string name="live_end_back_to_guide">Back to the guide</string>
+    <string name="live_end_more">More from On Demand</string>
+    <string name="live_end_hold">We\'ll stay here until %1$s starts at %2$s.</string>
+    <string name="live_end_spoken_plain">That\'s a wrap.</string>
+    <string name="live_end_spoken_now">That\'s a wrap. On now on channel %1$d, %2$s.</string>
+    <string name="live_end_spoken_next">That\'s a wrap. On now on channel %1$d, %2$s. Up next, %3$s at %4$s.</string>
     <string name="live_stan_spoken_tuning">Tuning channel %1$d</string>
     <string name="live_stan_spoken_tuning_named">Tuning channel %1$d, %2$s</string>
     <string name="live_stan_spoken_building">Please stand by. Building your channels.</string>

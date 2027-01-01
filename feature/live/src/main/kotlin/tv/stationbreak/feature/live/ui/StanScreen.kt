@@ -4,15 +4,13 @@
 package tv.stationbreak.feature.live.ui
 
 import android.text.format.DateFormat
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -43,10 +41,7 @@ import tv.stationbreak.core.ui.SlateScaffold
 import tv.stationbreak.core.ui.TubeKind
 import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.rememberSlateBackdrop
-import tv.stationbreak.core.ui.slateScreen
-import tv.stationbreak.core.ui.stan.StanStageLayout
 import tv.stationbreak.core.ui.stan.StanStageScope
-import tv.stationbreak.core.ui.stan.rememberStanRenderer
 import tv.stationbreak.feature.live.LiveState
 import java.util.Date
 
@@ -116,27 +111,13 @@ internal fun StanScreen(
                 liveRegion = LiveRegionMode.Polite
             }
         }
-    val frame = rememberSceneFrame(spec.scene)
-    val renderer = LocalStanRenderer.current ?: rememberStanRenderer(StanInk)
-    // Only a change of count reaches the art's layer: the tick does not.
-    val lit = remember(frame) { derivedStateOf { frame.value.blocks } }
-    // Full screen: Stan sits on the slate's backdrop in screen coordinates (the tube crops him), with no ground.
-    val place = if (full) Modifier.slateScreen() else Modifier.fillMaxSize()
-    Box(place.testTag(spec.tag).then(live)) {
-        StanStageLayout(
-            frame,
-            Modifier.fillMaxSize().graphicsLayer().testTag(LiveTags.STAN_STAGE),
-            StanInk,
-            renderer,
-            withGround = !full,
-        ) { StanCopy(spec, lit, full) }
-    }
+    StanSlate(spec.scene, spec.tag, full, live) { lit -> StanCopy(spec, lit, full) }
 }
 
 @Composable
 private fun StanStageScope.StanCopy(
     spec: StanScreenSpec,
-    lit: androidx.compose.runtime.State<Int?>,
+    lit: State<Int?>,
     full: Boolean,
 ) {
     val density = LocalDensity.current
