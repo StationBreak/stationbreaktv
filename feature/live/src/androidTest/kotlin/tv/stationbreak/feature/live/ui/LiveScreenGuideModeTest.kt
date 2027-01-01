@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.live.ui
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,6 +10,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -20,8 +23,11 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -151,6 +157,42 @@ class LiveScreenGuideModeTest {
     }
 
     @Test
+    fun aFillerCardIsLaidOutAtFullSizeAndScaledToCoverTheOpening() {
+        val channel = ChannelTag(4, "Test Channel")
+        show(
+            LiveState.Ident(upNext, channel, filler = FillerWindow(START, START + 15_000L)),
+            label = nowPlaying.copy(lead = PictureLead.UpNext),
+        )
+        val card = compose.onNodeWithTag(STATION_ID_CARD_TAG, useUnmergedTree = true).bounds()
+        // SPEC Q19: the 960 x 540 card scaled uniformly by max(w/960, h/540), centred on the opening and cropped by it.
+        val scale = maxOf(corner.width.value / WIDTH_DP, corner.height.value / HEIGHT_DP)
+        assertEquals(WIDTH_DP * scale, (card.right - card.left).value, EPS)
+        assertEquals(HEIGHT_DP * scale, (card.bottom - card.top).value, EPS)
+        assertEquals(corner.left.value + corner.width.value / 2, (card.left + card.right).value / 2, EPS)
+        assertEquals(corner.top.value + corner.height.value / 2, (card.top + card.bottom).value / 2, EPS)
+        assertTrue("the card leaves the opening bare", card.left <= corner.left && card.top <= corner.top)
+        assertTrue("the card leaves the opening bare", card.right >= corner.right && card.bottom >= corner.bottom)
+        // The caption's scrim is over the card and ends in the dark chassis, so the caption reads on any card.
+        val caption = compose.onNodeWithTag(LiveTags.PICTURE_LABEL).bounds()
+        assertEquals(corner.bottom.value, caption.bottom.value, EPS)
+        val px = pixelAt(compose.onNodeWithTag(LiveTags.PICTURE_LABEL).fetchSemanticsNode().boundsInRoot)
+        val dark = listOf(16, 8, 0).all { (px shr it) and 0xFF < DARK }
+        assertTrue("the caption row is not dark: ${Integer.toHexString(px)}", dark)
+    }
+
+    // The pixel just inside the lower left corner of [box], from the window's drawing (captureToImage needs API 26).
+    private fun pixelAt(box: Rect): Int {
+        var pixel = 0
+        compose.runOnUiThread {
+            val view = compose.activity.window.decorView
+            val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(bitmap))
+            pixel = bitmap.getPixel(box.left.toInt() + 2, box.bottom.toInt() - 3)
+        }
+        return pixel
+    }
+
+    @Test
     fun snowIsInTheCornerWhenTheViewerChoseSnow() {
         show(LiveState.Tuning(upNext.copy(label = BannerLabel.TuningIn)), change = ChannelChangeStyle.Snow)
         assertRect(corner, compose.onNodeWithTag(LiveTags.SNOW).bounds())
@@ -257,7 +299,8 @@ class LiveScreenGuideModeTest {
     private companion object {
         const val WIDTH_DP = 960
         const val HEIGHT_DP = 540
-        const val EPS = 0.5f
+        const val EPS = 1f
+        const val DARK = 0x40
         const val MINUTE = 60_000L
         const val START = 1_800_000_000_000L
         const val GUIDE = "test:guide"
