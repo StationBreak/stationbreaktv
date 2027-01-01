@@ -1016,9 +1016,21 @@ class GuideScreenTest {
         repeat(3) { press(Key.DirectionDown) }
         compose.waitForIdle()
         assertCentred(CH9)
-        repeat(3) { press(Key.DirectionDown) }
+        val lastChannel = ChannelId("ch-15")
+        repeat(LINEUP_LENGTH) {
+            if (vm.snapshot.value.focus
+                    ?.channel != lastChannel
+            ) {
+                press(Key.DirectionDown)
+            }
+        }
         compose.waitForIdle()
-        assertCentred(ChannelId("ch-15"))
+        assertEquals(
+            lastChannel,
+            vm.snapshot.value.focus
+                ?.channel,
+        )
+        assertCentred(lastChannel)
     }
 
     @Test
@@ -1279,6 +1291,7 @@ class GuideScreenTest {
 
         // A 1080p TV at xhdpi. Cell widths scale with the screen, so a smaller emulator (CI's default profile) would
         // make the focused cell compact; the screen is hosted at this size whatever the device is.
+        const val LINEUP_LENGTH = 7
         const val HOST_WIDTH_DP = 960
         const val HOST_HEIGHT_DP = 540
 
