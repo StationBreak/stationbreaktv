@@ -53,6 +53,7 @@ object LiveTags {
     const val STAN_STAGE = "live:stan:stage"
     const val STAN_HEADLINE = "live:stan:headline"
     const val STAN_STATUS = "live:stan:status"
+    const val STAN_STATUS_NAME = "live:stan:status:name"
     const val STAN_DETAIL = "live:stan:detail"
     const val STAN_SIGN_OFF = "live:stan:signOff"
     const val STAN_CLOCK = "live:stan:clock"

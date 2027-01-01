@@ -37,7 +37,8 @@ class StanSpecsTest {
         val spec = checkNotNull(spec(LiveState.Tuning(banner(BannerLabel.TuningIn))))
         assertEquals(StanScene.Standby, spec.scene)
         assertEquals(Phrase(R.string.live_stan_standby_headline), spec.headline)
-        assertEquals(Phrase(R.string.live_stan_tuning_named_status, listOf(7, "Test Channel")), spec.status)
+        assertEquals(Phrase(R.string.live_stan_tuning_status, listOf(7)), spec.status)
+        assertEquals("Test Channel", spec.statusName)
         assertEquals(Phrase(R.string.live_stan_programme, listOf("Test Movie")), spec.detail)
         assertEquals(LiveTags.STAN_STANDBY, spec.tag)
     }
@@ -52,6 +53,7 @@ class StanSpecsTest {
     fun aChannelWithNoNameIsTunedByNumberAlone() {
         val spec = checkNotNull(spec(LiveState.Choosing(ChannelTag(12, "  "), overPicture = false)))
         assertEquals(Phrase(R.string.live_stan_tuning_status, listOf(12)), spec.status)
+        assertNull(spec.statusName)
     }
 
     @Test
@@ -70,7 +72,8 @@ class StanSpecsTest {
     fun flippingOverNoPictureIsTheStandbyScreenForTheTargetChannel() {
         val spec = checkNotNull(spec(LiveState.Choosing(ChannelTag(12, "Test Channel"), overPicture = false)))
         assertEquals(StanScene.Standby, spec.scene)
-        assertEquals(Phrase(R.string.live_stan_tuning_named_status, listOf(12, "Test Channel")), spec.status)
+        assertEquals(Phrase(R.string.live_stan_tuning_status, listOf(12)), spec.status)
+        assertEquals("Test Channel", spec.statusName)
         assertNull(spec.detail)
     }
 

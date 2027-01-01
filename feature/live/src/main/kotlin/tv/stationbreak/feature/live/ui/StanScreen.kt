@@ -60,6 +60,8 @@ private const val RULE_DROP = 48.0
 private const val STATUS_DROP = 125.0
 private const val STATUS_SIZE = 44f
 private const val STATUS_SPACING_EM = 0.04f
+private const val STATUS_LINE = 52.0
+private const val STATUS_JOIN = " \u00B7 "
 private const val DETAIL_DROP = 180.0
 private const val DETAIL_SIZE = 34f
 private const val DETAIL_SPACING_EM = 0f
@@ -171,19 +173,13 @@ private fun StanStageScope.StanCopy(
             softWrap = false,
         )
     }
-    CopyLine(
-        spec.status.text(),
-        last + STATUS_DROP,
-        columnWidth,
-        LiveTags.STAN_STATUS,
-        copyStyle(SetType.Jost, STATUS_SIZE, FontWeight.Bold, STATUS_SPACING_EM),
-        SetColors.Night.statusAmber,
-    )
+    val split = StatusLines(spec, last + STATUS_DROP, columnWidth)
+    val extra = if (split) STATUS_LINE else 0.0
     if (full) {
         spec.detail?.let {
             CopyLine(
                 it.text(),
-                last + DETAIL_DROP,
+                last + DETAIL_DROP + extra,
                 columnWidth,
                 LiveTags.STAN_DETAIL,
                 copyStyle(SetType.Ui, DETAIL_SIZE, FontWeight.SemiBold, DETAIL_SPACING_EM),
@@ -216,6 +212,50 @@ private fun StanStageScope.CopyLine(
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
+}
+
+/**
+ * The status line at [baseline]: with a [StanScreenSpec.statusName] it follows the status on the same line, or when the
+ * two do not fit [columnWidth] it stands on a second line of its own, in the same style (SPEC Q14). True when split.
+ */
+@Composable
+private fun StanStageScope.StatusLines(
+    spec: StanScreenSpec,
+    baseline: Double,
+    columnWidth: Double,
+): Boolean {
+    val style = copyStyle(SetType.Jost, STATUS_SIZE, FontWeight.Bold, STATUS_SPACING_EM)
+    val color = SetColors.Night.statusAmber
+    val status = spec.status.text()
+    val name = spec.statusName
+    val split = statusSplits(status, name, style, columnWidth)
+    val text = if (name == null || split) status else status + STATUS_JOIN + name
+    CopyLine(text, baseline, columnWidth, LiveTags.STAN_STATUS, style, color)
+    if (split && name != null) {
+        CopyLine(name, baseline + STATUS_LINE, columnWidth, LiveTags.STAN_STATUS_NAME, style, color)
+    }
+    return split
+}
+
+/**
+ * True when the status and its [name] (joined by [STATUS_JOIN]) do not fit [columnWidth] stage units on one line, so
+ * the name goes on a second line of its own (SPEC Q14). False with no name.
+ */
+@Composable
+private fun StanStageScope.statusSplits(
+    status: String,
+    name: String?,
+    style: TextStyle,
+    columnWidth: Double,
+): Boolean {
+    if (name == null) return false
+    val measurer: TextMeasurer = rememberTextMeasurer()
+    val available = transform.length(columnWidth)
+    return remember(status, name, style, available) {
+        val joined = (status + STATUS_JOIN + name).uppercase()
+        val measured = measurer.measure(joined, style, softWrap = false, maxLines = 1, constraints = Constraints())
+        measured.size.width > available
+    }
 }
 
 /**
