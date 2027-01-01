@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.KeyInjectionScope
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
@@ -76,10 +75,12 @@ class OnDemandEndCardTest {
     fun withTheNextShowKnownItSaysOnNowUpNextAndHolds() {
         show(known)
         compose.onNodeWithTag(LiveTags.END_CARD_ON_NOW).assertTextEquals("On now: Last Train to Vesper")
-        compose.onNodeWithTag(LiveTags.END_CARD_UP_NEXT).assertIsDisplayed()
-        compose.onNodeWithTag(LiveTags.END_CARD_HOLD).assertIsDisplayed()
+        compose.onNodeWithTag(LiveTags.END_CARD_UP_NEXT).assertExists()
+        // The test window may be shorter than the canvas: the hold line is checked by bounds, not displayed.
+        compose.onNodeWithTag(LiveTags.END_CARD_HOLD).assertExists()
         compose.onNodeWithTag(LiveTags.END_CARD_BACK).assertIsFocused().assertTextEquals("Back to channel 199")
         assertColumnInsideOpening(LiveTags.END_CARD_BLOCKS)
+        assertColumnInsideOpening(LiveTags.END_CARD_HOLD)
     }
 
     @Test
