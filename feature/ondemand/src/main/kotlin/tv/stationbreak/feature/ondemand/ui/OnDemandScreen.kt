@@ -42,6 +42,8 @@ import tv.stationbreak.feature.ondemand.OnDemandCard
 import tv.stationbreak.feature.ondemand.OnDemandRow
 import tv.stationbreak.feature.ondemand.OnDemandState
 import tv.stationbreak.feature.ondemand.R
+import tv.stationbreak.feature.ondemand.TitleSheet
+import kotlin.time.Duration
 
 // SPEC Q22 (dp on the 960 x 540 canvas): header at x 48, rail x 40 to 226, rows 31 dp with a 6 dp gap, cards 160 x 90.
 private val HEADER_X = 48.dp
@@ -71,10 +73,14 @@ private const val FOCUSED_SCALE = 1.04f
  * Card art, watch status and the footer come with later parts.
  */
 @Composable
+@Suppress("LongParameterList") // The state, the sheet over it, and what each part of them does.
 internal fun OnDemandScreen(
     state: OnDemandState,
+    sheet: TitleSheet?,
     onSelect: (Int) -> Unit,
     onOpen: (OnDemandCard) -> Unit,
+    onClose: () -> Unit,
+    onPlay: (OnDemandCard, Duration) -> Unit,
     modifier: Modifier = Modifier,
     colors: SetColors = SetColors.Night,
 ) {
@@ -89,6 +95,7 @@ internal fun OnDemandScreen(
                     is OnDemandState.Ready -> Browse(state, onSelect, onOpen)
                 }
             }
+            if (sheet != null) OnDemandTitleSheet(sheet, onPlay, onClose)
         }
     }
 }

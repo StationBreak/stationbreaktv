@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import tv.stationbreak.core.domain.LibraryRepository
+import tv.stationbreak.core.domain.details.ProgramDetailsCache
+import tv.stationbreak.core.domain.details.TitleStatusReader
 import tv.stationbreak.core.domain.lineup.OnDemandCatalog
 import tv.stationbreak.core.domain.lineup.OnDemandCatalogReader
 import tv.stationbreak.core.domain.lineup.OnDemandTitle
@@ -30,9 +32,16 @@ internal class OnDemandViewModel
         private val catalog: OnDemandCatalogReader,
         private val library: LibraryRepository,
         private val clock: Clock,
+        private val details: ProgramDetailsCache,
+        private val status: TitleStatusReader,
     ) : ViewModel() {
         private val mutable = MutableStateFlow<OnDemandState>(OnDemandState.Loading)
         val state: StateFlow<OnDemandState> = mutable.asStateFlow()
+
+        private val opened = MutableStateFlow<TitleSheet?>(null)
+
+        /** The title sheet over the browse, or null. */
+        val sheet: StateFlow<TitleSheet?> = opened.asStateFlow()
 
         init {
             viewModelScope.launch { mutable.value = load() }
@@ -43,6 +52,21 @@ internal class OnDemandViewModel
             mutable.update { shown ->
                 if (shown is OnDemandState.Ready && index in shown.rows.indices) shown.copy(selected = index) else shown
             }
+        }
+
+        /** Opens [card]'s sheet from the selected row once the server's details and the viewer's state are in. */
+        fun open(card: OnDemandCard) {
+            val row = (mutable.value as? OnDemandState.Ready)?.let { it.rows[it.selected] } as? OnDemandRow.OfChannel
+            viewModelScope.launch {
+                val found = details.details(card.id)
+                val state = status.read(card.id)
+                opened.value = TitleSheet(card, row, found, watchStatus(state, found?.runtime))
+            }
+        }
+
+        /** Closes the title sheet. */
+        fun close() {
+            opened.value = null
         }
 
         private suspend fun load(): OnDemandState {

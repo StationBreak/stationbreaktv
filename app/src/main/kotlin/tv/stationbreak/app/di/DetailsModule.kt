@@ -15,6 +15,7 @@ import tv.stationbreak.core.domain.SessionRepository
 import tv.stationbreak.core.domain.details.LogoCache
 import tv.stationbreak.core.domain.details.LogoStore
 import tv.stationbreak.core.domain.details.ProgramDetailsCache
+import tv.stationbreak.core.domain.details.TitleStatusReader
 import tv.stationbreak.data.settings.logos.FileLogoStore
 import java.io.File
 import javax.inject.Singleton
@@ -40,6 +41,14 @@ internal object DetailsModule {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         return ProgramDetailsCache(server, sessions, scope)
     }
+
+    /** The resume point and played flag of a title, read when the On Demand title sheet opens (#1920). */
+    @Provides
+    @Singleton
+    fun titleStatus(
+        server: MediaServer,
+        sessions: SessionRepository,
+    ): TitleStatusReader = TitleStatusReader(server, sessions)
 
     /**
      * Logos on disk, in the app's cache folder: capped (30 MB), per account, and Android may clear it whenever it

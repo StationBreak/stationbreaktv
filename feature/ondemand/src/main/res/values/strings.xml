@@ -5,4 +5,20 @@
     <string name="ondemand_recently_added">Recently added</string>
     <string name="ondemand_channel_section">%1$d · %2$s</string>
     <string name="ondemand_empty">Nothing to watch on demand yet.</string>
+    <string name="ondemand_crumb">ON DEMAND</string>
+    <string name="ondemand_crumb_channel">ON DEMAND · %1$d %2$s</string>
+    <string name="ondemand_runtime_hm">%1$d h %2$02d min</string>
+    <string name="ondemand_runtime_m">%1$d min</string>
+    <string name="ondemand_in_progress">In progress</string>
+    <string name="ondemand_in_progress_left">In progress · %1$d min left</string>
+    <string name="ondemand_watched">Watched</string>
+    <string name="ondemand_resume">Resume</string>
+    <string name="ondemand_resume_from">from %1$s</string>
+    <string name="ondemand_start_over">Start from the beginning</string>
+    <string name="ondemand_play">Play</string>
+    <string name="ondemand_from_channel">From channel %1$d · %2$s</string>
+    <string name="ondemand_key_ok">OK</string>
+    <string name="ondemand_key_back">Back</string>
+    <string name="ondemand_hint_play">Play</string>
+    <string name="ondemand_hint_back">Back to On Demand</string>
 </resources>
