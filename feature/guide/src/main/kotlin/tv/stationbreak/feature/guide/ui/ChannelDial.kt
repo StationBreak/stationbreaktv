@@ -130,7 +130,7 @@ internal fun ChannelDial(
         } else {
             // The rows moved up by [delta] slots at once: start that far down and roll to rest. A held key rolls at a
             // steady pace; one step eases (SPEC Q20).
-            shift.snapTo(shift.value + delta * pitchPx)
+            shift.snapTo(delta * pitchPx)
             if (held) {
                 shift.animateTo(0f, tween(HELD_SLOT_MS, easing = LinearEasing))
             } else {
@@ -176,7 +176,7 @@ private class DialFrame(
     val amber: Color,
 )
 
-@Suppress("SpreadOperator") // Eight stops, built once per frame by Compose's own vararg API.
+@Suppress("SpreadOperator") // The face's nine stops, built per frame by Compose's own vararg API.
 private fun DrawScope.drawDial(frame: DialFrame) {
     val radius = CornerRadius(DialRadius.toPx())
     val rim = RimWidth.toPx()
@@ -206,13 +206,23 @@ private fun DrawScope.drawDial(frame: DialFrame) {
         drawSpecular(middle)
         drawLips(drum)
     }
-    // The cream pill stays on the middle slot; the drum rolls under it.
-    val focusedRow = frame.focused
-    if (focusedRow != null) {
-        val row = windowRow(frame.firstRow, GUIDE_VISIBLE_ROWS / 2, frame.count)
-        frame.numberOf(row)?.let { drawHighlight(frame, it, middle) }
+    // The cream pill stays on its slot (the middle one when the window is full); the drum rolls under it.
+    val slot = frame.focused?.let { pillSlot(frame.firstRow, it, frame.count) }
+    if (slot != null) {
+        frame.numberOf(frame.focused)?.let { drawHighlight(frame, it, centre0 + slot * pitch) }
     }
 }
+
+/**
+ * The slot of the window that starts at [first] where the focused row [focused] is, or null when it is not in view.
+ * With five rows or more the window is centred on it, so that is the middle slot; with fewer the window does not move
+ * and the pill goes to the row's own place.
+ */
+internal fun pillSlot(
+    first: Int,
+    focused: Int,
+    count: Int,
+): Int? = (0 until minOf(count, GUIDE_VISIBLE_ROWS)).firstOrNull { windowRow(first, it, count) == focused }
 
 private fun faceStops(): Array<Pair<Float, Color>> {
     val below = FaceStops.reversed().drop(1).map { stop -> Pair(1f - stop.first, stop.second) }
