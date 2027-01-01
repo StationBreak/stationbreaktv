@@ -1016,6 +1016,35 @@ class GuideScreenTest {
         return (top + bottom) / 2f / density
     }
 
+    // Where the amber pixels are, as runs of dp from the top of [box].
+    private fun amberRunsDp(box: androidx.compose.ui.unit.DpRect): List<String> {
+        val density = compose.density.density
+        val ys = mutableListOf<Int>()
+        compose.runOnUiThread {
+            val view = compose.activity.window.decorView
+            val config = android.graphics.Bitmap.Config.ARGB_8888
+            val bitmap = android.graphics.Bitmap.createBitmap(view.width, view.height, config)
+            view.draw(android.graphics.Canvas(bitmap))
+            val x0 = (box.left.value * density).toInt()
+            val x1 = (box.right.value * density).toInt()
+            for (y in (box.top.value * density).toInt()..(box.bottom.value * density).toInt()) {
+                if ((x0 until x1).any { isAmber(bitmap.getPixel(it, y)) }) ys += y
+            }
+        }
+        val runs = mutableListOf<String>()
+        var start = -1
+        var prev = -1
+        for (y in ys + Int.MAX_VALUE) {
+            if (start >= 0 && y != prev + 1) {
+                runs += "${((start / density) - box.top.value).toInt()}-${((prev / density) - box.top.value).toInt()}"
+                start = -1
+            }
+            if (start < 0 && y != Int.MAX_VALUE) start = y
+            prev = y
+        }
+        return runs
+    }
+
     private fun isAmber(pixel: Int): Boolean {
         val r = (pixel shr 16) and 0xFF
         val g = (pixel shr 8) and 0xFF
@@ -1046,7 +1075,11 @@ class GuideScreenTest {
             assertEquals("the row of $channel", pill, rowCentre, 1.5f)
             // And it is drawn there: the amber pill's own pixels, not where the layout says it would be.
             val drawn = amberCentreDp(dial)
-            assertEquals("the drawn pill of $channel", rowCentre, drawn, 1f)
+            val state = vm.snapshot.value.state as GuideState.Ready
+            val seen =
+                "first ${state.firstVisibleRow} of ${state.model.rows.size}, dial top ${dial.top.value}, " +
+                    "amber rows ${amberRunsDp(dial)}"
+            assertEquals("the drawn pill of $channel ($seen)", rowCentre, drawn, 1f)
         }
         assertCentred(ch3)
         repeat(3) { press(Key.DirectionDown) }
