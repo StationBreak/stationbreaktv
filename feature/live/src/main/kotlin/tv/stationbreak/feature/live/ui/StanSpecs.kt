@@ -20,7 +20,8 @@ internal data class Phrase(
  * lines are one string with a line break), [status] the plain teletype status, [detail] the grey line under it. [spoken]
  * is what a screen reader is told, once and politely: the plain status, never Stan's joke; null for a screen whose
  * banner says it already, or only the plain status when a banner over the screen says the rest. [tag] is the
- * screen's root test tag; its lines have their own.
+ * screen's root test tag; its lines have their own. [statusName] follows the status after " · " on the same line,
+ * or stands on a second status line when the two do not fit the column (SPEC Q14).
  */
 internal data class StanScreenSpec(
     val scene: StanScene,
@@ -29,6 +30,7 @@ internal data class StanScreenSpec(
     val detail: Phrase?,
     val spoken: Phrase?,
     val tag: String,
+    val statusName: String? = null,
 )
 
 /**
@@ -39,22 +41,21 @@ internal fun tuningSpec(
     number: Int,
     name: String?,
     title: String?,
-): StanScreenSpec =
-    name?.takeIf { it.isNotBlank() }.let { named ->
-        StanScreenSpec(
-            scene = StanScene.Standby,
-            headline = Phrase(R.string.live_stan_standby_headline),
-            status =
-                named?.let { Phrase(R.string.live_stan_tuning_named_status, listOf(number, it)) }
-                    ?: Phrase(R.string.live_stan_tuning_status, listOf(number)),
-            detail = title?.takeIf { it.isNotBlank() }?.let { Phrase(R.string.live_stan_programme, listOf(it)) },
-            // The slate says the channel itself: the status line is hidden from a screen reader (Stan's joke).
-            spoken =
-                named?.let { Phrase(R.string.live_stan_spoken_tuning_named, listOf(number, it)) }
-                    ?: Phrase(R.string.live_stan_spoken_tuning, listOf(number)),
-            tag = LiveTags.STAN_STANDBY,
-        )
-    }
+): StanScreenSpec {
+    val named = name?.trim()?.takeIf { it.isNotEmpty() }
+    return StanScreenSpec(
+        scene = StanScene.Standby,
+        headline = Phrase(R.string.live_stan_standby_headline),
+        status = Phrase(R.string.live_stan_tuning_status, listOf(number)),
+        detail = title?.takeIf { it.isNotBlank() }?.let { Phrase(R.string.live_stan_programme, listOf(it)) },
+        // The slate says the channel itself: the status line is hidden from a screen reader (Stan's joke).
+        spoken =
+            named?.let { Phrase(R.string.live_stan_spoken_tuning_named, listOf(number, it)) }
+                ?: Phrase(R.string.live_stan_spoken_tuning, listOf(number)),
+        tag = LiveTags.STAN_STANDBY,
+        statusName = named,
+    )
+}
 
 /** The standby screen while the lineup is still being built: no channel to name yet, so the status says why. */
 internal fun buildingSpec(): StanScreenSpec =

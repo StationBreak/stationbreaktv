@@ -88,7 +88,9 @@ class LiveScreenTest {
         show(LiveState.Tuning(banner(BannerLabel.TuningIn)))
         compose.onNodeWithTag(LiveTags.STAN_STANDBY).assertExists()
         // The test banner is channel 4.
-        compose.onNodeWithTag(LiveTags.STAN_STATUS).assertTextEquals("TUNING CHANNEL 4 · TEST CHANNEL")
+        // The test window is narrow, so the name takes its own line (SPEC Q14).
+        compose.onNodeWithTag(LiveTags.STAN_STATUS).assertTextEquals("TUNING CHANNEL 4")
+        compose.onNodeWithTag(LiveTags.STAN_STATUS_NAME).assertTextEquals("TEST CHANNEL")
         compose.onNodeWithTag(LiveTags.STAN_DETAIL).assertTextEquals("TEST MOVIE A")
         compose.onNodeWithTag(LiveTags.SNOW).assertDoesNotExist()
         // A slate has no banner over it (SPEC 3.10): its own title line is the Stan detail above.
@@ -346,7 +348,8 @@ class LiveScreenTest {
     fun choosingWithNoPictureShowsStansStandbyScreenAndNoBanner() {
         show(LiveState.Choosing(ChannelTag(12, "Westerns"), overPicture = false))
         compose.onNodeWithTag(LiveTags.STAN_STANDBY).assertExists()
-        compose.onNodeWithTag(LiveTags.STAN_STATUS).assertTextEquals("TUNING CHANNEL 12 · WESTERNS")
+        compose.onNodeWithTag(LiveTags.STAN_STATUS).assertTextEquals("TUNING CHANNEL 12")
+        compose.onNodeWithTag(LiveTags.STAN_STATUS_NAME).assertTextEquals("WESTERNS")
         compose.onNodeWithTag(LiveTags.SNOW).assertDoesNotExist()
         compose.onNodeWithTag(LiveTags.BANNER_CHOOSING).assertDoesNotExist()
     }
