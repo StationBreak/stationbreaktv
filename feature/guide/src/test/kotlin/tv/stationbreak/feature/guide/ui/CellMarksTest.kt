@@ -18,7 +18,7 @@ import tv.stationbreak.core.ui.ScreenLayout
  */
 class CellMarksTest {
     private val screen = DpSize(960.dp, 540.dp)
-    private val geometry = GuideGeometry(screen, ScreenLayout.pictureRect(ScreenLayout.safeArea(screen)))
+    private val geometry = GuideGeometry(screen, ScreenLayout.pictureRect(screen))
     private val minute = 60_000L
 
     // The width of [minutes] on the reference screen: the 864 dp safe width less the 168 dp column is 696 dp for

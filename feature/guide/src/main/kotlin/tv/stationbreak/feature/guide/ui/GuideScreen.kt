@@ -93,15 +93,15 @@ internal val ChannelColumnWidth = DialWidth + DialGap + BayWidth + ChannelTileGa
 internal val RowsBandHeight: Dp = 210.dp
 internal val RowHeight: Dp = RowsBandHeight / GUIDE_VISIBLE_ROWS
 internal val ClockHeight = 20.dp
-internal val TopGap = 4.dp
-internal val HintGap = 4.dp
-internal val HintHeight = 20.dp
+internal val TopGap = 11.dp
+internal val HintGap = 12.dp
+internal val HintHeight = 33.dp
 
 // The clear space between the info panel and the Now Playing tube (SPEC §4.1, 44 px): the panel is narrowed by it, the
 // tube does not move.
 private val PanelGap = 22.dp
 
-// How far (dp) the hole may sit from the safe area's top and right edges: rounding, not placement.
+// How far (dp) the hole may sit from the tube's corner of the screen: rounding, not placement.
 private const val CORNER_SLACK = 0.5f
 
 // The farthest a time is placed from the origin: a backstop only. Compose cannot lay out a width past 2^18 px, so a
@@ -113,7 +113,7 @@ internal val MaxGridWidth = 60_000.dp
  * dp): the panel takes the band from the safe area's left edge to the hole, as tall as the hole reaches down, and the
  * clock strip and the grid start below it. Live owns where the picture is; the guide only lays out around it. Times
  * become widths at [viewportWidth] per [GUIDE_VIEWPORT_SPAN]: about 6.5 dp a minute (780 dp over 120 minutes) on a 960
- * dp-wide screen. The hole is taken to be in the safe area's top-right corner, where `ScreenLayout.pictureRect` puts
+ * dp-wide screen. The hole is taken to be in the screen's top-right corner, where `ScreenLayout.pictureRect` puts
  * it (one elsewhere keeps its size and is moved there), and the guide is laid out left to right whatever the layout
  * direction, as that corner and its hole are.
  */
@@ -133,21 +133,25 @@ internal class GuideGeometry(
     val bleed: Dp = safe.left
 
     // The panel takes the band left of the Now Playing tube and the grid starts below it, so the tube is taken as
-    // sitting in the safe area's top-right corner, where live puts it (`ScreenLayout.pictureRect`), with the size it
-    // was given. One that sits elsewhere (say the guide slot gains padding) is moved there and noted, not refused
-    // (#442). A screen too narrow to leave the panel any room gives a panel of no width.
+    // sitting in the screen's top-right corner, at the bleed margin, where live puts it (`ScreenLayout.pictureRect`),
+    // with the size it was given. One that sits elsewhere (say the guide slot gains padding) is moved there and noted,
+    // not refused (#442). A screen too narrow to leave the panel any room gives a panel of no width.
     // (The tube is the one the picture hole sits in.)
     val tube: DpRect = ScreenLayout.tubeOf(hole)
 
+    /** Where the tube stands: the screen's top-right corner at the bleed margin (`ScreenLayout.pictureTube`). */
+    val corner: DpRect = ScreenLayout.pictureTube(screen)
+
     private val inCorner: Boolean =
-        abs(tube.top.value - safe.top.value) <= CORNER_SLACK && abs(tube.right.value - safe.right.value) <= CORNER_SLACK
+        abs(tube.top.value - corner.top.value) <= CORNER_SLACK &&
+            abs(tube.right.value - corner.right.value) <= CORNER_SLACK
 
     init {
         // Host tests have no Log, hence runCatching.
         if (!inCorner) runCatching { Log.w("SBGUIDE", "picture hole not in the safe area's corner; moved there") }
     }
 
-    val panelWidth: Dp = (safe.right - (tube.right - tube.left) - safe.left - PanelGap).coerceAtLeast(0.dp)
+    val panelWidth: Dp = (corner.left - safe.left - PanelGap).coerceAtLeast(0.dp)
     val topHeight: Dp = tube.bottom - tube.top
     val viewportWidth: Dp = safe.right - safe.left - ChannelColumnWidth
     val spanMs: Long = GUIDE_VIEWPORT_SPAN.inWholeMilliseconds
@@ -232,7 +236,7 @@ internal fun GuideScreen(
             val colors = LocalGuideLook.current
             Box(Modifier.fillMaxSize().drawBehind { ground(pictureHole, colors) })
             // The Now Playing tube: its moulding over live's picture, which shows through the opening (SPEC §4.1).
-            val tubeBox = ScreenLayout.pictureTube(geometry.safe)
+            val tubeBox = geometry.corner
             TubeVideoFrame(
                 TubeKind.Guide,
                 day = LocalSetColors.current === SetColors.Day,
@@ -240,11 +244,14 @@ internal fun GuideScreen(
             ) {}
             Column(
                 Modifier
-                    .offset(geometry.safe.left, geometry.safe.top)
+                    .offset(geometry.safe.left, geometry.corner.top)
                     .width(geometry.safe.right - geometry.safe.left),
             ) {
-                // The panel takes the whole band: the description has the lines the menu row used to take (#756).
-                val panelSize = Modifier.size(geometry.panelWidth, geometry.topHeight)
+                // The panel takes the whole band: the description has the lines the menu row used to take (#756). Its
+                // text keeps to the safe area's top, which is below the tube's top at the default fit.
+                val textTop = (geometry.safe.top - geometry.corner.top).coerceAtLeast(0.dp)
+                Spacer(Modifier.height(textTop))
+                val panelSize = Modifier.size(geometry.panelWidth, geometry.topHeight - textTop)
                 val kind = guidePanelOf(noLibraries, onChannel, firstVisitNote)
                 val parts = TopPanelParts(panel, nowOf, snapshotOf, channelBox, chipMarks)
                 TopPanel(kind, parts, panelSize, current)

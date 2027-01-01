@@ -80,7 +80,7 @@ class ChannelsHeadsUpTest {
     )
 
     private fun showUi(ui: ChannelsUi) {
-        val hole = ScreenLayout.pictureRect(ScreenLayout.safeArea(DpSize(WIDTH_DP.dp, HEIGHT_DP.dp)))
+        val hole = ScreenLayout.pictureRect(DpSize(WIDTH_DP.dp, HEIGHT_DP.dp))
         compose.setContent {
             StationBreakTheme {
                 Box(Modifier.requiredSize(WIDTH_DP.dp, HEIGHT_DP.dp).background(GuideColors.Dark.page)) {
@@ -129,7 +129,7 @@ class ChannelsHeadsUpTest {
     @Test
     fun theHeadsUpFollowsTheEntitlementLive() {
         val ui = mutableStateOf(uiOf(50, isPro = false))
-        val hole = ScreenLayout.pictureRect(ScreenLayout.safeArea(DpSize(WIDTH_DP.dp, HEIGHT_DP.dp)))
+        val hole = ScreenLayout.pictureRect(DpSize(WIDTH_DP.dp, HEIGHT_DP.dp))
         compose.setContent {
             StationBreakTheme {
                 Box(Modifier.requiredSize(WIDTH_DP.dp, HEIGHT_DP.dp).background(GuideColors.Dark.page)) {

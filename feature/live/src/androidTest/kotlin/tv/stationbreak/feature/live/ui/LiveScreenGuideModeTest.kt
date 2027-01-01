@@ -47,7 +47,7 @@ class LiveScreenGuideModeTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private val corner = ScreenLayout.pictureRect(ScreenLayout.safeArea(DpSize(WIDTH_DP.dp, HEIGHT_DP.dp)))
+    private val corner = ScreenLayout.pictureRect(DpSize(WIDTH_DP.dp, HEIGHT_DP.dp))
     private val full = DpRect(0.dp, 0.dp, WIDTH_DP.dp, HEIGHT_DP.dp)
     private val hole = mutableStateOf<DpRect?>(null)
     private val shown = mutableStateOf<LiveState>(LiveState.Watching(null))

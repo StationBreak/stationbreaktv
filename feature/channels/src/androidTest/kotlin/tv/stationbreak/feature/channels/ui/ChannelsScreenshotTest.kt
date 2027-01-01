@@ -105,7 +105,7 @@ class ChannelsScreenshotTest {
         name: String,
         ui: ChannelsUi,
     ) {
-        val hole = ScreenLayout.pictureRect(ScreenLayout.safeArea(DpSize(WIDTH_DP.dp, HEIGHT_DP.dp)))
+        val hole = ScreenLayout.pictureRect(DpSize(WIDTH_DP.dp, HEIGHT_DP.dp))
         compose.setContent {
             StationBreakTheme {
                 Box(Modifier.requiredSize(WIDTH_DP.dp, HEIGHT_DP.dp).background(GuideColors.Dark.page)) {

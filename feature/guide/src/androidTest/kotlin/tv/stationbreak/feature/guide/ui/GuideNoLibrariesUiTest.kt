@@ -559,6 +559,6 @@ class GuideNoLibrariesUiTest {
 
         // Down presses in Playback from When changing channel to Default version (past Even out volume).
         const val ROWS_TO_DEFAULT_VERSION = 2
-        val HOLE = ScreenLayout.pictureRect(ScreenLayout.safeArea(DpSize(WIDTH_DP.dp, HEIGHT_DP.dp)))
+        val HOLE = ScreenLayout.pictureRect(DpSize(WIDTH_DP.dp, HEIGHT_DP.dp))
     }
 }

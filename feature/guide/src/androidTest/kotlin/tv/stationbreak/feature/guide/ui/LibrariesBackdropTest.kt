@@ -72,6 +72,6 @@ class LibrariesBackdropTest {
         const val HEIGHT_DP = 540
         const val PAGE_X_DP = 10f
         val PICTURE = Color(0xFFFF00FF)
-        val HOLE = ScreenLayout.pictureRect(ScreenLayout.safeArea(DpSize(WIDTH_DP.dp, HEIGHT_DP.dp)))
+        val HOLE = ScreenLayout.pictureRect(DpSize(WIDTH_DP.dp, HEIGHT_DP.dp))
     }
 }

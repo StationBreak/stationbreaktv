@@ -19,9 +19,9 @@ class GuideGeometryTest {
 
     @Test
     fun thePanelFillsTheBandBesideTheCornerPicture() {
-        val geometry = GuideGeometry(screen, ScreenLayout.pictureRect(ScreenLayout.safeArea(screen)))
-        // Safe area 48 dp in, 864 dp wide; the tube 343 x 208 dp at the corner; 22 dp between panel and tube.
-        assertEquals(864f - 343f - 22f, geometry.panelWidth.value, EPS)
+        val geometry = GuideGeometry(screen, ScreenLayout.pictureRect(screen))
+        // Safe area 48 dp in; the tube 343 x 208 dp at the corner (920 dp right); 22 dp between panel and tube.
+        assertEquals(920f - 343f - 48f - 22f, geometry.panelWidth.value, EPS)
         assertEquals(208f, geometry.topHeight.value, EPS)
     }
 
@@ -35,7 +35,7 @@ class GuideGeometryTest {
             DpSize(1280.dp, 720.dp) to ScreenFit.Safe,
             DpSize(600.dp, 360.dp) to ScreenFit.Safe,
         ).forEach { (size, fit) ->
-            val hole = ScreenLayout.pictureRect(ScreenLayout.safeArea(size, fit))
+            val hole = ScreenLayout.pictureRect(size)
             val geometry = GuideGeometry(size, hole, fit)
             val panelRight = geometry.safe.left + geometry.panelWidth
             assertEquals("$size $fit", 22f, (geometry.tube.left - panelRight).value, EPS)
@@ -44,7 +44,7 @@ class GuideGeometryTest {
 
     @Test
     fun theViewportIsTheSafeWidthMinusTheWiderColumn() {
-        val geometry = GuideGeometry(screen, ScreenLayout.pictureRect(ScreenLayout.safeArea(screen)))
+        val geometry = GuideGeometry(screen, ScreenLayout.pictureRect(screen))
         // Safe area 48 dp in from each side: 864 dp wide; the channel column (dial 58, gap 12, bay 88, gap 10)
         // takes 168 dp of it.
         assertEquals(864f - 168f, geometry.viewportWidth.value, EPS)
@@ -54,7 +54,7 @@ class GuideGeometryTest {
 
     @Test
     fun aBreakIsAFocusStopFromTheTimeThatDraws48DpWide() {
-        val geometry = GuideGeometry(screen, ScreenLayout.pictureRect(ScreenLayout.safeArea(screen)))
+        val geometry = GuideGeometry(screen, ScreenLayout.pictureRect(screen))
         // 48 dp of 696 dp over 120 minutes is 496,551.7 ms, rounded up: the first length drawn 48 dp or wider.
         assertEquals(496_552L, geometry.narrowBreakBelowMs)
         assertTrue(geometry.widthOf(geometry.narrowBreakBelowMs) >= CompactBelow)
@@ -63,7 +63,7 @@ class GuideGeometryTest {
 
     @Test
     fun theGridShowsTwoHoursAt5Point8DpAMinute() {
-        val geometry = GuideGeometry(screen, ScreenLayout.pictureRect(ScreenLayout.safeArea(screen)))
+        val geometry = GuideGeometry(screen, ScreenLayout.pictureRect(screen))
         assertEquals(120L * 60_000L, geometry.spanMs)
         // 696 dp over 120 minutes; each half-hour tick (four of them) is 174 dp from the last.
         assertEquals(5.8f, geometry.widthOf(60_000L).value, EPS)
@@ -75,7 +75,7 @@ class GuideGeometryTest {
     fun aTimeFarOutIsBoundedNotLaidOutAtItsFullWidth() {
         // The backstop (#429): widths stay inside what Compose can lay out, on a tiny screen and a TV alike.
         listOf(DpSize(320.dp, 640.dp), screen).forEach { size ->
-            val geometry = GuideGeometry(size, ScreenLayout.pictureRect(ScreenLayout.safeArea(size)))
+            val geometry = GuideGeometry(size, ScreenLayout.pictureRect(size))
             listOf(1_700_000_000_000L, Long.MAX_VALUE, -1_700_000_000_000L, Long.MIN_VALUE).forEach { ms ->
                 assertTrue("$size $ms", geometry.widthOf(ms).value in -60_000f..60_000f)
             }
@@ -84,7 +84,7 @@ class GuideGeometryTest {
 
     @Test
     fun aRealTvIsNotChangedByTheBounds() {
-        val geometry = GuideGeometry(screen, ScreenLayout.pictureRect(ScreenLayout.safeArea(screen)))
+        val geometry = GuideGeometry(screen, ScreenLayout.pictureRect(screen))
         assertEquals(696f, geometry.viewportWidth.value, EPS)
         assertEquals(8_352f, geometry.widthOf(24L * 3_600_000L).value, EPS)
         assertEquals(-8_352f, geometry.widthOf(-24L * 3_600_000L).value, EPS)
@@ -97,7 +97,7 @@ class GuideGeometryTest {
     fun aPictureNotInTheTopRightCornerIsMovedThereAndKeepsItsSize() {
         // Not refused (#442): the guide slot could gain padding. The tube keeps its size and is taken at the corner, so
         // the panel and the grid stay clear of a tube of that size.
-        val corner = ScreenLayout.pictureRect(ScreenLayout.safeArea(screen))
+        val corner = ScreenLayout.pictureRect(screen)
         val reference = GuideGeometry(screen, corner)
         val low = DpRect(corner.left - 34.dp, corner.top + 73.dp, corner.right - 34.dp, corner.bottom + 73.dp)
         val left = DpRect(60.dp, corner.top, 60.dp + (corner.right - corner.left), corner.bottom)
@@ -111,7 +111,7 @@ class GuideGeometryTest {
     @Test
     fun aScreenTooNarrowForAPanelLeavesAPanelOfNoWidth() {
         val narrow = DpSize(380.dp, 216.dp)
-        val geometry = GuideGeometry(narrow, ScreenLayout.pictureRect(ScreenLayout.safeArea(narrow)))
+        val geometry = GuideGeometry(narrow, ScreenLayout.pictureRect(narrow))
         assertEquals(0f, geometry.panelWidth.value, EPS)
     }
 
@@ -129,12 +129,14 @@ class GuideGeometryTest {
     }
 
     @Test
-    fun theWholeColumnFitsTheSafeAreaInEveryFit() {
+    fun theDeckIsAFixed275DpFromJustBelowTheTubeToTheBottomOfTheFooter() {
+        // SPEC 4.1 (1760 x 550 px deck): 242 dp (23 + 208 + an 11 dp gap) to 517 dp, the same in every fit.
         for (fit in ScreenFit.entries) {
             val geometry = geometryFor(fit)
-            val column = geometry.topHeight + TopGap + ClockHeight + RowsBandHeight + HintGap + HintHeight
-            val safeHeight = geometry.safe.bottom - geometry.safe.top
-            assertTrue("$fit: column $column over $safeHeight", column <= safeHeight)
+            val deck = ClockHeight + RowsBandHeight + HintGap + HintHeight
+            assertEquals("$fit", 275f, deck.value, EPS)
+            assertEquals("$fit", 242f, (geometry.corner.bottom + TopGap).value, EPS)
+            assertEquals("$fit", 517f, (geometry.corner.bottom + TopGap + deck).value, EPS)
         }
     }
 
@@ -154,16 +156,18 @@ class GuideGeometryTest {
     }
 
     @Test
-    fun theHoleStaysInTheCornerOfTheSafeAreaInEveryFit() {
-        // Live puts the picture at pictureRect of the fit's safe area; the guide takes that hole in either fit.
+    fun theTubeStaysAtTheBleedCornerOfTheScreenInEveryFit() {
+        // Live puts the picture at pictureRect of the screen, whatever the fit; the text's safe area is the fit's.
         for (fit in ScreenFit.entries) {
             val geometry = geometryFor(fit)
             assertEquals(ScreenLayout.safeArea(screen, fit), geometry.safe)
+            assertEquals(23f, geometry.corner.top.value, EPS)
+            assertEquals(920f, geometry.corner.right.value, EPS)
         }
     }
 
     private fun geometryFor(fit: ScreenFit): GuideGeometry {
-        val hole = ScreenLayout.pictureRect(ScreenLayout.safeArea(screen, fit))
+        val hole = ScreenLayout.pictureRect(screen)
         return GuideGeometry(screen, hole, fit)
     }
 

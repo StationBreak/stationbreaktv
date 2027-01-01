@@ -12,6 +12,10 @@ import androidx.compose.ui.unit.dp
  * picture and the guide's hole for it come from the one rectangle and cannot drift apart.
  */
 object ScreenLayout {
+    /** How far panels and tubes bleed in from the screen's sides and its top (SPEC §3.10: 80 and 46 px). */
+    val BLEED_X: Dp = 40.dp
+    val BLEED_Y: Dp = 23.dp
+
     /**
      * The part of a [screen] that text and pictures keep to: [ScreenFit.overscan] of the width in from the sides and of
      * the height in from the top and bottom (5%, which every TV shows, unless the viewer chose [ScreenFit.Edge]).
@@ -26,16 +30,18 @@ object ScreenLayout {
     }
 
     /**
-     * The guide's Now Playing tube (SPEC §4.1): [TubeKind.Guide]'s box at the top-right of [safeArea], at its native
-     * size (343 x 208 dp, 2/5 of the 1080p row), as the frame images are never scaled.
+     * The guide's Now Playing tube (SPEC §4.1): [TubeKind.Guide]'s box in the top-right corner of a [screen], at its
+     * native size (343 x 208 dp, 2/5 of the 1080p row) and [BLEED_X] by [BLEED_Y] in from the screen's edges. A tube is
+     * a surround, so it keeps to the visual bleed margin, not the text's safe area, whichever screen fit is chosen.
      */
-    fun pictureTube(safeArea: DpRect): DpRect {
+    fun pictureTube(screen: DpSize): DpRect {
         val width = TubeKind.Guide.outerWidth.px()
+        val right = screen.width - BLEED_X
         return DpRect(
-            left = safeArea.right - width,
-            top = safeArea.top,
-            right = safeArea.right,
-            bottom = safeArea.top + TubeKind.Guide.outerHeight.px(),
+            left = right - width,
+            top = BLEED_Y,
+            right = right,
+            bottom = BLEED_Y + TubeKind.Guide.outerHeight.px(),
         )
     }
 
@@ -43,8 +49,8 @@ object ScreenLayout {
      * Where the live picture sits: the opening of [pictureTube] (its bounding box, which the bezel's opaque corners
      * mask), so a video placed here shows through the tube. The guide is told this rectangle and leaves it clear.
      */
-    fun pictureRect(safeArea: DpRect): DpRect {
-        val tube = pictureTube(safeArea)
+    fun pictureRect(screen: DpSize): DpRect {
+        val tube = pictureTube(screen)
         val kind = TubeKind.Guide
         val left = tube.left + kind.boundsX.px()
         val top = tube.top + kind.boundsY.px()

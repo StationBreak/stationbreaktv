@@ -258,6 +258,6 @@ class GuideFirstVisitUiTest {
         const val TIMEOUT_MS = 5_000L
         const val WIDTH_DP = 960
         const val HEIGHT_DP = 540
-        val HOLE = ScreenLayout.pictureRect(ScreenLayout.safeArea(DpSize(WIDTH_DP.dp, HEIGHT_DP.dp)))
+        val HOLE = ScreenLayout.pictureRect(DpSize(WIDTH_DP.dp, HEIGHT_DP.dp))
     }
 }

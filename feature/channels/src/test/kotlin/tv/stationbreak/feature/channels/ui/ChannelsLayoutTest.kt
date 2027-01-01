@@ -14,11 +14,11 @@ class ChannelsLayoutTest {
 
     @Test
     fun `the actions panel stops at the bottom of the safe area`() {
-        val hole = ScreenLayout.pictureRect(safe)
+        val hole = ScreenLayout.pictureRect(screen)
         val top = hole.bottom + 16.dp
-        // Hole: the guide tube's opening, 185.5 dp tall from 37 dp down: bottom 222.5, so the panel starts at 238.5.
-        assertEquals(238.5f, top.value, 0.01f)
-        assertEquals(274.5f, panelMaxHeight(top, safe.bottom).value, 0.01f)
+        // Hole: the guide tube's opening, 185.5 dp tall from 33 dp down: bottom 218.5, so the panel starts at 234.5.
+        assertEquals(234.5f, top.value, 0.01f)
+        assertEquals(278.5f, panelMaxHeight(top, safe.bottom).value, 0.01f)
     }
 
     @Test
