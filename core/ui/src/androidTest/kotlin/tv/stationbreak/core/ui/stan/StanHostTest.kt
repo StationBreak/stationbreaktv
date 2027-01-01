@@ -96,12 +96,26 @@ class StanHostTest {
             }
         }
         compose.waitForIdle()
+        // The first screenshot must be of a drawn frame: the host is on screen and two reads in a row agree (#2011). A
+        // host that never settles times out here; the comparison below stays exact.
+        var before = hostPixels()
+        compose.waitUntil(DRAW_TIMEOUT_MS) {
+            val next = hostPixels()
+            val settled = next.hasContent() && before.sameAs(next)
+            before = next
+            settled
+        }
         compose.mainClock.autoAdvance = false
-        val before = hostPixels()
         compose.mainClock.advanceTimeBy(HALF_SECOND_MS)
         compose.waitForIdle()
         val after = hostPixels()
         assertTrue("two frames 500 ms apart differ", before.sameAs(after))
+    }
+
+    // Something is drawn: not every pixel is the first one's colour.
+    private fun Bitmap.hasContent(): Boolean {
+        val first = getPixel(0, 0)
+        return (0 until height).any { y -> (0 until width).any { x -> getPixel(x, y) != first } }
     }
 
     // captureToImage needs PixelCopy of a window (API 26+) and the floor device is API 25, so read the screen, as the
