@@ -76,6 +76,7 @@ import tv.stationbreak.core.playback.WarmConfig
 import tv.stationbreak.core.playback.WarmSwitches
 import tv.stationbreak.core.ui.StationBreakTheme
 import tv.stationbreak.feature.live.DisplayOutput
+import tv.stationbreak.feature.live.LiveCommand
 import tv.stationbreak.feature.live.LiveTimings
 import tv.stationbreak.feature.live.NextHandle
 import tv.stationbreak.feature.live.TuneOutcome
@@ -430,7 +431,7 @@ class LiveDestinationLifecycleTest {
     ) {
         compose.setContent {
             StationBreakTheme {
-                LiveRoot(vm, {}, tuners = { _, _ -> RecordingTuner() }, guide = { opening, _, _, _ ->
+                LiveRoot(vm, {}, tuners = { _, _ -> RecordingTuner() }, guide = { opening, _, _, _, _ ->
                     val openedAtNanos = opening.openedAtNanos
                     DisposableEffect(openedAtNanos) {
                         showings += "start@$openedAtNanos"
@@ -441,6 +442,28 @@ class LiveDestinationLifecycleTest {
         }
         awaitLog("create#1")
         compose.waitForIdle()
+    }
+
+    @Test
+    fun theGuidesStartOverOnAnotherChannelClosesTheGuideAndTunesIt() {
+        // The dialog's Start over on a channel that is not playing: the guide closes and that channel is tuned.
+        val vm = viewModel()
+        val got = CopyOnWriteArrayList<LiveCommand>()
+        var actions: GuideActions? = null
+        compose.setContent {
+            StationBreakTheme {
+                LiveRoot(vm, {}, { got += it }, tuners = { _, _ -> RecordingTuner() }, guide = { _, _, _, _, a ->
+                    actions = a
+                })
+            }
+        }
+        awaitLog("create#1")
+        compose.runOnIdle { vm.openGuide(1L) }
+        compose.waitUntil(WAIT_MS) { actions != null }
+        val other = ChannelId("other")
+        compose.runOnIdle { actions?.startOver?.invoke(other) }
+        compose.waitUntil(WAIT_MS) { !vm.guideOpen.value }
+        assertEquals(listOf<LiveCommand>(LiveCommand.Tune(other)), got.toList())
     }
 
     @Test

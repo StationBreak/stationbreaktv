@@ -29,6 +29,7 @@ import tv.stationbreak.core.ui.stan.StanOpening
 import tv.stationbreak.feature.channels.ui.ChannelPropertiesDestination
 import tv.stationbreak.feature.channels.ui.ChannelsDestination
 import tv.stationbreak.feature.guide.ui.GuideDestination
+import tv.stationbreak.feature.live.ui.GuideActions
 import tv.stationbreak.feature.live.ui.LiveDestination
 import tv.stationbreak.feature.onboarding.ProvideServerKind
 import tv.stationbreak.feature.onboarding.firstsync.FirstSyncCheerFrame
@@ -326,14 +327,15 @@ private fun AppNavHostContent(
                     onSignedOut = { navController.replaceAll(LaunchRoute) },
                     // The guide is drawn by live TV, over its picture (spec 17); a feature never depends on another, so
                     // the graph hands it over. Live says where its picture is; the guide leaves that hole clear.
-                    guide = { opening, pictureHole, onTune, onWatch ->
+                    guide = { opening, pictureHole, onTune, onWatch, actions ->
                         // A sign-out from the guide's Settings (#336): the server screen, to choose a server again.
                         GuideWithChannels(
                             opening,
                             pictureHole,
                             onTune,
                             onWatch,
-                            onOnDemand = onDemandOf(navController),
+                            actions,
+                            onOnDemand = { navController.navigate(OnDemandRoute) { launchSingleTop = true } },
                             onSignedOut = { navController.afterSignOut() },
                         )
                     },
@@ -357,15 +359,6 @@ private fun AppNavHostContent(
 }
 
 /**
- * Whether the guide's menu offers On Demand (#1920). Off until the playback banner and the guide over On Demand are in
- * (parts C2b and C3): the browse, the host and the end card are, but a viewer must not reach a half-finished screen.
- */
-private const val ON_DEMAND_OFFERED = false
-
-private fun onDemandOf(navController: NavController): (() -> Unit)? =
-    if (ON_DEMAND_OFFERED) ({ navController.navigate(OnDemandRoute) { launchSingleTop = true } }) else null
-
-/**
  * The guide, with channel management (spec 21), a channel's properties sheet (#631), Settings, Libraries (spec 26),
  * the sign-out question (#336) and the Pro screen (#99) as its slots, filled here because a feature never depends on
  * another.
@@ -377,7 +370,8 @@ private fun GuideWithChannels(
     pictureHole: DpRect,
     onTune: (ChannelId) -> Unit,
     onWatch: (ChannelId) -> Unit,
-    onOnDemand: (() -> Unit)?,
+    actions: GuideActions,
+    onOnDemand: () -> Unit,
     onSignedOut: () -> Unit,
 ) {
     GuideDestination(
@@ -402,6 +396,8 @@ private fun GuideWithChannels(
         pro = { onDone -> ProDestination(onDone) },
         onWatch = onWatch,
         onOnDemand = onOnDemand,
+        onPlayNow = actions.playNow,
+        onStartOver = actions.startOver,
     )
 }
 
