@@ -56,7 +56,7 @@ class TitleChipSheetUiTest {
 
         compose.onNodeWithText("Last Train to Vesper").assertIsDisplayed()
         compose.onNodeWithText("HIDE OR MOVE").assertIsDisplayed()
-        compose.onNodeWithText("Takes it out of your lineup").assertIsDisplayed()
+        compose.onNodeWithText("Takes it out of your lineup", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithTag(ChipTags.row(0)).assertIsSelected()
         val sheet = compose.onNodeWithTag(ChipTags.SHEET).getBoundsInRoot()
         assertTrue("sheet width ${sheet.width.value}", sheet.width.value >= SetSheet.Width.value)
