@@ -166,18 +166,23 @@ internal fun SignInScreen(
     }
 
     SetupScaffold(signInCue(phase), modifier) { contentPadding ->
-        SetupColumn(contentPadding, TOP_OFFSET) {
-            val quickConnecting = phase as? SignInPhase.QuickConnect
-            StepHeadline(
-                headline =
-                    if (quickConnecting == null) {
-                        stringResource(R.string.signin_headline, state.serverName)
-                    } else {
-                        stringResource(R.string.quick_connect_headline)
-                    },
-                // Quick Connect is a side trip, not a step.
-                step = if (showStep && quickConnecting == null) 2 else null,
-            )
+        val quickConnecting = phase as? SignInPhase.QuickConnect
+        SetupColumn(
+            contentPadding,
+            TOP_OFFSET,
+            pinned = {
+                StepHeadline(
+                    headline =
+                        if (quickConnecting == null) {
+                            stringResource(R.string.signin_headline, state.serverName)
+                        } else {
+                            stringResource(R.string.quick_connect_headline)
+                        },
+                    // Quick Connect is a side trip, not a step.
+                    step = if (showStep && quickConnecting == null) 2 else null,
+                )
+            },
+        ) {
             // The password is typed here, so a connection the user accepted without encryption says so here
             // too.
             if (state.cleartext) NotEncryptedNotice(SignInTags.NOT_ENCRYPTED)

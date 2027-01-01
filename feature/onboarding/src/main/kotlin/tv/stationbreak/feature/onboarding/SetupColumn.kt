@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import tv.stationbreak.core.ui.scrollEdgeFade
 import tv.stationbreak.feature.onboarding.server.Gap
 
 private val ContentWidth = 640.dp
@@ -36,6 +38,10 @@ private val ContentWidth = 640.dp
  * With [fitTop] the offset gives way when the content would not fit below it: the top moves up, as far as the safe
  * area, so a result that appears below the headline needs the least scrolling, and the headline is not cut off at rest
  * (#1605). A screen whose content fits is laid out as before.
+ *
+ * With [pinned] the layout is the one the slate's short opening needs: [pinned] (the step headline) stays put at the
+ * safe area's top and only [content], the controls, scrolls beneath it, faded at both ends ([scrollEdgeFade]) and
+ * clear of the opening's lower lip by [LowerLip]; [topOffset], [scrollable] and [fitTop] then do not apply.
  */
 @Suppress("LongParameterList") // A padding, an offset, two modifiers and two switches; all but two defaulted.
 @Composable
@@ -46,8 +52,13 @@ internal fun SetupColumn(
     contentModifier: Modifier = Modifier,
     scrollable: Boolean = true,
     fitTop: Boolean = false,
+    pinned: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    if (pinned != null) {
+        PinnedSetupColumn(contentPadding, modifier, contentModifier, pinned, content)
+        return
+    }
     val scrolling = if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier
     var contentHeight by remember { mutableIntStateOf(0) }
     BoxWithConstraints(modifier = Modifier.fillMaxSize().then(modifier)) {
@@ -71,6 +82,49 @@ internal fun SetupColumn(
                         .fillMaxWidth()
                         .onSizeChanged { contentHeight = it.height }
                         .then(contentModifier),
+                verticalArrangement = Arrangement.spacedBy(Gap),
+                content = content,
+            )
+        }
+    }
+}
+
+/** The least gap between the scrolling controls and the opening's lower lip (the tube's bottom edge). */
+private val LowerLip = 24.dp
+private val EdgeFade = 24.dp
+
+/** [SetupColumn] with [pinned] held above a scroll region for [content], clipped to the opening. */
+@Composable
+private fun PinnedSetupColumn(
+    contentPadding: PaddingValues,
+    modifier: Modifier,
+    contentModifier: Modifier,
+    pinned: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val scroll = rememberScrollState()
+    val padding = contentPadding.withBottom(maxOf(contentPadding.calculateBottomPadding(), LowerLip))
+    Column(
+        modifier = Modifier.fillMaxSize().then(modifier).padding(padding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .widthIn(max = ContentWidth)
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .then(contentModifier),
+            verticalArrangement = Arrangement.spacedBy(Gap),
+        ) {
+            pinned()
+            Column(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .scrollEdgeFade(scroll, EdgeFade)
+                        .verticalScroll(scroll),
                 verticalArrangement = Arrangement.spacedBy(Gap),
                 content = content,
             )

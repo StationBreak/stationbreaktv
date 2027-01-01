@@ -30,6 +30,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.FocusStyle
+import tv.stationbreak.core.ui.SetFocusStyle
 import tv.stationbreak.core.ui.screenBody
 import tv.stationbreak.core.ui.screenDetail
 import tv.stationbreak.feature.onboarding.R
@@ -72,7 +73,7 @@ internal fun CollectionsRow(
                 pressedContainerColor = colors.surfaceVariant,
                 pressedContentColor = colors.onSurfaceVariant,
             ),
-        border = FocusStyle.surfaceBorder(),
+        border = SetFocusStyle.surfaceBorder(),
         scale = FocusStyle.surfaceScale(),
     ) {
         Row(

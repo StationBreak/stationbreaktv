@@ -22,12 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -48,7 +43,7 @@ import kotlin.math.roundToInt
 
 private const val OVERVIEW_MAX_LINES = 6
 private const val OVERVIEW_STEP_LINES = 3
-private const val FADE_FRACTION = 0.25f
+private val OverviewFade = 24.dp
 
 // In sp, as the text is: the cap and the step then follow the font scale with it.
 private val OverviewLineHeight = 20.sp
@@ -160,7 +155,7 @@ private fun Overview(
             .fillMaxWidth()
             .padding(top = 4.dp)
             .heightIn(max = LocalDensity.current.overviewMaxHeight())
-            .fadeClippedEdges(scroll)
+            .scrollEdgeFade(scroll, OverviewFade)
             .verticalScroll(scroll),
     ) {
         Text(
@@ -249,27 +244,6 @@ suspend fun ScrollState.stepOverview(
     val step = with(density) { OverviewLineHeight.toPx() * OVERVIEW_STEP_LINES }.roundToInt()
     scrollBy((if (forward) step else -step).toFloat())
 }
-
-/** Fades the top or bottom [FADE_FRACTION] of the box out where [scroll] has more behind it: the cue to press on. */
-private fun Modifier.fadeClippedEdges(scroll: ScrollState): Modifier =
-    graphicsLayer {
-        // Only a long overview pays for the offscreen layer; a short one is drawn exactly as it was.
-        compositingStrategy = if (scroll.maxValue > 0) CompositingStrategy.Offscreen else CompositingStrategy.Auto
-    }.drawWithContent {
-        drawContent()
-        val top = if (scroll.canScrollBackward) 0f else 1f
-        val bottom = if (scroll.canScrollForward) 0f else 1f
-        if (top == 1f && bottom == 1f) return@drawWithContent
-        drawRect(
-            Brush.verticalGradient(
-                0f to Color.Black.copy(alpha = top),
-                FADE_FRACTION to Color.Black,
-                1f - FADE_FRACTION to Color.Black,
-                1f to Color.Black.copy(alpha = bottom),
-            ),
-            blendMode = BlendMode.DstIn,
-        )
-    }
 
 /**
  * One line is converted, then multiplied: font scaling is not linear on newer Android, so six lines' worth of sp is not

@@ -50,3 +50,15 @@ internal fun PaddingValues.withTop(top: Dp): PaddingValues {
         bottom = calculateBottomPadding(),
     )
 }
+
+/** These paddings with their bottom replaced by [bottom]. */
+@Composable
+internal fun PaddingValues.withBottom(bottom: Dp): PaddingValues {
+    val direction = LocalLayoutDirection.current
+    return PaddingValues(
+        start = calculateStartPadding(direction),
+        top = calculateTopPadding(),
+        end = calculateEndPadding(direction),
+        bottom = bottom,
+    )
+}

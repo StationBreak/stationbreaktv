@@ -9,35 +9,32 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.unit.dp
-
-// How far the scrolling part fades out at an edge with more beyond it: about one 16 sp line.
-private val EdgeFade = 24.dp
+import androidx.compose.ui.unit.Dp
 
 /**
- * Fades a scrolling part out at an edge that has more beyond it, so a line the edge cuts reads as "more below" (or
- * above) rather than as broken text. [scroll] is read in the draw phase only: scrolling redraws, it does not recompose.
+ * Fades the top and bottom [fade] of a box out where [scroll] has more behind it: the cue to press on. Nothing is
+ * drawn at an end it has reached, and a box that does not scroll is drawn as it was.
  */
-fun Modifier.scrollEdgeFade(scroll: ScrollState): Modifier =
-    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-        .drawWithContent {
-            drawContent()
-            val fade = EdgeFade.toPx().coerceAtMost(size.height / 2)
-            if (scroll.value > 0) {
-                drawRect(
-                    Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, endY = fade),
-                    blendMode = BlendMode.DstIn,
-                )
-            }
-            if (scroll.value < scroll.maxValue) {
-                drawRect(
-                    Brush.verticalGradient(
-                        0f to Color.Black,
-                        1f to Color.Transparent,
-                        startY = size.height - fade,
-                        endY = size.height,
-                    ),
-                    blendMode = BlendMode.DstIn,
-                )
-            }
-        }
+fun Modifier.scrollEdgeFade(
+    scroll: ScrollState,
+    fade: Dp,
+): Modifier =
+    graphicsLayer {
+        // Only a scrolling box pays for the offscreen layer.
+        compositingStrategy = if (scroll.maxValue > 0) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+    }.drawWithContent {
+        drawContent()
+        val top = if (scroll.canScrollBackward) 0f else 1f
+        val bottom = if (scroll.canScrollForward) 0f else 1f
+        if (top == 1f && bottom == 1f) return@drawWithContent
+        val edge = (fade.toPx() / size.height).coerceIn(0f, 0.5f)
+        drawRect(
+            Brush.verticalGradient(
+                0f to Color.Black.copy(alpha = top),
+                edge to Color.Black,
+                1f - edge to Color.Black,
+                1f to Color.Black.copy(alpha = bottom),
+            ),
+            blendMode = BlendMode.DstIn,
+        )
+    }
