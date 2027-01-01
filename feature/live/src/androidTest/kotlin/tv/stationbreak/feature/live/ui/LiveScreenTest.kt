@@ -27,6 +27,7 @@ import tv.stationbreak.core.playback.SourceFacts
 import tv.stationbreak.core.playback.StreamFacts
 import tv.stationbreak.core.playback.VideoFacts
 import tv.stationbreak.core.ui.ChannelChangeStyle
+import tv.stationbreak.core.ui.SlateLayout
 import tv.stationbreak.core.ui.StationBreakTheme
 import tv.stationbreak.feature.live.Banner
 import tv.stationbreak.feature.live.BannerLabel
@@ -83,16 +84,16 @@ class LiveScreenTest {
     }
 
     @Test
-    fun tuningShowsStansStandbyScreenAndBanner() {
+    fun tuningShowsStansStandbyScreenAndNoBanner() {
         show(LiveState.Tuning(banner(BannerLabel.TuningIn)))
         compose.onNodeWithTag(LiveTags.STAN_STANDBY).assertExists()
         // The test banner is channel 4.
         compose.onNodeWithTag(LiveTags.STAN_STATUS).assertTextEquals("TUNING CHANNEL 4 · TEST CHANNEL")
         compose.onNodeWithTag(LiveTags.STAN_DETAIL).assertTextEquals("TEST MOVIE A")
         compose.onNodeWithTag(LiveTags.SNOW).assertDoesNotExist()
-        compose.onNodeWithTag(LiveTags.BANNER).assertExists()
-        compose.onNodeWithTag(LiveTags.BANNER_TITLE).assertTextEquals("Test Movie A")
-        compose.onNodeWithText("TUNING IN").assertExists()
+        // A slate has no banner over it (SPEC 3.10): its own title line is the Stan detail above.
+        compose.onNodeWithTag(LiveTags.BANNER).assertDoesNotExist()
+        compose.onNodeWithTag(SlateLayout.SIGN_OFF_TAG).assertExists()
     }
 
     @Test
@@ -105,26 +106,26 @@ class LiveScreenTest {
 
     @Test
     fun anEpisodeShowsItsSeriesAndEpisodeLine() {
-        show(LiveState.Tuning(banner(BannerLabel.TuningIn, info = episode)))
+        show(LiveState.Watching(banner(BannerLabel.TuningIn, info = episode)))
         compose.onNodeWithTag(LiveTags.BANNER_TITLE).assertTextEquals("Test Series B")
         compose.onNodeWithTag(LiveTags.BANNER_SUBTITLE).assertTextEquals("S2 E5 · Test Episode One")
     }
 
     @Test
     fun aMovieHasNoEpisodeLine() {
-        show(LiveState.Tuning(banner(BannerLabel.TuningIn)))
+        show(LiveState.Watching(banner(BannerLabel.TuningIn)))
         compose.onNodeWithTag(LiveTags.BANNER_SUBTITLE).assertDoesNotExist()
     }
 
     @Test
     fun theTuneBannerSaysHowFarInBeforeTheMinutesLeft() {
-        show(LiveState.Tuning(banner(BannerLabel.TuningIn)))
+        show(LiveState.Watching(banner(BannerLabel.TuningIn)))
         compose.onNodeWithTag(LiveTags.BANNER_JOINED).assertTextEquals("12 min in")
     }
 
     @Test
     fun aShowJoinedUnderAMinuteInSaysJustStarted() {
-        show(LiveState.Tuning(banner(BannerLabel.TuningIn, joinedMs = 20_000)))
+        show(LiveState.Watching(banner(BannerLabel.TuningIn, joinedMs = 20_000)))
         compose.onNodeWithTag(LiveTags.BANNER_JOINED).assertTextEquals("Just started")
     }
 
@@ -163,21 +164,21 @@ class LiveScreenTest {
     @Test
     fun aFilmShowsItsYearOnTheMetaLine() {
         val film = ProgramInfo(id, ScheduleItemKind.Movie, "Test Movie A", null, null, null, 2002)
-        show(LiveState.Tuning(banner(BannerLabel.TuningIn, info = film)))
+        show(LiveState.Watching(banner(BannerLabel.TuningIn, info = film)))
         compose.onNodeWithTag(LiveTags.BANNER_SUBTITLE).assertTextEquals("2002")
     }
 
     @Test
     fun anEpisodeShowsItsEpisodeLineNotAYear() {
         val withYear = ProgramInfo(id, ScheduleItemKind.Episode, "Test Episode One", "Test Series B", 2, 5, 2011)
-        show(LiveState.Tuning(banner(BannerLabel.TuningIn, info = withYear)))
+        show(LiveState.Watching(banner(BannerLabel.TuningIn, info = withYear)))
         compose.onNodeWithTag(LiveTags.BANNER_SUBTITLE).assertTextEquals("S2 E5 · Test Episode One")
     }
 
     // TalkBack hears one polite line per tune: channel, program and minutes left (30 min slot, joined at its start).
     @Test
     fun theTuneBannerIsOnePoliteLiveRegionWithASpokenDescription() {
-        show(LiveState.Tuning(banner(BannerLabel.TuningIn)))
+        show(LiveState.Watching(banner(BannerLabel.TuningIn)))
         val spoken = compose.onNode(hasContentDescription("04 Test Channel, Test Movie A, 30 minutes left"))
         spoken.assertExists()
         spoken.assert(
@@ -197,13 +198,13 @@ class LiveScreenTest {
 
     @Test
     fun aChannelWithNoMarkNamesItselfAfterTheNumber() {
-        show(LiveState.Tuning(banner(BannerLabel.TuningIn)))
+        show(LiveState.Watching(banner(BannerLabel.TuningIn)))
         compose.onNodeWithTag(LiveTags.BANNER_CHANNEL).assertTextEquals("Test Channel")
     }
 
     @Test
     fun aChannelWithAMarkLeavesItsNameToTheMark() {
-        show(LiveState.Tuning(banner(BannerLabel.TuningIn, recipeKey = "little-farm")))
+        show(LiveState.Watching(banner(BannerLabel.TuningIn, recipeKey = "little-farm")))
         compose.onNodeWithTag(LiveTags.BANNER_CHANNEL).assertDoesNotExist()
     }
 
@@ -242,7 +243,7 @@ class LiveScreenTest {
         compose.onNodeWithTag(LiveTags.DIFFICULTIES).assertExists()
         compose.onNodeWithTag(LiveTags.STAN_STATUS).assertTextEquals("TECHNICAL DIFFICULTIES")
         compose.onNodeWithTag(LiveTags.STAN_DETAIL).assertTextEquals("PLAYING SOMETHING ELSE SHORTLY")
-        compose.onNodeWithText("UP NEXT").assertExists()
+        compose.onNodeWithTag(LiveTags.BANNER).assertDoesNotExist()
         compose.onNodeWithTag(LiveTags.SNOW).assertDoesNotExist()
     }
 
@@ -254,22 +255,17 @@ class LiveScreenTest {
     }
 
     @Test
-    fun anIdentWithoutAnUpNextStillNamesTheChannel() {
+    fun anIdentWithoutAnUpNextHasNoBannerOverIt() {
         show(LiveState.Ident(null, ChannelTag(7, "Laughs")))
         compose.onNodeWithTag(LiveTags.STAN_OFF_AIR).assertExists()
-        compose.onNodeWithTag(LiveTags.BANNER).assertExists()
-        compose.onNodeWithText("Laughs").assertExists()
-        compose.onNodeWithText("07").assertExists()
-        compose.onNodeWithTag(LiveTags.BANNER_TITLE).assertDoesNotExist()
-        compose.onNodeWithTag(LiveTags.BANNER_SLOT).assertDoesNotExist()
+        compose.onNodeWithTag(LiveTags.BANNER).assertDoesNotExist()
     }
 
     @Test
-    fun theDifficultiesSlateWithoutAnUpNextStillNamesTheChannel() {
+    fun theDifficultiesSlateWithoutAnUpNextHasNoBannerOverIt() {
         show(LiveState.TechnicalDifficulties(null, ChannelTag(7, "Laughs")))
         compose.onNodeWithTag(LiveTags.STAN_STATUS).assertTextEquals("TECHNICAL DIFFICULTIES")
-        compose.onNodeWithText("Laughs").assertExists()
-        compose.onNodeWithTag(LiveTags.BANNER_TITLE).assertDoesNotExist()
+        compose.onNodeWithTag(LiveTags.BANNER).assertDoesNotExist()
     }
 
     @Test
@@ -277,7 +273,7 @@ class LiveScreenTest {
         show(LiveState.Ident(banner(BannerLabel.UpNext, joinedMs = null)))
         compose.onNodeWithTag(LiveTags.STAN_OFF_AIR).assertExists()
         compose.onNodeWithTag(LiveTags.STAN_STATUS).assertTextEquals("OFF THE AIR")
-        compose.onNodeWithText("UP NEXT").assertExists()
+        compose.onNodeWithTag(LiveTags.BANNER).assertDoesNotExist()
         compose.onNodeWithTag(LiveTags.DIFFICULTIES).assertDoesNotExist()
     }
 
@@ -347,12 +343,12 @@ class LiveScreenTest {
     }
 
     @Test
-    fun choosingWithNoPictureShowsStansStandbyScreenAndTheBanner() {
+    fun choosingWithNoPictureShowsStansStandbyScreenAndNoBanner() {
         show(LiveState.Choosing(ChannelTag(12, "Westerns"), overPicture = false))
         compose.onNodeWithTag(LiveTags.STAN_STANDBY).assertExists()
         compose.onNodeWithTag(LiveTags.STAN_STATUS).assertTextEquals("TUNING CHANNEL 12 · WESTERNS")
         compose.onNodeWithTag(LiveTags.SNOW).assertDoesNotExist()
-        compose.onNodeWithTag(LiveTags.BANNER_CHOOSING).assertExists()
+        compose.onNodeWithTag(LiveTags.BANNER_CHOOSING).assertDoesNotExist()
     }
 
     @Test

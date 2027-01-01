@@ -81,7 +81,7 @@ internal fun StationGround(
 ) {
     val context = LocalContext.current
     val format = remember(context) { DateFormat.getTimeFormat(context) }
-    val spec = remember(state, change, full, format) { stanSpecOf(state, change, full) { format.format(Date(it)) } }
+    val spec = remember(state, change, format) { stanSpecOf(state, change) { format.format(Date(it)) } }
     when {
         spec == null -> Snow()
         full -> SlateScaffold(backdrop = rememberSlateBackdrop(), nowMs = nowMs) { StanScreen(spec, full = true) }

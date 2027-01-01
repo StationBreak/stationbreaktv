@@ -6,7 +6,6 @@ import tv.stationbreak.core.ui.ChannelChangeStyle
 import tv.stationbreak.core.ui.stan.StanScene
 import tv.stationbreak.feature.live.Banner
 import tv.stationbreak.feature.live.CardNote
-import tv.stationbreak.feature.live.ChannelTag
 import tv.stationbreak.feature.live.LiveState
 import tv.stationbreak.feature.live.R
 
@@ -103,29 +102,25 @@ internal fun noLibrariesSpec(): StanScreenSpec =
         tag = LiveTags.NO_LIBRARIES,
     )
 
-private val PLAIN_TROUBLE = R.string.live_stan_spoken_trouble_status
-private val FULL_TROUBLE = R.string.live_stan_spoken_trouble
-
-/** The screen for a show that is missing or will not play; [bannerShown] when a banner says what is next. */
-internal fun difficultiesSpec(bannerShown: Boolean = false): StanScreenSpec =
+/** The screen for a show that is missing or will not play. No banner is drawn over it, so it says the whole line. */
+internal fun difficultiesSpec(): StanScreenSpec =
     StanScreenSpec(
         scene = StanScene.Trouble,
         headline = Phrase(R.string.live_stan_trouble_headline),
         status = Phrase(R.string.live_stan_trouble_status),
         detail = Phrase(R.string.live_stan_trouble_detail),
-        spoken = Phrase(if (bannerShown) PLAIN_TROUBLE else FULL_TROUBLE),
+        spoken = Phrase(R.string.live_stan_spoken_trouble),
         tag = LiveTags.DIFFICULTIES,
     )
 
 /**
  * The off-air screen for a gap, a show that ended or a card with a [note]. Without a note, when [upNext] is known the
- * detail says when the channel returns, in the time [time] writes; without either it has the status alone. When a
- * banner is shown ([bannerShown]) it says the rest, so what is spoken is the plain status.
+ * detail says when the channel returns, in the time [time] writes; without either it has the status alone. No banner
+ * is drawn over it, so what is spoken is the whole line.
  */
 internal fun offAirSpec(
     upNext: Banner?,
     note: CardNote?,
-    bannerShown: Boolean,
     time: (Long) -> String,
 ): StanScreenSpec {
     val (detail, spoken) =
@@ -141,13 +136,8 @@ internal fun offAirSpec(
 
             upNext != null -> {
                 val returns = listOf(upNext.channelName, time(upNext.slotStartMs))
-                val spoken =
-                    if (bannerShown) {
-                        Phrase(R.string.live_stan_spoken_offair)
-                    } else {
-                        Phrase(R.string.live_stan_spoken_offair_returns, returns)
-                    }
-                Phrase(R.string.live_stan_offair_returns, returns) to spoken
+                Phrase(R.string.live_stan_offair_returns, returns) to
+                    Phrase(R.string.live_stan_spoken_offair_returns, returns)
             }
 
             else -> {
@@ -174,13 +164,12 @@ internal fun isChangingChannel(state: LiveState): Boolean {
  * Stan's screen for [state], or null when [state] has none: the picture and the sign-in hand-over have none, a start
  * or a lineup still being built has him stand by, no channels or no libraries has him shrug, and a channel change
  * shows snow when [change] says so. The difficulties, ident, starting, building and empty screens are not part of the
- * choice; only the change of channel is. [withBanner] is true on the whole screen, where a banner is over the card,
- * and false in the guide's corner, which has none.
+ * choice; only the change of channel is. A slate has no banner over it (SPEC §3.10), so
+ * what is spoken is the whole line.
  */
 internal fun stanSpecOf(
     state: LiveState,
     change: ChannelChangeStyle,
-    withBanner: Boolean,
     time: (Long) -> String,
 ): StanScreenSpec? =
     when {
@@ -197,17 +186,23 @@ internal fun stanSpecOf(
         }
 
         state is LiveState.TechnicalDifficulties -> {
-            difficultiesSpec(withBanner && hasBanner(state.upNext, state.channel))
+            difficultiesSpec()
         }
 
         state is LiveState.Ident -> {
-            offAirSpec(state.upNext, state.note, withBanner && hasBanner(state.upNext, state.channel), time)
+            offAirSpec(state.upNext, state.note, time)
         }
 
         else -> {
             namelessSpecOf(state)
         }
     }
+
+/** True when [state] shows one of Stan's slates, which no banner is drawn over (SPEC 3.10): not snow, no picture. */
+internal fun showsSlate(
+    state: LiveState,
+    change: ChannelChangeStyle,
+) = stanSpecOf(state, change) { "" } != null
 
 // The screens that name no channel: each of these states has its one. Every state is listed, so a new one has to
 // say what it shows; the states [stanSpecOf] handles before this, the picture and the sign-in hand-over have none here.
@@ -229,9 +224,3 @@ private fun namelessSpecOf(state: LiveState): StanScreenSpec? =
         LiveState.SignedOut,
         -> null
     }
-
-// A card's banner is the up-next one, or the channel's own strip.
-private fun hasBanner(
-    upNext: Banner?,
-    channel: ChannelTag?,
-) = upNext != null || channel != null

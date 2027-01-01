@@ -40,6 +40,7 @@ import tv.stationbreak.core.ui.ScreenFit
 import tv.stationbreak.core.ui.ScreenLayout
 import tv.stationbreak.core.ui.chip.TitleChipButton
 import tv.stationbreak.core.ui.chip.TitleChipPort
+import tv.stationbreak.feature.live.BannerLabel
 import tv.stationbreak.feature.live.LiveCommand
 import tv.stationbreak.feature.live.LiveInfo
 import tv.stationbreak.feature.live.LiveState
@@ -252,7 +253,6 @@ private fun IdentLayers(
         StationIdCard(id, filler.fromMs, filler.untilMs, nowMs, fourByThree = false)
     } else {
         StationGround(state, changeStyle, nowMs, full)
-        if (full) CardBanner(state.upNext, state.channel)
     }
 }
 
@@ -272,8 +272,10 @@ private fun LiveLayers(
     Box(Modifier.fillMaxSize()) {
         when (state) {
             is LiveState.Tuning -> {
+                // A slate has no banner over it (SPEC §3.10); snow, which is no slate, keeps the one.
                 StationGround(state, changeStyle, nowMs)
-                CableBanner(state.banner)
+                val tuneOverSlate = state.banner.label == BannerLabel.TuningIn && showsSlate(state, changeStyle)
+                if (!tuneOverSlate) CableBanner(state.banner)
             }
 
             is LiveState.Watching -> {
@@ -294,12 +296,13 @@ private fun LiveLayers(
             is LiveState.Choosing -> {
                 // The number moving (spec 15): the old picture shows through untouched, or snow when there is none.
                 if (!state.overPicture) StationGround(state, changeStyle, nowMs)
-                Box(Modifier.fillMaxSize().testTag(LiveTags.BANNER_CHOOSING)) { ChannelBanner(state.target) }
+                if (!showsSlate(state, changeStyle)) {
+                    Box(Modifier.fillMaxSize().testTag(LiveTags.BANNER_CHOOSING)) { ChannelBanner(state.target) }
+                }
             }
 
             is LiveState.TechnicalDifficulties -> {
                 StationGround(state, changeStyle, nowMs)
-                CardBanner(state.upNext, state.channel)
             }
 
             is LiveState.Ident -> {
