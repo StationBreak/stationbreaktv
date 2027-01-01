@@ -181,6 +181,7 @@ object ArchitectureRules {
                         ":feature:live",
                         ":feature:guide",
                         ":feature:channels",
+                        ":feature:ondemand",
                         ":feature:onboarding",
                         ":feature:settings",
                     ),

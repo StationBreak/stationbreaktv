@@ -41,6 +41,7 @@ import tv.stationbreak.core.domain.lineup.BuildProbes
 import tv.stationbreak.core.domain.lineup.BuiltInChannelHoldings
 import tv.stationbreak.core.domain.lineup.BuiltInChannelProperties
 import tv.stationbreak.core.domain.lineup.BuiltInChannelReadiness
+import tv.stationbreak.core.domain.lineup.BuiltInOnDemandCatalog
 import tv.stationbreak.core.domain.lineup.BuiltInScheduleSource
 import tv.stationbreak.core.domain.lineup.ChannelEditor
 import tv.stationbreak.core.domain.lineup.ChannelHoldingsReader
@@ -59,6 +60,7 @@ import tv.stationbreak.core.domain.lineup.LineupEvent
 import tv.stationbreak.core.domain.lineup.LineupRefresher
 import tv.stationbreak.core.domain.lineup.LineupService
 import tv.stationbreak.core.domain.lineup.LineupStore
+import tv.stationbreak.core.domain.lineup.OnDemandCatalogReader
 import tv.stationbreak.core.domain.lineup.PersistedDays
 import tv.stationbreak.core.domain.lineup.ProLockedChannelRepository
 import tv.stationbreak.core.domain.lineup.ProLockedHoldings
@@ -384,6 +386,15 @@ internal object LineupModule {
         library: LibraryRepository,
         locked: ProLockedIds,
     ): ChannelHoldingsReader = ProLockedHoldings(BuiltInChannelHoldings(source, library, Dispatchers.Default), locked)
+
+    /** What the On Demand area lists (ADR-0041): each channel's day as titles, read from the days already built. */
+    @Provides
+    @Singleton
+    @Suppress("InjectDispatcher") // The reader's own work, off the main thread, as the holdings reader's is.
+    fun onDemandCatalog(
+        source: BuiltInScheduleSource,
+        library: LibraryRepository,
+    ): OnDemandCatalogReader = BuiltInOnDemandCatalog(source, library, Dispatchers.Default)
 
     /**
      * The library snapshots the schedule source and the channel preview share (spec 22): a preview of a draft reads no

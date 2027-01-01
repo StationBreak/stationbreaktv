@@ -425,6 +425,7 @@ dependencies {
     implementation(project(":feature:live"))
     implementation(project(":feature:guide"))
     implementation(project(":feature:channels"))
+    implementation(project(":feature:ondemand"))
     implementation(project(":feature:onboarding"))
     // Settings, Libraries (spec 26): the guide's Libraries slot, filled in nav/AppNavHost.
     implementation(project(":feature:settings"))

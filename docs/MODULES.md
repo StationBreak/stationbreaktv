@@ -105,6 +105,7 @@ stationbreaktv/
     ├── live/           [Android] Full-screen player, up/down flipping, channel banner, info overlay, last-channel recall
     ├── guide/          [Android] Grid guide (>=6h) drawn over live TV: details panel, clock strip, model-driven focus
     ├── channels/       [Android] Channel list + custom channel builder
+    ├── ondemand/       [Android] On Demand browse (#1920): the rail of channels and the titles of the selected one
     └── settings/       [Android] Settings: Libraries (spec 26); later diagnostics, about/licenses
 
 `benchmark/` (Macrobenchmark + Baseline Profile generation, F2.5, [#416](https://github.com/StationBreak/stationbreaktv/issues/416))

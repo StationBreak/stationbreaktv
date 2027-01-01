@@ -32,26 +32,19 @@ data class OnDemandCatalog(
 
 /** Reads the On Demand list for the signed-in account; main-safe; null while nobody is signed in. */
 interface OnDemandCatalogReader {
-    /** The list at [at], with only the titles [allowed] (the one place the audience and hide rules apply). */
-    suspend fun read(
-        at: Instant,
-        allowed: (CanonicalId) -> Boolean,
-    ): OnDemandCatalog?
+    /** The list at [at], without what the household has hidden. */
+    suspend fun read(at: Instant): OnDemandCatalog?
 }
 
 /** The rule for a channel's On Demand titles (ADR-0041), kept in one place. */
 object OnDemandTitles {
     /**
      * The titles of [pool]: a show once (its episodes' newest creation time) and a film once, newest first then by
-     * id, keeping only those [allowed].
+     * id.
      */
-    fun of(
-        pool: List<ScheduleItem>,
-        allowed: (CanonicalId) -> Boolean,
-    ): List<OnDemandTitle> =
+    fun of(pool: List<ScheduleItem>): List<OnDemandTitle> =
         pool
             .groupBy { it.groupId }
-            .filterKeys(allowed)
             .map { (id, items) ->
                 val first = items.first()
                 OnDemandTitle(

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ondemand_title">On Demand</string>
+    <string name="ondemand_subtitle">Pick something and watch it from the start. Your channels keep to their schedule.</string>
+    <string name="ondemand_recently_added">Recently added</string>
+    <string name="ondemand_channel_section">%1$d · %2$s</string>
+    <string name="ondemand_empty">Nothing to watch on demand yet.</string>
+</resources>

@@ -13,8 +13,9 @@ that list.
    show (all its episodes) or a film, as `HoldingsTally` counts them. Read from the built day, so nothing is scheduled
    twice.
 2. **Recently added** is every title of every listed channel, newest `createdAtMs` first (a show by its newest episode).
-3. **Filters** (effective audience, household hide list, title rating and band overrides) are one predicate handed to
-   `OnDemandTitles.of`; nothing else decides. A channel left with no titles is not listed.
+3. **Filters.** The household hide list applies through `LibraryRepository.visibleItems`; the channel's own ceiling
+   already windowed the pool; the effective audience is `AudienceGate` (ADR-0040). A channel left with no titles is not
+   listed.
 4. **Art, runtime, rating and watch position** are read from the server per visible card, not stored (#1920 parts B/C).
 
 ## Consequences
