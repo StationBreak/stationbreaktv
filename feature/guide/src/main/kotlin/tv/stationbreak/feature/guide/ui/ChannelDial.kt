@@ -51,8 +51,8 @@ internal val DialHeight = 206.dp
 internal val DialGap = 12.dp
 internal val DialTop = 2.dp
 
-// The first slot's centre is 38 px (19 dp) down the dial, so the highlight box (52 px tall) starts at 12 px.
-private val FirstSlotCentre = 19.dp
+// The middle slot's centre is the dial's own centre, where the focused row's centre is; the first slot is two rows up.
+private val FirstSlotCentre = DialHeight / 2 - RowHeight * (GUIDE_VISIBLE_ROWS / 2)
 private val DialRadius = 14.dp
 private val RimWidth = 3.dp
 private val DrumInset = 5.dp
