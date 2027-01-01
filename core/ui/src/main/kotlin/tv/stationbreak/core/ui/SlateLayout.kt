@@ -21,6 +21,14 @@ object SlateLayout {
     val SignOffHeight = 31.dp
     val WordmarkHeight = 30.dp
 
+    /** The slate tube's opening, in dp: what a card drawn without the tube (the guide's filler) is laid out at. */
+    val OpeningSize: DpSize =
+        TubeKind.Slate.let { tube ->
+            val width = (tube.openingWidth / TubeKind.PX_PER_DP).dp
+            val height = (tube.openingHeight / TubeKind.PX_PER_DP).dp
+            DpSize(width, height)
+        }
+
     private val openingRightPx: Float = TubeKind.Slate.let { it.openingX + it.openingWidth }
 
     /** How far a slate's text stops short of the opening's right edge, so it never reaches the bezel. */

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.live.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +29,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -136,12 +139,14 @@ private val ChipShape = RoundedCornerShape(2.dp)
  * slate is drawn by [StationIdCard] instead, which hands over to it.
  */
 @Composable
+@Suppress("LongParameterList") // The card's words, the look, the timing and whether the tube frame is drawn.
 internal fun StationIdBumper(
     id: StationId,
     fourByThree: Boolean,
     durationMs: Long,
     elapsedMs: () -> Long,
     modifier: Modifier = Modifier,
+    framed: Boolean = true,
 ) {
     val reduced = LocalMotionReduced.current
     val timeline = remember(durationMs, reduced) { StationIdTimeline(durationMs, reduced) }
@@ -149,6 +154,7 @@ internal fun StationIdBumper(
     SafeCore(
         fourByThree,
         modifier.testTag(STATION_ID_TAG),
+        framed,
         ground = { frame().ground },
         bug = { frame().let { it.bug * it.content } },
     ) {
@@ -171,7 +177,7 @@ internal fun ComingUpSlate(
     fourByThree: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    SafeCore(fourByThree, modifier.testTag(COMING_UP_TAG)) {
+    SafeCore(fourByThree, modifier.testTag(COMING_UP_TAG), framed = true) {
         SlateContent(id, fromMs, untilMs, nowMs, Modifier)
     }
 }
@@ -190,6 +196,7 @@ internal fun StationIdCard(
     nowMs: () -> Long,
     fourByThree: Boolean,
     modifier: Modifier = Modifier,
+    framed: Boolean = true,
 ) {
     val gapMs = untilMs - fromMs
     // The card draws on this clock every frame; the schedule clock alone would leave it on its first frame (#1866).
@@ -200,7 +207,7 @@ internal fun StationIdCard(
         val timeline =
             remember(reduced) { StationIdTimeline(StationIdSequence.IDENT_MS, reduced, closing = false) }
         val frame = { timeline.at(elapsed()) }
-        SafeCore(fourByThree, modifier.testTag(STATION_ID_CARD_TAG), bug = { frame().bug }) {
+        SafeCore(fourByThree, modifier.testTag(STATION_ID_CARD_TAG), framed, bug = { frame().bug }) {
             Box(
                 Modifier
                     .fillMaxSize()
@@ -221,7 +228,9 @@ internal fun StationIdCard(
             )
         }
     } else {
-        Box(modifier.fillMaxSize().testTag(STATION_ID_CARD_TAG)) { StationIdBumper(id, fourByThree, gapMs, elapsed) }
+        Box(modifier.fillMaxSize().testTag(STATION_ID_CARD_TAG)) {
+            StationIdBumper(id, fourByThree, gapMs, elapsed, framed = framed)
+        }
     }
 }
 
@@ -332,9 +341,11 @@ private fun SlateContent(
  * and the content keeps to the same core, so 16:9 and 4:3 never clip or reflow.
  */
 @Composable
+@Suppress("LongParameterList") // The look, the frame, the two animated values and the content.
 private fun SafeCore(
     fourByThree: Boolean,
     modifier: Modifier,
+    framed: Boolean,
     ground: () -> Float = { 0f },
     bug: () -> Float = { 1f },
     content: @Composable BoxScope.() -> Unit,
@@ -347,14 +358,33 @@ private fun SafeCore(
                 Box(Modifier.fillMaxHeight(SAFE_INNER).aspectRatio(SAFE_CORE_RATIO)) { CoreContent(bug, content) }
             }
         }
-    } else {
+    } else if (framed) {
         // The slate tube with the viewer's backdrop; the content fills its opening and the bug sits in its corner.
-        SlateScaffold(modifier, backdrop = rememberSlateBackdrop()) {
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha = ground() }.background(BroadcastColors.Ink))
-            Box(Modifier.fillMaxSize().padding(horizontal = OPENING_PAD, vertical = OPENING_PAD / 2)) {
-                CoreContent(bug, content)
-            }
+        SlateScaffold(modifier, backdrop = rememberSlateBackdrop()) { OpeningContent(ground, bug, content) }
+    } else {
+        // The guide's tube (SPEC Q19): only what the slate's opening holds, with no tube frame, sign-off row or clock.
+        Box(modifier.fillMaxSize()) {
+            Image(
+                painter = painterResource(rememberSlateBackdrop().image(day = false)),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            OpeningContent(ground, bug, content)
         }
+    }
+}
+
+// The ground over the backdrop, and the content and the corner bug inside the opening's padding.
+@Composable
+private fun BoxScope.OpeningContent(
+    ground: () -> Float,
+    bug: () -> Float,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = ground() }.background(BroadcastColors.Ink))
+    Box(Modifier.fillMaxSize().padding(horizontal = OPENING_PAD, vertical = OPENING_PAD / 2)) {
+        CoreContent(bug, content)
     }
 }
 

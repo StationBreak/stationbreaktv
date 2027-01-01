@@ -33,6 +33,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import tv.stationbreak.core.ui.ChannelChangeStyle
 import tv.stationbreak.core.ui.ScreenLayout
+import tv.stationbreak.core.ui.SlateLayout
 import tv.stationbreak.core.ui.StationBreakTheme
 import tv.stationbreak.feature.live.Banner
 import tv.stationbreak.feature.live.BannerLabel
@@ -157,19 +158,23 @@ class LiveScreenGuideModeTest {
     }
 
     @Test
-    fun aFillerCardIsLaidOutAtFullSizeAndScaledToCoverTheOpening() {
+    fun aFillerCardHasNoTubeFrameSignOffOrClockAndCoversTheOpening() {
         val channel = ChannelTag(4, "Test Channel")
         show(
             LiveState.Ident(upNext, channel, filler = FillerWindow(START, START + 15_000L)),
             label = nowPlaying.copy(lead = PictureLead.UpNext),
         )
         val node = compose.onNodeWithTag(STATION_ID_CARD_TAG, useUnmergedTree = true)
-        // SPEC Q19: laid out at the screen's 960 x 540 dp, then scaled to cover the opening and cropped by it, so what
-        // shows of the card (its bounds, clipped by the opening) is exactly the opening.
+        // SPEC Q19: only the slate's opening content, laid out at the opening's size, then scaled to cover the guide's
+        // opening and cropped by it, so what shows of the card (its bounds, clipped by the opening) is the opening.
         val laidOut = node.fetchSemanticsNode().size
-        assertEquals(WIDTH_DP.toFloat(), laidOut.width / compose.density.density, EPS)
-        assertEquals(HEIGHT_DP.toFloat(), laidOut.height / compose.density.density, EPS)
+        assertEquals(SlateLayout.OpeningSize.width.value, laidOut.width / compose.density.density, EPS)
+        assertEquals(SlateLayout.OpeningSize.height.value, laidOut.height / compose.density.density, EPS)
         assertRect(corner, node.bounds())
+        // No tube inside the tube: no slate frame, no sign-off row (wordmark and clock).
+        for (tag in listOf(SlateLayout.TUBE_TAG, SlateLayout.SIGN_OFF_TAG, SlateLayout.CLOCK_TAG)) {
+            compose.onNodeWithTag(tag, useUnmergedTree = true).assertDoesNotExist()
+        }
         // The caption's scrim is over the card and ends in the dark chassis, so the caption reads on any card.
         val caption = compose.onNodeWithTag(LiveTags.PICTURE_LABEL).bounds()
         assertEquals(corner.bottom.value, caption.bottom.value, EPS)

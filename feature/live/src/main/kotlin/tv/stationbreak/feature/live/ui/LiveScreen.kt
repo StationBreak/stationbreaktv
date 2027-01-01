@@ -26,7 +26,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,6 +36,7 @@ import tv.stationbreak.core.ui.ProgramCopy
 import tv.stationbreak.core.ui.ProgramInfoOverlay
 import tv.stationbreak.core.ui.ProgramText
 import tv.stationbreak.core.ui.ScreenLayout
+import tv.stationbreak.core.ui.SlateLayout
 import tv.stationbreak.core.ui.chip.TitleChipButton
 import tv.stationbreak.core.ui.chip.TitleChipPort
 import tv.stationbreak.feature.live.BannerLabel
@@ -146,9 +146,6 @@ private fun LiveSurface(
     }
 }
 
-/** The size a full-screen card is laid out at: the design canvas (960 by 540 dp). */
-private val ScreenDesign = DpSize(960.dp, 540.dp)
-
 /** Where the picture goes while the guide is open, on a [screen] of that size: the guide's corner. */
 private fun pictureCorner(screen: DpSize): DpRect = ScreenLayout.pictureRect(screen)
 
@@ -248,9 +245,15 @@ private fun IdentLayers(
     val channel = state.channel
     if (filler != null && channel != null) {
         val id = stationIdOf(channel, state.upNext, state.later, filler.untilMs)
-        val card = @Composable { StationIdCard(id, filler.fromMs, filler.untilMs, nowMs, fourByThree = false) }
-        // In the guide's tube the card is laid out at the screen's size and scaled into the opening, as video is.
-        if (full) card() else CoverFit(ScreenDesign, Modifier.fillMaxSize(), card)
+        // In the guide's tube only the slate's opening content is drawn (no tube frame, sign-off row or clock), laid
+        // out at the slate opening's size and scaled into the guide's opening, as video is (SPEC Q19).
+        if (full) {
+            StationIdCard(id, filler.fromMs, filler.untilMs, nowMs, fourByThree = false)
+        } else {
+            CoverFit(SlateLayout.OpeningSize, Modifier.fillMaxSize()) {
+                StationIdCard(id, filler.fromMs, filler.untilMs, nowMs, fourByThree = false, framed = false)
+            }
+        }
     } else {
         StationGround(state, changeStyle, nowMs, full)
     }
