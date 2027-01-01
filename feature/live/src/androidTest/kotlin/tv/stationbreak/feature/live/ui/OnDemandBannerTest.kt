@@ -16,6 +16,8 @@ import tv.stationbreak.core.domain.lineup.ScheduleFixtures.CH7
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.itemOf
 import tv.stationbreak.core.ui.StationBreakTheme
 import tv.stationbreak.feature.live.ChannelTag
+import tv.stationbreak.feature.live.PictureLabel
+import tv.stationbreak.feature.live.PictureLead
 import tv.stationbreak.feature.live.demand.OnDemandState
 
 /** The On Demand banner (#1920, SPEC Q22): ON DEMAND in place of NOW, the item's own position, and where it is from. */
@@ -48,5 +50,14 @@ class OnDemandBannerTest {
         compose.setContent { StationBreakTheme { CableBanner(banner, clock = { now }) } }
         compose.waitForIdle()
         assertTrue(compose.onAllNodesWithText("From channel", substring = true).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun theTubeCaptionLeadsWithTheOnDemandChipAndSaysMinutesLeft() {
+        val label = PictureLabel(7, "Seven", null, PictureLead.OnDemand, "Odds", now + 3_000_000)
+        compose.setContent { StationBreakTheme { PictureLabelBar(label, nowMs = { now }) } }
+        compose.waitForIdle()
+        assertEquals(1, compose.onAllNodesWithText("ON DEMAND").fetchSemanticsNodes().size)
+        assertEquals(1, compose.onAllNodesWithText("50 min left", substring = true).fetchSemanticsNodes().size)
     }
 }

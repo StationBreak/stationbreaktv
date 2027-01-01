@@ -29,6 +29,8 @@ import tv.stationbreak.feature.live.ChannelTag
 import tv.stationbreak.feature.live.DemandLine
 import tv.stationbreak.feature.live.LiveCommand
 import tv.stationbreak.feature.live.LiveState
+import tv.stationbreak.feature.live.PictureLabel
+import tv.stationbreak.feature.live.PictureLead
 import tv.stationbreak.feature.live.R
 import tv.stationbreak.feature.live.demand.OnDemandState
 import kotlin.time.Duration.Companion.seconds
@@ -51,9 +53,12 @@ internal class DemandScreen(
      * On Demand's say on a key (#1920): Back leaves to the browse, and the end card's buttons take every other key.
      * Null when the key is live TV's.
      */
-    fun judge(event: KeyEvent): Boolean? =
+    fun judge(
+        event: KeyEvent,
+        guideOpen: Boolean,
+    ): Boolean? =
         when {
-            !on -> null
+            !on || guideOpen -> null
             remoteKeyOf(event.key) == RemoteKey.Back -> true.also { if (backActs(event.key, event.type)) leave() }
             state is OnDemandState.Ended -> false
             else -> null.also { if (event.type == KeyEventType.KeyDown && asksForBanner(event.key)) pokes.intValue++ }
@@ -195,4 +200,13 @@ internal fun demandBanner(
         recipeKey = tag?.recipeKey,
         demand = DemandLine(at, about?.year, from),
     )
+}
+
+/** The caption under the guide's tube while an item plays (#1920): ON DEMAND, its name and the minutes left. */
+internal fun DemandScreen.pictureLabel(nowMs: Long): PictureLabel? {
+    val playing = state as? OnDemandState.Playing ?: return null
+    val tag = about?.channel
+    val end = playing.durationMs?.let { nowMs - playing.positionAt(nowMs) + it }
+    val title = about?.title.orEmpty()
+    return PictureLabel(tag?.number ?: 0, tag?.name.orEmpty(), tag?.recipeKey, PictureLead.OnDemand, title, end)
 }
