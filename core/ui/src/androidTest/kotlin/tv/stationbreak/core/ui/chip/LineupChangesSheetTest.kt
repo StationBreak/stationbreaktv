@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.ui.chip
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.test.assertContentDescriptionEquals
@@ -11,7 +12,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
@@ -213,15 +213,23 @@ class LineupChangesSheetTest {
     }
 
     // The look, read from the pixels of what is drawn: amber (#FFB838) is the one focus colour, coral (#E8642C) none.
-    private fun pixelsOf(tag: String) = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
-
+    // Drawn through the view, as PixelCopy (what captureToImage uses) is missing on the oldest emulator image.
     private fun count(
         tag: String,
         match: (Color) -> Boolean,
     ): Int {
-        val map = pixelsOf(tag)
+        val box = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
         var n = 0
-        for (y in 0 until map.height) for (x in 0 until map.width) if (match(map[x, y])) n++
+        compose.runOnUiThread {
+            val view = compose.activity.window.decorView
+            val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(bitmap))
+            for (y in box.top.toInt() until box.bottom.toInt().coerceAtMost(bitmap.height)) {
+                for (x in box.left.toInt() until box.right.toInt().coerceAtMost(bitmap.width)) {
+                    if (match(Color(bitmap.getPixel(x, y)))) n++
+                }
+            }
+        }
         return n
     }
 
