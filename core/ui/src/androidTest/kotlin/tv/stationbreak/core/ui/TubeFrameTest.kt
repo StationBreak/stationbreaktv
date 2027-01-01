@@ -2,6 +2,7 @@
 package tv.stationbreak.core.ui
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Region
 import androidx.activity.ComponentActivity
@@ -14,7 +15,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -22,7 +22,6 @@ import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Density
@@ -118,7 +117,18 @@ class TubeFrameTest {
             }
         }
         compose.waitForIdle()
-        return compose.onNodeWithTag("host").captureToImage().asAndroidBitmap()
+        // Read from the window's own view tree (Compose's captureToImage needs API 26), then cut out the host's box.
+        val decor = compose.activity.window.decorView
+        val frame = Bitmap.createBitmap(decor.width, decor.height, Bitmap.Config.ARGB_8888)
+        compose.runOnUiThread { decor.draw(Canvas(frame)) }
+        val bounds = compose.onNodeWithTag("host").fetchSemanticsNode().boundsInWindow
+        return Bitmap.createBitmap(
+            frame,
+            bounds.left.roundToInt(),
+            bounds.top.roundToInt(),
+            bounds.width.roundToInt(),
+            bounds.height.roundToInt(),
+        )
     }
 
     private fun Bitmap.opaqueAt(
@@ -151,9 +161,13 @@ class TubeFrameTest {
     }
 
     @Test
-    fun theGuideBezelSitsInItsBoxAtAnyDensity() {
-        for (dpi in listOf(1f, 2f, 4f)) assertBezelInBox(TubeKind.Guide, dpi)
-    }
+    fun theGuideBezelSitsInItsBoxAtOnePixelToTheDp() = assertBezelInBox(TubeKind.Guide, 1f)
+
+    @Test
+    fun theGuideBezelSitsInItsBoxAtOneAndAHalfPixelsToTheDp() = assertBezelInBox(TubeKind.Guide, 1.5f)
+
+    @Test
+    fun theGuideBezelSitsInItsBoxAtTwoPixelsToTheDp() = assertBezelInBox(TubeKind.Guide, 2f)
 
     @Test
     fun theSlateBezelSitsInItsBox() = assertBezelInBox(TubeKind.Slate, 1f)
