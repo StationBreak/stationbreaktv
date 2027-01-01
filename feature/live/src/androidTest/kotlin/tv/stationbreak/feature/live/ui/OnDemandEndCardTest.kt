@@ -5,13 +5,15 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.KeyInjectionScope
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -31,6 +33,11 @@ class OnDemandEndCardTest {
 
     private var back = 0
     private var more = 0
+
+    private fun KeyInjectionScope.tap(key: Key) {
+        keyDown(key)
+        keyUp(key)
+    }
 
     private fun opening(): DpRect {
         val kind = TubeKind.Slate
@@ -95,8 +102,12 @@ class OnDemandEndCardTest {
     @Test
     fun theButtonsAct() {
         show(known)
-        compose.onNodeWithTag(LiveTags.END_CARD_BACK).performClick()
-        compose.onNodeWithTag(LiveTags.END_CARD_MORE).performClick()
+        // A TV button acts on the D-pad's centre key; the primary one starts focused, Down moves to the other.
+        compose.onNodeWithTag(LiveTags.END_CARD_BACK).performKeyInput {
+            tap(Key.DirectionCenter)
+            tap(Key.DirectionDown)
+            tap(Key.DirectionCenter)
+        }
         assertEquals(1, back)
         assertEquals(1, more)
     }

@@ -24,7 +24,7 @@ internal fun line(
     family: FontFamily,
     sp: Int,
     weight: FontWeight,
-) = TextStyle(fontFamily = family, fontWeight = weight, fontSize = sp.sp, lineHeight = (sp + 2).sp)
+) = TextStyle(fontFamily = family, fontWeight = weight, fontSize = sp.sp, lineHeight = sp.sp)
 
 @Composable
 internal fun endCardSpoken(model: EndCardModel): String {
