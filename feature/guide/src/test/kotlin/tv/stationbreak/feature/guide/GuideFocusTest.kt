@@ -395,38 +395,34 @@ class GuideFocusTest {
     }
 
     @Test
-    fun firstVisibleRowFollowsFocusAtEdges() {
-        assertEquals(0, firstVisibleRowFor(2, 0, 5, 20))
-        assertEquals(1, firstVisibleRowFor(5, 0, 5, 20))
-        assertEquals(3, firstVisibleRowFor(3, 4, 5, 20))
-        assertEquals(4, firstVisibleRowFor(6, 4, 5, 20))
-        assertEquals(0, firstVisibleRowFor(1, 0, 5, 3))
-        assertEquals(15, firstVisibleRowFor(19, 15, 5, 20))
+    fun theWindowIsCentredOnTheFocusedRowAndWrapsAtBothEnds() {
+        assertEquals(0, firstVisibleRowFor(2, 5, 20))
+        assertEquals(8, firstVisibleRowFor(10, 5, 20))
+        assertEquals(18, firstVisibleRowFor(0, 5, 20))
+        assertEquals(19, firstVisibleRowFor(1, 5, 20))
+        assertEquals(17, firstVisibleRowFor(19, 5, 20))
     }
 
     @Test
     fun firstVisibleRowNeedsAtLeastOneVisibleRow() {
-        assertThrows(IllegalArgumentException::class.java) { firstVisibleRowFor(0, 0, 0, 5) }
+        assertThrows(IllegalArgumentException::class.java) { firstVisibleRowFor(0, 0, 5) }
     }
 
     @Test
-    fun aFullWindowKeepsTheFocusedRowInView() {
+    fun theFocusedRowIsAlwaysTheMiddleSlot() {
         val count = 10
-        for (row in listOf(0, 3, 7, 9)) {
-            for (first in 0..count - GUIDE_VISIBLE_ROWS) {
-                val result = firstVisibleRowFor(row, first, GUIDE_VISIBLE_ROWS, count)
-                assertTrue("row $row from $first gave $result", result in 0..count - GUIDE_VISIBLE_ROWS)
-                assertTrue("row $row from $first gave $result", row in result until result + GUIDE_VISIBLE_ROWS)
-            }
+        for (row in 0 until count) {
+            val first = firstVisibleRowFor(row, GUIDE_VISIBLE_ROWS, count)
+            assertEquals("row $row", row, windowRow(first, GUIDE_VISIBLE_ROWS / 2, count))
         }
     }
 
     @Test
-    fun fewerChannelsThanRowsShowAShortWindow() {
-        assertEquals(0, firstVisibleRowFor(1, 0, GUIDE_VISIBLE_ROWS, 2))
-        assertEquals(0, firstVisibleRowFor(2, 0, GUIDE_VISIBLE_ROWS, 3))
-        assertEquals(0, firstVisibleRowFor(3, 0, GUIDE_VISIBLE_ROWS, 4))
-        assertEquals(0, firstVisibleRowFor(4, 0, GUIDE_VISIBLE_ROWS, 5))
+    fun fewerChannelsThanRowsShowAShortWindowThatDoesNotWrap() {
+        for (count in 2..4) {
+            assertEquals(0, firstVisibleRowFor(count - 1, GUIDE_VISIBLE_ROWS, count))
+        }
+        assertEquals(1, windowRow(0, 1, 3))
     }
 
     @Test

@@ -993,6 +993,32 @@ class GuideScreenTest {
     }
 
     @Test
+    fun theFocusedRowSitsOnTheDialsCentreAtTheFirstAMiddleAndTheLastChannel() {
+        lineup()
+        listOf(11, 13, 15).forEach { n ->
+            fake.channel(ChannelId("ch-$n"), n, (0L until 600L step 60).map { program(it, it + 60, 500 + n) })
+        }
+        show(ch3)
+        compose.waitUntil(TIMEOUT_MS) { vm.snapshot.value.state is GuideState.Ready }
+        compose.waitForIdle()
+
+        fun assertCentred(channel: ChannelId) {
+            val row = mark(channel).getBoundsInRoot()
+            val dial = compose.onNodeWithTag(GuideTags.DIAL).getBoundsInRoot()
+            val rowCentre = (row.top + row.bottom) / 2
+            val dialCentre = (dial.top + dial.bottom) / 2
+            assertEquals("the row of $channel", dialCentre.value, rowCentre.value, 1f)
+        }
+        assertCentred(ch3)
+        repeat(3) { press(Key.DirectionDown) }
+        compose.waitForIdle()
+        assertCentred(CH9)
+        repeat(3) { press(Key.DirectionDown) }
+        compose.waitForIdle()
+        assertCentred(ChannelId("ch-15"))
+    }
+
+    @Test
     fun minuteTickRecomposesOnlyChangedCells() {
         // Ten seconds before 66 minutes, when channel 2's first program ends and its second begins.
         clockMs = min(65) + 50_000

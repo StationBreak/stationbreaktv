@@ -22,7 +22,7 @@ class GuideBandsTest {
     @Test
     fun aDividerStartsWhereTheBandChangesBetweenTwoVisibleRows() {
         val all = rows(32, 33, 34, 35, 66, 67, 99, 100)
-        val starts = all.indices.map { dividerBandAt(all, it, firstVisibleRow = 0) }
+        val starts = all.indices.map { dividerBandAt(all, it, slot = it) }
         assertEquals(
             listOf(null, null, NumberBand.Kids, null, null, NumberBand.Teens, null, NumberBand.Adults),
             starts,
@@ -32,15 +32,22 @@ class GuideBandsTest {
     @Test
     fun theFirstVisibleRowHasNoDividerAboveItEvenWhereABandStarts() {
         val all = rows(33, 34, 35)
-        assertNull(dividerBandAt(all, index = 1, firstVisibleRow = 1))
-        assertEquals(NumberBand.Kids, dividerBandAt(all, index = 1, firstVisibleRow = 0))
+        assertNull(dividerBandAt(all, index = 1, slot = 0))
+        assertEquals(NumberBand.Kids, dividerBandAt(all, index = 1, slot = 1))
+    }
+
+    @Test
+    fun theSeamOfTheReelStartsADividerWhereTheBandsDiffer() {
+        val all = rows(33, 34, 100)
+        assertEquals(NumberBand.Tots, dividerBandAt(all, index = 0, slot = 1))
+        assertEquals(NumberBand.Adults, dividerBandAt(all, index = 2, slot = 1))
     }
 
     @Test
     fun noRowOrABandlessRowStartsNoDivider() {
         val all = rows(33, 0)
-        assertNull(dividerBandAt(all, index = 1, firstVisibleRow = 0))
-        assertNull(dividerBandAt(all, index = 5, firstVisibleRow = 0))
+        assertNull(dividerBandAt(all, index = 1, slot = 1))
+        assertNull(dividerBandAt(all, index = 5, slot = 1))
     }
 
     @Test

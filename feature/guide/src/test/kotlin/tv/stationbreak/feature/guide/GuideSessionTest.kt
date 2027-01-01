@@ -356,25 +356,25 @@ class GuideSessionTest : GuideRig() {
     }
 
     @Test
-    fun theGuideOpensWithThePlayingRowAtTheTop() =
+    fun theGuideOpensWithThePlayingRowInTheMiddle() =
         guideTest { vm ->
             val more = tenRows()
-            vm.open(more[1]) // channel 12, the fifth row: of ten rows, the last page starts at the sixth
+            vm.open(more[1]) // channel 12, the fifth row: the window starts two rows above it
             runCurrent()
-            assertEquals(4, vm.ready().firstVisibleRow)
+            assertEquals(2, vm.ready().firstVisibleRow)
 
-            // A later move keeps the rows where they are while the focus stays in view.
+            // A later move keeps the focused row in the middle: the window moves with it.
             vm.move(GuideDirection.Down, repeat = false, atMs = 0)
-            assertEquals(4, vm.ready().firstVisibleRow)
+            assertEquals(3, vm.ready().firstVisibleRow)
         }
 
     @Test
-    fun theGuideOpensOnAFullLastPage() =
+    fun theGuideOpensOnTheLastRowsWithTheWindowWrapping() =
         guideTest { vm ->
             val more = tenRows()
-            vm.open(more[5]) // channel 16, the ninth row of ten: the last five rows show
+            vm.open(more[5]) // channel 16, the ninth row of ten: the window starts two rows above it
             runCurrent()
-            assertEquals(10 - GUIDE_VISIBLE_ROWS, vm.ready().firstVisibleRow)
+            assertEquals(6, vm.ready().firstVisibleRow)
         }
 
     @Test
