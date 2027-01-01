@@ -2,6 +2,9 @@
 package tv.stationbreak.core.ui.chip
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -11,6 +14,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -46,7 +50,14 @@ class TitleChipSheetUiTest {
 
                 override val marks = emptyFlow<Map<String, ChipMark>>()
             }
-        compose.setContent { StationBreakTheme { TitleChipSheet(port, subject, onDone = {}, onSeePro = {}) } }
+        compose.setContent {
+            StationBreakTheme {
+                // The design canvas, so the emulator's own window size cannot squeeze the rows.
+                Box(Modifier.requiredSize(CANVAS_WIDTH_DP.dp, CANVAS_HEIGHT_DP.dp)) {
+                    TitleChipSheet(port, subject, onDone = {}, onSeePro = {})
+                }
+            }
+        }
     }
 
     @Test
@@ -79,5 +90,7 @@ class TitleChipSheetUiTest {
     private companion object {
         const val TIMEOUT_MS = 5_000L
         const val MIN_ROW_DP = 46f
+        const val CANVAS_WIDTH_DP = 960
+        const val CANVAS_HEIGHT_DP = 540
     }
 }
