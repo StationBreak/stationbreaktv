@@ -43,7 +43,6 @@ import kotlin.math.roundToInt
 
 private const val OVERVIEW_MAX_LINES = 6
 private const val OVERVIEW_STEP_LINES = 3
-private val OverviewFade = 24.dp
 
 // In sp, as the text is: the cap and the step then follow the font scale with it.
 private val OverviewLineHeight = 20.sp
@@ -155,7 +154,7 @@ private fun Overview(
             .fillMaxWidth()
             .padding(top = 4.dp)
             .heightIn(max = LocalDensity.current.overviewMaxHeight())
-            .scrollEdgeFade(scroll, OverviewFade)
+            .scrollEdgeFade(scroll)
             .verticalScroll(scroll),
     ) {
         Text(

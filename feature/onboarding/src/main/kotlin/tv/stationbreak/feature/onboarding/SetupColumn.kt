@@ -91,7 +91,6 @@ internal fun SetupColumn(
 
 /** The least gap between the scrolling controls and the opening's lower lip (the tube's bottom edge). */
 private val LowerLip = 24.dp
-private val EdgeFade = 24.dp
 
 /** [SetupColumn] with [pinned] held above a scroll region for [content], clipped to the opening. */
 @Composable
@@ -123,7 +122,7 @@ private fun PinnedSetupColumn(
                     Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .scrollEdgeFade(scroll, EdgeFade)
+                        .scrollEdgeFade(scroll)
                         .verticalScroll(scroll),
                 verticalArrangement = Arrangement.spacedBy(Gap),
                 content = content,
