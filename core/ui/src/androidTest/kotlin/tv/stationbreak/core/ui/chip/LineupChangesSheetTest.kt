@@ -2,6 +2,8 @@
 package tv.stationbreak.core.ui.chip
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.test.assertContentDescriptionEquals
@@ -9,6 +11,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
@@ -207,5 +210,55 @@ class LineupChangesSheetTest {
         awaitDisplayed(ChangesTags.EMPTY)
         pressOnSheet(Key.DirectionCenter)
         compose.waitUntil(5_000) { port.rebuilds.isNotEmpty() }
+    }
+
+    // The look, read from the pixels of what is drawn: amber (#FFB838) is the one focus colour, coral (#E8642C) none.
+    private fun pixelsOf(tag: String) = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
+
+    private fun count(
+        tag: String,
+        match: (Color) -> Boolean,
+    ): Int {
+        val map = pixelsOf(tag)
+        var n = 0
+        for (y in 0 until map.height) for (x in 0 until map.width) if (match(map[x, y])) n++
+        return n
+    }
+
+    private fun near(
+        a: Color,
+        b: Color,
+    ) = kotlin.math.abs(a.red - b.red) + kotlin.math.abs(a.green - b.green) + kotlin.math.abs(a.blue - b.blue) < 0.12f
+
+    private val amber = Color(0xFFFFB838)
+    private val coral = Color(0xFFE8642C)
+
+    @Test
+    fun theUndoLabelIsAmberOnlyOnTheFocusedRow() {
+        show(Port(ChangeList(listOf(hidden, moved), fromPro = false)))
+        awaitDisplayed(ChangesTags.row(0))
+        // On Rebuild to start: no row is focused, so no Undo is amber.
+        assertEquals(0, count(ChangesTags.undo(0)) { near(it, amber) })
+        pressOnSheet(Key.DirectionDown)
+        assertTrue("the focused row's Undo is amber", count(ChangesTags.undo(0)) { near(it, amber) } > 0)
+        assertEquals("the other row's Undo is not", 0, count(ChangesTags.undo(1)) { near(it, amber) })
+    }
+
+    @Test
+    fun noCoralIsDrawnOnTheSheetAtRebuildOnARowOrWhenEmpty() {
+        val port = Port(ChangeList(listOf(hidden, moved), fromPro = true))
+        show(port)
+        awaitDisplayed(ChangesTags.row(0))
+        assertEquals("on Rebuild", 0, count(ChangesTags.SHEET) { near(it, coral) })
+        pressOnSheet(Key.DirectionDown)
+        assertEquals("on a row", 0, count(ChangesTags.SHEET) { near(it, coral) })
+        assertTrue("the focused row draws amber", count(ChangesTags.SHEET) { near(it, amber) } > 0)
+    }
+
+    @Test
+    fun theEmptyListIsInTheSetLookToo() {
+        show(Port(ChangeList(emptyList(), fromPro = false)))
+        awaitDisplayed(ChangesTags.EMPTY)
+        assertEquals(0, count(ChangesTags.SHEET) { near(it, coral) })
     }
 }
