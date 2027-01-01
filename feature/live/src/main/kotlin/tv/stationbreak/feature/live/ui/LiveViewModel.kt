@@ -10,6 +10,7 @@ import androidx.media3.common.text.Cue
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -435,9 +436,12 @@ internal class LiveViewModel
 
         // What the browse asks for is played over the channel, and its banner told of the item.
         private suspend fun CoroutineScope.followHandoff() {
+            var lookup: Job? = null
             handoff.requests.collect {
+                // A second pick must not be overwritten by the first one's slower lookup.
+                lookup?.cancel()
                 aboutDemand.value = DemandAbout(it.title, null, null)
-                launch { aboutDemand.value = aboutOf(it) }
+                lookup = launch { aboutDemand.value = aboutOf(it) }
                 demandHost.play(it.toPlayNow())
             }
         }
@@ -445,7 +449,9 @@ internal class LiveViewModel
         // The year and the channel a chosen item points back to, for its banner; what cannot be read is left out.
         private suspend fun aboutOf(play: OnDemandPlay): DemandAbout {
             val year =
-                runCatching { details.details(CanonicalId.parse(play.item.value))?.year }.getOrNull()
+                runCatching { details.details(CanonicalId.parse(play.item.value))?.year }
+                    .onFailure { if (it is CancellationException) throw it }
+                    .getOrNull()
             val channel =
                 play.channel?.let { id -> schedule.onAir(id, clock.now(), 1)?.tag() }
             return DemandAbout(play.title, year, channel)
