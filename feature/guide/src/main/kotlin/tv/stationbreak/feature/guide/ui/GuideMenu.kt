@@ -37,11 +37,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.KeyHintPair
+import tv.stationbreak.core.ui.LeftSheet
 import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.SetKeyHintRow
 import tv.stationbreak.core.ui.SetSheet
 import tv.stationbreak.core.ui.SetSheetHeader
-import tv.stationbreak.core.ui.SettingsSheet
+import tv.stationbreak.core.ui.SheetLook
 import tv.stationbreak.core.ui.SheetMeasures
 import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.mark.ChannelMark
@@ -121,11 +122,13 @@ internal fun GuideMenuSheet(
         derivedStateOf { kidsOn && menuOf()?.editsLineup == true }
     }
     val what = stringResource(if (backLeaves) R.string.guide_hint_exit else UiR.string.hint_close)
-    SettingsSheet(
+    LeftSheet(
         SetSheet.Width,
         Modifier.testTag(GuideTags.MENU_SCRIM),
+        sheetModifier = Modifier.testTag(GuideTags.MENU_SHEET),
+        look = SheetLook.Set,
     ) {
-        SetSheetHeader(stringResource(R.string.guide_menu_header), Modifier.testTag(GuideTags.MENU_SHEET))
+        SetSheetHeader(stringResource(R.string.guide_menu_header))
         Spacer(Modifier.size(SheetMeasures.InnerPadding))
         MenuRows(menuOf, about, title, kidsOn, locked)
         if (onLocked) {
