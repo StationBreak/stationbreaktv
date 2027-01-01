@@ -111,6 +111,7 @@ fun GuideDestination(
     pro: ProSlot,
     modifier: Modifier = Modifier,
     onWatch: (ChannelId) -> Unit = onTune,
+    onOnDemand: (() -> Unit)? = null,
 ) {
     val viewModel: GuideViewModel = hiltViewModel()
     val themes = rememberGuideThemeStore()
@@ -196,6 +197,7 @@ fun GuideDestination(
                     )
                 },
                 onWatch = onWatch,
+                onOnDemand = onOnDemand,
             )
         }
     }
@@ -294,6 +296,7 @@ internal fun GuideRoot(
     onCrashReports: (Boolean, String) -> Unit = { _, _ -> },
     valuesNow: (() -> SettingsValues)? = null,
     onWatch: (ChannelId) -> Unit = onTune,
+    onOnDemand: (() -> Unit)? = null,
 ) {
     val current = opening.current
     val openedAtNanos = opening.openedAtNanos
@@ -401,6 +404,15 @@ internal fun GuideRoot(
     // The server's libraries are read when Settings opens for a Pro viewer, for the row Filler videos from (#1854).
     LaunchedEffect(settings != null, isPro) { if (settings != null && isPro) viewModel.loadFillerLibraries() }
     val storeAvailable by viewModel.storeAvailable.collectAsStateWithLifecycle()
+    // The menu's On Demand row (#1920): there once the app has a way in, for a Pro viewer, or one who can buy Pro.
+    val onDemand =
+        when {
+            onOnDemand == null -> OnDemandEntry.Hidden
+            isPro -> OnDemandEntry.Plain
+            storeAvailable -> OnDemandEntry.WithPro
+            else -> OnDemandEntry.Hidden
+        }
+    LaunchedEffect(viewModel, onDemand) { viewModel.offerOnDemand(onDemand != OnDemandEntry.Hidden) }
     val filler by viewModel.fillerState.collectAsStateWithLifecycle()
     val fillerLibrary by viewModel.fillerLibraryState.collectAsStateWithLifecycle()
     val fillerLibraries by viewModel.fillerLibraries.collectAsStateWithLifecycle()
@@ -473,6 +485,8 @@ internal fun GuideRoot(
                     managingSince = System.nanoTime().coerceAtLeast(1L)
                 },
                 openSettings = { settings = SettingsPanel(hub = SettingsGroup.Picture) },
+                // Without Pro the row leads to the Pro screen, the one the title chip's Pro row uses.
+                openOnDemand = { if (viewModel.proState.value) onOnDemand?.invoke() else chipPro = true },
                 openTitleChip = {
                     // Not over another screen, as for the properties sheet; read as the keys left things.
                     if (chipOf == null && !chipPro) chipOf = it
@@ -526,6 +540,7 @@ internal fun GuideRoot(
             syncNow = syncNow,
             firstVisitNote = firstVisitNote,
             chipMarks = viewModel.chip.marks,
+            onDemand = onDemand,
             onNarrowBreakBelow = { viewModel.narrowBreakBelowMs = it },
             modifier =
                 Modifier
@@ -741,6 +756,7 @@ private fun handleGuideEvent(
     leave: () -> Unit,
     openChannels: () -> Unit,
     openSettings: () -> Unit,
+    openOnDemand: () -> Unit,
     openProperties: (ChannelId) -> Unit,
     openTitleChip: (ChipSubject) -> Unit,
 ) {
@@ -749,6 +765,7 @@ private fun handleGuideEvent(
         GuideEvent.Exit -> leave()
         GuideEvent.OpenChannels -> openChannels()
         GuideEvent.OpenSettings -> openSettings()
+        GuideEvent.OpenOnDemand -> openOnDemand()
         is GuideEvent.OpenChannelProperties -> openProperties(event.channel)
         is GuideEvent.OpenTitleChip -> openTitleChip(event.subject)
     }

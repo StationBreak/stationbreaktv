@@ -78,6 +78,8 @@ object GuideTags {
 
     /** The Channels row of the menu sheet. */
     const val CHANNELS_BUTTON = "guide:channelsButton"
+    const val ON_DEMAND_BUTTON = "guide:onDemandButton"
+    const val PRO_CHIP = "guide:proChip"
 
     /** The Settings row of the menu sheet: opens the Settings sheet in its place. */
     const val SETTINGS_BUTTON = "guide:settingsButton"

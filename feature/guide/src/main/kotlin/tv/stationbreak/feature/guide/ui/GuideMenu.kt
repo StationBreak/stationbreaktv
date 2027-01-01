@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -35,6 +36,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.KeyHintPair
 import tv.stationbreak.core.ui.LeftSheet
@@ -81,6 +83,7 @@ internal fun GuideMenuSheetHost(
     shown: State<GuideSnapshot>,
     settingsClosed: Boolean,
     kidsOn: Boolean = false,
+    onDemand: OnDemandEntry = OnDemandEntry.Hidden,
 ) {
     val open by remember(shown) { derivedStateOf { shown.value.menu != null } }
     val backLeaves by remember(shown) { derivedStateOf { shown.value.menuByBack || shown.value.noLibraries } }
@@ -95,7 +98,9 @@ internal fun GuideMenuSheetHost(
                     ?.title
             }
         }
-    if (open && settingsClosed) GuideMenuSheet(menuOf, backLeaves, aboutOf, titleOf, kidsOn = kidsOn)
+    if (open && settingsClosed) {
+        GuideMenuSheet(menuOf, backLeaves, aboutOf, titleOf, kidsOn = kidsOn, onDemand = onDemand)
+    }
 }
 
 /**
@@ -107,6 +112,7 @@ internal fun GuideMenuSheetHost(
  * the rows that edit the lineup (About, Channels) are drawn inert, and under the rows a line says why while the focus
  * is on one of them (#789).
  */
+@Suppress("LongParameterList") // The entries' readers, the back step, Kids Mode and On Demand.
 @Composable
 internal fun GuideMenuSheet(
     menuOf: () -> GuideMenuEntry?,
@@ -114,6 +120,7 @@ internal fun GuideMenuSheet(
     aboutOf: () -> GuideRow? = { null },
     titleOf: () -> String? = { null },
     kidsOn: Boolean = false,
+    onDemand: OnDemandEntry = OnDemandEntry.Hidden,
 ) {
     val about by remember(aboutOf) { derivedStateOf(aboutOf) }
     val title by remember(titleOf) { derivedStateOf(titleOf) }
@@ -130,7 +137,7 @@ internal fun GuideMenuSheet(
     ) {
         SetSheetHeader(stringResource(R.string.guide_menu_header))
         Spacer(Modifier.size(SheetMeasures.InnerPadding))
-        MenuRows(menuOf, about, title, kidsOn, locked)
+        MenuRows(menuOf, about, title, kidsOn, locked, onDemand)
         if (onLocked) {
             Text(
                 text = locked,
@@ -150,6 +157,7 @@ internal fun GuideMenuSheet(
 }
 
 /** The sheet's rows, in order; About and Hide or move only when there is a channel or a programme to act on. */
+@Suppress("LongParameterList") // The entries' readers, Kids Mode and its line, and On Demand.
 @Composable
 private fun MenuRows(
     menuOf: () -> GuideMenuEntry?,
@@ -157,8 +165,18 @@ private fun MenuRows(
     title: String?,
     kidsOn: Boolean,
     locked: String,
+    onDemand: OnDemandEntry,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(SheetMeasures.RowGap)) {
+        // On Demand (#1920), first: there once it is offered, with a PRO chip for a viewer without Pro.
+        if (onDemand != OnDemandEntry.Hidden) {
+            MenuRow(
+                stringResource(R.string.guide_menu_on_demand),
+                stringResource(R.string.guide_menu_on_demand_sub),
+                GuideTags.ON_DEMAND_BUTTON,
+                trail = { if (onDemand == OnDemandEntry.WithPro) ProChip() },
+            ) { menuOf() == GuideMenuEntry.OnDemand }
+        }
         // The focused channel's own properties, first: there with a grid only.
         about?.let { row ->
             MenuRow(
@@ -298,3 +316,26 @@ private fun LogoBay(row: GuideRow) {
         )
     }
 }
+
+/** Whether the menu has an On Demand row (#1920), and whether it carries the PRO chip (a viewer without Pro). */
+internal enum class OnDemandEntry { Hidden, Plain, WithPro }
+
+/** The PRO chip (SPEC Q22): 10 sp Plus Jakarta 800 in jade, in a 1 dp jade outline, no fill. */
+@Composable
+private fun ProChip() {
+    Text(
+        text = stringResource(R.string.guide_pro_chip),
+        modifier =
+            Modifier
+                .border(1.dp, ProChipColor, RoundedCornerShape(ProChipRadius))
+                .padding(horizontal = 5.dp, vertical = 2.dp)
+                .testTag(GuideTags.PRO_CHIP),
+        style = setUi(ProChipSize, FontWeight.ExtraBold).copy(letterSpacing = 0.5.sp),
+        color = ProChipColor,
+        maxLines = 1,
+    )
+}
+
+private val ProChipColor = Color(0xFF8DF3D8)
+private val ProChipRadius = 3.5.dp
+private val ProChipSize = 10.sp

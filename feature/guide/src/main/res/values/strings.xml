@@ -54,6 +54,9 @@
     <string name="guide_menu_title">Hide or move %1$s</string>
     <!-- The menu sheet's header and the sub-lines under its rows (SPEC Q24). -->
     <string name="guide_menu_header">Menu</string>
+    <string name="guide_menu_on_demand">On Demand</string>
+    <string name="guide_menu_on_demand_sub">Pick something and watch it from the start</string>
+    <string name="guide_pro_chip">PRO</string>
     <string name="guide_menu_about_sub">Channel %1$d</string>
     <string name="guide_menu_title_sub">Hide it, move it to a band, or mark it explicit</string>
     <string name="guide_menu_channels_sub">Turn channels on or off, and change numbers</string>
