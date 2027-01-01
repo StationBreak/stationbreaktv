@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Region
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -33,6 +34,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.math.roundToInt
+import androidx.compose.ui.graphics.Color as ComposeColor
 
 /** The tube sits at its spec size (guide 686 × 416 px, slate 1760 × 910 px) with the picture in its opening. */
 @RunWith(AndroidJUnit4::class)
@@ -111,7 +113,7 @@ class TubeFrameTest {
     ): Bitmap {
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(dpi)) {
-                Box(Modifier.testTag("host")) {
+                Box(Modifier.background(ComposeColor.Magenta).testTag("host")) {
                     Box(Modifier.padding(MARGIN.dp)) { TubeVideoFrame(kind, day = false) {} }
                 }
             }
@@ -131,15 +133,20 @@ class TubeFrameTest {
         )
     }
 
-    private fun Bitmap.opaqueAt(
+    // Whether the pixel is still the magenta the host was painted, a little darkened by the tube's shadow.
+    private fun Bitmap.isGround(
         xDp: Float,
         yDp: Float,
         dpi: Float,
-    ) = Color.alpha(getPixel((xDp * dpi).roundToInt(), (yDp * dpi).roundToInt())) >= OPAQUE
+    ): Boolean {
+        val pixel = getPixel((xDp * dpi).roundToInt(), (yDp * dpi).roundToInt())
+        return Color.red(pixel) > GROUND_MIN && Color.blue(pixel) > GROUND_MIN && Color.green(pixel) < GROUND_MIN / 2
+    }
 
     // SPEC 3.1: the bezel's moulding fills the tube's outer box and the shadow is all that spills out of it. Sampled a
-    // little inside the middle of each edge (moulding) and [MARGIN] dp outside it (no moulding), at three densities:
-    // the images ship at xhdpi only, and one drawn a shadow's padding too far up and left put the moulding outside.
+    // little inside the middle of each edge (moulding, not the host's magenta) and [MARGIN] dp outside it (still
+    // magenta), at three densities: the images ship at xhdpi only, and one drawn a shadow's padding too far up and left
+    // put the moulding outside.
     private fun assertBezelInBox(
         kind: TubeKind,
         dpi: Float,
@@ -152,12 +159,12 @@ class TubeFrameTest {
         val low = MARGIN + h - INSIDE
         val midX = MARGIN + w / 2
         val midY = MARGIN + h / 2
-        assertTrue("top edge", bitmap.opaqueAt(midX, near, dpi))
-        assertTrue("bottom edge", bitmap.opaqueAt(midX, low, dpi))
-        assertTrue("left edge", bitmap.opaqueAt(near, midY, dpi))
-        assertTrue("right edge", bitmap.opaqueAt(far, midY, dpi))
-        assertFalse("above", bitmap.opaqueAt(midX, 0f, dpi))
-        assertFalse("left of", bitmap.opaqueAt(0f, midY, dpi))
+        assertFalse("top edge", bitmap.isGround(midX, near, dpi))
+        assertFalse("bottom edge", bitmap.isGround(midX, low, dpi))
+        assertFalse("left edge", bitmap.isGround(near, midY, dpi))
+        assertFalse("right edge", bitmap.isGround(far, midY, dpi))
+        assertTrue("above", bitmap.isGround(midX, 0f, dpi))
+        assertTrue("left of", bitmap.isGround(0f, midY, dpi))
     }
 
     @Test
@@ -173,7 +180,7 @@ class TubeFrameTest {
     fun theSlateBezelSitsInItsBox() = assertBezelInBox(TubeKind.Slate, 1f)
 
     private companion object {
-        const val OPAQUE = 250
+        const val GROUND_MIN = 100
         const val MARGIN = 20f
         const val INSIDE = 3f
     }
