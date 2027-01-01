@@ -76,6 +76,7 @@ import tv.stationbreak.core.playback.WarmConfig
 import tv.stationbreak.core.playback.WarmSwitches
 import tv.stationbreak.core.ui.StationBreakTheme
 import tv.stationbreak.feature.live.DisplayOutput
+import tv.stationbreak.feature.live.LiveState
 import tv.stationbreak.feature.live.LiveTimings
 import tv.stationbreak.feature.live.NextHandle
 import tv.stationbreak.feature.live.TuneOutcome
@@ -191,7 +192,10 @@ class LiveDestinationLifecycleTest {
 
     private var created = 0
 
-    private fun viewModel(signedIn: Boolean = true): LiveViewModel {
+    private fun viewModel(
+        signedIn: Boolean = true,
+        pro: Boolean = true,
+    ): LiveViewModel {
         val server = FakeMediaServer()
         val sessions = SessionRepository(InMemorySecretStore(), server)
         if (signedIn) runBlocking { sessions.save(session) }
@@ -246,7 +250,7 @@ class LiveDestinationLifecycleTest {
             DisplayOutput.Present,
             FakeFirstLineup(),
             FakeKidsLock(),
-            FakeProEntitlement(),
+            FakeProEntitlement(pro),
         )
     }
 
@@ -441,6 +445,17 @@ class LiveDestinationLifecycleTest {
         }
         awaitLog("create#1")
         compose.waitForIdle()
+    }
+
+    @Test
+    fun aViewerWithoutProLeavesTheStartingScreenWithinSeconds() {
+        // #2003: the screen started, and stayed on Please Stand By · WARMING UP. The live machine, not On Demand, says
+        // what shows, and it must say it for a viewer without Pro as well.
+        val vm = viewModel(pro = false)
+        show(vm)
+        awaitLog("create#1")
+        compose.waitUntil(WAIT_MS) { vm.state.value != LiveState.Starting }
+        assertTrue("the machine took over from Starting", vm.state.value != LiveState.Starting)
     }
 
     @Test
