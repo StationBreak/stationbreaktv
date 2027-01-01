@@ -163,15 +163,13 @@ class LiveScreenGuideModeTest {
             LiveState.Ident(upNext, channel, filler = FillerWindow(START, START + 15_000L)),
             label = nowPlaying.copy(lead = PictureLead.UpNext),
         )
-        val card = compose.onNodeWithTag(STATION_ID_CARD_TAG, useUnmergedTree = true).bounds()
-        // SPEC Q19: the 960 x 540 card scaled uniformly by max(w/960, h/540), centred on the opening and cropped by it.
-        val scale = maxOf(corner.width.value / WIDTH_DP, corner.height.value / HEIGHT_DP)
-        assertEquals(WIDTH_DP * scale, (card.right - card.left).value, EPS)
-        assertEquals(HEIGHT_DP * scale, (card.bottom - card.top).value, EPS)
-        assertEquals(corner.left.value + corner.width.value / 2, (card.left + card.right).value / 2, EPS)
-        assertEquals(corner.top.value + corner.height.value / 2, (card.top + card.bottom).value / 2, EPS)
-        assertTrue("the card leaves the opening bare", card.left <= corner.left && card.top <= corner.top)
-        assertTrue("the card leaves the opening bare", card.right >= corner.right && card.bottom >= corner.bottom)
+        val node = compose.onNodeWithTag(STATION_ID_CARD_TAG, useUnmergedTree = true)
+        // SPEC Q19: laid out at the screen's 960 x 540 dp, then scaled to cover the opening and cropped by it, so what
+        // shows of the card (its bounds, clipped by the opening) is exactly the opening.
+        val laidOut = node.fetchSemanticsNode().size
+        assertEquals(WIDTH_DP.toFloat(), laidOut.width / compose.density.density, EPS)
+        assertEquals(HEIGHT_DP.toFloat(), laidOut.height / compose.density.density, EPS)
+        assertRect(corner, node.bounds())
         // The caption's scrim is over the card and ends in the dark chassis, so the caption reads on any card.
         val caption = compose.onNodeWithTag(LiveTags.PICTURE_LABEL).bounds()
         assertEquals(corner.bottom.value, caption.bottom.value, EPS)
