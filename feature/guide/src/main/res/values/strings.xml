@@ -24,7 +24,6 @@
     <!-- The hint row: a key name (OK and Back are core:ui's), then what it does. OK tunes what is on now, and the
          channel of a later program. -->
     <string name="guide_hint_watch">Watch</string>
-    <string name="guide_hint_watch_channel">Watch channel</string>
     <!-- On the channel column (#631): OK opens the channel's properties, Right or Back returns to the programs. -->
     <string name="guide_key_right">▸</string>
     <string name="guide_hint_properties">About this channel</string>
@@ -53,6 +52,23 @@
     <!-- The menu sheet's row for the focused program (#991): opens the hide and age-gate chip. -->
     <string name="guide_menu_title">Hide or move %1$s</string>
     <!-- The menu sheet's header and the sub-lines under its rows (SPEC Q24). -->
+    <!-- The programme dialog (SPEC Q21): OK on a later or aired program, Hold OK on the program on air. -->
+    <string name="guide_programme_title">Watch this now?</string>
+    <string name="guide_programme_play_now">Play now</string>
+    <string name="guide_programme_play_now_sub">From the beginning, in On Demand</string>
+    <string name="guide_programme_watch">Watch</string>
+    <string name="guide_programme_watch_sub">Join it where it is now</string>
+    <string name="guide_programme_watch_channel">Watch channel</string>
+    <string name="guide_programme_watch_channel_sub">Join channel %1$d live</string>
+    <string name="guide_programme_start_over">Start over</string>
+    <string name="guide_programme_start_over_sub">On this channel, from %1$s</string>
+    <string name="guide_programme_cancel">Cancel</string>
+    <string name="guide_programme_pro">Pro</string>
+    <string name="guide_programme_episode">S%1$d E%2$d</string>
+    <string name="guide_programme_when_later">Starts at %1$s on channel %2$d</string>
+    <string name="guide_programme_when_aired">Aired at %1$s on channel %2$d</string>
+    <string name="guide_programme_when_on_air">On now on channel %1$d · %2$s</string>
+    <string name="guide_hint_options">Options</string>
     <string name="guide_menu_header">Menu</string>
     <string name="guide_menu_about_sub">Channel %1$d</string>
     <string name="guide_menu_title_sub">Hide it, move it to a band, or mark it explicit</string>

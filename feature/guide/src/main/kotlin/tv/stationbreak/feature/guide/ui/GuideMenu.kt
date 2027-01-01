@@ -1,21 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.guide.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -23,7 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -45,10 +38,6 @@ import tv.stationbreak.core.ui.SetSheetHeader
 import tv.stationbreak.core.ui.SheetLook
 import tv.stationbreak.core.ui.SheetMeasures
 import tv.stationbreak.core.ui.TypeScale
-import tv.stationbreak.core.ui.mark.ChannelMark
-import tv.stationbreak.core.ui.mark.LocalMarkCache
-import tv.stationbreak.core.ui.mark.markInitialsOf
-import tv.stationbreak.core.ui.mark.variantForTint
 import tv.stationbreak.core.ui.setRowFocus
 import tv.stationbreak.core.ui.setRowWeight
 import tv.stationbreak.core.ui.setUi
@@ -64,9 +53,6 @@ import tv.stationbreak.core.ui.R as UiR
 private val MenuRowHeight = 46.dp
 private val LogoBayWidth = 46.dp
 private val LogoBayHeight = 26.dp
-private val LogoBayRadius = 5.dp
-private const val MARK_SCALE_X = 46f / 50f
-private const val MARK_SCALE_Y = 26f / 28f
 
 // A row Kids Mode has switched off is drawn dimmer, as in the Settings sheet.
 private const val INERT_ALPHA = 0.55f
@@ -166,7 +152,7 @@ private fun MenuRows(
                 stringResource(R.string.guide_menu_about_sub, row.number),
                 GuideTags.ABOUT_BUTTON,
                 locked.takeIf { kidsOn },
-                trail = { LogoBay(row) },
+                trail = { LogoBay(row.markKey, row.name, LogoBayWidth, LogoBayHeight, GuideTags.MENU_ABOUT_MARK) },
             ) { menuOf() == GuideMenuEntry.About }
         }
         // The focused program's chip (#991): there only while the focus is on a program of the grid.
@@ -270,31 +256,5 @@ private fun MenuRow(
                 maxLines = 1,
             )
         }
-    }
-}
-
-/** The channel's mark in its own colours in a logo bay (SPEC Q24), its initials when it has no logo. */
-@Composable
-private fun LogoBay(row: GuideRow) {
-    val marks = LocalMarkCache.current
-    val variant = variantForTint(null)
-    LaunchedEffect(row.markKey, marks) { row.markKey?.let { marks?.request(listOf(it), variant) } }
-    Box(
-        Modifier
-            .size(LogoBayWidth, LogoBayHeight)
-            .background(LocalSetColors.current.logoBay, RoundedCornerShape(LogoBayRadius))
-            .border(1.dp, LocalSetColors.current.seam, RoundedCornerShape(LogoBayRadius)),
-        contentAlignment = Alignment.Center,
-    ) {
-        ChannelMark(
-            row.markKey,
-            markInitialsOf(row.name),
-            Modifier
-                .requiredSize(50.dp, 28.dp)
-                .graphicsLayer {
-                    scaleX = MARK_SCALE_X
-                    scaleY = MARK_SCALE_Y
-                }.testTag(GuideTags.MENU_ABOUT_MARK),
-        )
     }
 }

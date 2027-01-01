@@ -531,24 +531,6 @@ class GuideViewModelTest : GuideRig() {
         }
 
     @Test
-    fun selectFutureCellTunesItsChannelAndOpensNothing() =
-        guideTest { vm ->
-            val events = mutableListOf<GuideEvent>()
-            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.events.toList(events) }
-            vm.open(CH7)
-            runCurrent()
-            vm.move(GuideDirection.Right, repeat = false, atMs = 0)
-            assertEquals(min(90), vm.focused().cellStartMs)
-
-            vm.select()
-            runCurrent()
-
-            // The panel already carries the detail, so OK is only "Watch channel": it tunes what is on that channel.
-            assertEquals(listOf<GuideEvent>(GuideEvent.Tune(CH7)), events)
-            assertEquals("no details are asked for by Select", 0, server.itemDetailsCalls.size)
-        }
-
-    @Test
     fun closeStopsTicksAndDetails() =
         guideTest { vm ->
             vm.open(CH7)
