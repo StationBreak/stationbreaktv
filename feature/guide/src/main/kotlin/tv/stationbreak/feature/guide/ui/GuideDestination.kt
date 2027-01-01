@@ -29,6 +29,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.DpRect
@@ -141,7 +142,7 @@ fun GuideDestination(
     val channelChange by changes.style.collectAsStateWithLifecycle()
     ProvideGuideColors(theme.colors) {
         CompositionLocalProvider(
-            LocalMarkCache provides MarkCaches.get(LocalContext.current),
+            LocalMarkCache provides MarkCaches.get(LocalContext.current, LocalDensity.current.density),
             LocalSetColors provides theme.set,
             LocalGuideLook provides theme.look,
         ) {
