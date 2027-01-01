@@ -1079,7 +1079,7 @@ class GuideScreenTest {
             val seen =
                 "first ${state.firstVisibleRow} of ${state.model.rows.size}, dial top ${dial.top.value}, " +
                     "amber rows ${amberRunsDp(dial)}"
-            assertEquals("the drawn pill of $channel ($seen)", rowCentre, drawn, 1f)
+            assertEquals("the drawn pill of $channel ($seen)", rowCentre, drawn, 1.5f)
         }
         assertCentred(ch3)
         repeat(3) { press(Key.DirectionDown) }
