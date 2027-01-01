@@ -34,7 +34,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -219,7 +218,7 @@ private fun GuideRowCells(
                 }
             }
         },
-        // The surfaces run on past the viewport to the screen's edge; the cells' text stops at the viewport's. What is
+        // The surfaces and the cells' text stop at the viewport's right edge, the deck's. What is
         // left of the row is taken, not a sum in dp: a density that rounds each part of the row down would leave the
         // last pixel column bare.
         modifier = Modifier.fillMaxWidth().fillMaxHeight().clipToBounds(),

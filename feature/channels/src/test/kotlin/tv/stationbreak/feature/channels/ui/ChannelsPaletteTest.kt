@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import tv.stationbreak.core.ui.GuideColors
 import tv.stationbreak.core.ui.SetColors
 
 /** Every colour the channel screens draw, against the chassis or sheet it is drawn on, by the WCAG 2.x formula. */
@@ -38,6 +39,20 @@ class ChannelsPaletteTest {
             val onSheet = ratio(set.focusAmber, set.sheetBottom)
             assertTrue("amber on the chassis in $look is $onChassis, needs 3", onChassis >= 3.0)
             assertTrue("amber on the sheet in $look is $onSheet, needs 3", onSheet >= 3.0)
+        }
+    }
+
+    // The band stripe and dot are shapes, drawn from the host's panel colours: 3:1 on the chassis in both looks.
+    @Test
+    fun theBandAccentsShowOnTheChassisInBothLooks() {
+        for ((look, set) in looks) {
+            val guide = if (set === SetColors.Night) GuideColors.Dark else GuideColors.Light
+            val b = guide.panel.band
+            val accents = listOf("tots" to b.tots, "kids" to b.kids, "teens" to b.teens, "adults" to b.adults)
+            for ((band, color) in accents) {
+                val r = ratio(color, set.chassis)
+                assertTrue("$band on the $look chassis is $r, needs 3", r >= 3.0)
+            }
         }
     }
 
