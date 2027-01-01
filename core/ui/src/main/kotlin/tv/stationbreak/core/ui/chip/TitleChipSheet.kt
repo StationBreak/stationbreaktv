@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,31 +27,38 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import tv.stationbreak.core.ui.KeyHintRow
-import tv.stationbreak.core.ui.LeftSheet
 import tv.stationbreak.core.ui.LocalGuideColors
-import tv.stationbreak.core.ui.LocalPanelColors
+import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.R
+import tv.stationbreak.core.ui.SetKeyHintRow
+import tv.stationbreak.core.ui.SetProChip
+import tv.stationbreak.core.ui.SetSheet
+import tv.stationbreak.core.ui.SetSheetHeader
+import tv.stationbreak.core.ui.SettingsSheet
+import tv.stationbreak.core.ui.SheetLook
 import tv.stationbreak.core.ui.SheetMeasures
-import tv.stationbreak.core.ui.guideProse
+import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.guideText
-import tv.stationbreak.core.ui.panelFocus
+import tv.stationbreak.core.ui.setRowFocus
+import tv.stationbreak.core.ui.setRowWeight
+import tv.stationbreak.core.ui.setUi
 
 /**
  * The household title chip's sheet (#991), drawn on the left edge over whatever shows: the title's name, which of an
@@ -61,7 +69,8 @@ import tv.stationbreak.core.ui.panelFocus
  * a free viewer is chosen (the sheet stays, and the host shows its purchase screen over it).
  *
  * A screen reader hears the sheet's root, one live region: the title, where the viewer is, the row under the D-pad and
- * its place among the rows, never a digit of the PIN. D-pad focus is the sheet's own state, drawn as a ring.
+ * its place among the rows, never a digit of the PIN. D-pad focus is the sheet's own state, drawn as the Set row's
+ * amber outline.
  */
 @Suppress("LongMethod") // One sheet: its keys, its answers and its steps.
 @Composable
@@ -112,8 +121,8 @@ fun TitleChipSheet(
     val focus = remember { FocusRequester() }
     LaunchedEffect(focus) { focus.requestFocus() }
     val spoken = spokenSheet(sheet, subject)
-    LeftSheet(
-        SheetMeasures.Width,
+    SettingsSheet(
+        SetSheet.Width,
         modifier
             .focusRequester(focus)
             .onPreviewKeyEvent { event ->
@@ -134,25 +143,18 @@ private fun ColumnScope.SheetBody(
     sheet: ChipSheet,
     subject: ChipSubject,
 ) {
-    val colors = LocalPanelColors.current
-    Text(
-        text = sheet.headingName(subject) ?: stringResource(R.string.chip_title_fallback),
-        modifier =
-            Modifier
-                .padding(horizontal = SheetMeasures.RowTextPadding)
-                .testTag(ChipTags.TITLE)
-                .semantics { heading() },
-        style = guideText(SheetMeasures.TitleSize, FontWeight.Bold),
-        color = colors.text,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
+    val colors = LocalSetColors.current
+    SetSheetHeader(
+        title = sheet.headingName(subject) ?: stringResource(R.string.chip_title_fallback),
+        breadcrumb = stringResource(R.string.chip_header).uppercase(LocalConfiguration.current.locales[0]),
+        titleModifier = Modifier.testTag(ChipTags.TITLE),
     )
     sheetLine(sheet)?.let { line ->
         Text(
             text = line,
-            modifier = Modifier.padding(horizontal = SheetMeasures.RowTextPadding),
-            style = guideProse(SheetMeasures.CaptionSize, FontWeight.Normal),
-            color = colors.secondary,
+            modifier = Modifier.padding(start = SheetMeasures.RowTextPadding, top = SheetMeasures.RowTextPadding),
+            style = setUi(TypeScale.Min, FontWeight.Medium),
+            color = colors.textSecondary,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -165,11 +167,11 @@ private fun ColumnScope.SheetBody(
         is ChipStep.Scopes -> Rows(scopeLabels(sheet), step.focus)
         is ChipStep.Menu -> Rows(menuLabels(sheet), step.focus)
         is ChipStep.Bands -> Rows(bandLabels(sheet), step.focus)
-        is ChipStep.Pin -> PinStep(step.digits, step.key)
+        is ChipStep.Pin -> PinStep(step.digits, step.key, SheetLook.Set)
         is ChipStep.Done -> DoneStep(step)
     }
     Spacer(Modifier.weight(1f))
-    KeyHintRow(hints(sheet.step), Modifier.padding(start = SheetMeasures.RowTextPadding))
+    SetKeyHintRow(hints(sheet.step), Modifier.padding(start = SheetMeasures.RowTextPadding))
 }
 
 @Composable
@@ -177,8 +179,8 @@ private fun Plain(text: Int) {
     Text(
         text = stringResource(text),
         modifier = Modifier.padding(horizontal = SheetMeasures.RowTextPadding),
-        style = guideProse(SheetMeasures.BodySize, FontWeight.Medium),
-        color = LocalPanelColors.current.text,
+        style = setUi(SheetMeasures.BodySize, FontWeight.Medium),
+        color = LocalSetColors.current.textPrimary,
     )
 }
 
@@ -187,37 +189,52 @@ private fun Rows(
     rows: List<RowText>,
     focus: Int,
 ) {
-    val colors = LocalPanelColors.current
+    val colors = LocalSetColors.current
+    val proName = stringResource(R.string.chip_row_pro)
+    val pro = proName.uppercase(LocalConfiguration.current.locales[0])
     rows.forEachIndexed { i, row ->
         val focused = i == focus
         val position = stringResource(R.string.chip_row_position, i + 1, rows.size)
         Row(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = SheetMeasures.RowMinHeight)
-                .panelFocus(focused)
+                .heightIn(min = SET_ROW_HEIGHT)
+                .setRowFocus(focused)
                 .padding(horizontal = SheetMeasures.RowTextPadding, vertical = SheetMeasures.RowVerticalPadding)
                 .testTag(ChipTags.row(i))
                 .clearAndSetSemantics {
-                    contentDescription = spokenSentences(listOfNotNull(row.label, row.trail, position))
+                    contentDescription =
+                        spokenSentences(listOfNotNull(row.label, row.sub, proName.takeIf { row.pro }, position))
                     role = Role.Button
                     selected = focused
                 },
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(SheetMeasures.RowTextPadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = row.label,
-                style = guideText(SheetMeasures.BodySize, FontWeight.Medium),
-                color = colors.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            row.trail?.let {
+            Column(Modifier.weight(1f)) {
                 Text(
-                    text = it,
-                    style = guideText(SheetMeasures.CaptionSize, FontWeight.Normal),
-                    color = colors.secondary,
+                    text = row.label,
+                    style = setUi(TypeScale.Min, setRowWeight(focused)),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                row.sub?.let {
+                    Text(
+                        text = it,
+                        style = setUi(TypeScale.Min, FontWeight.Medium),
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (row.pro) SetProChip(pro)
+            if (row.opens) {
+                Text(
+                    text = stringResource(R.string.chip_row_chevron),
+                    style = setUi(SheetMeasures.TitleSize, FontWeight.Medium),
+                    color = if (focused) colors.focusAmber else colors.textSecondary,
                     maxLines = 1,
                 )
             }
@@ -226,20 +243,22 @@ private fun Rows(
     }
 }
 
+private val SET_ROW_HEIGHT = 46.dp
+
 @Composable
 private fun DoneStep(step: ChipStep.Done) {
-    val colors = LocalPanelColors.current
+    val colors = LocalSetColors.current
     Text(
         text = doneText(step.action),
         modifier = Modifier.padding(horizontal = SheetMeasures.RowTextPadding),
-        style = guideProse(SheetMeasures.BodySize, FontWeight.Medium),
-        color = colors.text,
+        style = setUi(SheetMeasures.BodySize, FontWeight.SemiBold),
+        color = colors.textPrimary,
     )
     Text(
         text = stringResource(doneNote(step.action)),
         modifier = Modifier.padding(horizontal = SheetMeasures.RowTextPadding),
-        style = guideProse(SheetMeasures.CaptionSize, FontWeight.Normal),
-        color = colors.secondary,
+        style = setUi(TypeScale.Min, FontWeight.Medium),
+        color = colors.textSecondary,
     )
     Spacer(Modifier.height(SheetMeasures.InnerPadding))
     val rows =
@@ -262,15 +281,16 @@ private fun Notice(notice: ChipNotice?) {
                 .padding(bottom = SheetMeasures.RowGap)
                 .testTag(ChipTags.NOTICE)
                 .semantics { liveRegion = LiveRegionMode.Polite },
-        style = guideProse(SheetMeasures.CaptionSize, FontWeight.Medium),
-        color = LocalPanelColors.current.text,
+        style = setUi(TypeScale.Min, FontWeight.Medium),
+        color = LocalSetColors.current.textPrimary,
     )
 }
 
 /**
  * The chip as the stream info panel draws it (#991): one line, in the focus fill, since OK is the only thing the panel
  * can do and it acts on this. Says what the household has done to the title (or [chipMarkText]'s nothing, as "Hide or
- * move this title") and that OK opens the choices. It holds no Compose focus: the host's key handler opens [TitleChipSheet].
+ * move this title") and that OK opens the choices. It holds no Compose focus: the host's key handler opens
+ * [TitleChipSheet].
  */
 @Composable
 fun TitleChipButton(

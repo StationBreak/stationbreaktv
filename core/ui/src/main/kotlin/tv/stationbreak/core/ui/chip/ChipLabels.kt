@@ -14,10 +14,15 @@ import kotlin.math.ceil
 private const val MILLIS_PER_MINUTE = 60_000.0
 private const val MILLIS_PER_SECOND = 1_000.0
 
-/** One row of the sheet: its [label] on the left, [trail] on the right (a chevron, or the Pro flag). */
+/**
+ * One row of the sheet: its [label] over a [sub] line, a chevron when it [opens] something, and the Pro chip when it
+ * needs [pro].
+ */
 internal data class RowText(
     val label: String,
-    val trail: String? = null,
+    val sub: String? = null,
+    val opens: Boolean = false,
+    val pro: Boolean = false,
 )
 
 @Composable
@@ -109,21 +114,30 @@ internal fun scopeLabels(sheet: ChipSheet): List<RowText> =
     sheet.offer
         ?.scopes
         .orEmpty()
-        .map { RowText(stringResource(scopeName(it))) }
+        .map {
+            val series = it == ChipScope.Series
+            val sub = if (series) R.string.chip_scope_series_sub else R.string.chip_scope_item_sub
+            RowText(stringResource(scopeName(it)), stringResource(sub))
+        }
 
 @Composable
 internal fun menuLabels(sheet: ChipSheet): List<RowText> {
-    val pro = stringResource(R.string.chip_row_pro)
-    val chevron = stringResource(R.string.chip_row_chevron)
-    return sheet.menu?.rows.orEmpty().map { row ->
-        when (row) {
-            ChipRow.Hide -> RowText(stringResource(R.string.chip_row_hide))
-            ChipRow.Unhide -> RowText(stringResource(R.string.chip_row_unhide))
-            ChipRow.Restore -> RowText(stringResource(R.string.chip_row_restore))
-            ChipRow.MoveToBand -> RowText(stringResource(R.string.chip_row_move), chevron)
-            ChipRow.MarkExplicit -> RowText(stringResource(R.string.chip_row_explicit))
-            ChipRow.MoveToBandPro -> RowText(stringResource(R.string.chip_row_move), pro)
-            ChipRow.MarkExplicitPro -> RowText(stringResource(R.string.chip_row_explicit), pro)
+    @Composable
+    fun row(
+        label: Int,
+        sub: Int,
+        opens: Boolean = false,
+        pro: Boolean = false,
+    ) = RowText(stringResource(label), stringResource(sub), opens, pro)
+    return sheet.menu?.rows.orEmpty().map { each ->
+        when (each) {
+            ChipRow.Hide -> row(R.string.chip_row_hide, R.string.chip_row_hide_sub)
+            ChipRow.Unhide -> row(R.string.chip_row_unhide, R.string.chip_row_unhide_sub)
+            ChipRow.Restore -> row(R.string.chip_row_restore, R.string.chip_row_restore_sub)
+            ChipRow.MoveToBand -> row(R.string.chip_row_move, R.string.chip_row_move_sub, opens = true)
+            ChipRow.MarkExplicit -> row(R.string.chip_row_explicit, R.string.chip_row_explicit_sub)
+            ChipRow.MoveToBandPro -> row(R.string.chip_row_move, R.string.chip_row_move_sub, pro = true)
+            ChipRow.MarkExplicitPro -> row(R.string.chip_row_explicit, R.string.chip_row_explicit_sub, pro = true)
         }
     }
 }

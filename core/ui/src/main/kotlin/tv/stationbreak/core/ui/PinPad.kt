@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -146,8 +147,16 @@ private const val PAD_DELETE_SPAN = 5
 fun PinDots(
     typed: Int,
     modifier: Modifier = Modifier,
+    look: SheetLook = SheetLook.Legacy,
 ) {
-    val colors = LocalPanelColors.current
+    val legacy = LocalPanelColors.current
+    val set = LocalSetColors.current
+    val colors =
+        if (look == SheetLook.Set) {
+            PinColors(set.textPrimary, set.textSecondary)
+        } else {
+            PinColors(legacy.text, legacy.secondary)
+        }
     Row(
         modifier.fillMaxWidth().clearAndSetSemantics {},
         horizontalArrangement = Arrangement.spacedBy(DotGap, Alignment.CenterHorizontally),
@@ -170,6 +179,7 @@ fun PinDots(
  * D-pad ([focus]) has the panel's drawn ring. [label] names a key (the digit, or Delete, or Forgot PIN? in the
  * caller's words), which is also what a screen reader says; [tagOf] is the key's test tag.
  */
+@Suppress("LongParameterList") // The pad's focus, its words and tags, its modifier and its look.
 @Composable
 fun PinPad(
     focus: PadKey,
@@ -177,6 +187,7 @@ fun PinPad(
     label: @Composable (PadKey) -> String,
     tagOf: (PadKey) -> String,
     modifier: Modifier = Modifier,
+    look: SheetLook = SheetLook.Legacy,
 ) {
     Column(
         modifier.fillMaxWidth(),
@@ -185,7 +196,7 @@ fun PinPad(
     ) {
         for (row in padRows(withForgot)) {
             Row(horizontalArrangement = Arrangement.spacedBy(KeyGap)) {
-                for (key in row) PadKeyCell(key, label(key), focus == key, tagOf(key))
+                for (key in row) PadKeyCell(key, label(key), focus == key, tagOf(key), look)
             }
         }
     }
@@ -198,13 +209,15 @@ private fun PadKeyCell(
     label: String,
     focused: Boolean,
     tag: String,
+    look: SheetLook,
 ) {
+    val set = look == SheetLook.Set
     val width = if (key.digit == null) KeyWidth * PAD_DELETE_SPAN + KeyGap * (PAD_DELETE_SPAN - 1) else KeyWidth
     Box(
         Modifier
             .width(width)
             .heightIn(min = SheetMeasures.RowMinHeight)
-            .panelFocus(focused)
+            .then(if (set) Modifier.setRowFocus(focused) else Modifier.panelFocus(focused))
             .testTag(tag)
             .clearAndSetSemantics {
                 contentDescription = label
@@ -215,9 +228,20 @@ private fun PadKeyCell(
     ) {
         Text(
             text = label,
-            style = guideText(SheetMeasures.BodySize, FontWeight.Medium),
-            color = LocalPanelColors.current.text,
+            style =
+                if (set) {
+                    setUi(SheetMeasures.BodySize, FontWeight.Medium)
+                } else {
+                    guideText(SheetMeasures.BodySize, FontWeight.Medium)
+                },
+            color = if (set) LocalSetColors.current.textPrimary else LocalPanelColors.current.text,
             maxLines = 1,
         )
     }
 }
+
+// The ink of the dots: filled and outlined.
+private class PinColors(
+    val text: Color,
+    val secondary: Color,
+)

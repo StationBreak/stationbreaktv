@@ -115,6 +115,15 @@
     <string name="chip_row_restore">Put it back</string>
     <string name="chip_row_pro">Pro</string>
     <string name="chip_row_chevron">›</string>
+    <!-- The sub-lines under the rows of the Hide or move sheet (SPEC Q24), and its breadcrumb. -->
+    <string name="chip_header">Hide or move</string>
+    <string name="chip_row_hide_sub">Takes it out of your lineup</string>
+    <string name="chip_row_unhide_sub">Puts it back in your lineup</string>
+    <string name="chip_row_move_sub">Pick Tots, Kids, Teens or Adults</string>
+    <string name="chip_row_explicit_sub">Sends it to After Hours</string>
+    <string name="chip_row_restore_sub">Returns it to where it was</string>
+    <string name="chip_scope_item_sub">Only this episode</string>
+    <string name="chip_scope_series_sub">Every episode of the series</string>
     <string name="chip_bands_prompt">Move to which band?</string>
     <string name="chip_done_hidden">Hidden. It won\'t be scheduled again.</string>
     <string name="chip_done_unhidden">Unhidden. It can be scheduled again.</string>
