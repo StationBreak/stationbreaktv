@@ -30,6 +30,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.BroadcastType
 import tv.stationbreak.core.ui.ChannelChangeStyle
@@ -39,6 +40,7 @@ import tv.stationbreak.core.ui.SetColors
 import tv.stationbreak.core.ui.SetType
 import tv.stationbreak.core.ui.SlateLayout
 import tv.stationbreak.core.ui.SlateScaffold
+import tv.stationbreak.core.ui.TubeKind
 import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.rememberSlateBackdrop
 import tv.stationbreak.core.ui.slateScreen
@@ -60,12 +62,9 @@ private const val RULE_DROP = 48.0
 private const val STATUS_DROP = 125.0
 private const val STATUS_SIZE = 44f
 private const val STATUS_SPACING_EM = 0.04f
-private const val STATUS_LINE = 52.0
 private const val STATUS_JOIN = " \u00B7 "
-private const val DETAIL_DROP = 180.0
 private const val DETAIL_SIZE = 34f
 private const val DETAIL_SPACING_EM = 0f
-private const val BLOCKS_DROP = 215f
 
 /** The project's text floor: nothing is set smaller, however small the stage is drawn (the guide's corner). */
 private val TEXT_FLOOR = TypeScale.LegacyMin
@@ -150,14 +149,19 @@ private fun StanStageScope.StanCopy(
             .text()
             .uppercase()
             .split('\n')
-    val top = if (lines.size == 2) TWO_LINE_Y else ONE_LINE_Y
-    val last = top + (lines.size - 1) * LINE_STEP
     val columnWidth = (if (full) safeRight else STAGE_WIDTH) - COLUMN_X
-    Spacer(
-        Modifier
-            .fillMaxSize()
-            .stanArt(transform, (last + RULE_DROP).toFloat(), if (full) last.toFloat() + BLOCKS_DROP else null, lit),
-    )
+    val split = statusSplits(spec.status.text(), spec.statusName, statusStyle(), columnWidth)
+    val flow =
+        if (full) {
+            val opening = openingStageY()
+            slateFlow(lines.size, if (split) 2 else 1, spec.detail != null, opening.start, opening.endInclusive)
+        } else {
+            null
+        }
+    val top = flow?.headline ?: if (lines.size == 2) TWO_LINE_Y else ONE_LINE_Y
+    val last = top + (lines.size - 1) * LINE_STEP
+    val ruleY = flow?.rule ?: (last + RULE_DROP)
+    Spacer(Modifier.fillMaxSize().stanArt(transform, ruleY.toFloat(), flow?.blocksTop?.toFloat(), lit))
     val fit = headlineFit(lines, columnWidth)
     lines.forEachIndexed { i, line ->
         Text(
@@ -173,13 +177,13 @@ private fun StanStageScope.StanCopy(
             softWrap = false,
         )
     }
-    val split = StatusLines(spec, last + STATUS_DROP, columnWidth)
-    val extra = if (split) STATUS_LINE else 0.0
-    if (full) {
+    StatusLines(spec, flow?.status ?: (last + STATUS_DROP), columnWidth, split)
+    val title = flow?.title
+    if (full && title != null) {
         spec.detail?.let {
             CopyLine(
                 it.text(),
-                last + DETAIL_DROP + extra,
+                title,
                 columnWidth,
                 LiveTags.STAN_DETAIL,
                 copyStyle(SetType.Ui, DETAIL_SIZE, FontWeight.SemiBold, DETAIL_SPACING_EM),
@@ -215,27 +219,39 @@ private fun StanStageScope.CopyLine(
 }
 
 /**
- * The status line at [baseline]: with a [StanScreenSpec.statusName] it follows the status on the same line, or when the
- * two do not fit [columnWidth] it stands on a second line of its own, in the same style (SPEC Q14). True when split.
+ * The status line at [baseline]: with a [StanScreenSpec.statusName] it follows the status on the same line, or when it
+ * does not fit ([split]) it stands on a second line of its own, in the same style (SPEC Q14).
  */
 @Composable
 private fun StanStageScope.StatusLines(
     spec: StanScreenSpec,
     baseline: Double,
     columnWidth: Double,
-): Boolean {
-    val style = copyStyle(SetType.Jost, STATUS_SIZE, FontWeight.Bold, STATUS_SPACING_EM)
+    split: Boolean,
+) {
+    val style = statusStyle()
     val color = SetColors.Night.statusAmber
     val status = spec.status.text()
     val name = spec.statusName
-    val split = statusSplits(status, name, style, columnWidth)
     val text = if (name == null || split) status else status + STATUS_JOIN + name
     CopyLine(text, baseline, columnWidth, LiveTags.STAN_STATUS, style, color)
     if (split && name != null) {
-        CopyLine(name, baseline + STATUS_LINE, columnWidth, LiveTags.STAN_STATUS_NAME, style, color)
+        CopyLine(name, baseline + FLOW_STATUS_STEP, columnWidth, LiveTags.STAN_STATUS_NAME, style, color)
     }
-    return split
 }
+
+/** The slate tube's opening, top to bottom, as stage y. */
+@Composable
+private fun StanStageScope.openingStageY(): ClosedFloatingPointRange<Double> {
+    val kind = TubeKind.Slate
+    val density = LocalDensity.current
+    val top = SlateLayout.TubeY + (kind.openingY / TubeKind.PX_PER_DP).dp
+    val bottom = top + (kind.openingHeight / TubeKind.PX_PER_DP).dp
+    return with(density) { transform.stageY(top.toPx())..transform.stageY(bottom.toPx()) }
+}
+
+@Composable
+private fun StanStageScope.statusStyle() = copyStyle(SetType.Jost, STATUS_SIZE, FontWeight.Bold, STATUS_SPACING_EM)
 
 /**
  * True when the status and its [name] (joined by [STATUS_JOIN]) do not fit [columnWidth] stage units on one line, so
