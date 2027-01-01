@@ -1031,6 +1031,66 @@ class GuideScreenTest {
             .assertCountEquals(0)
     }
 
+    // The vertical centre, in dp of the window, of the amber pixels inside [box] (the dial's focus pill), from the
+    // window's drawing (captureToImage needs API 26).
+    private fun amberCentreDp(box: androidx.compose.ui.unit.DpRect): Float {
+        val density = compose.density.density
+        var top = Int.MAX_VALUE
+        var bottom = Int.MIN_VALUE
+        compose.runOnUiThread {
+            val view = compose.activity.window.decorView
+            val config = android.graphics.Bitmap.Config.ARGB_8888
+            val bitmap = android.graphics.Bitmap.createBitmap(view.width, view.height, config)
+            view.draw(android.graphics.Canvas(bitmap))
+            val x0 = (box.left.value * density).toInt()
+            val x1 = (box.right.value * density).toInt()
+            for (y in (box.top.value * density).toInt()..(box.bottom.value * density).toInt()) {
+                if ((x0 until x1).any { isAmber(bitmap.getPixel(it, y)) }) {
+                    top = minOf(top, y)
+                    bottom = maxOf(bottom, y)
+                }
+            }
+        }
+        assertTrue("no amber pill in the dial", top <= bottom)
+        return (top + bottom) / 2f / density
+    }
+
+    // Where the amber pixels are, as runs of dp from the top of [box].
+    private fun amberRunsDp(box: androidx.compose.ui.unit.DpRect): List<String> {
+        val density = compose.density.density
+        val ys = mutableListOf<Int>()
+        compose.runOnUiThread {
+            val view = compose.activity.window.decorView
+            val config = android.graphics.Bitmap.Config.ARGB_8888
+            val bitmap = android.graphics.Bitmap.createBitmap(view.width, view.height, config)
+            view.draw(android.graphics.Canvas(bitmap))
+            val x0 = (box.left.value * density).toInt()
+            val x1 = (box.right.value * density).toInt()
+            for (y in (box.top.value * density).toInt()..(box.bottom.value * density).toInt()) {
+                if ((x0 until x1).any { isAmber(bitmap.getPixel(it, y)) }) ys += y
+            }
+        }
+        val runs = mutableListOf<String>()
+        var start = -1
+        var prev = -1
+        for (y in ys + Int.MAX_VALUE) {
+            if (start >= 0 && y != prev + 1) {
+                runs += "${((start / density) - box.top.value).toInt()}-${((prev / density) - box.top.value).toInt()}"
+                start = -1
+            }
+            if (start < 0 && y != Int.MAX_VALUE) start = y
+            prev = y
+        }
+        return runs
+    }
+
+    private fun isAmber(pixel: Int): Boolean {
+        val r = (pixel shr 16) and 0xFF
+        val g = (pixel shr 8) and 0xFF
+        val b = pixel and 0xFF
+        return r > 230 && g in 150..210 && b < 100
+    }
+
     @Test
     fun theFocusedRowSitsOnTheDialsCentreAtTheFirstAMiddleAndTheLastChannel() {
         lineup()
@@ -1052,6 +1112,13 @@ class GuideScreenTest {
             val pill = (dial.top.value + dial.bottom.value) / 2
             val rowCentre = (row.top.value + row.bottom.value) / 2
             assertEquals("the row of $channel", pill, rowCentre, 1.5f)
+            // And it is drawn there: the amber pill's own pixels, not where the layout says it would be.
+            val drawn = amberCentreDp(dial)
+            val state = vm.snapshot.value.state as GuideState.Ready
+            val seen =
+                "first ${state.firstVisibleRow} of ${state.model.rows.size}, dial top ${dial.top.value}, " +
+                    "amber rows ${amberRunsDp(dial)}"
+            assertEquals("the drawn pill of $channel ($seen)", rowCentre, drawn, 1.5f)
         }
         assertCentred(ch3)
         repeat(3) { press(Key.DirectionDown) }
