@@ -7,6 +7,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -140,3 +142,34 @@ fun SetValueDots(
 
 private const val ARROW_LEFT = "‹"
 private const val ARROW_RIGHT = "›"
+
+private val ProChipRadius = 3.5.dp
+private val ProChipHeight = 16.dp
+private val ProChipPadding = 5.dp
+
+/**
+ * The "PRO" chip of a row a viewer without Pro cannot use (SPEC Q24): [SetColors.jadeHighlight] text and outline, never
+ * amber, also on the focused row.
+ */
+@Composable
+fun SetProChip(
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    val ink = LocalSetColors.current.jadeHighlight
+    val shape = RoundedCornerShape(ProChipRadius)
+    Box(
+        modifier
+            .heightIn(min = ProChipHeight)
+            .border(1.dp, ink, shape)
+            .padding(horizontal = ProChipPadding),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = setUi(TypeScale.Floor, FontWeight.ExtraBold),
+            color = ink,
+            maxLines = 1,
+        )
+    }
+}
