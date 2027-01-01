@@ -15,6 +15,8 @@ import tv.stationbreak.core.domain.kids.FakeKidsLock
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.CH7
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.itemOf
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.program
+import tv.stationbreak.core.domain.ondemand.OnDemandHandoff
+import tv.stationbreak.core.domain.ondemand.OnDemandPlay
 import tv.stationbreak.core.domain.selection.FakeLibraryChoices
 import tv.stationbreak.core.domain.tracks.InMemoryTrackChoiceStore
 import tv.stationbreak.core.model.MediaSourceId
@@ -43,11 +45,13 @@ class LiveViewModelOnDemandTest {
     private class Setup(
         val r: Rig,
         val vm: LiveViewModel,
+        val handoff: OnDemandHandoff,
     )
 
     private suspend fun TestScope.setup(pro: Boolean = true): Setup {
         val server = RecordingServer({ currentTime })
         val r = Rig(this, startMin = 10, server = server)
+        val handoff = OnDemandHandoff()
         r.schedule.channel(CH7, 7, listOf(program(0, 60, 1), program(60, 120, 2)))
         r.tune.reportFacts = facts
         r.sessions.save(r.session)
@@ -77,8 +81,9 @@ class LiveViewModelOnDemandTest {
                 r.firstLineup,
                 FakeKidsLock(),
                 FakeProEntitlement(pro),
+                handoff = handoff,
             )
-        return Setup(r, vm)
+        return Setup(r, vm, handoff)
     }
 
     private fun TestScope.sitting(s: Setup) {
@@ -130,5 +135,17 @@ class LiveViewModelOnDemandTest {
             runCurrent()
             assertEquals(listOf(Refusal.NeedsPro), seen)
             assertEquals(OnDemandState.Off, s.vm.onDemand.value)
+        }
+
+    @Test
+    fun whatTheBrowseAsksForPlaysOnceLiveIsUp() =
+        runTest {
+            val s = setup()
+            // Asked before the screen runs: it waits.
+            s.handoff.play(OnDemandPlay(itemOf(2), "Two", CH7, 20.minutes))
+            sitting(s)
+            val playing = s.vm.onDemand.value as OnDemandState.Playing
+            assertEquals(itemOf(2), playing.item)
+            assertEquals(20.minutes.inWholeMilliseconds, playing.positionMs)
         }
 }

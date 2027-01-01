@@ -42,6 +42,7 @@ import tv.stationbreak.feature.onboarding.plex.PlexSignInDestination
 import tv.stationbreak.feature.onboarding.server.ServerDestination
 import tv.stationbreak.feature.onboarding.signin.SignInDestination
 import tv.stationbreak.feature.onboarding.welcome.WelcomeDestination
+import tv.stationbreak.feature.ondemand.OnDemandDestination
 import tv.stationbreak.feature.settings.ui.ProDestination
 import tv.stationbreak.feature.settings.ui.SignOutDestination
 import tv.stationbreak.feature.settings.ui.LibrariesDestination as SettingsLibrariesDestination
@@ -333,8 +334,17 @@ private fun AppNavHostContent(
                     onStandByOver = handOver::end,
                     // The chip's Pro rows (#991) lead to the same purchase screen the guide's Pro row does.
                     pro = { onDone -> ProDestination(onDone) },
+                    // Back from On Demand playback: the browse, at the same place (#1920).
+                    onLeave = { navController.navigate(OnDemandRoute) { launchSingleTop = true } },
                 )
             }
+        }
+        composable<OnDemandRoute> {
+            // A title chosen goes to live TV, which plays it: the browse is popped off the stack.
+            OnDemandDestination(
+                onPlay = { navController.popBackStack<LiveRoute>(inclusive = false) },
+                onBack = { navController.popBackStack() },
+            )
         }
     }
 }

@@ -90,6 +90,7 @@ import tv.stationbreak.core.domain.lineup.repair.LostRepairHook
 import tv.stationbreak.core.domain.lineup.repair.Successors
 import tv.stationbreak.core.domain.lineup.repair.TodayRepairer
 import tv.stationbreak.core.domain.lineup.savedSelectionOf
+import tv.stationbreak.core.domain.ondemand.OnDemandHandoff
 import tv.stationbreak.core.domain.selection.AddLandings
 import tv.stationbreak.core.domain.selection.FirstSyncLibraries
 import tv.stationbreak.core.domain.selection.HoldExpiry
@@ -386,6 +387,11 @@ internal object LineupModule {
         library: LibraryRepository,
         locked: ProLockedIds,
     ): ChannelHoldingsReader = ProLockedHoldings(BuiltInChannelHoldings(source, library, Dispatchers.Default), locked)
+
+    /** The ask the On Demand browse makes of live TV, shared by both screens (#1920). */
+    @Provides
+    @Singleton
+    fun onDemandHandoff(): OnDemandHandoff = OnDemandHandoff()
 
     /** What the On Demand area lists (ADR-0041): each channel's day as titles, read from the days already built. */
     @Provides

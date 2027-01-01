@@ -16,9 +16,13 @@ import tv.stationbreak.core.domain.details.TitleStatusReader
 import tv.stationbreak.core.domain.lineup.OnDemandCatalog
 import tv.stationbreak.core.domain.lineup.OnDemandCatalogReader
 import tv.stationbreak.core.domain.lineup.OnDemandTitle
+import tv.stationbreak.core.domain.ondemand.OnDemandHandoff
+import tv.stationbreak.core.domain.ondemand.OnDemandPlay
 import tv.stationbreak.core.model.CanonicalId
+import tv.stationbreak.core.model.ItemId
 import javax.inject.Inject
 import kotlin.time.Clock
+import kotlin.time.Duration
 
 /**
  * The On Demand browse (#1920, SPEC Q22): Recently added, then the channels in dial order, each a rail row; the
@@ -34,6 +38,7 @@ internal class OnDemandViewModel
         private val clock: Clock,
         private val details: ProgramDetailsCache,
         private val status: TitleStatusReader,
+        private val handoff: OnDemandHandoff,
     ) : ViewModel() {
         private val mutable = MutableStateFlow<OnDemandState>(OnDemandState.Loading)
         val state: StateFlow<OnDemandState> = mutable.asStateFlow()
@@ -62,6 +67,16 @@ internal class OnDemandViewModel
                 val state = status.read(card.id)
                 opened.value = TitleSheet(card, row, found, watchStatus(state, found?.runtime))
             }
+        }
+
+        /** Asks live TV to play [card] from [from]; its channel is where the end card points back. */
+        fun play(
+            card: OnDemandCard,
+            from: Duration,
+        ) {
+            val channel = (opened.value?.channel)?.id
+            handoff.play(OnDemandPlay(ItemId(card.id.value), card.title, channel, from))
+            opened.value = null
         }
 
         /** Closes the title sheet. */
