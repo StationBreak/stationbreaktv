@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 
@@ -18,6 +19,14 @@ object SlateLayout {
     val SignOffTop = 485.dp
     val SignOffHeight = 31.dp
     val WordmarkHeight = 30.dp
+
+    private val openingRightPx: Float = TubeKind.Slate.let { it.openingX + it.openingWidth }
+
+    /** How far a slate's text stops short of the opening's right edge, so it never reaches the bezel. */
+    val TextInset = 24.dp
+
+    /** Where a slate's text column must end: [TextInset] inside the tube opening's right edge, in screen dp. */
+    val TextRight: Dp = TubeX + (openingRightPx / TubeKind.PX_PER_DP).dp - TextInset
 
     const val TUBE_TAG = "slate-tube"
     const val SIGN_OFF_TAG = "slate-sign-off"
