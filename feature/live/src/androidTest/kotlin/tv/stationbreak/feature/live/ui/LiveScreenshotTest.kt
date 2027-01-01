@@ -195,7 +195,13 @@ class LiveScreenshotTest {
     /** The logo is decoded off the main thread: wait for it, or a frame can show the initials in its place. */
     @Before
     fun warmTheMark() {
-        val cache = MarkCaches.get(InstrumentationRegistry.getInstrumentation().targetContext)
+        val cache =
+            InstrumentationRegistry.getInstrumentation().targetContext.let {
+                MarkCaches.get(
+                    it,
+                    it.resources.displayMetrics.density,
+                )
+            }
         cache.request(listOf(MARK_KEY))
         val deadline = SystemClock.uptimeMillis() + MARK_WAIT_MS
         while (cache.peek(MARK_KEY) == null && SystemClock.uptimeMillis() < deadline) Thread.sleep(POLL_MS)

@@ -91,18 +91,22 @@ class MarkCache(
  * The one cache for the process, so logos survive the guide opening and closing. It is never trimmed on low memory: it
  * holds at most 113 logos in each of two variants, each a 128 by 72 bitmap of 37 KB (the Light theme decodes only the
  * mono ones, the Dark theme only the colour ones). The dispatcher is the cache's `io` argument alone (the scope adds
- * none).
+ * none). The logos are decoded at the [density] of the first caller: the design canvas's (`LocalDensity`), which is
+ * what the marks are drawn at, not the device's raw one.
  */
 object MarkCaches {
     @Volatile private var instance: MarkCache? = null
 
     @Suppress("InjectDispatcher") // The process-wide cache is a root: there is nothing to inject a dispatcher into.
-    fun get(context: Context): MarkCache =
+    fun get(
+        context: Context,
+        density: Float,
+    ): MarkCache =
         instance ?: synchronized(this) {
             instance ?: MarkCache(
                 AssetMarkLoader(
                     context.applicationContext.assets,
-                    context.resources.displayMetrics.density,
+                    density,
                 ),
                 CoroutineScope(SupervisorJob()),
                 Dispatchers.IO,

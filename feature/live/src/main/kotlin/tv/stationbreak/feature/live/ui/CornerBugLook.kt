@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
@@ -147,7 +148,8 @@ private fun BugCanvas(
     modifier: Modifier,
 ) {
     val context = LocalContext.current
-    val cache = remember(context) { MarkCaches.get(context) }
+    val density = LocalDensity.current.density
+    val cache = remember(context, density) { MarkCaches.get(context, density) }
     LaunchedEffect(cache, recipeKey) { cache.request(listOf(recipeKey), MarkVariant.Mono) }
     val arrivals by cache.arrivals.collectAsState()
     val white = remember { ColorFilter.tint(Color.White) }

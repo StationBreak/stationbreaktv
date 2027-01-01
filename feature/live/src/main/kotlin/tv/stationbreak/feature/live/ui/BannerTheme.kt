@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import tv.stationbreak.core.ui.GuideColors
@@ -70,7 +71,8 @@ internal fun ChannelMarkBox(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val cache = remember(context) { MarkCaches.get(context) }
+    val density = LocalDensity.current.density
+    val cache = remember(context, density) { MarkCaches.get(context, density) }
     LaunchedEffect(cache, recipeKey) { recipeKey?.let { cache.request(listOf(it), MarkVariant.Colour) } }
     val initials = remember(channelName) { markInitialsOf(channelName) }
     CompositionLocalProvider(LocalMarkCache provides cache) {
