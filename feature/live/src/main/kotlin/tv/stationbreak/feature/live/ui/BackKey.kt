@@ -42,7 +42,7 @@ internal fun handleBack(
     }
 
 /** The shared policy's say on whether [key]'s [type] is the Back that acts: its release. */
-private fun backActs(
+internal fun backActs(
     key: Key,
     type: KeyEventType,
 ): Boolean = remoteKeyToAct(key, type, 0) == RemoteKey.Back

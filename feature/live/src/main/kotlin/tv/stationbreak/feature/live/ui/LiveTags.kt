@@ -55,6 +55,17 @@ object LiveTags {
     const val STAN_STATUS = "live:stan:status"
     const val STAN_STATUS_NAME = "live:stan:status:name"
     const val STAN_DETAIL = "live:stan:detail"
+
+    /** The On Demand end card (#1921) and its parts. */
+    const val END_CARD = "live:end"
+    const val END_CARD_HEADLINE = "live:end:headline"
+    const val END_CARD_STATUS = "live:end:status"
+    const val END_CARD_ON_NOW = "live:end:on-now"
+    const val END_CARD_UP_NEXT = "live:end:up-next"
+    const val END_CARD_BACK = "live:end:back"
+    const val END_CARD_MORE = "live:end:more"
+    const val END_CARD_HOLD = "live:end:hold"
+    const val END_CARD_BLOCKS = "live:end:blocks"
     const val STAN_SIGN_OFF = "live:stan:signOff"
     const val STAN_CLOCK = "live:stan:clock"
     const val DIFFICULTIES = "live:difficulties"
