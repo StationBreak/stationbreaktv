@@ -5,6 +5,7 @@ package tv.stationbreak.feature.guide.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -61,14 +63,27 @@ private val HighlightHeight = 26.dp
 private val HighlightStroke = 1.5.dp
 private val PointerWidth = 6.dp
 private val PointerHeight = 8.dp
-private const val EASE_MS = 150
+private const val STEP_MS = 160
+private const val HELD_SLOT_MS = 90
+private const val FADE_MS = 80
 
 // The held key: a step this soon after the last one snaps rather than eases (SPEC 4.1).
 private const val HELD_WITHIN_MS = 200L
 
-// The butterscotch-amber drum: dark at the ends, light in the middle, so it reads as a barrel.
-private val DrumEdge = Color(0xFF8A5A1A)
-private val DrumMid = Color(0xFFE3B25E)
+// The butterscotch-amber drum face, top to middle (mirrored below), at these fractions of the dial's height.
+private val FaceStops =
+    arrayOf(
+        0f to Color(0xFF3E270A),
+        0.07f to Color(0xFF6E4714),
+        0.20f to Color(0xFFB5843A),
+        0.36f to Color(0xFFDCAE5C),
+        0.50f to Color(0xFFE3B25E),
+    )
+
+// Slots 0, 1 and 2 away from the focus: the drum's curve (SPEC Q20).
+private val SlotScaleY = floatArrayOf(1f, 0.80f, 0.64f)
+private val SlotScaleX = floatArrayOf(1f, 0.96f, 0.90f)
+private val SlotAlpha = floatArrayOf(1f, 0.85f, 0.80f)
 private val DrumInk = Color(0xFF4A2F0D)
 private val HighlightFill = Color(0xFFF4EFE4)
 private val HighlightInk = Color(0xFF0E1F1B)
@@ -77,8 +92,9 @@ private val HighlightInk = Color(0xFF0E1F1B)
  * The brass channel dial at the left of the deck (SPEC 3.5): the numbers of the rows from [firstRow] on, one per row
  * slot at the rows' pitch, so each sits on its row's centre. The [focused] slot (a row index, or null when the focus is
  * not on the grid) has a cream box with an amber stroke and a pointer toward its row: the dial's share of the guide's
- * one amber focus. Numbers are never zero-padded. A step of one row eases the drum 150 ms; a held key (steps closer
- * than [HELD_WITHIN_MS]), a wrap and reduced motion snap. [numberOf] gives the number of a row index, null past the
+ * one amber focus. Numbers are never zero-padded. A step of one row rolls the drum 160 ms; a held key (steps closer
+ * than [HELD_WITHIN_MS]) rolls it at a steady 90 ms a slot, and reduced motion swaps the numbers with an 80 ms
+ * fade. [numberOf] gives the number of a row index, null past the
  * ends of the list.
  */
 @Composable
@@ -94,6 +110,7 @@ internal fun ChannelDial(
     val reduced = LocalMotionReduced.current
     val pitchPx = with(LocalDensity.current) { RowHeight.toPx() }
     val shift = remember { Animatable(0f) }
+    val fade = remember { Animatable(1f) }
     val last = remember { longArrayOf(firstRow.toLong(), 0L) }
     val reducedNow by rememberUpdatedState(reduced)
     LaunchedEffect(firstRow) {
@@ -103,17 +120,28 @@ internal fun ChannelDial(
         last[0] = firstRow.toLong()
         last[1] = now
         if (delta == 0) return@LaunchedEffect
-        if (abs(delta) != 1 || held || reducedNow) {
+        if (reducedNow || abs(delta) > 1) {
+            // No roll: the numbers change at once, with a short crossfade when motion is reduced.
             shift.snapTo(0f)
+            if (reducedNow) {
+                fade.snapTo(0f)
+                fade.animateTo(1f, tween(FADE_MS, easing = LinearEasing))
+            }
         } else {
-            // The rows moved up by [delta] slots at once: start that far down and ease to rest.
-            shift.snapTo(delta * pitchPx)
-            shift.animateTo(0f, tween(EASE_MS, easing = FastOutSlowInEasing))
+            // The rows moved up by [delta] slots at once: start that far down and roll to rest. A held key rolls at a
+            // steady pace; one step eases (SPEC Q20).
+            shift.snapTo(shift.value + delta * pitchPx)
+            if (held) {
+                shift.animateTo(0f, tween(HELD_SLOT_MS, easing = LinearEasing))
+            } else {
+                shift.animateTo(0f, tween(STEP_MS, easing = FastOutSlowInEasing))
+            }
         }
     }
     Box(modifier.size(DialWidth, DialHeight).testTag(GuideTags.DIAL).clearAndSetSemantics {}) {
         Canvas(Modifier.size(DialWidth, DialHeight)) {
-            drawDial(DialFrame(measurer, firstRow, count, numberOf, focused(), shift.value, colors.focusAmber))
+            val amber = colors.focusAmber
+            drawDial(DialFrame(measurer, firstRow, count, numberOf, focused(), shift.value, fade.value, amber))
         }
     }
 }
@@ -144,35 +172,67 @@ private class DialFrame(
     val numberOf: (Int) -> Int?,
     val focused: Int?,
     val shift: Float,
+    val fade: Float,
     val amber: Color,
 )
 
+@Suppress("SpreadOperator") // Eight stops, built once per frame by Compose's own vararg API.
 private fun DrawScope.drawDial(frame: DialFrame) {
     val radius = CornerRadius(DialRadius.toPx())
     val rim = RimWidth.toPx()
     drawRoundRect(brush = jadeRimBrush(size.width, size.height), cornerRadius = radius)
     val drum = DrumInset.toPx()
+    val face = Size(size.width - 2 * drum, size.height - 2 * drum)
     drawRoundRect(
-        brush = Brush.verticalGradient(listOf(DrumEdge, DrumMid, DrumEdge), startY = drum, endY = size.height - drum),
+        brush = Brush.verticalGradient(*faceStops(), startY = drum, endY = size.height - drum),
         topLeft = Offset(drum, drum),
-        size = Size(size.width - 2 * drum, size.height - 2 * drum),
+        size = face,
         cornerRadius = CornerRadius(DialRadius.toPx() - rim),
     )
     val pitch = RowHeight.toPx()
     val centre0 = FirstSlotCentre.toPx()
+    val middle = centre0 + (GUIDE_VISIBLE_ROWS / 2) * pitch
     clipRect(drum, drum, size.width - drum, size.height - drum) {
+        drawSides(drum)
         // One slot more each side, so a step has a number to bring in.
         for (slot in -1..GUIDE_VISIBLE_ROWS) {
             val row = windowRow(frame.firstRow, slot, frame.count)
-            val number = frame.numberOf(row) ?: continue
             val y = centre0 + slot * pitch + frame.shift
-            if (frame.focused != null && frame.focused == row) {
-                drawHighlight(frame, number, y)
-            } else {
-                drawNumber(frame.measurer, number.toString(), Offset(size.width / 2, y), DrumNumber)
-            }
+            if (frame.count >= GUIDE_VISIBLE_ROWS && row == 0 && slot > -1) drawSeam(y - pitch / 2)
+            val number = frame.numberOf(row) ?: continue
+            val look = drumLook(y, middle, pitch, frame.fade)
+            drawNumber(frame.measurer, number.toString(), Offset(size.width / 2, y), look)
         }
+        drawSpecular(middle)
+        drawLips(drum)
     }
+    // The cream pill stays on the middle slot; the drum rolls under it.
+    val focusedRow = frame.focused
+    if (focusedRow != null) {
+        val row = windowRow(frame.firstRow, GUIDE_VISIBLE_ROWS / 2, frame.count)
+        frame.numberOf(row)?.let { drawHighlight(frame, it, middle) }
+    }
+}
+
+private fun faceStops(): Array<Pair<Float, Color>> {
+    val below = FaceStops.reversed().drop(1).map { stop -> Pair(1f - stop.first, stop.second) }
+    return (FaceStops.toList() + below).toTypedArray()
+}
+
+/** The number's look at [y]: scale and alpha fall off with its distance from the [middle] slot, in slots. */
+private fun drumLook(
+    y: Float,
+    middle: Float,
+    pitch: Float,
+    fade: Float,
+): NumberLook {
+    val away = (abs(y - middle) / pitch).coerceIn(0f, (SlotAlpha.size - 1).toFloat())
+    val low = away.toInt()
+    val high = minOf(low + 1, SlotAlpha.size - 1)
+    val t = away - low
+
+    fun mix(table: FloatArray) = table[low] + (table[high] - table[low]) * t
+    return NumberLook(14.sp, FontWeight.Bold, DrumInk, mix(SlotScaleX), mix(SlotScaleY), mix(SlotAlpha) * fade)
 }
 
 private fun DrawScope.drawHighlight(
@@ -215,9 +275,11 @@ private class NumberLook(
     val size: TextUnit,
     val weight: FontWeight,
     val color: Color,
+    val scaleX: Float = 1f,
+    val scaleY: Float = 1f,
+    val alpha: Float = 1f,
 )
 
-private val DrumNumber = NumberLook(14.sp, FontWeight.Bold, DrumInk)
 private val FocusedNumber = NumberLook(16.sp, FontWeight.ExtraBold, HighlightInk)
 
 private fun DrawScope.drawNumber(
@@ -228,5 +290,11 @@ private fun DrawScope.drawNumber(
 ) {
     val style = setTitle(look.size, look.weight).copy(fontFeatureSettings = SetType.TABULAR, color = look.color)
     val layout = measurer.measure(text, style)
-    drawText(layout, topLeft = Offset(centre.x - layout.size.width / 2f, centre.y - layout.size.height / 2f))
+    withTransform({ scale(look.scaleX, look.scaleY, pivot = centre) }) {
+        drawText(
+            layout,
+            topLeft = Offset(centre.x - layout.size.width / 2f, centre.y - layout.size.height / 2f),
+            alpha = look.alpha,
+        )
+    }
 }
