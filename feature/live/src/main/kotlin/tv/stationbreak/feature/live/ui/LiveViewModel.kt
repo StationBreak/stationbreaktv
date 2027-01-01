@@ -43,6 +43,7 @@ import tv.stationbreak.core.domain.ondemand.OnDemandHandoff
 import tv.stationbreak.core.domain.ondemand.OnDemandPlay
 import tv.stationbreak.core.domain.selection.LibrarySelectionView
 import tv.stationbreak.core.domain.tracks.TrackChoiceStore
+import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.logName
@@ -71,6 +72,7 @@ import tv.stationbreak.feature.live.demand.OnDemand
 import tv.stationbreak.feature.live.demand.OnDemandState
 import tv.stationbreak.feature.live.demand.PlayNow
 import tv.stationbreak.feature.live.demand.Refusal
+import tv.stationbreak.feature.live.tag
 import javax.inject.Inject
 import kotlin.time.Clock
 
@@ -284,6 +286,11 @@ internal class LiveViewModel
         /** Why a [playOnDemand] did not start, once each: Pro, Family Mode or signed out. */
         val onDemandRefusals: SharedFlow<Refusal> get() = demandHost.refusals
 
+        private val aboutDemand = MutableStateFlow<DemandAbout?>(null)
+
+        /** What the On Demand banner says of the item (#1920): its name, then its year and channel. */
+        val demandAbout: StateFlow<DemandAbout?> = aboutDemand.asStateFlow()
+
         /** Plays [request] in On Demand over the live channel, which ends until [leaveOnDemand] or a `Tune`. */
         fun playOnDemand(request: PlayNow) = demandHost.play(request)
 
@@ -426,6 +433,24 @@ internal class LiveViewModel
             }
         }
 
+        // What the browse asks for is played over the channel, and its banner told of the item.
+        private suspend fun CoroutineScope.followHandoff() {
+            handoff.requests.collect {
+                aboutDemand.value = DemandAbout(it.title, null, null)
+                launch { aboutDemand.value = aboutOf(it) }
+                demandHost.play(it.toPlayNow())
+            }
+        }
+
+        // The year and the channel a chosen item points back to, for its banner; what cannot be read is left out.
+        private suspend fun aboutOf(play: OnDemandPlay): DemandAbout {
+            val year =
+                runCatching { details.details(CanonicalId.parse(play.item.value))?.year }.getOrNull()
+            val channel =
+                play.channel?.let { id -> schedule.onAir(id, clock.now(), 1)?.tag() }
+            return DemandAbout(play.title, year, channel)
+        }
+
         // Family Mode (the Kids lock or a parent's hours) shuts On Demand, as it shuts what edits the lineup.
         private fun onDemandOf(
             scope: CoroutineScope,
@@ -506,7 +531,7 @@ internal class LiveViewModel
                     val aspectMirror =
                         launch { player.videoAspect.collect { size -> if (size != null) shownAspect.value = size } }
                     val cuesMirror = launch { player.cues.collect { shownCues.value = it } }
-                    val asks = launch { handoff.requests.collect { demandHost.play(it.toPlayNow()) } }
+                    val asks = launch { followHandoff() }
                     demandHost.run(machine, { scope -> onDemandOf(scope, port) }, resume)
                     asks.cancel()
                     // run() returns only when the session ended.

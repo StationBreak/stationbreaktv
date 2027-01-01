@@ -89,4 +89,5 @@ private fun leadOf(label: BannerLabel): PictureLead =
         BannerLabel.SwitchingAudio -> PictureLead.SwitchingAudio
         BannerLabel.SwitchingSubtitles -> PictureLead.SwitchingSubtitles
         BannerLabel.SwitchingVersion -> PictureLead.SwitchingVersion
+        BannerLabel.OnDemand -> PictureLead.NowPlaying
     }
