@@ -194,6 +194,7 @@ internal fun GuideScreen(
     onNarrowBreakBelow: (Long) -> Unit = {},
     firstVisitNote: Boolean = false,
     chipMarks: Flow<Map<String, ChipMark>> = emptyFlow(),
+    onDemand: OnDemandEntry = OnDemandEntry.Hidden,
 ) {
     val shown = snapshot.collectAsStateWithLifecycle()
     // The snapshot is read inside the parts that draw it, never here, so this level does not recompose on a move.
@@ -266,7 +267,7 @@ internal fun GuideScreen(
                 Spacer(Modifier.height(HintGap))
                 HintRow(snapshotOf, current, geometry.narrowBreakBelowMs, settingsValues.kidsOn, nowOf)
             }
-            GuideMenuSheetHost(shown, settings == null, settingsValues.kidsOn)
+            GuideMenuSheetHost(shown, settings == null, settingsValues.kidsOn, onDemand)
             // The Settings sheet stands where the menu sheet that opened it stood.
             settings?.let {
                 GuideSettingsSheet(settingsValues, it.row.orNearest(settingsValues), syncNow, hub = it.hub)

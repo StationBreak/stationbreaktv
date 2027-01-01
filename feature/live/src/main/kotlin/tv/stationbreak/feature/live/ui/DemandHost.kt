@@ -3,6 +3,7 @@ package tv.stationbreak.feature.live.ui
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
@@ -60,7 +61,6 @@ internal class DemandHost(
      * Runs [live] and [demand] for one period: returns when [live] ends by itself (the session ended) or the caller is
      * cancelled, after leaving On Demand so its resume point is saved.
      */
-    @OptIn(ExperimentalCoroutinesApi::class) // select's onJoin.
     suspend fun run(
         live: LiveChannel,
         demand: (CoroutineScope) -> OnDemand,
@@ -70,21 +70,19 @@ internal class DemandHost(
         val mirror = launch { engine.state.collect { shown.value = it } }
         try {
             var from = resume
-            var carried: LiveCommand? = null
+            var carried = emptyList<LiveCommand>()
             while (true) {
                 val place = from
                 val job = launch { live.run(commands.receiveAsFlow(), place) }
                 from = null
-                carried?.let { commands.trySend(it) }
-                carried = null
-                val ask =
-                    select<PlayNow?> {
-                        job.onJoin { null }
-                        asks.onReceive { it }
-                    } ?: break
+                carried.forEach { commands.trySend(it) }
+                carried = emptyList()
+                val ask = nextAsk(job, engine) ?: break
                 job.cancelAndJoin()
-                val refusal = engine.play(ask)
-                if (refusal != null) refused.tryEmit(refusal) else carried = inDemand(engine)
+                // A leave made while the channel played is not about this item.
+                while (leaves.tryReceive().isSuccess) Unit
+                engine.play(ask)
+                carried = inDemand(engine)
             }
         } finally {
             withContext(NonCancellable) {
@@ -95,21 +93,48 @@ internal class DemandHost(
         }
     }
 
-    // The keys go to On Demand until it is off: by a leave, or by a Tune, which is handed on to the live channel.
-    private suspend fun inDemand(engine: OnDemand): LiveCommand.Tune? =
+    // The next ask the engine would start, while [job] (the live channel) runs; null when [job] ends first. A refused
+    // ask is told to the screen and the channel runs on untouched: a viewer without Pro is never retuned.
+    @OptIn(ExperimentalCoroutinesApi::class) // select's onJoin.
+    private suspend fun nextAsk(
+        job: Job,
+        engine: OnDemand,
+    ): PlayNow? {
+        while (true) {
+            val ask =
+                select<PlayNow?> {
+                    job.onJoin { null }
+                    asks.onReceive { it }
+                } ?: return null
+            val refusal = engine.check(ask) ?: return ask
+            refused.tryEmit(refusal)
+        }
+    }
+
+    // The keys go to On Demand until it is off: by a leave, or by a Tune, which is handed on to the live channel with
+    // any key that arrived once it was off.
+    private suspend fun inDemand(engine: OnDemand): List<LiveCommand> =
         coroutineScope {
-            var tune: LiveCommand.Tune? = null
+            val handOn = mutableListOf<LiveCommand>()
             val keys =
                 launch {
                     for (command in commands) {
-                        if (command is LiveCommand.Tune) tune = command
-                        engine.handle(command)
+                        if (engine.state.value is OnDemandState.Off) {
+                            handOn += command
+                        } else {
+                            if (command is LiveCommand.Tune) handOn += command
+                            engine.handle(command)
+                        }
                     }
                 }
-            val ended = launch { leaves.receive().also { engine.leave() } }
+            val ended =
+                launch {
+                    leaves.receive()
+                    engine.leave()
+                }
             engine.state.first { it is OnDemandState.Off }
             keys.cancel()
             ended.cancel()
-            tune
+            handOn
         }
 }

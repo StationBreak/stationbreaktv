@@ -807,4 +807,32 @@ class GuideMenuTest : GuideRig() {
             assertEquals(row.number, vm.panel.value?.channelNumber)
             assertEquals(row.name, vm.panel.value?.channelName)
         }
+
+    @Test
+    fun onDemandIsNotInTheSheetUntilItIsOffered() =
+        guideTest { vm ->
+            vm.open(CH5)
+            runCurrent()
+            vm.toMenu()
+            repeat(MENU_ROWS) { vm.up() }
+            assertTrue(vm.menu() != GuideMenuEntry.OnDemand)
+        }
+
+    @Test
+    fun anOfferedOnDemandIsTheSheetsFirstRowAndSelectAsksForIt() =
+        guideTest { vm ->
+            val got = eventsOf(vm)
+            vm.offerOnDemand(true)
+            vm.open(CH5)
+            runCurrent()
+            vm.toMenu()
+            repeat(MENU_ROWS) { vm.up() }
+            assertEquals(GuideMenuEntry.OnDemand, vm.menu())
+            vm.select()
+            runCurrent()
+            assertEquals(listOf(GuideEvent.OpenOnDemand), got)
+            assertNull(vm.menu())
+        }
 }
+
+private const val MENU_ROWS = 6

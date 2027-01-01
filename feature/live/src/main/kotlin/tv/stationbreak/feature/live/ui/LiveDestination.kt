@@ -97,13 +97,14 @@ fun LiveDestination(
     guide: GuideSlot,
     onStandByOver: () -> Unit,
     pro: ProSlot,
+    onLeave: () -> Unit,
 ) {
     val viewModel: LiveViewModel = hiltViewModel()
-    LiveRoot(viewModel, onSignedOut, guide = guide, onStandByOver = onStandByOver, pro = pro)
+    LiveRoot(viewModel, onSignedOut, guide = guide, onStandByOver = onStandByOver, pro = pro, onLeaveOnDemand = onLeave)
 }
 
 /** [LiveDestination] without Hilt, so a test can bring its own ViewModel and tuner. */
-@Suppress("LongParameterList") // The destination's own, and a test's seams.
+@Suppress("LongParameterList", "LongMethod") // The destination's own, a test's seams, and one collector per overlay.
 @Composable
 internal fun LiveRoot(
     viewModel: LiveViewModel,
@@ -113,6 +114,7 @@ internal fun LiveRoot(
     onStandByOver: () -> Unit = {},
     tuners: TunerFactory? = null,
     pro: ProSlot = { onDone -> LaunchedEffect(Unit) { onDone() } },
+    onLeaveOnDemand: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val info by viewModel.info.collectAsStateWithLifecycle()
@@ -122,6 +124,7 @@ internal fun LiveRoot(
     val transport by viewModel.transport.collectAsStateWithLifecycle()
     val guideOpenedAt by viewModel.guideOpenedAt.collectAsStateWithLifecycle()
     val aspect by viewModel.videoAspect.collectAsStateWithLifecycle()
+    val demand = demandOf(viewModel, onLeaveOnDemand)
     val pictureLabel by viewModel.pictureLabel.collectAsStateWithLifecycle()
     // What shows while the channel changes is the viewer's choice, made in the guide's Settings.
     val changeStyle by rememberChannelChangeStore().style.collectAsStateWithLifecycle()
@@ -177,6 +180,7 @@ internal fun LiveRoot(
         pro = pro,
         cornerLogo = cornerLogo,
         frame = frame,
+        demand = demand,
     ) {
         VideoFrame(surface, aspect, viewModel.cues, captionsHidden = guideOpen, frame = frame, crt = crt)
     }
@@ -217,6 +221,7 @@ internal fun LiveKeysRoot(
     pro: ProSlot = { onDone -> LaunchedEffect(Unit) { onDone() } },
     cornerLogo: Boolean = false,
     frame: PictureFrame = PictureFrame.Full,
+    demand: DemandScreen = DemandScreen(),
     video: @Composable () -> Unit,
 ) {
     val command by rememberUpdatedState(onCommand)
@@ -251,6 +256,7 @@ internal fun LiveKeysRoot(
             .onPreviewKeyEvent { event ->
                 // The chip's sheet, or the Pro screen under it, has every key while it shows.
                 if (chipHost.shown) return@onPreviewKeyEvent false
+                demand.judge(event)?.let { return@onPreviewKeyEvent it }
                 val up = upNow?.invoke() ?: composed
                 if (chipHost.takes(event, up, info, lineupLocked)) return@onPreviewKeyEvent true
                 val step = { forward: Boolean ->
@@ -275,6 +281,7 @@ internal fun LiveKeysRoot(
     ) {
         val shown: (@Composable (DpRect) -> Unit)? = if (guideOpen) ({ hole -> guide(hole, tune, watch) }) else null
         val chipOn = chip.takeUnless { lineupLocked }
+        val demandLayer = demand.layer(changeStyle, nowMs, onCommand)
         LiveScreen(
             state,
             info,
@@ -288,6 +295,7 @@ internal fun LiveKeysRoot(
             chipOn,
             cornerLogo,
             frame,
+            demandLayer,
             video,
         )
         chipHost.Layer(chip, lineupLocked, pro)

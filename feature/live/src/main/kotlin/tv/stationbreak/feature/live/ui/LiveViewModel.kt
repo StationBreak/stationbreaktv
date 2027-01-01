@@ -39,6 +39,8 @@ import tv.stationbreak.core.domain.lineup.FirstLineup
 import tv.stationbreak.core.domain.lineup.GuideOpening
 import tv.stationbreak.core.domain.lineup.PlayingAiring
 import tv.stationbreak.core.domain.lineup.ScheduleSource
+import tv.stationbreak.core.domain.ondemand.OnDemandHandoff
+import tv.stationbreak.core.domain.ondemand.OnDemandPlay
 import tv.stationbreak.core.domain.selection.LibrarySelectionView
 import tv.stationbreak.core.domain.tracks.TrackChoiceStore
 import tv.stationbreak.core.model.ChannelId
@@ -187,6 +189,8 @@ internal class LiveViewModel
         val chip: TitleChipPort = TitleChipPort.None,
         // Where the screen that lists the recent flips (#553) finds the running channel's log.
         private val recent: RecentFlips = RecentFlips(),
+        // What the On Demand browse asked to play (#1920); a test leaves it unused.
+        private val handoff: OnDemandHandoff = OnDemandHandoff(),
     ) : ViewModel() {
         private val shown = MutableStateFlow<LiveState>(LiveState.Starting)
         val state: StateFlow<LiveState> = shown.asStateFlow()
@@ -502,7 +506,9 @@ internal class LiveViewModel
                     val aspectMirror =
                         launch { player.videoAspect.collect { size -> if (size != null) shownAspect.value = size } }
                     val cuesMirror = launch { player.cues.collect { shownCues.value = it } }
+                    val asks = launch { handoff.requests.collect { demandHost.play(it.toPlayNow()) } }
                     demandHost.run(machine, { scope -> onDemandOf(scope, port) }, resume)
+                    asks.cancel()
                     // run() returns only when the session ended.
                     cuesMirror.cancel()
                     mirror.cancel()
@@ -556,3 +562,5 @@ private suspend fun keepChoice(
 
 /** What the guide is handed for its opening at [openedAt]: channel, airing, first-visit flag. */
 internal fun LiveViewModel.guideOpening(at: Long) = GuideOpening(guideChannel, guidePlaying, at, guideFirstVisit)
+
+private fun OnDemandPlay.toPlayNow() = PlayNow(item, channel, from)

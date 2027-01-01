@@ -88,6 +88,9 @@ internal data class GuideSnapshot(
 
 /** The entries of the menu sheet (#756), top to bottom. */
 internal enum class GuideMenuEntry {
+    /** Opens the On Demand browse (#1920), or the Pro screen without Pro. In the sheet only while offered. */
+    OnDemand,
+
     /**
      * "About <channel name>": opens the properties sheet of the channel the focus was on, as OK on the channel column
      * does. In the sheet only while there is a grid and a focused row ([aboutRow]); the sheet never opens on it.
@@ -143,6 +146,9 @@ internal sealed interface GuideEvent {
 
     /** Select on the Settings entry: the guide shows its Dark and Light choice. */
     data object OpenSettings : GuideEvent
+
+    /** The menu's On Demand row (#1920): the browse for a Pro viewer, else the Pro screen. */
+    data object OpenOnDemand : GuideEvent
 
     /** Select on the Exit entry: leave live TV, the way Back from the menu row does. */
     data object Exit : GuideEvent
