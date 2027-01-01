@@ -3,6 +3,7 @@
 // rest map to MAJOR, MINOR and PATCH.
 import assert from 'node:assert/strict';
 import { analyzeCommits } from '@semantic-release/commit-analyzer';
+import { generateNotes } from '@semantic-release/release-notes-generator';
 
 import settings from './release.config.cjs';
 
@@ -27,4 +28,25 @@ assert.equal(await release('fix: a\n\nBREAKING CHANGE: b'), 'major');
 assert.equal(await release('fix: a\n\nbreaking change in prose'), 'patch');
 assert.equal(await release('fix: a\n\nBREAKING-CHANGE:\nb'), 'major');
 assert.equal(await release(), null);
+
+// The release notes, made with the real generator and preset: a failure here is a failed release on main.
+const [, notesConfig] = plugins.find(([name]) => name === '@semantic-release/release-notes-generator');
+const notes = await generateNotes(notesConfig, {
+  cwd: import.meta.dirname,
+  options: { repositoryUrl: 'https://github.com/StationBreak/stationbreaktv' },
+  lastRelease: { gitTag: 'v1.0.0' },
+  nextRelease: { version: '1.1.0', gitTag: 'v1.1.0', gitHead: 'abc' },
+  commits: [
+    {
+      hash: 'abc123',
+      message: 'feat(live): a thing',
+      subject: 'feat(live): a thing',
+      body: '',
+      committerDate: '2027-01-01T00:00:00.000Z',
+    },
+  ],
+  logger: { log() {}, error() {} },
+});
+assert.match(notes, /### Features/);
+assert.match(notes, /\*\*live:\*\* a thing/);
 console.log('release rules: ok');
