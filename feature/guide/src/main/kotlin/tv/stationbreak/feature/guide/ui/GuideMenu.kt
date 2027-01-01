@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.guide.ui
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -19,7 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -31,12 +28,12 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.KeyHintPair
 import tv.stationbreak.core.ui.LeftSheet
 import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.SetKeyHintRow
+import tv.stationbreak.core.ui.SetProChip
 import tv.stationbreak.core.ui.SetSheet
 import tv.stationbreak.core.ui.SetSheetHeader
 import tv.stationbreak.core.ui.SheetLook
@@ -162,7 +159,12 @@ private fun MenuRows(
                 stringResource(R.string.guide_menu_on_demand),
                 stringResource(R.string.guide_menu_on_demand_sub),
                 GuideTags.ON_DEMAND_BUTTON,
-                trail = { if (onDemand == OnDemandEntry.WithPro) ProChip() },
+                trail = {
+                    if (onDemand == OnDemandEntry.WithPro) {
+                        val pro = stringResource(R.string.guide_programme_pro).uppercase()
+                        SetProChip(pro, Modifier.testTag(GuideTags.PRO_CHIP))
+                    }
+                },
             ) { menuOf() == GuideMenuEntry.OnDemand }
         }
         // The focused channel's own properties, first: there with a grid only.
@@ -281,23 +283,3 @@ private fun MenuRow(
 
 /** Whether the menu has an On Demand row (#1920), and whether it carries the PRO chip (a viewer without Pro). */
 internal enum class OnDemandEntry { Hidden, Plain, WithPro }
-
-/** The PRO chip (SPEC Q22): 10 sp Plus Jakarta 800 in jade, in a 1 dp jade outline, no fill. */
-@Composable
-private fun ProChip() {
-    Text(
-        text = stringResource(R.string.guide_pro_chip),
-        modifier =
-            Modifier
-                .border(1.dp, ProChipColor, RoundedCornerShape(ProChipRadius))
-                .padding(horizontal = 5.dp, vertical = 2.dp)
-                .testTag(GuideTags.PRO_CHIP),
-        style = setUi(ProChipSize, FontWeight.ExtraBold).copy(letterSpacing = 0.5.sp),
-        color = ProChipColor,
-        maxLines = 1,
-    )
-}
-
-private val ProChipColor = Color(0xFF8DF3D8)
-private val ProChipRadius = 3.5.dp
-private val ProChipSize = 10.sp

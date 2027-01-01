@@ -40,7 +40,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import tv.stationbreak.core.domain.lineup.GuideOpening
+import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ChannelId
+import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.ui.ChannelChangeStyle
 import tv.stationbreak.core.ui.chip.TitleChipPort
 import tv.stationbreak.core.ui.rememberChannelChangeStore
@@ -52,6 +54,7 @@ import tv.stationbreak.feature.live.LiveState
 import tv.stationbreak.feature.live.LiveTimings
 import tv.stationbreak.feature.live.PictureLabel
 import tv.stationbreak.feature.live.TransportView
+import tv.stationbreak.feature.live.demand.PlayNow
 
 /**
  * The program guide as live TV draws it: the opening (the channel playing, the item it is playing so the guide's now
@@ -65,7 +68,17 @@ typealias GuideSlot = @Composable (
     pictureHole: DpRect,
     onTune: (ChannelId) -> Unit,
     onWatch: (ChannelId) -> Unit,
+    actions: GuideActions,
 ) -> Unit
+
+/**
+ * What the guide's "Watch this now?" dialog (#1919) asks of live TV besides tuning: [playNow] plays a title from On
+ * Demand, from its start, and [startOver] starts the show on air over. Each closes the guide.
+ */
+class GuideActions(
+    val playNow: (CanonicalId, ChannelId) -> Unit,
+    val startOver: (ChannelId) -> Unit,
+)
 
 /**
  * StationBreak Pro as live TV draws it over the picture, when a Pro row of the chip (#991) is chosen: the purchase
@@ -110,7 +123,7 @@ internal fun LiveRoot(
     viewModel: LiveViewModel,
     onSignedOut: () -> Unit,
     onCommand: (LiveCommand) -> Unit = viewModel::send,
-    guide: GuideSlot = { _, _, _, _ -> },
+    guide: GuideSlot = { _, _, _, _, _ -> },
     onStandByOver: () -> Unit = {},
     tuners: TunerFactory? = null,
     pro: ProSlot = { onDone -> LaunchedEffect(Unit) { onDone() } },
@@ -168,7 +181,20 @@ internal fun LiveRoot(
         upNow = viewModel::overlayUpNow,
         onGuide = { open -> if (open) viewModel.openGuide(System.nanoTime()) else viewModel.closeGuide() },
         guide = { pictureHole, onTune, onWatch ->
-            guide(viewModel.guideOpening(guideOpenedAt), pictureHole, onTune, onWatch)
+            val opening = viewModel.guideOpening(guideOpenedAt)
+            val actions =
+                GuideActions(
+                    playNow = { item, channel ->
+                        viewModel.closeGuide()
+                        viewModel.playOnDemand(PlayNow(ItemId(item.value), channel))
+                    },
+                    // The show on air on the channel playing starts over; another channel's is tuned, as Watch does.
+                    startOver = { channel ->
+                        viewModel.closeGuide()
+                        onCommand(if (channel == opening.current) LiveCommand.StartOver else LiveCommand.Tune(channel))
+                    },
+                )
+            guide(opening, pictureHole, onTune, onWatch, actions)
         },
         // The machine's own clock, which the transport view's times are in.
         nowMs = viewModel::nowMs,
