@@ -21,7 +21,8 @@ class PictureLabelTest {
     private fun label(
         lead: PictureLead?,
         title: String?,
-    ) = PictureLabel(12, "Rubber Suit", "rubber-suit", lead, title)
+        endMs: Long? = 1L.takeIf { title != null },
+    ) = PictureLabel(12, "Rubber Suit", "rubber-suit", lead, title, endMs)
 
     private val alone = label(null, null)
 

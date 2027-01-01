@@ -207,24 +207,31 @@ class LiveScreenGuideModeTest {
     private val nowPlaying = PictureLabel(4, "Test Channel", null, PictureLead.NowPlaying, "Test Movie A")
 
     @Test
-    fun theLabelIsAPillAtTheTopStartOfThePicture() {
+    fun theCaptionRunsAlongTheBottomOfThePicture() {
         show(LiveState.Watching(null), label = nowPlaying)
-        val label = compose.onNodeWithTag(LiveTags.PICTURE_LABEL)
-        // A 36 dp pill 8 dp in from the corner's top-left: nothing near the bottom, where captions go.
-        val bounds = label.bounds()
-        assertEquals((corner.left + 8.dp).value, bounds.left.value, EPS)
-        assertEquals((corner.top + 8.dp).value, bounds.top.value, EPS)
-        assertEquals(36f, (bounds.bottom - bounds.top).value, EPS)
-        label.assertTextContains("Now playing:", substring = true)
-        label.assertTextContains("Test Movie A", substring = true)
+        val caption = compose.onNodeWithTag(LiveTags.PICTURE_LABEL)
+        // SPEC 4.1: a 94 px (47 dp) scrim across the foot of the tube's opening: number and the programme's title.
+        val bounds = caption.bounds()
+        assertEquals(corner.left.value, bounds.left.value, EPS)
+        assertEquals(corner.right.value, bounds.right.value, EPS)
+        assertEquals(corner.bottom.value, bounds.bottom.value, EPS)
+        assertEquals(47f, (bounds.bottom - bounds.top).value, EPS)
+        caption.assertTextContains("4", substring = true)
+        caption.assertTextContains("Test Movie A", substring = true)
     }
 
     @Test
-    fun theLabelIsInTheTopRightCornerInARightToLeftLayoutToo() {
+    fun theCaptionCountsTheMinutesLeftOnlyWhenTheProgrammeEndIsKnown() {
+        show(LiveState.Watching(null), label = nowPlaying.copy(endMs = System.currentTimeMillis() + 53 * 60_000L - 1))
+        compose.onNodeWithTag(LiveTags.PICTURE_LABEL).assertTextContains("53 min left", substring = true)
+    }
+
+    @Test
+    fun theCaptionFillsThePictureInARightToLeftLayoutToo() {
         show(LiveState.Watching(null), direction = LayoutDirection.Rtl, label = nowPlaying)
         val bounds = compose.onNodeWithTag(LiveTags.PICTURE_LABEL).bounds()
-        assertEquals((corner.right - 8.dp).value, bounds.right.value, EPS)
-        assertEquals((corner.top + 8.dp).value, bounds.top.value, EPS)
+        assertEquals(corner.left.value, bounds.left.value, EPS)
+        assertEquals(corner.right.value, bounds.right.value, EPS)
     }
 
     @Test

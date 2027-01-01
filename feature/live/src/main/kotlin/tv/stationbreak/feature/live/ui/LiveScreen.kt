@@ -134,7 +134,7 @@ private fun LiveSurface(
         if (guide != null) {
             Box(Modifier.inRect(corner).clipToBounds()) {
                 PictureLayers(state, changeStyle, nowMs)
-                pictureLabel?.let { PictureLabelBar(it, Modifier.align(Alignment.TopStart)) }
+                pictureLabel?.let { PictureLabelBar(it, nowMs, Modifier.align(Alignment.BottomStart)) }
             }
             guide(corner)
         } else {
