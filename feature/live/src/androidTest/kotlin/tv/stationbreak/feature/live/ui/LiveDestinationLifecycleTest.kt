@@ -448,10 +448,16 @@ class LiveDestinationLifecycleTest {
     }
 
     @Test
-    fun aViewerWithoutProLeavesTheStartingScreenWithinSeconds() {
-        // #2003: the screen started, and stayed on Please Stand By · WARMING UP. The live machine, not On Demand, says
-        // what shows, and it must say it for a viewer without Pro as well.
-        val vm = viewModel(pro = false)
+    fun aViewerWithoutProLeavesTheStartingScreenWithinSeconds() = leavesStarting(pro = false)
+
+    // Debug, benchmark and GitHub builds always have Pro (#2003's Firestick ran one), so that is the path to cover.
+    @Test
+    fun aViewerWithProLeavesTheStartingScreenWithinSeconds() = leavesStarting(pro = true)
+
+    // #2003: the screen started and stayed on Please Stand By · WARMING UP. The live machine, not On Demand, says what
+    // shows, and it must say it with Pro or without.
+    private fun leavesStarting(pro: Boolean) {
+        val vm = viewModel(pro = pro)
         show(vm)
         awaitLog("create#1")
         compose.waitUntil(WAIT_MS) { vm.state.value != LiveState.Starting }
