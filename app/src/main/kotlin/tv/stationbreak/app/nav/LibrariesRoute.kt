@@ -24,6 +24,10 @@ data object SignedInRoute
 @Serializable
 data object FirstSyncRoute
 
+/** The On Demand browse (#1920), over live TV. */
+@Serializable
+data object OnDemandRoute
+
 /**
  * The live channel (spec 14): where the app opens once setup is finished. Nothing is under it on the back stack, so
  * Back leaves the app. [fromCheer] is true when it was entered straight from setup's cheer, which is then held still

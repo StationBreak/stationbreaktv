@@ -66,17 +66,25 @@ class OnDemand(
      */
     suspend fun play(request: PlayNow): Refusal? = changing.withLock { playLocked(request) }
 
+    /** Why [request] would not start now, or null: what [play] would say, with nothing started or stopped. */
+    suspend fun check(request: PlayNow): Refusal? = refusalOf(request, sessions.current.value)
+
     private suspend fun playLocked(request: PlayNow): Refusal? {
         val session = sessions.current.value
-        val refusal =
-            when {
-                !pro.pro.value -> Refusal.NeedsPro
-                session == null -> Refusal.SignedOut
-                else -> gate.check(request.item)
-            }
+        val refusal = refusalOf(request, session)
         if (refusal == null && session != null) start(request, session)
         return refusal
     }
+
+    private suspend fun refusalOf(
+        request: PlayNow,
+        session: Session?,
+    ): Refusal? =
+        when {
+            !pro.pro.value -> Refusal.NeedsPro
+            session == null -> Refusal.SignedOut
+            else -> gate.check(request.item)
+        }
 
     private suspend fun start(
         request: PlayNow,

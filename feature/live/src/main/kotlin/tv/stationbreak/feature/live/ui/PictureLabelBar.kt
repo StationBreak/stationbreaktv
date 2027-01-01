@@ -31,6 +31,7 @@ import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.SetColors
 import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.guideText
+import tv.stationbreak.core.ui.setUi
 import tv.stationbreak.feature.live.PictureLabel
 import tv.stationbreak.feature.live.PictureLead
 import tv.stationbreak.feature.live.R
@@ -70,7 +71,8 @@ internal fun PictureLabelBar(
     ChromeTheme {
         val colors = LocalGuideColors.current
         val scrim = SetColors.Night.chassis.copy(SCRIM_ALPHA)
-        val left by minutesLeftNow(label.endMs.takeIf { label.lead == PictureLead.NowPlaying }, nowMs)
+        val left by minutesLeftNow(label.endMs.takeIf { label.lead.showsMinutes() }, nowMs)
+        val onDemand = label.lead == PictureLead.OnDemand
         val lead = label.lead?.let(::leadText)?.let { stringResource(it) }
         val named = label.title ?: label.channelName
         val title = if (lead == null) named else stringResource(R.string.live_caption_lead, lead, named)
@@ -87,7 +89,19 @@ internal fun PictureLabelBar(
         ) {
             Box(Modifier.padding(bottom = 3.dp).size(BeadSize).background(SetColors.Night.coralPilot, CircleShape))
             Spacer(Modifier.width(BeadGap))
-            Text(label.number.toString(), style = style, color = colors.textPrimary, maxLines = 1, softWrap = false)
+            // An item from no channel has no number (0).
+            if (label.number > 0) {
+                Text(label.number.toString(), style = style, color = colors.textPrimary, maxLines = 1, softWrap = false)
+            }
+            if (onDemand) {
+                Text(
+                    text = stringResource(R.string.live_label_on_demand).uppercase(),
+                    modifier = Modifier.padding(start = NumberGap).onDemandChip(),
+                    style = setUi(TypeScale.Floor, FontWeight.ExtraBold),
+                    color = OnDemandJade,
+                    maxLines = 1,
+                )
+            }
             Text(
                 text = title,
                 style = style,
@@ -126,7 +140,7 @@ private fun minutesLeftNow(
 
 private fun leadText(lead: PictureLead): Int? =
     when (lead) {
-        PictureLead.NowPlaying -> null
+        PictureLead.NowPlaying, PictureLead.OnDemand -> null
         PictureLead.TuningIn -> R.string.live_picture_tuning_in
         PictureLead.UpNext -> R.string.live_picture_up_next
         PictureLead.FillingIn -> R.string.live_picture_filling_in
@@ -134,3 +148,6 @@ private fun leadText(lead: PictureLead): Int? =
         PictureLead.SwitchingSubtitles -> R.string.live_picture_switching_subtitles
         PictureLead.SwitchingVersion -> R.string.live_picture_switching_version
     }
+
+// The minutes left are said while the show is playing, on the schedule or from On Demand.
+private fun PictureLead?.showsMinutes() = this == PictureLead.NowPlaying || this == PictureLead.OnDemand

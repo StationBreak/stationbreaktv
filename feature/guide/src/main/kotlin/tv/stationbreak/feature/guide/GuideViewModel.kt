@@ -327,6 +327,13 @@ internal class GuideViewModel
                 }
         }
 
+        private val onDemandOffered = MutableStateFlow(false)
+
+        /** Whether the menu has the On Demand row (#1920): the app gives a way in, and Pro is owned or offered. */
+        fun offerOnDemand(offered: Boolean) {
+            onDemandOffered.value = offered
+        }
+
         /** Whether Pro is unlocked, as it is now (#789). */
         val proState: StateFlow<Boolean> get() = pro
 
@@ -701,6 +708,7 @@ internal class GuideViewModel
 
         private fun GuideSnapshot.hasRow(entry: GuideMenuEntry): Boolean =
             when (entry) {
+                GuideMenuEntry.OnDemand -> onDemandOffered.value
                 GuideMenuEntry.About -> aboutRow() != null
                 GuideMenuEntry.Title -> titleCell() != null
                 else -> true
@@ -880,6 +888,7 @@ internal class GuideViewModel
                     GuideMenuEntry.Title -> current.titleCell()?.let { GuideEvent.OpenTitleChip(chipSubjectOf(it)) }
                     GuideMenuEntry.Channels -> GuideEvent.OpenChannels
                     GuideMenuEntry.Settings -> GuideEvent.OpenSettings
+                    GuideMenuEntry.OnDemand -> GuideEvent.OpenOnDemand
                     GuideMenuEntry.Exit -> GuideEvent.Exit
                 }
             if (entry == GuideMenuEntry.Exit && !current.menuByBack) {
@@ -889,7 +898,7 @@ internal class GuideViewModel
                 openerBeforeExit = false
                 shownSnapshot.value = current.copy(menuByBack = true)
             }
-            if ((entry == GuideMenuEntry.About || entry == GuideMenuEntry.Title) && event != null) {
+            if (entry in MENU_CLOSING && event != null) {
                 shownSnapshot.value = current.copy(menu = null, menuByBack = false)
                 openerBeforeExit = null
             }
@@ -1631,3 +1640,6 @@ internal class GuideViewModel
             const val EARLY_WAKE_MS = 1_000L
         }
     }
+
+// The entries that close the menu sheet as they open something, so Back comes to the guide and not the sheet.
+private val MENU_CLOSING = setOf(GuideMenuEntry.About, GuideMenuEntry.Title, GuideMenuEntry.OnDemand)

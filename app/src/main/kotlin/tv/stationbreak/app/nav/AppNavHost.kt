@@ -42,6 +42,7 @@ import tv.stationbreak.feature.onboarding.plex.PlexSignInDestination
 import tv.stationbreak.feature.onboarding.server.ServerDestination
 import tv.stationbreak.feature.onboarding.signin.SignInDestination
 import tv.stationbreak.feature.onboarding.welcome.WelcomeDestination
+import tv.stationbreak.feature.ondemand.OnDemandDestination
 import tv.stationbreak.feature.settings.ui.ProDestination
 import tv.stationbreak.feature.settings.ui.SignOutDestination
 import tv.stationbreak.feature.settings.ui.LibrariesDestination as SettingsLibrariesDestination
@@ -327,29 +328,56 @@ private fun AppNavHostContent(
                     // the graph hands it over. Live says where its picture is; the guide leaves that hole clear.
                     guide = { opening, pictureHole, onTune, onWatch ->
                         // A sign-out from the guide's Settings (#336): the server screen, to choose a server again.
-                        GuideWithChannels(opening, pictureHole, onTune, onWatch) { navController.afterSignOut() }
+                        GuideWithChannels(
+                            opening,
+                            pictureHole,
+                            onTune,
+                            onWatch,
+                            onOnDemand = onDemandOf(navController),
+                            onSignedOut = { navController.afterSignOut() },
+                        )
                     },
                     // The picture is up, or a card says why not: setup's cheer, if it is held over live TV, lifts.
                     onStandByOver = handOver::end,
                     // The chip's Pro rows (#991) lead to the same purchase screen the guide's Pro row does.
                     pro = { onDone -> ProDestination(onDone) },
+                    // Back from On Demand playback: the browse, at the same place (#1920).
+                    onLeave = { navController.navigate(OnDemandRoute) { launchSingleTop = true } },
                 )
             }
         }
+        composable<OnDemandRoute> {
+            // A title chosen goes to live TV, which plays it: the browse is popped off the stack.
+            OnDemandDestination(
+                onPlay = { navController.popBackStack<LiveRoute>(inclusive = false) },
+                onBack = { navController.popBackStack() },
+            )
+        }
     }
 }
+
+/**
+ * Whether the guide's menu offers On Demand (#1920). Off until the playback banner and the guide over On Demand are in
+ * (parts C2b and C3): the browse, the host and the end card are, but a viewer must not reach a half-finished screen.
+ */
+private const val ON_DEMAND_OFFERED = false
+
+private fun onDemandOf(navController: NavController): (() -> Unit)? =
+    if (ON_DEMAND_OFFERED) ({ navController.navigate(OnDemandRoute) { launchSingleTop = true } }) else null
 
 /**
  * The guide, with channel management (spec 21), a channel's properties sheet (#631), Settings, Libraries (spec 26),
  * the sign-out question (#336) and the Pro screen (#99) as its slots, filled here because a feature never depends on
  * another.
  */
+@Suppress("LongParameterList") // The guide's opening, its two picks and the two ways out.
 @Composable
 private fun GuideWithChannels(
     opening: GuideOpening,
     pictureHole: DpRect,
     onTune: (ChannelId) -> Unit,
     onWatch: (ChannelId) -> Unit,
+    onOnDemand: (() -> Unit)?,
     onSignedOut: () -> Unit,
 ) {
     GuideDestination(
@@ -373,6 +401,7 @@ private fun GuideWithChannels(
         signOut = { onDone -> SignOutDestination(onDone, onSignedOut) },
         pro = { onDone -> ProDestination(onDone) },
         onWatch = onWatch,
+        onOnDemand = onOnDemand,
     )
 }
 

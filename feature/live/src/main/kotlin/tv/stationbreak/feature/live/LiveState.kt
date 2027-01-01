@@ -112,6 +112,9 @@ enum class BannerLabel {
 
     /** The viewer chose another version of the item and the picture restarts (#630). */
     SwitchingVersion,
+
+    /** An item plays from On Demand (#1920), not from the schedule. */
+    OnDemand,
 }
 
 /** The pickers the actions banner opens over its chips (design doc B2.4). */
@@ -157,10 +160,21 @@ data class Banner(
     val picker: PickerKind? = null,
     val chip: PickerKind? = null,
     val switchFailed: Boolean = false,
+    val demand: DemandLine? = null,
 ) {
     /** The titles of what plays: the banner's and the program's own, which a version's name must not repeat. */
     val programNames: List<String> get() = listOfNotNull(title, info?.title, info?.seriesName).distinct()
 }
+
+/**
+ * What an On Demand banner (#1920) says beside the schedule's own: how far [inMs] into the item the viewer is, its
+ * production [year] when known, and [from], the "From channel n · name" line (null for an item from no channel).
+ */
+data class DemandLine(
+    val inMs: Long,
+    val year: Int?,
+    val from: String?,
+)
 
 /** The program after the one a [Banner] names: its title as the banner shows it, and its start (UTC milliseconds). */
 data class NextProgram(

@@ -10,6 +10,7 @@ import androidx.media3.common.text.Cue
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -39,8 +40,11 @@ import tv.stationbreak.core.domain.lineup.FirstLineup
 import tv.stationbreak.core.domain.lineup.GuideOpening
 import tv.stationbreak.core.domain.lineup.PlayingAiring
 import tv.stationbreak.core.domain.lineup.ScheduleSource
+import tv.stationbreak.core.domain.ondemand.OnDemandHandoff
+import tv.stationbreak.core.domain.ondemand.OnDemandPlay
 import tv.stationbreak.core.domain.selection.LibrarySelectionView
 import tv.stationbreak.core.domain.tracks.TrackChoiceStore
+import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.logName
@@ -69,6 +73,7 @@ import tv.stationbreak.feature.live.demand.OnDemand
 import tv.stationbreak.feature.live.demand.OnDemandState
 import tv.stationbreak.feature.live.demand.PlayNow
 import tv.stationbreak.feature.live.demand.Refusal
+import tv.stationbreak.feature.live.tag
 import javax.inject.Inject
 import kotlin.time.Clock
 
@@ -187,6 +192,8 @@ internal class LiveViewModel
         val chip: TitleChipPort = TitleChipPort.None,
         // Where the screen that lists the recent flips (#553) finds the running channel's log.
         private val recent: RecentFlips = RecentFlips(),
+        // What the On Demand browse asked to play (#1920); a test leaves it unused.
+        private val handoff: OnDemandHandoff = OnDemandHandoff(),
     ) : ViewModel() {
         private val shown = MutableStateFlow<LiveState>(LiveState.Starting)
         val state: StateFlow<LiveState> = shown.asStateFlow()
@@ -279,6 +286,11 @@ internal class LiveViewModel
 
         /** Why a [playOnDemand] did not start, once each: Pro, Family Mode or signed out. */
         val onDemandRefusals: SharedFlow<Refusal> get() = demandHost.refusals
+
+        private val aboutDemand = MutableStateFlow<DemandAbout?>(null)
+
+        /** What the On Demand banner says of the item (#1920): its name, then its year and channel. */
+        val demandAbout: StateFlow<DemandAbout?> = aboutDemand.asStateFlow()
 
         /** Plays [request] in On Demand over the live channel, which ends until [leaveOnDemand] or a `Tune`. */
         fun playOnDemand(request: PlayNow) = demandHost.play(request)
@@ -422,6 +434,29 @@ internal class LiveViewModel
             }
         }
 
+        // What the browse asks for is played over the channel, and its banner told of the item.
+        private suspend fun CoroutineScope.followHandoff() {
+            var lookup: Job? = null
+            handoff.requests.collect {
+                // A second pick must not be overwritten by the first one's slower lookup.
+                lookup?.cancel()
+                aboutDemand.value = DemandAbout(it.title, null, null)
+                lookup = launch { aboutDemand.value = aboutOf(it) }
+                demandHost.play(it.toPlayNow())
+            }
+        }
+
+        // The year and the channel a chosen item points back to, for its banner; what cannot be read is left out.
+        private suspend fun aboutOf(play: OnDemandPlay): DemandAbout {
+            val year =
+                runCatching { details.details(CanonicalId.parse(play.item.value))?.year }
+                    .onFailure { if (it is CancellationException) throw it }
+                    .getOrNull()
+            val channel =
+                play.channel?.let { id -> schedule.onAir(id, clock.now(), 1)?.tag() }
+            return DemandAbout(play.title, year, channel)
+        }
+
         // Family Mode (the Kids lock or a parent's hours) shuts On Demand, as it shuts what edits the lineup.
         private fun onDemandOf(
             scope: CoroutineScope,
@@ -502,7 +537,9 @@ internal class LiveViewModel
                     val aspectMirror =
                         launch { player.videoAspect.collect { size -> if (size != null) shownAspect.value = size } }
                     val cuesMirror = launch { player.cues.collect { shownCues.value = it } }
+                    val asks = launch { followHandoff() }
                     demandHost.run(machine, { scope -> onDemandOf(scope, port) }, resume)
+                    asks.cancel()
                     // run() returns only when the session ended.
                     cuesMirror.cancel()
                     mirror.cancel()
@@ -556,3 +593,5 @@ private suspend fun keepChoice(
 
 /** What the guide is handed for its opening at [openedAt]: channel, airing, first-visit flag. */
 internal fun LiveViewModel.guideOpening(at: Long) = GuideOpening(guideChannel, guidePlaying, at, guideFirstVisit)
+
+private fun OnDemandPlay.toPlayNow() = PlayNow(item, channel, from)

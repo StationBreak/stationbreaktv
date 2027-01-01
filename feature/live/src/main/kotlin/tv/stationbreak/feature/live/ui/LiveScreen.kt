@@ -85,6 +85,7 @@ internal fun LiveScreen(
     chip: TitleChipPort? = TitleChipPort.None,
     cornerLogo: Boolean = false,
     frame: PictureFrame = PictureFrame.Full,
+    demand: (@Composable () -> Unit)? = null,
     surface: @Composable () -> Unit,
 ) {
     // The snow's frames are made off the main thread when the screen comes up, ready before the first tune needs them:
@@ -105,6 +106,7 @@ internal fun LiveScreen(
             chip,
             cornerLogo,
             frame,
+            demand,
             surface,
         )
     }
@@ -125,6 +127,7 @@ private fun LiveSurface(
     chip: TitleChipPort?,
     cornerLogo: Boolean,
     frame: PictureFrame,
+    demand: (@Composable () -> Unit)?,
     surface: @Composable () -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().background(BroadcastColors.Ink)) {
@@ -136,6 +139,9 @@ private fun LiveSurface(
                 pictureLabel?.let { PictureLabelBar(it, nowMs, Modifier.align(Alignment.BottomStart)) }
             }
             guide(corner)
+        } else if (demand != null) {
+            // On Demand is on (#1920): its layers take the live channel's place over the player.
+            demand()
         } else {
             LiveLayers(state, info, onCommand, behind = transport != null, overviewScroll, changeStyle, nowMs, chip)
             TransportStrip(transport, nowMs)
