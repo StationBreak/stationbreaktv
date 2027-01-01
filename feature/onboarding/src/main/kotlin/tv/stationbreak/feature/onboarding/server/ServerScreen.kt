@@ -101,12 +101,17 @@ internal fun ServerScreen(
         // the headline and the field don't move when a result appears below them, unless the result would not fit
         // below it: then the top gap closes up to the safe area (fitTop) rather than push the headline off (#1605).
         // The page scrolls if a large font or a long error doesn't fit; the padding is inside the scroll area.
-        SetupColumn(contentPadding, TOP_OFFSET, fitTop = true) {
-            StepHeadline(
-                headline =
-                    stringResource(R.string.server_headline, serverProductName()),
-                step = if (showStep) 1 else null,
-            )
+        SetupColumn(
+            contentPadding,
+            TOP_OFFSET,
+            pinned = {
+                StepHeadline(
+                    headline =
+                        stringResource(R.string.server_headline, serverProductName()),
+                    step = if (showStep) 1 else null,
+                )
+            },
+        ) {
             ServerHelp(phase)
             AddressField(
                 value = state.input,

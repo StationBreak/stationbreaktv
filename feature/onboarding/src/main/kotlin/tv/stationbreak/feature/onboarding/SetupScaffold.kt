@@ -21,8 +21,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.MaterialTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,6 +34,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import tv.stationbreak.core.ui.LocalScreenFit
 import tv.stationbreak.core.ui.ScreenLayout
+import tv.stationbreak.core.ui.SetType
 import tv.stationbreak.core.ui.SlateScaffold
 import tv.stationbreak.core.ui.rememberSlateBackdrop
 import tv.stationbreak.core.ui.stan.StanHost
@@ -143,46 +147,87 @@ internal fun SetupScaffold(
     LaunchedEffect(timer, covered, cue) { timer.run(enabled = dozes(cue, covered)) }
     val dozing by timer.dozing.collectAsState()
     SlateScaffold(modifier, backdrop = rememberSlateBackdrop()) {
-        BoxWithConstraints(
-            Modifier
-                .fillMaxSize()
-                .background(WASH)
-                .onPreviewKeyEvent {
-                    timer.poke()
-                    false
-                },
-        ) {
-            val screen = DpSize(maxWidth, maxHeight)
-            val fit = LocalScreenFit.current
-            val safe = ScreenLayout.safeArea(screen, fit)
-            val spanning = fullWidth && cue == null
-            val contentPadding = safeAreaPadding(screen, fit, top = safe.top, end = spanning)
-            val endInset = screen.width - safe.right
-            val bottomInset = screen.height - safe.bottom
-            val column = HOST_COLUMN + endInset
-            Box(Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxSize().padding(end = if (spanning) 0.dp else column)) { content(contentPadding) }
-                Box(
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .width(column)
-                        .fillMaxHeight()
-                        .padding(end = endInset, bottom = bottomInset),
-                    contentAlignment = Alignment.BottomEnd,
-                ) {
-                    if (cue != null && !covered && screen.height >= MIN_HOST_HEIGHT) {
-                        Box(Modifier.testTag(SetupScaffoldTags.HOST)) {
-                            StanHost(
-                                mood = if (dozing) StanMood.Dozing else cue.mood,
-                                line = cue.line?.let { stringResource(it) },
-                                renderer = renderer,
-                                freezeAt = stanFreezeAt,
-                                recorder = stanRecorder,
-                            )
+        SetupTheme {
+            BoxWithConstraints(
+                Modifier
+                    .fillMaxSize()
+                    .background(WASH)
+                    .onPreviewKeyEvent {
+                        timer.poke()
+                        false
+                    },
+            ) {
+                val screen = DpSize(maxWidth, maxHeight)
+                val fit = LocalScreenFit.current
+                val safe = ScreenLayout.safeArea(screen, fit)
+                val spanning = fullWidth && cue == null
+                val contentPadding = safeAreaPadding(screen, fit, top = safe.top, end = spanning)
+                val endInset = screen.width - safe.right
+                val bottomInset = screen.height - safe.bottom
+                val column = HOST_COLUMN + endInset
+                Box(Modifier.fillMaxSize()) {
+                    val contentEnd = if (spanning) 0.dp else column
+                    Box(Modifier.fillMaxSize().padding(end = contentEnd)) { content(contentPadding) }
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomEnd)
+                            .width(column)
+                            .fillMaxHeight()
+                            .padding(end = endInset, bottom = bottomInset),
+                        contentAlignment = Alignment.BottomEnd,
+                    ) {
+                        if (cue != null && !covered && screen.height >= MIN_HOST_HEIGHT) {
+                            Box(Modifier.testTag(SetupScaffoldTags.HOST)) {
+                                StanHost(
+                                    mood = if (dozing) StanMood.Dozing else cue.mood,
+                                    line = cue.line?.let { stringResource(it) },
+                                    renderer = renderer,
+                                    freezeAt = stanFreezeAt,
+                                    recorder = stanRecorder,
+                                )
+                            }
                         }
                     }
                 }
             }
         }
     }
+}
+
+/**
+ * The set's faces for a setup screen's text (SPEC 2.2): Jost for headings, Plus Jakarta Sans for body text, buttons and
+ * fields, over the app's sizes, so nothing falls back to the app-wide Archivo or the system face.
+ */
+@Composable
+private fun SetupTheme(content: @Composable () -> Unit) {
+    val base = MaterialTheme.typography
+    val typography =
+        remember(base) {
+            fun TextStyle.jost() = copy(fontFamily = SetType.Jost, fontWeight = FontWeight.Bold)
+
+            fun TextStyle.ui() = copy(fontFamily = SetType.Ui)
+            base.copy(
+                displayLarge = base.displayLarge.jost(),
+                displayMedium = base.displayMedium.jost(),
+                displaySmall = base.displaySmall.jost(),
+                headlineLarge = base.headlineLarge.jost(),
+                headlineMedium = base.headlineMedium.jost(),
+                headlineSmall = base.headlineSmall.jost(),
+                titleLarge = base.titleLarge.ui(),
+                titleMedium = base.titleMedium.ui(),
+                titleSmall = base.titleSmall.ui(),
+                bodyLarge = base.bodyLarge.ui(),
+                bodyMedium = base.bodyMedium.ui(),
+                bodySmall = base.bodySmall.ui(),
+                labelLarge = base.labelLarge.ui(),
+                labelMedium = base.labelMedium.ui(),
+                labelSmall = base.labelSmall.ui(),
+            )
+        }
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme,
+        shapes = MaterialTheme.shapes,
+        typography = typography,
+        content = content,
+    )
 }

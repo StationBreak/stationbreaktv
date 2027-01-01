@@ -46,6 +46,7 @@ import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.Library
 import tv.stationbreak.core.model.LibraryKind
 import tv.stationbreak.core.ui.FocusStyle
+import tv.stationbreak.core.ui.SetFocusStyle
 import tv.stationbreak.core.ui.screenBody
 import tv.stationbreak.core.ui.screenDetail
 import tv.stationbreak.feature.onboarding.R
@@ -139,12 +140,18 @@ internal fun LibrariesScreen(
     FocusFollowsPhase(state.phase, focus)
     val justArrived = rememberJustArrived(state.phase)
     SetupScaffold(librariesCue(state.phase, justArrived), modifier) { contentPadding ->
-        // A 5% safe area on every side, inside the scroll area.
-        SetupColumn(contentPadding, TOP_OFFSET, modifier = Modifier.testTag(LibrariesTags.SCREEN)) {
-            StepHeadline(
-                headline = stringResource(R.string.libraries_headline),
-                step = if (showStep) 3 else null,
-            )
+        // The headline is pinned; the subtitle and the controls scroll under it.
+        SetupColumn(
+            contentPadding,
+            TOP_OFFSET,
+            modifier = Modifier.testTag(LibrariesTags.SCREEN),
+            pinned = {
+                StepHeadline(
+                    headline = stringResource(R.string.libraries_headline),
+                    step = if (showStep) 3 else null,
+                )
+            },
+        ) {
             Text(
                 text = stringResource(R.string.libraries_subtitle),
                 style = MaterialTheme.typography.screenBody,
@@ -342,7 +349,7 @@ private fun LibraryRow(
                 pressedContainerColor = colors.surfaceVariant,
                 pressedContentColor = colors.onSurfaceVariant,
             ),
-        border = FocusStyle.surfaceBorder(),
+        border = SetFocusStyle.surfaceBorder(),
         scale = FocusStyle.surfaceScale(),
     ) {
         Row(
