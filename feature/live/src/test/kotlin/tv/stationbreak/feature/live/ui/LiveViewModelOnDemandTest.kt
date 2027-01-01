@@ -30,6 +30,7 @@ import tv.stationbreak.core.playback.WarmSwitches
 import tv.stationbreak.feature.live.Call
 import tv.stationbreak.feature.live.DisplayOutput
 import tv.stationbreak.feature.live.LiveCommand
+import tv.stationbreak.feature.live.LiveState
 import tv.stationbreak.feature.live.LiveTimings
 import tv.stationbreak.feature.live.ReportFacts
 import tv.stationbreak.feature.live.Rig
@@ -124,6 +125,17 @@ class LiveViewModelOnDemandTest {
             runCurrent()
             assertEquals(OnDemandState.Off, s.vm.onDemand.value)
             assertEquals(itemOf(1), s.tunes().last().item)
+        }
+
+    @Test
+    fun aViewerWithoutProReachesTheChannelWithinSecondsOfStarting() =
+        runTest {
+            // #2003: the live channel must not wait on anything On Demand holds, for a viewer without Pro or with.
+            val s = setup(pro = false)
+            sitting(s)
+            assertTrue("the screen left Starting", s.vm.state.value != LiveState.Starting)
+            assertEquals(itemOf(1), s.tunes().first().item)
+            assertEquals(OnDemandState.Off, s.vm.onDemand.value)
         }
 
     @Test
