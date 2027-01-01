@@ -53,8 +53,6 @@ internal val DialHeight = 206.dp
 internal val DialGap = 12.dp
 internal val DialTop = 2.dp
 
-// The middle slot's centre is the dial's own centre, where the focused row's centre is; the first slot is two rows up.
-private val FirstSlotCentre = DialHeight / 2 - RowHeight * (GUIDE_VISIBLE_ROWS / 2)
 private val DialRadius = 14.dp
 private val RimWidth = 3.dp
 private val DrumInset = 5.dp
@@ -190,8 +188,9 @@ private fun DrawScope.drawDial(frame: DialFrame) {
         cornerRadius = CornerRadius(DialRadius.toPx() - rim),
     )
     val pitch = RowHeight.toPx()
-    val centre0 = FirstSlotCentre.toPx()
-    val middle = centre0 + (GUIDE_VISIBLE_ROWS / 2) * pitch
+    // The middle slot's centre is the dial's own centre, where the focused row's centre is; the first slot is two up.
+    val middle = size.height / 2
+    val centre0 = middle - (GUIDE_VISIBLE_ROWS / 2) * pitch
     clipRect(drum, drum, size.width - drum, size.height - drum) {
         drawSides(drum)
         // One slot more each side, so a step has a number to bring in.
