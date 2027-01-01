@@ -8,4 +8,12 @@ internal object OnDemandTags {
     const val SECTION = "ondemand:section"
     const val CARD = "ondemand:card"
     const val EMPTY = "ondemand:empty"
+    const val SHEET = "ondemand:sheet"
+    const val SHEET_META = "ondemand:sheet:meta"
+    const val SHEET_STATUS = "ondemand:sheet:status"
+    const val SHEET_SYNOPSIS = "ondemand:sheet:synopsis"
+    const val SHEET_PLAY = "ondemand:sheet:play"
+    const val SHEET_RESUME = "ondemand:sheet:resume"
+    const val SHEET_START = "ondemand:sheet:start"
+    const val SHEET_CHANNEL = "ondemand:sheet:channel"
 }
