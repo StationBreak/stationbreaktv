@@ -11,7 +11,6 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.unit.DpRect
@@ -73,18 +72,15 @@ class OnDemandEndCardTest {
     }
 
     @Test
-    fun withTheNextShowKnownItSaysOnNowUpNextAndHolds() {
+    fun withTheNextShowKnownItSaysOnNowAndUpNextAndDropsTheHoldLineToFit() {
         show(known)
         compose.onNodeWithTag(LiveTags.END_CARD_ON_NOW).assertTextEquals("On now: Last Train to Vesper")
         compose.onNodeWithTag(LiveTags.END_CARD_UP_NEXT).assertExists()
-        // The test window may be shorter than the canvas: the hold line is checked by bounds, not displayed.
-        val head = compose.onNodeWithTag(LiveTags.END_CARD_HEADLINE).getBoundsInRoot()
-        val blocks = compose.onNodeWithTag(LiveTags.END_CARD_BLOCKS).getBoundsInRoot()
-        val kept = compose.onAllNodesWithTag(LiveTags.END_CARD_HOLD).fetchSemanticsNodes().isNotEmpty()
-        assertTrue("hold kept; column $head to $blocks, opening ${opening()}", kept)
+        // With the hold line the column is about 372 dp, 13 dp more than fits (Q18: 24 dp above the lower edge), so the
+        // hold line goes first; the lines above it stay.
+        compose.onNodeWithTag(LiveTags.END_CARD_HOLD).assertDoesNotExist()
         compose.onNodeWithTag(LiveTags.END_CARD_BACK).assertIsFocused().assertTextEquals("Back to channel 199")
         assertColumnInsideOpening(LiveTags.END_CARD_BLOCKS)
-        assertColumnInsideOpening(LiveTags.END_CARD_HOLD)
     }
 
     @Test
