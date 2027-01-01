@@ -52,6 +52,13 @@
     <string name="guide_menu_about">About %1$s</string>
     <!-- The menu sheet's row for the focused program (#991): opens the hide and age-gate chip. -->
     <string name="guide_menu_title">Hide or move %1$s</string>
+    <!-- The menu sheet's header and the sub-lines under its rows (SPEC Q24). -->
+    <string name="guide_menu_header">Menu</string>
+    <string name="guide_menu_about_sub">Channel %1$d</string>
+    <string name="guide_menu_title_sub">Hide it, move it to a band, or mark it explicit</string>
+    <string name="guide_menu_channels_sub">Turn channels on or off, and change numbers</string>
+    <string name="guide_menu_settings_sub">Picture, playback, library and more</string>
+    <string name="guide_menu_exit_sub">Leave live TV</string>
 
     <!-- The rows of the menu sheet (#756): Channels opens channel management (spec 21), Settings the Settings sheet, and
          Exit leaves. -->

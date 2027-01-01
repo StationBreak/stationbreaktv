@@ -46,7 +46,7 @@ class GuideTitleChipTest : GuideRig() {
         }
 
     @Test
-    fun selectAsksForTheChipOfTheFocusedProgramAndKeepsTheSheet() =
+    fun selectAsksForTheChipOfTheFocusedProgramAndClosesTheSheet() =
         guideTest { vm ->
             val got = eventsOf(vm)
             vm.open(CH7)
@@ -67,7 +67,7 @@ class GuideTitleChipTest : GuideRig() {
             val asked = got.single() as GuideEvent.OpenTitleChip
             assertEquals(cell.info?.id?.value, asked.subject.itemId)
             assertEquals(cell.info?.title, asked.subject.title)
-            assertEquals(GuideMenuEntry.Title, vm.menu())
+            assertNull(vm.menu())
         }
 
     @Test

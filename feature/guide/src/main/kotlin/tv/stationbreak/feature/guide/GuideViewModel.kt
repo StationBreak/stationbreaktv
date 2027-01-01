@@ -819,9 +819,9 @@ internal class GuideViewModel
             current: GuideSnapshot,
             entry: GuideMenuEntry,
         ) {
-            // About sends the event OK on the channel column does and closes the menu sheet, so Back from the channel's
-            // properties comes to the guide, not to the sheet; Title sends the chip's, and the sheet stays and is there
-            // again afterwards. A row the sheet no longer has sends nothing.
+            // About sends the event OK on the channel column does, and Title the chip's; both close the menu sheet, so
+            // Back from the channel's properties or the chip comes to the guide, not to the sheet. A row the sheet no
+            // longer has sends nothing.
             val event =
                 when (entry) {
                     GuideMenuEntry.About -> current.aboutRow()?.let { GuideEvent.OpenChannelProperties(it.channel) }
@@ -837,7 +837,7 @@ internal class GuideViewModel
                 openerBeforeExit = false
                 shownSnapshot.value = current.copy(menuByBack = true)
             }
-            if (entry == GuideMenuEntry.About && event != null) {
+            if ((entry == GuideMenuEntry.About || entry == GuideMenuEntry.Title) && event != null) {
                 shownSnapshot.value = current.copy(menu = null, menuByBack = false)
                 openerBeforeExit = null
             }
