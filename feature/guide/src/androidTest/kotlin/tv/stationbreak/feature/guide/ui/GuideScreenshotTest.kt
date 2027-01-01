@@ -241,8 +241,8 @@ class GuideScreenshotTest {
     }
 
     /**
-     * Both screen fits (Safe 5%, Edge 1.5%), dark then light, on the focused episode: the surfaces run to the screen's
-     * edges in both, the text keeps to the fit's safe area, and the corner picture's hole follows it.
+     * Both screen fits (Safe 5%, Edge 1.5%), dark then light, on the focused episode: the surfaces stop at the deck's
+     * right edge in both, the text keeps to the fit's safe area, and the corner picture's hole follows it.
      */
     @Test
     fun theScreenFits() {
@@ -253,7 +253,7 @@ class GuideScreenshotTest {
                 showReady(CH7)
                 cell(CH7, 60).assertIsSelected()
                 assertTextInsideSafeArea(chosen)
-                assertSurfacesReachTheScreenEdge()
+                assertSurfacesStopAtTheDeckEdge()
                 shoot("$FIT_FRAME-${chosen.name.lowercase()}$suffix.png")
             }
         }
@@ -742,17 +742,30 @@ class GuideScreenshotTest {
         assertEquals("the panel title keeps to the safe area", safeLeftPx, title.left - screen.left, TITLE_SLACK_PX)
     }
 
-    // A resting cell of the last row draws to the screen's right edge, where the page is bare below the grid.
-    private fun assertSurfacesReachTheScreenEdge() {
+    // A resting cell of the last row draws to the deck's right edge and not past it: bare page at the screen's edge.
+    private fun assertSurfacesStopAtTheDeckEdge() {
         val screen = compose.onNodeWithTag(GuideTags.SCREEN).fetchSemanticsNode().boundsInRoot
+        val grid = compose.onNodeWithTag(GuideTags.GRID).fetchSemanticsNode().boundsInRoot
         val row = compose.onNodeWithTag(GuideTags.cell(CH9, T0)).fetchSemanticsNode().boundsInRoot
         val bitmap = checkNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot())
-        val x = bitmap.width - EDGE_PROBE_PX
-        val onCell = bitmap.getPixel(x, (row.center.y / screen.height * bitmap.height).toInt())
-        val belowGrid = bitmap.getPixel(x, ((row.bottom + BELOW_GRID_PX) / screen.height * bitmap.height).toInt())
-        val diff = listOf(Color.red(onCell) - Color.red(belowGrid), Color.green(onCell) - Color.green(belowGrid))
-        assertTrue("no surface at the screen's right edge: $diff", diff.any { kotlin.math.abs(it) >= SURFACE_DIFF })
+        val y = (row.center.y / screen.height * bitmap.height).toInt()
+        val belowGrid = bitmap.getPixel(bitmap.width - EDGE_PROBE_PX, belowGridY(row.bottom, screen, bitmap))
+
+        fun differs(x: Int): Boolean {
+            val onCell = bitmap.getPixel(x, y)
+            val diff = listOf(Color.red(onCell) - Color.red(belowGrid), Color.green(onCell) - Color.green(belowGrid))
+            return diff.any { kotlin.math.abs(it) >= SURFACE_DIFF }
+        }
+        val insideX = (grid.right / screen.width * bitmap.width).toInt() - EDGE_PROBE_PX
+        assertTrue("no surface at the deck's right edge", differs(insideX))
+        assertTrue("a surface runs past the deck to the screen's edge", !differs(bitmap.width - EDGE_PROBE_PX))
     }
+
+    private fun belowGridY(
+        rowBottom: Float,
+        screen: androidx.compose.ui.geometry.Rect,
+        bitmap: android.graphics.Bitmap,
+    ) = ((rowBottom + BELOW_GRID_PX) / screen.height * bitmap.height).toInt()
 
     /** The channel marks: real logos from the app's assets beside an initials tile and a long name, dark then light. */
     @Suppress("InjectDispatcher") // The real cache loads on Dispatchers.IO, as in the app.

@@ -132,7 +132,6 @@ internal fun GuideGrid(
     val markText = rememberTextMeasurer()
     Box(
         modifier
-            .extendRight(geometry.bleed)
             .testTag(GuideTags.GRID)
             .tracedLayout(TRACE_GRID_MEASURE, TRACE_GRID_PLACE),
     ) {
@@ -273,17 +272,6 @@ private fun ChannelCell(
         ChannelMark(row.markKey, row.initials, Modifier.testTag(GuideTags.channelMark(row.channel)))
     }
 }
-
-/**
- * Measures the content [extra] wider than the space it is given and places it at the left edge, taking only the space
- * it was given: the grid's surfaces can run on past the safe area while everything is laid out inside it.
- */
-private fun Modifier.extendRight(extra: Dp): Modifier =
-    layout { measurable, constraints ->
-        val width = constraints.maxWidth + extra.roundToPx()
-        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-        layout(constraints.maxWidth, placeable.height) { placeable.place(0, 0) }
-    }
 
 /** A channel tile's resting outline colour and, for the channel playing, its marker bar's colour. */
 internal data class TileLook(

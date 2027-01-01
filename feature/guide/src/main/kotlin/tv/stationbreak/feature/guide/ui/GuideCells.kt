@@ -130,7 +130,6 @@ internal class CellPlace(
     private val geometry: GuideGeometry,
 ) {
     private val fromMs = maxOf(startMs, originMs)
-    private val bleed: Dp = geometry.bleed
 
     /** The cell's left edge from the origin. */
     val x: Dp = geometry.widthOf(fromMs - originMs)
@@ -200,9 +199,9 @@ internal class CellPlace(
     ): CellMarks {
         val inner = width - CellInset * 2
         val from = (visibleLeft(viewportStartMs) - CellInset).coerceIn(0.dp, inner)
-        // The fill ends at the viewport's right edge, or at the screen's edge for a cell that runs past it, as the
-        // cell's surface does; the title and the chevron keep to the viewport ([visibleRight]).
-        val fillRight = (viewportRight(viewportStartMs) + bleed - x).coerceIn(0.dp, width)
+        // The fill ends at the viewport's right edge (the deck's), as the cell's surface does; the title and the
+        // chevron keep to the viewport ([visibleRight]).
+        val fillRight = (viewportRight(viewportStartMs) - x).coerceIn(0.dp, width)
         val to = (fillRight - CellInset).coerceIn(from, inner)
         return CellMarks(
             ring = if (focused) from..to else null,
