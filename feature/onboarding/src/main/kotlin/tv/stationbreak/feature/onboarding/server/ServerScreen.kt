@@ -97,10 +97,8 @@ internal fun ServerScreen(
     }
 
     SetupScaffold(serverCue(phase), modifier, covered = serverCovered(phase)) { contentPadding ->
-        // The safe area (overscan), Stan's column taking the end side. The content starts at a fixed height, so
-        // the headline and the field don't move when a result appears below them, unless the result would not fit
-        // below it: then the top gap closes up to the safe area (fitTop) rather than push the headline off (#1605).
-        // The page scrolls if a large font or a long error doesn't fit; the padding is inside the scroll area.
+        // The safe area (overscan), Stan's column taking the end side. The headline is pinned; the controls scroll
+        // under it when a result, a large font or a long error doesn't fit the opening (#1605).
         SetupColumn(
             contentPadding,
             TOP_OFFSET,
