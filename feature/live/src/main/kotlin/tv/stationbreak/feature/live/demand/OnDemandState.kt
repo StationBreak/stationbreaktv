@@ -6,16 +6,18 @@ import tv.stationbreak.core.domain.lineup.ScheduleSource
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.playback.StreamFacts
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 /**
  * A library item to play outside the live schedule (#1918): Play now on a show of [channel] (null when it comes from
- * somewhere with no channel, such as the On Demand area). The channel is only where the end card points back to; the
- * item always plays from its beginning.
+ * somewhere with no channel, such as the On Demand area). The channel is only where the end card points back to. The
+ * item plays from its beginning, or from [from] when the viewer resumes it (the title sheet's Resume).
  */
 data class PlayNow(
     val item: ItemId,
     val channel: ChannelId? = null,
+    val from: Duration = Duration.ZERO,
 )
 
 /** Why [OnDemand.play] did not start: nothing plays and nothing changed. */

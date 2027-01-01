@@ -83,6 +83,8 @@ class OnDemand(
         session: Session,
     ) {
         end(stopPlayer = false)
+        // At once, so a host that waits for Off never sees the gap before the sitting's own first state.
+        shown.value = OnDemandState.Starting(request.item)
         val ports = SittingPorts(tuner, schedule, server, clock, timings, config, log)
         val sitting = OnDemandSitting(request, session, ports, shown)
         running = Running(sitting, scope.launch { sitting.run() })

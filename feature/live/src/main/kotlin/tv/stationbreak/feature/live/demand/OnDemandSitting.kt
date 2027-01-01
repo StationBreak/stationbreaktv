@@ -29,7 +29,6 @@ import tv.stationbreak.feature.live.TunePort
 import tv.stationbreak.feature.live.planSwitch
 import tv.stationbreak.feature.live.report.ReportingConfig
 import kotlin.time.Clock
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 /** What the owner tells a running sitting besides the viewer's keys. */
@@ -85,7 +84,7 @@ internal class OnDemandSitting(
     /** Tunes and follows the play until it is over; the state ends as [OnDemandState.Off], Ended or Failed. */
     suspend fun run() {
         state.value = OnDemandState.Starting(item)
-        when (val out = ports.tuner.tune(session, item, Duration.ZERO)) {
+        when (val out = ports.tuner.tune(session, item, request.from)) {
             is TuneOutcome.Playing -> watch(out)
             is TuneOutcome.Dead -> state.value = OnDemandState.Failed(item)
             TuneOutcome.Expired, TuneOutcome.Cancelled -> state.value = OnDemandState.Off
@@ -97,8 +96,8 @@ internal class OnDemandSitting(
         coroutineScope {
             within = this
             adopt(first)
-            reports.started(0)
-            publish(0)
+            reports.started(request.from.inWholeMilliseconds)
+            publish(request.from.inWholeMilliseconds)
             while (!over) {
                 val woke =
                     select<Wake> {
