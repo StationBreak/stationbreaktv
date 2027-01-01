@@ -13,6 +13,7 @@ import org.junit.Test
 import tv.stationbreak.core.domain.FakeProEntitlement
 import tv.stationbreak.core.domain.kids.FakeKidsLock
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.CH7
+import tv.stationbreak.core.domain.lineup.ScheduleFixtures.CH9
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.itemOf
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.program
 import tv.stationbreak.core.domain.ondemand.OnDemandHandoff
@@ -28,6 +29,7 @@ import tv.stationbreak.core.playback.WarmConfig
 import tv.stationbreak.core.playback.WarmSwitches
 import tv.stationbreak.feature.live.Call
 import tv.stationbreak.feature.live.DisplayOutput
+import tv.stationbreak.feature.live.LiveCommand
 import tv.stationbreak.feature.live.LiveTimings
 import tv.stationbreak.feature.live.ReportFacts
 import tv.stationbreak.feature.live.Rig
@@ -46,17 +48,20 @@ class LiveViewModelOnDemandTest {
         val r: Rig,
         val vm: LiveViewModel,
         val handoff: OnDemandHandoff,
+        val kids: FakeKidsLock,
     )
 
     private suspend fun TestScope.setup(pro: Boolean = true): Setup {
         val server = RecordingServer({ currentTime })
         val r = Rig(this, startMin = 10, server = server)
         val handoff = OnDemandHandoff()
+        val kids = FakeKidsLock()
         r.schedule.channel(CH7, 7, listOf(program(0, 60, 1), program(60, 120, 2)))
         r.tune.reportFacts = facts
         r.sessions.save(r.session)
         r.library.useAccount(r.account)
-        r.channels.publish(CH7 to 7)
+        r.schedule.channel(CH9, 9, listOf(program(0, 60, 3), program(60, 120, 4)))
+        r.channels.publish(CH7 to 7, CH9 to 9)
         val vm =
             LiveViewModel(
                 r.schedule,
@@ -79,11 +84,11 @@ class LiveViewModelOnDemandTest {
                 FakeLibraryChoices(null),
                 DisplayOutput.Present,
                 r.firstLineup,
-                FakeKidsLock(),
+                kids,
                 FakeProEntitlement(pro),
                 handoff = handoff,
             )
-        return Setup(r, vm, handoff)
+        return Setup(r, vm, handoff, kids)
     }
 
     private fun TestScope.sitting(s: Setup) {
@@ -112,14 +117,13 @@ class LiveViewModelOnDemandTest {
         runTest {
             val s = setup()
             sitting(s)
-            val before = s.tunes().size
             s.vm.playOnDemand(PlayNow(itemOf(2), CH7))
             runCurrent()
             s.vm.leaveOnDemand()
             advanceTimeBy(5.seconds)
             runCurrent()
             assertEquals(OnDemandState.Off, s.vm.onDemand.value)
-            assertTrue(s.tunes().size > before + 1)
+            assertEquals(itemOf(1), s.tunes().last().item)
         }
 
     @Test
@@ -127,6 +131,7 @@ class LiveViewModelOnDemandTest {
         runTest {
             val s = setup(pro = false)
             sitting(s)
+            val before = s.tunes().size
             val seen = mutableListOf<Refusal>()
             backgroundScope.launch { s.vm.onDemandRefusals.collect { seen += it } }
             runCurrent()
@@ -135,6 +140,7 @@ class LiveViewModelOnDemandTest {
             runCurrent()
             assertEquals(listOf(Refusal.NeedsPro), seen)
             assertEquals(OnDemandState.Off, s.vm.onDemand.value)
+            assertEquals(before, s.tunes().size)
         }
 
     @Test
@@ -147,5 +153,49 @@ class LiveViewModelOnDemandTest {
             val playing = s.vm.onDemand.value as OnDemandState.Playing
             assertEquals(itemOf(2), playing.item)
             assertEquals(20.minutes.inWholeMilliseconds, playing.positionMs)
+        }
+
+    @Test
+    fun familyModeRefusesAndKeepsTheChannel() =
+        runTest {
+            val s = setup()
+            sitting(s)
+            s.kids.lock()
+            val before = s.tunes().size
+            val seen = mutableListOf<Refusal>()
+            backgroundScope.launch { s.vm.onDemandRefusals.collect { seen += it } }
+            runCurrent()
+            s.vm.playOnDemand(PlayNow(itemOf(2), CH7))
+            advanceTimeBy(5.seconds)
+            runCurrent()
+            assertEquals(listOf(Refusal.NotAllowed), seen)
+            assertEquals(before, s.tunes().size)
+        }
+
+    @Test
+    fun aTuneLeavesOnDemandAndLandsOnItsChannel() =
+        runTest {
+            val s = setup()
+            sitting(s)
+            s.vm.playOnDemand(PlayNow(itemOf(2), CH7))
+            runCurrent()
+            s.vm.send(LiveCommand.Tune(CH9))
+            advanceTimeBy(5.seconds)
+            runCurrent()
+            assertEquals(OnDemandState.Off, s.vm.onDemand.value)
+            assertEquals(itemOf(3), s.tunes().last().item)
+        }
+
+    @Test
+    fun aLeaveMadeWhileTheChannelPlaysDoesNotEndTheNextItem() =
+        runTest {
+            val s = setup()
+            sitting(s)
+            s.vm.leaveOnDemand()
+            runCurrent()
+            s.vm.playOnDemand(PlayNow(itemOf(2), CH7))
+            advanceTimeBy(5.seconds)
+            runCurrent()
+            assertTrue(s.vm.onDemand.value is OnDemandState.Playing)
         }
 }
