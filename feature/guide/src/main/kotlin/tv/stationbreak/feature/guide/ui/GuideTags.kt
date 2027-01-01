@@ -66,6 +66,12 @@ object GuideTags {
     const val MENU_SCRIM = "guide:menuScrim"
     const val MENU_SHEET = "guide:menuSheet"
 
+    /** The programme dialog (SPEC Q21), its channel mark, and row [i] of its list. */
+    const val PROGRAMME_DIALOG = "guide:programme"
+    const val PROGRAMME_MARK = "guide:programme:mark"
+
+    fun programmeRow(i: Int) = "guide:programme:row:$i"
+
     /** The channel mark in the About row of the menu sheet. */
     const val MENU_ABOUT_MARK = "guide:menu:aboutMark"
 

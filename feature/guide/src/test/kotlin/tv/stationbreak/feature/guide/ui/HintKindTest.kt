@@ -48,8 +48,8 @@ class HintKindTest {
     }
 
     @Test
-    fun aLaterProgramWatchesItsChannel() {
-        assertEquals(HintKind.WatchChannel, hintKindOf(snapshotAt(nowMin = 65, focusMin = 210)))
+    fun aLaterProgramOffersOptions() {
+        assertEquals(HintKind.Options, hintKindOf(snapshotAt(nowMin = 65, focusMin = 210)))
     }
 
     @Test

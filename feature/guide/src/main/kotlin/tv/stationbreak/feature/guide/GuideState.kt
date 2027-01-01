@@ -141,6 +141,11 @@ internal sealed interface GuideEvent {
         val channel: ChannelId,
     ) : GuideEvent
 
+    /** OK on a later or aired program, or Hold OK on the one on air (SPEC Q21): the guide asks what to do. */
+    data class OpenProgramme(
+        val request: ProgrammeRequest,
+    ) : GuideEvent
+
     /** Select on the Channels entry: the guide shows channel management over itself. */
     data object OpenChannels : GuideEvent
 

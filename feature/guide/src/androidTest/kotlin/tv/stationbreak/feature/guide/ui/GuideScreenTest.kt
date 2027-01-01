@@ -558,8 +558,8 @@ class GuideScreenTest {
         cell(CH7, 90).assertIsSelected()
         cell(CH7, 60).assertIsNotSelected()
         assertEquals("Test Movie 103", text(GuideTags.PANEL_TITLE))
-        // A later cell: OK tunes its channel, and the hint says so.
-        assertTrue(text(GuideTags.HINT), text(GuideTags.HINT).startsWith("OK Watch channel"))
+        // A later cell: OK opens its dialog, and the hint says so.
+        assertTrue(text(GuideTags.HINT), text(GuideTags.HINT).startsWith("OK Options"))
         press(Key.DirectionUp)
         cell(CH5, 60).assertIsSelected()
         assertEquals("Test Movie 201", text(GuideTags.PANEL_TITLE))
@@ -777,19 +777,58 @@ class GuideScreenTest {
     }
 
     @Test
-    fun selectOnALaterProgramTunesItsChannelAndOpensNothing() {
+    fun selectOnALaterProgramAsksBeforeItTunes() {
         showReady(CH7)
         press(Key.DirectionRight)
         assertEquals("Test Movie 103", text(GuideTags.PANEL_TITLE))
         // The hint says what OK will do on a program that has not begun.
-        assertTrue(text(GuideTags.HINT), text(GuideTags.HINT).startsWith("OK Watch channel"))
+        assertTrue(text(GuideTags.HINT), text(GuideTags.HINT).startsWith("OK Options"))
 
         press(Key.DirectionCenter)
 
+        // SPEC Q21: the dialog is over the guide, at x 116 to 556 dp, and nothing has tuned.
+        compose.onNodeWithTag(GuideTags.PROGRAMME_DIALOG).assertExists()
+        compose.onNodeWithTag(GuideTags.programmeRow(0)).assertIsSelected()
+        compose.onNodeWithTag(GuideTags.programmeRow(1)).assertIsNotSelected()
+        assertTrue("nothing tunes until a row is chosen", tuned.isEmpty())
+
+        // Back closes it and the guide is as it was.
+        press(Key.Back)
+        compose.onNodeWithTag(GuideTags.PROGRAMME_DIALOG).assertDoesNotExist()
+        cell(CH7, 90).assertIsSelected()
+        assertTrue(tuned.isEmpty())
+
+        // Watch channel tunes the channel.
+        press(Key.DirectionCenter)
+        press(Key.DirectionCenter)
         compose.waitUntil(TIMEOUT_MS) { tuned.isNotEmpty() }
         assertEquals(listOf(CH7), tuned.toList())
-        // The panel carries the detail: nothing opens over the guide, and the panel is still there.
-        assertEquals("Test Movie 103", text(GuideTags.PANEL_TITLE))
+    }
+
+    @Test
+    fun cancelInTheProgrammeDialogClosesItAndTunesNothing() {
+        showReady(CH7)
+        press(Key.DirectionRight)
+        press(Key.DirectionCenter)
+        press(Key.DirectionDown)
+        compose.onNodeWithTag(GuideTags.programmeRow(1)).assertIsSelected()
+
+        press(Key.DirectionCenter)
+
+        compose.onNodeWithTag(GuideTags.PROGRAMME_DIALOG).assertDoesNotExist()
+        assertTrue(tuned.isEmpty())
+        cell(CH7, 90).assertIsSelected()
+    }
+
+    @Test
+    fun theProgrammeDialogStaysLeftOfTheNowPlayingTube() {
+        showReady(CH7)
+        press(Key.DirectionRight)
+        press(Key.DirectionCenter)
+
+        val card = compose.onNodeWithTag(GuideTags.programmeRow(0)).getBoundsInRoot()
+        val tube = compose.onNodeWithTag(GuideTags.TUBE, useUnmergedTree = true).getBoundsInRoot()
+        assertTrue("row ${card.right} clears the tube ${tube.left}", card.right.value < tube.left.value)
     }
 
     @Test
@@ -806,7 +845,7 @@ class GuideScreenTest {
     @Test
     fun aMoveRecomposesTheTwoCellsThePanelAndTheHintOnly() {
         showReady(CH7)
-        // Right (a later cell: the hint changes to Watch channel), then Down (on to channel 9, still in the window:
+        // Right (a later cell: the hint changes to Options), then Down (on to channel 9, still in the window:
         // no row moves).
         for ((key, to) in listOf(Key.DirectionRight to cell(CH7, 90), Key.DirectionDown to cell(CH9, 0))) {
             val traced = traceComposition { press(key) }

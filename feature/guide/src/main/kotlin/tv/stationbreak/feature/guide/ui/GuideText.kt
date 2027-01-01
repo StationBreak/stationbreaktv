@@ -122,7 +122,7 @@ internal fun upNextLine(cell: GuideCell): String {
     return upNextLine(cell.upNextTitle, time, copy)
 }
 
-private const val META_SEPARATOR = " · "
+internal const val META_SEPARATOR = " · "
 private const val META_GENRES = 2
 private const val MINUTES_PER_HOUR = 60
 

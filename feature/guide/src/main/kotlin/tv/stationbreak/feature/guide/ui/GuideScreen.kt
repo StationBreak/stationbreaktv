@@ -445,7 +445,7 @@ private fun GuideSnapshot.isAtPlaying(current: ChannelId?): Boolean =
     (state is GuideState.Ready || state == GuideState.Empty) && menu == null && !isAwayFrom(current)
 
 /** Which hint the focused cell calls for: what OK does on it, as `GuideViewModel.select` does it. */
-internal enum class HintKind { Watch, WatchChannel, Properties, BackOnly }
+internal enum class HintKind { Watch, Options, Properties, BackOnly }
 
 internal fun hintKindOf(
     snapshot: GuideSnapshot,
@@ -464,14 +464,14 @@ internal fun hintKindOf(
 
         cell.kind != CellKind.Program -> HintKind.BackOnly
 
-        // A program that has not begun (or has ended but is still on the grid): OK tunes its channel, to what is on.
-        else -> HintKind.WatchChannel
+        // A program that has not begun (or has ended but is still on the grid): OK asks what to do with it (SPEC Q21).
+        else -> HintKind.Options
     }
 }
 
 /**
  * The keys that matter here, short and following the focus: "OK Watch" on a cell on now (a slate too: OK changes to
- * its channel), "OK Watch channel" on a later program (OK tunes its channel), nothing for OK on a later slate or
+ * its channel), "OK Options" on a later or aired program (OK opens its dialog), nothing for OK on a later slate or
  * unavailable cell, and "Back Exit live TV", since leaving from the guide is the one thing no one would guess, which
  * becomes "Back To what's playing"
  * while the focus is off the playing channel's cell and "Back Open the menu" on it. The "Menu Open the menu" pair
@@ -505,7 +505,7 @@ private fun HintRow(
     val action =
         when (kind) {
             HintKind.Watch -> stringResource(R.string.guide_hint_watch)
-            HintKind.WatchChannel -> stringResource(R.string.guide_hint_watch_channel)
+            HintKind.Options -> stringResource(R.string.guide_hint_options)
             HintKind.Properties -> stringResource(R.string.guide_hint_properties)
             HintKind.BackOnly -> null
         }

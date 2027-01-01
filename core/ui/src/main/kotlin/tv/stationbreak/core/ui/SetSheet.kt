@@ -78,12 +78,14 @@ private val HintGap = 13.dp
 
 /** The jade plate at the top of a settings page: a small [breadcrumb] over the [title] (Jost 22 sp), jadeite rim. */
 @Composable
+@Suppress("LongParameterList") // The plate's two lines, a modifier for each part, and how the lines sit in it.
 fun SetSheetHeader(
     title: String,
     modifier: Modifier = Modifier,
     breadcrumb: String? = null,
     breadcrumbModifier: Modifier = Modifier,
     titleModifier: Modifier = Modifier,
+    verticalArrangement: Arrangement.Vertical = Arrangement.Top,
 ) {
     val colors = SetColors.Night
     Column(
@@ -99,6 +101,7 @@ fun SetSheetHeader(
                     style = Stroke(PlateRim.toPx()),
                 )
             }.padding(horizontal = PlatePadding, vertical = PlatePadding),
+        verticalArrangement = verticalArrangement,
     ) {
         if (breadcrumb != null) {
             Text(

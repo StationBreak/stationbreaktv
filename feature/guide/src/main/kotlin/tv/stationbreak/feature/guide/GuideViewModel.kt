@@ -806,19 +806,71 @@ internal class GuideViewModel
             }
         }
 
-        // The moment the grid shows, as the hint does: what OK does must be what the hint said.
+        // The moment the grid shows, as the hint does: what OK does must be what the hint said. A cell on air tunes its
+        // channel; a later or aired program asks first (SPEC Q21), and what it offers is the dialog's.
         private fun selectCell(
             row: GuideRow,
             cell: GuideCell,
             now: Long,
         ) {
+            val timing = timingOf(cell, now)
             when {
-                cell.kind != CellKind.Program && !(cell.startMs <= now && now < cell.endMs) -> Unit
+                cell.kind != CellKind.Program && timing != ProgrammeTiming.OnAir -> Unit
 
                 // The old grid stays up while a reload runs: a channel a known lineup has dropped is not tuned.
                 lineupNow.orEmpty().let { on -> on.isNotEmpty() && on.none { it.first == row.channel } } -> Unit
 
-                else -> eventChannel.trySend(GuideEvent.Tune(row.channel))
+                timing == ProgrammeTiming.OnAir -> eventChannel.trySend(GuideEvent.Tune(row.channel))
+
+                else -> eventChannel.trySend(GuideEvent.OpenProgramme(ProgrammeRequest.of(row, cell, held = false)))
+            }
+        }
+
+        // Whether Select has been pressed on a cell on air and neither released nor held yet (see [pressSelect]).
+        private var selectPending = false
+
+        /**
+         * Select pressed. On the program on air it waits, for Hold OK opens its dialog and a press that is released
+         * tunes, as it always did, a moment later; anywhere else it is [select] at once.
+         */
+        fun pressSelect() {
+            val current = shownSnapshot.value
+            val ready = current.state as? GuideState.Ready
+            val cell = ready?.let { onAirProgram(current, it) }
+            if (cell != null && !noLibraries()) selectPending = true else select()
+        }
+
+        /** Select held: the dialog of the program on air, if Select is still waiting on it. */
+        fun holdSelect() {
+            if (!selectPending) return
+            selectPending = false
+            val current = shownSnapshot.value
+            val ready = current.state as? GuideState.Ready
+            val located = current.focus?.let { ready?.model?.indexOf(it) }
+            val cell = ready?.let { onAirProgram(current, it) }
+            if (ready != null && located != null && cell != null) {
+                val request = ProgrammeRequest.of(ready.model.rows[located.first], cell, held = true)
+                eventChannel.trySend(GuideEvent.OpenProgramme(request))
+            }
+        }
+
+        /** Select released before it was held: the press goes through as [select]. */
+        fun releaseSelect() {
+            if (!selectPending) return
+            selectPending = false
+            select()
+        }
+
+        // The focused cell when it is a program on air on the grid (not the channel column, not the menu sheet).
+        private fun onAirProgram(
+            current: GuideSnapshot,
+            ready: GuideState.Ready,
+        ): GuideCell? {
+            val located = current.focus?.let { ready.model.indexOf(it) }
+            val cell = located?.let { ready.model.rows[it.first].cells[it.second] }
+            return cell?.takeIf {
+                current.menu == null && !current.onChannel && it.kind == CellKind.Program &&
+                    timingOf(it, ready.nowMs) == ProgrammeTiming.OnAir
             }
         }
 

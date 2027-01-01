@@ -41,6 +41,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import tv.stationbreak.core.domain.kids.KidsCap
 import tv.stationbreak.core.domain.lineup.GuideOpening
+import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.ui.ChannelChangeStyle
 import tv.stationbreak.core.ui.DefaultVersion
@@ -71,6 +72,8 @@ import tv.stationbreak.feature.guide.GuideDirection
 import tv.stationbreak.feature.guide.GuideEvent
 import tv.stationbreak.feature.guide.GuideState
 import tv.stationbreak.feature.guide.GuideViewModel
+import tv.stationbreak.feature.guide.ProgrammeAction
+import tv.stationbreak.feature.guide.ProgrammeRequest
 
 /**
  * The program guide (spec 17), drawn by live TV over its picture while the guide is open: live owns whether it shows,
@@ -111,6 +114,8 @@ fun GuideDestination(
     pro: ProSlot,
     modifier: Modifier = Modifier,
     onWatch: (ChannelId) -> Unit = onTune,
+    onPlayNow: ((CanonicalId, ChannelId) -> Unit)? = null,
+    onStartOver: ((ChannelId) -> Unit)? = null,
     onOnDemand: (() -> Unit)? = null,
 ) {
     val viewModel: GuideViewModel = hiltViewModel()
@@ -197,6 +202,8 @@ fun GuideDestination(
                     )
                 },
                 onWatch = onWatch,
+                onPlayNow = onPlayNow,
+                onStartOver = onStartOver,
                 onOnDemand = onOnDemand,
             )
         }
@@ -296,6 +303,8 @@ internal fun GuideRoot(
     onCrashReports: (Boolean, String) -> Unit = { _, _ -> },
     valuesNow: (() -> SettingsValues)? = null,
     onWatch: (ChannelId) -> Unit = onTune,
+    onPlayNow: ((CanonicalId, ChannelId) -> Unit)? = null,
+    onStartOver: ((ChannelId) -> Unit)? = null,
     onOnDemand: (() -> Unit)? = null,
 ) {
     val current = opening.current
@@ -363,6 +372,8 @@ internal fun GuideRoot(
     // The chip (#991) of the program the menu sheet's Title entry opened, and the Pro screen its Pro rows lead to.
     var chipOf by remember(viewModel, openedAtNanos) { mutableStateOf<ChipSubject?>(null) }
     var chipPro by remember(viewModel, openedAtNanos) { mutableStateOf(false) }
+    // The programme dialog (SPEC Q21) over the guide: OK on a later or aired program, Hold OK on the one on air.
+    var programme by remember(viewModel, openedAtNanos) { mutableStateOf<ProgrammeRequest?>(null) }
     val cover =
         GuideCover(
             managing,
@@ -370,7 +381,7 @@ internal fun GuideRoot(
             librariesShown,
             signOutShown || proShown || chipPro || changesShown || tuneTimingsShown,
             movedShown,
-            chip = chipOf != null,
+            chip = chipOf != null || programme != null,
         )
     // The Libraries screen hides the guide as channel management does, so the clock and the lineup reloads stop
     // under it (a reload no one can see is wasted work on a slow TV) and start again when it closes.
@@ -491,6 +502,10 @@ internal fun GuideRoot(
                     // Not over another screen, as for the properties sheet; read as the keys left things.
                     if (chipOf == null && !chipPro) chipOf = it
                 },
+                openProgramme = {
+                    // Likewise: one dialog at a time, and not over another screen.
+                    if (programme == null && chipOf == null && !chipPro) programme = it
+                },
                 openProperties = {
                     // Only one screen is over the guide at a time: an open while one shows is ignored. All are read
                     // as they stand now, not as this composition saw them, so a second OK in a frame is ignored too.
@@ -503,7 +518,7 @@ internal fun GuideRoot(
                             open?.signOutShown == true || open?.proShown == true || open?.changesShown == true ||
                                 open?.tuneTimingsShown == true,
                             viewModel.movedNote.value.isNotEmpty(),
-                            chipOf != null || chipPro,
+                            chipOf != null || chipPro || programme != null,
                         )
                     if (!now.covered) {
                         viewModel.channelsOpened()
@@ -613,7 +628,17 @@ internal fun GuideRoot(
                                 if (step.kidsEnable) scope.launch { viewModel.enableKids() }
                                 step.kidsCap?.let { cap -> scope.launch { viewModel.setKidsCap(cap) } }
                             },
-                            grid = { event -> guideKey(event, move, viewModel::select, back, menu) },
+                            grid = { event ->
+                                guideKey(
+                                    event,
+                                    move,
+                                    viewModel::pressSelect,
+                                    back,
+                                    menu,
+                                    viewModel::holdSelect,
+                                    viewModel::releaseSelect,
+                                )
+                            },
                         )
                     }.focusable(),
         )
@@ -684,6 +709,40 @@ internal fun GuideRoot(
                 onSeePro = {
                     chipOf = null
                     chipPro = true
+                },
+            )
+        }
+        programme?.let { request ->
+            GuideProgrammeDialog(
+                request,
+                nowMs = (viewModel.snapshot.value.state as? GuideState.Ready)?.nowMs ?: request.cell.startMs,
+                pro = isPro,
+                playNow = onPlayNow != null && (isPro || storeAvailable),
+                startOver = onStartOver != null,
+                onChoose = { action ->
+                    programme = null
+                    runCatching { keys.requestFocus() }
+                    when (action) {
+                        ProgrammeAction.Watch, ProgrammeAction.WatchChannel -> {
+                            tune(request.channel)
+                        }
+
+                        ProgrammeAction.StartOver -> {
+                            onStartOver?.invoke(request.channel)
+                        }
+
+                        ProgrammeAction.PlayNow -> {
+                            if (isPro) request.item?.let { onPlayNow?.invoke(it, request.channel) } else chipPro = true
+                        }
+
+                        ProgrammeAction.Cancel -> {
+                            Unit
+                        }
+                    }
+                },
+                onClose = {
+                    programme = null
+                    runCatching { keys.requestFocus() }
                 },
             )
         }
@@ -759,6 +818,7 @@ private fun handleGuideEvent(
     openOnDemand: () -> Unit,
     openProperties: (ChannelId) -> Unit,
     openTitleChip: (ChipSubject) -> Unit,
+    openProgramme: (ProgrammeRequest) -> Unit,
 ) {
     when (event) {
         is GuideEvent.Tune -> tune(event.channel)
@@ -768,6 +828,7 @@ private fun handleGuideEvent(
         GuideEvent.OpenOnDemand -> openOnDemand()
         is GuideEvent.OpenChannelProperties -> openProperties(event.channel)
         is GuideEvent.OpenTitleChip -> openTitleChip(event.subject)
+        is GuideEvent.OpenProgramme -> openProgramme(event.request)
     }
 }
 
@@ -810,12 +871,15 @@ private fun guideRootKey(
  * Left unconsumed, Compose would spend it on moving the focus out of the guide to live TV's root ("exit"), and the
  * viewer would have to press Back twice. The media keys are not the guide's.
  */
+@Suppress("LongParameterList") // One callback for each key the guide acts on.
 internal fun guideKey(
     event: KeyEvent,
     move: (GuideDirection, Boolean, Long) -> Unit,
     select: () -> Unit,
     back: (() -> Unit)? = null,
     menu: (() -> Unit)? = null,
+    hold: (() -> Unit)? = null,
+    release: (() -> Unit)? = null,
 ): Boolean {
     val repeatCount = event.nativeKeyEvent.repeatCount
     val handled = event.key.let { if (it == Key.Back) back != null else keyIsTheGuides(it, menu != null) }
@@ -827,6 +891,10 @@ internal fun guideKey(
         // The Menu key opens the menu sheet, or closes it: once per press, on the down. It is the guide's own.
         event.key == Key.Menu -> {
             if (event.type == KeyEventType.KeyDown && repeatCount == 0) menu?.invoke()
+        }
+
+        selectHeldOrLetGo(event, hold, release) -> {
+            Unit
         }
 
         // The rest is the policy every TV screen shares (#823). Back acts on any release, even one whose down the
@@ -845,11 +913,29 @@ internal fun guideKey(
     return handled
 }
 
+// Select held, or let go: a press waits for one or the other where Hold OK means something (SPEC Q21). The first
+// auto-repeat of the press is the hold. True when [event] was one of the two.
+private fun selectHeldOrLetGo(
+    event: KeyEvent,
+    hold: (() -> Unit)?,
+    release: (() -> Unit)?,
+): Boolean {
+    val isSelect = event.key in SELECT_KEYS
+    val held = isSelect && event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == HOLD_REPEAT
+    val letGo = isSelect && event.type == KeyEventType.KeyUp
+    if (held) hold?.invoke()
+    if (letGo) release?.invoke()
+    return held || letGo
+}
+
 // Whether a key that is not Back is the guide's: the D-pad, Select, and the Menu key when there is a sheet to toggle.
 private fun keyIsTheGuides(
     key: Key,
     hasMenu: Boolean,
 ): Boolean = if (key == Key.Menu) hasMenu else directionOf(key) != null || key in SELECT_KEYS
+
+/** The auto-repeat that says Select is held: the first one, which the system sends after a long-press delay. */
+private const val HOLD_REPEAT = 1
 
 internal val SELECT_KEYS = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
 
