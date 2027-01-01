@@ -1003,9 +1003,11 @@ class GuideScreenTest {
         compose.waitForIdle()
 
         fun assertCentred(channel: ChannelId) {
-            val tag = GuideTags.cell(channel, min(0))
+            val focus = checkNotNull(vm.snapshot.value.focus)
+            assertEquals(channel, focus.channel)
+            val tag = GuideTags.cell(channel, focus.cellStartMs)
             compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
-            val row = cell(channel, 0).getBoundsInRoot()
+            val row = compose.onNodeWithTag(tag).getBoundsInRoot()
             val dial = compose.onNodeWithTag(GuideTags.DIAL).getBoundsInRoot()
             // The pill sits on the dial's middle slot, at the centre of the dial.
             val pill = (dial.top.value + dial.bottom.value) / 2
