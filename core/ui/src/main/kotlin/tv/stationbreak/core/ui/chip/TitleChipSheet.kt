@@ -199,15 +199,14 @@ private fun Rows(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = SET_ROW_HEIGHT)
-                .setRowFocus(focused)
-                .padding(horizontal = SheetMeasures.RowTextPadding, vertical = SheetMeasures.RowVerticalPadding)
                 .testTag(ChipTags.row(i))
                 .clearAndSetSemantics {
                     contentDescription =
                         spokenSentences(listOfNotNull(row.label, row.sub, proName.takeIf { row.pro }, position))
                     role = Role.Button
                     selected = focused
-                },
+                }.setRowFocus(focused)
+                .padding(horizontal = SheetMeasures.RowTextPadding, vertical = SheetMeasures.RowVerticalPadding),
             horizontalArrangement = Arrangement.spacedBy(SheetMeasures.RowTextPadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
