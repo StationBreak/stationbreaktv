@@ -38,6 +38,8 @@ interface OnDemandCatalogReader {
 
 /** The rule for a channel's On Demand titles (ADR-0041), kept in one place. */
 object OnDemandTitles {
+    private val NEWEST_FIRST = compareByDescending<OnDemandTitle> { it.addedAtMs }.thenBy { it.id.value }
+
     /**
      * The titles of [pool]: a show once (its episodes' newest creation time) and a film once, newest first then by
      * id.
@@ -53,12 +55,12 @@ object OnDemandTitles {
                     items.maxOf { it.createdAtMs },
                     items.firstNotNullOfOrNull { it.productionYear },
                 )
-            }.sortedWith(compareByDescending<OnDemandTitle> { it.addedAtMs }.thenBy { it.id.value })
+            }.sortedWith(NEWEST_FIRST)
 
     /** Every title of [channels] once, newest first: the Recently added row. */
     fun recentlyAdded(channels: List<OnDemandChannel>): List<OnDemandTitle> =
         channels
             .flatMap { it.titles }
             .distinctBy { it.id }
-            .sortedWith(compareByDescending<OnDemandTitle> { it.addedAtMs }.thenBy { it.id.value })
+            .sortedWith(NEWEST_FIRST)
 }

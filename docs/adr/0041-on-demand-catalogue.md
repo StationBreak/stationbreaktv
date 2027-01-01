@@ -1,6 +1,6 @@
 # ADR-0041: What the On Demand list offers
 
-Status: accepted (default chosen by the build thread, open to change; the rule lives in `OnDemandTitles` only)
+Status: proposed (default chosen by the build thread, open to change; the rule lives in `OnDemandTitles` only)
 
 ## Context
 
