@@ -156,6 +156,22 @@ class LiveViewModelOnDemandTest {
         }
 
     @Test
+    fun theBannerNamesTheLastItemPicked() =
+        runTest {
+            val s = setup()
+            sitting(s)
+            s.handoff.play(OnDemandPlay(itemOf(2), "Two", CH7, 20.minutes))
+            runCurrent()
+            s.handoff.play(OnDemandPlay(itemOf(3), "Three", CH7, 0.minutes))
+            runCurrent()
+            assertEquals(
+                "Three",
+                s.vm.demandAbout.value
+                    ?.title,
+            )
+        }
+
+    @Test
     fun familyModeRefusesAndKeepsTheChannel() =
         runTest {
             val s = setup()
