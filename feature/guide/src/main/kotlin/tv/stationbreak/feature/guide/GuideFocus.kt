@@ -207,20 +207,16 @@ private fun revealing(
         else -> start
     }
 
-/** The first row to show once [focusRow] is focused: it stays visible, scrolling a row at a time at the edges. */
+/**
+ * The first row to show once [focusRow] is focused: the window is centred on it, so the focused row is always the
+ * middle of [visibleRows] and the window wraps past either end of the lineup (slot reel). With fewer rows than the
+ * window there is nothing to wrap or centre: it starts at row 0.
+ */
 internal fun firstVisibleRowFor(
     focusRow: Int,
-    firstVisibleRow: Int,
     visibleRows: Int,
     rowCount: Int,
 ): Int {
     require(visibleRows > 0) { "At least one row must be visible" }
-    val last = maxOf(0, rowCount - visibleRows)
-    val first =
-        when {
-            focusRow < firstVisibleRow -> focusRow
-            focusRow >= firstVisibleRow + visibleRows -> focusRow - visibleRows + 1
-            else -> firstVisibleRow
-        }
-    return first.coerceIn(0, last)
+    return if (rowCount < visibleRows) 0 else (focusRow - visibleRows / 2).mod(rowCount)
 }

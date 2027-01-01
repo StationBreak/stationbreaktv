@@ -993,6 +993,49 @@ class GuideScreenTest {
     }
 
     @Test
+    fun theFocusedRowSitsOnTheDialsCentreAtTheFirstAMiddleAndTheLastChannel() {
+        lineup()
+        listOf(11, 13, 15).forEach { n ->
+            fake.channel(ChannelId("ch-$n"), n, (0L until 600L step 60).map { program(it, it + 60, 500 + n) })
+        }
+        show(ch3)
+        compose.waitUntil(TIMEOUT_MS) { vm.snapshot.value.state is GuideState.Ready }
+        compose.waitForIdle()
+
+        fun assertCentred(channel: ChannelId) {
+            val focus = checkNotNull(vm.snapshot.value.focus)
+            assertEquals(channel, focus.channel)
+            val tag = GuideTags.cell(channel, focus.cellStartMs)
+            compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+            val row = compose.onNodeWithTag(tag).getBoundsInRoot()
+            val dial = compose.onNodeWithTag(GuideTags.DIAL).getBoundsInRoot()
+            // The pill sits on the dial's middle slot, at the centre of the dial.
+            val pill = (dial.top.value + dial.bottom.value) / 2
+            val rowCentre = (row.top.value + row.bottom.value) / 2
+            assertEquals("the row of $channel", pill, rowCentre, 1.5f)
+        }
+        assertCentred(ch3)
+        repeat(3) { press(Key.DirectionDown) }
+        compose.waitForIdle()
+        assertCentred(CH9)
+        val lastChannel = ChannelId("ch-15")
+        repeat(LINEUP_LENGTH) {
+            if (vm.snapshot.value.focus
+                    ?.channel != lastChannel
+            ) {
+                press(Key.DirectionDown)
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(
+            lastChannel,
+            vm.snapshot.value.focus
+                ?.channel,
+        )
+        assertCentred(lastChannel)
+    }
+
+    @Test
     fun minuteTickRecomposesOnlyChangedCells() {
         // Ten seconds before 66 minutes, when channel 2's first program ends and its second begins.
         clockMs = min(65) + 50_000
@@ -1250,6 +1293,7 @@ class GuideScreenTest {
 
         // A 1080p TV at xhdpi. Cell widths scale with the screen, so a smaller emulator (CI's default profile) would
         // make the focused cell compact; the screen is hosted at this size whatever the device is.
+        const val LINEUP_LENGTH = 7
         const val HOST_WIDTH_DP = 960
         const val HOST_HEIGHT_DP = 540
 

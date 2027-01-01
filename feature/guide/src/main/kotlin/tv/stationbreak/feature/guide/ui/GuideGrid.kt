@@ -65,6 +65,8 @@ import tv.stationbreak.feature.guide.GuideModel
 import tv.stationbreak.feature.guide.GuideRow
 import tv.stationbreak.feature.guide.R
 import tv.stationbreak.feature.guide.SLOT_MS
+import tv.stationbreak.feature.guide.rowsShown
+import tv.stationbreak.feature.guide.windowRow
 import java.time.Instant
 import java.time.ZoneId
 
@@ -117,15 +119,16 @@ internal fun GuideGrid(
     channelFocusOf: () -> ChannelId?,
     modifier: Modifier = Modifier,
 ) {
-    val last = minOf(firstVisibleRow + GUIDE_VISIBLE_ROWS, model.rows.size)
+    val count = model.rows.size
+    val shown = rowsShown(count)
     // Ask for the logos of the rows in view and two more each side; request only schedules work on the cache's own
     // dispatcher, so nothing is read or decoded here.
     val marks = LocalMarkCache.current
     val markVariant = variantForTint(LocalGuideLook.current.markTint)
     LaunchedEffect(model, firstVisibleRow, marks, markVariant) {
-        val from = maxOf(0, firstVisibleRow - MARK_LOOKAHEAD)
-        val to = minOf(model.rows.size, last + MARK_LOOKAHEAD)
-        marks?.request((from until to).mapNotNull { model.rows[it].markKey }, markVariant)
+        val slots = -MARK_LOOKAHEAD until shown + MARK_LOOKAHEAD
+        val keys = slots.map { model.rows[windowRow(firstVisibleRow, it, count).coerceIn(0, count - 1)].markKey }
+        marks?.request(keys.filterNotNull().distinct(), markVariant)
     }
     val titles = rememberTitleWidths()
     val markText = rememberTextMeasurer()
@@ -137,7 +140,8 @@ internal fun GuideGrid(
         CompositionLocalProvider(LocalMarkTextMeasurer provides markText) {
             Column {
                 ClockStrip(nowOf, viewportOf, geometry)
-                for (index in firstVisibleRow until last) {
+                for (slot in 0 until shown) {
+                    val index = windowRow(firstVisibleRow, slot, count)
                     val row = model.rows[index]
                     key(row.channel) {
                         Row(Modifier.height(RowHeight)) {
@@ -145,7 +149,7 @@ internal fun GuideGrid(
                             ChannelCell(
                                 row,
                                 playing = row.channel == current,
-                                dividerBand = dividerBandAt(model.rows, index, firstVisibleRow),
+                                dividerBand = dividerBandAt(model.rows, index, slot),
                                 focusOf,
                                 channelFocusOf,
                             )
@@ -169,11 +173,12 @@ internal fun GuideGrid(
         // The brass dial at the left of the rows, its numbers on the rows' centres (SPEC 3.5).
         ChannelDial(
             firstRow = firstVisibleRow,
+            count = count,
             numberOf = { model.rows.getOrNull(it)?.number },
             focused = { focusOf()?.channel?.let { channel -> model.rows.indexOfFirst { it.channel == channel } } },
             modifier = Modifier.offset(y = ClockHeight + DialTop),
         )
-        NowLine(nowOf, viewportOf, geometry, rows = last - firstVisibleRow)
+        NowLine(nowOf, viewportOf, geometry, rows = shown)
     }
 }
 

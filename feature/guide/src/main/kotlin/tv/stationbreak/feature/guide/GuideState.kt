@@ -7,11 +7,26 @@ import tv.stationbreak.core.model.ItemDetails
 import tv.stationbreak.core.ui.chip.ChipSubject
 
 /**
- * How many channel rows the guide shows at once; [GuideState.Ready.firstVisibleRow] scrolls through the rest. Five
- * 40 dp rows (1 dp apart) share a 204 dp band, which with the clock strip and the hint row fits the 5% safe area of a
- * 960 x 540 dp screen under the details panel and the picture corner (#657). The screen draws exactly this many.
+ * How many channel rows the guide shows at once; [GuideState.Ready.firstVisibleRow] is the row at the top of the
+ * window, which keeps the focused row in the middle slot. Five 40 dp rows (1 dp apart) share a 204 dp band, which
+ * with the clock strip and the hint row fits the 5% safe area of a 960 x 540 dp screen under the details panel and
+ * the picture corner (#657). The screen draws exactly this many.
  */
 internal const val GUIDE_VISIBLE_ROWS = 5
+
+/** How many rows the window shows of [count]: all of them when there are fewer than [GUIDE_VISIBLE_ROWS]. */
+internal fun rowsShown(count: Int): Int = minOf(count, GUIDE_VISIBLE_ROWS)
+
+/**
+ * The row at [slot] (0 until [GUIDE_VISIBLE_ROWS]) of the window that starts at [first]. The window wraps like a slot
+ * reel: after the last row comes the first again, so the focused row stays in the middle slot with no blank ones. A
+ * lineup of fewer rows than the window does not wrap (its rows would repeat), and [first] is 0.
+ */
+internal fun windowRow(
+    first: Int,
+    slot: Int,
+    count: Int,
+): Int = if (count >= GUIDE_VISIBLE_ROWS) (first + slot).mod(count) else first + slot
 
 /** What the guide's grid shows. The focus travels with it in a [GuideSnapshot]; the panel and the overlay are apart. */
 internal sealed interface GuideState {

@@ -58,15 +58,13 @@ internal fun GuideModel.followingNow(
 }
 
 /**
- * The first row to show when the guide opens on [focus]: its row at the top, moved up only as far as it takes to fill
- * the last page. The first row with no focus.
+ * The first row to show when the guide opens on [focus]: the window centred on its row, wrapping past the ends of the
+ * lineup. The first row with no focus.
  */
-internal fun GuideState.Ready.openingRowFor(focus: GuideFocus?): Int {
-    val row = focus?.let { model.indexOf(it)?.first } ?: 0
-    return row.coerceIn(0, maxOf(0, model.rows.size - GUIDE_VISIBLE_ROWS))
-}
+internal fun GuideState.Ready.openingRowFor(focus: GuideFocus?): Int =
+    firstVisibleRowFor(focus?.let { model.indexOf(it)?.first } ?: 0, GUIDE_VISIBLE_ROWS, model.rows.size)
 
-/** The first row to show with [focus] focused, from [firstVisibleRow]; with none on the grid, it only stays valid. */
+/** The first row to show with [focus] focused; with none on the grid, [firstVisibleRow] only stays valid. */
 internal fun GuideState.Ready.firstRowFor(
     focus: GuideFocus?,
     firstVisibleRow: Int,
@@ -74,9 +72,9 @@ internal fun GuideState.Ready.firstRowFor(
     val count = model.rows.size
     val row = focus?.let { model.indexOf(it)?.first }
     return if (row == null) {
-        firstVisibleRow.coerceIn(0, maxOf(0, count - GUIDE_VISIBLE_ROWS))
+        if (count < GUIDE_VISIBLE_ROWS) 0 else firstVisibleRow.mod(count)
     } else {
-        firstVisibleRowFor(row, firstVisibleRow, GUIDE_VISIBLE_ROWS, count)
+        firstVisibleRowFor(row, GUIDE_VISIBLE_ROWS, count)
     }
 }
 

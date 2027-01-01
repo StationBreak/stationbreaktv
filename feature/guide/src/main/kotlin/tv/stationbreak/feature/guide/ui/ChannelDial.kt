@@ -40,6 +40,7 @@ import tv.stationbreak.core.ui.SetType
 import tv.stationbreak.core.ui.jadeRimBrush
 import tv.stationbreak.core.ui.setTitle
 import tv.stationbreak.feature.guide.GUIDE_VISIBLE_ROWS
+import tv.stationbreak.feature.guide.windowRow
 import kotlin.math.abs
 
 /** The dial's size, 116 x 412 px (SPEC 3.5), and the rows' 84 px pitch its numbers are laid at. */
@@ -50,8 +51,8 @@ internal val DialHeight = 206.dp
 internal val DialGap = 12.dp
 internal val DialTop = 2.dp
 
-// The first slot's centre is 38 px (19 dp) down the dial, so the highlight box (52 px tall) starts at 12 px.
-private val FirstSlotCentre = 19.dp
+// The middle slot's centre is the dial's own centre, where the focused row's centre is; the first slot is two rows up.
+private val FirstSlotCentre = DialHeight / 2 - RowHeight * (GUIDE_VISIBLE_ROWS / 2)
 private val DialRadius = 14.dp
 private val RimWidth = 3.dp
 private val DrumInset = 5.dp
@@ -83,6 +84,7 @@ private val HighlightInk = Color(0xFF0E1F1B)
 @Composable
 internal fun ChannelDial(
     firstRow: Int,
+    count: Int,
     numberOf: (Int) -> Int?,
     focused: () -> Int?,
     modifier: Modifier = Modifier,
@@ -95,7 +97,7 @@ internal fun ChannelDial(
     val last = remember { longArrayOf(firstRow.toLong(), 0L) }
     val reducedNow by rememberUpdatedState(reduced)
     LaunchedEffect(firstRow) {
-        val delta = firstRow - last[0].toInt()
+        val delta = stepBetween(last[0].toInt(), firstRow, count)
         val now = System.nanoTime() / NANOS_PER_MS
         val held = now - last[1] < HELD_WITHIN_MS
         last[0] = firstRow.toLong()
@@ -111,17 +113,34 @@ internal fun ChannelDial(
     }
     Box(modifier.size(DialWidth, DialHeight).testTag(GuideTags.DIAL).clearAndSetSemantics {}) {
         Canvas(Modifier.size(DialWidth, DialHeight)) {
-            drawDial(DialFrame(measurer, firstRow, numberOf, focused(), shift.value, colors.focusAmber))
+            drawDial(DialFrame(measurer, firstRow, count, numberOf, focused(), shift.value, colors.focusAmber))
         }
     }
 }
 
 private const val NANOS_PER_MS = 1_000_000L
 
+/**
+ * How many rows the window moved from [from] to [to] of [count] rows: the shorter way round when the window wraps, so
+ * a step from the last channel to the first is one row, not a jump of the whole lineup.
+ */
+internal fun stepBetween(
+    from: Int,
+    to: Int,
+    count: Int,
+): Int {
+    val delta = to - from
+    if (count < GUIDE_VISIBLE_ROWS) return delta
+    val wrapped = delta.mod(count)
+    return if (wrapped > count / 2) wrapped - count else wrapped
+}
+
 /** What a frame of the dial draws: the numbers of the rows from [firstRow], the focused row, the drum's [shift]. */
+@Suppress("LongParameterList") // One frame's plain inputs, read together in the draw phase.
 private class DialFrame(
     val measurer: TextMeasurer,
     val firstRow: Int,
+    val count: Int,
     val numberOf: (Int) -> Int?,
     val focused: Int?,
     val shift: Float,
@@ -144,9 +163,10 @@ private fun DrawScope.drawDial(frame: DialFrame) {
     clipRect(drum, drum, size.width - drum, size.height - drum) {
         // One slot more each side, so a step has a number to bring in.
         for (slot in -1..GUIDE_VISIBLE_ROWS) {
-            val number = frame.numberOf(frame.firstRow + slot) ?: continue
+            val row = windowRow(frame.firstRow, slot, frame.count)
+            val number = frame.numberOf(row) ?: continue
             val y = centre0 + slot * pitch + frame.shift
-            if (frame.focused != null && frame.focused == frame.firstRow + slot) {
+            if (frame.focused != null && frame.focused == row) {
                 drawHighlight(frame, number, y)
             } else {
                 drawNumber(frame.measurer, number.toString(), Offset(size.width / 2, y), DrumNumber)

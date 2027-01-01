@@ -32,18 +32,19 @@ internal fun stripeOf(
 ): Color? = band?.takeIf { it != NumberBand.Adults }?.let { colors.band.of(it) }
 
 /**
- * The band that starts at the row at [index], when a divider goes between it and the row above: the two are both in
- * the window that starts at [firstVisibleRow] (the first visible row has none above it) and their bands differ. The
- * divider is the band's accent, so a row with no band starts none. Adults starts one in the neutral stroke colour.
+ * The band that starts at the row at [index], when a divider goes between it and the row above: [slot] is its place in
+ * the window (the first has no row above it in view) and the row above is the one before it, wrapping past the first
+ * row to the last (the seam of the reel). The bands differ. The divider is the band's accent, so a row with no band
+ * starts none. Adults starts one in the neutral stroke colour.
  */
 internal fun dividerBandAt(
     rows: List<GuideRow>,
     index: Int,
-    firstVisibleRow: Int,
+    slot: Int,
 ): NumberBand? {
-    if (index <= firstVisibleRow || index !in rows.indices) return null
+    if (slot <= 0 || index !in rows.indices) return null
     val band = rows[index].band
-    return band?.takeIf { it != rows[index - 1].band }
+    return band?.takeIf { it != rows[(index - 1).mod(rows.size)].band }
 }
 
 @Composable
