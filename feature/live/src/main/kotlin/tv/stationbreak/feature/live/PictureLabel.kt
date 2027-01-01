@@ -13,9 +13,6 @@ enum class PictureLead {
     SwitchingAudio,
     SwitchingSubtitles,
     SwitchingVersion,
-
-    /** An item plays from On Demand (#1920): the caption leads with the ON DEMAND chip. */
-    OnDemand,
 }
 
 /**
@@ -92,5 +89,4 @@ private fun leadOf(label: BannerLabel): PictureLead =
         BannerLabel.SwitchingAudio -> PictureLead.SwitchingAudio
         BannerLabel.SwitchingSubtitles -> PictureLead.SwitchingSubtitles
         BannerLabel.SwitchingVersion -> PictureLead.SwitchingVersion
-        BannerLabel.OnDemand -> PictureLead.OnDemand
     }

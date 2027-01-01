@@ -268,8 +268,7 @@ private fun BannerStrip(
     val is24h = remember(context) { DateFormat.is24HourFormat(context) }
     val slot =
         remember(banner, is24h) {
-            banner.demand?.let { demandSlot(it, context) }
-                ?: ProgramText.slot(banner.slotStartMs, banner.slotEndMs, ZoneId.systemDefault(), is24h)
+            ProgramText.slot(banner.slotStartMs, banner.slotEndMs, ZoneId.systemDefault(), is24h)
         }
     val bannerCopy = remember(context) { BannerCopy.from(context.resources) }
     // A film has no episode line: its production year takes the place.
@@ -374,8 +373,6 @@ private fun BannerRow(
             }
             MetaLine(banner, lines, programCopy, now)
         }
-        // An On Demand item points back to its channel in the place of "Up next" (#1920).
-        banner.demand?.from?.let { DemandFrom(it, Modifier.padding(start = SidePadding).widthIn(max = NextMaxWidth)) }
         // The right column is the "Next" line alone; what plays is on the Select banner's chips.
         banner.next?.let {
             NextLine(
@@ -403,12 +400,10 @@ private fun MetaLine(
     val colors = LocalGuideColors.current
     val style = setUi(MetaSize, FontWeight.Normal)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        val onDemand = banner.label == BannerLabel.OnDemand
         Text(
             text = stringResource(labelText(banner.label)).uppercase(LocalConfiguration.current.locales[0]),
-            modifier = if (onDemand) Modifier.onDemandChip() else Modifier,
-            style = if (onDemand) setUi(LabelSize, FontWeight.ExtraBold) else teletype(LabelSize),
-            color = if (onDemand) OnDemandJade else colors.accent,
+            style = teletype(LabelSize),
+            color = colors.accent,
             maxLines = 1,
         )
         lines.episode?.let {
@@ -473,5 +468,4 @@ private fun labelText(label: BannerLabel) =
         BannerLabel.SwitchingAudio -> R.string.live_label_switching_audio
         BannerLabel.SwitchingSubtitles -> R.string.live_label_switching_subtitles
         BannerLabel.SwitchingVersion -> R.string.live_label_switching_version
-        BannerLabel.OnDemand -> R.string.live_label_on_demand
     }

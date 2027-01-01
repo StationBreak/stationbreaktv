@@ -173,7 +173,7 @@ internal fun LiveRoot(
         // The machine's own clock, which the transport view's times are in.
         nowMs = viewModel::nowMs,
         heldStaleAfterMs = viewModel.heldStaleAfterMs,
-        pictureLabel = demand.pictureLabel(viewModel.nowMs()) ?: pictureLabel,
+        pictureLabel = pictureLabel,
         changeStyle = changeStyle,
         chip = viewModel.chip,
         lineupLocked = lineupLocked,
@@ -256,7 +256,7 @@ internal fun LiveKeysRoot(
             .onPreviewKeyEvent { event ->
                 // The chip's sheet, or the Pro screen under it, has every key while it shows.
                 if (chipHost.shown) return@onPreviewKeyEvent false
-                demand.judge(event, guideOpen)?.let { return@onPreviewKeyEvent it }
+                demand.judge(event)?.let { return@onPreviewKeyEvent it }
                 val up = upNow?.invoke() ?: composed
                 if (chipHost.takes(event, up, info, lineupLocked)) return@onPreviewKeyEvent true
                 val step = { forward: Boolean ->

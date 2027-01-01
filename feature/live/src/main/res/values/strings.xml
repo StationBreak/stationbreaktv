@@ -60,9 +60,6 @@
     <!-- The banner's label line. -->
     <string name="live_label_tuning_in">Tuning in</string>
     <string name="live_label_now">Now</string>
-    <string name="live_label_on_demand">On Demand</string>
-    <string name="live_demand_in">%1$s in</string>
-    <string name="live_demand_from">From channel %1$d · %2$s</string>
     <string name="live_label_up_next">Up next</string>
     <string name="live_id_eyebrow">YOU\'RE WATCHING</string>
     <string name="live_id_channel">CHANNEL %1$s</string>
