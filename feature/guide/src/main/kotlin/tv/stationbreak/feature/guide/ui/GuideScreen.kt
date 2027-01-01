@@ -126,11 +126,11 @@ internal class GuideGeometry(
     val safe: DpRect = ScreenLayout.safeArea(screen, fit)
 
     /**
-     * How far the screen's edge is past the safe area, at each side: surfaces (cells, the timeline's rule, the rows'
-     * backing) run on to the screen's edge by this much, while text, marks, the picture and the hints stay inside the
-     * safe area.
+     * Where the deck (the clock strip, the rows and the footer) ends: the safe area's right edge, or the tube's (the
+     * bleed margin in from the screen) where that is nearer. 912 dp on Safe and 920 on Edge, so the rows, their
+     * backings and the time header all end together, and nothing runs on past it.
      */
-    val bleed: Dp = safe.left
+    val deckRight: Dp = minOf(safe.right, screen.width - ScreenLayout.BLEED_X)
 
     // The panel takes the band left of the Now Playing tube and the grid starts below it, so the tube is taken as
     // sitting in the screen's top-right corner, at the bleed margin, where live puts it (`ScreenLayout.pictureRect`),
@@ -153,7 +153,7 @@ internal class GuideGeometry(
 
     val panelWidth: Dp = (corner.left - safe.left - PanelGap).coerceAtLeast(0.dp)
     val topHeight: Dp = tube.bottom - tube.top
-    val viewportWidth: Dp = safe.right - safe.left - ChannelColumnWidth
+    val viewportWidth: Dp = deckRight - safe.left - ChannelColumnWidth
     val spanMs: Long = GUIDE_VIEWPORT_SPAN.inWholeMilliseconds
 
     /** How wide [ms] of time is on the grid. */
@@ -245,7 +245,7 @@ internal fun GuideScreen(
             Column(
                 Modifier
                     .offset(geometry.safe.left, geometry.corner.top)
-                    .width(geometry.safe.right - geometry.safe.left),
+                    .width(geometry.deckRight - geometry.safe.left),
             ) {
                 // The panel takes the whole band: the description has the lines the menu row used to take (#756). Its
                 // text keeps to the safe area's top, which is below the tube's top at the default fit.

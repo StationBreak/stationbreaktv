@@ -141,17 +141,16 @@ class GuideGeometryTest {
     }
 
     @Test
-    fun theBleedIsHowFarTheScreenEdgeIsPastTheSafeArea() {
-        // 5% of 960 dp at Safe, 1.5% at Edge: the surfaces run on by that much at each side.
-        assertEquals(48f, geometryFor(ScreenFit.Safe).bleed.value, EPS)
-        assertEquals(14.4f, geometryFor(ScreenFit.Edge).bleed.value, EPS)
+    fun theDeckEndsAtTheSafeInsetOnSafeAndAtTheBleedMarginOnEdge() {
+        // 912 dp on Safe (960 less 5%), 920 on Edge (960 less the 40 dp bleed margin, nearer than the 1.5% inset).
+        assertEquals(912f, geometryFor(ScreenFit.Safe).deckRight.value, EPS)
+        assertEquals(920f, geometryFor(ScreenFit.Edge).deckRight.value, EPS)
     }
 
     @Test
-    fun theTimeScaleDoesNotChangeWithTheBleed() {
-        // The time columns are the safe width less the channel column: the bleed adds surface, not minutes.
+    fun theTimeColumnsFillTheDeckLessTheChannelColumn() {
         val geometry = geometryFor(ScreenFit.Edge)
-        assertEquals(931.2f - 168f, geometry.viewportWidth.value, EPS)
+        assertEquals(920f - 14.4f - 168f, geometry.viewportWidth.value, EPS)
         assertEquals(geometry.viewportWidth.value, geometry.widthOf(geometry.spanMs).value, EPS)
     }
 
