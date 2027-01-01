@@ -4,6 +4,7 @@ package tv.stationbreak.feature.ondemand
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,6 +45,7 @@ internal class OnDemandViewModel
         val state: StateFlow<OnDemandState> = mutable.asStateFlow()
 
         private val opened = MutableStateFlow<TitleSheet?>(null)
+        private var opening: Job? = null
 
         /** The title sheet over the browse, or null. */
         val sheet: StateFlow<TitleSheet?> = opened.asStateFlow()
@@ -62,11 +64,14 @@ internal class OnDemandViewModel
         /** Opens [card]'s sheet from the selected row once the server's details and the viewer's state are in. */
         fun open(card: OnDemandCard) {
             val row = (mutable.value as? OnDemandState.Ready)?.let { it.rows[it.selected] } as? OnDemandRow.OfChannel
-            viewModelScope.launch {
-                val found = details.details(card.id)
-                val state = status.read(card.id)
-                opened.value = TitleSheet(card, row, found, watchStatus(state, found?.runtime))
-            }
+            // A newer open replaces one still loading, so a slow answer never shows the wrong title.
+            opening?.cancel()
+            opening =
+                viewModelScope.launch {
+                    val found = details.details(card.id)
+                    val state = status.read(card.id)
+                    opened.value = TitleSheet(card, row, found, watchStatus(state, found?.runtime))
+                }
         }
 
         /** Asks live TV to play [card] from [from]; its channel is where the end card points back. */
@@ -81,6 +86,7 @@ internal class OnDemandViewModel
 
         /** Closes the title sheet. */
         fun close() {
+            opening?.cancel()
             opened.value = null
         }
 
