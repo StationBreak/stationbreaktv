@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.media3.common.text.Cue
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -16,10 +17,11 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -63,6 +65,10 @@ import tv.stationbreak.feature.live.TransportView
 import tv.stationbreak.feature.live.TunePort
 import tv.stationbreak.feature.live.TunePortAdapter
 import tv.stationbreak.feature.live.TuneReport
+import tv.stationbreak.feature.live.demand.OnDemand
+import tv.stationbreak.feature.live.demand.OnDemandState
+import tv.stationbreak.feature.live.demand.PlayNow
+import tv.stationbreak.feature.live.demand.Refusal
 import javax.inject.Inject
 import kotlin.time.Clock
 
@@ -265,6 +271,21 @@ internal class LiveViewModel
         // Here, not in the composition, because the ViewModel outlives it; drained at the start of each sitting.
         private val commands = Channel<LiveCommand>(Channel.UNLIMITED)
 
+        // Runs the live channel, and On Demand (#1920) in its place while it plays.
+        private val demandHost = DemandHost(commands)
+
+        /** Where On Demand is; [OnDemandState.Off] while the live channel plays. */
+        val onDemand: StateFlow<OnDemandState> get() = demandHost.state
+
+        /** Why a [playOnDemand] did not start, once each: Pro, Family Mode or signed out. */
+        val onDemandRefusals: SharedFlow<Refusal> get() = demandHost.refusals
+
+        /** Plays [request] in On Demand over the live channel, which ends until [leaveOnDemand] or a `Tune`. */
+        fun playOnDemand(request: PlayNow) = demandHost.play(request)
+
+        /** Leaves On Demand, saving the resume point; the live channel returns on the channel it left. */
+        fun leaveOnDemand() = demandHost.leave()
+
         // The paused place the last screen stop kept (ADR-0021 5): taken once by the next sitting within
         // pauseHoldMax, measured on the monotonic clock. Never persisted, so it is gone with the process. Main thread
         // only.
@@ -401,6 +422,22 @@ internal class LiveViewModel
             }
         }
 
+        // Family Mode (the Kids lock or a parent's hours) shuts On Demand, as it shuts what edits the lineup.
+        private fun onDemandOf(
+            scope: CoroutineScope,
+            port: TunePort,
+        ) = OnDemand(
+            scope,
+            port,
+            sessions,
+            schedule,
+            entitlement,
+            { if (kidsLock.state.first().enabled) Refusal.NotAllowed else null },
+            clock,
+            server,
+            timings,
+        )
+
         /** The live channel of one period, tuning through [port]. */
         private fun liveChannel(
             port: TunePort,
@@ -465,7 +502,7 @@ internal class LiveViewModel
                     val aspectMirror =
                         launch { player.videoAspect.collect { size -> if (size != null) shownAspect.value = size } }
                     val cuesMirror = launch { player.cues.collect { shownCues.value = it } }
-                    machine.run(commands.receiveAsFlow(), resume)
+                    demandHost.run(machine, { scope -> onDemandOf(scope, port) }, resume)
                     // run() returns only when the session ended.
                     cuesMirror.cancel()
                     mirror.cancel()
