@@ -37,6 +37,7 @@ import tv.stationbreak.core.ui.LocalScreenFit
 import tv.stationbreak.core.ui.ScreenLayout
 import tv.stationbreak.core.ui.SetColors
 import tv.stationbreak.core.ui.SetType
+import tv.stationbreak.core.ui.SlateLayout
 import tv.stationbreak.core.ui.SlateScaffold
 import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.rememberSlateBackdrop
@@ -140,7 +141,8 @@ private fun StanStageScope.StanCopy(
     val density = LocalDensity.current
     val screen = with(density) { DpSize(transform.width.toDp(), transform.height.toDp()) }
     val safe = ScreenLayout.safeArea(screen, LocalScreenFit.current)
-    val safeRight = transform.stageX(with(density) { safe.right.toPx() })
+    // The column ends inside the safe area and short of the opening's right edge (`SlateLayout.TextRight`), the nearer.
+    val safeRight = transform.stageX(with(density) { minOf(safe.right, SlateLayout.TextRight).toPx() })
     val lines =
         spec.headline
             .text()
