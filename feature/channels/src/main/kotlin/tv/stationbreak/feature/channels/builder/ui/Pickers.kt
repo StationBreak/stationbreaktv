@@ -23,7 +23,6 @@ import androidx.tv.material3.Text
 import tv.stationbreak.core.domain.TitleKind
 import tv.stationbreak.core.domain.lineup.builder.CatalogPicker
 import tv.stationbreak.core.domain.lineup.builder.OnlyKind
-import tv.stationbreak.core.ui.panelFocus
 import tv.stationbreak.feature.channels.R
 import tv.stationbreak.feature.channels.builder.BuilderFocus
 import tv.stationbreak.feature.channels.builder.BuilderUi
@@ -34,6 +33,7 @@ import tv.stationbreak.feature.channels.builder.PickerView
 import tv.stationbreak.feature.channels.builder.SourceKindTab
 import tv.stationbreak.feature.channels.builder.sourceFocusOrder
 import tv.stationbreak.feature.channels.ui.ChannelsPalette
+import tv.stationbreak.feature.channels.ui.channelsFocus
 import tv.stationbreak.feature.channels.ui.joiner
 import tv.stationbreak.feature.channels.ui.spokenParts
 
@@ -52,7 +52,7 @@ internal fun SourceTabs(
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .panelFocus(focused)
+                    .channelsFocus(focused)
                     .padding(horizontal = 12.dp, vertical = 6.dp)
                     .testTag(BuilderTags.tab(tab))
                     .semantics { selected = tab == ui.tab },

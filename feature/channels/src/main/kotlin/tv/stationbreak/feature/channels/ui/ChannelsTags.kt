@@ -8,6 +8,9 @@ import tv.stationbreak.core.model.ChannelId
 object ChannelsTags {
     /** The whole screen. */
     const val SCREEN = "channels:screen"
+
+    /** The live preview's tube. */
+    const val TUBE = "channels:tube"
     const val TITLE = "channels:title"
     const val LIST = "channels:list"
 
@@ -67,6 +70,9 @@ object ChannelsTags {
     /** The properties sheet, and its parts. */
     const val ABOUT = "channels:about"
     const val ABOUT_NAME = "channels:about:name"
+
+    /** The channel's mark in the properties sheet's logo bay. */
+    const val ABOUT_MARK = "channels:about:mark"
     const val ABOUT_TAGS = "channels:about:tags"
     const val ABOUT_PERSONALITY = "channels:about:personality"
     const val ABOUT_LOADING = "channels:about:loading"

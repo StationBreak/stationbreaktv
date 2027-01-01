@@ -33,8 +33,8 @@ import tv.stationbreak.core.domain.lineup.ChannelProperties
 import tv.stationbreak.core.ui.ChannelHoldingsLines
 import tv.stationbreak.core.ui.HoldingsTags
 import tv.stationbreak.core.ui.RightSheet
+import tv.stationbreak.core.ui.SheetLook
 import tv.stationbreak.core.ui.SheetMeasures
-import tv.stationbreak.core.ui.panelFocus
 import tv.stationbreak.core.ui.scrollEdgeFade
 import tv.stationbreak.feature.channels.ChannelRow
 import tv.stationbreak.feature.channels.ChannelsUi
@@ -67,7 +67,12 @@ internal fun ChannelPropertiesSheet(
     val row = ui.rows.firstOrNull { it.id == ui.about } ?: return
     val properties = ui.properties?.takeIf { it.summary.id == row.id }
     // The ground runs to the screen's edge; the text keeps to the safe area (a TV may crop what is outside it).
-    RightSheet(SheetWidth - Gutter, modifier.testTag(ChannelsTags.ABOUT), innerPadding = Gutter) {
+    RightSheet(
+        SheetWidth - Gutter,
+        modifier.testTag(ChannelsTags.ABOUT),
+        innerPadding = Gutter,
+        look = SheetLook.Set,
+    ) {
         CompositionLocalProvider(LocalLayoutDirection provides textDirection) {
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Identity(row, properties)
@@ -197,7 +202,7 @@ private fun Actions(
                 labelOf(choice, ui.panel),
                 Modifier
                     .fillMaxWidth()
-                    .panelFocus(!covered && i == ui.choice)
+                    .channelsFocus(!covered && i == ui.choice)
                     .padding(horizontal = 10.dp, vertical = 6.dp)
                     .testTag(tagOf(choice))
                     .semantics { selected = !covered && i == ui.choice },

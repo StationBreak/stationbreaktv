@@ -43,7 +43,6 @@ import tv.stationbreak.core.ui.mark.ChannelMark
 import tv.stationbreak.core.ui.mark.LocalMarkCache
 import tv.stationbreak.core.ui.mark.markInitialsOf
 import tv.stationbreak.core.ui.mark.variantForTint
-import tv.stationbreak.core.ui.panelFocus
 import tv.stationbreak.feature.channels.ChannelRow
 import tv.stationbreak.feature.channels.ChannelsFocus
 import tv.stationbreak.feature.channels.ChannelsUi
@@ -137,7 +136,7 @@ private fun RowLine(
     Row(
         Modifier
             .fillMaxWidth()
-            .panelFocus(focused)
+            .channelsFocus(focused)
             .bandStripe(stripe)
             .padding(horizontal = 12.dp, vertical = 4.dp)
             .testTag(ChannelsTags.row(row.id))

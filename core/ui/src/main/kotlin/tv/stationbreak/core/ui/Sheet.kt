@@ -84,8 +84,9 @@ fun RightSheet(
     sheetModifier: Modifier = Modifier,
     scrim: Boolean = true,
     innerPadding: Dp = SheetMeasures.InnerPadding,
+    look: SheetLook = SheetLook.Legacy,
     content: @Composable ColumnScope.() -> Unit,
-) = EdgeSheet(onRight = true, width, modifier, sheetModifier, scrim, innerPadding, SheetLook.Legacy, content)
+) = EdgeSheet(onRight = true, width, modifier, sheetModifier, scrim, innerPadding, look, content)
 
 @Suppress("LongParameterList") // The two sheets' own parameters, and the edge.
 @Composable

@@ -22,6 +22,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionContains
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
@@ -1015,6 +1016,24 @@ class ChannelsScreenTest {
 
         until { !exists(ChannelsTags.ABOUT) }
         compose.onNodeWithTag(ChannelsTags.row(ALPHA)).assertIsSelected()
+    }
+
+    @Test
+    fun theSheetShowsTheChannelsMarkInTheBayAndItsTagsAsOneText() {
+        openSheetOnAlpha()
+        val mark = compose.runOnUiThread { nodes(hasTestTag(ChannelsTags.ABOUT_MARK)).single() }
+        // No logo is bundled for the test channels, so the bay holds the initials, as the guide's mark does.
+        assertEquals(MarkKind.Initials, mark.config.getOrNull(MarkKindKey))
+        // The tags are one text of one line, cut with an ellipsis where they run long.
+        val tags = compose.runOnUiThread { nodes(hasTestTag(ChannelsTags.ABOUT_TAGS)).single() }
+        assertEquals(1, tags.config.getOrNull(SemanticsProperties.Text)?.size)
+    }
+
+    @Test
+    fun theListShowsTheLivePreviewsTubeOverThePicturesHole() {
+        show(ALPHA)
+        until { exists(ChannelsTags.TUBE) }
+        compose.onNodeWithTag(ChannelsTags.TUBE).assertIsDisplayed()
     }
 
     @Test

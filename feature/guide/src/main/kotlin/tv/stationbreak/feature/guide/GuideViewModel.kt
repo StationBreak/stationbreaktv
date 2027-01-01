@@ -819,7 +819,8 @@ internal class GuideViewModel
             current: GuideSnapshot,
             entry: GuideMenuEntry,
         ) {
-            // About sends the event OK on the channel column does, and Title the chip's; the sheet stays, and is there
+            // About sends the event OK on the channel column does and closes the menu sheet, so Back from the channel's
+            // properties comes to the guide, not to the sheet; Title sends the chip's, and the sheet stays and is there
             // again afterwards. A row the sheet no longer has sends nothing.
             val event =
                 when (entry) {
@@ -835,6 +836,10 @@ internal class GuideViewModel
                 // opener comes back if the viewer moves, closes the sheet, or that Back arrives and does not leave.
                 openerBeforeExit = false
                 shownSnapshot.value = current.copy(menuByBack = true)
+            }
+            if (entry == GuideMenuEntry.About && event != null) {
+                shownSnapshot.value = current.copy(menu = null, menuByBack = false)
+                openerBeforeExit = null
             }
             event?.let { eventChannel.trySend(it) }
         }
@@ -1010,10 +1015,11 @@ internal class GuideViewModel
         fun channelsClosed() = uncovered(GuideMenuEntry.Channels)
 
         /**
-         * A channel's properties sheet closed without tuning: the guide shows again as it was, on the channel column.
-         * Like [channelsClosed], a lineup that changed meanwhile loads the grid again; the focus stays where it is.
+         * A channel's properties sheet closed without tuning: the guide shows again as it was, on the grid or the
+         * channel column, with no menu sheet (opening About closed it). Like [channelsClosed], a lineup that changed
+         * meanwhile loads the grid again; the focus stays where it is.
          */
-        fun propertiesClosed() = uncovered(shownSnapshot.value.menu)
+        fun propertiesClosed() = uncovered(null)
 
         // A screen that covered the guide closed without tuning: the guide shows again, on [menu].
         private fun uncovered(menu: GuideMenuEntry?) {
