@@ -255,14 +255,13 @@ private fun ActionRow(
             .fillMaxWidth()
             .padding(horizontal = RowInset)
             .heightIn(min = ActionRowHeight)
-            .setRowFocus(focused)
-            .padding(horizontal = RowTextInset)
             .testTag(GuideTags.programmeRow(index))
             .clearAndSetSemantics {
                 contentDescription = listOfNotNull(label, sub, proName.takeIf { chip }).joinToString(". ")
                 role = Role.Button
                 selected = focused
-            },
+            }.setRowFocus(focused)
+            .padding(horizontal = RowTextInset),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {

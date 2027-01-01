@@ -827,7 +827,7 @@ class GuideScreenTest {
         press(Key.DirectionCenter)
 
         val card = compose.onNodeWithTag(GuideTags.programmeRow(0)).getBoundsInRoot()
-        val tube = compose.onNodeWithTag(GuideTags.TUBE).getBoundsInRoot()
+        val tube = compose.onNodeWithTag(GuideTags.TUBE, useUnmergedTree = true).getBoundsInRoot()
         assertTrue("row ${card.right} clears the tube ${tube.left}", card.right.value < tube.left.value)
     }
 
