@@ -27,7 +27,7 @@ class StanOpeningTest {
                 StanOpening(appReady = false, skip = false, onHandOver = {}, onDissolved = {})
             }
         }
-        compose.onNodeWithTag(SlateLayout.TUBE_TAG).assertExists()
-        compose.onNodeWithTag(SlateLayout.SIGN_OFF_TAG).assertDoesNotExist()
+        compose.onNodeWithTag(SlateLayout.TUBE_TAG, useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag(SlateLayout.SIGN_OFF_TAG, useUnmergedTree = true).assertDoesNotExist()
     }
 }
