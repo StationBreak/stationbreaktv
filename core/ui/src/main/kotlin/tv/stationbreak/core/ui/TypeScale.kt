@@ -18,6 +18,9 @@ object TypeScale {
     /** Sentences and secondary UI: hint labels, info panel text, settings help and values. */
     val Min = 14.sp
 
+    /** A sub-line under a Set row and the small notes of a page (Q25): weight 500 or more. */
+    val SubLine = 13.sp
+
     /** The 16 sp minimum the not-yet-migrated screens were built on. Goes when the last of them moves. */
     val LegacyMin = 16.sp
     val Body = 18.sp

@@ -16,7 +16,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -25,14 +24,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.KeyHintPair
-import tv.stationbreak.core.ui.KeyHintRow
-import tv.stationbreak.core.ui.LocalPanelColors
+import tv.stationbreak.core.ui.LocalSetColors
+import tv.stationbreak.core.ui.SetKeyHintRow
 import tv.stationbreak.core.ui.SetSheet
+import tv.stationbreak.core.ui.SetSheetHeader
 import tv.stationbreak.core.ui.SettingsSheet
 import tv.stationbreak.core.ui.SheetMeasures
-import tv.stationbreak.core.ui.guideProse
-import tv.stationbreak.core.ui.guideText
-import tv.stationbreak.core.ui.panelFocus
+import tv.stationbreak.core.ui.TypeScale
+import tv.stationbreak.core.ui.setRowFocus
+import tv.stationbreak.core.ui.setRowWeight
+import tv.stationbreak.core.ui.setUi
 import tv.stationbreak.feature.guide.R
 import tv.stationbreak.core.ui.R as UiR
 
@@ -41,7 +42,7 @@ private val SectionGap = 12.dp
 
 /**
  * The question before Remove PIN or Turn off Family Mode (#1296), over the Settings sheet in its place as the PIN pad
- * is: a [LeftSheet] with its title, what will happen, and the answers as rows, the safe one first and under the
+ * is: a Set sheet with its title, what will happen, and the answers as rows, the safe one first and under the
  * D-pad. The focus is [question]'s, not Compose's. A screen reader hears the sheet's root, one live region: the
  * title, what will happen and the answer under the D-pad.
  */
@@ -50,7 +51,7 @@ internal fun GuideFamilyQuestion(
     question: FamilyQuestion,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalPanelColors.current
+    val colors = LocalSetColors.current
     val title = stringResource(titleOf(question.ask))
     val text = stringResource(textOf(question.ask))
     val focused = stringResource(wordsOf(question.ask, question.choice))
@@ -64,16 +65,10 @@ internal fun GuideFamilyQuestion(
             },
         scrim = false,
     ) {
-        Text(
-            text = title,
-            modifier =
-                Modifier
-                    .padding(horizontal = SheetMeasures.RowTextPadding)
-                    .testTag(GuideTags.FAMILY_QUESTION_TITLE)
-                    .semantics { heading() },
-            style = guideText(SheetMeasures.TitleSize, FontWeight.Bold),
-            color = colors.text,
-            maxLines = 2,
+        SetSheetHeader(
+            title = title,
+            breadcrumb = breadcrumbOf(R.string.guide_settings_group_kids),
+            titleModifier = Modifier.testTag(GuideTags.FAMILY_QUESTION_TITLE),
         )
         Spacer(Modifier.height(SectionGap))
         Text(
@@ -83,8 +78,8 @@ internal fun GuideFamilyQuestion(
                     .padding(horizontal = SheetMeasures.RowTextPadding)
                     .testTag(GuideTags.FAMILY_QUESTION_TEXT)
                     .clearAndSetSemantics {},
-            style = guideProse(SheetMeasures.BodySize, FontWeight.Normal),
-            color = colors.secondary,
+            style = setUi(TypeScale.Min, FontWeight.Medium),
+            color = colors.textSecondary,
         )
         Spacer(Modifier.height(SectionGap))
         Column(Modifier.fillMaxWidth()) {
@@ -93,7 +88,7 @@ internal fun GuideFamilyQuestion(
             }
         }
         Spacer(Modifier.weight(1f))
-        KeyHintRow(
+        SetKeyHintRow(
             hint(),
             Modifier.padding(start = SheetMeasures.RowTextPadding).testTag(GuideTags.FAMILY_QUESTION_HINT),
         )
@@ -113,16 +108,15 @@ private fun Choice(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = RowMinHeight)
-                .panelFocus(focused)
-                .padding(horizontal = SheetMeasures.RowTextPadding, vertical = SheetMeasures.RowVerticalPadding)
                 .testTag(choice.tag())
                 .clearAndSetSemantics {
                     contentDescription = label
                     role = Role.Button
                     selected = focused
-                },
-        style = guideProse(SheetMeasures.BodySize, FontWeight.Medium),
-        color = LocalPanelColors.current.text,
+                }.setRowFocus(focused)
+                .padding(horizontal = SheetMeasures.RowTextPadding, vertical = SheetMeasures.RowVerticalPadding),
+        style = setUi(TypeScale.Min, setRowWeight(focused)),
+        color = LocalSetColors.current.textPrimary,
     )
 }
 

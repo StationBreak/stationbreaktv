@@ -25,12 +25,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -38,16 +38,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.KeyHintPair
-import tv.stationbreak.core.ui.KeyHintRow
-import tv.stationbreak.core.ui.LocalPanelColors
+import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.R
+import tv.stationbreak.core.ui.SetKeyHintRow
 import tv.stationbreak.core.ui.SetSheet
+import tv.stationbreak.core.ui.SetSheetHeader
 import tv.stationbreak.core.ui.SettingsSheet
 import tv.stationbreak.core.ui.SheetMeasures
+import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.chip.remoteSheetKey
-import tv.stationbreak.core.ui.guideProse
-import tv.stationbreak.core.ui.guideText
-import tv.stationbreak.core.ui.panelFocus
+import tv.stationbreak.core.ui.setFigures
+import tv.stationbreak.core.ui.setRowFocus
+import tv.stationbreak.core.ui.setRowWeight
+import tv.stationbreak.core.ui.setUi
 
 /**
  * The Tune timings screen (#553), drawn on the left edge over whatever shows: the recent channel changes of live TV,
@@ -101,31 +104,28 @@ private fun ColumnScope.TuneBody(
     summary: TuneSummary,
     focus: Int,
 ) {
-    val colors = LocalPanelColors.current
-    Text(
-        text = stringResource(R.string.tune_title),
-        modifier =
-            Modifier
-                .padding(horizontal = SheetMeasures.RowTextPadding)
-                .testTag(TuneTimingsTags.TITLE)
-                .semantics { heading() },
-        style = guideText(SheetMeasures.TitleSize, FontWeight.Bold),
-        color = colors.text,
-        maxLines = 1,
+    val colors = LocalSetColors.current
+    SetSheetHeader(
+        title = stringResource(R.string.tune_title),
+        breadcrumb = stringResource(R.string.tune_breadcrumb).uppercase(LocalConfiguration.current.locales[0]),
+        titleModifier = Modifier.testTag(TuneTimingsTags.TITLE),
     )
     Text(
         text = stringResource(R.string.tune_note),
-        modifier = Modifier.padding(horizontal = SheetMeasures.RowTextPadding).testTag(TuneTimingsTags.NOTE),
-        style = guideProse(SheetMeasures.CaptionSize, FontWeight.Normal),
-        color = colors.secondary,
+        modifier =
+            Modifier
+                .padding(start = SheetMeasures.RowTextPadding, top = SheetMeasures.RowTextPadding)
+                .testTag(TuneTimingsTags.NOTE),
+        style = setUi(TypeScale.SubLine, FontWeight.Medium),
+        color = colors.textSecondary,
     )
     Spacer(Modifier.height(SheetMeasures.InnerPadding))
     if (flips.isEmpty()) {
         Text(
             text = stringResource(R.string.tune_empty),
             modifier = Modifier.padding(horizontal = SheetMeasures.RowTextPadding).testTag(TuneTimingsTags.EMPTY),
-            style = guideProse(SheetMeasures.BodySize, FontWeight.Medium),
-            color = colors.text,
+            style = setUi(TypeScale.Min, FontWeight.Medium),
+            color = colors.textPrimary,
         )
     } else {
         Text(
@@ -135,13 +135,13 @@ private fun ColumnScope.TuneBody(
                     .padding(horizontal = SheetMeasures.RowTextPadding)
                     .padding(bottom = SheetMeasures.RowGap)
                     .testTag(TuneTimingsTags.SUMMARY),
-            style = guideProse(SheetMeasures.CaptionSize, FontWeight.Medium),
-            color = colors.text,
+            style = setUi(TypeScale.Min, FontWeight.Medium),
+            color = colors.textPrimary,
         )
         TuneRows(flips, focus, Modifier.weight(1f, fill = false))
     }
     Spacer(Modifier.weight(1f))
-    KeyHintRow(
+    SetKeyHintRow(
         listOf(KeyHintPair(stringResource(R.string.hint_key_back), stringResource(R.string.hint_close))),
         Modifier.padding(start = SheetMeasures.RowTextPadding),
     )
@@ -174,33 +174,32 @@ private fun TuneLine(
     count: Int,
     focused: Boolean,
 ) {
-    val colors = LocalPanelColors.current
+    val colors = LocalSetColors.current
     val lines = tuneLines(flip)
     val spoken = tuneSpoken(flip, index, count)
     Column(
         Modifier
             .fillMaxWidth()
             .heightIn(min = SheetMeasures.RowMinHeight)
-            .panelFocus(focused)
-            .padding(horizontal = SheetMeasures.RowTextPadding, vertical = SheetMeasures.RowVerticalPadding)
             .testTag(TuneTimingsTags.row(index))
             .clearAndSetSemantics {
                 contentDescription = spoken
                 selected = focused
-            },
+            }.setRowFocus(focused)
+            .padding(horizontal = SheetMeasures.RowTextPadding, vertical = SheetMeasures.RowVerticalPadding),
     ) {
         Text(
             text = lines.headline,
-            style = guideText(SheetMeasures.BodySize, FontWeight.Medium),
-            color = colors.text,
+            style = setFigures(TypeScale.Min, setRowWeight(focused)),
+            color = colors.textPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         lines.detail?.let {
             Text(
                 text = it,
-                style = guideProse(SheetMeasures.CaptionSize, FontWeight.Normal),
-                color = colors.secondary,
+                style = setUi(TypeScale.SubLine, FontWeight.Medium),
+                color = colors.textSecondary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )

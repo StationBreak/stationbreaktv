@@ -17,7 +17,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -25,17 +24,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.KeyHintPair
-import tv.stationbreak.core.ui.KeyHintRow
-import tv.stationbreak.core.ui.LocalPanelColors
+import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.PIN_LENGTH
 import tv.stationbreak.core.ui.PadKey
 import tv.stationbreak.core.ui.PinDots
 import tv.stationbreak.core.ui.PinPad
+import tv.stationbreak.core.ui.SetKeyHintRow
 import tv.stationbreak.core.ui.SetSheet
+import tv.stationbreak.core.ui.SetSheetHeader
 import tv.stationbreak.core.ui.SettingsSheet
+import tv.stationbreak.core.ui.SheetLook
 import tv.stationbreak.core.ui.SheetMeasures
-import tv.stationbreak.core.ui.guideProse
-import tv.stationbreak.core.ui.guideText
+import tv.stationbreak.core.ui.TypeScale
+import tv.stationbreak.core.ui.setUi
 import tv.stationbreak.feature.guide.R
 import kotlin.math.ceil
 import tv.stationbreak.core.ui.R as UiR
@@ -50,8 +51,7 @@ private const val MILLIS_PER_MINUTE = 60_000.0
 private const val MILLIS_PER_SECOND = 1_000.0
 
 /**
- * The Kids Mode PIN pad (#789), over the Settings sheet in its place as the sign-out question is: a [LeftSheet] with
- * its
+ * The Kids Mode PIN pad (#789), over the Settings sheet in its place as the sign-out question is: a Set sheet with its
  * title (set, turn off, change), what it asks for now, a dot for each digit of the PIN (filled once typed: never the
  * digit itself), what the last answer said, the pad, and the hint row. The key under the D-pad has the guide family's
  * drawn ring; the focus is [entry]'s, not Compose's.
@@ -65,7 +65,7 @@ internal fun GuideKidsPin(
     entry: PinEntry,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalPanelColors.current
+    val colors = LocalSetColors.current
     val title = stringResource(pinTitle(entry.purpose))
     val prompt = stringResource(pinPrompt(entry.stage))
     val keyName = pinKeyName(entry.focus)
@@ -84,37 +84,32 @@ internal fun GuideKidsPin(
             },
         scrim = false,
     ) {
-        Text(
-            text = title,
-            modifier =
-                Modifier
-                    .padding(horizontal = SheetMeasures.RowTextPadding)
-                    .testTag(GuideTags.KIDS_PIN_TITLE)
-                    .semantics { heading() },
-            style = guideText(SheetMeasures.TitleSize, FontWeight.Bold),
-            color = colors.text,
-            maxLines = 1,
+        SetSheetHeader(
+            title = title,
+            breadcrumb = breadcrumbOf(R.string.guide_settings_group_kids),
+            titleModifier = Modifier.testTag(GuideTags.KIDS_PIN_TITLE),
         )
         capLine?.let { CapLine(it) }
         Spacer(Modifier.height(SectionGap))
         Text(
             text = prompt,
             modifier = Modifier.fillMaxWidth().testTag(GuideTags.KIDS_PIN_PROMPT).clearAndSetSemantics {},
-            style = guideProse(SheetMeasures.BodySize, FontWeight.Medium),
-            color = colors.text,
+            style = setUi(TypeScale.Min, FontWeight.Medium),
+            color = colors.textPrimary,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(SectionGap))
-        PinDots(entry.digits.length, Modifier.testTag(GuideTags.KIDS_PIN_DOTS))
+        PinDots(entry.digits.length, Modifier.testTag(GuideTags.KIDS_PIN_DOTS), SheetLook.Set)
         Notice(entry.notice)
         PinPad(
             focus = entry.focus,
             withForgot = entry.forgettable,
             label = { pinKeyName(it) },
             tagOf = ::kidsPinKeyTag,
+            look = SheetLook.Set,
         )
         Spacer(Modifier.weight(1f))
-        KeyHintRow(
+        SetKeyHintRow(
             pinHint(),
             Modifier.padding(start = SheetMeasures.RowTextPadding).testTag(GuideTags.KIDS_PIN_HINT),
         )
@@ -133,8 +128,8 @@ private fun Notice(notice: PinNotice?) {
                     Modifier
                         .testTag(GuideTags.KIDS_PIN_NOTICE)
                         .semantics { liveRegion = LiveRegionMode.Polite },
-                style = guideProse(SheetMeasures.CaptionSize, FontWeight.Normal),
-                color = LocalPanelColors.current.text,
+                style = setUi(TypeScale.Min, FontWeight.Medium),
+                color = LocalSetColors.current.textPrimary,
                 textAlign = TextAlign.Center,
             )
         }

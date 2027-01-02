@@ -16,7 +16,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -26,14 +25,15 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.domain.kids.PinRecovery
 import tv.stationbreak.core.ui.KeyHintPair
-import tv.stationbreak.core.ui.KeyHintRow
-import tv.stationbreak.core.ui.LocalPanelColors
+import tv.stationbreak.core.ui.LocalSetColors
+import tv.stationbreak.core.ui.SetKeyHintRow
 import tv.stationbreak.core.ui.SetSheet
+import tv.stationbreak.core.ui.SetSheetHeader
 import tv.stationbreak.core.ui.SettingsSheet
 import tv.stationbreak.core.ui.SheetMeasures
-import tv.stationbreak.core.ui.guideFigures
-import tv.stationbreak.core.ui.guideProse
-import tv.stationbreak.core.ui.guideText
+import tv.stationbreak.core.ui.TypeScale
+import tv.stationbreak.core.ui.setFigures
+import tv.stationbreak.core.ui.setUi
 import tv.stationbreak.feature.guide.R
 import tv.stationbreak.core.ui.R as UiR
 
@@ -56,22 +56,16 @@ internal fun GuideKidsPinReset(
     reset: PinReset,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalPanelColors.current
+    val colors = LocalSetColors.current
     val code = (reset.recovery as? PinRecovery.Code)?.code
     val status = stringResource(statusOf(reset.recovery))
     // The code is read with a space between its digits, so a screen reader does not say it as one number.
     val spoken = code?.let { stringResource(R.string.guide_reset_code_spoken, it.toList().joinToString(" "), status) }
     SettingsSheet(SetSheet.Width, modifier.testTag(GuideTags.KIDS_RESET), scrim = false) {
-        Text(
-            text = stringResource(R.string.guide_reset_title),
-            modifier =
-                Modifier
-                    .padding(horizontal = SheetMeasures.RowTextPadding)
-                    .testTag(GuideTags.KIDS_RESET_TITLE)
-                    .semantics { heading() },
-            style = guideText(SheetMeasures.TitleSize, FontWeight.Bold),
-            color = colors.text,
-            maxLines = 1,
+        SetSheetHeader(
+            title = stringResource(R.string.guide_reset_title),
+            breadcrumb = breadcrumbOf(R.string.guide_settings_group_kids),
+            titleModifier = Modifier.testTag(GuideTags.KIDS_RESET_TITLE),
         )
         Spacer(Modifier.height(SectionGap))
         // The steps are Jellyfin's Quick Connect: nothing to follow on a server that has none.
@@ -82,8 +76,8 @@ internal fun GuideKidsPinReset(
                 Text(
                     text = code,
                     modifier = Modifier.testTag(GuideTags.KIDS_RESET_CODE).clearAndSetSemantics {},
-                    style = guideFigures(CodeSize, FontWeight.Bold).copy(letterSpacing = CodeGap.value.sp),
-                    color = colors.text,
+                    style = setFigures(CodeSize, FontWeight.Bold).copy(letterSpacing = CodeGap.value.sp),
+                    color = colors.textPrimary,
                     maxLines = 1,
                 )
             }
@@ -99,13 +93,13 @@ internal fun GuideKidsPinReset(
                             liveRegion = LiveRegionMode.Polite
                             spoken?.let { contentDescription = it }
                         },
-                style = guideProse(SheetMeasures.BodySize, FontWeight.Medium),
-                color = colors.text,
+                style = setUi(TypeScale.Min, FontWeight.Medium),
+                color = colors.textPrimary,
                 textAlign = TextAlign.Center,
             )
         }
         Spacer(Modifier.weight(1f))
-        KeyHintRow(
+        SetKeyHintRow(
             resetHint(reset),
             Modifier.padding(start = SheetMeasures.RowTextPadding).testTag(GuideTags.KIDS_RESET_HINT),
         )
@@ -118,8 +112,8 @@ private fun ResetSteps() {
     Text(
         text = stringResource(R.string.guide_reset_steps),
         modifier = Modifier.padding(horizontal = SheetMeasures.RowTextPadding).testTag(GuideTags.KIDS_RESET_STEPS),
-        style = guideProse(SheetMeasures.BodySize, FontWeight.Normal),
-        color = LocalPanelColors.current.text,
+        style = setUi(TypeScale.Min, FontWeight.Medium),
+        color = LocalSetColors.current.textPrimary,
     )
     Spacer(Modifier.height(SectionGap))
 }
