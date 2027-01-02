@@ -50,8 +50,8 @@ class OnDemandScreenTest {
         val posters = OnDemandPosters { card -> if (card.title == "One") ImageBitmap(2, 2) else null }
         compose.setContent { OnDemandScreen(ready, null, {}, {}, {}, { _, _ -> }, posters = posters) }
         compose.waitForIdle()
-        compose.onAllNodesWithTag(OnDemandTags.POSTER).assertCountEquals(1)
-        compose.onAllNodesWithTag(OnDemandTags.PLACEHOLDER).assertCountEquals(1)
+        compose.onAllNodesWithTag(OnDemandTags.POSTER, useUnmergedTree = true).assertCountEquals(1)
+        compose.onAllNodesWithTag(OnDemandTags.PLACEHOLDER, useUnmergedTree = true).assertCountEquals(1)
     }
 
     @Test
