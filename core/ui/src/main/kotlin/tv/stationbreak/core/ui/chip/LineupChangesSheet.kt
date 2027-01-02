@@ -50,7 +50,6 @@ import tv.stationbreak.core.ui.SetKeyHintRow
 import tv.stationbreak.core.ui.SetSheet
 import tv.stationbreak.core.ui.SetSheetHeader
 import tv.stationbreak.core.ui.SettingsSheet
-import tv.stationbreak.core.ui.SheetLook
 import tv.stationbreak.core.ui.SheetMeasures
 import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.setRowFocus
@@ -165,7 +164,7 @@ private fun ColumnScope.ChangesBody(sheet: ChangesSheet) {
         ChangesStep.Nothing -> Caption(R.string.changes_nothing, ChangesTags.EMPTY, body = true)
         ChangesStep.Empty -> EmptyStep(sheet.rebuild)
         is ChangesStep.Rows -> RowsStep(sheet, step)
-        is ChangesStep.Pin -> PinStep(step.digits, step.key, SheetLook.Set)
+        is ChangesStep.Pin -> PinStep(step.digits, step.key)
     }
     // The list takes the room itself; the other steps leave it empty above the hints.
     if (sheet.step !is ChangesStep.Rows) Spacer(Modifier.weight(1f))

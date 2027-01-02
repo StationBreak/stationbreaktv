@@ -1,15 +1,8 @@
 # Files that still use a legacy look symbol (scripts/check-set-styling.sh). Remove a line when its file is converted.
 core/ui/src/main/kotlin/tv/stationbreak/core/ui/FocusStyle.kt
 core/ui/src/main/kotlin/tv/stationbreak/core/ui/GuideColors.kt
-core/ui/src/main/kotlin/tv/stationbreak/core/ui/KeyHint.kt
 core/ui/src/main/kotlin/tv/stationbreak/core/ui/PanelColors.kt
-core/ui/src/main/kotlin/tv/stationbreak/core/ui/PinPad.kt
 core/ui/src/main/kotlin/tv/stationbreak/core/ui/SetFocus.kt
 core/ui/src/main/kotlin/tv/stationbreak/core/ui/Sheet.kt
-core/ui/src/main/kotlin/tv/stationbreak/core/ui/chip/ChangesPin.kt
-feature/channels/src/main/kotlin/tv/stationbreak/feature/channels/ui/ChannelsList.kt
-feature/channels/src/main/kotlin/tv/stationbreak/feature/channels/ui/ChannelsPalette.kt
-feature/channels/src/main/kotlin/tv/stationbreak/feature/channels/ui/ChannelsScreen.kt
-feature/guide/src/main/kotlin/tv/stationbreak/feature/guide/ui/GuideSettingsSheet.kt
 feature/live/src/main/kotlin/tv/stationbreak/feature/live/ui/BannerActions.kt
 feature/onboarding/src/main/kotlin/tv/stationbreak/feature/onboarding/TvTextField.kt

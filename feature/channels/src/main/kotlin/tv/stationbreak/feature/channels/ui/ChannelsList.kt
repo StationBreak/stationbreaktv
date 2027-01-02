@@ -155,7 +155,7 @@ private fun RowLine(
             dim.widthIn(min = NUMBER_MIN_WIDTH),
             style = MaterialTheme.typography.bodyLarge,
         )
-        // Tint and initials colour come from LocalGuideColors, which the guide host sets with LocalPanelColors.
+        // Tint and initials colour come from LocalGuideColors, which the guide host sets.
         ChannelMark(
             row.markKey,
             markInitialsOf(row.name),
@@ -212,7 +212,7 @@ private val NUMBER_MIN_WIDTH = 36.dp
 /**
  * Asks the cache for the logos of the channels in view and a screenful each side; it only schedules the work. The
  * cache, the mark's tint and its initials colour are the host's: the guide provides `LocalMarkCache` and
- * `LocalGuideColors` (from the same theme as `LocalPanelColors`), and with no cache a mark draws its initials.
+ * `LocalGuideColors` , and with no cache a mark draws its initials.
  */
 @Composable
 private fun RequestVisibleMarks(
