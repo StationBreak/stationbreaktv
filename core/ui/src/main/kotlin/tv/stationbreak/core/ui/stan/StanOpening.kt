@@ -8,6 +8,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -32,7 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -40,30 +40,33 @@ import tv.stationbreak.core.ui.BrandColors
 import tv.stationbreak.core.ui.BroadcastType
 import tv.stationbreak.core.ui.LocalMotionReduced
 import tv.stationbreak.core.ui.R
+import tv.stationbreak.core.ui.SlateScaffold
+import tv.stationbreak.core.ui.StackedWordmark
+import tv.stationbreak.core.ui.StackedWordmarkBox
 import tv.stationbreak.core.ui.TypeScale
+import tv.stationbreak.core.ui.rememberSlateBackdrop
 import kotlin.math.roundToInt
 
 private const val MILLIS_PER_SECOND = 1_000.0
 private const val NANOS_PER_SECOND = 1_000_000_000.0
 
 // The study's load-screen copy, in stage units (see StanStageLayout): sizes, tracking, centre and baselines.
-private const val TITLE_SIZE = 150.0
 private const val TAGLINE_SIZE = 28.0
 private const val TAGLINE_TRACKING = 10.0
 private const val CENTRE_X = 960.0
-private const val TITLE_BASELINE = 880.0
-private const val TAGLINE_BASELINE = 952.0
 
-private const val STATION = "station"
-private const val BREAK = "break"
+/** The inked lines of the name: under Stan's feet (his shadow is at 652), over the tagline (baseline 952). */
+private const val WORDMARK_INK_TOP = 690.0
+private const val WORDMARK_INK_BOTTOM = 900.0
+private const val TAGLINE_BASELINE = 952.0
 
 /** The smallest text the app draws, whatever the screen's size. */
 private val MinTextSize = TypeScale.LegacyMin
 
 /**
  * The opening screen: Stan dozing, waking, standing and waving as the name comes in ([StanScene.Opening]), drawn on
- * the stage with the title and tagline as real text over it. Draw it over the screen that follows; the screen can
- * already be composed and working underneath, because the opening is opaque until it dissolves away.
+ * the slate's tube, with the outlined stacked wordmark and the tagline over it. Draw it over the screen that follows;
+ * the screen can already be composed and working underneath, because the opening is opaque until it dissolves away.
  *
  * It takes no key and no focus: the host owns the keys (see [stanOpeningKey]) and says [skip]. It calls [onHandOver]
  * once, and the host then lets the next screen have input, and [onDissolved] after the dissolve, when the host removes
@@ -129,57 +132,43 @@ fun StanOpening(
                 contentDescription = announcement
             },
     ) {
-        StanStageLayout(playback.frame, Modifier.fillMaxSize()) { OpeningTitle(playback.frame, this) }
+        // On the slate with no sign-off row (the wordmark is the name): the stage fits the tube's opening, with no
+        // ground of its own, so the viewer's backdrop shows around Stan.
+        SlateScaffold(signOff = false, backdrop = rememberSlateBackdrop()) {
+            StanStageLayout(playback.frame, Modifier.fillMaxSize(), withGround = false) {
+                OpeningTitle(playback.frame, this)
+            }
+        }
     }
 }
 
-/** The name over the stage: placed by baseline as the study does, faded by the frame in the layer phase. */
+/**
+ * The name over the stage: the outlined stacked wordmark (SPEC 2.2), "Station" over "Break", each line faded by the
+ * frame in the layer phase and both sliding up by the frame's offset. Its inked lines are centred on the stage's middle
+ * and fill [WORDMARK_INK_TOP]..[WORDMARK_INK_BOTTOM] under Stan's feet.
+ */
 @Composable
 private fun OpeningTitle(
     frame: State<StanFrame>,
     scope: StanStageScope,
 ) {
     val density = LocalDensity.current
-    val measurer = rememberTextMeasurer()
     val transform = scope.transform
-    val titleSize = scope.stageSp(TITLE_SIZE).atLeastTheFloor()
-    val titleStyle = TextStyle(fontFamily = BroadcastType.Voice, fontSize = titleSize, lineHeight = titleSize)
-    val spaceWidth = remember(titleStyle, density) { measurer.measure(" ", titleStyle).size.width }
-
-    // The name: "Station" then "Break" on one baseline, centred on the stage's middle, each with its own alpha.
-    Layout(
-        content = {
-            BasicText(
-                "Station",
-                Modifier.layoutId(STATION),
-                style = titleStyle.copy(color = BrandColors.Cream),
-                maxLines = 1,
-                softWrap = false,
-            )
-            BasicText(
-                "Break",
-                Modifier.layoutId(BREAK),
-                style = titleStyle.copy(color = BrandColors.Orange),
-                maxLines = 1,
-                softWrap = false,
-            )
+    val inkHeight = StackedWordmarkBox.INK_BOTTOM - StackedWordmarkBox.INK_TOP
+    val stageHeight = (WORDMARK_INK_BOTTOM - WORDMARK_INK_TOP).toFloat() / inkHeight
+    val height = with(density) { (stageHeight * transform.scale).toDp() }
+    val width = stageHeight * transform.scale * StackedWordmarkBox.WIDTH_OVER_HEIGHT
+    val left = transform.x(CENTRE_X) - width * StackedWordmarkBox.INK_CENTRE_X
+    val top = WORDMARK_INK_TOP - stageHeight * StackedWordmarkBox.INK_TOP
+    StackedWordmark(
+        Modifier.offset {
+            val slide = frame.value.title?.offsetY ?: 0.0
+            IntOffset(left.roundToInt(), transform.y(top + slide).roundToInt())
         },
-    ) { measurables, constraints ->
-        val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        val station = measurables.first { it.layoutId == STATION }.measure(loose)
-        val rest = measurables.first { it.layoutId == BREAK }.measure(loose)
-        val baseline = station[FirstBaseline]
-        val left = transform.x(CENTRE_X).roundToInt() - (station.width + spaceWidth + rest.width) / 2
-        layout(constraints.maxWidth, constraints.maxHeight) {
-            val title = frame.value.title ?: return@layout
-            val fade = frame.value.fade
-            val top = transform.y(TITLE_BASELINE + title.offsetY).roundToInt() - baseline
-            station.placeWithLayer(left, top) { alpha = (title.nameStationAlpha * fade).toFloat() }
-            rest.placeWithLayer(left + station.width + spaceWidth, top) {
-                alpha = (title.nameBreakAlpha * fade).toFloat()
-            }
-        }
-    }
+        height = height,
+        stationAlpha = { ((frame.value.title?.nameStationAlpha ?: 0.0) * frame.value.fade).toFloat() },
+        breakAlpha = { ((frame.value.title?.nameBreakAlpha ?: 0.0) * frame.value.fade).toFloat() },
+    )
     OpeningTagline(frame, scope)
 }
 
