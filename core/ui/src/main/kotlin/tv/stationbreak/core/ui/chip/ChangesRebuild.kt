@@ -17,7 +17,6 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.R
@@ -29,7 +28,6 @@ import tv.stationbreak.core.ui.setUi
 
 // How much of its colour the rebuild action keeps while there is nothing to ask of it.
 private const val RESTING_ALPHA = 0.6f
-private val SUB_LINE_SIZE = 13.sp
 
 /**
  * The "Rebuild rest of today" action above the Lineup changes rows (#1634): its name and, under it, where it stands.
@@ -68,7 +66,7 @@ internal fun RebuildAction(
         Text(
             text = rebuildStatusText(state),
             modifier = Modifier.testTag(ChangesTags.REBUILD_STATUS),
-            style = setUi(SUB_LINE_SIZE, FontWeight.Medium),
+            style = setUi(TypeScale.SubLine, FontWeight.Medium),
             color = colors.textSecondary,
             maxLines = 2,
         )
