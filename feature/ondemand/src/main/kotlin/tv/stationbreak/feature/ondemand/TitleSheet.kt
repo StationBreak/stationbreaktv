@@ -66,7 +66,8 @@ private const val SECONDS_PER_MINUTE = 60L
 
 /**
  * The sheet a card opens (SPEC Q22): [card]'s title with what the server told of it ([details], null when it could not
- * say) and the viewer's [status]. [channel] is the channel row it was opened from, null from Recently added.
+ * say) and the viewer's [status]. [channel] is the channel row it was opened from, or the first that carries it
+ * when opened from Recently added (null for none).
  */
 internal data class TitleSheet(
     val card: OnDemandCard,

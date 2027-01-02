@@ -63,7 +63,7 @@ internal class OnDemandViewModel
 
         /** Opens [card]'s sheet from the selected row once the server's details and the viewer's state are in. */
         fun open(card: OnDemandCard) {
-            val row = (mutable.value as? OnDemandState.Ready)?.let { it.rows[it.selected] } as? OnDemandRow.OfChannel
+            val row = (mutable.value as? OnDemandState.Ready)?.channelOf(card)
             // A newer open replaces one still loading, so a slow answer never shows the wrong title.
             opening?.cancel()
             opening =

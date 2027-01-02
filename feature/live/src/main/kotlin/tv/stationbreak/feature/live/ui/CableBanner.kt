@@ -110,6 +110,7 @@ internal fun CableBanner(
     clock: () -> Long = System::currentTimeMillis,
     onPicker: (PickerKind) -> Unit = {},
     onChoose: (TrackSelection) -> Unit = {},
+    buttons: Boolean = true,
 ) {
     ChromeTheme {
         var origin by remember { mutableStateOf(0f) }
@@ -136,6 +137,7 @@ internal fun CableBanner(
                 behind,
                 clock,
                 chipPlaced = { kind, x -> chips = chips + (kind to x) },
+                buttons = buttons,
             )
             val open = banner.picker
             val facts = banner.stream
@@ -240,9 +242,16 @@ private fun rememberSpoken(
                 .minutesLeft(start, end, clock())
                 .takeIf { !upNext }
         val digits = channelNumber(banner.number)
-        BannerText.spoken(digits, banner.channelName, banner.title, left, SpokenCopy.from(context.resources))
+        if (banner.hasChannel) {
+            BannerText.spoken(digits, banner.channelName, banner.title, left, SpokenCopy.from(context.resources))
+        } else {
+            banner.title.orEmpty()
+        }
     }
 }
+
+/** False for an On Demand item that came from no channel: the mark and number are left out and the title leads. */
+private val Banner.hasChannel: Boolean get() = demand == null || channelName.isNotEmpty()
 
 private fun channelNumber(number: Int) = String.format(Locale.ROOT, "%02d", number)
 
@@ -261,6 +270,7 @@ private fun BannerStrip(
     behind: Boolean,
     clock: () -> Long,
     chipPlaced: (PickerKind, Float) -> Unit,
+    buttons: Boolean,
 ) {
     val colors = LocalGuideColors.current
     val context = LocalContext.current
@@ -290,7 +300,8 @@ private fun BannerStrip(
         if (banner.label == BannerLabel.UpNext) {
             Spacer(Modifier.height(ProgressHeight))
         } else {
-            ProgressLine(banner.slotStartMs, banner.slotEndMs, programCopy, now)
+            val fill = banner.demand?.let { OnDemandProgress }
+            ProgressLine(banner.slotStartMs, banner.slotEndMs, programCopy, now, fill)
         }
         BannerRow(banner, BannerLines(episode, slot, joined, is24h), programCopy, now, spoken)
         if (banner.actions) {
@@ -305,6 +316,7 @@ private fun BannerStrip(
                 banner.chip,
                 banner.switchFailed,
                 banner.programNames,
+                buttons,
             )
         }
     }
@@ -340,27 +352,29 @@ private fun BannerRow(
             .spokenLiveRegion(spoken),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ChannelMarkBox(banner.recipeKey, banner.channelName)
-        Spacer(Modifier.width(10.dp))
-        Text(
-            text = channelNumber(banner.number),
-            style = setFigures(NumberSize, FontWeight.Medium),
-            color = colors.textSecondary,
-            maxLines = 1,
-        )
-        // No mark to say which channel this is: the name follows the number, so it is not initials alone.
-        if (banner.recipeKey == null) {
-            Spacer(Modifier.width(8.dp))
+        if (banner.hasChannel) {
+            ChannelMarkBox(banner.recipeKey, banner.channelName)
+            Spacer(Modifier.width(10.dp))
             Text(
-                text = banner.channelName,
-                modifier = Modifier.widthIn(max = NameMaxWidth).testTag(LiveTags.BANNER_CHANNEL),
-                style = setUi(NumberSize, FontWeight.Medium),
+                text = channelNumber(banner.number),
+                style = setFigures(NumberSize, FontWeight.Medium),
                 color = colors.textSecondary,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
+            // No mark to say which channel this is: the name follows the number, so it is not initials alone.
+            if (banner.recipeKey == null) {
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = banner.channelName,
+                    modifier = Modifier.widthIn(max = NameMaxWidth).testTag(LiveTags.BANNER_CHANNEL),
+                    style = setUi(NumberSize, FontWeight.Medium),
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.width(14.dp))
         }
-        Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)) {
             banner.title?.let {
                 Text(
