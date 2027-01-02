@@ -38,9 +38,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.KeyHintPair
-import tv.stationbreak.core.ui.KeyHintRow
 import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.RemoteKey
+import tv.stationbreak.core.ui.SetKeyHintRow
 import tv.stationbreak.core.ui.SetSheet
 import tv.stationbreak.core.ui.SetSheetHeader
 import tv.stationbreak.core.ui.SettingsSheet
@@ -194,7 +194,7 @@ internal fun SignOutScreen(
         }
         if (state.step != SignOutStep.NotRevoked) Answers(state, stay, signOut)
         Spacer(Modifier.weight(1f))
-        KeyHintRow(
+        SetKeyHintRow(
             signOutHint(state.step),
             Modifier.padding(start = SheetMeasures.RowTextPadding).testTag(SettingsTags.SIGN_OUT_HINT),
         )

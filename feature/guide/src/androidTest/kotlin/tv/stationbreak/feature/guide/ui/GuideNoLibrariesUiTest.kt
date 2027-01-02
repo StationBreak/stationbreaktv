@@ -161,7 +161,7 @@ class GuideNoLibrariesUiTest {
                         pictureHole = HOLE,
                         onTune = {},
                         channels = { _, _, _, _ -> },
-                        libraries = { _, onDone -> Slot(onDone) },
+                        libraries = { onDone -> Slot(onDone) },
                         signOut = { onDone -> SignOutSlot(onDone) },
                         levelling = levelling.value,
                         onLevelling = { enabled, _ -> levelling.value = enabled },

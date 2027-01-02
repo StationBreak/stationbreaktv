@@ -41,7 +41,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -263,7 +262,7 @@ private fun ChangeLine(
                 Text(
                     text = text,
                     modifier = if (line == 0) Modifier else Modifier.testTag(ChangesTags.where(index, line - 1)),
-                    style = setUi(SUB_LINE_SIZE, FontWeight.Medium),
+                    style = setUi(TypeScale.SubLine, FontWeight.Medium),
                     color = colors.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -281,6 +280,5 @@ private fun ChangeLine(
     }
 }
 
-private val SUB_LINE_SIZE = 13.sp
 private const val UNDO_WEIGHT = 600
 private const val UNDO_FOCUSED_WEIGHT = 800

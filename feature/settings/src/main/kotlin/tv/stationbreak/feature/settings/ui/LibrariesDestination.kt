@@ -12,14 +12,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.unit.DpRect
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tv.stationbreak.feature.settings.LibrariesSettingsViewModel
 
 /**
- * Settings, Libraries (spec 26): tick or untick the libraries this TV uses. Drawn by its host over live TV's picture,
- * which it leaves clear at [pictureHole] (screen dp). The host owns whether it shows; each showing is a clean visit
+ * Settings, Libraries (spec 26): tick or untick the libraries this TV uses. Drawn by its host as a Set sheet over the
+ * dimmed guide. The host owns whether it shows; each showing is a clean visit
  * that asks the server for its libraries once.
  *
  * Keys: Up and Down move between the rows, Select ticks or unticks the focused one (applied at once), Back finishes
@@ -28,19 +27,17 @@ import tv.stationbreak.feature.settings.LibrariesSettingsViewModel
  */
 @Composable
 fun LibrariesDestination(
-    pictureHole: DpRect,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: LibrariesSettingsViewModel = hiltViewModel()
-    LibrariesRoot(viewModel, pictureHole, onDone, modifier)
+    LibrariesRoot(viewModel, onDone, modifier)
 }
 
 /** [LibrariesDestination] without Hilt, so a test can bring its own ViewModel. */
 @Composable
 internal fun LibrariesRoot(
     viewModel: LibrariesSettingsViewModel,
-    pictureHole: DpRect,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -55,7 +52,6 @@ internal fun LibrariesRoot(
     val actions = remember(viewModel) { ListActions(viewModel::move, viewModel::select) { done() } }
     LibrariesSettingsScreen(
         state = state,
-        pictureHole = pictureHole,
         modifier =
             modifier
                 .focusRequester(keys)

@@ -391,7 +391,7 @@ private fun GuideWithChannels(
                 pro = { onBack -> ProDestination(onBack) },
             )
         },
-        libraries = { hole, onDone -> SettingsLibrariesDestination(hole, onDone) },
+        libraries = { onDone -> SettingsLibrariesDestination(onDone) },
         signOut = { onDone -> SignOutDestination(onDone, onSignedOut) },
         pro = { onDone -> ProDestination(onDone) },
         onWatch = onWatch,

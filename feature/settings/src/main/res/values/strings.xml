@@ -8,6 +8,9 @@
 <resources>
     <!-- placeholder: design partner -->
     <string name="settings_libraries_title">Libraries</string>
+    <string name="settings_libraries_breadcrumb">Library</string>
+    <string name="settings_libraries_hint_change">Change</string>
+    <string name="settings_libraries_hint_back">Library</string>
     <!-- placeholder: design partner. Under a ticked library that is still being read. -->
     <string name="settings_libraries_adding">Adding…</string>
     <!-- placeholder: design partner. Under a library just ticked, until the change is stored. -->
