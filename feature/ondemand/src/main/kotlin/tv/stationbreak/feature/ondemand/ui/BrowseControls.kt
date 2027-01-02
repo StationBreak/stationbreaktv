@@ -63,6 +63,7 @@ private val SELECTED_FILL = Color(0xFF0E5443)
 internal fun ModeRow(
     mode: BrowseMode,
     onMode: (BrowseMode) -> Unit,
+    focus: FocusRequester,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalSetColors.current
@@ -75,7 +76,8 @@ internal fun ModeRow(
         horizontalArrangement = Arrangement.spacedBy(MODE_PAD),
     ) {
         BrowseMode.entries.forEach { m ->
-            Pill(modeLabel(m), m == mode, { onMode(m) }, Modifier.testTag(OnDemandTags.MODE), MODE_RADIUS - MODE_PAD)
+            val mine = if (m == mode) Modifier.focusRequester(focus) else Modifier
+            Pill(modeLabel(m), m == mode, { onMode(m) }, mine.testTag(OnDemandTags.MODE), MODE_RADIUS - MODE_PAD)
         }
     }
 }

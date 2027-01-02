@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.ondemand.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -27,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -106,6 +109,15 @@ internal fun OnDemandScreen(
 ) {
     var sorting by remember { mutableStateOf(false) }
     val sortFocus = remember { FocusRequester() }
+    val focus = remember { BrowseFocus() }
+    // Back steps out one level; on the mode row it is left to the navigation, which leaves On Demand.
+    val stepsOut = state is OnDemandState.Ready && !sorting && sheet == null && focus.area != BrowseArea.Mode
+    BackHandler(enabled = stepsOut) { focus.back() }
+    // The browse opens on the rail, as before the mode row was there.
+    val listed = (state as? OnDemandState.Ready)?.view?.mode
+    LaunchedEffect(state is OnDemandState.Ready) {
+        if (listed == BrowseMode.Channels) runCatching { focus.rail.requestFocus() }
+    }
     ProvideSetColors(colors) {
         Box(modifier.fillMaxSize().background(colors.chassis).testTag(OnDemandTags.SCREEN)) {
             Column(Modifier.fillMaxSize().padding(top = 28.dp)) {
@@ -121,23 +133,8 @@ internal fun OnDemandScreen(
                     }
 
                     is OnDemandState.Ready -> {
-                        ModeRow(state.view.mode, browse.onMode, Modifier.padding(start = HEADER_X))
-                        Spacer(Modifier.height(STRIP_GAP))
-                        if (state.view.mode == BrowseMode.Search) {
-                            SearchPane(state.search, posters, browse.onQuery, onOpen)
-                        } else {
-                            FilterStrip(
-                                state.bands,
-                                state.view.band,
-                                state.view.sort,
-                                browse.onBand,
-                                { sorting = true },
-                                sortFocus,
-                                Modifier.padding(start = CONTENT_X),
-                            )
-                            Spacer(Modifier.height(STRIP_GAP))
-                            Browse(state, posters, onSelect, onOpen)
-                        }
+                        val calls = ReadyCalls(onSelect, onOpen, browse) { sorting = true }
+                        Listing(state, posters, calls, focus, sortFocus)
                     }
                 }
             }
@@ -158,6 +155,48 @@ internal fun OnDemandScreen(
             }
             if (sheet != null) OnDemandTitleSheet(sheet, onPlay, onClose)
         }
+    }
+}
+
+/** What the listing asks of the screen: a row to select, a title to open, the controls, and the Sort sheet to open. */
+private class ReadyCalls(
+    val onSelect: (Int) -> Unit,
+    val onOpen: (OnDemandCard) -> Unit,
+    val browse: BrowseActions,
+    val onSort: () -> Unit,
+)
+
+@Composable
+private fun Listing(
+    state: OnDemandState.Ready,
+    posters: OnDemandPosters,
+    calls: ReadyCalls,
+    focus: BrowseFocus,
+    sortFocus: FocusRequester,
+) {
+    with(focus) {
+        ModeRow(
+            state.view.mode,
+            calls.browse.onMode,
+            focus.mode,
+            Modifier.padding(start = HEADER_X).inArea(BrowseArea.Mode),
+        )
+    }
+    Spacer(Modifier.height(STRIP_GAP))
+    if (state.view.mode == BrowseMode.Search) {
+        SearchPane(state.search, posters, calls.browse.onQuery, calls.onOpen, focus)
+    } else {
+        FilterStrip(
+            state.bands,
+            state.view.band,
+            state.view.sort,
+            calls.browse.onBand,
+            calls.onSort,
+            sortFocus,
+            with(focus) { Modifier.padding(start = CONTENT_X).inArea(BrowseArea.Strip) },
+        )
+        Spacer(Modifier.height(STRIP_GAP))
+        Browse(state, posters, calls, focus)
     }
 }
 
@@ -192,31 +231,30 @@ private fun Empty() {
 private fun Browse(
     state: OnDemandState.Ready,
     posters: OnDemandPosters,
-    onSelect: (Int) -> Unit,
-    onOpen: (OnDemandCard) -> Unit,
+    calls: ReadyCalls,
+    focus: BrowseFocus,
 ) {
     Row(Modifier.fillMaxSize()) {
         LazyColumn(
-            Modifier.padding(start = RAIL_X).width(RAIL_WIDTH).fillMaxHeight(),
+            with(focus) { Modifier.inArea(BrowseArea.Rail) }.padding(start = RAIL_X).width(RAIL_WIDTH).fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(RAIL_GAP),
         ) {
-            itemsIndexed(state.rows) { index, row -> RailRow(row, index == state.selected) { onSelect(index) } }
+            itemsIndexed(state.rows) { index, row ->
+                val mine = if (index == state.selected) Modifier.focusRequester(focus.rail) else Modifier
+                RailRow(row, index == state.selected, mine) { calls.onSelect(index) }
+            }
         }
         val row = state.rows.getOrNull(state.selected)
-        Column(Modifier.padding(start = CONTENT_X - RAIL_X - RAIL_WIDTH).fillMaxSize()) {
-            if (row == null) {
-                Text(
-                    stringResource(R.string.ondemand_nothing_here),
-                    style = text(SetType.Ui, SUBTITLE_SP, FontWeight.Medium),
-                    color = LocalSetColors.current.textSecondary,
-                    modifier = Modifier.testTag(OnDemandTags.EMPTY),
-                )
+        val grid = with(focus) { Modifier.inArea(BrowseArea.Grid) }
+        Column(grid.padding(start = CONTENT_X - RAIL_X - RAIL_WIDTH).fillMaxSize()) {
+            if (row == null || row.cards.isEmpty()) {
+                EmptyCard(onBands = { calls.browse.onBand(null) }, onGenres = { calls.onSelect(0) })
             } else {
                 Section(row, state.view)
                 Spacer(Modifier.height(SECTION_GAP))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
                     itemsIndexed(row.cards, key = { _, card -> card.id.value }) { _, card ->
-                        TitleCard(card, posters, { onOpen(card) })
+                        TitleCard(card, posters, { calls.onOpen(card) })
                     }
                 }
             }
@@ -228,13 +266,14 @@ private fun Browse(
 private fun RailRow(
     row: OnDemandRow,
     selected: Boolean,
+    modifier: Modifier,
     onFocused: () -> Unit,
 ) {
     val colors = LocalSetColors.current
     Surface(
         onClick = onFocused,
         modifier =
-            Modifier
+            modifier
                 .height(RAIL_ROW)
                 .onFocusChanged { if (it.isFocused) onFocused() }
                 .testTag(OnDemandTags.RAIL_ROW),

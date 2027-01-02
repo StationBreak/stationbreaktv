@@ -2,14 +2,19 @@
 package tv.stationbreak.feature.ondemand.ui
 
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.requestFocus
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -135,6 +140,107 @@ class OnDemandScreenTest {
         compose.setContent { OnDemandScreen(found, null, {}, {}, {}, { _, _ -> }) }
         compose.onNodeWithTag(OnDemandTags.SEARCH_SUMMARY).assertTextEquals("1 result for “on”")
         compose.onNodeWithText("Show · 2001").assertExists()
+    }
+
+    private fun emptyGenre(
+        onBand: (NumberBand?) -> Unit = {},
+        onSelect: (Int) -> Unit = {},
+    ) {
+        val rows = listOf(OnDemandRow.AllTitles(recent.cards), OnDemandRow.Genre("Drama", emptyList()))
+        val ready = OnDemandState.Ready(rows, 1, BrowseView(BrowseMode.Movies, NumberBand.Tots))
+        val actions = BrowseActions({}, onBand, {})
+        compose.setContent { OnDemandScreen(ready, null, onSelect, {}, {}, { _, _ -> }, browse = actions) }
+    }
+
+    @Test
+    fun aGenreWithNothingInTheBandShowsTheEmptyCardWithTwoWaysOut() {
+        emptyGenre()
+        compose.onNodeWithTag(OnDemandTags.EMPTY).assertExists()
+        compose.onAllNodesWithTag(OnDemandTags.EMPTY_BUTTON).assertCountEquals(2)
+    }
+
+    @Test
+    fun showAllBandsOnTheEmptyCardAsksForAllBands() {
+        var band: NumberBand? = NumberBand.Tots
+        emptyGenre(onBand = { band = it })
+        compose.choose(compose.onAllNodesWithTag(OnDemandTags.EMPTY_BUTTON)[0])
+        assertEquals(null, band)
+    }
+
+    @Test
+    fun showAllGenresOnTheEmptyCardSelectsTheFirstRow() {
+        var selected = -1
+        emptyGenre(onSelect = { selected = it })
+        compose.choose(compose.onAllNodesWithTag(OnDemandTags.EMPTY_BUTTON)[1])
+        assertEquals(0, selected)
+    }
+
+    @Test
+    fun backStepsFromTheGridToTheRailToTheModeRowAndThenLeaves() {
+        var left = 0
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.addCallback { left++ } }
+        val ready = OnDemandState.Ready(listOf(seven), 0)
+        compose.setContent { OnDemandScreen(ready, null, {}, {}, {}, { _, _ -> }) }
+        compose.onAllNodesWithTag(OnDemandTags.CARD)[0].requestFocus()
+        compose.onAllNodesWithTag(OnDemandTags.CARD)[0].assertIsFocused()
+
+        back()
+        compose.onAllNodesWithTag(OnDemandTags.RAIL_ROW)[0].assertIsFocused()
+
+        back()
+        compose.onNode(hasTestTag(OnDemandTags.MODE) and hasText("Channels")).assertIsFocused()
+        assertEquals(0, left)
+
+        back()
+        assertEquals(1, left)
+    }
+
+    private fun leavesCounted(): () -> Int {
+        var left = 0
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.addCallback { left++ } }
+        return { left }
+    }
+
+    private fun modeRowIsFocused() {
+        compose.onNode(hasTestTag(OnDemandTags.MODE) and hasText("Channels")).assertIsFocused()
+    }
+
+    @Test
+    fun backFromTheFilterStripGoesToTheModeRow() {
+        val left = leavesCounted()
+        compose.setContent { OnDemandScreen(OnDemandState.Ready(listOf(seven), 0), null, {}, {}, {}, { _, _ -> }) }
+        compose.onNode(hasTestTag(OnDemandTags.BAND) and hasText("Tots")).requestFocus()
+        compose.onNode(hasTestTag(OnDemandTags.BAND) and hasText("Tots")).assertIsFocused()
+
+        back()
+        modeRowIsFocused()
+        assertEquals(0, left())
+    }
+
+    @Test
+    fun inSearchBackGoesFromTheResultsToTheFieldToTheModeRowAndThenLeaves() {
+        val left = leavesCounted()
+        val hit = SearchHit(OnDemandCard(id(1), "One"), true, 2001)
+        val search = SearchState("on", emptyList(), listOf(hit))
+        val ready = OnDemandState.Ready(emptyList(), 0, BrowseView(BrowseMode.Search), search = search)
+        compose.setContent { OnDemandScreen(ready, null, {}, {}, {}, { _, _ -> }) }
+        compose.onAllNodesWithTag(OnDemandTags.CARD)[0].requestFocus()
+        compose.onAllNodesWithTag(OnDemandTags.CARD)[0].assertIsFocused()
+
+        back()
+        compose.onNodeWithTag(OnDemandTags.SEARCH_FIELD).assertIsFocused()
+
+        back()
+        compose.onNode(hasTestTag(OnDemandTags.MODE) and hasText("Search")).assertIsFocused()
+        assertEquals(0, left())
+
+        back()
+        assertEquals(1, left())
+    }
+
+    private fun back() {
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
     }
 
     @Test

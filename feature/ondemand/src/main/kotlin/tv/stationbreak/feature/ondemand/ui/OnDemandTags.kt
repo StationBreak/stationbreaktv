@@ -8,6 +8,7 @@ internal object OnDemandTags {
     const val SECTION = "ondemand:section"
     const val CARD = "ondemand:card"
     const val MODE = "ondemand:mode"
+    const val EMPTY_BUTTON = "ondemand:empty:button"
     const val SEARCH_FIELD = "ondemand:search:field"
     const val SEARCH_RECENT = "ondemand:search:recent"
     const val SEARCH_SUMMARY = "ondemand:search:summary"
