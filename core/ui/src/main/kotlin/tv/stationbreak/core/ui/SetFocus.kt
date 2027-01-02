@@ -5,7 +5,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * The focus treatment of "The set" (SPEC §2.5), beside the legacy [FocusStyle]. Colours come from [SetColors]
+ * The focus treatment of "The set" (SPEC §2.5). Colours come from [SetColors]
  * ([SetColors.focusAmber], [SetColors.focusFill]). No scale. At most one amber focus per screen.
  */
 object SetFocus {

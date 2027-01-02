@@ -42,7 +42,6 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
-import tv.stationbreak.core.ui.FocusStyle
 import tv.stationbreak.core.ui.HINT_ALPHA
 import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.SetFocusStyle
@@ -139,7 +138,7 @@ internal fun TvTextField(
                 pressedContentColor = colors.onSurfaceVariant,
             ),
         border = SetFocusStyle.surfaceBorder(),
-        scale = FocusStyle.surfaceScale(),
+        scale = SetFocusStyle.surfaceScale(),
     ) {
         Column(
             modifier = Modifier.heightIn(min = FieldHeight).padding(horizontal = 16.dp),

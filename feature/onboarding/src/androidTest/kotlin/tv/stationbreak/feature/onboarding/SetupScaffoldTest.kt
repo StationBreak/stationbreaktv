@@ -39,7 +39,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import tv.stationbreak.core.ui.FocusStyle
+import tv.stationbreak.core.ui.SetFocus
 import tv.stationbreak.core.ui.StationBreakTheme
 import tv.stationbreak.core.ui.stan.StanMood
 import tv.stationbreak.feature.onboarding.server.Gap
@@ -109,7 +109,7 @@ class SetupScaffoldTest {
         val form = compose.onNodeWithTag(FORM).getUnclippedBoundsInRoot()
         // FIRST spans the form's width, the widest a control there can be. A focused button is drawn at the real
         // focus scale about its centre, which would take it past its layout bounds if the scale ever grows.
-        val focused = compose.onNodeWithTag(FIRST).getUnclippedBoundsInRoot().scaled(FocusStyle.BUTTON_SCALE)
+        val focused = compose.onNodeWithTag(FIRST).getUnclippedBoundsInRoot().scaled(SetFocus.SCALE)
         assertFalse("form $form and Stan $host overlap", form.overlaps(host))
         assertFalse("focused button $focused and Stan $host overlap", focused.overlaps(host))
     }

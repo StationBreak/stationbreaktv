@@ -1,4 +1,1 @@
 # Files that still use a legacy look symbol (scripts/check-set-styling.sh). Remove a line when its file is converted.
-core/ui/src/main/kotlin/tv/stationbreak/core/ui/FocusStyle.kt
-core/ui/src/main/kotlin/tv/stationbreak/core/ui/SetFocus.kt
-feature/onboarding/src/main/kotlin/tv/stationbreak/feature/onboarding/TvTextField.kt
