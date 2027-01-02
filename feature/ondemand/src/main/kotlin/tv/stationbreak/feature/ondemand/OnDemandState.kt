@@ -70,5 +70,5 @@ internal sealed interface OnDemandState {
  * that carries it; null when none does (the banner then leaves the channel out).
  */
 internal fun OnDemandState.Ready.channelOf(card: OnDemandCard): OnDemandRow.OfChannel? =
-    (rows[selected] as? OnDemandRow.OfChannel)
+    (rows.getOrNull(selected) as? OnDemandRow.OfChannel)
         ?: rows.filterIsInstance<OnDemandRow.OfChannel>().firstOrNull { row -> row.cards.any { it.id == card.id } }

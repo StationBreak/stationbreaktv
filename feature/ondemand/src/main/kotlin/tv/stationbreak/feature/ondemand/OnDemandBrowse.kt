@@ -148,7 +148,7 @@ internal class BrowseIndex(
     }
 }
 
-/** The bands a Family Mode cap of [upTo] leaves on offer (null, no cap, is all): All, then those that start at or below it. */
+/** The bands a Family Mode cap of [upTo] (null: none) leaves on offer: All, then those that start at or below it. */
 internal fun bandsUnder(upTo: Int?): List<NumberBand?> =
     BrowseIndex.ALL_BANDS.filter { b -> b == null || upTo == null || b.numbers.first <= upTo }
 

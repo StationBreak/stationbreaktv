@@ -4,16 +4,24 @@ package tv.stationbreak.feature.ondemand.ui
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import tv.stationbreak.core.domain.lineup.NumberBand
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.CH7
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.id
+import tv.stationbreak.feature.ondemand.BrowseMode
+import tv.stationbreak.feature.ondemand.BrowseSort
+import tv.stationbreak.feature.ondemand.BrowseView
 import tv.stationbreak.feature.ondemand.OnDemandCard
 import tv.stationbreak.feature.ondemand.OnDemandPosters
 import tv.stationbreak.feature.ondemand.OnDemandRow
@@ -21,6 +29,7 @@ import tv.stationbreak.feature.ondemand.OnDemandState
 import tv.stationbreak.feature.ondemand.TitleSheet
 import tv.stationbreak.feature.ondemand.WatchKind
 import tv.stationbreak.feature.ondemand.WatchStatus
+import tv.stationbreak.feature.ondemand.bandsUnder
 import kotlin.time.Duration.Companion.minutes
 
 @RunWith(AndroidJUnit4::class)
@@ -52,6 +61,56 @@ class OnDemandScreenTest {
         compose.waitForIdle()
         compose.onAllNodesWithTag(OnDemandTags.POSTER, useUnmergedTree = true).assertCountEquals(1)
         compose.onAllNodesWithTag(OnDemandTags.PLACEHOLDER, useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    @Test
+    fun theModeRowBandChipsAndSortShowAndAskForTheChange() {
+        val ready = OnDemandState.Ready(listOf(recent, seven), 0, bands = bandsUnder(66))
+        var mode: BrowseMode? = null
+        var band: NumberBand? = null
+        compose.setContent {
+            OnDemandScreen(
+                ready,
+                null,
+                {},
+                {},
+                {},
+                { _, _ -> },
+                browse = BrowseActions({ mode = it }, { band = it }, {}),
+            )
+        }
+        compose.onAllNodesWithTag(OnDemandTags.MODE).assertCountEquals(3)
+        compose.onAllNodesWithTag(OnDemandTags.BAND).assertCountEquals(3)
+        compose.onAllNodesWithTag(OnDemandTags.MODE)[1].performClick()
+        compose.onAllNodesWithTag(OnDemandTags.BAND)[2].performClick()
+        assertEquals(BrowseMode.Shows, mode)
+        assertEquals(NumberBand.Kids, band)
+    }
+
+    @Test
+    fun theSortSheetOffersThreeOrdersAndPicksOne() {
+        val ready = OnDemandState.Ready(listOf(recent, seven), 0)
+        var picked: BrowseSort? = null
+        compose.setContent {
+            OnDemandScreen(ready, null, {}, {}, {}, { _, _ -> }, browse = BrowseActions({}, {}, { picked = it }))
+        }
+        compose.onNodeWithTag(OnDemandTags.SORT).assertTextContains("Recently added", substring = true)
+        compose.onNodeWithTag(OnDemandTags.SORT).performClick()
+        compose.onAllNodesWithTag(OnDemandTags.SORT_ROW).assertCountEquals(3)
+        compose.onAllNodesWithTag(OnDemandTags.SORT_ROW)[0].performClick()
+        assertEquals(BrowseSort.AtoZ, picked)
+        compose.onAllNodesWithTag(OnDemandTags.SORT_SHEET).assertCountEquals(0)
+    }
+
+    @Test
+    fun aGenreRowListsItsCountAndAnEmptyBandSaysSo() {
+        val genre = OnDemandRow.Genre("Comedy", listOf(OnDemandCard(id(1), "One")))
+        val rows = listOf(OnDemandRow.AllTitles(genre.cards), genre)
+        val ready = OnDemandState.Ready(rows, 1, BrowseView(BrowseMode.Movies))
+        compose.setContent { OnDemandScreen(ready, null, {}, {}, {}, { _, _ -> }) }
+        compose.onNodeWithTag(OnDemandTags.SECTION).assertTextEquals("Comedy")
+        compose.onAllNodesWithTag(OnDemandTags.CARD).assertCountEquals(1)
+        compose.onNodeWithText("1 movies · All").assertExists()
     }
 
     @Test

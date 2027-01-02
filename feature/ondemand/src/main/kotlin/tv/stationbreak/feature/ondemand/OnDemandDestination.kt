@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
+import tv.stationbreak.feature.ondemand.ui.BrowseActions
 import tv.stationbreak.feature.ondemand.ui.OnDemandScreen
 
 /**
@@ -32,5 +33,6 @@ fun OnDemandDestination(
             onPlay()
         },
         posters = model.posters,
+        browse = BrowseActions(model::mode, model::band, model::sort),
     )
 }

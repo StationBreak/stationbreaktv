@@ -10,6 +10,7 @@ import tv.stationbreak.core.domain.lineup.OnDemandTitle
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.CH5
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.CH7
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.id
+import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.schedule.ScheduleItemKind
 
 class OnDemandRowsTest {
@@ -24,6 +25,14 @@ class OnDemandRowsTest {
                 ),
             recentlyAdded = listOf(title(3), title(2), title(1)),
         )
+
+    private fun rowsOf(
+        list: OnDemandCatalog,
+        names: Map<CanonicalId, String>,
+    ): OnDemandState {
+        val index = BrowseIndex.of(list, names, emptyMap())
+        return if (index.isEmpty) OnDemandState.Empty else index.state(BrowseView(), null)
+    }
 
     private fun ready(state: OnDemandState): OnDemandState.Ready {
         assertTrue(state is OnDemandState.Ready)
