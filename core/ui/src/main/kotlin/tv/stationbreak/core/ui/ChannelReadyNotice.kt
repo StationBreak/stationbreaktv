@@ -58,22 +58,22 @@ fun ChannelReadyNotice(
         }
     BoxWithConstraints(modifier.fillMaxSize()) {
         val safe = ScreenLayout.safeArea(DpSize(maxWidth, maxHeight), LocalScreenFit.current)
-        val colors = LocalGuideColors.current
+        val colors = LocalSetColors.current
         Box(
             Modifier
                 .align(Alignment.TopStart)
                 .padding(start = safe.left, top = safe.top)
                 .widthIn(max = NoticeMaxWidth)
                 .clip(NoticeShape)
-                .background(colors.page)
-                .border(1.dp, colors.line, NoticeShape)
+                .background(colors.panel)
+                .border(1.dp, colors.seam, NoticeShape)
                 .padding(horizontal = 20.dp, vertical = 12.dp)
                 .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         ) {
             Text(
                 text = text,
                 modifier = Modifier.testTag(ChannelReadyNoticeTags.NOTICE),
-                style = guideProse(16.sp, FontWeight.Medium),
+                style = setUi(16.sp, FontWeight.Medium),
                 color = colors.textPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

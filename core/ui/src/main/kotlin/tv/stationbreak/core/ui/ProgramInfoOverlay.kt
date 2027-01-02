@@ -108,7 +108,7 @@ fun ProgramInfoOverlay(
         ) {
             Text(
                 text = channel,
-                style = guideText(TypeScale.LegacyMin, FontWeight.Medium),
+                style = setUi(TypeScale.LegacyMin, FontWeight.Medium),
                 color = colors.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -116,7 +116,7 @@ fun ProgramInfoOverlay(
             Text(
                 text = title,
                 modifier = Modifier.fillMaxWidth().testTag(ProgramInfoTags.TITLE),
-                style = guideHeadline(TypeScale.Title),
+                style = setTitle(TypeScale.Title, FontWeight.Bold),
                 color = colors.textPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -137,8 +137,8 @@ fun ProgramInfoOverlay(
                 Modifier.fillMaxWidth().testTag(ProgramInfoTags.CLOSE_HINT),
                 horizontalArrangement = Arrangement.spacedBy(CLOSE_HINT_GAP),
             ) {
-                KeyHint("Back", stringResource(R.string.program_close))
-                if (overviewScroll.maxValue > 0) KeyHint("▲▼", stringResource(R.string.program_scroll))
+                SetKeyHint("Back", stringResource(R.string.program_close))
+                if (overviewScroll.maxValue > 0) SetKeyHint("▲▼", stringResource(R.string.program_scroll))
             }
         }
     }
@@ -160,7 +160,7 @@ private fun Overview(
         Text(
             text = text,
             modifier = Modifier.fillMaxWidth().testTag(ProgramInfoTags.OVERVIEW),
-            style = guideText(TypeScale.Min, FontWeight.Normal).copy(lineHeight = OverviewLineHeight),
+            style = setUi(TypeScale.Min, FontWeight.Medium).copy(lineHeight = OverviewLineHeight),
             color = LocalGuideColors.current.textPrimary,
         )
     }
@@ -202,7 +202,7 @@ private fun Line(
     Text(
         text = text,
         modifier = Modifier.fillMaxWidth().testTag(tag),
-        style = guideText(size, weight),
+        style = setUi(size, weight),
         color = color,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
