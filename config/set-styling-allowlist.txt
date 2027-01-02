@@ -11,8 +11,6 @@ feature/channels/src/main/kotlin/tv/stationbreak/feature/channels/ui/ChannelsLis
 feature/channels/src/main/kotlin/tv/stationbreak/feature/channels/ui/ChannelsPalette.kt
 feature/channels/src/main/kotlin/tv/stationbreak/feature/channels/ui/ChannelsScreen.kt
 feature/guide/src/main/kotlin/tv/stationbreak/feature/guide/ui/GuideSettingsSheet.kt
-feature/live/src/main/kotlin/tv/stationbreak/feature/live/ui/BannerActions.kt
-feature/live/src/main/kotlin/tv/stationbreak/feature/live/ui/TrackPicker.kt
 feature/onboarding/src/main/kotlin/tv/stationbreak/feature/onboarding/TvTextField.kt
 feature/onboarding/src/main/kotlin/tv/stationbreak/feature/onboarding/libraries/CollectionsRow.kt
 feature/onboarding/src/main/kotlin/tv/stationbreak/feature/onboarding/libraries/LibrariesScreen.kt

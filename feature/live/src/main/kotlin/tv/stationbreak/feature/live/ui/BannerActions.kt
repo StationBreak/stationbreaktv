@@ -51,12 +51,14 @@ import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
 import tv.stationbreak.core.playback.Route
 import tv.stationbreak.core.playback.StreamFacts
-import tv.stationbreak.core.ui.FocusStyle
 import tv.stationbreak.core.ui.LocalGuideColors
+import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.ProgramCopy
 import tv.stationbreak.core.ui.ProgramText
 import tv.stationbreak.core.ui.TypeScale
+import tv.stationbreak.core.ui.noFocusScale
 import tv.stationbreak.core.ui.setButtonBorder
+import tv.stationbreak.core.ui.setButtonColors
 import tv.stationbreak.core.ui.setLamp
 import tv.stationbreak.core.ui.setUi
 import tv.stationbreak.feature.live.PickerKind
@@ -375,7 +377,7 @@ private fun ActionButton(
     size: TextUnit = ActionTextSize,
     padding: Dp = 12.dp,
 ) {
-    val colors = LocalGuideColors.current
+    val panel = LocalSetColors.current.panel
     var focused by remember { mutableStateOf(false) }
     val lamp = if (focused) Modifier.setLamp(LampHeight) else Modifier
     Button(
@@ -388,9 +390,9 @@ private fun ActionButton(
                 .then(lamp),
         contentPadding = PaddingValues(horizontal = padding, vertical = 0.dp),
         shape = ButtonDefaults.shape(ChromeShape),
-        colors = FocusStyle.chromeButtonColors(colors.card),
+        colors = setButtonColors(panel),
         border = setButtonBorder(),
-        scale = FocusStyle.buttonScale(),
+        scale = noFocusScale(),
     ) {
         Text(text = stringResource(label), style = setUi(size, FontWeight.SemiBold), maxLines = 1)
         if (value != null) {
