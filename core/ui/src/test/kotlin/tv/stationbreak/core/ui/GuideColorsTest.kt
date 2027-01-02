@@ -5,7 +5,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -110,38 +109,6 @@ class GuideColorsTest {
     }
 
     @Test
-    fun theDarkPanelIsTheGuidesOwnTokens_andIsOneInstance() {
-        val panel = GuideColors.Dark.panel
-        assertEquals(Color(0xFF1C1B19), panel.ground)
-        assertEquals(Color(0xFFF3EEE3), panel.text)
-        assertEquals(Color(0xFFB3AB9D), panel.secondary)
-        assertEquals(Color(0xFFE8642C), panel.ring)
-        // One instance per theme, so the static local it feeds does not recompose its subtree on every read.
-        assertTrue(GuideColors.Dark.panel === GuideColors.Dark.panel)
-        assertTrue(GuideColors.Light.panel === GuideColors.Light.panel)
-    }
-
-    @Test
-    fun thePanelsFollowTheGuidesTheme() {
-        for ((name, c) in listOf("dark" to GuideColors.Dark, "light" to GuideColors.Light)) {
-            val panel = c.panel
-            assertEquals(c.page, panel.ground)
-            assertEquals(c.textPrimary, panel.text)
-            assertEquals(c.textSecondary, panel.secondary)
-            assertEquals(c.focusFill, panel.ring)
-            assertContrast(4.5, panel.text, panel.ground, "$name panel text", c.page)
-            assertContrast(4.5, panel.secondary, panel.ground, "$name panel secondary text", c.page)
-            assertContrast(3.0, panel.ring, panel.ground, "$name panel focus ring", c.page)
-        }
-        assertTrue(
-            GuideColors.Light.panel.ground
-                .luminance() >
-                GuideColors.Dark.panel.ground
-                    .luminance(),
-        )
-    }
-
-    @Test
     fun tertiaryIsForStrokesNotText() {
         for ((name, c) in listOf("dark" to GuideColors.Dark, "light" to GuideColors.Light)) {
             val card = c.card.compositeOver(c.page)
@@ -229,12 +196,11 @@ class GuideColorsTest {
     }
 
     @Test
-    fun theSheetColoursAreOnePerThemeAndReachThePanel() {
+    fun theSheetColoursAreOnePerTheme() {
         assertEquals(Color(0xFF262320), GuideColors.Dark.sheet.surface)
         assertEquals(Color(0xFF3D3832), GuideColors.Dark.sheet.line)
         assertEquals(Color(0xFFFFD166), GuideColors.Dark.sheet.ratingBadge)
         for ((name, c) in listOf("dark" to GuideColors.Dark, "light" to GuideColors.Light)) {
-            assertSame(c.sheet, c.panel.sheet)
             assertTrue("$name sheet is not the page", c.sheet.surface != c.page)
         }
     }
@@ -269,7 +235,6 @@ class GuideColorsTest {
             }
             assertEquals("$name adults is the neutral stroke", c.textSupporting, b.adults)
             assertEquals(4, accents.map { it.second }.toSet().size)
-            assertSame(b, c.panel.band)
         }
         assertEquals(Color(0xFF6FCF97), GuideColors.Dark.band.tots)
         assertEquals(Color(0xFF5AB0E8), GuideColors.Dark.band.kids)

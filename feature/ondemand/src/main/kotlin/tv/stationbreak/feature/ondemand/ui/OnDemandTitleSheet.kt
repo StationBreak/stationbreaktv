@@ -34,7 +34,6 @@ import tv.stationbreak.core.ui.SetFocusStyle
 import tv.stationbreak.core.ui.SetKeyHintRow
 import tv.stationbreak.core.ui.SetSheetHeader
 import tv.stationbreak.core.ui.SetType
-import tv.stationbreak.core.ui.SheetLook
 import tv.stationbreak.core.ui.remoteKeyToAct
 import tv.stationbreak.feature.ondemand.OnDemandCard
 import tv.stationbreak.feature.ondemand.R
@@ -70,7 +69,7 @@ internal fun OnDemandTitleSheet(
             if (back) onClose()
             back
         }
-    RightSheet(SHEET_WIDTH, keys.testTag(OnDemandTags.SHEET), look = SheetLook.Set) {
+    RightSheet(SHEET_WIDTH, keys.testTag(OnDemandTags.SHEET)) {
         val channel = sheet.channel
         SetSheetHeader(
             sheet.card.title,
