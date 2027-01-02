@@ -8,6 +8,16 @@
     <string name="ondemand_mode_channels">Channels</string>
     <string name="ondemand_mode_shows">Shows</string>
     <string name="ondemand_mode_movies">Movies</string>
+    <string name="ondemand_mode_search">Search</string>
+    <string name="ondemand_search_hint">Search by title</string>
+    <string name="ondemand_search_recent">Recent searches</string>
+    <string name="ondemand_search_results">%1$d results for “%2$s”</string>
+    <string name="ondemand_search_result_one">1 result for “%1$s”</string>
+    <string name="ondemand_search_none">Nothing found for “%1$s”. Try another word.</string>
+    <string name="ondemand_hit_show">Show · %1$d</string>
+    <string name="ondemand_hit_show_noyear">Show</string>
+    <string name="ondemand_hit_movie">Movie · %1$d</string>
+    <string name="ondemand_hit_movie_noyear">Movie</string>
     <string name="ondemand_band_all">All</string>
     <string name="ondemand_band_tots">Tots</string>
     <string name="ondemand_band_kids">Kids</string>

@@ -25,6 +25,8 @@ import tv.stationbreak.feature.ondemand.OnDemandCard
 import tv.stationbreak.feature.ondemand.OnDemandPosters
 import tv.stationbreak.feature.ondemand.OnDemandRow
 import tv.stationbreak.feature.ondemand.OnDemandState
+import tv.stationbreak.feature.ondemand.SearchHit
+import tv.stationbreak.feature.ondemand.SearchState
 import tv.stationbreak.feature.ondemand.TitleSheet
 import tv.stationbreak.feature.ondemand.WatchKind
 import tv.stationbreak.feature.ondemand.WatchStatus
@@ -78,7 +80,7 @@ class OnDemandScreenTest {
                 browse = BrowseActions({ mode = it }, { band = it }, {}),
             )
         }
-        compose.onAllNodesWithTag(OnDemandTags.MODE).assertCountEquals(3)
+        compose.onAllNodesWithTag(OnDemandTags.MODE).assertCountEquals(4)
         compose.onAllNodesWithTag(OnDemandTags.BAND).assertCountEquals(3)
         compose.choose(compose.onAllNodesWithTag(OnDemandTags.MODE)[1])
         compose.choose(compose.onAllNodesWithTag(OnDemandTags.BAND)[2])
@@ -110,6 +112,29 @@ class OnDemandScreenTest {
         compose.onNodeWithTag(OnDemandTags.SECTION).assertTextEquals("Comedy")
         compose.onAllNodesWithTag(OnDemandTags.CARD).assertCountEquals(1)
         compose.onNodeWithText("1 movies · All").assertExists()
+    }
+
+    @Test
+    fun searchShowsRecentSearchesWhenEmptyAndResultsWhenTyped() {
+        val mode = BrowseView(BrowseMode.Search)
+        var asked = ""
+        val empty = OnDemandState.Ready(emptyList(), 0, mode, search = SearchState("", listOf("one", "two")))
+        val actions = BrowseActions({}, {}, {}, { asked = it })
+        compose.setContent { OnDemandScreen(empty, null, {}, {}, {}, { _, _ -> }, browse = actions) }
+        compose.onAllNodesWithTag(OnDemandTags.SEARCH_RECENT).assertCountEquals(2)
+        compose.choose(compose.onAllNodesWithTag(OnDemandTags.SEARCH_RECENT)[1])
+        assertEquals("two", asked)
+        compose.onAllNodesWithTag(OnDemandTags.SEARCH_SUMMARY).assertCountEquals(0)
+    }
+
+    @Test
+    fun searchResultsSayHowManyAndNothingFoundSaysSo() {
+        val hit = SearchHit(OnDemandCard(id(1), "One"), true, 2001)
+        val search = SearchState("on", emptyList(), listOf(hit))
+        val found = OnDemandState.Ready(emptyList(), 0, BrowseView(BrowseMode.Search), search = search)
+        compose.setContent { OnDemandScreen(found, null, {}, {}, {}, { _, _ -> }) }
+        compose.onNodeWithTag(OnDemandTags.SEARCH_SUMMARY).assertTextEquals("1 result for “on”")
+        compose.onNodeWithText("Show · 2001").assertExists()
     }
 
     @Test

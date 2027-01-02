@@ -123,17 +123,21 @@ internal fun OnDemandScreen(
                     is OnDemandState.Ready -> {
                         ModeRow(state.view.mode, browse.onMode, Modifier.padding(start = HEADER_X))
                         Spacer(Modifier.height(STRIP_GAP))
-                        FilterStrip(
-                            state.bands,
-                            state.view.band,
-                            state.view.sort,
-                            browse.onBand,
-                            { sorting = true },
-                            sortFocus,
-                            Modifier.padding(start = CONTENT_X),
-                        )
-                        Spacer(Modifier.height(STRIP_GAP))
-                        Browse(state, posters, onSelect, onOpen)
+                        if (state.view.mode == BrowseMode.Search) {
+                            SearchPane(state.search, posters, browse.onQuery, onOpen)
+                        } else {
+                            FilterStrip(
+                                state.bands,
+                                state.view.band,
+                                state.view.sort,
+                                browse.onBand,
+                                { sorting = true },
+                                sortFocus,
+                                Modifier.padding(start = CONTENT_X),
+                            )
+                            Spacer(Modifier.height(STRIP_GAP))
+                            Browse(state, posters, onSelect, onOpen)
+                        }
                     }
                 }
             }
@@ -212,7 +216,7 @@ private fun Browse(
                 Spacer(Modifier.height(SECTION_GAP))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
                     itemsIndexed(row.cards, key = { _, card -> card.id.value }) { _, card ->
-                        Card(card, posters) { onOpen(card) }
+                        TitleCard(card, posters, { onOpen(card) })
                     }
                 }
             }
@@ -303,10 +307,11 @@ private fun Section(
 }
 
 @Composable
-private fun Card(
+internal fun TitleCard(
     card: OnDemandCard,
     posters: OnDemandPosters,
     onClick: () -> Unit,
+    subline: String? = null,
 ) {
     val colors = LocalSetColors.current
     val poster by produceState<ImageBitmap?>(null, card.id) { value = posters.load(card) }
@@ -332,6 +337,14 @@ private fun Card(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = TITLE_GAP),
         )
+        if (subline != null) {
+            Text(
+                subline,
+                style = text(SetType.Ui, COUNT_SP, FontWeight.Medium),
+                color = colors.textSecondary,
+                maxLines = 1,
+            )
+        }
     }
 }
 

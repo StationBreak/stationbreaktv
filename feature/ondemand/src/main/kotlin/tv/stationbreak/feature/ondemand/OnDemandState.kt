@@ -62,6 +62,7 @@ internal sealed interface OnDemandState {
         val selected: Int,
         val view: BrowseView = BrowseView(),
         val bands: List<NumberBand?> = BrowseIndex.ALL_BANDS,
+        val search: SearchState = SearchState(),
     ) : OnDemandState
 }
 

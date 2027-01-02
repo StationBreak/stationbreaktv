@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,10 +23,12 @@ import tv.stationbreak.core.domain.lineup.NumberBand
 import tv.stationbreak.core.domain.lineup.OnDemandCatalogReader
 import tv.stationbreak.core.domain.ondemand.OnDemandHandoff
 import tv.stationbreak.core.domain.ondemand.OnDemandPlay
+import tv.stationbreak.core.domain.ondemand.RecentSearches
 import tv.stationbreak.core.model.ItemId
 import javax.inject.Inject
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The On Demand browse (#1920, SPEC Q22): Recently added, then the channels in dial order, each a rail row; the
@@ -33,7 +36,7 @@ import kotlin.time.Duration
  * title is not listed. Watch status, art and Continue watching come with the title sheet.
  */
 @HiltViewModel
-@Suppress("LongParameterList") // The browse's ports, injected.
+@Suppress("LongParameterList", "TooManyFunctions") // The browse's ports, injected; one call for each control.
 internal class OnDemandViewModel
     @Inject
     constructor(
@@ -45,6 +48,7 @@ internal class OnDemandViewModel
         private val handoff: OnDemandHandoff,
         logos: LogoCache,
         private val kids: KidsLockView,
+        private val searches: RecentSearches,
     ) : ViewModel() {
         /** Where the cards get their posters. */
         internal val posters: OnDemandPosters = CachedPosters(logos)
@@ -56,6 +60,9 @@ internal class OnDemandViewModel
         private var view = BrowseView()
         private var bands = BrowseIndex.ALL_BANDS
         private val remembered = HashMap<BrowseMode, String>()
+        private var query = ""
+        private var recents = emptyList<String>()
+        private var searching: Job? = null
         private var refreshing: Job? = null
 
         private val opened = MutableStateFlow<TitleSheet?>(null)
@@ -91,20 +98,42 @@ internal class OnDemandViewModel
 
         // Filters and sorts the index off the main thread and swaps the answer in whole; a newer change replaces one
         // still running.
+
+        /** Searches titles for [text], [SEARCH_DEBOUNCE] after the last change; a newer change replaces one waiting. */
+        fun query(text: String) {
+            query = text
+            searching?.cancel()
+            searching =
+                viewModelScope.launch {
+                    if (text.isNotBlank()) delay(SEARCH_DEBOUNCE)
+                    publish()
+                }
+        }
+
         @Suppress("InjectDispatcher") // A pure filter and sort of the index, off the main thread; nothing to inject.
-        private fun change(next: BrowseView) {
+        private suspend fun publish() {
             if (mutable.value !is OnDemandState.Ready) return
+            val current = view
+            val typed = query
+            mutable.value =
+                withContext(Dispatchers.Default) {
+                    val searched = current.mode == BrowseMode.Search
+                    val found = if (searched) index.search(typed, current.sort) else emptyList()
+                    index.state(current, remembered[current.mode], bands, SearchState(typed, recents, found))
+                }
+        }
+
+        // A change of mode, band or sort: the list is filtered again at once, and a newer change replaces one running.
+        private fun change(next: BrowseView) {
             view = next
             refreshing?.cancel()
-            refreshing =
-                viewModelScope.launch {
-                    mutable.value = withContext(Dispatchers.Default) { index.state(next, remembered[next.mode], bands) }
-                }
+            refreshing = viewModelScope.launch { publish() }
         }
 
         /** Opens [card]'s sheet from the selected row once the server's details and the viewer's state are in. */
         fun open(card: OnDemandCard) {
             val row = (mutable.value as? OnDemandState.Ready)?.channelOf(card) ?: index.firstChannelOf(card.id)
+            if (view.mode == BrowseMode.Search && query.isNotBlank()) remember(query)
             // A newer open replaces one still loading, so a slow answer never shows the wrong title.
             opening?.cancel()
             opening =
@@ -131,6 +160,14 @@ internal class OnDemandViewModel
             opened.value = null
         }
 
+        // A search the viewer opened a result from is kept for next time.
+        private fun remember(searched: String) {
+            viewModelScope.launch {
+                searches.add(searched)
+                recents = searches.read()
+            }
+        }
+
         private suspend fun load() {
             val list = catalog.read(clock.now())
             val account = library.activeAccount().first()
@@ -144,6 +181,10 @@ internal class OnDemandViewModel
             val ids = allowed.channels.flatMapTo(HashSet()) { c -> c.titles.map { it.id } }
             index = BrowseIndex.of(allowed, library.titleNames(account, ids), library.genresOf(account, ids))
             bands = bandsUnder(cap)
-            mutable.value = if (index.isEmpty) OnDemandState.Empty else index.state(view, null, bands)
+            recents = searches.read()
+            val first = SearchState("", recents)
+            mutable.value = if (index.isEmpty) OnDemandState.Empty else index.state(view, null, bands, first)
         }
     }
+
+private val SEARCH_DEBOUNCE = 250.milliseconds

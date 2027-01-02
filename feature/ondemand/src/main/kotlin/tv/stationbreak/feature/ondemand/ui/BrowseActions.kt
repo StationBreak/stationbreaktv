@@ -10,6 +10,7 @@ internal class BrowseActions(
     val onMode: (BrowseMode) -> Unit,
     val onBand: (NumberBand?) -> Unit,
     val onSort: (BrowseSort) -> Unit,
+    val onQuery: (String) -> Unit = {},
 ) {
     companion object {
         /** Nothing is asked: the controls show and change nothing. */

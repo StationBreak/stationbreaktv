@@ -217,6 +217,7 @@ private fun modeLabel(mode: BrowseMode): String =
             BrowseMode.Channels -> R.string.ondemand_mode_channels
             BrowseMode.Shows -> R.string.ondemand_mode_shows
             BrowseMode.Movies -> R.string.ondemand_mode_movies
+            BrowseMode.Search -> R.string.ondemand_mode_search
         },
     )
 

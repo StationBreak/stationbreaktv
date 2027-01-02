@@ -33,6 +33,6 @@ fun OnDemandDestination(
             onPlay()
         },
         posters = model.posters,
-        browse = BrowseActions(model::mode, model::band, model::sort),
+        browse = BrowseActions(model::mode, model::band, model::sort, model::query),
     )
 }
