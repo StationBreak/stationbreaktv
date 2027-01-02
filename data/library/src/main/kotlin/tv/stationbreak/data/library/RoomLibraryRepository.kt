@@ -228,6 +228,11 @@ class RoomLibraryRepository internal constructor(
         limit: Int,
     ): List<TitleHit> = account.keys().let { (server, user) -> searchTitles(dao, seriesDao, server, user, text, limit) }
 
+    override suspend fun genresOf(
+        account: LibraryAccount,
+        ids: Set<CanonicalId>,
+    ): Map<CanonicalId, List<String>> = account.keys().let { (s, u) -> genresOf(dao, seriesDao, s, u, ids) }
+
     override suspend fun titleNames(
         account: LibraryAccount,
         ids: Set<CanonicalId>,

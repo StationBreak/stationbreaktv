@@ -290,4 +290,25 @@ class CatalogQueriesTest {
 
             assertEquals(mapOf(canon(0x1001) to "Film A", canon(0x5001) to "Show A"), names)
         }
+
+    @Test
+    fun genresOfGiveALiveShowsAndFilmsOwnGenresAndNothingForTheRest() =
+        runBlocking<Unit> {
+            save(
+                movies =
+                    listOf(
+                        movie(1, "Film A", listOf("Comedy", "Drama")),
+                        movie(2, "Film B", listOf("Action")),
+                        movie(3, "Film C"),
+                    ),
+                shows = listOf(show(1, "Show A", listOf("Sci-Fi"))),
+            )
+            repository.tombstone(ALICE, listOf(ItemId(hexId(0x1002))))
+
+            val asked = setOf(canon(0x1001), canon(0x1002), canon(0x1003), canon(0x5001), canon(0x9999))
+            val genres = repository.genresOf(ALICE, asked)
+
+            assertEquals(mapOf(canon(0x1001) to listOf("Comedy", "Drama"), canon(0x5001) to listOf("Sci-Fi")), genres)
+            assertTrue(repository.genresOf(BOB, setOf(canon(0x1001))).isEmpty())
+        }
 }

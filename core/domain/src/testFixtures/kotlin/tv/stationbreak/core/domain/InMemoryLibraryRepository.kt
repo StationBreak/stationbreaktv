@@ -507,6 +507,21 @@ class InMemoryLibraryRepository : LibraryRepository {
                 .associate { it.key.second to it.value.name },
         )
 
+    override suspend fun genresOf(
+        account: LibraryAccount,
+        ids: Set<CanonicalId>,
+    ): Map<CanonicalId, List<String>> {
+        val films =
+            rows
+                .filter { it.account == account && !it.tombstoned }
+                .mapNotNull { row -> CanonicalId.parseOrNull(row.item.id.value)?.let { it to row.item.genres } }
+        val shows =
+            seriesRows
+                .filter { it.account == account && it.deletedAtMs == null }
+                .map { it.series.id to it.series.genres }
+        return (films + shows).filter { (id, genres) -> id in ids && genres.isNotEmpty() }.toMap()
+    }
+
     override suspend fun distinctGenres(account: LibraryAccount): List<String> = distinct(account, { it.genres }, { it.genres })
 
     override suspend fun distinctTags(account: LibraryAccount): List<String> = distinct(account, { it.tags }, { it.tags })

@@ -20,9 +20,13 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -44,6 +48,8 @@ import tv.stationbreak.core.ui.ProvideSetColors
 import tv.stationbreak.core.ui.SetColors
 import tv.stationbreak.core.ui.SetFocusStyle
 import tv.stationbreak.core.ui.SetType
+import tv.stationbreak.feature.ondemand.BrowseMode
+import tv.stationbreak.feature.ondemand.BrowseView
 import tv.stationbreak.feature.ondemand.OnDemandCard
 import tv.stationbreak.feature.ondemand.OnDemandPosters
 import tv.stationbreak.feature.ondemand.OnDemandRow
@@ -62,6 +68,8 @@ private val CONTENT_X = 256.dp
 private val CARD_WIDTH = 160.dp
 private val CARD_HEIGHT = 90.dp
 private val CARD_GAP = 14.dp
+private val HEADER_GAP = 12.dp
+private val STRIP_GAP = 10.dp
 private val ROW_SHAPE = RoundedCornerShape(7.dp)
 private val CARD_SHAPE = RoundedCornerShape(6.dp)
 private val SELECTED_BAR = 2.dp
@@ -72,6 +80,7 @@ private const val TITLE_SP = 28
 private const val SUBTITLE_SP = 14
 private const val SECTION_SP = 18
 private const val LABEL_SP = 14
+private const val COUNT_SP = 12
 private const val FOCUSED_SCALE = 1.04f
 private const val PLACEHOLDER_LINES = 3
 private val PLACEHOLDER_PAD = 10.dp
@@ -93,17 +102,55 @@ internal fun OnDemandScreen(
     modifier: Modifier = Modifier,
     colors: SetColors = SetColors.Night,
     posters: OnDemandPosters = OnDemandPosters.None,
+    browse: BrowseActions = BrowseActions.None,
 ) {
+    var sorting by remember { mutableStateOf(false) }
+    val sortFocus = remember { FocusRequester() }
     ProvideSetColors(colors) {
         Box(modifier.fillMaxSize().background(colors.chassis).testTag(OnDemandTags.SCREEN)) {
             Column(Modifier.fillMaxSize().padding(top = 28.dp)) {
                 Header()
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(HEADER_GAP))
                 when (state) {
-                    OnDemandState.Loading -> Unit
-                    OnDemandState.Empty -> Empty()
-                    is OnDemandState.Ready -> Browse(state, posters, onSelect, onOpen)
+                    OnDemandState.Loading -> {
+                        Unit
+                    }
+
+                    OnDemandState.Empty -> {
+                        Empty()
+                    }
+
+                    is OnDemandState.Ready -> {
+                        ModeRow(state.view.mode, browse.onMode, Modifier.padding(start = HEADER_X))
+                        Spacer(Modifier.height(STRIP_GAP))
+                        FilterStrip(
+                            state.bands,
+                            state.view.band,
+                            state.view.sort,
+                            browse.onBand,
+                            { sorting = true },
+                            sortFocus,
+                            Modifier.padding(start = CONTENT_X),
+                        )
+                        Spacer(Modifier.height(STRIP_GAP))
+                        Browse(state, posters, onSelect, onOpen)
+                    }
                 }
+            }
+            val ready = state as? OnDemandState.Ready
+            if (sorting && ready != null) {
+                SortSheet(
+                    ready.view.sort,
+                    { sort ->
+                        browse.onSort(sort)
+                        sorting = false
+                        sortFocus.requestFocus()
+                    },
+                    {
+                        sorting = false
+                        sortFocus.requestFocus()
+                    },
+                )
             }
             if (sheet != null) OnDemandTitleSheet(sheet, onPlay, onClose)
         }
@@ -151,12 +198,22 @@ private fun Browse(
         ) {
             itemsIndexed(state.rows) { index, row -> RailRow(row, index == state.selected) { onSelect(index) } }
         }
+        val row = state.rows.getOrNull(state.selected)
         Column(Modifier.padding(start = CONTENT_X - RAIL_X - RAIL_WIDTH).fillMaxSize()) {
-            Section(state.rows[state.selected])
-            Spacer(Modifier.height(SECTION_GAP))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
-                itemsIndexed(state.rows[state.selected].cards, key = { _, card -> card.id.value }) { _, card ->
-                    Card(card, posters) { onOpen(card) }
+            if (row == null) {
+                Text(
+                    stringResource(R.string.ondemand_nothing_here),
+                    style = text(SetType.Ui, SUBTITLE_SP, FontWeight.Medium),
+                    color = LocalSetColors.current.textSecondary,
+                    modifier = Modifier.testTag(OnDemandTags.EMPTY),
+                )
+            } else {
+                Section(row, state.view)
+                Spacer(Modifier.height(SECTION_GAP))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
+                    itemsIndexed(row.cards, key = { _, card -> card.id.value }) { _, card ->
+                        Card(card, posters) { onOpen(card) }
+                    }
                 }
             }
         }
@@ -199,8 +256,16 @@ private fun RailRow(
                 color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = LABEL_PAD),
+                modifier = Modifier.weight(1f).padding(horizontal = LABEL_PAD),
             )
+            if (row is OnDemandRow.Genre || row is OnDemandRow.AllTitles) {
+                Text(
+                    row.cards.size.toString(),
+                    style = text(SetType.Ui, COUNT_SP, FontWeight.SemiBold),
+                    color = colors.textSecondary,
+                    modifier = Modifier.padding(end = LABEL_PAD),
+                )
+            }
         }
     }
 }
@@ -210,16 +275,31 @@ private fun railLabel(row: OnDemandRow): String =
     when (row) {
         is OnDemandRow.RecentlyAdded -> stringResource(R.string.ondemand_recently_added)
         is OnDemandRow.OfChannel -> stringResource(R.string.ondemand_channel_section, row.number, row.name)
+        is OnDemandRow.AllTitles -> stringResource(R.string.ondemand_all_titles)
+        is OnDemandRow.Genre -> row.name
     }
 
 @Composable
-private fun Section(row: OnDemandRow) {
+private fun Section(
+    row: OnDemandRow,
+    view: BrowseView,
+) {
+    val colors = LocalSetColors.current
     Text(
         railLabel(row),
         style = text(SetType.Jost, SECTION_SP, FontWeight.Bold),
-        color = LocalSetColors.current.textPrimary,
+        color = colors.textPrimary,
         modifier = Modifier.testTag(OnDemandTags.SECTION),
     )
+    if (view.mode != BrowseMode.Channels) {
+        val shows = view.mode == BrowseMode.Shows
+        val of = if (shows) R.string.ondemand_shows_in_band else R.string.ondemand_movies_in_band
+        Text(
+            stringResource(of, row.cards.size, bandLabel(view.band)),
+            style = text(SetType.Ui, SUBTITLE_SP, FontWeight.Medium),
+            color = colors.textSecondary,
+        )
+    }
 }
 
 @Composable

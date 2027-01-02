@@ -104,6 +104,39 @@ private fun TitleRow.hit(kind: TitleKind): TitleHit? {
     return TitleHit(canonical, name, kind, year)
 }
 
+/**
+ * The genres of the live shows and films among [ids], as the sync stored them, read in chunks the platform SQLite can
+ * bind. A show or film with none, or a damaged packed column, is left out.
+ */
+internal suspend fun genresOf(
+    dao: LibraryDao,
+    series: SeriesDao,
+    server: String,
+    user: String,
+    ids: Set<CanonicalId>,
+): Map<CanonicalId, List<String>> {
+    val genres = HashMap<CanonicalId, List<String>>()
+    for (chunk in ids.map { it.value }.chunked(LibraryDao.MAX_VARIABLES)) {
+        for (row in series.seriesGenreRows(server, user, chunk)) {
+            val id = CanonicalId.parseOrNull(row.id)
+            val names = unpacked(row.name)
+            if (id != null && names.isNotEmpty()) genres[id] = names
+        }
+        for ((row, names) in dao.movieGenreRows(server, user, chunk).groupBy({ it.id }, { it.name })) {
+            CanonicalId.parseOrNull(row)?.let { genres.putIfAbsent(it, names) }
+        }
+    }
+    return genres
+}
+
+// A damaged packed column reads as no names, never a throw.
+private fun unpacked(packed: String): List<String> =
+    try {
+        VersionCodec.decode(packed)
+    } catch (_: IllegalArgumentException) {
+        emptyList()
+    }
+
 /** The names of the live shows and films among [ids], read in chunks the platform SQLite can bind. */
 internal suspend fun titleNames(
     dao: LibraryDao,
