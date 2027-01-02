@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import tv.stationbreak.core.domain.MediaServerError
+import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.screenBody
 import tv.stationbreak.core.ui.screenDetail
 import tv.stationbreak.core.ui.stan.StanHostMoment
@@ -310,7 +311,7 @@ private fun Bar(
     description: String,
 ) {
     val track = MaterialTheme.colorScheme.surfaceVariant
-    val fill = MaterialTheme.colorScheme.primary
+    val fill = LocalSetColors.current.jadeProgress
     Box(
         modifier =
             Modifier

@@ -46,6 +46,7 @@ import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.Library
 import tv.stationbreak.core.model.LibraryKind
 import tv.stationbreak.core.ui.FocusStyle
+import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.SetFocusStyle
 import tv.stationbreak.core.ui.screenBody
 import tv.stationbreak.core.ui.screenDetail
@@ -372,10 +373,10 @@ private fun LibraryRow(
 /** A box with a tick mark when ticked: shape as well as colour, so the state is never colour alone. */
 @Composable
 private fun TickBox(ticked: Boolean) {
-    val colors = MaterialTheme.colorScheme
-    val outline = colors.onSurface
-    val fill: Color = if (ticked) colors.primary else Color.Transparent
-    val mark = colors.onPrimary
+    val set = LocalSetColors.current
+    val outline = set.textPrimary
+    val fill: Color = if (ticked) set.textPrimary else Color.Transparent
+    val mark = set.chassis
     Canvas(
         modifier =
             Modifier
