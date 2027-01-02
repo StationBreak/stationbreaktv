@@ -36,7 +36,6 @@ import tv.stationbreak.core.ui.SetKeyHintRow
 import tv.stationbreak.core.ui.SetProChip
 import tv.stationbreak.core.ui.SetSheet
 import tv.stationbreak.core.ui.SetSheetHeader
-import tv.stationbreak.core.ui.SheetLook
 import tv.stationbreak.core.ui.SheetMeasures
 import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.setRowFocus
@@ -118,7 +117,6 @@ internal fun GuideMenuSheet(
         SetSheet.Width,
         Modifier.testTag(GuideTags.MENU_SCRIM),
         sheetModifier = Modifier.testTag(GuideTags.MENU_SHEET),
-        look = SheetLook.Set,
     ) {
         SetSheetHeader(stringResource(R.string.guide_menu_header))
         Spacer(Modifier.size(SheetMeasures.InnerPadding))

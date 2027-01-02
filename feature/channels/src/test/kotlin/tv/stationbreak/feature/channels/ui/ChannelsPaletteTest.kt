@@ -47,7 +47,7 @@ class ChannelsPaletteTest {
     fun theBandAccentsShowOnTheChassisInBothLooks() {
         for ((look, set) in looks) {
             val guide = if (set === SetColors.Night) GuideColors.Dark else GuideColors.Light
-            val b = guide.panel.band
+            val b = guide.band
             val accents = listOf("tots" to b.tots, "kids" to b.kids, "teens" to b.teens, "adults" to b.adults)
             for ((band, color) in accents) {
                 val r = ratio(color, set.chassis)

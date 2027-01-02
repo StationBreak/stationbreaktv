@@ -59,7 +59,6 @@ import tv.stationbreak.core.ui.RemoteKey
 import tv.stationbreak.core.ui.RightSheet
 import tv.stationbreak.core.ui.SetKeyHintRow
 import tv.stationbreak.core.ui.SetSheetHeader
-import tv.stationbreak.core.ui.SheetLook
 import tv.stationbreak.core.ui.SheetMeasures
 import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.UP_DOWN
@@ -142,7 +141,6 @@ internal fun GuideMovedNote(
                 remoteKeyOf(it.key) != null || it.key == Key.Menu
             }.focusable(),
         innerPadding = Gutter,
-        look = SheetLook.Set,
     ) {
         Heading(title, reason)
         MovedList(moved, spokenRows, scroll)

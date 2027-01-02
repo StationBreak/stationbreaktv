@@ -38,6 +38,5 @@ class SheetGroundTest {
     fun theSharedMeasures() {
         assertEquals(36f, SheetMeasures.RowMinHeight.value, 0f)
         assertEquals(380f, SheetMeasures.Width.value, 0f)
-        assertEquals(0.55f, SHEET_SCRIM_ALPHA, 0f)
     }
 }

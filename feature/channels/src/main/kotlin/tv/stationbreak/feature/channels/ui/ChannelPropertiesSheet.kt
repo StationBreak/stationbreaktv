@@ -35,7 +35,6 @@ import tv.stationbreak.core.ui.HoldingsTags
 import tv.stationbreak.core.ui.KeyHintPair
 import tv.stationbreak.core.ui.RightSheet
 import tv.stationbreak.core.ui.SetKeyHintRow
-import tv.stationbreak.core.ui.SheetLook
 import tv.stationbreak.core.ui.SheetMeasures
 import tv.stationbreak.core.ui.scrollEdgeFade
 import tv.stationbreak.feature.channels.ChannelRow
@@ -73,7 +72,6 @@ internal fun ChannelPropertiesSheet(
         SheetWidth - Gutter,
         modifier.testTag(ChannelsTags.ABOUT),
         innerPadding = Gutter,
-        look = SheetLook.Set,
     ) {
         CompositionLocalProvider(LocalLayoutDirection provides textDirection) {
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {

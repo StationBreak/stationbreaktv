@@ -28,7 +28,7 @@ class SetSheetTest {
     }
 
     @Test
-    fun theDimmedGuideBehindIsDarkerThanTheLegacyScrim() {
-        assertTrue(SetSheet.SCRIM_ALPHA > SHEET_SCRIM_ALPHA)
+    fun theDimmedGuideBehindIsNearlyBlack() {
+        assertTrue(SetSheet.SCRIM_ALPHA >= 0.8f)
     }
 }

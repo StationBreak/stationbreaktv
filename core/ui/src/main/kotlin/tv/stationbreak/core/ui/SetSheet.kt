@@ -34,9 +34,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 
-/** How a [LeftSheet] is dressed: the guide family's legacy look, or the set's (SPEC §3.8). */
-enum class SheetLook { Legacy, Set }
-
 /** The measures of the set's settings panel (SPEC §3.8), shared by the hub and every settings page. */
 object SetSheet {
     /** From the safe edge: 460 dp under Edge, and the text inset starts at the safe edge under Safe. */
@@ -59,7 +56,7 @@ fun SettingsSheet(
     modifier: Modifier = Modifier,
     scrim: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
-) = LeftSheet(width, modifier, scrim = scrim, look = SheetLook.Set, content = content)
+) = LeftSheet(width, modifier, scrim = scrim, content = content)
 
 private val PlateRadius = 8.dp
 private val PlateRim = 1.25.dp

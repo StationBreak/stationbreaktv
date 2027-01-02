@@ -64,8 +64,8 @@ class GuidePaletteTest {
     }
 
     @Test
-    fun theSheetsOverTheGuideKeepTheLegacyPalette() {
-        assertEquals(GuideColors.Dark.panel, GuideTheme.Dark.colors.panel)
+    fun theGuideThemesCarryTheGuidePalette() {
+        assertEquals(GuideColors.Dark.sheet, GuideTheme.Dark.colors.sheet)
         assertEquals(GuideColors.Light.focusFill, GuideTheme.Light.colors.focusFill)
     }
 }

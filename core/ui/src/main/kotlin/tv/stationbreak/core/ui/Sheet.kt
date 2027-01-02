@@ -25,9 +25,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** The scrim under a sheet over the guide family: black at 55%, which dims either theme. */
-const val SHEET_SCRIM_ALPHA = 0.55f
-
 /**
  * The measures of a sheet over the guide family (DESIGN.md "Sheet and Rows"), shared by every sheet that lists rows:
  * the title, body (sheet-body) and caption (sheet-caption) sizes, a row's text inset, its vertical padding, the gap
@@ -46,11 +43,9 @@ object SheetMeasures {
     val Width = 380.dp
 }
 
-private val SheetLineWidth = 1.dp
-
 /**
- * A sheet on the screen's left edge, whatever the device's language (DESIGN.md "Sheet and Rows"): the sheet surface
- * of [LocalPanelColors] with a 1 dp line on the edge facing the screen, over a scrim of black at [SHEET_SCRIM_ALPHA]
+ * A sheet on the screen's left edge, whatever the device's language (DESIGN.md "Sheet and Rows"): the set's sheet
+ * surface with its seam on the edge facing the screen, over a scrim of black at [SetSheet.SCRIM_ALPHA]
  * when [scrim] is true (a sheet drawn over another sheet leaves it out, so the dimming does not double). [modifier] is
  * the whole screen's (the scrim), [sheetModifier] the sheet's own ground.
  *
@@ -66,9 +61,8 @@ fun LeftSheet(
     sheetModifier: Modifier = Modifier,
     scrim: Boolean = true,
     innerPadding: Dp = SheetMeasures.InnerPadding,
-    look: SheetLook = SheetLook.Legacy,
     content: @Composable ColumnScope.() -> Unit,
-) = EdgeSheet(onRight = false, width, modifier, sheetModifier, scrim, innerPadding, look, content)
+) = EdgeSheet(onRight = false, width, modifier, sheetModifier, scrim, innerPadding, content)
 
 /**
  * The same sheet on the screen's right edge (a channel's properties, #631), its line on its left. [width] runs from
@@ -84,9 +78,8 @@ fun RightSheet(
     sheetModifier: Modifier = Modifier,
     scrim: Boolean = true,
     innerPadding: Dp = SheetMeasures.InnerPadding,
-    look: SheetLook = SheetLook.Legacy,
     content: @Composable ColumnScope.() -> Unit,
-) = EdgeSheet(onRight = true, width, modifier, sheetModifier, scrim, innerPadding, look, content)
+) = EdgeSheet(onRight = true, width, modifier, sheetModifier, scrim, innerPadding, content)
 
 @Suppress("LongParameterList") // The two sheets' own parameters, and the edge.
 @Composable
@@ -97,30 +90,19 @@ private fun EdgeSheet(
     sheetModifier: Modifier,
     scrim: Boolean,
     innerPadding: Dp,
-    look: SheetLook,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = LocalPanelColors.current
     val set = LocalSetColors.current
-    val isSet = look == SheetLook.Set
     val textDirection = LocalLayoutDirection.current
-    val dimAlpha = if (isSet) SetSheet.SCRIM_ALPHA else SHEET_SCRIM_ALPHA
-    val dim = if (scrim) Modifier.background(Color.Black.copy(alpha = dimAlpha)) else Modifier
+    val dim = if (scrim) Modifier.background(Color.Black.copy(alpha = SetSheet.SCRIM_ALPHA)) else Modifier
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         BoxWithConstraints(modifier.fillMaxSize().then(dim)) {
             val screen = DpSize(maxWidth, maxHeight)
             val safe = ScreenLayout.safeArea(screen, LocalScreenFit.current)
             val ground = sheetGround(screen, safe, innerPadding, onRight)
             val outer = ground.outer
-            val lineWidth = if (isSet) SetSheet.SeamWidth else SheetLineWidth
-            val lineColor = if (isSet) set.seam else colors.sheet.line
-            val line = @Composable { Box(Modifier.width(lineWidth).fillMaxHeight().background(lineColor)) }
-            val surface =
-                if (isSet) {
-                    Modifier.background(Brush.verticalGradient(listOf(set.sheetTop, set.sheetBottom)))
-                } else {
-                    Modifier.background(colors.sheet.surface)
-                }
+            val line = @Composable { Box(Modifier.width(SetSheet.SeamWidth).fillMaxHeight().background(set.seam)) }
+            val surface = Modifier.background(Brush.verticalGradient(listOf(set.sheetTop, set.sheetBottom)))
             Row(
                 sheetModifier
                     .align(if (onRight) Alignment.CenterEnd else Alignment.CenterStart)

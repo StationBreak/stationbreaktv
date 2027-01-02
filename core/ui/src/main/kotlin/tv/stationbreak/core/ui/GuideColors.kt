@@ -60,19 +60,6 @@ class GuideColors(
      */
     val sheet: SheetColors,
 ) {
-    /** What a panel drawn over the guide (Settings, Libraries) takes from this theme, via `LocalPanelColors`. */
-    val panel: PanelColors =
-        PanelColors(
-            ground = page,
-            text = textPrimary,
-            secondary = textSecondary,
-            ring = focusFill,
-            sheet = sheet,
-            keyCapStroke = keyCapStroke,
-            flag = sectionFlag,
-            band = band,
-        )
-
     companion object {
         val Dark =
             GuideColors(
@@ -140,7 +127,7 @@ class GuideColors(
 /** Dark unless a caller provides the saved choice. Never the system theme. */
 val LocalGuideColors = staticCompositionLocalOf { GuideColors.Dark }
 
-/** The Dark sheet, shared with [PanelColors.Dark]. */
+/** The Dark sheet. */
 internal val DarkSheet =
     SheetColors(surface = BrandColors.Panel, line = BrandColors.Line, ratingBadge = Color(0xFFFFD166))
 
@@ -151,10 +138,7 @@ private const val FOCUS_SECONDARY_ALPHA_LIGHT = 0.95f
 private const val NOW_LINE_ALPHA = 0.35f
 private const val NOW_LINE_ALPHA_LIGHT = 0.60f
 
-/**
- * Provides the guide family's colours for [colors] (Dark or Light): [LocalGuideColors] and the [LocalPanelColors] its
- * sheets and panels read, together, so a host can never give the guide one theme and its sheets the other.
- */
+/** Provides the guide family's colours for [colors] (Dark or Light) as [LocalGuideColors]. */
 @Composable
 fun ProvideGuideColors(
     colors: GuideColors,
@@ -162,7 +146,6 @@ fun ProvideGuideColors(
 ) {
     CompositionLocalProvider(
         LocalGuideColors provides colors,
-        LocalPanelColors provides colors.panel,
         content = content,
     )
 }
