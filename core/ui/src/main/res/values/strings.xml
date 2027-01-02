@@ -184,6 +184,7 @@
     <string name="changes_notice_rebuilt">Today\'s guide is rebuilt.</string>
     <string name="changes_notice_rebuild_failed">Couldn\'t rebuild today\'s guide. Try again.</string>
     <string name="chip_row_position">%1$d of %2$d</string>
+    <string name="tune_breadcrumb">Help</string>
     <string name="tune_title">Channel change times</string>
     <string name="tune_note">Starts empty each time live TV starts. Nothing here leaves this TV.</string>
     <string name="tune_empty">No channel changes yet. They show up here as you change channel.</string>

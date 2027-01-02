@@ -20,12 +20,10 @@ import androidx.tv.material3.Text
 import tv.stationbreak.core.domain.kids.KidsCap
 import tv.stationbreak.core.domain.store.ProOffer
 import tv.stationbreak.core.ui.DefaultVersion
-import tv.stationbreak.core.ui.LocalPanelColors
 import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.PROSE_LINE_HEIGHT
 import tv.stationbreak.core.ui.SheetMeasures
 import tv.stationbreak.core.ui.TypeScale
-import tv.stationbreak.core.ui.guideProse
 import tv.stationbreak.core.ui.setUi
 import tv.stationbreak.feature.guide.R
 
@@ -199,7 +197,7 @@ internal fun CapLine(text: String) {
                 .padding(horizontal = SheetMeasures.RowTextPadding)
                 .testTag(GuideTags.KIDS_PIN_CAP_LINE)
                 .semantics { hideFromAccessibility() },
-        style = guideProse(SheetMeasures.CaptionSize, FontWeight.Normal),
-        color = LocalPanelColors.current.secondary,
+        style = setUi(TypeScale.SubLine, FontWeight.Medium),
+        color = LocalSetColors.current.textSecondary,
     )
 }

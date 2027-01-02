@@ -22,7 +22,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -31,16 +30,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.KeyHintPair
-import tv.stationbreak.core.ui.KeyHintRow
-import tv.stationbreak.core.ui.LocalPanelColors
+import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.RemoteKey
+import tv.stationbreak.core.ui.SetKeyHintRow
 import tv.stationbreak.core.ui.SetSheet
+import tv.stationbreak.core.ui.SetSheetHeader
 import tv.stationbreak.core.ui.SettingsSheet
 import tv.stationbreak.core.ui.SheetMeasures
-import tv.stationbreak.core.ui.guideProse
-import tv.stationbreak.core.ui.guideText
+import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.remoteKeyOf
 import tv.stationbreak.core.ui.remoteKeyToAct
+import tv.stationbreak.core.ui.setUi
 import tv.stationbreak.feature.guide.R
 import tv.stationbreak.core.ui.R as UiR
 
@@ -86,7 +86,7 @@ internal fun SettingsPanel.guideKey(
 // The code, the line that says to scan it and the address as text, the code and the text hidden from a screen reader.
 @Composable
 private fun QrBlock() {
-    val colors = LocalPanelColors.current
+    val colors = LocalSetColors.current
     Image(
         painter = painterResource(R.drawable.guide_user_guide_qr),
         contentDescription = null,
@@ -96,22 +96,22 @@ private fun QrBlock() {
     Text(
         text = stringResource(R.string.guide_help_qr_prompt),
         modifier = Modifier.semantics { hideFromAccessibility() },
-        style = guideProse(SheetMeasures.BodySize, FontWeight.Normal),
-        color = colors.secondary,
+        style = setUi(TypeScale.Min, FontWeight.Medium),
+        color = colors.textSecondary,
     )
     // One line, never broken mid-address: the address is typed by anyone who cannot scan.
     Text(
         text = stringResource(R.string.guide_help_url_text),
         modifier = Modifier.testTag(GuideTags.USER_GUIDE_URL).semantics { hideFromAccessibility() },
-        style = guideProse(URL_SP.sp, FontWeight.Medium),
-        color = colors.text,
+        style = setUi(URL_SP.sp, FontWeight.Medium),
+        color = colors.textPrimary,
         softWrap = false,
         maxLines = 1,
     )
 }
 
 /**
- * The user guide screen (#1105), over the Settings sheet in its place as the hours screen is: a [LeftSheet] with the
+ * The user guide screen (#1105), over the Settings sheet in its place as the hours screen is: a Set sheet with the
  * title, the QR code of the public guide, a line that says to scan it and the address as text, then the hint row. The
  * code is a static drawable (`guide_user_guide_qr`, written and checked by `GuideQrTest`) on its own cream tile with
  * ink modules, drawn the same in both themes: never inverted, as many phone cameras cannot read an inverted code. It
@@ -122,7 +122,6 @@ private fun QrBlock() {
  */
 @Composable
 internal fun GuideUserGuide(modifier: Modifier = Modifier) {
-    val colors = LocalPanelColors.current
     val spoken = stringResource(R.string.guide_help_qr_spoken)
     SettingsSheet(
         SetSheet.Width,
@@ -134,16 +133,10 @@ internal fun GuideUserGuide(modifier: Modifier = Modifier) {
             },
         scrim = false,
     ) {
-        Text(
-            text = stringResource(R.string.guide_help_qr_title),
-            modifier =
-                Modifier
-                    .padding(horizontal = SheetMeasures.RowTextPadding)
-                    .testTag(GuideTags.USER_GUIDE_TITLE)
-                    .semantics { heading() },
-            style = guideText(SheetMeasures.TitleSize, FontWeight.Bold),
-            color = colors.text,
-            maxLines = 1,
+        SetSheetHeader(
+            title = stringResource(R.string.guide_help_qr_title),
+            breadcrumb = breadcrumbOf(R.string.guide_settings_group_help),
+            titleModifier = Modifier.testTag(GuideTags.USER_GUIDE_TITLE),
         )
         Spacer(Modifier.height(SectionGap))
         Column(
@@ -157,7 +150,7 @@ internal fun GuideUserGuide(modifier: Modifier = Modifier) {
             QrBlock()
         }
         val back = stringResource(UiR.string.hint_key_back)
-        KeyHintRow(
+        SetKeyHintRow(
             listOf(KeyHintPair(back, stringResource(UiR.string.hint_close), false, back)),
             Modifier.padding(start = SheetMeasures.RowTextPadding).testTag(GuideTags.USER_GUIDE_HINT),
         )

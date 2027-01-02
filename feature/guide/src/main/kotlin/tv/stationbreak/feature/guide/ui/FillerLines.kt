@@ -32,12 +32,13 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.domain.filler.FillerChoice
 import tv.stationbreak.core.domain.filler.FillerContent
-import tv.stationbreak.core.ui.LocalPanelColors
+import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.SheetMeasures
-import tv.stationbreak.core.ui.guideProse
-import tv.stationbreak.core.ui.guideText
-import tv.stationbreak.core.ui.panelFocus
+import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.scrollIntoViewWhen
+import tv.stationbreak.core.ui.setRowFocus
+import tv.stationbreak.core.ui.setRowWeight
+import tv.stationbreak.core.ui.setUi
 import tv.stationbreak.feature.guide.R
 
 private val RingSize = 16.dp
@@ -109,7 +110,7 @@ internal fun ModeLines(
                 .padding(horizontal = SheetMeasures.RowTextPadding, vertical = SectionGap)
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(LocalPanelColors.current.keyCapStroke),
+                .background(LocalSetColors.current.seam),
         )
         LibraryEntry(values.fillerLibrary, focused = screen.at == modes.size, index = modes.size)
     }
@@ -135,33 +136,34 @@ private fun RadioLine(
     focused: Boolean,
     index: Int,
 ) {
-    val colors = LocalPanelColors.current
+    val colors = LocalSetColors.current
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = SettingsRowHeight)
             .scrollIntoViewWhen(focused)
-            .panelFocus(focused)
-            .padding(horizontal = SheetMeasures.RowTextPadding, vertical = SheetMeasures.RowVerticalPadding)
             .testTag("${GuideTags.FILLER_RADIO}:$index")
             .clearAndSetSemantics {
                 contentDescription = label
                 role = Role.RadioButton
                 selected = chosen
                 collectionItemInfo = CollectionItemInfo(index, 1, 0, 1)
-            },
+            }.setRowFocus(focused)
+            .padding(horizontal = SheetMeasures.RowTextPadding, vertical = SheetMeasures.RowVerticalPadding),
         horizontalArrangement = Arrangement.spacedBy(LineGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val ring = Modifier.size(RingSize).border(RingStroke, colors.secondary, CircleShape)
+        val ringColour = if (chosen) colors.textPrimary else colors.textSecondary
+        val ring = Modifier.size(RingSize).border(RingStroke, ringColour, CircleShape)
         Box(ring, contentAlignment = Alignment.Center) {
-            if (chosen) Box(Modifier.size(DotSize).background(colors.text, CircleShape))
+            val dot = if (focused) colors.focusAmber else colors.jadeHighlight
+            if (chosen) Box(Modifier.size(DotSize).background(dot, CircleShape))
         }
         Text(
             text = label,
             modifier = Modifier.weight(1f),
-            style = guideProse(SheetMeasures.BodySize, FontWeight.Medium),
-            color = colors.text,
+            style = setUi(TypeScale.Min, setRowWeight(focused)),
+            color = colors.textPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -175,7 +177,7 @@ private fun LibraryEntry(
     focused: Boolean,
     index: Int,
 ) {
-    val colors = LocalPanelColors.current
+    val colors = LocalSetColors.current
     val label = stringResource(R.string.guide_settings_filler_library)
     val value = libraryEntryWords(libraries)
     Row(
@@ -183,38 +185,37 @@ private fun LibraryEntry(
             .fillMaxWidth()
             .heightIn(min = SettingsRowHeight)
             .scrollIntoViewWhen(focused)
-            .panelFocus(focused)
-            .padding(horizontal = SheetMeasures.RowTextPadding, vertical = SheetMeasures.RowVerticalPadding)
             .testTag(GuideTags.FILLER_LIBRARY_ENTRY)
             .clearAndSetSemantics {
                 contentDescription = label
                 role = Role.Button
                 stateDescription = value
                 collectionItemInfo = CollectionItemInfo(index, 1, 0, 1)
-            },
+            }.setRowFocus(focused)
+            .padding(horizontal = SheetMeasures.RowTextPadding, vertical = SheetMeasures.RowVerticalPadding),
         horizontalArrangement = Arrangement.spacedBy(LineGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
             modifier = Modifier.weight(1f),
-            style = guideProse(SheetMeasures.BodySize, FontWeight.Medium),
-            color = colors.text,
+            style = setUi(TypeScale.Min, setRowWeight(focused)),
+            color = colors.textPrimary,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = value,
             modifier = Modifier.weight(1f, fill = false),
-            style = guideText(SheetMeasures.BodySize, FontWeight.Medium),
-            color = colors.secondary,
+            style = setUi(TypeScale.SubLine, FontWeight.Medium),
+            color = colors.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = stringResource(R.string.guide_settings_chevron),
-            style = guideText(CHEVRON_SP.sp, FontWeight.Medium),
-            color = colors.secondary,
+            style = setUi(CHEVRON_SP.sp, FontWeight.Medium),
+            color = if (focused) colors.focusAmber else colors.textSecondary,
             maxLines = 1,
         )
     }

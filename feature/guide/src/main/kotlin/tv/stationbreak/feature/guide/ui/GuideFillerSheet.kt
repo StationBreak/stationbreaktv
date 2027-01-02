@@ -4,7 +4,6 @@ package tv.stationbreak.feature.guide.ui
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,41 +12,37 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.domain.filler.FillerChoice
 import tv.stationbreak.core.domain.filler.FillerContent
 import tv.stationbreak.core.ui.KeyHintPair
-import tv.stationbreak.core.ui.KeyHintRow
-import tv.stationbreak.core.ui.LocalPanelColors
+import tv.stationbreak.core.ui.LocalSetColors
+import tv.stationbreak.core.ui.SetKeyHintRow
 import tv.stationbreak.core.ui.SetSheet
+import tv.stationbreak.core.ui.SetSheetHeader
 import tv.stationbreak.core.ui.SettingsSheet
 import tv.stationbreak.core.ui.SheetMeasures
-import tv.stationbreak.core.ui.guideText
+import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.scrollEdgeFade
-import tv.stationbreak.core.ui.teletype
+import tv.stationbreak.core.ui.setUi
 import tv.stationbreak.feature.guide.R
 import tv.stationbreak.core.ui.R as UiR
 
 private val RowGap = 2.dp
 private val SectionGap = 8.dp
-private const val CRUMB_SP = 10
 
 /**
  * The Filler between shows screens (#1884), in the Settings sheet's place with its chrome: a breadcrumb and title, the
@@ -205,49 +200,30 @@ private fun FillerHeading(
     screen: FillerScreen,
     values: SettingsValues,
 ) {
-    val colors = LocalPanelColors.current
-    val locale = LocalConfiguration.current.locales[0]
     val onLibraries = screen is FillerScreen.Libraries
     val crumbWords = if (onLibraries) R.string.guide_settings_filler else R.string.guide_settings_group_playback
     val titleWords = if (onLibraries) R.string.guide_settings_filler_library else R.string.guide_settings_filler
-    val crumb = stringResource(crumbWords)
-    val title = stringResource(titleWords)
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = SheetMeasures.RowTextPadding),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    SetSheetHeader(
+        title = stringResource(titleWords),
+        breadcrumb = breadcrumbOf(crumbWords),
+        breadcrumbModifier = Modifier.testTag(GuideTags.SETTINGS_BREADCRUMB),
+        titleModifier = Modifier.testTag(GuideTags.SETTINGS_TITLE),
+    )
+    if (screen is FillerScreen.Libraries) {
         Text(
-            text = crumb.uppercase(locale),
+            text = stringResource(R.string.guide_filler_position, screen.at + 1, values.fillerLibrary.options.size),
             modifier =
                 Modifier
-                    .weight(1f)
-                    .testTag(GuideTags.SETTINGS_BREADCRUMB)
-                    .clearAndSetSemantics { contentDescription = crumb },
-            style = teletype(CRUMB_SP.sp),
-            color = colors.flag,
+                    .fillMaxWidth()
+                    .padding(top = RowGap, end = SheetMeasures.RowTextPadding)
+                    .testTag(GuideTags.FILLER_POSITION)
+                    .semantics { hideFromAccessibility() },
+            style = setUi(TypeScale.SubLine, FontWeight.Medium),
+            color = LocalSetColors.current.textSecondary,
+            textAlign = TextAlign.End,
             maxLines = 1,
         )
-        if (screen is FillerScreen.Libraries) {
-            Text(
-                text = stringResource(R.string.guide_filler_position, screen.at + 1, values.fillerLibrary.options.size),
-                modifier = Modifier.testTag(GuideTags.FILLER_POSITION).semantics { hideFromAccessibility() },
-                style = teletype(CRUMB_SP.sp),
-                color = colors.flag,
-                maxLines = 1,
-            )
-        }
     }
-    Text(
-        text = title,
-        modifier =
-            Modifier
-                .padding(horizontal = SheetMeasures.RowTextPadding)
-                .testTag(GuideTags.SETTINGS_TITLE)
-                .semantics { heading() },
-        style = guideText(SheetMeasures.TitleSize, FontWeight.Bold),
-        color = colors.text,
-        maxLines = 1,
-    )
 }
 
 @Composable
@@ -259,5 +235,5 @@ private fun FillerHint(shown: FillerShown) {
             KeyHintPair(ok, stringResource(shown.ok), round = true),
             KeyHintPair(back, stringResource(shown.back)),
         )
-    KeyHintRow(pairs, Modifier.padding(start = SheetMeasures.RowTextPadding).testTag(GuideTags.SETTINGS_HINT))
+    SetKeyHintRow(pairs, Modifier.padding(start = SheetMeasures.RowTextPadding).testTag(GuideTags.SETTINGS_HINT))
 }

@@ -21,7 +21,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -31,16 +30,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.KeyHintPair
-import tv.stationbreak.core.ui.KeyHintRow
-import tv.stationbreak.core.ui.LocalPanelColors
+import tv.stationbreak.core.ui.LocalSetColors
+import tv.stationbreak.core.ui.SetKeyHintRow
 import tv.stationbreak.core.ui.SetSheet
+import tv.stationbreak.core.ui.SetSheetHeader
 import tv.stationbreak.core.ui.SettingsSheet
 import tv.stationbreak.core.ui.SheetMeasures
-import tv.stationbreak.core.ui.guideProse
-import tv.stationbreak.core.ui.guideText
-import tv.stationbreak.core.ui.panelFocus
+import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.scrollEdgeFade
 import tv.stationbreak.core.ui.scrollIntoViewWhen
+import tv.stationbreak.core.ui.setFigures
+import tv.stationbreak.core.ui.setRowFocus
+import tv.stationbreak.core.ui.setRowWeight
+import tv.stationbreak.core.ui.setUi
 import tv.stationbreak.feature.guide.R
 
 private val SectionGap = 8.dp
@@ -65,7 +67,6 @@ internal fun GuideHours(
     values: SettingsValues,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalPanelColors.current
     val mode = hoursMode(values)
     val draft = screen.draft.takeIf { mode == HoursMode.Editor }
     val lines = if (draft != null) draftLines(draft) else listLines(values)
@@ -87,16 +88,10 @@ internal fun GuideHours(
             },
         scrim = false,
     ) {
-        Text(
-            text = stringResource(title),
-            modifier =
-                Modifier
-                    .padding(horizontal = SheetMeasures.RowTextPadding)
-                    .testTag(HoursTags.TITLE)
-                    .semantics { heading() },
-            style = guideText(SheetMeasures.TitleSize, FontWeight.Bold),
-            color = colors.text,
-            maxLines = 1,
+        SetSheetHeader(
+            title = stringResource(title),
+            breadcrumb = breadcrumbOf(R.string.guide_settings_group_kids),
+            titleModifier = Modifier.testTag(HoursTags.TITLE),
         )
         Spacer(Modifier.height(SectionGap))
         when (mode) {
@@ -111,7 +106,7 @@ internal fun GuideHours(
                 val spokenKey = it.spokenKey?.let { id -> stringResource(id) } ?: key
                 KeyHintPair(key, stringResource(it.action), it.round, spokenKey)
             }
-        KeyHintRow(pairs, Modifier.padding(start = SheetMeasures.RowTextPadding).testTag(HoursTags.HINT))
+        SetKeyHintRow(pairs, Modifier.padding(start = SheetMeasures.RowTextPadding).testTag(HoursTags.HINT))
     }
 }
 
@@ -135,8 +130,8 @@ private fun HoursText(
     Text(
         text = stringResource(text),
         modifier = Modifier.padding(horizontal = SheetMeasures.RowTextPadding).testTag(tag),
-        style = guideProse(SheetMeasures.BodySize, FontWeight.Normal),
-        color = LocalPanelColors.current.text,
+        style = setUi(TypeScale.Min, FontWeight.Medium),
+        color = LocalSetColors.current.textPrimary,
     )
 }
 
@@ -174,8 +169,8 @@ private fun ColumnScope.HoursBody(
                         .padding(horizontal = SheetMeasures.RowTextPadding)
                         .testTag(HoursTags.NOTICE)
                         .semantics { liveRegion = LiveRegionMode.Polite },
-                style = guideProse(SheetMeasures.CaptionSize, FontWeight.Medium),
-                color = LocalPanelColors.current.text,
+                style = setUi(TypeScale.Min, FontWeight.Medium),
+                color = LocalSetColors.current.textPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -195,8 +190,8 @@ private fun Note(
     Text(
         text = stringResource(text),
         modifier = Modifier.padding(horizontal = SheetMeasures.RowTextPadding).testTag(tag),
-        style = guideProse(SheetMeasures.CaptionSize, FontWeight.Normal),
-        color = LocalPanelColors.current.secondary,
+        style = setUi(TypeScale.SubLine, FontWeight.Medium),
+        color = LocalSetColors.current.textSecondary,
         maxLines = 3,
         overflow = TextOverflow.Ellipsis,
     )
@@ -208,36 +203,35 @@ private fun HoursRow(
     line: HoursLine,
     focused: Boolean,
 ) {
-    val colors = LocalPanelColors.current
+    val colors = LocalSetColors.current
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = SheetMeasures.RowMinHeight)
             .scrollIntoViewWhen(focused)
-            .panelFocus(focused)
-            .padding(horizontal = SheetMeasures.RowTextPadding, vertical = SheetMeasures.RowVerticalPadding)
             .testTag(line.tag)
             .clearAndSetSemantics {
                 contentDescription = line.description
                 role = Role.Button
                 selected = focused
-            },
+            }.setRowFocus(focused)
+            .padding(horizontal = SheetMeasures.RowTextPadding, vertical = SheetMeasures.RowVerticalPadding),
         horizontalArrangement = Arrangement.spacedBy(ValueGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = line.label,
             modifier = Modifier.weight(1f),
-            style = guideProse(SheetMeasures.BodySize, FontWeight.Medium),
-            color = colors.text,
+            style = setUi(TypeScale.Min, setRowWeight(focused)),
+            color = colors.textPrimary,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         line.value?.let {
             Text(
                 text = it,
-                style = guideText(SheetMeasures.BodySize, FontWeight.Medium),
-                color = colors.secondary,
+                style = setFigures(TypeScale.Min, FontWeight.SemiBold),
+                color = if (focused) colors.focusAmber else colors.textSecondary,
                 maxLines = 1,
             )
         }
