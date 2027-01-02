@@ -17,16 +17,19 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
-import tv.stationbreak.core.ui.LocalPanelColors
+import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.R
 import tv.stationbreak.core.ui.SheetMeasures
-import tv.stationbreak.core.ui.guideProse
-import tv.stationbreak.core.ui.guideText
-import tv.stationbreak.core.ui.panelFocus
+import tv.stationbreak.core.ui.TypeScale
+import tv.stationbreak.core.ui.setRowFocus
+import tv.stationbreak.core.ui.setRowWeight
+import tv.stationbreak.core.ui.setUi
 
 // How much of its colour the rebuild action keeps while there is nothing to ask of it.
 private const val RESTING_ALPHA = 0.6f
+private val SUB_LINE_SIZE = 13.sp
 
 /**
  * The "Rebuild rest of today" action above the Lineup changes rows (#1634): its name and, under it, where it stands.
@@ -38,7 +41,7 @@ internal fun RebuildAction(
     state: RebuildState,
     focused: Boolean,
 ) {
-    val colors = LocalPanelColors.current
+    val colors = LocalSetColors.current
     val spoken = rebuildSpoken(state)
     val asking = state == RebuildState.Pending
     Column(
@@ -46,28 +49,27 @@ internal fun RebuildAction(
             .fillMaxWidth()
             .heightIn(min = SheetMeasures.RowMinHeight)
             .padding(bottom = SheetMeasures.RowGap)
-            .panelFocus(focused)
             .alpha(if (asking) 1f else RESTING_ALPHA)
-            .padding(horizontal = SheetMeasures.RowTextPadding, vertical = SheetMeasures.RowVerticalPadding)
             .testTag(ChangesTags.REBUILD)
             .clearAndSetSemantics {
                 contentDescription = spoken
                 role = Role.Button
                 selected = focused
                 if (!asking) disabled()
-            },
+            }.setRowFocus(focused)
+            .padding(horizontal = SheetMeasures.RowTextPadding, vertical = SheetMeasures.RowVerticalPadding),
     ) {
         Text(
             text = stringResource(R.string.changes_rebuild),
-            style = guideText(SheetMeasures.BodySize, FontWeight.Medium),
-            color = colors.text,
+            style = setUi(TypeScale.Min, setRowWeight(focused)),
+            color = colors.textPrimary,
             maxLines = 1,
         )
         Text(
             text = rebuildStatusText(state),
             modifier = Modifier.testTag(ChangesTags.REBUILD_STATUS),
-            style = guideProse(SheetMeasures.CaptionSize, FontWeight.Normal),
-            color = colors.secondary,
+            style = setUi(SUB_LINE_SIZE, FontWeight.Medium),
+            color = colors.textSecondary,
             maxLines = 2,
         )
     }

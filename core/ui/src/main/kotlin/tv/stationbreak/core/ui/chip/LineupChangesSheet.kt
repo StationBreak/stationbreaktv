@@ -28,30 +28,35 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import tv.stationbreak.core.ui.KeyHintRow
-import tv.stationbreak.core.ui.LeftSheet
-import tv.stationbreak.core.ui.LocalPanelColors
+import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.R
+import tv.stationbreak.core.ui.SetKeyHintRow
+import tv.stationbreak.core.ui.SetSheet
+import tv.stationbreak.core.ui.SetSheetHeader
+import tv.stationbreak.core.ui.SettingsSheet
+import tv.stationbreak.core.ui.SheetLook
 import tv.stationbreak.core.ui.SheetMeasures
-import tv.stationbreak.core.ui.guideProse
-import tv.stationbreak.core.ui.guideText
-import tv.stationbreak.core.ui.panelFocus
+import tv.stationbreak.core.ui.TypeScale
+import tv.stationbreak.core.ui.setRowFocus
+import tv.stationbreak.core.ui.setRowWeight
+import tv.stationbreak.core.ui.setUi
 
 /**
  * The Lineup changes screen (#991), drawn on the left edge over whatever shows: every title this household has hidden,
@@ -114,8 +119,8 @@ fun LineupChangesSheet(
     val focus = remember { FocusRequester() }
     LaunchedEffect(focus) { focus.requestFocus() }
     val spoken = changesSpoken(sheet)
-    LeftSheet(
-        SheetMeasures.Width,
+    SettingsSheet(
+        SetSheet.Width,
         modifier
             .focusRequester(focus)
             .onPreviewKeyEvent { event ->
@@ -148,17 +153,10 @@ private fun ColumnScope.RowsStep(
 
 @Composable
 private fun ColumnScope.ChangesBody(sheet: ChangesSheet) {
-    val colors = LocalPanelColors.current
-    Text(
-        text = stringResource(R.string.changes_title),
-        modifier =
-            Modifier
-                .padding(horizontal = SheetMeasures.RowTextPadding)
-                .testTag(ChangesTags.TITLE)
-                .semantics { heading() },
-        style = guideText(SheetMeasures.TitleSize, FontWeight.Bold),
-        color = colors.text,
-        maxLines = 1,
+    SetSheetHeader(
+        title = stringResource(R.string.changes_title),
+        breadcrumb = stringResource(R.string.chip_header).uppercase(LocalConfiguration.current.locales[0]),
+        titleModifier = Modifier.testTag(ChangesTags.TITLE),
     )
     if (sheet.list?.fromPro == true) Caption(R.string.changes_from_pro, ChangesTags.FROM_PRO)
     Spacer(Modifier.height(SheetMeasures.InnerPadding))
@@ -168,11 +166,11 @@ private fun ColumnScope.ChangesBody(sheet: ChangesSheet) {
         ChangesStep.Nothing -> Caption(R.string.changes_nothing, ChangesTags.EMPTY, body = true)
         ChangesStep.Empty -> EmptyStep(sheet.rebuild)
         is ChangesStep.Rows -> RowsStep(sheet, step)
-        is ChangesStep.Pin -> PinStep(step.digits, step.key)
+        is ChangesStep.Pin -> PinStep(step.digits, step.key, SheetLook.Set)
     }
     // The list takes the room itself; the other steps leave it empty above the hints.
     if (sheet.step !is ChangesStep.Rows) Spacer(Modifier.weight(1f))
-    KeyHintRow(
+    SetKeyHintRow(
         changesHints(sheet),
         Modifier.padding(start = SheetMeasures.RowTextPadding).testTag(ChangesTags.HINTS),
     )
@@ -187,13 +185,8 @@ private fun Caption(
     Text(
         text = stringResource(text),
         modifier = Modifier.padding(horizontal = SheetMeasures.RowTextPadding).testTag(tag),
-        style =
-            if (body) {
-                guideProse(SheetMeasures.BodySize, FontWeight.Medium)
-            } else {
-                guideProse(SheetMeasures.CaptionSize, FontWeight.Normal)
-            },
-        color = if (body) LocalPanelColors.current.text else LocalPanelColors.current.secondary,
+        style = setUi(if (body) TypeScale.Min else TypeScale.Floor, FontWeight.Medium),
+        color = if (body) LocalSetColors.current.textPrimary else LocalSetColors.current.textSecondary,
     )
 }
 
@@ -208,8 +201,8 @@ private fun Notice(notice: ChangesNotice) {
                 .padding(bottom = SheetMeasures.RowGap)
                 .testTag(ChangesTags.NOTICE)
                 .semantics { liveRegion = LiveRegionMode.Polite },
-        style = guideProse(SheetMeasures.CaptionSize, FontWeight.Medium),
-        color = LocalPanelColors.current.text,
+        style = setUi(TypeScale.Min, FontWeight.Medium),
+        color = LocalSetColors.current.textPrimary,
     )
 }
 
@@ -240,20 +233,19 @@ private fun ChangeLine(
     count: Int,
     focused: Boolean,
 ) {
-    val colors = LocalPanelColors.current
+    val colors = LocalSetColors.current
     val spoken = changeSpoken(row, index, count)
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = SheetMeasures.RowMinHeight)
-            .panelFocus(focused)
-            .padding(horizontal = SheetMeasures.RowTextPadding, vertical = SheetMeasures.RowVerticalPadding)
             .testTag(ChangesTags.row(index))
             .clearAndSetSemantics {
                 contentDescription = spoken
                 role = Role.Button
                 selected = focused
-            },
+            }.setRowFocus(focused)
+            .padding(horizontal = SheetMeasures.RowTextPadding, vertical = SheetMeasures.RowVerticalPadding),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -261,35 +253,34 @@ private fun ChangeLine(
             Text(
                 text = changeName(row),
                 modifier = Modifier.testTag(ChangesTags.name(index)),
-                style = guideText(SheetMeasures.BodySize, FontWeight.Medium),
-                color = colors.text,
+                style = setUi(TypeScale.Min, setRowWeight(focused)),
+                color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = changeCaption(row),
-                style = guideProse(SheetMeasures.CaptionSize, FontWeight.Normal),
-                color = colors.secondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            changeWhere(row).forEachIndexed { line, text ->
+            val lines = listOf(changeCaption(row)) + changeWhere(row)
+            lines.forEachIndexed { line, text ->
                 Text(
                     text = text,
-                    modifier = Modifier.testTag(ChangesTags.where(index, line)),
-                    style = guideProse(SheetMeasures.CaptionSize, FontWeight.Normal),
-                    color = colors.secondary,
+                    modifier = if (line == 0) Modifier else Modifier.testTag(ChangesTags.where(index, line - 1)),
+                    style = setUi(SUB_LINE_SIZE, FontWeight.Medium),
+                    color = colors.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
+        // The row itself takes OK; the label only says so, and turns amber with the row's focus.
         Text(
             text = stringResource(R.string.changes_undo),
             modifier = Modifier.padding(start = SheetMeasures.RowTextPadding).testTag(ChangesTags.undo(index)),
-            style = guideText(SheetMeasures.CaptionSize, FontWeight.Medium),
-            color = colors.secondary,
+            style = setUi(TypeScale.Min, FontWeight(if (focused) UNDO_FOCUSED_WEIGHT else UNDO_WEIGHT)),
+            color = if (focused) colors.focusAmber else colors.textSecondary,
             maxLines = 1,
         )
     }
 }
+
+private val SUB_LINE_SIZE = 13.sp
+private const val UNDO_WEIGHT = 600
+private const val UNDO_FOCUSED_WEIGHT = 800
