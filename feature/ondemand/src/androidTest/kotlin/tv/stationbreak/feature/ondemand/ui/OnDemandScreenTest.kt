@@ -10,7 +10,6 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -81,8 +80,8 @@ class OnDemandScreenTest {
         }
         compose.onAllNodesWithTag(OnDemandTags.MODE).assertCountEquals(3)
         compose.onAllNodesWithTag(OnDemandTags.BAND).assertCountEquals(3)
-        compose.onAllNodesWithTag(OnDemandTags.MODE)[1].performClick()
-        compose.onAllNodesWithTag(OnDemandTags.BAND)[2].performClick()
+        compose.choose(compose.onAllNodesWithTag(OnDemandTags.MODE)[1])
+        compose.choose(compose.onAllNodesWithTag(OnDemandTags.BAND)[2])
         assertEquals(BrowseMode.Shows, mode)
         assertEquals(NumberBand.Kids, band)
     }
@@ -95,9 +94,9 @@ class OnDemandScreenTest {
             OnDemandScreen(ready, null, {}, {}, {}, { _, _ -> }, browse = BrowseActions({}, {}, { picked = it }))
         }
         compose.onNodeWithTag(OnDemandTags.SORT).assertTextContains("Recently added", substring = true)
-        compose.onNodeWithTag(OnDemandTags.SORT).performClick()
+        compose.choose(compose.onNodeWithTag(OnDemandTags.SORT))
         compose.onAllNodesWithTag(OnDemandTags.SORT_ROW).assertCountEquals(3)
-        compose.onAllNodesWithTag(OnDemandTags.SORT_ROW)[0].performClick()
+        compose.choose(compose.onAllNodesWithTag(OnDemandTags.SORT_ROW)[0])
         assertEquals(BrowseSort.AtoZ, picked)
         compose.onAllNodesWithTag(OnDemandTags.SORT_SHEET).assertCountEquals(0)
     }
