@@ -6,22 +6,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -29,7 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -43,86 +39,80 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.unit.DpRect
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.tv.material3.LocalContentColor
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import tv.stationbreak.core.ui.LocalPanelColors
-import tv.stationbreak.core.ui.LocalScreenFit
-import tv.stationbreak.core.ui.ScreenLayout
-import tv.stationbreak.core.ui.drawnFocus
+import tv.stationbreak.core.ui.KeyHintPair
+import tv.stationbreak.core.ui.LocalSetColors
+import tv.stationbreak.core.ui.SetKeyHintRow
+import tv.stationbreak.core.ui.SetSheet
+import tv.stationbreak.core.ui.SetSheetHeader
+import tv.stationbreak.core.ui.SettingsSheet
+import tv.stationbreak.core.ui.SheetMeasures
+import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.keepVisible
+import tv.stationbreak.core.ui.setRowFocus
+import tv.stationbreak.core.ui.setRowWeight
+import tv.stationbreak.core.ui.setUi
 import tv.stationbreak.feature.settings.LibrariesPhase
 import tv.stationbreak.feature.settings.LibrariesSettingsState
 import tv.stationbreak.feature.settings.LibraryRow
 import tv.stationbreak.feature.settings.Notice
 import tv.stationbreak.feature.settings.R
+import tv.stationbreak.core.ui.R as UiR
 
-private val PanelGap = 16.dp
-private val TickSize = 24.dp
+private val TickSize = 20.dp
 
 // The check mark, as fractions of the box inside its padding: down from the left, then up to the top right.
-private val CheckStroke = 2.5.dp
+private val CheckStroke = 2.dp
 private const val CHECK_START_Y = 0.55f
 private const val CHECK_CORNER_X = 0.38f
 private const val CHECK_CORNER_Y = 0.9f
 private const val CHECK_END_Y = 0.1f
 
-// The theme's secondary size, 14sp, is under the 10-foot minimum.
-private const val SECONDARY_SP = 16
-
 /**
- * The Libraries screen (spec 26), approved to try on a TV, not final: the title, a line saying what happened or why
- * nothing can be changed, and one row per library with a tick, in the band left of [pictureHole], inside the safe
- * area. The focus is drawn from [LibrariesSettingsState.focus], not Compose's focus search.
+ * The Libraries screen (spec 26, Q25): a Settings sheet in the Set look over the dimmed guide, the way the other pages
+ * are: the header under Library, a line saying what happened or why nothing can be changed, and one row per library
+ * with a tick. The focus is drawn from [LibrariesSettingsState.focus], not Compose's focus search.
  */
 @Composable
 internal fun LibrariesSettingsScreen(
     state: LibrariesSettingsState,
-    pictureHole: DpRect,
     modifier: Modifier = Modifier,
 ) {
-    // The guide's Dark or Light, as it provides it; Dark when there is no guide around.
-    val panel = LocalPanelColors.current
-    // Positioned left to right whatever the device's language, as the picture's hole is top-right in screen
-    // coordinates; the text inside gets the device's own direction back.
-    val textDirection = LocalLayoutDirection.current
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        BoxWithConstraints(modifier.fillMaxSize().testTag(SettingsTags.LIBRARIES).announcingFocus(state)) {
-            val safe = ScreenLayout.safeArea(DpSize(maxWidth, maxHeight), LocalScreenFit.current)
-            val width = (pictureHole.left - safe.left - PanelGap).coerceAtLeast(0.dp)
-            Column(
-                Modifier
-                    .offset(safe.left, safe.top)
-                    .width(width)
-                    .height(safe.bottom - safe.top)
-                    .background(panel.ground),
-            ) {
-                // Not inside a Surface, so the content colour would be tv-material's black default.
-                CompositionLocalProvider(
-                    LocalContentColor provides panel.text,
-                    LocalLayoutDirection provides textDirection,
-                ) {
-                    Header(state)
-                    LibraryList(state, Modifier.weight(1f))
-                }
-            }
-        }
+    SettingsSheet(
+        SetSheet.Width,
+        modifier.fillMaxSize().testTag(SettingsTags.LIBRARIES).announcingFocus(state),
+        scrim = false,
+    ) {
+        Header(state)
+        LibraryList(state, Modifier.weight(1f))
+        SetKeyHintRow(
+            listOf(
+                KeyHintPair(
+                    stringResource(UiR.string.hint_key_ok),
+                    stringResource(R.string.settings_libraries_hint_change),
+                    round = true,
+                ),
+                KeyHintPair(
+                    stringResource(UiR.string.hint_key_back),
+                    stringResource(R.string.settings_libraries_hint_back),
+                ),
+            ),
+            Modifier.padding(start = SheetMeasures.RowTextPadding),
+        )
     }
 }
 
 @Composable
 private fun Header(state: LibrariesSettingsState) {
-    Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-        Text(
-            stringResource(R.string.settings_libraries_title),
-            Modifier.testTag(SettingsTags.TITLE),
-            style = MaterialTheme.typography.titleLarge,
-        )
+    val locale = LocalConfiguration.current.locales[0]
+    SetSheetHeader(
+        title = stringResource(R.string.settings_libraries_title),
+        breadcrumb = stringResource(R.string.settings_libraries_breadcrumb).uppercase(locale),
+        titleModifier = Modifier.testTag(SettingsTags.TITLE),
+    )
+    Column(Modifier.padding(horizontal = SheetMeasures.RowTextPadding, vertical = SheetMeasures.RowGap)) {
         // Which server this TV uses: where a viewer looks for it, and on the sign-out question too.
         state.serverName?.let { SignedInLine(it, SettingsTags.LIBRARIES_SIGNED_IN) }
         when (state.phase) {
@@ -158,8 +148,8 @@ private fun NoteLine(
     Text(
         text,
         Modifier.testTag(tag).semantics { liveRegion = LiveRegionMode.Polite },
-        style = MaterialTheme.typography.bodyMedium.copy(fontSize = SECONDARY_SP.sp),
-        color = LocalPanelColors.current.secondary,
+        style = setUi(TypeScale.Min, FontWeight.Medium),
+        color = LocalSetColors.current.textSecondary,
     )
 }
 
@@ -181,7 +171,7 @@ private fun LibraryList(
     LazyColumn(
         modifier.fillMaxWidth().testTag(SettingsTags.LIST),
         state = list,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(SheetMeasures.RowGap),
     ) {
         items(state.rows.size, key = { state.rows[it].id.value }) { i ->
             LibraryLine(state.rows[i], focused = i == focus)
@@ -205,11 +195,11 @@ private fun LibraryLine(
     val status = statusOf(row)
     val tickState = tickStateOf(row)
     val spoken = spokenOf(row)
+    val colors = LocalSetColors.current
     Row(
         Modifier
             .fillMaxWidth()
-            .drawnFocus(focused, LocalPanelColors.current.ring)
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .heightIn(min = SheetMeasures.RowMinHeight)
             .testTag(SettingsTags.row(row.id))
             // One announcement for the whole row: its name, its line (saving, removing, adding) and its tick.
             .clearAndSetSemantics {
@@ -218,43 +208,48 @@ private fun LibraryLine(
                 toggleableState = ToggleableState(row.ticked)
                 stateDescription = tickState
                 selected = focused
-            },
+            }.setRowFocus(focused)
+            .padding(horizontal = SheetMeasures.RowTextPadding, vertical = SheetMeasures.RowVerticalPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Tick(row.ticked)
-        Column(Modifier.padding(start = 12.dp)) {
-            Text(name, style = MaterialTheme.typography.bodyLarge)
+        Column(Modifier.padding(start = SheetMeasures.RowTextPadding)) {
+            Text(
+                name,
+                style = setUi(TypeScale.Min, setRowWeight(focused)),
+                color = colors.textPrimary,
+            )
             status?.let { (text, tag) ->
                 Text(
                     text,
                     Modifier.testTag(tag),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = SECONDARY_SP.sp),
-                    color = LocalPanelColors.current.secondary,
+                    style = setUi(TypeScale.SubLine, FontWeight.Medium),
+                    color = colors.textSecondary,
                 )
             }
         }
     }
 }
 
-// A plain check box: an outline, filled with a check mark when ticked.
+// A check box of the set: a cream fill with a chassis check when ticked, an outline when not.
 @Composable
 private fun Tick(ticked: Boolean) {
     val shape = RoundedCornerShape(3.dp)
-    val panel = LocalPanelColors.current
+    val colors = LocalSetColors.current
     Box(
         Modifier
             .size(TickSize)
-            .background(if (ticked) panel.text else Color.Transparent, shape)
-            .border(2.dp, panel.text, shape),
+            .background(if (ticked) colors.textPrimary else Color.Transparent, shape)
+            .border(1.5.dp, if (ticked) colors.textPrimary else colors.textSecondary, shape),
     ) {
         if (ticked) {
-            Canvas(Modifier.fillMaxSize().padding(4.dp)) {
+            Canvas(Modifier.fillMaxSize().padding(3.dp)) {
                 val stroke = CheckStroke.toPx()
                 val start = Offset(0f, size.height * CHECK_START_Y)
                 val corner = Offset(size.width * CHECK_CORNER_X, size.height * CHECK_CORNER_Y)
                 val end = Offset(size.width, size.height * CHECK_END_Y)
-                drawLine(panel.ground, start, corner, stroke, StrokeCap.Round)
-                drawLine(panel.ground, corner, end, stroke, StrokeCap.Round)
+                drawLine(colors.chassis, start, corner, stroke, StrokeCap.Round)
+                drawLine(colors.chassis, corner, end, stroke, StrokeCap.Round)
             }
         }
     }

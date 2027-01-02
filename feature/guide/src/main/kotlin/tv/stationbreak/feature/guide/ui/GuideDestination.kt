@@ -18,7 +18,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
@@ -45,7 +44,6 @@ import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ChannelId
 import tv.stationbreak.core.ui.ChannelChangeStyle
 import tv.stationbreak.core.ui.DefaultVersion
-import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.LocalScreenFit
 import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.ProvideGuideColors
@@ -243,7 +241,7 @@ typealias PropertiesSlot =
  * called once per showing, when the viewer is done (Back); the guide stops drawing the slot then and shows its Settings
  * panel again, on Libraries. A slot for the same reason as [ChannelsSlot].
  */
-typealias LibrariesSlot = @Composable (pictureHole: DpRect, onDone: () -> Unit) -> Unit
+typealias LibrariesSlot = @Composable (onDone: () -> Unit) -> Unit
 
 /**
  * The question whether to sign out of this TV (#336), as the guide draws it over its Settings sheet. [onDone] is
@@ -665,13 +663,11 @@ internal fun GuideRoot(
             }
         }
         if (librariesShown) {
-            LibrariesBackdrop(pictureHole) {
-                libraries(pictureHole) {
-                    // As for channel management: the key focus comes back first, then the slot goes, and the panel is
-                    // left open on Libraries.
-                    runCatching { keys.requestFocus() }
-                    settings = settings?.librariesDone()
-                }
+            libraries {
+                // As for the sign-out question: the key focus comes back first, then the slot goes, and the panel is
+                // left open on Libraries.
+                runCatching { keys.requestFocus() }
+                settings = settings?.librariesDone()
             }
         }
         if (signOutShown) {
@@ -766,20 +762,6 @@ internal fun GuideRoot(
 private const val NOT_MANAGING = 0L
 
 /**
- * What the Libraries screen stands on while the guide is hidden under it: the guide's own ground for the theme (its
- * page and gradient), not the window's black. The [pictureHole] stays clear, as the guide leaves it, so the live
- * picture behind shows in both themes.
- */
-@Composable
-internal fun LibrariesBackdrop(
-    pictureHole: DpRect,
-    content: @Composable () -> Unit,
-) {
-    val colors = LocalGuideColors.current
-    Box(Modifier.fillMaxSize().drawBehind { ground(pictureHole, colors) }) { content() }
-}
-
-/**
  * What covers the guide: channel management ([managing]), a channel's properties sheet ([properties]), Settings,
  * Libraries or the sign-out question ([settings], from the Settings sheet), the note of moved channels
  * ([movedNote], #1107) or the title chip ([chip], #991; the Pro screen it leads to counts as [signOut]). Any of them
@@ -795,11 +777,11 @@ private class GuideCover(
     chip: Boolean = false,
 ) {
     val covered = managing || properties || libraries || signOut || movedNote || chip
-    val hidden = managing || libraries
+    val hidden = managing
 }
 
 /** A Libraries slot with nothing to show: it finishes at once, so a guide given none is never left covered. */
-private val NO_LIBRARIES_SLOT: LibrariesSlot = { _, onDone -> LaunchedEffect(Unit) { onDone() } }
+private val NO_LIBRARIES_SLOT: LibrariesSlot = { onDone -> LaunchedEffect(Unit) { onDone() } }
 
 /** A sign-out slot with nothing to ask: it finishes at once, so a guide given none is never left covered. */
 private val NoSignOut: SignOutSlot = { onDone -> LaunchedEffect(Unit) { onDone() } }

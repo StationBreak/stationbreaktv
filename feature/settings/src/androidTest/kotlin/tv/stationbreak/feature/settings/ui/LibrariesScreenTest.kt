@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.settings.ui
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
@@ -23,7 +26,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.CompletableDeferred
@@ -39,11 +41,11 @@ import tv.stationbreak.core.domain.selection.FakeLibraryChoices
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.Library
 import tv.stationbreak.core.model.LibraryKind
-import tv.stationbreak.core.ui.ScreenLayout
 import tv.stationbreak.core.ui.StationBreakTheme
 import tv.stationbreak.feature.settings.AccountSignOut
 import tv.stationbreak.feature.settings.LibrariesSettingsViewModel
 import java.util.concurrent.Executors
+import kotlin.math.abs
 
 private val ALPHA = Library(ItemId("lib-alpha"), "Alpha", LibraryKind.Movies)
 private val BRAVO = Library(ItemId("lib-bravo"), "Bravo", LibraryKind.TvShows)
@@ -75,7 +77,7 @@ class LibrariesScreenTest {
             StationBreakTheme {
                 // As in the app: live TV's root is focusable and the screen takes the focus from it.
                 Box(Modifier.requiredSize(WIDTH_DP.dp, HEIGHT_DP.dp).focusable()) {
-                    LibrariesRoot(vm, HOLE, onDone = { done++ })
+                    LibrariesRoot(vm, onDone = { done++ })
                 }
             }
         }
@@ -255,13 +257,46 @@ class LibrariesScreenTest {
         assertTrue("$tag spans $top to $bottom, the list $list", top >= list.top && bottom <= list.bottom + 0.5f)
     }
 
+    // The look, read from the pixels drawn: amber (#FFB838) is the one focus colour, coral (#E8642C) none (Q25).
+    private fun pixelsNear(
+        rgb: Int,
+        tag: String,
+    ): Int {
+        val box = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        var n = 0
+        compose.runOnUiThread {
+            val view = compose.activity.window.decorView
+            val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(bitmap))
+            for (y in box.top.toInt() until box.bottom.toInt().coerceAtMost(bitmap.height)) {
+                for (x in box.left.toInt() until box.right.toInt().coerceAtMost(bitmap.width)) {
+                    val c = bitmap.getPixel(x, y)
+                    val off =
+                        abs(Color.red(c) - Color.red(rgb)) + abs(Color.green(c) - Color.green(rgb)) +
+                            abs(Color.blue(c) - Color.blue(rgb))
+                    if (off < COLOUR_TOLERANCE) n++
+                }
+            }
+        }
+        return n
+    }
+
+    @Test
+    fun theSheetIsInTheSetLook_amberFocusAndNoCoral() {
+        show()
+        assertEquals(0, pixelsNear(CORAL, SettingsTags.LIBRARIES))
+        assertTrue(pixelsNear(AMBER, SettingsTags.LIBRARIES) > 0)
+    }
+
     private companion object {
         const val LONG_LIST = 30
+        const val CORAL = 0xE8642C
+        const val AMBER = 0xFFB838
+        const val COLOUR_TOLERANCE = 30
 
         // A 1080p TV at xhdpi, whatever the device is, as the channel screen's tests host it.
         const val WIDTH_DP = 960
         const val HEIGHT_DP = 540
-        val HOLE = ScreenLayout.pictureRect(DpSize(WIDTH_DP.dp, HEIGHT_DP.dp))
         const val TIMEOUT_MS = 5_000L
     }
 }
