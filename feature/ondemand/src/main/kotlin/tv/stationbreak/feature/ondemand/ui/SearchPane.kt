@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
@@ -72,10 +73,11 @@ internal fun SearchPane(
     posters: OnDemandPosters,
     onQuery: (String) -> Unit,
     onOpen: (OnDemandCard) -> Unit,
+    focus: BrowseFocus,
 ) {
     var text by remember { mutableStateOf(search.query) }
     Column(Modifier.padding(start = SEARCH_X)) {
-        SearchField(text) {
+        SearchField(text, focus) {
             text = it
             onQuery(it)
         }
@@ -89,7 +91,7 @@ internal fun SearchPane(
             }
 
             else -> {
-                Results(text, search.results, posters, onOpen)
+                Results(text, search.results, posters, onOpen, with(focus) { Modifier.inArea(BrowseArea.Results) })
             }
         }
     }
@@ -98,6 +100,7 @@ internal fun SearchPane(
 @Composable
 private fun SearchField(
     text: String,
+    focus: BrowseFocus,
     onChange: (String) -> Unit,
 ) {
     val colors = LocalSetColors.current
@@ -129,7 +132,9 @@ private fun SearchField(
             modifier =
                 Modifier
                     .fillMaxWidth()
+                    .focusRequester(focus.field)
                     .onFocusChanged { focused = it.isFocused }
+                    .then(with(focus) { Modifier.inArea(BrowseArea.Field) })
                     .testTag(OnDemandTags.SEARCH_FIELD),
         )
         if (text.isEmpty()) {
@@ -194,6 +199,7 @@ private fun Results(
     hits: List<SearchHit>,
     posters: OnDemandPosters,
     onOpen: (OnDemandCard) -> Unit,
+    modifier: Modifier,
 ) {
     val colors = LocalSetColors.current
     if (hits.isEmpty()) {
@@ -220,6 +226,7 @@ private fun Results(
     Spacer(Modifier.height(RECENT_GAP))
     LazyVerticalGrid(
         columns = GridCells.Fixed(RESULT_COLUMNS),
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(GRID_GAP),
         verticalArrangement = Arrangement.spacedBy(GRID_GAP),
     ) {
