@@ -315,6 +315,16 @@ interface LibraryRepository : AccountCache {
         limit: Int,
     ): List<TitleHit>
 
+    /**
+     * The genres of the live shows and films among [ids], as the sync stored them (the server's order and spelling):
+     * a show's own, a film's own. A title with none, or one that is not live, is absent. Current state, for display and
+     * filters (On Demand), never for building a day. The default knows no genres.
+     */
+    suspend fun genresOf(
+        account: LibraryAccount,
+        ids: Set<CanonicalId>,
+    ): Map<CanonicalId, List<String>> = emptyMap()
+
     /** The names of the live shows and films among [ids], for the words of a channel's sources. */
     suspend fun titleNames(
         account: LibraryAccount,

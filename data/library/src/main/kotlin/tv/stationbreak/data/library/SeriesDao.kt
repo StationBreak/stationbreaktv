@@ -109,6 +109,18 @@ internal abstract class SeriesDao {
         ids: List<String>,
     ): List<NameRow>
 
+    // The packed genre column of the live series among [ids] (at most LibraryDao.MAX_VARIABLES), in [NameRow.name],
+    // decoded by the caller (VersionCodec).
+    @Query(
+        "SELECT seriesId AS id, genres AS name FROM series WHERE serverId = :serverId AND userId = :userId " +
+            "AND deletedAtMs IS NULL AND seriesId IN (:ids)",
+    )
+    abstract suspend fun seriesGenreRows(
+        serverId: String,
+        userId: String,
+        ids: List<String>,
+    ): List<NameRow>
+
     @Insert
     abstract suspend fun insert(rows: List<SeriesEntity>)
 

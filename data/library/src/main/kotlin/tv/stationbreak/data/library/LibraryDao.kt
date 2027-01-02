@@ -541,6 +541,18 @@ internal abstract class LibraryDao {
         ids: List<String>,
     ): List<NameRow>
 
+    // The genres of the live movies among [ids] (at most MAX_VARIABLES of them), one row per movie and genre.
+    @Query(
+        "SELECT g.itemId AS id, g.name AS name FROM item_genre g JOIN item i ON i.serverId = g.serverId " +
+            "AND i.userId = g.userId AND i.itemId = g.itemId WHERE g.serverId = :serverId AND g.userId = :userId " +
+            "AND i.deletedAtMs IS NULL AND i.kind = 'Movie' AND g.itemId IN (:ids)",
+    )
+    abstract suspend fun movieGenreRows(
+        serverId: String,
+        userId: String,
+        ids: List<String>,
+    ): List<NameRow>
+
     // Every row the account has, live or tombstoned, in any library: the primary key's own prefix.
     @Query("SELECT itemId FROM item WHERE serverId = :serverId AND userId = :userId")
     abstract suspend fun allItemIds(

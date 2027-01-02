@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.ondemand
 
+import tv.stationbreak.core.domain.lineup.NumberBand
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ChannelId
 
@@ -14,9 +15,29 @@ internal data class OnDemandCard(
 internal sealed interface OnDemandRow {
     val cards: List<OnDemandCard>
 
+    /** A name for the row that stays the same when the rows change under a filter: how a mode remembers its row. */
+    val key: String
+
     data class RecentlyAdded(
         override val cards: List<OnDemandCard>,
-    ) : OnDemandRow
+    ) : OnDemandRow {
+        override val key get() = "recent"
+    }
+
+    /** Every title of the mode (Shows or Movies) in the band. */
+    data class AllTitles(
+        override val cards: List<OnDemandCard>,
+    ) : OnDemandRow {
+        override val key get() = "all"
+    }
+
+    /** The titles of the mode and band that have the genre [name]; its count is the number of [cards]. */
+    data class Genre(
+        val name: String,
+        override val cards: List<OnDemandCard>,
+    ) : OnDemandRow {
+        override val key get() = "genre:$name"
+    }
 
     /** [number] and [name] head the section; [recipeKey] finds the logo for the rail. */
     data class OfChannel(
@@ -25,7 +46,9 @@ internal sealed interface OnDemandRow {
         val name: String,
         val recipeKey: String?,
         override val cards: List<OnDemandCard>,
-    ) : OnDemandRow
+    ) : OnDemandRow {
+        override val key get() = "channel:${id.value}"
+    }
 }
 
 /** The browse: loading, nothing to offer, or the rail's [rows] with the [selected] one's cards on the right. */
@@ -37,6 +60,8 @@ internal sealed interface OnDemandState {
     data class Ready(
         val rows: List<OnDemandRow>,
         val selected: Int,
+        val view: BrowseView = BrowseView(),
+        val bands: List<NumberBand?> = BrowseIndex.ALL_BANDS,
     ) : OnDemandState
 }
 
