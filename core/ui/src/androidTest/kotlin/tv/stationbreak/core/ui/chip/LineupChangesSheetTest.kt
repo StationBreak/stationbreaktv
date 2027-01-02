@@ -218,7 +218,7 @@ class LineupChangesSheetTest {
         tag: String,
         match: (Color) -> Boolean,
     ): Int {
-        val box = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+        val box = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         var n = 0
         compose.runOnUiThread {
             val view = compose.activity.window.decorView
