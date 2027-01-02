@@ -80,7 +80,7 @@ fun ChannelHoldingsHours(
     Text(
         text = line,
         modifier = modifier.testTag(tags.hours),
-        style = guideText(SMALL_SP.sp, FontWeight.Normal),
+        style = setUi(SMALL_SP.sp, FontWeight.Medium),
         color = secondary,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -107,7 +107,7 @@ fun ChannelHoldingsList(
         Text(
             text = stringResource(if (homeTo) R.string.holdings_home_to else R.string.holdings_mostly),
             modifier = Modifier.testTag(tags.label),
-            style = guideText(SMALL_SP.sp, FontWeight.Normal),
+            style = setUi(SMALL_SP.sp, FontWeight.Medium),
             color = secondary,
             maxLines = 1,
         )
@@ -115,7 +115,7 @@ fun ChannelHoldingsList(
         Text(
             text = namesLine(names, moreText),
             modifier = Modifier.testTag(tags.names),
-            style = guideText(NAMES_SP.sp, FontWeight.Normal).copy(lineHeight = (NAMES_SP + 2).sp),
+            style = setUi(NAMES_SP.sp, FontWeight.Medium).copy(lineHeight = (NAMES_SP + 2).sp),
             color = primary,
             maxLines = NAMES_LINES,
             overflow = TextOverflow.Ellipsis,

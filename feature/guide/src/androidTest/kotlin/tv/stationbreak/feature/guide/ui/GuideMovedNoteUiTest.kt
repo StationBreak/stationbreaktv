@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.guide.ui
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -23,12 +26,14 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import tv.stationbreak.core.domain.lineup.MovedChannel
 import tv.stationbreak.core.ui.GuideColors
 import tv.stationbreak.core.ui.ProvideGuideColors
+import kotlin.math.abs
 
 /**
  * The note of moved channels (#1107). A row's inner text is read through the unmerged tree (the row is one node for a
@@ -148,5 +153,42 @@ class GuideMovedNoteUiTest {
         show(many(1))
         compose.onNodeWithTag(GuideTags.MOVED_OK).performClick()
         assertEquals(1, dismissals)
+    }
+
+    // The look, from the pixels drawn (Q25): the OK button is amber-outlined, and nothing on the sheet is coral.
+    private fun pixelsNear(
+        rgb: Int,
+        tag: String,
+    ): Int {
+        val box = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+        var n = 0
+        compose.runOnUiThread {
+            val view = compose.activity.window.decorView
+            val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(bitmap))
+            for (y in box.top.toInt() until box.bottom.toInt().coerceAtMost(bitmap.height)) {
+                for (x in box.left.toInt() until box.right.toInt().coerceAtMost(bitmap.width)) {
+                    val c = bitmap.getPixel(x, y)
+                    val off =
+                        abs(Color.red(c) - Color.red(rgb)) + abs(Color.green(c) - Color.green(rgb)) +
+                            abs(Color.blue(c) - Color.blue(rgb))
+                    if (off < COLOUR_TOLERANCE) n++
+                }
+            }
+        }
+        return n
+    }
+
+    @Test
+    fun theNoteIsInTheSetLook_anAmberOkAndNoCoral() {
+        show(listOf(MovedChannel("Test One", 47, 100), MovedChannel("Test Two", 12, 34)))
+        assertEquals(0, pixelsNear(CORAL, GuideTags.MOVED_NOTE))
+        assertTrue(pixelsNear(AMBER, GuideTags.MOVED_OK) > 0)
+    }
+
+    private companion object {
+        const val CORAL = 0xE8642C
+        const val AMBER = 0xFFB838
+        const val COLOUR_TOLERANCE = 30
     }
 }
