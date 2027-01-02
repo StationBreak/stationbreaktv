@@ -32,5 +32,4 @@ fun setLook(
         sectionFlag = set.textSecondary,
         markTint = legacy.markTint,
         band = legacy.band,
-        sheet = legacy.sheet,
     )

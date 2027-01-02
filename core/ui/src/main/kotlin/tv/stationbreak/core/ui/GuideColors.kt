@@ -53,12 +53,6 @@ class GuideColors(
     val markTint: Color? = null,
     /** The number bands' accents, for a stripe, a dot or a rule beside the band's name. */
     val band: BandColors,
-    /**
-     * A sheet drawn over the guide (the menu sheet, a channel's properties): its surface is the brand panel
-     * (#262320) in Dark, a step lighter than the paper in Light, so a sheet stands off the dimmed guide behind it in
-     * both.
-     */
-    val sheet: SheetColors,
 ) {
     companion object {
         val Dark =
@@ -81,7 +75,6 @@ class GuideColors(
                 line = BrandColors.Line,
                 keyCapStroke = BrandColors.Grey,
                 sectionFlag = BrandColors.Grey,
-                sheet = DarkSheet,
                 band = BandColors.Dark,
             )
 
@@ -114,12 +107,6 @@ class GuideColors(
                 sectionFlag = BrandColors.DarkGrey,
                 markTint = BrandColors.Ink,
                 band = BandColors.Light,
-                sheet =
-                    SheetColors(
-                        surface = BrandColors.PaperLift,
-                        line = BrandColors.Ink.copy(alpha = SHEET_LINE_ALPHA_LIGHT),
-                        ratingBadge = LIGHT_RATING_BADGE,
-                    ),
             )
     }
 }
@@ -127,12 +114,6 @@ class GuideColors(
 /** Dark unless a caller provides the saved choice. Never the system theme. */
 val LocalGuideColors = staticCompositionLocalOf { GuideColors.Dark }
 
-/** The Dark sheet. */
-internal val DarkSheet =
-    SheetColors(surface = BrandColors.Panel, line = BrandColors.Line, ratingBadge = Color(0xFFFFD166))
-
-private val LIGHT_RATING_BADGE = Color(0xFF7A4B00)
-private const val SHEET_LINE_ALPHA_LIGHT = 0.20f
 private const val FOCUS_SECONDARY_ALPHA = 0.90f
 private const val FOCUS_SECONDARY_ALPHA_LIGHT = 0.95f
 private const val NOW_LINE_ALPHA = 0.35f
