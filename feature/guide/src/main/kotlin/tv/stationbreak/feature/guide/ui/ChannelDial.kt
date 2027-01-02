@@ -229,7 +229,7 @@ private fun faceStops(): Array<Pair<Float, Color>> {
 }
 
 /** The number's look at [y]: scale and alpha fall off with its distance from the [middle] slot, in slots. */
-private fun drumLook(
+internal fun drumLook(
     y: Float,
     middle: Float,
     pitch: Float,
@@ -280,7 +280,7 @@ private fun DrawScope.drawHighlight(
 }
 
 /** A number's look: its size, weight and ink. */
-private class NumberLook(
+internal class NumberLook(
     val size: TextUnit,
     val weight: FontWeight,
     val color: Color,
