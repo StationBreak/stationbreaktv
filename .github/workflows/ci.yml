@@ -140,6 +140,12 @@ jobs:
           bash .claude/hooks/block-no-verify.test.sh
           bash .claude/hooks/require-agent-model.test.sh
 
+      # #2009: no new use of a legacy look symbol (config/set-styling-allowlist.txt lists the files that still have one).
+      - name: The set styling guard
+        run: |
+          bash scripts/check-set-styling.test.sh
+          bash scripts/check-set-styling.sh
+
       # #1851: the guide lives in a skill. `init-context` without --update would put it back in CLAUDE.md.
       - name: CLAUDE.md holds no Amazon Devices block
         run: "! grep -q '^# Amazon Devices Platform Context' CLAUDE.md"
