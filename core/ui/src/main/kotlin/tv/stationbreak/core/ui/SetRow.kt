@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
 import androidx.tv.material3.ButtonBorder
+import androidx.tv.material3.ButtonColors
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Text
 
@@ -94,6 +95,23 @@ fun Modifier.jadeRim(
 fun setButtonBorder(): ButtonBorder {
     val outline = Border(BorderStroke(SetFocus.OutlineWidth, LocalSetColors.current.focusAmber))
     return ButtonDefaults.border(focusedBorder = outline, pressedBorder = outline)
+}
+
+/**
+ * A button of the live chrome (SPEC §2.5): [container] at rest and, when focused or pressed, the set's `focusFill`.
+ * Use with [setButtonBorder] (the amber outline) and [SetFocusStyle.buttonScale].
+ */
+@Composable
+fun setButtonColors(container: Color): ButtonColors {
+    val colors = LocalSetColors.current
+    return ButtonDefaults.colors(
+        containerColor = container,
+        contentColor = colors.textPrimary,
+        focusedContainerColor = colors.focusFill,
+        focusedContentColor = colors.textPrimary,
+        pressedContainerColor = colors.focusFill,
+        pressedContentColor = colors.textPrimary,
+    )
 }
 
 /** A settings row's label weight: 600, and 800 while it is focused (SPEC §3.7). */

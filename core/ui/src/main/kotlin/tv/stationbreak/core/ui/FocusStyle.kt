@@ -4,7 +4,6 @@ package tv.stationbreak.core.ui
 import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
 import androidx.tv.material3.ButtonBorder
@@ -66,29 +65,6 @@ object FocusStyle {
 
     @Composable
     fun buttonScale(): ButtonScale = ButtonDefaults.scale(focusedScale = BUTTON_SCALE)
-
-    /**
-     * The guide family's action buttons (the live banner's and its pickers'): [container] at rest, the guide's focus
-     * fill when focused or pressed. The fill is the whole focus: use it with [chromeButtonBorder] and [buttonScale].
-     */
-    @Composable
-    fun chromeButtonColors(container: Color): ButtonColors {
-        val colors = LocalGuideColors.current
-        return ButtonDefaults.colors(
-            containerColor = container,
-            contentColor = colors.textPrimary,
-            focusedContainerColor = colors.focusFill,
-            focusedContentColor = colors.focusText,
-            pressedContainerColor = colors.focusFill,
-            pressedContentColor = colors.focusText,
-        )
-    }
-
-    @Composable
-    fun chromeButtonBorder(): ButtonBorder {
-        val none = Border.None
-        return ButtonDefaults.border(focusedBorder = none, pressedBorder = none)
-    }
 
     @Composable
     fun surfaceBorder(): ClickableSurfaceBorder =
