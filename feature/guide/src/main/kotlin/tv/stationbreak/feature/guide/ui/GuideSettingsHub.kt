@@ -28,7 +28,6 @@ import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.SetSheetHeader
 import tv.stationbreak.core.ui.SheetMeasures
 import tv.stationbreak.core.ui.TypeScale
-import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.core.ui.scrollIntoViewWhen
 import tv.stationbreak.core.ui.setRowFocus
 import tv.stationbreak.core.ui.setRowWeight
@@ -112,7 +111,7 @@ private fun CategoryLine(
         }
         Text(
             text = stringResource(R.string.guide_settings_chevron),
-            style = guideText(SheetMeasures.TitleSize, FontWeight.Medium),
+            style = setUi(SheetMeasures.TitleSize, FontWeight.Medium),
             color = if (focused) colors.focusAmber else colors.textSecondary,
             maxLines = 1,
         )

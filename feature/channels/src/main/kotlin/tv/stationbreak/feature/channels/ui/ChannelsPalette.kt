@@ -9,7 +9,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import tv.stationbreak.core.ui.BandColors
-import tv.stationbreak.core.ui.LocalPanelColors
+import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.SetColors
 import tv.stationbreak.core.ui.setRowFocus
@@ -39,7 +39,7 @@ internal fun Modifier.channelsFocus(focused: Boolean): Modifier = setRowFocus(fo
  * The colours of the channel screens, read from the set ([LocalSetColors]): the chassis for the ground, the set's
  * text colours, and the seam for lines. `ChannelsPaletteTest` checks every pair in [pairs] for both looks against WCAG
  * 4.5:1 (the focus outline 3:1), so the screen and the check cannot drift. The number bands' accents are still the
- * host's ([LocalPanelColors]): they are shapes, never text.
+ * host's ([LocalGuideColors]): they are shapes, never text.
  */
 internal object ChannelsPalette {
     val ground: Color @Composable get() = LocalSetColors.current.chassis
@@ -54,7 +54,7 @@ internal object ChannelsPalette {
     val sheetLine: Color @Composable get() = LocalSetColors.current.seam
 
     /** The number bands' accents: the dot of a band flag and the stripe on a row. Shapes, never text. */
-    val band: BandColors @Composable get() = LocalPanelColors.current.band
+    val band: BandColors @Composable get() = LocalGuideColors.current.band
 
     /** A dimmed row's name: the text at [DIMMED_ALPHA] of its own strength. */
     val dimmed: Color @Composable get() = dimmed(LocalSetColors.current)

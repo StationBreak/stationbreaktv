@@ -39,9 +39,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import tv.stationbreak.core.domain.SyncNowState
-import tv.stationbreak.core.ui.KeyCap
 import tv.stationbreak.core.ui.KeyHintPair
 import tv.stationbreak.core.ui.LocalSetColors
+import tv.stationbreak.core.ui.SetKeyCap
 import tv.stationbreak.core.ui.SetKeyHintRow
 import tv.stationbreak.core.ui.SetSheet
 import tv.stationbreak.core.ui.SetValueDots
@@ -49,7 +49,6 @@ import tv.stationbreak.core.ui.SettingsSheet
 import tv.stationbreak.core.ui.SheetMeasures
 import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.guideProse
-import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.core.ui.scrollEdgeFade
 import tv.stationbreak.core.ui.scrollIntoViewWhen
 import tv.stationbreak.core.ui.setRowFocus
@@ -79,7 +78,7 @@ private const val CHEVRON_SP = 20
  *
  * Every row is a label on the left and what it holds on the right: a choice row its value (from [values]) and a dot
  * for each of its values, the chosen one filled; a link a chevron; an action an OK key cap. The row under the D-pad
- * has the guide family's drawn ring ([panelFocus]); nothing scales. Under Update library a quiet line says how [sync]
+ * has the guide family's set's amber outline; nothing scales. Under Update library a quiet line says how [sync]
  * stands.
  *
  * A screen reader is told one thing at a time, by one live region, the sheet's root: the focused category and its
@@ -237,7 +236,7 @@ private fun SettingsLine(
             }
 
             else -> {
-                KeyCap(stringResource(UiR.string.hint_key_ok), round = true)
+                SetKeyCap(stringResource(UiR.string.hint_key_ok), round = true)
             }
         }
     }
@@ -263,7 +262,7 @@ private fun Chevron(
         }
         Text(
             text = stringResource(R.string.guide_settings_chevron),
-            style = guideText(CHEVRON_SP.sp, FontWeight.Medium),
+            style = setUi(CHEVRON_SP.sp, FontWeight.Medium),
             color = if (focused) colors.focusAmber else colors.textSecondary,
             maxLines = 1,
         )

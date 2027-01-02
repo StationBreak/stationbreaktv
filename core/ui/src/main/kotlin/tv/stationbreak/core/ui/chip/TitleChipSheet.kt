@@ -50,7 +50,6 @@ import tv.stationbreak.core.ui.SetProChip
 import tv.stationbreak.core.ui.SetSheet
 import tv.stationbreak.core.ui.SetSheetHeader
 import tv.stationbreak.core.ui.SettingsSheet
-import tv.stationbreak.core.ui.SheetLook
 import tv.stationbreak.core.ui.SheetMeasures
 import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.setRowFocus
@@ -164,7 +163,7 @@ private fun ColumnScope.SheetBody(
         is ChipStep.Scopes -> Rows(scopeLabels(sheet), step.focus)
         is ChipStep.Menu -> Rows(menuLabels(sheet), step.focus)
         is ChipStep.Bands -> Rows(bandLabels(sheet), step.focus)
-        is ChipStep.Pin -> PinStep(step.digits, step.key, SheetLook.Set)
+        is ChipStep.Pin -> PinStep(step.digits, step.key)
         is ChipStep.Done -> DoneStep(step)
     }
     Spacer(Modifier.weight(1f))
