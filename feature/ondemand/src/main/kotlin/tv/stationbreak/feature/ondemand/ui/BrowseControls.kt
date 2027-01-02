@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -116,7 +117,7 @@ internal fun SortSheet(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalSetColors.current
-    val first = FocusRequester()
+    val first = remember { FocusRequester() }
     BackHandler(onBack = onClose)
     LaunchedEffect(Unit) { first.requestFocus() }
     Box(modifier.fillMaxSize().background(colors.chassis.copy(alpha = SORT_DIM))) {
