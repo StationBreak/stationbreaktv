@@ -103,6 +103,17 @@ class OnDemandBrowseTest {
     private fun sortedNames(sort: BrowseSort) = titles(BrowseView(BrowseMode.Channels, sort = sort))
 
     @Test
+    fun `search ignores case and accents, puts the starts first and finds nothing for a blank`() {
+        assertEquals(listOf("An Apple"), index.search("  APPLE ", BrowseSort.AtoZ).map { it.card.title })
+        assertEquals(listOf("An Apple"), index.search("ápple", BrowseSort.AtoZ).map { it.card.title })
+        assertEquals(listOf("The Bluey Show"), index.search("bluey", BrowseSort.AtoZ).map { it.card.title })
+        assertEquals(emptyList<String>(), index.search("   ", BrowseSort.AtoZ).map { it.card.title })
+        // "e" starts "Zed"? No: it starts none, so all three that contain it come in sort order.
+        val withE = index.search("e", BrowseSort.AtoZ).map { it.card.title }
+        assertEquals(listOf("An Apple", "The Bluey Show", "Zed"), withE)
+    }
+
+    @Test
     fun `a family cap leaves the bands above it off`() {
         assertEquals(listOf(null, NumberBand.Tots), bandsUnder(33))
         assertEquals(listOf(null, NumberBand.Tots, NumberBand.Kids), bandsUnder(66))

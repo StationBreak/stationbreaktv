@@ -10,8 +10,8 @@ import tv.stationbreak.core.model.schedule.ScheduleItemKind
 import java.text.Normalizer
 import java.util.Locale
 
-/** What the browse lists (Q26): the channels as before, or every show, or every film. */
-internal enum class BrowseMode { Channels, Shows, Movies }
+/** What the browse lists (Q26): the channels as before, or every show, or every film, or a search by title. */
+internal enum class BrowseMode { Channels, Shows, Movies, Search }
 
 /** How a list of titles is ordered (Q26). */
 internal enum class BrowseSort { AtoZ, RecentlyAdded, YearNewest }
@@ -36,6 +36,20 @@ internal data class BrowseTitle(
     val bands: Set<NumberBand>,
 )
 
+/** One search result: the [card], and what its line under the title says (a show or a movie, and the [year]). */
+internal data class SearchHit(
+    val card: OnDemandCard,
+    val isShow: Boolean,
+    val year: Int?,
+)
+
+/** The Search mode: what was typed ([query]), the [recents] to offer while it is empty, and the [results] for it. */
+internal data class SearchState(
+    val query: String = "",
+    val recents: List<String> = emptyList(),
+    val results: List<SearchHit> = emptyList(),
+)
+
 /** A channel of the browse: its heading, and the titles it carries. */
 internal data class BrowseChannel(
     val id: ChannelId,
@@ -55,6 +69,24 @@ internal class BrowseIndex(
 ) {
     val isEmpty: Boolean get() = titles.isEmpty()
 
+    /**
+     * The titles whose name matches [query] (case and accents ignored): those that start with it first, then those
+     * that contain it, each group in [sort] order. A blank query finds none.
+     */
+    fun search(
+        query: String,
+        sort: BrowseSort,
+    ): List<SearchHit> {
+        val wanted = fold(query.trim())
+        if (wanted.isEmpty()) return emptyList()
+        val (starts, rest) =
+            titles.values
+                .filter { wanted in fold(it.card.title) }
+                .partition { fold(it.card.title).startsWith(wanted) || sortKey(it.card.title).startsWith(wanted) }
+        val ranked = starts.sortedWith(sort.order) + rest.sortedWith(sort.order)
+        return ranked.map { SearchHit(it.card, it.isShow, it.year) }
+    }
+
     /** The first channel in dial order that carries [id], as a row with its titles, or null when none does. */
     fun firstChannelOf(id: CanonicalId): OnDemandRow.OfChannel? =
         channels.firstOrNull { id in it.titles }?.let { channelRow(it, BrowseSort.RecentlyAdded) }
@@ -64,10 +96,16 @@ internal class BrowseIndex(
         view: BrowseView,
         selectedKey: String?,
         bands: List<NumberBand?> = ALL_BANDS,
+        search: SearchState = SearchState(),
     ): OnDemandState.Ready {
-        val rows = if (view.mode == BrowseMode.Channels) channelRows(view) else genreRows(view)
+        val rows =
+            when (view.mode) {
+                BrowseMode.Channels -> channelRows(view)
+                BrowseMode.Search -> emptyList()
+                else -> genreRows(view)
+            }
         val selected = rows.indexOfFirst { it.key == selectedKey }.coerceAtLeast(0)
-        return OnDemandState.Ready(rows, selected, view, bands)
+        return OnDemandState.Ready(rows, selected, view, bands, search)
     }
 
     private fun channelRows(view: BrowseView): List<OnDemandRow> {

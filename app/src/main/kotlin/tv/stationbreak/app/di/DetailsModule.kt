@@ -16,7 +16,9 @@ import tv.stationbreak.core.domain.details.LogoCache
 import tv.stationbreak.core.domain.details.LogoStore
 import tv.stationbreak.core.domain.details.ProgramDetailsCache
 import tv.stationbreak.core.domain.details.TitleStatusReader
+import tv.stationbreak.core.domain.ondemand.RecentSearches
 import tv.stationbreak.data.settings.logos.FileLogoStore
+import tv.stationbreak.data.settings.ondemand.DataStoreRecentSearches
 import java.io.File
 import javax.inject.Singleton
 
@@ -71,4 +73,11 @@ internal object DetailsModule {
     ): LogoCache = LogoCache(server, sessions, store, CoroutineScope(SupervisorJob() + Dispatchers.Default))
 
     private const val LOGO_FOLDER = "logos"
+
+    /** The searches made in On Demand, kept on this TV only. */
+    @Provides
+    @Singleton
+    fun recentSearches(
+        @ApplicationContext context: Context,
+    ): RecentSearches = DataStoreRecentSearches.create(context)
 }
