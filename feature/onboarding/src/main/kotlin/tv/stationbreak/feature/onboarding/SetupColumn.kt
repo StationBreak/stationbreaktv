@@ -31,9 +31,10 @@ private val ContentWidth = 640.dp
  *
  * With [pinned] the layout is the one the slate's short opening needs: [pinned] (the step headline) stays put at the
  * safe area's top and only [content], the controls, scrolls beneath it, faded at both ends ([scrollEdgeFade]) and
- * clear of the opening's lower lip by [LowerLip]; [topOffset] and [scrollable] then do not apply.
+ * clear of the opening's lower lip by [LowerLip]; [topOffset] and [scrollable] then do not apply. A [footer] sits under
+ * the scroll region, pinned, so the action the step ends in stays on screen however long the list is.
  */
-@Suppress("LongParameterList") // A padding, an offset, two modifiers and two switches; all but two defaulted.
+@Suppress("LongParameterList") // A padding, an offset, two modifiers, a switch, three slots.
 @Composable
 internal fun SetupColumn(
     contentPadding: PaddingValues,
@@ -42,10 +43,11 @@ internal fun SetupColumn(
     contentModifier: Modifier = Modifier,
     scrollable: Boolean = true,
     pinned: (@Composable ColumnScope.() -> Unit)? = null,
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (pinned != null) {
-        PinnedSetupColumn(contentPadding, modifier, contentModifier, pinned, content)
+        PinnedSetupColumn(contentPadding, modifier, contentModifier, pinned, footer, content)
         return
     }
     val scrolling = if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier
@@ -76,12 +78,14 @@ internal fun SetupColumn(
 private val LowerLip = 24.dp
 
 /** [SetupColumn] with [pinned] held above a scroll region for [content], clipped to the opening. */
+@Suppress("LongParameterList") // The column's own parameters, as [SetupColumn] passes them on.
 @Composable
 private fun PinnedSetupColumn(
     contentPadding: PaddingValues,
     modifier: Modifier,
     contentModifier: Modifier,
     pinned: @Composable ColumnScope.() -> Unit,
+    footer: (@Composable ColumnScope.() -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scroll = rememberScrollState()
@@ -110,6 +114,7 @@ private fun PinnedSetupColumn(
                 verticalArrangement = Arrangement.spacedBy(Gap),
                 content = content,
             )
+            footer?.invoke(this)
         }
     }
 }

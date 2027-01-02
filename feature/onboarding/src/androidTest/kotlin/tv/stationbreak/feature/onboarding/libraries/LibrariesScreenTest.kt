@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -55,6 +56,8 @@ import tv.stationbreak.feature.onboarding.signin.SignedInHandOff
  * visible reason when nothing is ticked, and Retry has focus after a zero-library answer or a failed Done. Every key
  * waits for the node that should have focus, because a cold emulator lags (and a click would enter touch mode).
  */
+private const val LONG_LIST = 40
+
 @RunWith(AndroidJUnit4::class)
 @Suppress("TooManyFunctions") // One function per behaviour.
 class LibrariesScreenTest {
@@ -162,6 +165,13 @@ class LibrariesScreenTest {
         compose.onNodeWithText("Next, StationBreak builds your channels. This can take a few minutes.").assertExists()
         compose.onNodeWithText("Continue").assertExists()
         compose.onAllNodesWithText("Done").assertCountEquals(0)
+    }
+
+    @Test
+    fun continueAndTheCollectionsSwitchStayOnScreenWhateverTheListLength() {
+        launch(libraries = List(LONG_LIST) { Library(ItemId("lib$it"), "Library $it", LibraryKind.Movies) })
+        compose.onNodeWithTag(LibrariesTags.DONE).assertIsDisplayed()
+        compose.onNodeWithTag(LibrariesTags.COLLECTIONS).assertIsDisplayed()
     }
 
     @Test

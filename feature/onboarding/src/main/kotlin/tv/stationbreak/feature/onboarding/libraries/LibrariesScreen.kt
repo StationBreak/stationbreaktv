@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
+@file:Suppress("TooManyFunctions") // One screen: its phases, rows and pinned footer, each small.
+
 package tv.stationbreak.feature.onboarding.libraries
 
 import androidx.activity.compose.BackHandler
@@ -45,7 +47,6 @@ import androidx.tv.material3.Text
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.Library
 import tv.stationbreak.core.model.LibraryKind
-import tv.stationbreak.core.ui.FocusStyle
 import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.SetFocusStyle
 import tv.stationbreak.core.ui.screenBody
@@ -141,7 +142,7 @@ internal fun LibrariesScreen(
     FocusFollowsPhase(state.phase, focus)
     val justArrived = rememberJustArrived(state.phase)
     SetupScaffold(librariesCue(state.phase, justArrived), modifier) { contentPadding ->
-        // The headline is pinned; the subtitle and the controls scroll under it.
+        // The headline and, once there is a list to choose from, the switch and Continue are pinned; the rest scrolls.
         SetupColumn(
             contentPadding,
             TOP_OFFSET,
@@ -152,13 +153,14 @@ internal fun LibrariesScreen(
                     step = if (showStep) 3 else null,
                 )
             },
+            footer = if (state.choosing) ({ Footer(state, focus, onToggleCollections, onDone) }) else null,
         ) {
             Text(
                 text = stringResource(R.string.libraries_subtitle),
                 style = MaterialTheme.typography.screenBody,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Content(state, focus, onToggle, onToggleCollections, onDone, onRetry)
+            Content(state, focus, onToggle, onRetry)
         }
     }
 }
@@ -169,8 +171,6 @@ private fun Content(
     state: LibrariesUiState,
     focus: LibrariesFocus,
     onToggle: (ItemId) -> Unit,
-    onToggleCollections: () -> Unit,
-    onDone: () -> Unit,
     onRetry: () -> Unit,
 ) {
     when (val phase = state.phase) {
@@ -199,7 +199,7 @@ private fun Content(
         }
 
         LibrariesPhase.Choosing, LibrariesPhase.Saving, LibrariesPhase.SaveFailed -> {
-            Checklist(state, focus, onToggle, onToggleCollections, onDone)
+            Checklist(state, focus, onToggle)
         }
     }
 }
@@ -258,14 +258,16 @@ private fun Problem(
     }
 }
 
-/** The rows, then Done below them, reached by Down from the last row. Done says why when it is off. */
+/** The list is showing (also while saving, and after a save failed): the switch and Continue are pinned then. */
+private val LibrariesUiState.choosing: Boolean
+    get() = phase == LibrariesPhase.Choosing || phase == LibrariesPhase.Saving || phase == LibrariesPhase.SaveFailed
+
+/** The rows; the switch and Continue are pinned under them ([Footer]), reached by Down from the last row. */
 @Composable
 private fun Checklist(
     state: LibrariesUiState,
     focus: LibrariesFocus,
     onToggle: (ItemId) -> Unit,
-    onToggleCollections: () -> Unit,
-    onDone: () -> Unit,
 ) {
     Column(
         modifier = Modifier.testTag(LibrariesTags.LIST),
@@ -280,6 +282,16 @@ private fun Checklist(
             )
         }
     }
+}
+
+/** Pinned under the list for any number of libraries: "Use my collections", what is wrong, and Continue. */
+@Composable
+private fun Footer(
+    state: LibrariesUiState,
+    focus: LibrariesFocus,
+    onToggleCollections: () -> Unit,
+    onDone: () -> Unit,
+) {
     CollectionsRow(on = state.collections, tomorrow = state.collectionsTomorrow, onToggle = onToggleCollections)
     if (state.phase == LibrariesPhase.SaveFailed) {
         // Directly above Done, so the message and the action it points to are on screen together.
@@ -351,7 +363,7 @@ private fun LibraryRow(
                 pressedContentColor = colors.onSurfaceVariant,
             ),
         border = SetFocusStyle.surfaceBorder(),
-        scale = FocusStyle.surfaceScale(),
+        scale = SetFocusStyle.surfaceScale(),
     ) {
         Row(
             modifier = Modifier.heightIn(min = RowHeight).padding(horizontal = 16.dp),

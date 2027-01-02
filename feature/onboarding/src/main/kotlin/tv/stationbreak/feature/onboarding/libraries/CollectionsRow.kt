@@ -29,7 +29,6 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
-import tv.stationbreak.core.ui.FocusStyle
 import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.SetFocusStyle
 import tv.stationbreak.core.ui.screenBody
@@ -75,7 +74,7 @@ internal fun CollectionsRow(
                 pressedContentColor = colors.onSurfaceVariant,
             ),
         border = SetFocusStyle.surfaceBorder(),
-        scale = FocusStyle.surfaceScale(),
+        scale = SetFocusStyle.surfaceScale(),
     ) {
         Row(
             modifier = Modifier.heightIn(min = RowHeight).padding(horizontal = 16.dp, vertical = 8.dp),
