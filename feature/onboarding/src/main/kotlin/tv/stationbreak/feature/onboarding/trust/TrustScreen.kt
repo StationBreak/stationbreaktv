@@ -36,6 +36,7 @@ import tv.stationbreak.core.ui.screenDetail
 import tv.stationbreak.core.ui.screenLift
 import tv.stationbreak.feature.onboarding.R
 import tv.stationbreak.feature.onboarding.RequestInitialDialogFocus
+import tv.stationbreak.feature.onboarding.SetupTheme
 import tv.stationbreak.feature.onboarding.safeAreaPadding
 import tv.stationbreak.feature.onboarding.server.Gap
 import tv.stationbreak.feature.onboarding.server.ProblemIcon
@@ -72,47 +73,50 @@ internal fun TrustScreen(
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         RequestInitialDialogFocus(dontTrustFocus)
-        BoxWithConstraints(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .screenLift()
-                    .semantics { paneTitle = title }
-                    .testTag(TrustTags.SCREEN),
-        ) {
-            // A 5% safe area on every side, inside the scroll area.
-            Column(
+        // The launch screen shows this outside the scaffold, so the set's faces are applied here too.
+        SetupTheme {
+            BoxWithConstraints(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(safeAreaPadding(top = maxHeight * TOP_OFFSET)),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                        .screenLift()
+                        .semantics { paneTitle = title }
+                        .testTag(TrustTags.SCREEN),
             ) {
+                // A 5% safe area on every side, inside the scroll area.
                 Column(
-                    modifier = Modifier.widthIn(max = ContentWidth).fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(Gap),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(safeAreaPadding(top = maxHeight * TOP_OFFSET)),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    WarningBlock(prompt, serverAddress)
-                    FingerprintBlock(prompt)
-                    Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
-                        ServerButton(
-                            label = R.string.trust_dont_trust,
-                            onClick = onDontTrust,
-                            // The safe answer carries the weight (the cream outline at rest); Trust never gets it.
-                            emphasis = true,
-                            modifier = Modifier.focusRequester(dontTrustFocus).testTag(TrustTags.DONT_TRUST),
-                        )
-                        ServerButton(
-                            label =
-                                if (prompt.reason == TrustReason.Changed) {
-                                    R.string.trust_trust_changed
-                                } else {
-                                    R.string.trust_trust
-                                },
-                            onClick = onTrust,
-                            modifier = Modifier.testTag(TrustTags.TRUST),
-                        )
+                    Column(
+                        modifier = Modifier.widthIn(max = ContentWidth).fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(Gap),
+                    ) {
+                        WarningBlock(prompt, serverAddress)
+                        FingerprintBlock(prompt)
+                        Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
+                            ServerButton(
+                                label = R.string.trust_dont_trust,
+                                onClick = onDontTrust,
+                                // The safe answer carries the weight (the cream outline at rest); Trust never gets it.
+                                emphasis = true,
+                                modifier = Modifier.focusRequester(dontTrustFocus).testTag(TrustTags.DONT_TRUST),
+                            )
+                            ServerButton(
+                                label =
+                                    if (prompt.reason == TrustReason.Changed) {
+                                        R.string.trust_trust_changed
+                                    } else {
+                                        R.string.trust_trust
+                                    },
+                                onClick = onTrust,
+                                modifier = Modifier.testTag(TrustTags.TRUST),
+                            )
+                        }
                     }
                 }
             }
