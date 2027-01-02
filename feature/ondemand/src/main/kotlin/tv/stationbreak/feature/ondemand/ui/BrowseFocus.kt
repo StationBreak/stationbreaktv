@@ -36,6 +36,7 @@ internal class BrowseFocus {
                 BrowseArea.Rail, BrowseArea.Field, BrowseArea.Strip -> mode
                 BrowseArea.Mode -> return false
             }
+        // A requester that is not on screen yet (its mode has no such control) throws; Back then does nothing.
         return runCatching { to.requestFocus() }.getOrDefault(false)
     }
 }

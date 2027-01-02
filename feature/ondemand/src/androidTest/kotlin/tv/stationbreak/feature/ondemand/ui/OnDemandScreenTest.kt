@@ -2,6 +2,7 @@
 package tv.stationbreak.feature.ondemand.ui
 
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
@@ -175,7 +176,9 @@ class OnDemandScreenTest {
     }
 
     @Test
-    fun backStepsFromTheGridToTheRailAndThenToTheModeRow() {
+    fun backStepsFromTheGridToTheRailToTheModeRowAndThenLeaves() {
+        var left = 0
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.addCallback { left++ } }
         val ready = OnDemandState.Ready(listOf(seven), 0)
         compose.setContent { OnDemandScreen(ready, null, {}, {}, {}, { _, _ -> }) }
         compose.onAllNodesWithTag(OnDemandTags.CARD)[0].requestFocus()
@@ -186,6 +189,53 @@ class OnDemandScreenTest {
 
         back()
         compose.onNode(hasTestTag(OnDemandTags.MODE) and hasText("Channels")).assertIsFocused()
+        assertEquals(0, left)
+
+        back()
+        assertEquals(1, left)
+    }
+
+    private fun leavesCounted(): () -> Int {
+        var left = 0
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.addCallback { left++ } }
+        return { left }
+    }
+
+    private fun modeRowIsFocused() {
+        compose.onNode(hasTestTag(OnDemandTags.MODE) and hasText("Channels")).assertIsFocused()
+    }
+
+    @Test
+    fun backFromTheFilterStripGoesToTheModeRow() {
+        val left = leavesCounted()
+        compose.setContent { OnDemandScreen(OnDemandState.Ready(listOf(seven), 0), null, {}, {}, {}, { _, _ -> }) }
+        compose.onNode(hasTestTag(OnDemandTags.BAND) and hasText("Tots")).requestFocus()
+        compose.onNode(hasTestTag(OnDemandTags.BAND) and hasText("Tots")).assertIsFocused()
+
+        back()
+        modeRowIsFocused()
+        assertEquals(0, left())
+    }
+
+    @Test
+    fun inSearchBackGoesFromTheResultsToTheFieldToTheModeRowAndThenLeaves() {
+        val left = leavesCounted()
+        val hit = SearchHit(OnDemandCard(id(1), "One"), true, 2001)
+        val search = SearchState("on", emptyList(), listOf(hit))
+        val ready = OnDemandState.Ready(emptyList(), 0, BrowseView(BrowseMode.Search), search = search)
+        compose.setContent { OnDemandScreen(ready, null, {}, {}, {}, { _, _ -> }) }
+        compose.onAllNodesWithTag(OnDemandTags.CARD)[0].requestFocus()
+        compose.onAllNodesWithTag(OnDemandTags.CARD)[0].assertIsFocused()
+
+        back()
+        compose.onNodeWithTag(OnDemandTags.SEARCH_FIELD).assertIsFocused()
+
+        back()
+        compose.onNode(hasTestTag(OnDemandTags.MODE) and hasText("Search")).assertIsFocused()
+        assertEquals(0, left())
+
+        back()
+        assertEquals(1, left())
     }
 
     private fun back() {

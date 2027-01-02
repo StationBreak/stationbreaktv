@@ -110,7 +110,9 @@ internal fun OnDemandScreen(
     var sorting by remember { mutableStateOf(false) }
     val sortFocus = remember { FocusRequester() }
     val focus = remember { BrowseFocus() }
-    BackHandler(enabled = state is OnDemandState.Ready && !sorting && sheet == null) { focus.back() }
+    // Back steps out one level; on the mode row it is left to the navigation, which leaves On Demand.
+    val stepsOut = state is OnDemandState.Ready && !sorting && sheet == null && focus.area != BrowseArea.Mode
+    BackHandler(enabled = stepsOut) { focus.back() }
     // The browse opens on the rail, as before the mode row was there.
     val listed = (state as? OnDemandState.Ready)?.view?.mode
     LaunchedEffect(state is OnDemandState.Ready) {
