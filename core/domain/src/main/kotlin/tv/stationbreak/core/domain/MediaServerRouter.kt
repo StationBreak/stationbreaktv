@@ -16,6 +16,7 @@ import tv.stationbreak.core.model.PlaySessionId
 import tv.stationbreak.core.model.PlaybackInfo
 import tv.stationbreak.core.model.PlaybackReport
 import tv.stationbreak.core.model.PlaybackRequest
+import tv.stationbreak.core.model.ResumePoint
 import tv.stationbreak.core.model.SeriesInfo
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.ServerId
@@ -237,6 +238,11 @@ class MediaServerRouter(
         itemId: ItemId,
         maxHeight: Int,
     ): ServerResult<ByteArray> = via(session.kind) { it.poster(session, itemId, maxHeight) }
+
+    override suspend fun resumePoints(
+        session: Session,
+        limit: Int,
+    ): ServerResult<List<ResumePoint>> = via(session.kind) { it.resumePoints(session, limit) }
 
     override suspend fun markPlayed(
         session: Session,

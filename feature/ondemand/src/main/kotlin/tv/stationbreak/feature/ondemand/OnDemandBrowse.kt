@@ -6,6 +6,8 @@ import tv.stationbreak.core.domain.lineup.OnDemandCatalog
 import tv.stationbreak.core.domain.lineup.bandOf
 import tv.stationbreak.core.model.CanonicalId
 import tv.stationbreak.core.model.ChannelId
+import tv.stationbreak.core.model.ResumePoint
+import tv.stationbreak.core.model.UserItemState
 import tv.stationbreak.core.model.schedule.ScheduleItemKind
 import java.text.Normalizer
 import java.util.Locale
@@ -66,6 +68,7 @@ internal data class BrowseChannel(
 internal class BrowseIndex(
     private val titles: Map<CanonicalId, BrowseTitle>,
     private val channels: List<BrowseChannel>,
+    private val progress: Map<CanonicalId, WatchStatus> = emptyMap(),
 ) {
     val isEmpty: Boolean get() = titles.isEmpty()
 
@@ -105,14 +108,17 @@ internal class BrowseIndex(
                 else -> genreRows(view)
             }
         val selected = rows.indexOfFirst { it.key == selectedKey }.coerceAtLeast(0)
-        return OnDemandState.Ready(rows, selected, view, bands, search)
+        return OnDemandState.Ready(rows, selected, view, bands, search, progress)
     }
 
     private fun channelRows(view: BrowseView): List<OnDemandRow> {
         val kept = channels.filter { view.band == null || bandOf(it.number) == view.band }
         val recent = cards(kept.flatMap { it.titles }.toSet().mapNotNull(titles::get), view.sort)
-        return listOfNotNull(recent.takeIf { it.isNotEmpty() }?.let { OnDemandRow.RecentlyAdded(it) }) +
-            kept.mapNotNull { c -> channelRow(c, view.sort) }
+        val continuing = cards(progress.keys.mapNotNull(titles::get).filter { inBand(it, view) }, view.sort)
+        return listOfNotNull(
+            continuing.takeIf { it.isNotEmpty() }?.let { OnDemandRow.ContinueWatching(it) },
+            recent.takeIf { it.isNotEmpty() }?.let { OnDemandRow.RecentlyAdded(it) },
+        ) + kept.mapNotNull { c -> channelRow(c, view.sort) }
     }
 
     private fun channelRow(
@@ -127,7 +133,7 @@ internal class BrowseIndex(
     private fun genreRows(view: BrowseView): List<OnDemandRow> {
         val ofKind = titles.values.filter { it.isShow == (view.mode == BrowseMode.Shows) }
         if (ofKind.isEmpty()) return emptyList()
-        val inBand = ofKind.filter { view.band == null || view.band in it.bands }
+        val inBand = ofKind.filter { inBand(it, view) }
         val names = foldedGenres(ofKind)
         val rows =
             names.map { (fold, name) ->
@@ -136,6 +142,11 @@ internal class BrowseIndex(
         val (listed, empty) = rows.partition { it.cards.isNotEmpty() }
         return listOf(OnDemandRow.AllTitles(cards(inBand, view.sort))) + listed + empty
     }
+
+    private fun inBand(
+        title: BrowseTitle,
+        view: BrowseView,
+    ) = view.band == null || view.band in title.bands
 
     private fun cards(
         of: Collection<BrowseTitle>,
@@ -154,6 +165,7 @@ internal class BrowseIndex(
             catalog: OnDemandCatalog,
             names: Map<CanonicalId, String>,
             genres: Map<CanonicalId, List<String>>,
+            resume: List<ResumePoint> = emptyList(),
         ): BrowseIndex {
             val bands = HashMap<CanonicalId, MutableSet<NumberBand>>()
             val found = LinkedHashMap<CanonicalId, BrowseTitle>()
@@ -181,7 +193,13 @@ internal class BrowseIndex(
                     val ids = c.titles.map { it.id }.filter { it in titles }
                     ids.takeIf { it.isNotEmpty() }?.let { BrowseChannel(c.id, c.number, c.name, c.recipeKey, it) }
                 }
-            return BrowseIndex(titles, rows)
+            val started = LinkedHashMap<CanonicalId, WatchStatus>()
+            for (point in resume) {
+                val id = CanonicalId.parseOrNull(point.title.value)?.takeIf { it in titles } ?: continue
+                val status = watchStatus(UserItemState(point.position, false), point.runtime)
+                if (status.kind == WatchKind.InProgress) started.putIfAbsent(id, status)
+            }
+            return BrowseIndex(titles, rows, started)
         }
     }
 }

@@ -156,6 +156,16 @@ data class PlaybackReport(
 /** How the server is delivering the stream, as the dashboard shows it. */
 enum class PlayMethod { DirectPlay, DirectStream, Transcode }
 
+/**
+ * One title the signed-in user has started and not finished: the movie, or the series an episode belongs to, as
+ * [title], with the resume [position] in the item they stopped at and that item's [runtime] when the server sent it.
+ */
+data class ResumePoint(
+    val title: ItemId,
+    val position: Duration,
+    val runtime: Duration?,
+)
+
 /** What the server holds for the user on one item: the resume [position] and whether it counts as [played]. */
 data class UserItemState(
     val position: Duration,

@@ -303,6 +303,11 @@ class EmbyMediaServer internal constructor(
         maxHeight: Int,
     ) = details.poster(session, itemId, maxHeight)
 
+    override suspend fun resumePoints(
+        session: Session,
+        limit: Int,
+    ) = details.resumePoints(session, limit)
+
     override suspend fun markPlayed(
         session: Session,
         itemId: ItemId,

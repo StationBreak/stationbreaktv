@@ -70,6 +70,21 @@ class OnDemandScreenTest {
     }
 
     @Test
+    fun aCardInProgressShowsItsBarAndMinutesLeft() {
+        val ready =
+            OnDemandState.Ready(
+                listOf(OnDemandRow.ContinueWatching(listOf(OnDemandCard(id(1), "One"), OnDemandCard(id(2), "Two")))),
+                0,
+                progress = mapOf(id(1) to WatchStatus(WatchKind.InProgress, 15.minutes, 45, 0.25f)),
+            )
+        compose.setContent { OnDemandScreen(ready, null, {}, {}, {}, { _, _ -> }) }
+        compose.waitForIdle()
+        compose.onAllNodesWithTag(OnDemandTags.PROGRESS, useUnmergedTree = true).assertCountEquals(1)
+        compose.onNodeWithText("45 min left").assertExists()
+        compose.onNodeWithText("Continue watching").assertExists()
+    }
+
+    @Test
     fun theModeRowBandChipsAndSortShowAndAskForTheChange() {
         val ready = OnDemandState.Ready(listOf(recent, seven), 0, bands = bandsUnder(66))
         var mode: BrowseMode? = null

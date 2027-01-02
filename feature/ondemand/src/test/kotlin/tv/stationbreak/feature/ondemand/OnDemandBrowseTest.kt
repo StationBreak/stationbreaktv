@@ -10,7 +10,12 @@ import tv.stationbreak.core.domain.lineup.OnDemandChannel
 import tv.stationbreak.core.domain.lineup.OnDemandTitle
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.id
 import tv.stationbreak.core.model.ChannelId
+import tv.stationbreak.core.model.ItemId
+import tv.stationbreak.core.model.ResumePoint
 import tv.stationbreak.core.model.schedule.ScheduleItemKind
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 class OnDemandBrowseTest {
     private fun title(
@@ -132,5 +137,54 @@ class OnDemandBrowseTest {
         assertEquals(5, index.firstChannelOf(id(2))?.number)
         assertEquals(105, index.firstChannelOf(id(3))?.number)
         assertNull(index.firstChannelOf(id(9)))
+    }
+
+    private fun point(
+        n: Int,
+        position: Duration,
+        runtime: Duration? = 60.minutes,
+    ) = ResumePoint(ItemId(id(n).value), position, runtime)
+
+    private val started =
+        BrowseIndex.of(
+            catalog,
+            names,
+            genres,
+            listOf(
+                point(3, 15.minutes),
+                point(9, 15.minutes),
+                point(2, 30.seconds),
+                point(1, 59.minutes),
+                point(2, 40.minutes, 100.minutes),
+            ),
+        )
+
+    @Test
+    fun `continue watching heads the channels rail with the titles in progress`() {
+        val ready = started.state(BrowseView(sort = BrowseSort.AtoZ), null)
+        assertEquals(listOf("continue", "recent", "channel:c5", "channel:c105"), ready.rows.map { it.key })
+        assertEquals(listOf("An Apple", "Zed"), ready.rows[0].cards.map { it.title })
+    }
+
+    @Test
+    fun `a title not started, nearly finished or not in the catalog is left out, and minutes left are counted`() {
+        val progress = started.state(BrowseView(), null).progress
+        assertEquals(setOf(id(2), id(3)), progress.keys)
+        assertEquals(45, progress[id(3)]?.minutesLeft)
+        assertEquals(60, progress[id(2)]?.minutesLeft)
+    }
+
+    @Test
+    fun `the band filters continue watching and a title with none started has no row`() {
+        val tots = started.state(BrowseView(band = NumberBand.Tots), null)
+        assertEquals(
+            listOf("An Apple"),
+            tots.rows
+                .first { it.key == "continue" }
+                .cards
+                .map { it.title },
+        )
+        val keys = index.state(BrowseView(), null).rows.map { it.key }
+        assertEquals(listOf("recent", "channel:c5", "channel:c105"), keys)
     }
 }

@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
 import tv.stationbreak.core.domain.LibraryRepository
 import tv.stationbreak.core.domain.details.LogoCache
 import tv.stationbreak.core.domain.details.ProgramDetailsCache
+import tv.stationbreak.core.domain.details.ResumeReader
 import tv.stationbreak.core.domain.details.TitleStatusReader
 import tv.stationbreak.core.domain.kids.KidsLockView
 import tv.stationbreak.core.domain.lineup.NumberBand
@@ -33,7 +34,7 @@ import kotlin.time.Duration.Companion.milliseconds
 /**
  * The On Demand browse (#1920, SPEC Q22): Recently added, then the channels in dial order, each a rail row; the
  * selected row's titles show on the right. The rows come from [catalog] (ADR-0041), named by [library]; a row with no
- * title is not listed. Watch status, art and Continue watching come with the title sheet.
+ * title is not listed. Continue watching heads the Channels rail when the server lists titles the viewer started.
  */
 @HiltViewModel
 @Suppress("LongParameterList", "TooManyFunctions") // The browse's ports, injected; one call for each control.
@@ -49,6 +50,7 @@ internal class OnDemandViewModel
         logos: LogoCache,
         private val kids: KidsLockView,
         private val searches: RecentSearches,
+        private val resume: ResumeReader,
     ) : ViewModel() {
         /** Where the cards get their posters. */
         internal val posters: OnDemandPosters = CachedPosters(logos)
@@ -179,7 +181,8 @@ internal class OnDemandViewModel
             val cap = lock.cap.upTo.takeIf { lock.enabled }
             val allowed = list.copy(channels = list.channels.filter { cap == null || it.number in 1..cap })
             val ids = allowed.channels.flatMapTo(HashSet()) { c -> c.titles.map { it.id } }
-            index = BrowseIndex.of(allowed, library.titleNames(account, ids), library.genresOf(account, ids))
+            index =
+                BrowseIndex.of(allowed, library.titleNames(account, ids), library.genresOf(account, ids), resume.read())
             bands = bandsUnder(cap)
             recents = searches.read()
             val first = SearchState("", recents)

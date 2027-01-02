@@ -29,6 +29,7 @@ import tv.stationbreak.core.model.PlaySessionId
 import tv.stationbreak.core.model.PlaybackInfo
 import tv.stationbreak.core.model.PlaybackReport
 import tv.stationbreak.core.model.PlaybackRequest
+import tv.stationbreak.core.model.ResumePoint
 import tv.stationbreak.core.model.STUDIOS_MAX
 import tv.stationbreak.core.model.SeriesInfo
 import tv.stationbreak.core.model.SeriesPage
@@ -44,6 +45,8 @@ import tv.stationbreak.data.net.ItemDetailsMapper
 import tv.stationbreak.data.net.PlaybackInfoDto
 import tv.stationbreak.data.net.PlaybackWire
 import tv.stationbreak.data.net.ProviderIds
+import tv.stationbreak.data.net.ResumeItemsDto
+import tv.stationbreak.data.net.ResumeMapper
 import tv.stationbreak.data.net.ticksToDuration
 import java.time.DateTimeException
 import java.time.LocalDateTime
@@ -430,6 +433,25 @@ internal class MediaCalls(
             }
         }
 
+    suspend fun resumePoints(
+        session: Session,
+        limit: Int,
+    ): ServerResult<List<ResumePoint>> {
+        // Episodes collapse to their series, so the page is asked for more than [limit] to still fill it.
+        val query =
+            listOf(
+                "userId" to session.userId.value,
+                "limit" to (limit * RESUME_OVERFETCH).toString(),
+                "mediaTypes" to "Video",
+                "includeItemTypes" to "Movie,Episode",
+                "enableTotalRecordCount" to "false",
+                "enableImages" to "false",
+            )
+        return calls.send(session, Endpoint.get("UserItems/Resume", query)).flatMap { text ->
+            Wire.parse(text, ResumeItemsDto.serializer()).map { ResumeMapper.map(it, limit, ::canonicalItemId) }
+        }
+    }
+
     suspend fun itemDetails(
         session: Session,
         itemId: ItemId,
@@ -530,6 +552,9 @@ internal class MediaCalls(
 
         /** The series calls (spec 10): only Series, never an episode, with the two fields a rule matches on. */
         const val SERIES_TYPE = "Series"
+
+        /** How many times the wanted count a resume call asks for, because an episode collapses into its series. */
+        const val RESUME_OVERFETCH = 3
 
         /** `OfficialRating` and the name come with every item, so a series needs only these three asked for. */
         const val SERIES_FIELDS = "Genres,Tags,Studios,ProviderIds"

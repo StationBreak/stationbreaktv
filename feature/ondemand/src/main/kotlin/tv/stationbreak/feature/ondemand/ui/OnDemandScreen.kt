@@ -39,7 +39,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,6 +58,7 @@ import tv.stationbreak.feature.ondemand.OnDemandRow
 import tv.stationbreak.feature.ondemand.OnDemandState
 import tv.stationbreak.feature.ondemand.R
 import tv.stationbreak.feature.ondemand.TitleSheet
+import tv.stationbreak.feature.ondemand.WatchStatus
 import kotlin.time.Duration
 
 // SPEC Q22 (dp on the 960 x 540 canvas): header at x 48, rail x 40 to 226, rows 31 dp with a 6 dp gap, cards 160 x 90.
@@ -85,8 +85,6 @@ private const val SECTION_SP = 18
 private const val LABEL_SP = 14
 private const val COUNT_SP = 12
 private const val FOCUSED_SCALE = 1.04f
-private const val PLACEHOLDER_LINES = 3
-private val PLACEHOLDER_PAD = 10.dp
 
 /**
  * The On Demand browse (#1920, SPEC Q22): the title and what it is for, the rail of rows on the left and the selected
@@ -254,7 +252,7 @@ private fun Browse(
                 Spacer(Modifier.height(SECTION_GAP))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
                     itemsIndexed(row.cards, key = { _, card -> card.id.value }) { _, card ->
-                        TitleCard(card, posters, { calls.onOpen(card) })
+                        TitleCard(card, posters, { calls.onOpen(card) }, status = state.progress[card.id])
                     }
                 }
             }
@@ -316,6 +314,7 @@ private fun RailRow(
 @Composable
 private fun railLabel(row: OnDemandRow): String =
     when (row) {
+        is OnDemandRow.ContinueWatching -> stringResource(R.string.ondemand_continue_watching)
         is OnDemandRow.RecentlyAdded -> stringResource(R.string.ondemand_recently_added)
         is OnDemandRow.OfChannel -> stringResource(R.string.ondemand_channel_section, row.number, row.name)
         is OnDemandRow.AllTitles -> stringResource(R.string.ondemand_all_titles)
@@ -351,6 +350,7 @@ internal fun TitleCard(
     posters: OnDemandPosters,
     onClick: () -> Unit,
     subline: String? = null,
+    status: WatchStatus? = null,
 ) {
     val colors = LocalSetColors.current
     val poster by produceState<ImageBitmap?>(null, card.id) { value = posters.load(card) }
@@ -367,6 +367,7 @@ internal fun TitleCard(
             poster?.let {
                 Image(it, null, Modifier.fillMaxSize().testTag(OnDemandTags.POSTER), contentScale = ContentScale.Crop)
             } ?: Placeholder(card.title)
+            status?.let { Progress(it.fraction) }
         }
         Text(
             card.title,
@@ -376,37 +377,15 @@ internal fun TitleCard(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = TITLE_GAP),
         )
-        if (subline != null) {
+        val line = subline ?: status?.minutesLeft?.let { stringResource(R.string.ondemand_min_left, it) }
+        if (line != null) {
             Text(
-                subline,
+                line,
                 style = text(SetType.Ui, COUNT_SP, FontWeight.Medium),
                 color = colors.textSecondary,
                 maxLines = 1,
             )
         }
-    }
-}
-
-/** A card with no poster: the Set's raised panel with the title, so an empty frame never reads as broken. */
-@Composable
-private fun Placeholder(title: String) {
-    val colors = LocalSetColors.current
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(colors.panelRaised)
-            .padding(PLACEHOLDER_PAD)
-            .testTag(OnDemandTags.PLACEHOLDER),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            title,
-            style = text(SetType.Jost, SECTION_SP, FontWeight.Bold),
-            color = colors.textSecondary,
-            textAlign = TextAlign.Center,
-            maxLines = PLACEHOLDER_LINES,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 

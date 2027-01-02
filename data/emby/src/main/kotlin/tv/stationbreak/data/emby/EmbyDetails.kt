@@ -11,11 +11,14 @@ import tv.stationbreak.core.domain.map
 import tv.stationbreak.core.model.ItemDetails
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.ItemLogo
+import tv.stationbreak.core.model.ResumePoint
 import tv.stationbreak.core.model.Session
 import tv.stationbreak.core.model.UserItemState
 import tv.stationbreak.data.net.ItemDetailsDto
 import tv.stationbreak.data.net.ItemDetailsMapper
 import tv.stationbreak.data.net.NumericIds
+import tv.stationbreak.data.net.ResumeItemsDto
+import tv.stationbreak.data.net.ResumeMapper
 import tv.stationbreak.data.net.ticksToDuration
 import kotlin.time.Duration
 
@@ -59,6 +62,27 @@ internal class EmbyDetails(
                 UserItemState(position, data?.played == true)
             }
         }
+
+    suspend fun resumePoints(
+        session: Session,
+        limit: Int,
+    ): ServerResult<List<ResumePoint>> {
+        val user = embyUserSegment(session) ?: return notAnId()
+        // Episodes collapse to their series, so the page is asked for more than [limit] to still fill it.
+        val query =
+            listOf(
+                "Limit" to (limit * RESUME_OVERFETCH).toString(),
+                "MediaTypes" to "Video",
+                "IncludeItemTypes" to "Movie,Episode",
+                "EnableTotalRecordCount" to "false",
+                "EnableImages" to "false",
+            )
+        return calls.send(session, EmbyEndpoint.get("Users", user, "Items", "Resume", query = query)).flatMap { text ->
+            EmbyWire.parse(text, ResumeItemsDto.serializer()).map {
+                ResumeMapper.map(it, limit, NumericIds::fromWire)
+            }
+        }
+    }
 
     suspend fun markPlayed(
         session: Session,
@@ -108,6 +132,9 @@ internal class EmbyDetails(
     private companion object {
         /** The tallest logo a caller may ask the server for, so a bad value cannot ask for a huge image. */
         const val MAX_LOGO_HEIGHT = 1024
+
+        /** How many times the wanted count a resume call asks for, because an episode collapses into its series. */
+        const val RESUME_OVERFETCH = 3
 
         /** The image kinds a poster is taken from, in order: the first the server has one of. */
         val POSTER_KINDS = listOf("Primary", "Thumb", "Backdrop")

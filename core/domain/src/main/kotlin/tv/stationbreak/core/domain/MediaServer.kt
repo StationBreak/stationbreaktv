@@ -18,6 +18,7 @@ import tv.stationbreak.core.model.PlaySessionId
 import tv.stationbreak.core.model.PlaybackInfo
 import tv.stationbreak.core.model.PlaybackReport
 import tv.stationbreak.core.model.PlaybackRequest
+import tv.stationbreak.core.model.ResumePoint
 import tv.stationbreak.core.model.SeriesInfo
 import tv.stationbreak.core.model.SeriesPage
 import tv.stationbreak.core.model.ServerAddress
@@ -386,6 +387,16 @@ interface MediaServer {
         itemId: ItemId,
         maxHeight: Int,
     ): ServerResult<ByteArray>
+
+    /**
+     * The titles the signed-in user has started and not finished, most recently watched first, at most [limit]
+     * (Jellyfin `GET /UserItems/Resume`, Emby `GET /Users/{id}/Items/Resume`, Plex `GET /library/onDeck` with a view
+     * offset). An episode is reported as its series. The list differs between accounts and is never cached.
+     */
+    suspend fun resumePoints(
+        session: Session,
+        limit: Int,
+    ): ServerResult<List<ResumePoint>>
 
     /** Marks [itemId] played for the signed-in user (`POST /UserPlayedItems/{itemId}`). */
     suspend fun markPlayed(

@@ -17,6 +17,7 @@ internal object OnDemandTags {
     const val SORT = "ondemand:sort"
     const val SORT_SHEET = "ondemand:sort:sheet"
     const val SORT_ROW = "ondemand:sort:row"
+    const val PROGRESS = "ondemand:progress"
     const val POSTER = "ondemand:poster"
     const val PLACEHOLDER = "ondemand:placeholder"
     const val EMPTY = "ondemand:empty"

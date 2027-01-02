@@ -296,6 +296,11 @@ class PlexMediaServer internal constructor(
         maxHeight: Int,
     ) = onPlex(session) { PlexDetails(senderFor(session)).poster(session.token, itemId) }
 
+    override suspend fun resumePoints(
+        session: Session,
+        limit: Int,
+    ) = onPlex(session) { reportsFor(session).resumePoints(session.token, limit) }
+
     override suspend fun markPlayed(
         session: Session,
         itemId: ItemId,

@@ -15,6 +15,7 @@ import tv.stationbreak.core.domain.SessionRepository
 import tv.stationbreak.core.domain.details.LogoCache
 import tv.stationbreak.core.domain.details.LogoStore
 import tv.stationbreak.core.domain.details.ProgramDetailsCache
+import tv.stationbreak.core.domain.details.ResumeReader
 import tv.stationbreak.core.domain.details.TitleStatusReader
 import tv.stationbreak.core.domain.ondemand.RecentSearches
 import tv.stationbreak.data.settings.logos.FileLogoStore
@@ -51,6 +52,14 @@ internal object DetailsModule {
         server: MediaServer,
         sessions: SessionRepository,
     ): TitleStatusReader = TitleStatusReader(server, sessions)
+
+    /** The titles the viewer has started, for On Demand's Continue watching row. */
+    @Provides
+    @Singleton
+    fun resumeReader(
+        server: MediaServer,
+        sessions: SessionRepository,
+    ): ResumeReader = ResumeReader(server, sessions)
 
     /**
      * Logos on disk, in the app's cache folder: capped (30 MB), per account, and Android may clear it whenever it

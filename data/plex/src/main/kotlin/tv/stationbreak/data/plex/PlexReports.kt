@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.data.plex
 
+import kotlinx.serialization.json.JsonObject
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.map
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.ItemId
+import tv.stationbreak.core.model.ItemKind
 import tv.stationbreak.core.model.PlaybackReport
+import tv.stationbreak.core.model.ResumePoint
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.UserItemState
 import java.util.concurrent.atomic.AtomicReference
@@ -65,6 +68,32 @@ internal class PlexReports(
             }
         }
 
+    /**
+     * The on-deck list (`GET /library/onDeck`) keeps the items with a `viewOffset`: the ones started and not finished.
+     * The rest of the list is the next unwatched episode of each show, which has no offset and is left out. An episode
+     * counts for its show, so a show appears once. The field names are from the docs, not a recorded answer.
+     */
+    suspend fun resumePoints(
+        token: AccessToken,
+        limit: Int,
+    ): ServerResult<List<ResumePoint>> =
+        sender.send(PlexReportEndpoints.onDeck(), token).map { text ->
+            PlexItems
+                .window(text)
+                ?.entries
+                .orEmpty()
+                .mapNotNull(::resumePoint)
+                .distinctBy { it.title }
+                .take(limit)
+        }
+
+    private fun resumePoint(entry: JsonObject): ResumePoint? {
+        val item = PlexItems.mediaItem(entry) ?: return null
+        val title = if (item.kind == ItemKind.Episode) item.seriesId else item.id
+        val position = number(entry["viewOffset"])?.takeIf { it > 0 }?.let(::duration)
+        return position?.let { at -> title?.let { ResumePoint(it, at, item.runtime) } }
+    }
+
     private suspend fun timeline(
         token: AccessToken,
         report: PlaybackReport,
@@ -114,6 +143,8 @@ internal class PlexReports(
 
 /** The two write calls of ADR-0036 section 8; the identifier is the one the recorded calls used (#1505). */
 internal object PlexReportEndpoints {
+    fun onDeck() = PlexEndpoint("GET", listOf("library", "onDeck"))
+
     private const val LIBRARY_IDENTIFIER = "com.plexapp.plugins.library"
 
     /** The play state of one item: [state] is `playing`, `paused` or `stopped`; time and duration in ms. */

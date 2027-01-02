@@ -21,6 +21,7 @@ import tv.stationbreak.core.model.PlaySessionId
 import tv.stationbreak.core.model.PlaybackInfo
 import tv.stationbreak.core.model.PlaybackReport
 import tv.stationbreak.core.model.PlaybackRequest
+import tv.stationbreak.core.model.ResumePoint
 import tv.stationbreak.core.model.SeriesInfo
 import tv.stationbreak.core.model.SeriesPage
 import tv.stationbreak.core.model.ServerAddress
@@ -170,6 +171,10 @@ class FakeMediaServer : MediaServer {
     /** Every [poster] call's item, in order, and the height each asked for. */
     val posterCalls = mutableListOf<ItemId>()
     val posterHeights = mutableListOf<Int>()
+
+    /** What [resumePoints] answers, and the limit of each call. */
+    var resumePointsResult: ServerResult<List<ResumePoint>> = ServerResult.Success(emptyList())
+    val resumeLimits = mutableListOf<Int>()
 
     /** Every [logo] call's logo, in order, and the height each asked for. */
     val logoCalls = mutableListOf<ItemLogo>()
@@ -458,6 +463,14 @@ class FakeMediaServer : MediaServer {
         posterCalls += itemId
         posterHeights += maxHeight
         return posterResult ?: ServerResult.Success(LOGO_BYTES.copyOf())
+    }
+
+    override suspend fun resumePoints(
+        session: Session,
+        limit: Int,
+    ): ServerResult<List<ResumePoint>> {
+        resumeLimits += limit
+        return resumePointsResult
     }
 
     override suspend fun markPlayed(

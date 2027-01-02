@@ -213,6 +213,11 @@ private class RecordingServer(
         maxHeight: Int,
     ) = record("poster")
 
+    override suspend fun resumePoints(
+        session: Session,
+        limit: Int,
+    ) = record("resumePoints")
+
     override suspend fun markPlayed(
         session: Session,
         itemId: ItemId,
@@ -274,6 +279,7 @@ class MediaServerRouterTest {
             "itemDetails" to { s -> router.itemDetails(s, item) },
             "logo" to { s -> router.logo(s, ItemLogo(item, "t"), 100) },
             "poster" to { s -> router.poster(s, item, 100) },
+            "resumePoints" to { s -> router.resumePoints(s, 10) },
             "markPlayed" to { s -> router.markPlayed(s, item) },
         )
 

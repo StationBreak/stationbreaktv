@@ -31,6 +31,7 @@ import tv.stationbreak.core.model.PlaySessionId
 import tv.stationbreak.core.model.PlaybackInfo
 import tv.stationbreak.core.model.PlaybackReport
 import tv.stationbreak.core.model.PlaybackRequest
+import tv.stationbreak.core.model.ResumePoint
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.SeriesInfo
 import tv.stationbreak.core.model.SeriesPage
@@ -340,6 +341,11 @@ class JellyfinMediaServer internal constructor(
         itemId: ItemId,
         maxHeight: Int,
     ): ServerResult<ByteArray> = media.poster(session, itemId, maxHeight)
+
+    override suspend fun resumePoints(
+        session: Session,
+        limit: Int,
+    ): ServerResult<List<ResumePoint>> = media.resumePoints(session, limit)
 
     override suspend fun markPlayed(
         session: Session,

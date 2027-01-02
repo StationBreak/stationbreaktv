@@ -24,6 +24,13 @@ internal sealed interface OnDemandRow {
         override val key get() = "recent"
     }
 
+    /** The titles the viewer started and has not finished (in the band), which the Channels rail lists first. */
+    data class ContinueWatching(
+        override val cards: List<OnDemandCard>,
+    ) : OnDemandRow {
+        override val key get() = "continue"
+    }
+
     /** Every title of the mode (Shows or Movies) in the band. */
     data class AllTitles(
         override val cards: List<OnDemandCard>,
@@ -63,6 +70,8 @@ internal sealed interface OnDemandState {
         val view: BrowseView = BrowseView(),
         val bands: List<NumberBand?> = BrowseIndex.ALL_BANDS,
         val search: SearchState = SearchState(),
+        /** The in-progress titles by id, for the bar and the minutes left on their cards. */
+        val progress: Map<CanonicalId, WatchStatus> = emptyMap(),
     ) : OnDemandState
 }
 

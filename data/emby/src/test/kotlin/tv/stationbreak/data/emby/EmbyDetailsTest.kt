@@ -11,6 +11,7 @@ import tv.stationbreak.core.domain.getOrNull
 import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.ItemLogo
 import tv.stationbreak.data.net.AdapterLog
+import tv.stationbreak.data.net.NumericIds
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -18,6 +19,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -140,6 +142,26 @@ class EmbyDetailsTest {
         val sent = emby.requests("/emby/Items/147/Images/Backdrop").single()
         assertEquals(token, sent.headers["X-Emby-Token"])
         assertTrue(token !in sent.url.toString())
+    }
+
+    @Test
+    fun resumePointsAreTheStartedTitlesWithAnEpisodeCountedForItsSeries() {
+        emby.on("GET", "/emby/Users/user1/Items/Resume") {
+            emby.json(
+                "{\"Items\":[{\"Id\":\"9\",\"Type\":\"Episode\",\"SeriesId\":\"5\",\"RunTimeTicks\":18000000000," +
+                    "\"UserData\":{\"PlaybackPositionTicks\":6000000000}}," +
+                    "{\"Id\":\"147\",\"Type\":\"Movie\",\"UserData\":{\"PlaybackPositionTicks\":0}}," +
+                    "{\"Id\":\"10\",\"Type\":\"Episode\",\"SeriesId\":\"5\"," +
+                    "\"UserData\":{\"PlaybackPositionTicks\":5}}]}",
+            )
+        }
+        val result = runBlocking { adapter.resumePoints(session, 4) }.getOrNull()!!
+        assertEquals(listOf(NumericIds.fromWire("5")), result.map { it.title })
+        assertEquals(10.minutes, result.single().position)
+        assertEquals(30.minutes, result.single().runtime)
+        val sent = emby.requests("/emby/Users/user1/Items/Resume").single()
+        assertEquals("12", sent.url.queryParameter("Limit"))
+        assertEquals(token, sent.headers["X-Emby-Token"])
     }
 
     @Test

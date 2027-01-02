@@ -28,6 +28,7 @@ import tv.stationbreak.core.domain.SessionRepository
 import tv.stationbreak.core.domain.details.LogoCache
 import tv.stationbreak.core.domain.details.LogoStore
 import tv.stationbreak.core.domain.details.ProgramDetailsCache
+import tv.stationbreak.core.domain.details.ResumeReader
 import tv.stationbreak.core.domain.details.TitleStatusReader
 import tv.stationbreak.core.domain.kids.KidsCap
 import tv.stationbreak.core.domain.kids.KidsLockState
@@ -95,6 +96,7 @@ class OnDemandSearchTest {
             LogoCache(server, sessions, NoLogos, scope, main),
             lock,
             searches,
+            ResumeReader(server, sessions),
         )
     }
 

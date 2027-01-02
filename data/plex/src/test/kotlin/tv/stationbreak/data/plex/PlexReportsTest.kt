@@ -18,6 +18,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 // Shapes recorded in #1505 (timeline, scrobble and the item's viewOffset/viewCount) and the documented metadata
@@ -149,5 +150,28 @@ class PlexReportsTest {
 
             plex.reply = { entry(""","viewOffset":-5000""") }
             assertEquals(UserItemState(Duration.ZERO, false), ok(reports.userData(token, item)))
+        }
+
+    @Test
+    fun resumePointsAreTheOnDeckItemsWithAnOffsetAndAnEpisodeCountsForItsShow() =
+        runBlocking {
+            plex.reply = {
+                json(
+                    """{"MediaContainer":{"Metadata":[
+                    {"ratingKey":"21","type":"episode","grandparentRatingKey":"5","viewOffset":600000,"duration":1800000},
+                    {"ratingKey":"22","type":"episode","grandparentRatingKey":"6","duration":1800000},
+                    {"ratingKey":"7","type":"movie","viewOffset":1200000},
+                    {"ratingKey":"23","type":"episode","grandparentRatingKey":"5","viewOffset":5000}]}}""",
+                )
+            }
+
+            val result = ok(reports.resumePoints(token, 5))
+
+            assertEquals(listOf(NumericIds.fromWire("5"), item), result.map { it.title })
+            assertEquals(10.minutes, result[0].position)
+            assertEquals(30.minutes, result[0].runtime)
+            assertEquals(20.minutes, result[1].position)
+            assertEquals(listOf("/library/onDeck"), plex.log.map { it.url.encodedPath })
+            assertEquals(1, ok(reports.resumePoints(token, 1)).size)
         }
 }
