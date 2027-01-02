@@ -52,4 +52,24 @@ class OnDemandRowsTest {
     fun `nothing named is an empty browse`() {
         assertEquals(OnDemandState.Empty, rowsOf(list, emptyMap()))
     }
+
+    @Test
+    fun `a title opened from a channel row is that channel's`() {
+        val ready = ready(rowsOf(list, names)).copy(selected = 2)
+        val card = OnDemandCard(id(3), "Three")
+        assertEquals(7, ready.channelOf(card)?.number)
+    }
+
+    @Test
+    fun `a title opened from recently added is the first channel in dial order that carries it`() {
+        val ready = ready(rowsOf(list, names))
+        assertEquals(5, ready.channelOf(OnDemandCard(id(1), "One"))?.number)
+        assertEquals(7, ready.channelOf(OnDemandCard(id(3), "Three"))?.number)
+    }
+
+    @Test
+    fun `a title no channel carries has no channel`() {
+        val ready = ready(rowsOf(list, names))
+        assertEquals(null, ready.channelOf(OnDemandCard(id(9), "Nine")))
+    }
 }

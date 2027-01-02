@@ -39,3 +39,11 @@ internal sealed interface OnDemandState {
         val selected: Int,
     ) : OnDemandState
 }
+
+/**
+ * The channel a [card] is opened from: the selected row's, else, from Recently added, the first channel in dial order
+ * that carries it; null when none does (the banner then leaves the channel out).
+ */
+internal fun OnDemandState.Ready.channelOf(card: OnDemandCard): OnDemandRow.OfChannel? =
+    (rows[selected] as? OnDemandRow.OfChannel)
+        ?: rows.filterIsInstance<OnDemandRow.OfChannel>().firstOrNull { row -> row.cards.any { it.id == card.id } }

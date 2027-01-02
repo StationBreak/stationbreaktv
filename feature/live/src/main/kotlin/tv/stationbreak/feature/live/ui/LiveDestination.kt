@@ -268,7 +268,7 @@ internal fun LiveKeysRoot(
     val overview = remember(info == null) { ScrollState(0) }
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
-    val composed = overlayUpOf(state, info, guideOpen, transport)
+    val composed = demand.overlayUp() ?: overlayUpOf(state, info, guideOpen, transport)
     val chipHost = remember { ChipHost() }
     // The actions banner's buttons or the guide held the focus; when they go the root takes it back, or no key would
     // arrive.
@@ -283,7 +283,7 @@ internal fun LiveKeysRoot(
                 // The chip's sheet, or the Pro screen under it, has every key while it shows.
                 if (chipHost.shown) return@onPreviewKeyEvent false
                 demand.judge(event, guideOpen)?.let { return@onPreviewKeyEvent it }
-                val up = upNow?.invoke() ?: composed
+                val up = demand.overlayUp() ?: upNow?.invoke() ?: composed
                 if (chipHost.takes(event, up, info, lineupLocked)) return@onPreviewKeyEvent true
                 val step = { forward: Boolean ->
                     scope.launch { overview.stepOverview(forward, density) }

@@ -30,6 +30,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
@@ -112,6 +113,7 @@ internal fun ProgressLine(
     endMs: Long,
     copy: ProgramCopy,
     now: LongState,
+    fill: Color? = null,
 ) {
     val colors = LocalGuideColors.current
     Box(
@@ -125,7 +127,7 @@ internal fun ProgressLine(
             }.drawBehind {
                 drawRect(colors.progressTrack)
                 val done = BannerText.progress(startMs, endMs, now.longValue)
-                drawRect(colors.progressFill, size = Size(size.width * done, size.height))
+                drawRect(fill ?: colors.progressFill, size = Size(size.width * done, size.height))
             },
     )
 }
@@ -147,6 +149,7 @@ internal fun ActionsRow(
     chip: PickerKind? = null,
     failed: Boolean = false,
     names: List<String> = emptyList(),
+    buttons: Boolean = true,
 ) {
     val first = remember { FocusRequester() }
     val live = remember { FocusRequester() }
@@ -159,7 +162,10 @@ internal fun ActionsRow(
             )
         }
     // Info has the focus as the row appears, unless it came up with a picker open (a remote key): the picker has it.
-    FocusOnAppear(first, chip?.takeIf { stream.canPick(it) }?.let { chipFocus.getValue(it) }, picker)
+    // With no buttons (On Demand has no Info, Start over or Last here) the first chip with a choice takes Info's place.
+    val firstChip = PickerKind.entries.firstOrNull { stream.canPick(it) }?.let { chipFocus.getValue(it) }
+    val arrival = chip?.takeIf { stream.canPick(it) }?.let { chipFocus.getValue(it) }
+    FocusOnAppear(if (buttons) first else firstChip, arrival, picker)
     // Back, or a choice, closes the picker to the chip that opened it.
     var opened by remember { mutableStateOf<PickerKind?>(null) }
     LaunchedEffect(picker) {
@@ -183,32 +189,51 @@ internal fun ActionsRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (behind) {
-            val modifier =
-                Modifier
-                    .focusRequester(live)
-                    .focusProperties { right = first }
-                    .onFocusChanged { if (behindNow) liveFocused = it.hasFocus }
-                    .testTag(LiveTags.BANNER_ACTION_LIVE)
-            ActionButton(R.string.live_action_live, actions.live, modifier)
-        }
-        val info =
-            Modifier
-                .focusRequester(first)
-                .focusProperties { if (behind) left = live }
-                .testTag(LiveTags.BANNER_ACTION_INFO)
-        ActionButton(R.string.live_action_info, actions.info, info)
-        // Live and Start over share a slot: behind live the viewer has Live, and the widest row (design doc B2.7)
-        // has no room for both at the Safe screen fit.
-        if (!behind) {
-            val startOver = Modifier.testTag(LiveTags.BANNER_ACTION_START_OVER)
-            ActionButton(R.string.live_action_start_over, actions.startOver, startOver)
-        }
-        if (hasLast) {
-            val last = Modifier.testTag(LiveTags.BANNER_ACTION_LAST)
-            ActionButton(R.string.live_action_last, actions.last, last)
+        if (buttons) {
+            Buttons(hasLast, actions, behind, first, live) { if (behindNow) liveFocused = it }
         }
         if (stream != null) Chips(stream, actions, chipFocus, chipPlaced, chip.takeIf { failed }, names)
+    }
+}
+
+/**
+ * Live (while behind), Info, Start over (when not behind), then Last (when there is a channel to go back to): the row's
+ * buttons, before its chips. [onLiveFocus] is told when Live gains or loses the focus.
+ */
+@Suppress("LongParameterList") // The buttons' switches, the two focus targets and Live's focus callback.
+@Composable
+private fun Buttons(
+    hasLast: Boolean,
+    actions: Actions,
+    behind: Boolean,
+    first: FocusRequester,
+    live: FocusRequester,
+    onLiveFocus: (Boolean) -> Unit,
+) {
+    if (behind) {
+        val modifier =
+            Modifier
+                .focusRequester(live)
+                .focusProperties { right = first }
+                .onFocusChanged { onLiveFocus(it.hasFocus) }
+                .testTag(LiveTags.BANNER_ACTION_LIVE)
+        ActionButton(R.string.live_action_live, actions.live, modifier)
+    }
+    val info =
+        Modifier
+            .focusRequester(first)
+            .focusProperties { if (behind) left = live }
+            .testTag(LiveTags.BANNER_ACTION_INFO)
+    ActionButton(R.string.live_action_info, actions.info, info)
+    // Live and Start over share a slot: behind live the viewer has Live, and the widest row (design doc B2.7)
+    // has no room for both at the Safe screen fit.
+    if (!behind) {
+        val startOver = Modifier.testTag(LiveTags.BANNER_ACTION_START_OVER)
+        ActionButton(R.string.live_action_start_over, actions.startOver, startOver)
+    }
+    if (hasLast) {
+        val last = Modifier.testTag(LiveTags.BANNER_ACTION_LAST)
+        ActionButton(R.string.live_action_last, actions.last, last)
     }
 }
 
@@ -233,14 +258,14 @@ private fun InfoTakesOverFromLive(
 /** The focus as the row appears: the chip a switch used, else Info, unless a picker came up with it (it has it). */
 @Composable
 private fun FocusOnAppear(
-    info: FocusRequester,
+    info: FocusRequester?,
     used: FocusRequester?,
     picker: PickerKind?,
 ) {
     LaunchedEffect(Unit) {
         when {
             used != null -> used.requestFocus()
-            picker == null -> info.requestFocus()
+            picker == null -> info?.requestFocus()
         }
     }
 }

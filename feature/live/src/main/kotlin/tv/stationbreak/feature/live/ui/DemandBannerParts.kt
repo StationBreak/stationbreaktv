@@ -25,6 +25,9 @@ import java.util.Locale
 
 internal val OnDemandJade = Color(0xFF8DF3D8)
 
+/** The progress line's fill for an item: jade, the position in the title (SPEC Q22). */
+internal val OnDemandProgress = Color(0xFF2BB592)
+
 /** The ON DEMAND chip's outline and padding: 1 dp jade, radius 3 dp, 5 dp by 2 dp. */
 internal fun Modifier.onDemandChip(): Modifier =
     border(1.dp, OnDemandJade, RoundedCornerShape(3.dp)).padding(horizontal = 5.dp, vertical = 2.dp)
@@ -54,7 +57,12 @@ internal fun demandSlot(
     val seconds = line.inMs / MS_PER_SECOND
     val hours = seconds / SECONDS_PER_HOUR
     val minutes = seconds % SECONDS_PER_HOUR / SECONDS_PER_MINUTE
-    val clock = String.format(Locale.ROOT, "%d:%02d:%02d", hours, minutes, seconds % SECONDS_PER_MINUTE)
+    val clock =
+        if (hours > 0) {
+            String.format(Locale.ROOT, "%d:%02d:%02d", hours, minutes, seconds % SECONDS_PER_MINUTE)
+        } else {
+            String.format(Locale.ROOT, "%d:%02d", minutes, seconds % SECONDS_PER_MINUTE)
+        }
     return listOfNotNull(line.year?.toString(), context.getString(R.string.live_demand_in, clock)).joinToString(" · ")
 }
 
