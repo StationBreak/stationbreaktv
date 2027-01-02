@@ -375,6 +375,18 @@ interface MediaServer {
         maxHeight: Int,
     ): ServerResult<ByteArray>
 
+    /**
+     * The poster of [itemId] as the signed-in user, at most [maxHeight] pixels tall where the server can scale: its
+     * primary image, else its thumb, else its backdrop, the first the server has (Jellyfin and Emby `GET
+     * /Items/{itemId}/Images/{Primary,Thumb,Backdrop}`; Plex `thumb`, then `art`). No image at all is [MediaServerError.NotFound].
+     * The bytes are untrusted, as for [logo], and nothing of the request is logged.
+     */
+    suspend fun poster(
+        session: Session,
+        itemId: ItemId,
+        maxHeight: Int,
+    ): ServerResult<ByteArray>
+
     /** Marks [itemId] played for the signed-in user (`POST /UserPlayedItems/{itemId}`). */
     suspend fun markPlayed(
         session: Session,

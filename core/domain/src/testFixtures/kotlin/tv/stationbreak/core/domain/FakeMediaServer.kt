@@ -164,6 +164,13 @@ class FakeMediaServer : MediaServer {
     /** Every [itemDetails] call's item, in order. */
     val itemDetailsCalls = mutableListOf<ItemId>()
 
+    /** What [poster] answers; null answers a plain success with [LOGO_BYTES]. */
+    var posterResult: ServerResult<ByteArray>? = null
+
+    /** Every [poster] call's item, in order, and the height each asked for. */
+    val posterCalls = mutableListOf<ItemId>()
+    val posterHeights = mutableListOf<Int>()
+
     /** Every [logo] call's logo, in order, and the height each asked for. */
     val logoCalls = mutableListOf<ItemLogo>()
     val logoHeights = mutableListOf<Int>()
@@ -441,6 +448,16 @@ class FakeMediaServer : MediaServer {
             throw e
         }
         return logoResult ?: ServerResult.Success(LOGO_BYTES.copyOf())
+    }
+
+    override suspend fun poster(
+        session: Session,
+        itemId: ItemId,
+        maxHeight: Int,
+    ): ServerResult<ByteArray> {
+        posterCalls += itemId
+        posterHeights += maxHeight
+        return posterResult ?: ServerResult.Success(LOGO_BYTES.copyOf())
     }
 
     override suspend fun markPlayed(

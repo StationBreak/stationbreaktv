@@ -5,6 +5,7 @@ import tv.stationbreak.core.domain.DeviceIdProvider
 import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
+import tv.stationbreak.core.domain.errorOrNull
 import tv.stationbreak.core.domain.flatMap
 import tv.stationbreak.core.domain.map
 import tv.stationbreak.core.model.CollectionInfo
@@ -454,6 +455,21 @@ internal class MediaCalls(
         return calls.sendImage(session, Endpoint.get("Items/${logo.owner.value}/Images/Logo", query))
     }
 
+    /** The first of the item's Primary, Thumb and Backdrop images the server has, scaled to at most [maxHeight]. */
+    suspend fun poster(
+        session: Session,
+        itemId: ItemId,
+        maxHeight: Int,
+    ): ServerResult<ByteArray> {
+        val query = listOf("maxHeight" to maxHeight.coerceIn(1, MAX_LOGO_HEIGHT).toString())
+        var answer: ServerResult<ByteArray> = ServerResult.Failure(MediaServerError.NotFound())
+        for (kind in POSTER_KINDS) {
+            answer = calls.sendImage(session, Endpoint.get("Items/${itemId.value}/Images/$kind", query))
+            if (answer.errorOrNull() !is MediaServerError.NotFound) break
+        }
+        return answer
+    }
+
     suspend fun markPlayed(
         session: Session,
         itemId: ItemId,
@@ -496,6 +512,9 @@ internal class MediaCalls(
 
         /** The tallest logo a caller may ask the server for, so a bad value cannot ask for a huge image. */
         const val MAX_LOGO_HEIGHT = 1024
+
+        /** The image kinds a poster is taken from, in order: the first the server has one of. */
+        val POSTER_KINDS = listOf("Primary", "Thumb", "Backdrop")
 
         /** The video kinds the cache holds (spec 06): never series, seasons, folders or collections. */
         const val CACHED_TYPES = "Movie,Episode,Video,MusicVideo"

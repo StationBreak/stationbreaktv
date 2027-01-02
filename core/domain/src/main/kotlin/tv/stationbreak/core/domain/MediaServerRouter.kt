@@ -232,6 +232,12 @@ class MediaServerRouter(
         maxHeight: Int,
     ): ServerResult<ByteArray> = via(session.kind) { it.logo(session, logo, maxHeight) }
 
+    override suspend fun poster(
+        session: Session,
+        itemId: ItemId,
+        maxHeight: Int,
+    ): ServerResult<ByteArray> = via(session.kind) { it.poster(session, itemId, maxHeight) }
+
     override suspend fun markPlayed(
         session: Session,
         itemId: ItemId,

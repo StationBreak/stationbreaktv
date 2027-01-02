@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.domain.ServerResult
+import tv.stationbreak.core.domain.errorOrNull
 import tv.stationbreak.core.model.AccessToken
 import tv.stationbreak.core.model.ItemDetails
 import tv.stationbreak.core.model.ItemId
@@ -60,6 +61,19 @@ internal class PlexDetails(
         } else {
             ServerResult.Failure(MediaServerError.NotAMediaServer())
         }
+
+    /** The item's `thumb` (its poster), else its `art`: the first the server has, as the server sends it. */
+    suspend fun poster(
+        token: AccessToken,
+        itemId: ItemId,
+    ): ServerResult<ByteArray> {
+        var answer: ServerResult<ByteArray> = ServerResult.Failure(MediaServerError.NotFound())
+        for (kind in POSTER_KINDS) {
+            answer = sender.sendImage(PlexEndpoint.image(itemId, kind), token)
+            if (answer.errorOrNull() !is MediaServerError.NotFound) break
+        }
+        return answer
+    }
 
     private fun details(
         itemId: ItemId,
@@ -119,5 +133,8 @@ internal class PlexDetails(
         const val SUBTITLE_STREAM = 3
         val LOGO_URL = Regex("/library/metadata/(\\d{1,20})/clearLogo/(\\d{1,20})")
         val TAG = Regex("\\d{1,20}")
+
+        /** The picture kinds a poster is taken from, in order: the poster (`thumb`), then the backdrop (`art`). */
+        val POSTER_KINDS = listOf("thumb", "art")
     }
 }

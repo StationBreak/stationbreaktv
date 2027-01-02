@@ -92,6 +92,22 @@ class LogoCacheTest {
         }
 
     @Test
+    fun aPosterIsFetchedOnceAtItsHeightAndThenServedFromDisk() =
+        runTest {
+            sessions.save(sessionOf("u1"))
+            val cache = cache()
+
+            val first = cache.poster(ItemId("movie1"))
+            val second = cache.poster(ItemId("movie1"))
+
+            assertContentEquals(FakeMediaServer.LOGO_BYTES, first)
+            assertContentEquals(FakeMediaServer.LOGO_BYTES, second)
+            assertEquals(listOf(ItemId("movie1")), server.posterCalls)
+            assertEquals(listOf(LogoCache.POSTER_HEIGHT_PX), server.posterHeights)
+            assertTrue(server.logoCalls.isEmpty())
+        }
+
+    @Test
     fun aNewCacheOverTheSameStoreFindsWhatWasKept() =
         runTest {
             sessions.save(sessionOf("u1"))

@@ -132,6 +132,34 @@ class PlexDetailsTest {
         }
 
     @Test
+    fun aPosterIsTheItemsThumbAndFallsBackToItsArt() =
+        runBlocking {
+            val png = byteArrayOf(1, 2, 3)
+            var calls = 0
+            plex.reply = {
+                if (++calls == 2) {
+                    MockResponse
+                        .Builder()
+                        .code(200)
+                        .addHeader("Content-Type", "image/png")
+                        .body(Buffer().write(png))
+                        .build()
+                } else {
+                    MockResponse.Builder().code(404).build()
+                }
+            }
+
+            val bytes = ok(details.poster(token, item))
+
+            assertContentEquals(png, bytes)
+            assertEquals(
+                listOf("/library/metadata/7/thumb", "/library/metadata/7/art"),
+                plex.log.map { it.url.encodedPath },
+            )
+            assertEquals(raw, plex.log.first().headers["X-Plex-Token"])
+        }
+
+    @Test
     fun aLogoThatIsNotAnImageOrIsOverTheCapIsAServerError() =
         runBlocking {
             plex.reply = { json("{}") }

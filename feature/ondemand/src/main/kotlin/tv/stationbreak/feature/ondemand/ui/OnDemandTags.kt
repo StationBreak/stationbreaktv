@@ -7,6 +7,8 @@ internal object OnDemandTags {
     const val RAIL_ROW = "ondemand:rail-row"
     const val SECTION = "ondemand:section"
     const val CARD = "ondemand:card"
+    const val POSTER = "ondemand:poster"
+    const val PLACEHOLDER = "ondemand:placeholder"
     const val EMPTY = "ondemand:empty"
     const val SHEET = "ondemand:sheet"
     const val SHEET_META = "ondemand:sheet:meta"

@@ -31,5 +31,6 @@ fun OnDemandDestination(
             model.play(card, from)
             onPlay()
         },
+        posters = model.posters,
     )
 }
