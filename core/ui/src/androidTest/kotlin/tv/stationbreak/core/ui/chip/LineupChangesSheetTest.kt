@@ -245,21 +245,22 @@ class LineupChangesSheetTest {
     fun theUndoLabelIsAmberOnlyOnTheFocusedRow() {
         show(Port(ChangeList(listOf(hidden, moved), fromPro = false)))
         awaitDisplayed(ChangesTags.row(0))
-        // On Rebuild to start: no row is focused, so no Undo is amber.
-        assertEquals(0, count(ChangesTags.undo(0)) { near(it, amber) })
-        pressOnSheet(Key.DirectionDown)
+        // The first row has the focus to start with.
         assertTrue("the focused row's Undo is amber", count(ChangesTags.undo(0)) { near(it, amber) } > 0)
         assertEquals("the other row's Undo is not", 0, count(ChangesTags.undo(1)) { near(it, amber) })
+        pressOnSheet(Key.DirectionDown)
+        assertEquals("a row that lost the focus is not", 0, count(ChangesTags.undo(0)) { near(it, amber) })
+        assertTrue("the row that has it now is", count(ChangesTags.undo(1)) { near(it, amber) } > 0)
     }
 
     @Test
-    fun noCoralIsDrawnOnTheSheetAtRebuildOnARowOrWhenEmpty() {
+    fun noCoralIsDrawnOnTheSheetOnARowAtRebuildOrWhenEmpty() {
         val port = Port(ChangeList(listOf(hidden, moved), fromPro = true))
         show(port)
         awaitDisplayed(ChangesTags.row(0))
-        assertEquals("on Rebuild", 0, count(ChangesTags.SHEET) { near(it, coral) })
-        pressOnSheet(Key.DirectionDown)
         assertEquals("on a row", 0, count(ChangesTags.SHEET) { near(it, coral) })
+        pressOnSheet(Key.DirectionUp)
+        assertEquals("on Rebuild", 0, count(ChangesTags.SHEET) { near(it, coral) })
         assertTrue("the focused row draws amber", count(ChangesTags.SHEET) { near(it, amber) } > 0)
     }
 
