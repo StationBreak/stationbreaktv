@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.core.ui.chip
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,7 +43,6 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.R
 import tv.stationbreak.core.ui.SetKeyHintRow
@@ -55,7 +53,6 @@ import tv.stationbreak.core.ui.SettingsSheet
 import tv.stationbreak.core.ui.SheetLook
 import tv.stationbreak.core.ui.SheetMeasures
 import tv.stationbreak.core.ui.TypeScale
-import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.core.ui.setRowFocus
 import tv.stationbreak.core.ui.setRowWeight
 import tv.stationbreak.core.ui.setUi
@@ -296,13 +293,13 @@ fun TitleChipButton(
     mark: ChipMark?,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalGuideColors.current
+    val colors = LocalSetColors.current
     val label = chipMarkText(mark) ?: stringResource(R.string.chip_button_normal)
     val action = stringResource(R.string.chip_button_action)
     Box(
         modifier
             .heightIn(min = SheetMeasures.RowMinHeight)
-            .background(colors.focusFill)
+            .setRowFocus(true)
             .padding(horizontal = SheetMeasures.InnerPadding, vertical = SheetMeasures.RowVerticalPadding)
             .testTag(ChipTags.BUTTON)
             .clearAndSetSemantics {
@@ -317,15 +314,15 @@ fun TitleChipButton(
         ) {
             Text(
                 text = label,
-                style = guideText(SheetMeasures.BodySize, FontWeight.Medium),
-                color = colors.focusText,
+                style = setUi(SheetMeasures.BodySize, setRowWeight(true)),
+                color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = action,
-                style = guideText(SheetMeasures.CaptionSize, FontWeight.Normal),
-                color = colors.focusTextSecondary,
+                style = setUi(SheetMeasures.CaptionSize, FontWeight.Medium),
+                color = colors.textSecondary,
                 maxLines = 1,
             )
         }

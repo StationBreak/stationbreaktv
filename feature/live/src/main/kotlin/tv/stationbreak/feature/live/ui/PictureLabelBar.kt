@@ -30,7 +30,6 @@ import kotlinx.coroutines.delay
 import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.SetColors
 import tv.stationbreak.core.ui.TypeScale
-import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.core.ui.setUi
 import tv.stationbreak.feature.live.PictureLabel
 import tv.stationbreak.feature.live.PictureLead
@@ -76,7 +75,7 @@ internal fun PictureLabelBar(
         val lead = label.lead?.let(::leadText)?.let { stringResource(it) }
         val named = label.title ?: label.channelName
         val title = if (lead == null) named else stringResource(R.string.live_caption_lead, lead, named)
-        val style = guideText(TypeScale.Floor, FontWeight.SemiBold)
+        val style = setUi(TypeScale.Floor, FontWeight.SemiBold)
         Row(
             modifier
                 .fillMaxWidth()

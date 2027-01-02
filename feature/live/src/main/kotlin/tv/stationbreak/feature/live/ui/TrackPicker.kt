@@ -31,6 +31,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -45,16 +46,17 @@ import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Button
+import androidx.tv.material3.ButtonColors
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Text
 import tv.stationbreak.core.playback.StreamFacts
-import tv.stationbreak.core.ui.FocusStyle
 import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.LocalSetColors
-import tv.stationbreak.core.ui.SetType
 import tv.stationbreak.core.ui.TypeScale
-import tv.stationbreak.core.ui.guideProse
-import tv.stationbreak.core.ui.guideText
+import tv.stationbreak.core.ui.setButtonBorder
+import tv.stationbreak.core.ui.setRowWeight
+import tv.stationbreak.core.ui.setTitle
+import tv.stationbreak.core.ui.setUi
 import tv.stationbreak.feature.live.PickerKind
 import tv.stationbreak.feature.live.PickerRow
 import tv.stationbreak.feature.live.R
@@ -105,6 +107,7 @@ internal fun TrackPicker(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalGuideColors.current
+    val set = LocalSetColors.current
     val resources = LocalContext.current.resources
     val copy = remember(resources) { StreamCopy.from(resources) }
     val rows = remember(facts, kind) { pickerRows(facts, kind) }
@@ -127,8 +130,8 @@ internal fun TrackPicker(
         Text(
             text = stringResource(chipName(kind)),
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp).testTag(LiveTags.PICKER_HEADER),
-            style = guideText(HEADER_SP.sp, FontWeight.Bold).copy(fontFamily = SetType.Jost),
-            color = colors.textPrimary,
+            style = setTitle(HEADER_SP.sp, FontWeight.Bold),
+            color = set.textPrimary,
             maxLines = 1,
         )
         if (allPause) {
@@ -139,8 +142,8 @@ internal fun TrackPicker(
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 4.dp)
                         .testTag(LiveTags.PICKER_HEADING),
-                style = guideText(HintSize, FontWeight.Normal),
-                color = colors.textSecondary,
+                style = setUi(HintSize, FontWeight.Medium),
+                color = set.textSecondary,
                 maxLines = 1,
             )
         }
@@ -172,7 +175,7 @@ private fun PickerRowButton(
     onClick: () -> Unit,
     modifier: Modifier,
 ) {
-    val colors = LocalGuideColors.current
+    val colors = LocalSetColors.current
     var focused by remember { mutableStateOf(false) }
     val description =
         buildString {
@@ -193,9 +196,9 @@ private fun PickerRowButton(
                 },
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
         shape = ButtonDefaults.shape(ChromeShape),
-        colors = FocusStyle.chromeButtonColors(if (row.playing) colors.card else colors.card.copy(alpha = 0f)),
-        border = FocusStyle.chromeButtonBorder(),
-        scale = FocusStyle.buttonScale(),
+        colors = pickerRowColors(),
+        border = setButtonBorder(),
+        scale = ButtonDefaults.scale(focusedScale = 1f),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // The playing row's dot (the mock's), with its room on every row so the texts line up. On the focused
@@ -203,22 +206,41 @@ private fun PickerRowButton(
             Box(
                 Modifier
                     .size(DotSize)
-                    .background(if (focused) colors.focusText else LocalSetColors.current.jadeHighlight, CircleShape)
+                    .background(if (focused) colors.focusAmber else colors.jadeHighlight, CircleShape)
                     .alpha(if (row.playing) 1f else 0f),
             )
             Spacer(Modifier.width(8.dp))
             Text(
                 text = text,
                 modifier = Modifier.weight(1f),
-                style = guideProse(RowTextSize, if (row.playing) FontWeight.Bold else FontWeight.Medium),
+                style = setUi(RowTextSize, if (row.playing) FontWeight.Bold else setRowWeight(focused)),
                 // Two lines, so the suffix that tells twin rows apart is never the part that is cut off.
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (row.restarts && showPause) {
                 Spacer(Modifier.width(12.dp))
-                Text(text = copy.restarts, style = guideText(HintSize, FontWeight.Normal), maxLines = 1)
+                Text(
+                    text = copy.restarts,
+                    style = setUi(HintSize, FontWeight.Medium),
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                )
             }
         }
     }
+}
+
+/** A picker row rests on the panel and takes the set's focus fill; its amber outline is [setButtonBorder]. */
+@Composable
+private fun pickerRowColors(): ButtonColors {
+    val colors = LocalSetColors.current
+    return ButtonDefaults.colors(
+        containerColor = Color.Transparent,
+        contentColor = colors.textPrimary,
+        focusedContainerColor = colors.focusFill,
+        focusedContentColor = colors.textPrimary,
+        pressedContainerColor = colors.focusFill,
+        pressedContentColor = colors.textPrimary,
+    )
 }
