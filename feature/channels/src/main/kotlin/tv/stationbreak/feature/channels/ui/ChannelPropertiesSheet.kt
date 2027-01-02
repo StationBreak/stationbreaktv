@@ -32,7 +32,9 @@ import tv.stationbreak.core.domain.lineup.ChannelKind
 import tv.stationbreak.core.domain.lineup.ChannelProperties
 import tv.stationbreak.core.ui.ChannelHoldingsLines
 import tv.stationbreak.core.ui.HoldingsTags
+import tv.stationbreak.core.ui.KeyHintPair
 import tv.stationbreak.core.ui.RightSheet
+import tv.stationbreak.core.ui.SetKeyHintRow
 import tv.stationbreak.core.ui.SheetLook
 import tv.stationbreak.core.ui.SheetMeasures
 import tv.stationbreak.core.ui.scrollEdgeFade
@@ -211,11 +213,7 @@ private fun Actions(
         }
     }
     val returnHint = if (toGuide) R.string.channel_props_hint_return_guide else R.string.channel_props_hint_return
-    Text(
-        stringResource(R.string.channel_props_hint_back) + "  " + stringResource(returnHint),
-        style = small(),
-        color = ChannelsPalette.secondary,
-    )
+    SetKeyHintRow(listOf(KeyHintPair(stringResource(UiR.string.hint_key_back), stringResource(returnHint))))
 }
 
 @Composable

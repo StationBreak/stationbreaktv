@@ -43,7 +43,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -55,19 +54,21 @@ import androidx.tv.material3.Text
 import kotlinx.coroutines.launch
 import tv.stationbreak.core.domain.lineup.MovedChannel
 import tv.stationbreak.core.ui.KeyHintPair
-import tv.stationbreak.core.ui.KeyHintRow
-import tv.stationbreak.core.ui.LocalPanelColors
+import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.RemoteKey
 import tv.stationbreak.core.ui.RightSheet
+import tv.stationbreak.core.ui.SetKeyHintRow
+import tv.stationbreak.core.ui.SetSheetHeader
+import tv.stationbreak.core.ui.SheetLook
 import tv.stationbreak.core.ui.SheetMeasures
+import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.UP_DOWN
-import tv.stationbreak.core.ui.guideFigures
-import tv.stationbreak.core.ui.guideProse
-import tv.stationbreak.core.ui.guideText
 import tv.stationbreak.core.ui.padToAct
-import tv.stationbreak.core.ui.panelFocus
 import tv.stationbreak.core.ui.remoteKeyOf
 import tv.stationbreak.core.ui.scrollEdgeFade
+import tv.stationbreak.core.ui.setFigures
+import tv.stationbreak.core.ui.setRowFocus
+import tv.stationbreak.core.ui.setUi
 import tv.stationbreak.feature.guide.R
 import tv.stationbreak.core.ui.R as UiR
 
@@ -141,6 +142,7 @@ internal fun GuideMovedNote(
                 remoteKeyOf(it.key) != null || it.key == Key.Menu
             }.focusable(),
         innerPadding = Gutter,
+        look = SheetLook.Set,
     ) {
         Heading(title, reason)
         MovedList(moved, spokenRows, scroll)
@@ -148,7 +150,7 @@ internal fun GuideMovedNote(
         OkButton(dismiss)
         Spacer(Modifier.weight(1f))
         val dismissWord = stringResource(R.string.guide_moved_hint_dismiss)
-        KeyHintRow(
+        SetKeyHintRow(
             listOf(KeyHintPair(stringResource(UiR.string.hint_key_back), dismissWord)),
             Modifier.padding(start = SheetMeasures.RowTextPadding).testTag(GuideTags.MOVED_HINT),
         )
@@ -161,20 +163,18 @@ private fun ColumnScope.Heading(
     title: String,
     reason: String,
 ) {
-    val colors = LocalPanelColors.current
-    Text(
-        text = title,
-        modifier = Modifier.testTag(GuideTags.MOVED_TITLE).semantics { heading() },
-        style = guideText(SheetMeasures.TitleSize, FontWeight.Bold),
-        color = colors.text,
-        maxLines = 2,
+    val colors = LocalSetColors.current
+    SetSheetHeader(
+        title = title,
+        breadcrumb = breadcrumbOf(R.string.guide_channels_button),
+        titleModifier = Modifier.testTag(GuideTags.MOVED_TITLE),
     )
     Spacer(Modifier.height(SectionGap))
     Text(
         text = reason,
-        modifier = Modifier.testTag(GuideTags.MOVED_REASON),
-        style = guideProse(SheetMeasures.BodySize, FontWeight.Normal),
-        color = colors.secondary,
+        modifier = Modifier.padding(horizontal = SheetMeasures.RowTextPadding).testTag(GuideTags.MOVED_REASON),
+        style = setUi(TypeScale.Min, FontWeight.Medium),
+        color = colors.textSecondary,
     )
     Spacer(Modifier.height(SectionGap))
 }
@@ -207,7 +207,7 @@ private fun MovedRow(
     channel: MovedChannel,
     spoken: String,
 ) {
-    val colors = LocalPanelColors.current
+    val colors = LocalSetColors.current
     Row(
         Modifier
             .fillMaxWidth()
@@ -221,16 +221,16 @@ private fun MovedRow(
         Text(
             text = stringResource(R.string.guide_moved_row, channel.name),
             modifier = Modifier.weight(1f).testTag(GuideTags.MOVED_NAME + index),
-            style = guideProse(SheetMeasures.BodySize, FontWeight.Medium),
-            color = colors.text,
+            style = setUi(TypeScale.Min, FontWeight.SemiBold),
+            color = colors.textPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = stringResource(R.string.guide_moved_numbers, channel.from, channel.to),
             modifier = Modifier.widthIn(min = NumbersMinWidth).testTag(GuideTags.MOVED_NUMBERS + index),
-            style = guideFigures(SheetMeasures.BodySize, FontWeight.Medium),
-            color = colors.text,
+            style = setFigures(TypeScale.Min, FontWeight.SemiBold),
+            color = colors.textSecondary,
             textAlign = TextAlign.End,
             maxLines = 1,
             softWrap = false,
@@ -242,7 +242,7 @@ private fun MovedRow(
 // sheet's, so this takes none; it is a button for a screen reader and answers a click.
 @Composable
 private fun OkButton(onClick: () -> Unit) {
-    val colors = LocalPanelColors.current
+    val colors = LocalSetColors.current
     Text(
         text = stringResource(R.string.guide_moved_ok),
         modifier =
@@ -255,11 +255,11 @@ private fun OkButton(onClick: () -> Unit) {
                 .semantics(mergeDescendants = true) { selected = true }
                 .widthIn(min = OkMinWidth)
                 .heightIn(min = RowMinHeight)
-                .panelFocus(true)
+                .setRowFocus(true)
                 .padding(horizontal = SheetMeasures.RowTextPadding)
                 .wrapContentHeight(Alignment.CenterVertically),
-        style = guideText(SheetMeasures.BodySize, FontWeight.Bold),
-        color = colors.text,
+        style = setUi(TypeScale.Min, FontWeight.ExtraBold),
+        color = colors.focusAmber,
         textAlign = TextAlign.Center,
         maxLines = 1,
     )
