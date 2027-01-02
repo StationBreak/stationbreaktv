@@ -30,6 +30,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import tv.stationbreak.core.ui.FocusStyle
+import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.SetFocusStyle
 import tv.stationbreak.core.ui.screenBody
 import tv.stationbreak.core.ui.screenDetail
@@ -109,16 +110,16 @@ internal fun CollectionsRow(
 /** A track with a knob that sits at the end when on: position as well as colour, so the state is never colour alone. */
 @Composable
 private fun SwitchTrack(on: Boolean) {
-    val colors = MaterialTheme.colorScheme
+    val set = LocalSetColors.current
     Canvas(
         modifier =
             Modifier
                 .size(width = TrackWidth, height = TrackSize)
-                .background(if (on) colors.primary else Color.Transparent, RoundedCornerShape(TrackSize / 2))
-                .border(3.dp, colors.onSurface, RoundedCornerShape(TrackSize / 2)),
+                .background(if (on) set.jade else Color.Transparent, RoundedCornerShape(TrackSize / 2))
+                .border(3.dp, set.textPrimary, RoundedCornerShape(TrackSize / 2)),
     ) {
         val radius = size.height * 0.3f
         val x = if (on) size.width - size.height / 2 else size.height / 2
-        drawCircle(if (on) colors.onPrimary else colors.onSurface, radius, Offset(x, size.height / 2))
+        drawCircle(set.textPrimary, radius, Offset(x, size.height / 2))
     }
 }
