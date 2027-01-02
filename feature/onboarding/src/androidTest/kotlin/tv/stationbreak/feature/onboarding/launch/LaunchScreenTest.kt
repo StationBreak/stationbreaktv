@@ -26,7 +26,9 @@ import tv.stationbreak.core.model.CertificateEvidence
 import tv.stationbreak.core.model.Scheme
 import tv.stationbreak.core.model.ServerAddress
 import tv.stationbreak.core.model.SpkiPin
+import tv.stationbreak.core.ui.SlateLayout
 import tv.stationbreak.core.ui.StationBreakTheme
+import tv.stationbreak.feature.onboarding.SetupScaffoldTags
 import tv.stationbreak.feature.onboarding.awaitFocusedForKeys
 import tv.stationbreak.feature.onboarding.server.ErrorCopyTable
 import tv.stationbreak.feature.onboarding.trust.TrustPrompt
@@ -96,7 +98,7 @@ class LaunchScreenTest {
     }
 
     @Test
-    fun theRoutingProgressIsCentredOnTheWholeScreenBesideStansEmptyColumn() {
+    fun theCheckIsCentredWithStanAndNoSignOffRow() {
         compose.setContent {
             StationBreakTheme {
                 Box(Modifier.requiredSize(TV_WIDTH, TV_HEIGHT)) {
@@ -105,12 +107,14 @@ class LaunchScreenTest {
             }
         }
         compose.waitForIdle()
-        // The progress sits in the screen's content block, as every launch screen's content does: that block is
-        // centred on the 960 dp screen, not on the content area beside Stan's reserved column.
-        val body = compose.onNodeWithTag(LaunchTags.BODY).getUnclippedBoundsInRoot()
+        // Stan, the wordmark and the line are one column, centred on the 960 dp screen; the wordmark is in it, so the
+        // slate's sign-off row is left off.
+        val body = compose.onNodeWithTag(LaunchTags.SCREEN).getUnclippedBoundsInRoot()
         val centre = (body.left + body.right) / 2
         assertTrue("body centre $centre", abs((centre - TV_WIDTH / 2).value) <= CENTRE_SLACK_DP)
         compose.onNodeWithTag(LaunchTags.PROGRESS).assertExists()
+        compose.onNodeWithTag(SetupScaffoldTags.HOST).assertExists()
+        compose.onNodeWithTag(SlateLayout.SIGN_OFF_TAG).assertDoesNotExist()
     }
 
     @Test

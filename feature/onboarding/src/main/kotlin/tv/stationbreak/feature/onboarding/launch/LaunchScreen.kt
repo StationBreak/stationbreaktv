@@ -25,11 +25,15 @@ import androidx.tv.material3.Text
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import tv.stationbreak.core.domain.MediaServerError
+import tv.stationbreak.core.ui.StackedWordmark
 import tv.stationbreak.core.ui.screenBody
 import tv.stationbreak.core.ui.screenDetail
+import tv.stationbreak.core.ui.stan.StanMood
 import tv.stationbreak.feature.onboarding.R
 import tv.stationbreak.feature.onboarding.SetupColumn
 import tv.stationbreak.feature.onboarding.SetupScaffold
+import tv.stationbreak.feature.onboarding.SetupStage
+import tv.stationbreak.feature.onboarding.StanCue
 import tv.stationbreak.feature.onboarding.server.ErrorCopy
 import tv.stationbreak.feature.onboarding.server.ErrorCopyTable
 import tv.stationbreak.feature.onboarding.server.Gap
@@ -185,20 +189,24 @@ internal fun LaunchScreen(
     onChangeServer: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val cue = launchCue(state)
-    // The plain progress line has no Stan: it is centred on the whole screen, as before him.
-    SetupScaffold(cue, modifier, covered = launchCovered(state), fullWidth = cue == null) { contentPadding ->
-        SetupColumn(
-            contentPadding,
-            TOP_OFFSET,
-            modifier = Modifier.testTag(LaunchTags.SCREEN),
-            contentModifier = Modifier.testTag(LaunchTags.BODY),
-        ) {
-            when (state) {
-                LaunchPhase.Routing, LaunchPhase.Trusting, is LaunchPhase.Trust -> Progress()
-                is LaunchPhase.Unavailable -> Unavailable(state.error, state.copy, onRetry, onChangeServer)
-            }
+    if (state is LaunchPhase.Unavailable) {
+        SetupScaffold(launchCue(state), modifier) { contentPadding ->
+            SetupColumn(
+                contentPadding,
+                TOP_OFFSET,
+                modifier = Modifier.testTag(LaunchTags.SCREEN),
+                contentModifier = Modifier.testTag(LaunchTags.BODY),
+            ) { Unavailable(state.error, state.copy, onRetry, onChangeServer) }
         }
+    } else {
+        // The check (and the trust question over it): Stan at work over the stacked wordmark and one line, centred,
+        // with no sign-off row. The trust dialog covers it, so Stan is not drawn then.
+        SetupScaffold(
+            StanCue(StanMood.Busy, null),
+            modifier,
+            covered = launchCovered(state),
+            stage = SetupStage.Centre,
+        ) { Progress(Modifier.testTag(LaunchTags.SCREEN)) }
     }
     if (state is LaunchPhase.Trust) {
         // Its own screen over this one: Don't trust has default focus, and Back is Don't trust (spec 05, Unit 3).
@@ -207,18 +215,25 @@ internal fun LaunchScreen(
 }
 
 @Composable
-private fun Progress() {
-    Row(
-        modifier = Modifier.testTag(LaunchTags.PROGRESS).politeLiveRegion(),
-        horizontalArrangement = Arrangement.spacedBy(TightGap),
-        verticalAlignment = Alignment.CenterVertically,
+private fun Progress(modifier: Modifier = Modifier) {
+    Column(
+        modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Gap),
     ) {
-        ProgressSpinner(contentDescription = stringResource(R.string.launch_progress_description))
-        Text(
-            text = stringResource(R.string.launch_checking),
-            style = MaterialTheme.typography.screenBody,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
+        StackedWordmark()
+        Row(
+            modifier = Modifier.testTag(LaunchTags.PROGRESS).politeLiveRegion(),
+            horizontalArrangement = Arrangement.spacedBy(TightGap),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ProgressSpinner(contentDescription = stringResource(R.string.launch_progress_description))
+            Text(
+                text = stringResource(R.string.launch_checking),
+                style = MaterialTheme.typography.screenBody,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
     }
 }
 
