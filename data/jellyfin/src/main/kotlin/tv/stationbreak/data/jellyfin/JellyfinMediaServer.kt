@@ -335,6 +335,12 @@ class JellyfinMediaServer internal constructor(
         maxHeight: Int,
     ): ServerResult<ByteArray> = media.logo(session, logo, maxHeight)
 
+    override suspend fun poster(
+        session: Session,
+        itemId: ItemId,
+        maxHeight: Int,
+    ): ServerResult<ByteArray> = media.poster(session, itemId, maxHeight)
+
     override suspend fun markPlayed(
         session: Session,
         itemId: ItemId,

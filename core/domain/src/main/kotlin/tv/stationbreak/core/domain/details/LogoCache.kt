@@ -20,6 +20,7 @@ import kotlinx.coroutines.withContext
 import tv.stationbreak.core.domain.MediaServer
 import tv.stationbreak.core.domain.ServerResult
 import tv.stationbreak.core.domain.SessionRepository
+import tv.stationbreak.core.model.ItemId
 import tv.stationbreak.core.model.ItemLogo
 import tv.stationbreak.core.model.Session
 import java.security.MessageDigest
@@ -43,6 +44,7 @@ import java.util.Locale
  * that left cannot interleave with a write for it.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+@Suppress("TooManyFunctions") // One cache for logos and posters, over the same held, fetch and cancel.
 class LogoCache(
     private val server: MediaServer,
     private val sessions: SessionRepository,
@@ -59,9 +61,10 @@ class LogoCache(
         val account: String,
         val logo: ItemLogo,
         val height: Int,
+        val poster: Boolean = false,
     ) {
-        // The height is part of the name: the same image at another size is another file.
-        val name: String get() = sha256("${logo.owner.value}|${logo.tag}|h$height")
+        // The height is part of the name: the same image at another size is another file. So is the kind.
+        val name: String get() = sha256("${if (poster) "poster" else "logo"}|${logo.owner.value}|${logo.tag}|h$height")
     }
 
     /** One shared request and how many callers are waiting on it. */
@@ -90,8 +93,22 @@ class LogoCache(
      * only when nobody else waits on it.
      */
     suspend fun logo(logo: ItemLogo): ByteArray? {
+        val account = account() ?: return null
+        return held(Key(account, logo, maxHeight))
+    }
+
+    /**
+     * The bytes of the poster of [item] (its primary image, else its thumb or backdrop) for the signed-in account,
+     * held and fetched as [logo] is, [POSTER_HEIGHT_PX] tall. No tag comes with a poster, so one the server changes
+     * is not noticed until the account changes or [clear] is called.
+     */
+    suspend fun poster(item: ItemId): ByteArray? {
+        val account = account() ?: return null
+        return held(Key(account, ItemLogo(item, ""), POSTER_HEIGHT_PX, poster = true))
+    }
+
+    private suspend fun held(key: Key): ByteArray? {
         val session = sessions.current.value ?: return null
-        val key = Key(accountOf(session), logo, maxHeight)
         return withContext(disk) { store.get(key.account, key.name) } ?: fetchShared(session, key)
     }
 
@@ -145,7 +162,14 @@ class LogoCache(
         session: Session,
         key: Key,
     ): ByteArray? {
-        val answer = permits.withPermit { server.logo(session, key.logo, maxHeight) }
+        val answer =
+            permits.withPermit {
+                if (key.poster) {
+                    server.poster(session, key.logo.owner, key.height)
+                } else {
+                    server.logo(session, key.logo, key.height)
+                }
+            }
         val bytes = (answer as? ServerResult.Success)?.value?.takeIf { it.isNotEmpty() } ?: return null
         // Kept only while the account that asked is still signed in: on the same serial dispatcher as the delete that
         // an account change makes, so a late write can never put back what that delete took.
@@ -197,6 +221,9 @@ class LogoCache(
 
         /** How tall, in pixels, the logo asked for is: a panel's 46 dp at the largest screen density a TV has. */
         const val LOGO_HEIGHT_PX = 192
+
+        /** How tall, in pixels, a poster asked for is: a 90 dp card at the largest screen density a TV has. */
+        const val POSTER_HEIGHT_PX = 270
 
         private fun sha256(text: String): String =
             MessageDigest

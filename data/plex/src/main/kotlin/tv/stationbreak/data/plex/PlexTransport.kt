@@ -25,6 +25,7 @@ internal class PlexEndpoint(
     /** Plain request headers (the paging window); never a credential. */
     val headers: List<Pair<String, String>> = emptyList(),
 ) {
+    @Suppress("TooManyFunctions") // One builder per Plex request the adapter makes.
     companion object {
         /** A 4-character PIN (the default; no `strong` parameter). */
         fun createPin() = PlexEndpoint("POST", listOf("api", "v2", "pins"))
@@ -82,6 +83,12 @@ internal class PlexEndpoint(
             owner: ItemId,
             tag: String,
         ) = PlexEndpoint("GET", listOf("library", "metadata", owner.wire, "clearLogo", tag))
+
+        /** The item's own picture of [kind] (`thumb`, the poster, or `art`, the backdrop), no tag needed. */
+        fun image(
+            owner: ItemId,
+            kind: String,
+        ) = PlexEndpoint("GET", listOf("library", "metadata", owner.wire, kind))
 
         /** The server's plan for playing the item's first `Media` and `Part` (ADR-0036 section 7). */
         fun decision(

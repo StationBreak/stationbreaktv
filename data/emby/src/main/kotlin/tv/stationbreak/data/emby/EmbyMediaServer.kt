@@ -297,6 +297,12 @@ class EmbyMediaServer internal constructor(
         maxHeight: Int,
     ) = details.logo(session, logo, maxHeight)
 
+    override suspend fun poster(
+        session: Session,
+        itemId: ItemId,
+        maxHeight: Int,
+    ) = details.poster(session, itemId, maxHeight)
+
     override suspend fun markPlayed(
         session: Session,
         itemId: ItemId,

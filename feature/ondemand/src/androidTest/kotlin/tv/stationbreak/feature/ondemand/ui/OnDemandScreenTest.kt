@@ -2,6 +2,7 @@
 package tv.stationbreak.feature.ondemand.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -14,6 +15,7 @@ import org.junit.runner.RunWith
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.CH7
 import tv.stationbreak.core.domain.lineup.ScheduleFixtures.id
 import tv.stationbreak.feature.ondemand.OnDemandCard
+import tv.stationbreak.feature.ondemand.OnDemandPosters
 import tv.stationbreak.feature.ondemand.OnDemandRow
 import tv.stationbreak.feature.ondemand.OnDemandState
 import tv.stationbreak.feature.ondemand.TitleSheet
@@ -36,6 +38,20 @@ class OnDemandScreenTest {
         compose.onNodeWithTag(OnDemandTags.SECTION).assertTextEquals("7 · Seven")
         compose.onAllNodesWithTag(OnDemandTags.CARD).assertCountEquals(1)
         compose.onAllNodesWithTag(OnDemandTags.RAIL_ROW).assertCountEquals(2)
+    }
+
+    @Test
+    fun aCardShowsItsPosterAndOneWithNoneShowsThePlaceholder() {
+        val ready =
+            OnDemandState.Ready(
+                listOf(OnDemandRow.RecentlyAdded(listOf(OnDemandCard(id(1), "One"), OnDemandCard(id(2), "Two")))),
+                0,
+            )
+        val posters = OnDemandPosters { card -> if (card.title == "One") ImageBitmap(2, 2) else null }
+        compose.setContent { OnDemandScreen(ready, null, {}, {}, {}, { _, _ -> }, posters = posters) }
+        compose.waitForIdle()
+        compose.onAllNodesWithTag(OnDemandTags.POSTER, useUnmergedTree = true).assertCountEquals(1)
+        compose.onAllNodesWithTag(OnDemandTags.PLACEHOLDER, useUnmergedTree = true).assertCountEquals(1)
     }
 
     @Test

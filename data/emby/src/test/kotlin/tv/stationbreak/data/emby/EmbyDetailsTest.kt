@@ -124,6 +124,25 @@ class EmbyDetailsTest {
     }
 
     @Test
+    fun aPosterIsThePrimaryImageAndFallsBackToTheThumbThenTheBackdrop() {
+        emby.on("GET", "/emby/Items/147/Images/Backdrop") { image(byteArrayOf(4, 5)) }
+        val bytes = runBlocking { adapter.poster(session, ItemId("147"), 270) }.getOrNull()
+        assertEquals(listOf<Byte>(4, 5), bytes!!.toList())
+        assertEquals(
+            "270",
+            emby
+                .requests("/emby/Items/147/Images/Primary")
+                .single()
+                .url
+                .queryParameter("maxHeight"),
+        )
+        assertEquals(1, emby.requests("/emby/Items/147/Images/Thumb").size)
+        val sent = emby.requests("/emby/Items/147/Images/Backdrop").single()
+        assertEquals(token, sent.headers["X-Emby-Token"])
+        assertTrue(token !in sent.url.toString())
+    }
+
+    @Test
     fun aLogoThatIsNotAnImageOrIsMissingIsAnError() {
         emby.on("GET", "/emby/Items/147/Images/Logo") { emby.json("{}") }
         val notImage = runBlocking { adapter.logo(session, ItemLogo(ItemId("147"), "t"), 100) }.errorOrNull()

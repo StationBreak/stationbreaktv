@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import tv.stationbreak.core.domain.LibraryRepository
+import tv.stationbreak.core.domain.details.LogoCache
 import tv.stationbreak.core.domain.details.ProgramDetailsCache
 import tv.stationbreak.core.domain.details.TitleStatusReader
 import tv.stationbreak.core.domain.lineup.OnDemandCatalog
@@ -31,6 +32,7 @@ import kotlin.time.Duration
  * title is not listed. Watch status, art and Continue watching come with the title sheet.
  */
 @HiltViewModel
+@Suppress("LongParameterList") // The browse's ports, injected.
 internal class OnDemandViewModel
     @Inject
     constructor(
@@ -40,7 +42,11 @@ internal class OnDemandViewModel
         private val details: ProgramDetailsCache,
         private val status: TitleStatusReader,
         private val handoff: OnDemandHandoff,
+        logos: LogoCache,
     ) : ViewModel() {
+        /** Where the cards get their posters. */
+        internal val posters: OnDemandPosters = CachedPosters(logos)
+
         private val mutable = MutableStateFlow<OnDemandState>(OnDemandState.Loading)
         val state: StateFlow<OnDemandState> = mutable.asStateFlow()
 

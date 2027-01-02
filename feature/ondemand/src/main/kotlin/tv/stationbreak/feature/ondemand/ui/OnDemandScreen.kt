@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-StationBreak-AppStore
 package tv.stationbreak.feature.ondemand.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,15 +19,20 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,6 +45,7 @@ import tv.stationbreak.core.ui.SetColors
 import tv.stationbreak.core.ui.SetFocusStyle
 import tv.stationbreak.core.ui.SetType
 import tv.stationbreak.feature.ondemand.OnDemandCard
+import tv.stationbreak.feature.ondemand.OnDemandPosters
 import tv.stationbreak.feature.ondemand.OnDemandRow
 import tv.stationbreak.feature.ondemand.OnDemandState
 import tv.stationbreak.feature.ondemand.R
@@ -66,6 +73,8 @@ private const val SUBTITLE_SP = 14
 private const val SECTION_SP = 18
 private const val LABEL_SP = 14
 private const val FOCUSED_SCALE = 1.04f
+private const val PLACEHOLDER_LINES = 3
+private val PLACEHOLDER_PAD = 10.dp
 
 /**
  * The On Demand browse (#1920, SPEC Q22): the title and what it is for, the rail of rows on the left and the selected
@@ -83,6 +92,7 @@ internal fun OnDemandScreen(
     onPlay: (OnDemandCard, Duration) -> Unit,
     modifier: Modifier = Modifier,
     colors: SetColors = SetColors.Night,
+    posters: OnDemandPosters = OnDemandPosters.None,
 ) {
     ProvideSetColors(colors) {
         Box(modifier.fillMaxSize().background(colors.chassis).testTag(OnDemandTags.SCREEN)) {
@@ -92,7 +102,7 @@ internal fun OnDemandScreen(
                 when (state) {
                     OnDemandState.Loading -> Unit
                     OnDemandState.Empty -> Empty()
-                    is OnDemandState.Ready -> Browse(state, onSelect, onOpen)
+                    is OnDemandState.Ready -> Browse(state, posters, onSelect, onOpen)
                 }
             }
             if (sheet != null) OnDemandTitleSheet(sheet, onPlay, onClose)
@@ -130,6 +140,7 @@ private fun Empty() {
 @Composable
 private fun Browse(
     state: OnDemandState.Ready,
+    posters: OnDemandPosters,
     onSelect: (Int) -> Unit,
     onOpen: (OnDemandCard) -> Unit,
 ) {
@@ -145,7 +156,7 @@ private fun Browse(
             Spacer(Modifier.height(SECTION_GAP))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
                 itemsIndexed(state.rows[state.selected].cards, key = { _, card -> card.id.value }) { _, card ->
-                    Card(card) { onOpen(card) }
+                    Card(card, posters) { onOpen(card) }
                 }
             }
         }
@@ -214,9 +225,11 @@ private fun Section(row: OnDemandRow) {
 @Composable
 private fun Card(
     card: OnDemandCard,
+    posters: OnDemandPosters,
     onClick: () -> Unit,
 ) {
     val colors = LocalSetColors.current
+    val poster by produceState<ImageBitmap?>(null, card.id) { value = posters.load(card) }
     Column(Modifier.width(CARD_WIDTH)) {
         Surface(
             onClick = onClick,
@@ -226,7 +239,11 @@ private fun Card(
                 ClickableSurfaceDefaults.colors(containerColor = colors.panel, focusedContainerColor = colors.panel),
             scale = ClickableSurfaceDefaults.scale(focusedScale = FOCUSED_SCALE),
             border = SetFocusStyle.surfaceBorder(),
-        ) {}
+        ) {
+            poster?.let {
+                Image(it, null, Modifier.fillMaxSize().testTag(OnDemandTags.POSTER), contentScale = ContentScale.Crop)
+            } ?: Placeholder(card.title)
+        }
         Text(
             card.title,
             style = text(SetType.Ui, LABEL_SP, FontWeight.SemiBold),
@@ -234,6 +251,29 @@ private fun Card(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = TITLE_GAP),
+        )
+    }
+}
+
+/** A card with no poster: the Set's raised panel with the title, so an empty frame never reads as broken. */
+@Composable
+private fun Placeholder(title: String) {
+    val colors = LocalSetColors.current
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(colors.panelRaised)
+            .padding(PLACEHOLDER_PAD)
+            .testTag(OnDemandTags.PLACEHOLDER),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            title,
+            style = text(SetType.Jost, SECTION_SP, FontWeight.Bold),
+            color = colors.textSecondary,
+            textAlign = TextAlign.Center,
+            maxLines = PLACEHOLDER_LINES,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
