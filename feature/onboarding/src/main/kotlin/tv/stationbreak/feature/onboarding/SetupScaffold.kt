@@ -199,7 +199,7 @@ internal fun SetupScaffold(
  * fields, over the app's sizes, so nothing falls back to the app-wide Archivo or the system face.
  */
 @Composable
-private fun SetupTheme(content: @Composable () -> Unit) {
+internal fun SetupTheme(content: @Composable () -> Unit) {
     val base = MaterialTheme.typography
     val typography =
         remember(base) {
