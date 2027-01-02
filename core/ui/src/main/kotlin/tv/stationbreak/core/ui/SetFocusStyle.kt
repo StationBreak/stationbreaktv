@@ -10,6 +10,7 @@ import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.ButtonScale
 import androidx.tv.material3.ClickableSurfaceBorder
 import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.ClickableSurfaceScale
 
 /**
  * Setup buttons and fields in "The set" (SPEC 4.3): [SetColors.fieldFill] with a 2 px [SetColors.fieldBorder] at rest,
@@ -51,4 +52,8 @@ object SetFocusStyle {
             focusedBorder = Border(BorderStroke(SetFocus.OutlineWidth, colors.focusAmber)),
         )
     }
+
+    /** A row that takes focus with an outline and does not grow. */
+    @Composable
+    fun surfaceScale(): ClickableSurfaceScale = ClickableSurfaceDefaults.scale(focusedScale = 1f)
 }

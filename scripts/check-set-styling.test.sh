@@ -21,14 +21,14 @@ echo 'val x = FocusStyle.ring' >m/src/main/Old.kt
 echo 'val y = SetFocusStyle.ring' >m/src/main/Fine.kt
 echo 'val z = FocusStyle.ring' >m/src/test/T.kt
 git add -A
-"$here/check-set-styling.sh" "$work" 2>/dev/null
-check "an allowlisted file, a Set symbol and a test file pass" $?
+rc=0
+"$here/check-set-styling.sh" "$work" 2>/dev/null || rc=$?
+check "an allowlisted file, a Set symbol and a test file pass" "$rc"
 
 echo 'val w = panelFocus(true)' >m/src/main/New.kt
 git add -A
 rc=0
 "$here/check-set-styling.sh" "$work" 2>/dev/null || rc=$?
-[ "$rc" -eq 1 ]
-check "a new legacy use fails" $?
+check "a new legacy use fails" "$([ "$rc" -eq 1 ] && echo 0 || echo 1)"
 
 [ "$failures" -eq 0 ]

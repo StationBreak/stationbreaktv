@@ -55,8 +55,8 @@ import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.LocalSetColors
 import tv.stationbreak.core.ui.ProgramCopy
 import tv.stationbreak.core.ui.ProgramText
+import tv.stationbreak.core.ui.SetFocusStyle
 import tv.stationbreak.core.ui.TypeScale
-import tv.stationbreak.core.ui.noFocusScale
 import tv.stationbreak.core.ui.setButtonBorder
 import tv.stationbreak.core.ui.setButtonColors
 import tv.stationbreak.core.ui.setLamp
@@ -392,7 +392,7 @@ private fun ActionButton(
         shape = ButtonDefaults.shape(ChromeShape),
         colors = setButtonColors(panel),
         border = setButtonBorder(),
-        scale = noFocusScale(),
+        scale = SetFocusStyle.buttonScale(),
     ) {
         Text(text = stringResource(label), style = setUi(size, FontWeight.SemiBold), maxLines = 1)
         if (value != null) {

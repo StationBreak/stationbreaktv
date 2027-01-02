@@ -51,8 +51,8 @@ import androidx.tv.material3.Text
 import tv.stationbreak.core.playback.StreamFacts
 import tv.stationbreak.core.ui.LocalGuideColors
 import tv.stationbreak.core.ui.LocalSetColors
+import tv.stationbreak.core.ui.SetFocusStyle
 import tv.stationbreak.core.ui.TypeScale
-import tv.stationbreak.core.ui.noFocusScale
 import tv.stationbreak.core.ui.setButtonBorder
 import tv.stationbreak.core.ui.setButtonColors
 import tv.stationbreak.core.ui.setRowWeight
@@ -199,7 +199,7 @@ private fun PickerRowButton(
         shape = ButtonDefaults.shape(ChromeShape),
         colors = setButtonColors(Color.Transparent),
         border = setButtonBorder(),
-        scale = noFocusScale(),
+        scale = SetFocusStyle.buttonScale(),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // The playing row's dot (the mock's), with its room on every row so the texts line up. On the focused

@@ -2,6 +2,7 @@
 package tv.stationbreak.feature.onboarding.firstsync
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,6 +47,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import tv.stationbreak.core.domain.MediaServerError
 import tv.stationbreak.core.ui.LocalSetColors
+import tv.stationbreak.core.ui.StackedWordmark
 import tv.stationbreak.core.ui.screenBody
 import tv.stationbreak.core.ui.screenDetail
 import tv.stationbreak.core.ui.stan.StanHostMoment
@@ -54,6 +57,7 @@ import tv.stationbreak.core.ui.stan.stanOpeningKey
 import tv.stationbreak.feature.onboarding.R
 import tv.stationbreak.feature.onboarding.SetupColumn
 import tv.stationbreak.feature.onboarding.SetupScaffold
+import tv.stationbreak.feature.onboarding.SetupStage
 import tv.stationbreak.feature.onboarding.server.ErrorCopy
 import tv.stationbreak.feature.onboarding.server.ErrorCopyTable
 import tv.stationbreak.feature.onboarding.server.Gap
@@ -65,7 +69,8 @@ import tv.stationbreak.feature.onboarding.server.messageText
 import tv.stationbreak.feature.onboarding.server.politeLiveRegion
 import java.text.NumberFormat
 
-private val BarHeight = 12.dp
+private val BarHeight = 8.dp
+private val ContentWidth = 480.dp
 private const val QUARTERS = 4
 private const val PERCENT_PER_QUARTER = 25
 private const val TOP_OFFSET = 0.1f
@@ -130,27 +135,35 @@ internal fun FirstSyncScreen(
     val still = frozenAt != null
     val cheering = phase == FirstSyncPhase.Done && !still
     val keys = if (cheering) Modifier.onPreviewKeyEvent { skipsCheer(it, onSkipCheer) } else Modifier
+    val failed = phase is FirstSyncPhase.Failed
     SetupScaffold(
         firstSyncCue(phase),
         modifier.then(keys),
+        stage = if (failed) SetupStage.Corner else SetupStage.Split,
         renderer = cheerFrame?.renderer ?: rememberStanRenderer(),
         stanRecorder = cheerFrame?.recorder?.takeIf { !still },
         stanFreezeAt = frozenAt,
     ) { contentPadding ->
-        // Only the failure panel can outgrow the screen (large text); the progress never scrolls.
-        SetupColumn(
-            contentPadding,
-            TOP_OFFSET,
-            modifier = Modifier.testTag(FirstSyncTags.SCREEN),
-            scrollable = phase is FirstSyncPhase.Failed,
-        ) {
-            when (phase) {
-                FirstSyncPhase.Starting -> Progress(copied = null, total = null, fraction = 0f)
-                FirstSyncPhase.WaitingForNetwork -> Progress(null, null, fraction = 0f, waiting = true)
-                is FirstSyncPhase.Syncing -> Progress(phase.copied, phase.total, phase.fraction)
-                is FirstSyncPhase.Failed -> Failure(phase.error, phase.copy, phase.sessionLost, onRetry)
-                FirstSyncPhase.Building -> BuildingChannels()
-                FirstSyncPhase.Done -> OnTheAir(takesFocus = !still)
+        if (phase is FirstSyncPhase.Failed) {
+            // Only the failure panel can outgrow the screen (large text); the progress never scrolls.
+            SetupColumn(contentPadding, TOP_OFFSET, modifier = Modifier.testTag(FirstSyncTags.SCREEN)) {
+                Failure(phase.error, phase.copy, phase.sessionLost, onRetry)
+            }
+        } else {
+            // Stan on the left; here, the stacked wordmark over the headline, the second line, the bar and the count.
+            Column(
+                modifier = Modifier.widthIn(max = ContentWidth).testTag(FirstSyncTags.SCREEN),
+                verticalArrangement = Arrangement.spacedBy(Gap),
+            ) {
+                StackedWordmark()
+                when (phase) {
+                    FirstSyncPhase.Starting -> Progress(copied = null, total = null, fraction = 0f)
+                    FirstSyncPhase.WaitingForNetwork -> Progress(null, null, fraction = 0f, waiting = true)
+                    is FirstSyncPhase.Syncing -> Progress(phase.copied, phase.total, phase.fraction)
+                    FirstSyncPhase.Building -> BuildingChannels()
+                    FirstSyncPhase.Done -> OnTheAir(takesFocus = !still)
+                    is FirstSyncPhase.Failed -> Unit
+                }
             }
         }
     }
@@ -312,6 +325,7 @@ private fun Bar(
 ) {
     val track = MaterialTheme.colorScheme.surfaceVariant
     val fill = LocalSetColors.current.jadeProgress
+    val outline = LocalSetColors.current.jadeHighlight
     Box(
         modifier =
             Modifier
@@ -319,6 +333,7 @@ private fun Bar(
                 .height(BarHeight)
                 .clip(RoundedCornerShape(BarHeight / 2))
                 .background(track)
+                .border(1.dp, outline, RoundedCornerShape(BarHeight / 2))
                 .testTag(FirstSyncTags.BAR)
                 .semantics {
                     contentDescription = description

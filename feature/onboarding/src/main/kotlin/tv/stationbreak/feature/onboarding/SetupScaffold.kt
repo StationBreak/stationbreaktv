@@ -2,9 +2,12 @@
 package tv.stationbreak.feature.onboarding
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -23,7 +26,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import kotlinx.coroutines.delay
@@ -112,6 +117,13 @@ internal fun dozes(
 ): Boolean = cue != null && !covered && cue.mood != StanMood.Busy
 
 /**
+ * Where Stan stands on a [SetupScaffold]. [Corner] is a form's: content on the left, Stan in the bottom-right corner.
+ * [Centre] is the launch check's: Stan, then the content, in one centred column, with no sign-off row (the wordmark is
+ * in the content). [Split] is the first sync's: Stan on the left, the content on the right, both centred.
+ */
+internal enum class SetupStage { Corner, Centre, Split }
+
+/**
  * A setup screen with Stan as its host: the screen-lift ground, [content] on the left, and Stan's column, always
  * reserved, in the bottom-right corner inside the safe area, so the two never overlap and the content never moves when
  * Stan comes or goes.
@@ -129,7 +141,8 @@ internal fun dozes(
  * centred on the screen; the column stays reserved, and [content] keeps its place in the tree, so nothing restarts
  * when it narrows again. [renderer] defaults to one per screen; the app may hoist one across the setup destinations
  * later. [stanRecorder] and [stanFreezeAt] are [StanHost]'s freeze: the one keeps Stan's last drawn moment, the other
- * holds him on one.
+ * holds him on one. With a [stage] other than [SetupStage.Corner] the content gets no padding and Stan stands beside
+ * it ([cue] is then needed).
  */
 @Suppress("LongParameterList") // A scaffold's slots and switches, each defaulted, as Material's Scaffold has.
 @Composable
@@ -138,6 +151,7 @@ internal fun SetupScaffold(
     modifier: Modifier = Modifier,
     covered: Boolean = false,
     fullWidth: Boolean = false,
+    stage: SetupStage = SetupStage.Corner,
     renderer: StanRenderer = rememberStanRenderer(),
     stanRecorder: StanHostRecorder? = null,
     stanFreezeAt: StanHostMoment? = null,
@@ -146,7 +160,7 @@ internal fun SetupScaffold(
     val timer = remember { DozeTimer() }
     LaunchedEffect(timer, covered, cue) { timer.run(enabled = dozes(cue, covered)) }
     val dozing by timer.dozing.collectAsState()
-    SlateScaffold(modifier, backdrop = rememberSlateBackdrop()) {
+    SlateScaffold(modifier, backdrop = rememberSlateBackdrop(), signOff = stage != SetupStage.Centre) {
         SetupTheme {
             BoxWithConstraints(
                 Modifier
@@ -165,30 +179,73 @@ internal fun SetupScaffold(
                 val endInset = screen.width - safe.right
                 val bottomInset = screen.height - safe.bottom
                 val column = HOST_COLUMN + endInset
-                Box(Modifier.fillMaxSize()) {
-                    val contentEnd = if (spanning) 0.dp else column
-                    Box(Modifier.fillMaxSize().padding(end = contentEnd)) { content(contentPadding) }
-                    Box(
-                        Modifier
-                            .align(Alignment.BottomEnd)
-                            .width(column)
-                            .fillMaxHeight()
-                            .padding(end = endInset, bottom = bottomInset),
-                        contentAlignment = Alignment.BottomEnd,
-                    ) {
-                        if (cue != null && !covered && screen.height >= MIN_HOST_HEIGHT) {
-                            Box(Modifier.testTag(SetupScaffoldTags.HOST)) {
-                                StanHost(
-                                    mood = if (dozing) StanMood.Dozing else cue.mood,
-                                    line = cue.line?.let { stringResource(it) },
-                                    renderer = renderer,
-                                    freezeAt = stanFreezeAt,
-                                    recorder = stanRecorder,
-                                )
-                            }
+                val stan: @Composable () -> Unit = {
+                    if (cue != null && !covered && screen.height >= MIN_HOST_HEIGHT) {
+                        Box(Modifier.testTag(SetupScaffoldTags.HOST)) {
+                            StanHost(
+                                mood = if (dozing) StanMood.Dozing else cue.mood,
+                                line = cue.line?.let { stringResource(it) },
+                                renderer = renderer,
+                                freezeAt = stanFreezeAt,
+                                recorder = stanRecorder,
+                            )
                         }
                     }
                 }
+                val insets = PaddingValues(end = endInset, bottom = bottomInset)
+                StageLayout(stage, contentPadding, insets, column, spanning, stan, content)
+            }
+        }
+    }
+}
+
+/** [SetupScaffold]'s placement of Stan and the content for [stage]; [insets] are the safe area's, [column] Stan's. */
+@Suppress("LongParameterList") // The stage, the safe area's padding and insets, Stan's column, and the two slots.
+@Composable
+private fun StageLayout(
+    stage: SetupStage,
+    contentPadding: PaddingValues,
+    insets: PaddingValues,
+    column: Dp,
+    spanning: Boolean,
+    stan: @Composable () -> Unit,
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    when (stage) {
+        SetupStage.Corner -> {
+            Box(Modifier.fillMaxSize()) {
+                val contentEnd = if (spanning) 0.dp else column
+                Box(Modifier.fillMaxSize().padding(end = contentEnd)) { content(contentPadding) }
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .width(column)
+                        .fillMaxHeight()
+                        .padding(insets),
+                    contentAlignment = Alignment.BottomEnd,
+                ) { stan() }
+            }
+        }
+
+        SetupStage.Centre -> {
+            Column(
+                Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                stan()
+                content(PaddingValues())
+            }
+        }
+
+        SetupStage.Split -> {
+            val end = insets.calculateRightPadding(LayoutDirection.Ltr)
+            Row(
+                Modifier.fillMaxSize().padding(contentPadding).padding(end = end),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { stan() }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { content(PaddingValues()) }
             }
         }
     }

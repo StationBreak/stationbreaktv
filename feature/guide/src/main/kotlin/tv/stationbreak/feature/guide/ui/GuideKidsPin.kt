@@ -33,7 +33,6 @@ import tv.stationbreak.core.ui.SetKeyHintRow
 import tv.stationbreak.core.ui.SetSheet
 import tv.stationbreak.core.ui.SetSheetHeader
 import tv.stationbreak.core.ui.SettingsSheet
-import tv.stationbreak.core.ui.SheetLook
 import tv.stationbreak.core.ui.SheetMeasures
 import tv.stationbreak.core.ui.TypeScale
 import tv.stationbreak.core.ui.setUi
@@ -99,14 +98,13 @@ internal fun GuideKidsPin(
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(SectionGap))
-        PinDots(entry.digits.length, Modifier.testTag(GuideTags.KIDS_PIN_DOTS), SheetLook.Set)
+        PinDots(entry.digits.length, Modifier.testTag(GuideTags.KIDS_PIN_DOTS))
         Notice(entry.notice)
         PinPad(
             focus = entry.focus,
             withForgot = entry.forgettable,
             label = { pinKeyName(it) },
             tagOf = ::kidsPinKeyTag,
-            look = SheetLook.Set,
         )
         Spacer(Modifier.weight(1f))
         SetKeyHintRow(
