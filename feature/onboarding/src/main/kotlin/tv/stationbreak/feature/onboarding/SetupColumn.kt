@@ -14,13 +14,25 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import tv.stationbreak.core.ui.scrollEdgeFade
 import tv.stationbreak.feature.onboarding.server.Gap
 
 private val ContentWidth = 640.dp
+
+/** Test tags for the setup column. */
+internal object SetupTags {
+    const val SCROLL_REGION = "setup:scrollRegion"
+}
 
 /**
  * The column every setup screen puts its content in, inside a [SetupScaffold]: [contentPadding] (the scaffold's safe
@@ -32,7 +44,8 @@ private val ContentWidth = 640.dp
  * With [pinned] the layout is the one the slate's short opening needs: [pinned] (the step headline) stays put at the
  * safe area's top and only [content], the controls, scrolls beneath it, faded at both ends ([scrollEdgeFade]) and
  * clear of the opening's lower lip by [LowerLip]; [topOffset] and [scrollable] then do not apply. A [footer] sits under
- * the scroll region, pinned, so the action the step ends in stays on screen however long the list is.
+ * the scroll region, pinned while it leaves the region at least [MinScrollRegion], so the action the step ends in
+ * stays on screen however long the list is.
  */
 @Suppress("LongParameterList") // A padding, an offset, two modifiers, a switch, three slots.
 @Composable
@@ -77,7 +90,14 @@ internal fun SetupColumn(
 /** The least gap between the scrolling controls and the opening's lower lip (the tube's bottom edge). */
 private val LowerLip = 24.dp
 
-/** [SetupColumn] with [pinned] held above a scroll region for [content], clipped to the opening. */
+/** The least height of the scrolling region: three rows. Under it the footer scrolls with the content, not pinned. */
+internal val MinScrollRegion = 150.dp
+
+/**
+ * [SetupColumn] with [pinned] held above a scroll region for [content], clipped to the opening. The [footer] is pinned
+ * under the region only while the region keeps at least [MinScrollRegion] beside it; in a short opening it scrolls at
+ * the end of [content] instead, so the list is never squeezed to nothing.
+ */
 @Suppress("LongParameterList") // The column's own parameters, as [SetupColumn] passes them on.
 @Composable
 private fun PinnedSetupColumn(
@@ -90,31 +110,53 @@ private fun PinnedSetupColumn(
 ) {
     val scroll = rememberScrollState()
     val padding = contentPadding.withBottom(maxOf(contentPadding.calculateBottomPadding(), LowerLip))
+    // The heights the parts measure at (0 until the first pass), so the footer's place follows what fits.
+    var pinnedHeight by remember { mutableIntStateOf(0) }
+    var footerHeight by remember { mutableIntStateOf(0) }
     Column(
         modifier = Modifier.fillMaxSize().then(modifier).padding(padding),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(
+        BoxWithConstraints(
             modifier =
                 Modifier
                     .widthIn(max = ContentWidth)
                     .fillMaxWidth()
                     .fillMaxHeight()
                     .then(contentModifier),
-            verticalArrangement = Arrangement.spacedBy(Gap),
         ) {
-            pinned()
-            Column(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .scrollEdgeFade(scroll)
-                        .verticalScroll(scroll),
-                verticalArrangement = Arrangement.spacedBy(Gap),
-                content = content,
-            )
-            footer?.invoke(this)
+            val density = LocalDensity.current
+            val spare = constraints.maxHeight - pinnedHeight - footerHeight - 2 * with(density) { Gap.roundToPx() }
+            val pinFooter = footer != null && spare >= with(density) { MinScrollRegion.roundToPx() }
+            val footerPart: @Composable ColumnScope.() -> Unit = {
+                if (footer != null) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().onSizeChanged { footerHeight = it.height },
+                        verticalArrangement = Arrangement.spacedBy(Gap),
+                        content = footer,
+                    )
+                }
+            }
+            Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Gap)) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().onSizeChanged { pinnedHeight = it.height },
+                    content = pinned,
+                )
+                Column(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .testTag(SetupTags.SCROLL_REGION)
+                            .scrollEdgeFade(scroll)
+                            .verticalScroll(scroll),
+                    verticalArrangement = Arrangement.spacedBy(Gap),
+                ) {
+                    content()
+                    if (!pinFooter) footerPart()
+                }
+                if (pinFooter) footerPart()
+            }
         }
     }
 }

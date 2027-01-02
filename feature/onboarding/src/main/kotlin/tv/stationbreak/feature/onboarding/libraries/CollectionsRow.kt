@@ -37,14 +37,14 @@ import tv.stationbreak.feature.onboarding.R
 import tv.stationbreak.feature.onboarding.server.Gap
 import tv.stationbreak.feature.onboarding.server.politeLiveRegion
 
-private val RowHeight = 64.dp
+private val RowHeight = 46.dp
 private val TrackSize = 28.dp
 private val TrackWidth = 52.dp
 
 /**
- * "Use my collections": one switch row under the libraries. One accessibility node: the switch role and its state,
- * with the label and the body merged. When the lineup is finalised and the switch was changed, the line under it says
- * the change waits for tomorrow (a polite live region, so a screen reader says it once it appears).
+ * "Use my collections": one switch row, the last in the libraries list. One accessibility node: the switch role and
+ * its state, with the label and the body merged. When the lineup is finalised and the switch was changed, the line
+ * under it says the change waits for tomorrow (a polite live region, so a screen reader says it once it appears).
  */
 @Composable
 internal fun CollectionsRow(
@@ -77,7 +77,7 @@ internal fun CollectionsRow(
         scale = SetFocusStyle.surfaceScale(),
     ) {
         Row(
-            modifier = Modifier.heightIn(min = RowHeight).padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.heightIn(min = RowHeight).padding(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(Gap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -89,6 +89,7 @@ internal fun CollectionsRow(
                 )
                 Text(
                     text = stringResource(R.string.libraries_collections_body),
+                    maxLines = 1,
                     style = MaterialTheme.typography.screenDetail,
                     color = colors.onSurfaceVariant,
                 )
