@@ -142,7 +142,7 @@ internal fun LibrariesScreen(
     FocusFollowsPhase(state.phase, focus)
     val justArrived = rememberJustArrived(state.phase)
     SetupScaffold(librariesCue(state.phase, justArrived), modifier) { contentPadding ->
-        // The headline and, once there is a list to choose from, the switch and Continue are pinned; the rest scrolls.
+        // The headline and, once there is a list to choose from, Continue are pinned; the rest scrolls.
         SetupColumn(
             contentPadding,
             TOP_OFFSET,
@@ -153,14 +153,14 @@ internal fun LibrariesScreen(
                     step = if (showStep) 3 else null,
                 )
             },
-            footer = if (state.choosing) ({ Footer(state, focus, onToggleCollections, onDone) }) else null,
+            footer = if (state.choosing) ({ Footer(state, focus, onDone) }) else null,
         ) {
             Text(
                 text = stringResource(R.string.libraries_subtitle),
                 style = MaterialTheme.typography.screenBody,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Content(state, focus, onToggle, onRetry)
+            Content(state, focus, onToggle, onToggleCollections, onRetry)
         }
     }
 }
@@ -171,6 +171,7 @@ private fun Content(
     state: LibrariesUiState,
     focus: LibrariesFocus,
     onToggle: (ItemId) -> Unit,
+    onToggleCollections: () -> Unit,
     onRetry: () -> Unit,
 ) {
     when (val phase = state.phase) {
@@ -199,7 +200,7 @@ private fun Content(
         }
 
         LibrariesPhase.Choosing, LibrariesPhase.Saving, LibrariesPhase.SaveFailed -> {
-            Checklist(state, focus, onToggle)
+            Checklist(state, focus, onToggle, onToggleCollections)
         }
     }
 }
@@ -258,16 +259,17 @@ private fun Problem(
     }
 }
 
-/** The list is showing (also while saving, and after a save failed): the switch and Continue are pinned then. */
+/** The list is showing (also while saving, and after a save failed): Continue is pinned under it then. */
 private val LibrariesUiState.choosing: Boolean
     get() = phase == LibrariesPhase.Choosing || phase == LibrariesPhase.Saving || phase == LibrariesPhase.SaveFailed
 
-/** The rows; the switch and Continue are pinned under them ([Footer]), reached by Down from the last row. */
+/** The rows, then "Use my collections" as the last one; Continue is pinned under them ([Footer]). */
 @Composable
 private fun Checklist(
     state: LibrariesUiState,
     focus: LibrariesFocus,
     onToggle: (ItemId) -> Unit,
+    onToggleCollections: () -> Unit,
 ) {
     Column(
         modifier = Modifier.testTag(LibrariesTags.LIST),
@@ -281,18 +283,17 @@ private fun Checklist(
                 modifier = if (index == 0) Modifier.focusRequester(focus.firstRow) else Modifier,
             )
         }
+        CollectionsRow(on = state.collections, tomorrow = state.collectionsTomorrow, onToggle = onToggleCollections)
     }
 }
 
-/** Pinned under the list for any number of libraries: "Use my collections", what is wrong, and Continue. */
+/** Pinned under the list when it fits (else at its end): what is wrong, Continue and what happens next. */
 @Composable
 private fun Footer(
     state: LibrariesUiState,
     focus: LibrariesFocus,
-    onToggleCollections: () -> Unit,
     onDone: () -> Unit,
 ) {
-    CollectionsRow(on = state.collections, tomorrow = state.collectionsTomorrow, onToggle = onToggleCollections)
     if (state.phase == LibrariesPhase.SaveFailed) {
         // Directly above Done, so the message and the action it points to are on screen together.
         Problem(
@@ -316,11 +317,6 @@ private fun Footer(
             )
         }
     }
-    Text(
-        text = stringResource(R.string.libraries_next),
-        style = MaterialTheme.typography.screenBody,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
     ServerButton(
         label = R.string.libraries_continue,
         onClick = onDone,
@@ -329,6 +325,12 @@ private fun Footer(
         enabled = state.canFinish || state.phase == LibrariesPhase.Saving,
         emphasis = true,
         modifier = Modifier.focusRequester(focus.done).testTag(LibrariesTags.DONE),
+    )
+    Text(
+        text = stringResource(R.string.libraries_next),
+        style = MaterialTheme.typography.screenDetail,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
     )
 }
 

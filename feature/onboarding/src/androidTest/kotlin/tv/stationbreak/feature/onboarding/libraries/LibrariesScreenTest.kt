@@ -222,7 +222,7 @@ class LibrariesScreenTest {
         compose.onNodeWithTag(LibrariesTags.COLLECTIONS).assertTextContains("Use my collections", substring = true)
         compose
             .onNodeWithTag(LibrariesTags.COLLECTIONS)
-            .assertTextContains("Not sure? Leave this on.", substring = true)
+            .assertTextContains("Turns your server's collections into channels", substring = true)
     }
 
     @Test
