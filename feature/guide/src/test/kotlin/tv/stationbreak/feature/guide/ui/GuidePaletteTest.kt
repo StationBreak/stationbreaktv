@@ -65,7 +65,7 @@ class GuidePaletteTest {
 
     @Test
     fun theGuideThemesCarryTheGuidePalette() {
-        assertEquals(GuideColors.Dark.sheet, GuideTheme.Dark.colors.sheet)
+        assertEquals(GuideColors.Dark.focusFill, GuideTheme.Dark.colors.focusFill)
         assertEquals(GuideColors.Light.focusFill, GuideTheme.Light.colors.focusFill)
     }
 }

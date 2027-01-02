@@ -63,7 +63,6 @@ class GuideColorsTest {
                     c.textSupporting,
                     c.line,
                     c.progressTrack,
-                    c.sheet.surface,
                 )
             for (neutral in neutrals) {
                 assertTrue("$name neutral $neutral is not warm", neutral.red > neutral.blue)
@@ -75,8 +74,6 @@ class GuideColorsTest {
     fun lightIsPaperAndItsCardIsAStepDown() {
         val light = GuideColors.Light
         assertTrue("the card is darker than the page", light.card.luminance() < light.page.luminance())
-        assertTrue("the sheet is lighter than the card", light.sheet.surface.luminance() > light.card.luminance())
-        assertTrue("the sheet is not the page", light.sheet.surface != light.page)
     }
 
     @Test
@@ -195,28 +192,7 @@ class GuideColorsTest {
         assertEquals(listOf("GuideCells.kt", "SetLook.kt"), readers)
     }
 
-    @Test
-    fun theSheetColoursAreOnePerTheme() {
-        assertEquals(Color(0xFF262320), GuideColors.Dark.sheet.surface)
-        assertEquals(Color(0xFF3D3832), GuideColors.Dark.sheet.line)
-        assertEquals(Color(0xFFFFD166), GuideColors.Dark.sheet.ratingBadge)
-        for ((name, c) in listOf("dark" to GuideColors.Dark, "light" to GuideColors.Light)) {
-            assertTrue("$name sheet is not the page", c.sheet.surface != c.page)
-        }
-    }
-
-    @Test
-    fun textAndTheFocusRingReadOnTheSheetInBothThemes() {
-        for ((name, c) in listOf("dark" to GuideColors.Dark, "light" to GuideColors.Light)) {
-            assertContrast(4.5, c.textPrimary, c.sheet.surface, "$name text on the sheet", c.page)
-            assertContrast(4.5, c.textSecondary, c.sheet.surface, "$name secondary text on the sheet", c.page)
-            assertContrast(4.5, c.sheet.ratingBadge, c.sheet.surface, "$name kids tag on the sheet", c.page)
-            assertContrast(3.0, c.focusFill, c.sheet.surface, "$name focus ring on the sheet", c.page)
-            assertContrast(4.5, c.focusText, c.focusFill, "$name focused menu row text on the fill", c.page)
-        }
-    }
-
-    // The band accents are shapes (stripe, dot, rule): 3:1 on the page, a card and a sheet, in both themes. They are
+    // The band accents are shapes (stripe, dot, rule): 3:1 on the page and a card, in both themes. They are
     // never orange, red or yellow, which mean focus, now and status, so each leans green or blue.
     @Test
     fun theBandAccentsHoldThreeToOneAndAreNeitherWarmNorFocus() {
@@ -226,7 +202,6 @@ class GuideColorsTest {
             for ((band, color) in accents) {
                 assertContrast(3.0, color, c.page, "$name $band on the page", c.page)
                 assertContrast(3.0, color, c.card, "$name $band on a card", c.page)
-                assertContrast(3.0, color, c.sheet.surface, "$name $band on the sheet", c.page)
                 assertTrue("$name $band is not the focus colour", color != c.focusFill)
             }
             assertTrue("$name tots lean green", b.tots.green > b.tots.red && b.tots.green > b.tots.blue)
